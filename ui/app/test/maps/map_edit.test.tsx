@@ -547,4 +547,120 @@ describe("map editing", () => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(save.mock.calls[0]![1]).toBe(map.revision);
   });
+
+  it("keeps a stored position for a node the graph does not show when another node is dragged", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    // A node out of scope keeps its place in the stored layout.
+    await bridge.saveMapLayout(map.id, map.revision, {
+      version: 1,
+      positions: { "plan:gone": { x: 5, y: 6 } },
+      view: { x: 0, y: 0, zoom: 0 },
+    });
+    const { container } = renderEditor(bridge, map.id);
+    const node = await screen.findByRole("button", { name: "Note: Ideas" });
+    const zoom = zoomOf(container);
+    const before = placed(node);
+    vi.useFakeTimers();
+    try {
+      dragNode(node, 60, 30);
+      await act(() => vi.advanceTimersByTimeAsync(800));
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() =>
+      expect(
+        (bridge as ReturnType<typeof createFakeBridge>).maps.storedLayout(map.id).positions[
+          "note:n1"
+        ],
+      ).toBeDefined(),
+    );
+    const stored = (bridge as ReturnType<typeof createFakeBridge>).maps.storedLayout(map.id);
+    expect(stored.positions["plan:gone"]).toEqual({ x: 5, y: 6 });
+    expect(stored.positions["note:n1"]!.x).toBeCloseTo(before.x + 60 / zoom);
+  });
+
+  it("adding a node pins only the new node, not the other unplaced nodes", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    const save = vi.spyOn(bridge, "saveMapLayout");
+    const user = userEvent.setup();
+    renderEditor(bridge, map.id);
+    await user.click(await screen.findByRole("button", { name: "Add node" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Launch");
+    await user.click(within(dialog).getByRole("button", { name: "Add planned idea" }));
+    await screen.findByRole("button", { name: "Plan: Launch" });
+    await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 3000 });
+    const planKey = (await bridge.getMap(map.id)).graph.nodes.find((n) => n.type === "plan")!.key;
+    expect(Object.keys(save.mock.calls.at(-1)![2].positions)).toEqual([planKey]);
+  });
+
+  it("selecting an edge or the background ends a connection in progress", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes: [...nodes, tagNode], edges: [tagEdge] });
+    const user = userEvent.setup();
+    const { container } = renderEditor(bridge, map.id);
+    await user.click(await screen.findByRole("button", { name: "Entry: Hello world" }));
+    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    expect(screen.getByText("Connecting from Hello world")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Shared tag: Hello world to go" }));
+    expect(screen.queryByText("Connecting from Hello world")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Entry: Hello world" }));
+    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    fireEvent.click(container.querySelector("[data-bg]")!);
+    expect(screen.queryByText("Connecting from Hello world")).toBeNull();
+  });
+
+  it("shows the core's refusal of a duplicate connection in the banner", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    const user = userEvent.setup();
+    renderEditor(bridge, map.id);
+    const connect = async () => {
+      await user.click(await screen.findByRole("button", { name: "Entry: Hello world" }));
+      await user.click(screen.getByRole("button", { name: "Connect to…" }));
+      await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    };
+    await connect();
+    await screen.findByRole("button", { name: "Drawn by you: Hello world to Ideas" });
+    await connect();
+    expect(await screen.findByText(/already on the map/)).toBeTruthy();
+  });
+
+  it("shows the core's refusal of a connection to a node that is not on the map", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    vi.spyOn(bridge, "editMap").mockRejectedValueOnce(
+      new Error('map edit is invalid: node "plan:gone" is not on the map'),
+    );
+    const user = userEvent.setup();
+    renderEditor(bridge, map.id);
+    await user.click(await screen.findByRole("button", { name: "Entry: Hello world" }));
+    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    expect(await screen.findByText(/is not on the map/)).toBeTruthy();
+    // The connection is still being picked: the author can choose another node.
+    expect(screen.getByText("Connecting from Hello world")).toBeTruthy();
+  });
+
+  it("retry after a failed layout save saves the layout again, without refreshing the map", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    const save = vi.spyOn(bridge, "saveMapLayout").mockRejectedValueOnce(new Error("disk full"));
+    const refresh = vi.spyOn(bridge, "refreshMap");
+    const user = userEvent.setup();
+    renderEditor(bridge, map.id);
+    const node = await screen.findByRole("button", { name: "Note: Ideas" });
+    const refreshesBefore = refresh.mock.calls.length;
+    dragNode(node, 40, 0);
+    expect(await screen.findByText("disk full", undefined, { timeout: 3000 })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    expect(refresh.mock.calls.length).toBe(refreshesBefore);
+    expect(save.mock.calls[1]![2].positions["note:n1"]).toBeDefined();
+    await waitFor(() => expect(screen.queryByText("disk full")).toBeNull());
+  });
 });

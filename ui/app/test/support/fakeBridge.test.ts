@@ -730,6 +730,26 @@ describe("fakeBridge maps", () => {
     await expect(b.deleteMap(made.id, made.revision)).rejects.toThrow(/changed elsewhere/);
   });
 
+  it("merges saved layout positions: a key the layout does not mention keeps its place", async () => {
+    const b = withLibrary();
+    const made = await b.createMap({ title: "Merge", purpose: "", scope });
+    const first = await b.saveMapLayout(made.id, made.revision, {
+      version: 1,
+      positions: { [entryKey]: { x: 1, y: 1 }, [tagKey]: { x: 2, y: 2 } },
+      view: { x: 0, y: 0, zoom: 1 },
+    });
+    await b.saveMapLayout(made.id, first.revision, {
+      version: 1,
+      positions: { [entryKey]: { x: 9, y: 9 } },
+      view: { x: 3, y: 4, zoom: 2 },
+    });
+    expect(b.maps.storedLayout(made.id).positions).toEqual({
+      [entryKey]: { x: 9, y: 9 },
+      [tagKey]: { x: 2, y: 2 },
+    });
+    expect(b.maps.storedLayout(made.id).view).toEqual({ x: 3, y: 4, zoom: 2 });
+  });
+
   it("refreshes discovery, excludes and restores an edge, adds a planned node and saves the layout", async () => {
     const b = withLibrary();
     const made = await b.createMap({ title: "Notes", purpose: "", scope });

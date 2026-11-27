@@ -447,6 +447,63 @@ func TestSaveLayoutRejectsNonFinite(t *testing.T) {
 	}
 }
 
+func TestSaveLayoutMergesPositions(t *testing.T) {
+	s, _ := noteService(t)
+	created, err := s.CreateMap(MapCreate{Title: "Merge"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := maps.PlanKey("a"), maps.PlanKey("b")
+	v, err := s.SaveMapLayout(created.ID, created.Revision, maps.Layout{
+		Positions: map[string]maps.Position{a: {X: 1, Y: 1}, b: {X: 2, Y: 2}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A save that mentions only a: b, which is absent from it, keeps its position.
+	v, err = s.SaveMapLayout(created.ID, v.Revision, maps.Layout{
+		Positions: map[string]maps.Position{a: {X: 9, Y: 9}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := layoutOf(t, s, created.ID)
+	if l.Positions[b] != (maps.Position{X: 2, Y: 2}) {
+		t.Fatalf("absent key b = %+v, want kept at 2,2", l.Positions[b])
+	}
+	if l.Positions[a] != (maps.Position{X: 9, Y: 9}) {
+		t.Fatalf("incoming a = %+v, want 9,9", l.Positions[a])
+	}
+	if v.Revision == created.Revision {
+		t.Fatal("merged save did not commit")
+	}
+}
+
+func TestSaveLayoutIdenticalMergedLayoutMakesNoCommit(t *testing.T) {
+	s, _ := noteService(t)
+	created, err := s.CreateMap(MapCreate{Title: "Same"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := maps.PlanKey("a")
+	v, err := s.SaveMapLayout(created.ID, created.Revision, maps.Layout{
+		Positions: map[string]maps.Position{a: {X: 1, Y: 1}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Sending a's position again, with nothing else, merges to what is stored: no commit.
+	again, err := s.SaveMapLayout(created.ID, v.Revision, maps.Layout{
+		Positions: map[string]maps.Position{a: {X: 1, Y: 1}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Revision != v.Revision {
+		t.Fatalf("revision moved for an identical layout: %s -> %s", v.Revision, again.Revision)
+	}
+}
+
 func TestUpdateScopeRefreshes(t *testing.T) {
 	s, _ := noteService(t)
 	b, err := s.CreateNote(NoteCreate{Title: "Beta", Body: "beta"})

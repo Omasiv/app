@@ -74,8 +74,11 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
   const [relinking, setRelinking] = useState<MapGraphNode | null>(null);
   const [connectFrom, setConnectFrom] = useState<MapGraphNode | null>(null);
   const [connectLabel, setConnectLabel] = useState("");
-  /** Set by an add: the next layout places the new node, and the placement is saved. */
-  const pinNext = useRef(false);
+  /**
+   * Set by an add: the node keys on the map before it. The next layout pins the nodes that are
+   * not in this set, so the new node keeps the place the layout gave it, and nothing else moves.
+   */
+  const pinBefore = useRef<Set<string> | null>(null);
 
   const graph = view?.graph;
   const nodes = graph?.nodes;
@@ -97,11 +100,12 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
 
   // A node added by the author is placed where the layout put it, and that place is saved.
   useEffect(() => {
-    if (!pinNext.current || !nodes) return;
-    pinNext.current = false;
+    const before = pinBefore.current;
+    if (!before || !nodes) return;
+    pinBefore.current = null;
     for (const n of nodes) {
       const p = auto[n.key];
-      if (p && !edits.positions[n.key]) edits.moveNode(n.key, p.x, p.y);
+      if (!before.has(n.key) && p && !edits.positions[n.key]) edits.moveNode(n.key, p.x, p.y);
     }
     // Runs when the layout is recomputed, which is what an add causes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +115,7 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
     if (edits.error)
       return (
         <Notice kind="error">
-          {edits.error} <Button onPress={() => void edits.refresh()}>{W.retry}</Button>
+          {edits.error} <Button onPress={() => void edits.retry()}>{W.retry}</Button>
         </Notice>
       );
     return <p className="pr-status">{W.mapLoading}</p>;
@@ -127,6 +131,11 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
     if (connectFrom && sel?.kind === "node") {
       if (sel.key !== connectFrom.key) void connect(connectFrom, sel.key);
       return;
+    }
+    // Choosing an edge or the background is a new selection, so it ends the connection in progress.
+    if (connectFrom) {
+      setConnectFrom(null);
+      setConnectLabel("");
     }
     setOpenError("");
     setSelection(sel);
@@ -144,9 +153,9 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
   };
 
   const add = async (added: MapNode): Promise<string> => {
-    pinNext.current = true;
+    pinBefore.current = new Set(graph.nodes.map((n) => n.key));
     const failure = await edits.apply([{ op: "addNode", node: added }]);
-    if (failure) pinNext.current = false;
+    if (failure) pinBefore.current = null;
     return failure;
   };
 
@@ -241,7 +250,7 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
       )}
       {edits.error && (
         <Notice kind="error">
-          {edits.error} <Button onPress={() => void edits.refresh()}>{W.retry}</Button>
+          {edits.error} <Button onPress={() => void edits.retry()}>{W.retry}</Button>
         </Notice>
       )}
       {graph.truncated && <Notice kind="warn">{W.nodeCap(NODE_CAP)}</Notice>}

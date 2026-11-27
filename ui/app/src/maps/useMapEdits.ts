@@ -56,6 +56,8 @@ export interface MapEdits {
   reload(): Promise<void>;
   /** Refreshes what discovery finds. */
   refresh(): Promise<void>;
+  /** Retries the failure shown: a failed layout save is saved again; anything else refreshes. */
+  retry(): Promise<void>;
 }
 
 /**
@@ -76,6 +78,8 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
   const [editing, setEditing] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  /** The error came from a layout save, so retry means saving the layout again. */
+  const retryFlush = useRef(false);
   const [staleError, setStale] = useState(false);
   const revision = useRef("");
   const chain = useRef<Promise<unknown>>(Promise.resolve());
@@ -91,6 +95,7 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
     revision.current = next.revision;
     setServer(next);
     setError("");
+    retryFlush.current = false;
     if (!bufRef.current.dirty)
       commit({
         ...bufRef.current,
@@ -123,12 +128,20 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
       });
       // A layout save changes no graph the screen shows, so only the revision moves.
       revision.current = next.revision;
+      // A save that works again clears the layout failure it was retrying.
+      if (retryFlush.current) {
+        retryFlush.current = false;
+        setError("");
+      }
       if (bufRef.current.seq === sent.seq) commit({ ...bufRef.current, dirty: false });
       else schedule();
       return true;
     } catch (e) {
       if (isMapStale(e)) setStale(true);
-      else setError(errorText(e));
+      else {
+        setError(errorText(e));
+        retryFlush.current = true;
+      }
       return false;
     }
   };
@@ -153,6 +166,7 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
           return W.staleMap;
         }
         setError(errorText(e));
+        retryFlush.current = false;
         return errorText(e);
       } finally {
         setEditing((n) => n - 1);
@@ -173,6 +187,7 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
         adoptView(await bridge.refreshMap(mapId));
       } catch (e) {
         setError(errorText(e));
+        retryFlush.current = false;
       } finally {
         setRefreshing(false);
       }
@@ -185,6 +200,7 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
         setStale(false);
       } catch (e) {
         setError(errorText(e));
+        retryFlush.current = false;
         return;
       }
       if (bufRef.current.dirty) await saveLayoutNow();
@@ -216,5 +232,9 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
     flush,
     reload,
     refresh,
+    retry: async () => {
+      if (retryFlush.current) await flush();
+      else await refresh();
+    },
   };
 }

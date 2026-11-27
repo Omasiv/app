@@ -122,7 +122,10 @@ func (s *Service) EditMap(id, expectedRevision string, ops []MapOp) (MapView, er
 
 // SaveMapLayout writes the canvas layout of map id (layout.yml only) as a local
 // commit "Save map layout". Positions and the view must be finite numbers.
-// map.yml is not touched. A layout that is already stored makes no commit.
+// Positions merge: each incoming position replaces the stored one for its key,
+// and stored positions whose keys the incoming layout does not mention are kept
+// (a node out of scope or cut by the cap keeps its place). The view is replaced.
+// map.yml is not touched. A merged layout equal to the stored one makes no commit.
 func (s *Service) SaveMapLayout(id, expectedRevision string, l maps.Layout) (MapView, error) {
 	if err := finite(l); err != nil {
 		return MapView{}, err
@@ -142,8 +145,20 @@ func (s *Service) SaveMapLayout(id, expectedRevision string, l maps.Layout) (Map
 		if p.revision != expectedRevision {
 			return nil, "", ErrMapStale
 		}
-		next := maps.Layout{Version: maps.SupportedVersion, Positions: l.Positions, View: l.View}
-		if reflect.DeepEqual(next, p.l) {
+		// Merge over the stored positions: keys the caller does not send keep their place.
+		merged := make(map[string]maps.Position, len(p.l.Positions)+len(l.Positions))
+		for k, pos := range p.l.Positions {
+			merged[k] = pos
+		}
+		for k, pos := range l.Positions {
+			merged[k] = pos
+		}
+		next := maps.Layout{Version: maps.SupportedVersion, Positions: merged, View: l.View}
+		stored := p.l
+		if stored.Positions == nil {
+			stored.Positions = map[string]maps.Position{}
+		}
+		if reflect.DeepEqual(next, stored) {
 			return nil, "", nil
 		}
 		layoutYML, err := maps.EncodeLayout(next)

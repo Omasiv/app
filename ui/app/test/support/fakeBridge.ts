@@ -264,7 +264,11 @@ export type FakeBridge = Bridge & {
   /** Images stored, by repo path (draft ones included). */
   images(siteId: string): Record<string, { data: string; draftOf?: string }>;
   /** Mind maps: what discovery finds in a map's scope now (a refresh stores it, as the core does). */
-  maps: { seedDiscovered(id: string, layer: { nodes: MapNode[]; edges: MapEdge[] }): void };
+  maps: {
+    seedDiscovered(id: string, layer: { nodes: MapNode[]; edges: MapEdge[] }): void;
+    /** The layout as stored, including positions of nodes the graph does not show. */
+    storedLayout(id: string): MapLayout;
+  };
 };
 
 const imageMime = (b64: string): string => {
@@ -3626,8 +3630,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       checkFiniteLayout(layout);
       const m = mapOf(id);
       checkMapRevision(m, expectedRevision);
-      // As the core does, a layout identical to the stored one is no commit: the revision holds.
-      const next = clone(storedLayout(layout));
+      // As the core does, positions merge over the stored ones (a key the layout does not
+      // mention keeps its place), the view is replaced, and an identical result is no commit.
+      const next = clone(
+        storedLayout({
+          version: 1,
+          positions: { ...m.layout.positions, ...layout.positions },
+          view: layout.view,
+        }),
+      );
       if (JSON.stringify(next) !== JSON.stringify(storedLayout(m.layout))) {
         m.layout = next;
         bumpMap(m);
@@ -5291,6 +5302,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     seedDiscovered: (id, layer) => {
       mapOf(id).found = clone({ nodes: layer.nodes, edges: layer.edges });
     },
+    storedLayout: (id) => clone(mapOf(id).layout),
   };
   bridge.editMainElsewhere = (siteId, path, fields) => {
     const e = main[siteId]?.[path];
