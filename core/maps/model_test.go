@@ -9,8 +9,21 @@ func TestTagKeyLowercases(t *testing.T) {
 }
 
 func TestURLKeyNormalizes(t *testing.T) {
-	if got := URLKey("HTTPS://Example.com/a/#x"); got != "url:https://example.com/a" {
-		t.Fatalf("URLKey = %q, want url:https://example.com/a", got)
+	cases := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{"lowercase scheme and host, strip fragment and trailing slash", "HTTPS://Example.com/a/#x", "url:https://example.com/a"},
+		{"root trailing slash is stripped", "https://example.com/", "url:https://example.com"},
+		{"query string is kept", "https://example.com/a?q=1&b=2", "url:https://example.com/a?q=1&b=2"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := URLKey(c.raw); got != c.want {
+				t.Fatalf("URLKey(%q) = %q, want %q", c.raw, got, c.want)
+			}
+		})
 	}
 }
 

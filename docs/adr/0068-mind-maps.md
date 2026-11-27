@@ -17,6 +17,7 @@ M7 adds mind maps: saved, editable graphs over entries from several sites and Li
   - `discovered.yml`: generated nodes and edges from the scope, each edge with its reason. Rewritten whole on refresh and never hand-edited.
   - `renders/`: generated SVG and Mermaid on export. Never read back.
 - The model is hybrid: the author's layer and discovered state are separate files, merged at read time. Read-time graph is scope nodes plus manual nodes; edges are (discovered minus exclusions) plus manual edges.
+- Map YAML keys use camelCase, matching the JSON tags (for example `siteId`), so one name serves both formats.
 - Node keys are stable and typed by prefix: `entry:<siteId>:<path>`, `note:<id>`, `saved:<id>`, `reader:<feed>:<guid>`, `url:<normalized>`, `tag:<lowercase>`, `plan:<random id>`. Titles are labels only; each stored node also keeps its last known title so a missing node stays readable.
 - Edge identity is `(from, to, kind)`. Kinds are `link`, `note-link`, `relation`, `tag` (discovered) and `manual`. Every discovered edge carries a reason. Tags are one node per tag, not pairwise edges, to avoid dense tangles.
 - Refresh recomputes `discovered.yml` only. An annotated edge that discovery no longer finds is kept and shown as "no longer found" until dismissed; unannotated vanished edges disappear. Excluding a discovered edge records its key in `map.yml` so it stays hidden across refreshes.

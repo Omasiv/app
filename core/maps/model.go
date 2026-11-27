@@ -69,12 +69,14 @@ type Scope struct {
 	Sites   []SiteScope  `json:"sites" yaml:"sites"`
 	Library LibraryScope `json:"library" yaml:"library"`
 	Tags    []string     `json:"tags" yaml:"tags"`
-	Seeds   []string     `json:"seeds" yaml:"seeds"`
+	// Seeds are node keys (for example "entry:<siteId>:<path>") that the map
+	// starts from; they are not titles or raw paths.
+	Seeds []string `json:"seeds" yaml:"seeds"`
 }
 
 // SiteScope selects one site; empty Collections means all of them.
 type SiteScope struct {
-	SiteID      string   `json:"site_id" yaml:"site_id"`
+	SiteID      string   `json:"siteId" yaml:"siteId"`
 	Collections []string `json:"collections" yaml:"collections"`
 }
 
