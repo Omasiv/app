@@ -87,7 +87,7 @@ function renderEditor(bridge: Bridge, mapId: string, go = vi.fn()) {
     <DirtyProvider>
       <DirtyStatus />
       <Leave go={go} />
-      <MapScreen bridge={bridge} mapId={mapId} onNavigate={vi.fn()} />
+      <MapScreen bridge={bridge} sites={seed.sites ?? []} mapId={mapId} onNavigate={vi.fn()} />
     </DirtyProvider>,
   );
   return { ...utils, go };

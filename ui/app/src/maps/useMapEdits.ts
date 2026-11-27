@@ -4,6 +4,7 @@ import {
   type Bridge,
   type MapOp,
   type MapPosition,
+  type MapScope,
   type MapView,
   type MapViewport,
 } from "@pressroom/bridge";
@@ -48,6 +49,8 @@ export interface MapEdits {
   staleError: boolean;
   /** Applies ops atomically. Resolves "" when the core accepted them, else why it did not. */
   apply(ops: MapOp[]): Promise<string>;
+  /** Saves a new scope; the core returns the map with discovery run again. Resolves like apply. */
+  updateScope(scope: MapScope): Promise<string>;
   moveNode(key: string, x: number, y: number): void;
   setView(view: CanvasView): void;
   /** Saves the layout buffer now; resolves true when nothing is left unsaved. */
@@ -151,12 +154,13 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
     return run(saveLayoutNow);
   };
 
-  const apply = (ops: MapOp[]): Promise<string> => {
+  /** Sends a write with the newest revision, queued, and adopts the view it returns. */
+  const write = (send: (rev: string) => Promise<MapView>): Promise<string> => {
     if (!revision.current) return Promise.resolve(W.mapNotLoaded);
     setEditing((n) => n + 1);
     return run(async () => {
       try {
-        adoptView(await bridge.editMap(mapId, revision.current, ops));
+        adoptView(await send(revision.current));
         setStale(false);
         return "";
       } catch (e) {
@@ -173,6 +177,11 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
       }
     });
   };
+
+  const apply = (ops: MapOp[]): Promise<string> => write((rev) => bridge.editMap(mapId, rev, ops));
+
+  const updateScope = (scope: MapScope): Promise<string> =>
+    write((rev) => bridge.updateMapScope(mapId, rev, scope));
 
   const changeLayout = (change: (cur: LayoutBuffer) => Partial<LayoutBuffer>) => {
     const cur = bufRef.current;
@@ -226,6 +235,7 @@ export function useMapEdits(bridge: Bridge, mapId: string): MapEdits {
     error,
     staleError,
     apply,
+    updateScope,
     moveNode: (key, x, y) =>
       changeLayout((cur) => ({ positions: { ...cur.positions, [key]: { x, y } } })),
     setView: (v) => changeLayout(() => ({ view: { x: v.x, y: v.y, zoom: v.zoom } })),

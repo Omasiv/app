@@ -1,12 +1,8 @@
-import { Button, Checkbox, Chip, Dialog, Notice, TextArea, TextField } from "@pressroom/components";
-import {
-  errorText,
-  type Bridge,
-  type Collection,
-  type MapCreate,
-  type SiteSummary,
-} from "@pressroom/bridge";
+import { Button, Dialog, Notice, TextArea, TextField } from "@pressroom/components";
+import { errorText, type Bridge, type MapCreate, type SiteSummary } from "@pressroom/bridge";
 import { useEffect, useState } from "react";
+import { ScopePicker } from "./ScopePicker";
+import { EMPTY_DRAFT, scopeOf, type ScopeDraft } from "./scopeDraft";
 import { MAP_WORDS as W } from "./words";
 
 export interface CreateMapDialogProps {
@@ -22,12 +18,7 @@ export interface CreateMapDialogProps {
 export function CreateMapDialog({ bridge, sites, open, onClose, onCreated }: CreateMapDialogProps) {
   const [title, setTitle] = useState("");
   const [purpose, setPurpose] = useState("");
-  const [siteIds, setSiteIds] = useState<string[]>([]);
-  const [collections, setCollections] = useState<Record<string, string[]>>({});
-  const [schemas, setSchemas] = useState<Record<string, Collection[]>>({});
-  const [notes, setNotes] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [tags, setTags] = useState("");
+  const [scope, setScope] = useState<ScopeDraft>(EMPTY_DRAFT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -36,43 +27,16 @@ export function CreateMapDialog({ bridge, sites, open, onClose, onCreated }: Cre
     if (!open) return;
     setTitle("");
     setPurpose("");
-    setSiteIds([]);
-    setCollections({});
-    setNotes(false);
-    setSaved(false);
-    setTags("");
+    setScope(EMPTY_DRAFT);
     setError("");
     setBusy(false);
   }, [open]);
-
-  // The collections of each picked site, read once.
-  useEffect(() => {
-    if (!open) return;
-    for (const id of siteIds) {
-      if (schemas[id]) continue;
-      void bridge.getSchema(id).then(
-        (s) => setSchemas((all) => ({ ...all, [id]: s.collections })),
-        () => setSchemas((all) => ({ ...all, [id]: [] })),
-      );
-    }
-  }, [bridge, open, siteIds, schemas]);
-
-  const toggle = (list: string[], value: string) =>
-    list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 
   const create = async () => {
     const input: MapCreate = {
       title: title.trim(),
       purpose: purpose.trim(),
-      scope: {
-        sites: siteIds.map((siteId) => ({ siteId, collections: collections[siteId] ?? [] })),
-        library: { notes, saved },
-        tags: tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean),
-        seeds: [],
-      },
+      scope: scopeOf(scope, []),
     };
     setBusy(true);
     setError("");
@@ -119,60 +83,7 @@ export function CreateMapDialog({ bridge, sites, open, onClose, onCreated }: Cre
             rows={2}
             placeholder={W.purposeHelp}
           />
-          <div role="group" aria-label={W.sitesLabel} className="pr-map-scope">
-            <p className="pr-map-label">{W.sitesLabel}</p>
-            <p className="pr-map-help">{sites.length ? W.sitesHelp : W.noSites}</p>
-            <div className="pr-map-chips">
-              {sites.map((site) => (
-                <Chip
-                  key={site.id}
-                  pressed={siteIds.includes(site.id)}
-                  onPress={() => setSiteIds((ids) => toggle(ids, site.id))}
-                >
-                  {site.name}
-                </Chip>
-              ))}
-            </div>
-          </div>
-          {siteIds.map((id) => {
-            const site = sites.find((x) => x.id === id);
-            const all = schemas[id];
-            if (!site || !all?.length) return null;
-            return (
-              <div
-                role="group"
-                key={id}
-                aria-label={W.collectionsLabel(site.name)}
-                className="pr-map-scope"
-              >
-                <p className="pr-map-label">{W.collectionsLabel(site.name)}</p>
-                <p className="pr-map-help">{W.collectionsHelp}</p>
-                <div className="pr-map-chips">
-                  {all.map((c) => (
-                    <Chip
-                      key={c.name}
-                      pressed={(collections[id] ?? []).includes(c.name)}
-                      onPress={() =>
-                        setCollections((m) => ({
-                          ...m,
-                          [id]: toggle(m[id] ?? [], c.name),
-                        }))
-                      }
-                    >
-                      {c.label || c.name}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-          <div role="group" aria-label={W.libraryLabel} className="pr-map-scope">
-            <p className="pr-map-label">{W.libraryLabel}</p>
-            <p className="pr-map-help">{W.libraryHelp}</p>
-            <Checkbox checked={notes} onChange={setNotes} label={W.notesArea} />
-            <Checkbox checked={saved} onChange={setSaved} label={W.savedArea} />
-          </div>
-          <TextField label={W.tagsField} value={tags} onChange={setTags} help={W.tagsHelp} />
+          <ScopePicker bridge={bridge} sites={sites} value={scope} onChange={setScope} />
         </form>
       )}
     </Dialog>

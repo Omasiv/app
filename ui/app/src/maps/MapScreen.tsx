@@ -6,16 +6,19 @@ import {
   type MapGraphNode,
   type MapNode,
   type MapOp,
+  type SiteSummary,
 } from "@pressroom/bridge";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
 import { AddNodeDialog } from "./AddNodeDialog";
 import { forceLayout } from "./forceLayout";
 import { MapCanvas, edgeId, type MapSelection } from "./MapCanvas";
+import { useMapCommands } from "./mapCommands";
 import { MapInspector } from "./MapInspector";
 import type { InspectorEdits } from "./MapInspectorEdit";
 import type { MapCandidate } from "./mapOps";
 import { RelinkDialog } from "./RelinkDialog";
+import { ScopeDialog } from "./ScopeDialog";
 import { useMapEdits } from "./useMapEdits";
 import { MAP_WORDS as W } from "./words";
 
@@ -59,18 +62,21 @@ const manualEdge = (from: string, to: string) => ({
 
 export interface MapScreenProps {
   bridge: Bridge;
+  /** The app's sites; a scope naming one that is gone is flagged in the scope dialog. */
+  sites: SiteSummary[];
   mapId: string;
   /** Opens an entry, note or saved item. */
   onNavigate(screen: Screen): void;
 }
 
 /** One map: refreshed from its scope on open, drawn as a canvas with an inspector beside it. */
-export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
+export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) {
   const edits = useMapEdits(bridge, mapId);
   const { view } = edits;
   const [selection, setSelection] = useState<MapSelection | null>(null);
   const [openError, setOpenError] = useState("");
   const [adding, setAdding] = useState(false);
+  const [scoping, setScoping] = useState(false);
   const [relinking, setRelinking] = useState<MapGraphNode | null>(null);
   const [connectFrom, setConnectFrom] = useState<MapGraphNode | null>(null);
   const [connectLabel, setConnectLabel] = useState("");
@@ -110,6 +116,23 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
     // Runs when the layout is recomputed, which is what an add causes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto]);
+
+  const selectedNode =
+    graph && selection?.kind === "node"
+      ? graph.nodes.find((n) => n.key === selection.key)
+      : undefined;
+  const startConnect = (n: MapGraphNode) => {
+    setConnectFrom(n);
+    setConnectLabel("");
+  };
+  useMapCommands({
+    refreshing: edits.refreshing,
+    connectable: connectFrom ? null : (selectedNode ?? null),
+    addNode: () => setAdding(true),
+    editScope: () => setScoping(true),
+    refresh: () => void edits.refresh(),
+    startConnect,
+  });
 
   if (!view || !graph) {
     if (edits.error)
@@ -221,10 +244,7 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
     connecting: connectFrom,
     connectLabel,
     onConnectLabel: setConnectLabel,
-    onStartConnect: (n) => {
-      setConnectFrom(n);
-      setConnectLabel("");
-    },
+    onStartConnect: startConnect,
     onCancelConnect: () => setConnectFrom(null),
     onRelink: setRelinking,
     onDeselect: () => setSelection(null),
@@ -237,6 +257,9 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
         <div className="pr-map-head-actions">
           <Button size="small" onPress={() => setAdding(true)}>
             {W.addNode}
+          </Button>
+          <Button size="small" onPress={() => setScoping(true)}>
+            {W.editScope}
           </Button>
           <Button size="small" onPress={() => void edits.refresh()} disabled={edits.refreshing}>
             {edits.refreshing ? W.refreshing : W.refresh}
@@ -253,7 +276,14 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
           {edits.error} <Button onPress={() => void edits.retry()}>{W.retry}</Button>
         </Notice>
       )}
-      {graph.truncated && <Notice kind="warn">{W.nodeCap(NODE_CAP)}</Notice>}
+      {graph.truncated && (
+        <Notice
+          kind="warn"
+          actions={<Button onPress={() => setScoping(true)}>{W.editScope}</Button>}
+        >
+          {W.nodeCap(NODE_CAP)}
+        </Notice>
+      )}
       {graph.warnings.map((w) => (
         <Notice key={w} kind="warn">
           {w}
@@ -303,6 +333,17 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
         open={adding}
         onClose={() => setAdding(false)}
         onAdd={add}
+      />
+      <ScopeDialog
+        bridge={bridge}
+        sites={sites}
+        scope={view.scope}
+        titleOf={titleOf}
+        open={scoping}
+        stale={edits.staleError}
+        onClose={() => setScoping(false)}
+        onSave={edits.updateScope}
+        onReload={() => void edits.reload()}
       />
       <RelinkDialog
         bridge={bridge}

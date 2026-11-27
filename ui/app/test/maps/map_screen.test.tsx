@@ -51,7 +51,9 @@ async function makeMap(bridge: Bridge, found: { nodes: MapNode[]; edges: MapEdge
 }
 
 function renderMap(bridge: Bridge, mapId: string, onNavigate = vi.fn()) {
-  renderScreen(<MapScreen bridge={bridge} mapId={mapId} onNavigate={onNavigate} />);
+  renderScreen(
+    <MapScreen bridge={bridge} sites={seed.sites ?? []} mapId={mapId} onNavigate={onNavigate} />,
+  );
   return onNavigate;
 }
 
@@ -215,7 +217,7 @@ describe("map screen", () => {
     const map = await makeMap(bridge, { nodes, edges: [] });
     const user = userEvent.setup();
     const { container } = renderScreen(
-      <MapScreen bridge={bridge} mapId={map.id} onNavigate={vi.fn()} />,
+      <MapScreen bridge={bridge} sites={[]} mapId={map.id} onNavigate={vi.fn()} />,
     );
     await user.click(await screen.findByRole("button", { name: "Note: Ideas" }));
     expect(await screen.findByRole("heading", { name: "Ideas" })).toBeTruthy();
@@ -231,7 +233,7 @@ describe("map screen", () => {
     const map = await makeMap(bridge, { nodes, edges: [] });
     const user = userEvent.setup();
     const { container } = renderScreen(
-      <MapScreen bridge={bridge} mapId={map.id} onNavigate={vi.fn()} />,
+      <MapScreen bridge={bridge} sites={[]} mapId={map.id} onNavigate={vi.fn()} />,
     );
     await user.click(await screen.findByRole("button", { name: "Note: Ideas" }));
     const svg = container.querySelector("svg.pr-map-canvas")!;

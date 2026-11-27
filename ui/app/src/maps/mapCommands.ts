@@ -1,0 +1,54 @@
+import { useCommands } from "@pressroom/commands";
+import type { MapGraphNode } from "@pressroom/bridge";
+
+export interface MapCommandActions {
+  refreshing: boolean;
+  /** The selected node, when a connection can start from it (none is in progress). */
+  connectable: MapGraphNode | null;
+  addNode(): void;
+  editScope(): void;
+  refresh(): void;
+  startConnect(node: MapGraphNode): void;
+}
+
+/**
+ * The map screen's actions in the command registry, so the palette lists them while the map is
+ * open. No shortcuts: the screen has none of its own yet. "New map" is a global palette action
+ * and works from here without registering anything.
+ */
+export function useMapCommands(a: MapCommandActions): void {
+  useCommands([
+    {
+      id: "map.add-node",
+      title: "Add node",
+      group: "Map",
+      aliases: ["new node", "add idea"],
+      run: a.addNode,
+    },
+    {
+      id: "map.edit-scope",
+      title: "Edit scope",
+      group: "Map",
+      aliases: ["scope", "change scope"],
+      run: a.editScope,
+    },
+    {
+      id: "map.refresh",
+      title: "Refresh map",
+      group: "Map",
+      aliases: ["reload map", "refresh"],
+      enabled: !a.refreshing,
+      run: a.refresh,
+    },
+    {
+      id: "map.connect",
+      title: "Connect nodes",
+      group: "Map",
+      aliases: ["connect", "link nodes"],
+      enabled: !!a.connectable,
+      run: () => {
+        if (a.connectable) a.startConnect(a.connectable);
+      },
+    },
+  ]);
+}

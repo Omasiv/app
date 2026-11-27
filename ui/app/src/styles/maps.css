@@ -56,3 +56,19 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.pr-map-seeds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-map-seeds li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

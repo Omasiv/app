@@ -322,7 +322,7 @@ export function LibraryMapsRoute() {
 }
 
 export function LibraryMapRoute() {
-  const { bridge, accounts, dispatch } = useShell();
+  const { bridge, accounts, sites, dispatch } = useShell();
   const { mapId } = useParams();
   return (
     <LibraryWorkspace
@@ -334,6 +334,7 @@ export function LibraryMapRoute() {
       <MapScreen
         key={mapId}
         bridge={bridge}
+        sites={sites}
         mapId={mapId ?? ""}
         onNavigate={(screen) => dispatch({ type: "go", screen })}
       />
