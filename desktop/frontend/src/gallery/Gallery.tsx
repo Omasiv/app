@@ -38,7 +38,10 @@ import {
   NavItem,
   NavSection,
   Notice,
+  ExpandPill,
   Pill,
+  PillBar,
+  PillBarDivider,
   Popover,
   SearchPill,
   Sheet,
@@ -385,6 +388,17 @@ function Page() {
           <div style={{ width: 280 }}>
             <SearchPill label="Search" value={q} onChange={setQ} shortcut="⌘K" />
           </div>
+          <PillBar label="Sample tools">
+            <IconButton label="Zoom in">+</IconButton>
+            <IconButton label="Zoom out">-</IconButton>
+            <PillBarDivider />
+            <IconButton label="Refresh">↻</IconButton>
+          </PillBar>
+          <ExpandPill label="Sample legend" summary={<span aria-hidden="true">● ■ ▲</span>}>
+            <p style={{ margin: 0 }}>● Circle: a link</p>
+            <p style={{ margin: 0 }}>■ Box: an entry</p>
+            <p style={{ margin: "0 0 8px" }}>▲ Triangle: a tag</p>
+          </ExpandPill>
           <Kbd>⌘S</Kbd>
           <span style={{ display: "inline-flex", gap: 3 }}>
             <Kbd cap>⌘</Kbd>

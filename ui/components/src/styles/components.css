@@ -69,3 +69,61 @@
 .pr-foot-toggle:hover {
   color: var(--text, currentColor);
 }
+
+/* ExpandPill: a floating pill that opens into a panel on hover, focus or pin. */
+.ctl-expand {
+  display: inline-flex;
+  flex-direction: column;
+  max-width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-panel, 14px);
+  background: var(--glass);
+  box-shadow: var(--float);
+  overflow: hidden;
+}
+.ctl-expand-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+.ctl-expand-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px;
+}
+.ctl-expand:hover .ctl-expand-panel,
+.ctl-expand:has(.ctl-expand-toggle:focus-visible) .ctl-expand-panel,
+.ctl-expand[data-pinned="true"] .ctl-expand-panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.ctl-expand:hover .ctl-expand-inner,
+.ctl-expand:has(.ctl-expand-toggle:focus-visible) .ctl-expand-inner,
+.ctl-expand[data-pinned="true"] .ctl-expand-inner {
+  padding-top: 10px;
+}
+.ctl-expand-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.ctl-expand-toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctl-expand-panel {
+    transition: none;
+  }
+}

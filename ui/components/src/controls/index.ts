@@ -5,6 +5,8 @@ export * from "./Fab";
 export * from "./RowButton";
 export { useBelow } from "./web/useBelow";
 export * from "./Pill";
+export * from "./PillBar";
+export * from "./ExpandPill";
 export * from "./Kbd";
 export * from "./SearchPill";
 export * from "./MessageField";
