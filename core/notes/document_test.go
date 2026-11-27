@@ -60,7 +60,7 @@ func TestGoldenPreservation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var body = "new body\r\n"
+	body := "new body\r\n"
 	got, err := Patch(src, Edit{Body: &body}, time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)

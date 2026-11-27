@@ -22,8 +22,8 @@
 .pr-note-tags input {
   min-width: 180px;
   padding: 8px 10px;
-  color: var(--fg);
-  background: var(--surface);
+  color: var(--text);
+  background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 6px;
   font: inherit;
@@ -42,13 +42,13 @@
   width: 100%;
   padding: 14px 20px;
   text-align: left;
-  color: var(--fg);
+  color: var(--text);
   background: transparent;
   border: 0;
   cursor: pointer;
 }
 .pr-notes-list button[aria-current="page"] {
-  background: var(--surface);
+  background: var(--panel);
 }
 .pr-notes-list span,
 .pr-notes-list small,

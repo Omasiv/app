@@ -41,8 +41,9 @@ describe("Library notes", () => {
     const bridge = createFakeBridge(seed);
     const note = await bridge.createNote({ title: "First", tags: ["one"] });
     const user = userEvent.setup();
+    const onDeleted = vi.fn();
     renderScreen(
-      <NoteEditor bridge={bridge} noteId={note.id} onOpen={() => {}} onDeleted={() => {}} />,
+      <NoteEditor bridge={bridge} noteId={note.id} onOpen={() => {}} onDeleted={onDeleted} />,
     );
     const title = await screen.findByRole("textbox", { name: "Title" });
     await user.clear(title);
@@ -62,5 +63,26 @@ describe("Library notes", () => {
     const dialog = screen.getByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(await bridge.getNote(note.id)).toMatchObject({ title: "Renamed" });
+    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+    await expect(bridge.getNote(note.id)).rejects.toThrow(/not found/i);
+  });
+
+  it("shows malformed and unsupported files as diagnostics without opening an editor", async () => {
+    const bridge = createFakeBridge(seed);
+    vi.spyOn(bridge, "listNotes").mockResolvedValue({
+      notes: [],
+      diagnostics: [
+        { path: "notes/bad.md", message: "malformed YAML" },
+        { path: "notes/old.md", message: "unsupported version; read-only" },
+      ],
+    });
+    renderScreen(<NotesList bridge={bridge} onOpen={() => {}} />);
+    expect(await screen.findByText(/notes\/bad\.md/)).toBeTruthy();
+    expect(screen.getByText(/unsupported version; read-only/)).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: /body/i })).toBeNull();
   });
 });

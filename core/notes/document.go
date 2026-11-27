@@ -12,9 +12,11 @@ import (
 	"github.com/webxsid/pressroom/core/frontmatter"
 )
 
-const Version = 1
-const ScratchpadID = "scratchpad"
-const ScratchpadTitle = "Scratchpad"
+const (
+	Version         = 1
+	ScratchpadID    = "scratchpad"
+	ScratchpadTitle = "Scratchpad"
+)
 
 var (
 	ErrInvalidDocument    = errors.New("notes: invalid document")
@@ -114,8 +116,12 @@ func Encode(doc Document) ([]byte, error) {
 		k string
 		v any
 	}{
-		{"version", Version}, {"id", doc.ID}, {"title", doc.Title}, {"tags", NormalizeTags(doc.Tags)},
-		{"created", frontmatter.Plain(doc.Created.UTC().Format(time.RFC3339))}, {"updated", frontmatter.Plain(doc.Updated.UTC().Format(time.RFC3339))},
+		{"version", Version},
+		{"id", doc.ID},
+		{"title", doc.Title},
+		{"tags", NormalizeTags(doc.Tags)},
+		{"created", frontmatter.Plain(doc.Created.UTC().Format(time.RFC3339))},
+		{"updated", frontmatter.Plain(doc.Updated.UTC().Format(time.RFC3339))},
 	} {
 		if err := fm.Set(field.k, field.v); err != nil {
 			return nil, err
@@ -214,6 +220,7 @@ func stringSlice(v any) ([]string, bool) {
 		return nil, false
 	}
 }
+
 func timeValue(v any) (time.Time, bool) {
 	s, ok := v.(string)
 	if !ok {
@@ -229,6 +236,7 @@ func timeValue(v any) (time.Time, bool) {
 	}
 	return t.UTC(), true
 }
+
 func equalStrings(a, b []string) bool {
 	if len(a) != len(b) {
 		return false

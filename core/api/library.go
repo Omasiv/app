@@ -66,7 +66,7 @@ func (s *Service) libSlot() repoSlot {
 		name: "library", cfgDir: s.dataDir, cfgFile: libraryFile, cloneDir: s.libraryDir(), cur: &s.lib, holdMain: true, none: ErrNoLibrary,
 		seed: func() (map[string][]byte, string, error) {
 			readme := []byte(
-				"# Library\n\nLinks saved with pressroom: one folder per item under `saved/`, with its note, highlights and saved copy.\n",
+				"# Library\n\nLinks saved with pressroom: one folder per item under `saved/`, with its note, highlights and saved copy.\n\nPortable Markdown notes live under `notes/`; the ongoing scratchpad is `scratchpad.md`. Sync sends local Library changes to the host.\n",
 			)
 			return map[string][]byte{"README.md": readme}, "Start the library", nil
 		},

@@ -70,7 +70,6 @@ func (s *Service) GetLibrarySyncState() (LibrarySyncState, error) {
 // ResolveLibraryFiles applies explicit whole-file choices if the local and
 // fetched remote tips still match the revision shown to the user.
 func (s *Service) ResolveLibraryFiles(expectedRevision string, choices []LibraryFileChoice) (LibrarySyncState, error) {
-
 	err := s.withLibrary(func(lib *library) error {
 		local, err := lib.repo.MainRev()
 		if err != nil {
