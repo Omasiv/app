@@ -8563,7 +8563,8 @@ export class ScratchpadExtraction {
 
 /**
  * ScratchpadExtractionAttempt returns validation rejections as data so a client can safely release
- * its paused editor. Transport and storage errors remain errors because the operation may be unsure.
+ * its paused editor. Transport and storage errors remain errors because the operation may be
+ * unsure.
  */
 export class ScratchpadExtractionAttempt {
     "extraction": ScratchpadExtraction;
