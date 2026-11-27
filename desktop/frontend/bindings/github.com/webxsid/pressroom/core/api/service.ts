@@ -1987,7 +1987,10 @@ export function SaveItem($in: $models.SaveItemInput): $CancellablePromise<$model
 /**
  * SaveMapLayout writes the canvas layout of map id (layout.yml only) as a local
  * commit "Save map layout". Positions and the view must be finite numbers.
- * map.yml is not touched. A layout that is already stored makes no commit.
+ * Positions merge: each incoming position replaces the stored one for its key,
+ * and stored positions whose keys the incoming layout does not mention are kept
+ * (a node out of scope or cut by the cap keeps its place). The view is replaced.
+ * map.yml is not touched. A merged layout equal to the stored one makes no commit.
  */
 export function SaveMapLayout(id: string, expectedRevision: string, l: maps$0.Layout): $CancellablePromise<$models.MapView> {
     return $Call.ByID(1463388024, id, expectedRevision, l).then(($result: any) => {
