@@ -14,8 +14,20 @@ export type LayoutPositions = Record<string, { x: number; y: number }>;
 
 /** No two placed nodes end up closer than this, in map units. */
 export const MIN_DISTANCE = 40;
-/** The length a spring relaxes to. */
+/** The length a spring relaxes to, unless the caller asks for another. */
 const IDEAL = 160;
+
+/** What the caller can tune. Left out, a force keeps the value the layout has always had. */
+export interface LayoutParams {
+  /** The length a link stretches to, in map units (how far apart linked nodes settle). */
+  linkDistance?: number;
+  /** A multiple of the push between nodes; 1 is the default. */
+  repel?: number;
+  /** How hard nodes are pulled toward the middle of the placed ones; 0 is no pull. */
+  centre?: number;
+  /** No two nodes end closer than this. */
+  minDistance?: number;
+}
 /** Repulsion costs about n * n * iterations pair steps; iterations = WORK / n keeps that near WORK * n. */
 const WORK = 60000;
 const MIN_ITERATIONS = 30;
@@ -45,8 +57,18 @@ const hasPosition = (n: LayoutNode) =>
  * springs along the edges), then pushes apart any two nodes that involve a placed node and sit
  * closer than MIN_DISTANCE. Nodes with a position keep it exactly. Deterministic for a seed.
  * Work is typed-array based: about n*n*iterations, with iterations scaled down as n grows.
+ * The same parameters and seed always give the same result.
  */
-export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1): LayoutPositions {
+export function forceLayout(
+  nodes: LayoutNode[],
+  edges: LayoutEdge[],
+  seed = 1,
+  params: LayoutParams = {},
+): LayoutPositions {
+  const ideal = Math.max(1, params.linkDistance ?? IDEAL);
+  const repel = Math.max(0, params.repel ?? 1);
+  const centre = Math.max(0, params.centre ?? 0);
+  const minDistance = Math.max(0, params.minDistance ?? MIN_DISTANCE);
   const out: LayoutPositions = {};
   const unique: LayoutNode[] = [];
   const seen = new Set<string>();
@@ -86,7 +108,7 @@ export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1):
 
   // Free nodes start on a ring around the fixed ones (or the origin), with a seeded wobble.
   const rand = prng(seed);
-  const radius = Math.max(IDEAL, Math.sqrt(free.length) * IDEAL * 0.6);
+  const radius = Math.max(ideal, Math.sqrt(free.length) * ideal * 0.6);
   for (let i = fixedCount; i < count; i++) {
     const k = i - fixedCount;
     const angle = (2 * Math.PI * k) / free.length + rand() * 0.2;
@@ -113,9 +135,9 @@ export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1):
   const iterations = Math.min(MAX_ITERATIONS, Math.max(MIN_ITERATIONS, Math.round(WORK / count)));
   const dispX = new Float64Array(count);
   const dispY = new Float64Array(count);
-  const k2 = IDEAL * IDEAL;
+  const k2 = ideal * ideal * repel;
   for (let it = 0; it < iterations; it++) {
-    const temp = IDEAL * (1 - it / iterations) * 0.5 + 1;
+    const temp = ideal * (1 - it / iterations) * 0.5 + 1;
     dispX.fill(0);
     dispY.fill(0);
     for (let i = 0; i < count; i++) {
@@ -146,7 +168,7 @@ export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1):
       const dx = xs[a]! - xs[b]!;
       const dy = ys[a]! - ys[b]!;
       const d = Math.sqrt(dx * dx + dy * dy) || 1;
-      const f = (d * d) / IDEAL;
+      const f = (d * d) / ideal;
       const ux = (dx / d) * f;
       const uy = (dy / d) * f;
       dispX[a]! -= ux;
@@ -155,8 +177,9 @@ export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1):
       dispY[b]! += uy;
     }
     for (let i = fixedCount; i < count; i++) {
-      const dx = dispX[i]!;
-      const dy = dispY[i]!;
+      // The centre force pulls each free node toward the middle, harder the further it is.
+      const dx = dispX[i]! - (xs[i]! - cx) * centre * 0.5;
+      const dy = dispY[i]! - (ys[i]! - cy) * centre * 0.5;
       const len = Math.sqrt(dx * dx + dy * dy);
       if (len === 0) continue;
       const step = Math.min(len, temp) / len;
@@ -165,7 +188,7 @@ export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1):
     }
   }
 
-  // Separation: any pair with a movable node that is closer than MIN_DISTANCE is pushed apart.
+  // Separation: any pair with a movable node that is closer than minDistance is pushed apart.
   // It runs until a pass moves nothing, so the minimum distance holds for the result.
   for (let pass = 0; pass < SEPARATION_PASSES; pass++) {
     let moved = false;
@@ -177,13 +200,13 @@ export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1):
         let dx = xs[j]! - xs[i]!;
         let dy = ys[j]! - ys[i]!;
         let d = Math.sqrt(dx * dx + dy * dy);
-        if (d >= MIN_DISTANCE) continue;
+        if (d >= minDistance) continue;
         if (d < 1e-6) {
           dx = rand() - 0.5;
           dy = rand() - 0.5;
           d = Math.sqrt(dx * dx + dy * dy) || 1;
         }
-        const push = MIN_DISTANCE - d + 0.5;
+        const push = minDistance - d + 0.5;
         const ux = (dx / d) * push;
         const uy = (dy / d) * push;
         const share = mi && mj ? 0.5 : 1;

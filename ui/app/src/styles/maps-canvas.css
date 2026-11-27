@@ -1,6 +1,9 @@
 /* Mind maps: the canvas and its inspector. Layout and the map's own parts only; the page is flat. */
 .pr-map-screen {
   gap: 10px;
+  /* The map fills the pane: the notices above take what they need, the canvas the rest. */
+  height: 100%;
+  min-height: 0;
 }
 
 .pr-map-head {
@@ -18,16 +21,40 @@
 
 .pr-map-view {
   display: flex;
+  flex: 1 1 auto;
   align-items: stretch;
   min-width: 0;
+  min-height: 360px;
+}
+
+/* The canvas and what floats over it: the toolbox on top, the legend at the bottom left. */
+.pr-map-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pr-map-toolbox {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+}
+
+.pr-map-legend-pill {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
 }
 
 .pr-map-canvas {
-  flex: 1 1 auto;
-  min-width: 0;
+  --link-w: 1.8;
+  display: block;
   width: 100%;
-  height: 62vh;
-  min-height: 360px;
+  height: 100%;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -44,20 +71,10 @@
   outline: none;
 }
 
-.pr-map-shape {
-  fill: var(--panel);
-  stroke: var(--node-stroke, var(--muted));
-  stroke-width: 1.5;
-}
-
-.pr-map-dashed {
-  stroke-dasharray: 5 4;
-}
-
 .pr-map-label {
   fill: var(--text);
   font-family: var(--font-ui);
-  font-size: 11.5px;
+  font-size: 14px;
   pointer-events: none;
 }
 
@@ -68,48 +85,10 @@
   pointer-events: none;
 }
 
-.pr-map-node.pr-map-missing {
-  opacity: 0.5;
-}
-
 .pr-map-edge-hit {
   fill: none;
   stroke: transparent;
   stroke-width: 12;
-}
-
-.pr-map-edge-line {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.4;
-}
-
-.pr-map-edge-manual .pr-map-edge-line {
-  stroke: var(--accent);
-}
-
-.pr-map-edge-vanished .pr-map-edge-line {
-  stroke-dasharray: 5 4;
-}
-
-.pr-map-arrowhead {
-  fill: var(--muted);
-}
-
-.pr-map-node:focus-visible .pr-map-shape,
-.pr-map-edge:focus-visible .pr-map-edge-line {
-  stroke: var(--color-focus);
-  stroke-width: 3;
-}
-
-.pr-map-node.pr-map-selected .pr-map-shape {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-
-.pr-map-edge.pr-map-selected .pr-map-edge-line {
-  stroke: var(--accent);
-  stroke-width: 2.5;
 }
 
 .pr-map-inspector {

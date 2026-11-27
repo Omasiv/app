@@ -1,21 +1,23 @@
-import type { MapGraphEdge, MapGraphNode, MapNodeType, MapViewport } from "@pressroom/bridge";
+import type { MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
 import {
+  forwardRef,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { NODE_H, NODE_W, URL_R, NodeShape, validColor } from "./MapShapes";
+import type { MapDisplay } from "./mapDisplay";
+import { NodeShape, nodeBox, validColor } from "./MapShapes";
 import { MAP_WORDS as W } from "./words";
-import { fitView, panBy, zoomAt, type CanvasView } from "./viewport";
+import { boundsOf, fitView, panBy, zoomAt, type CanvasView } from "./viewport";
 
-/** What the author has selected: a node by key, or an edge by its id. */
-export type MapSelection = { kind: "node"; key: string } | { kind: "edge"; id: string };
+import { EDGE_KINDS, edgeId, focusOf, type MapSelection } from "./mapFocus";
 
-export const edgeId = (e: Pick<MapGraphEdge, "from" | "to" | "kind">) =>
-  `${e.from}|${e.to}|${e.kind}`;
+export { edgeId, type MapSelection };
 
 type Point = { x: number; y: number };
 
@@ -28,9 +30,18 @@ export function truncate(s: string, n: number): string {
   return chars.length > n ? `${chars.slice(0, n - 1).join("")}…` : chars.join("");
 }
 
-/** The half-size of a node's box: a link's circle, or the rectangle the others share. */
-const halfSize = (type: MapNodeType) =>
-  type === "url" ? { hw: URL_R, hh: URL_R } : { hw: NODE_W / 2, hh: NODE_H / 2 };
+/** The canvas size assumed before it has been measured (and where nothing is laid out). */
+const FALLBACK_SIZE = { width: 800, height: 600 };
+/** One step of the zoom buttons. */
+const ZOOM_STEP = 1.25;
+
+/** What the toolbox can ask of the canvas. */
+export interface MapCanvasHandle {
+  zoomIn(): void;
+  zoomOut(): void;
+  /** Fits the whole graph in view, and keeps it fitted as the window resizes. */
+  fit(): void;
+}
 
 /** Where the segment from `from` toward `to` leaves the box around `from`. */
 function boundary(from: Point, to: Point, hw: number, hh: number): Point {
@@ -49,8 +60,6 @@ export interface MapCanvasProps {
   edges: MapGraphEdge[];
   /** Where each node is drawn, in map units. */
   positions: Record<string, Point>;
-  /** The saved view. A zoom of 0 means unset: the canvas fits the content. */
-  view: MapViewport;
   selection: MapSelection | null;
   onSelect(selection: MapSelection | null): void;
   /** Reports pan and zoom the author made (not the first fit). */
@@ -59,26 +68,39 @@ export interface MapCanvasProps {
   onMoveNode?(key: string, x: number, y: number): void;
   /** The node a connection starts from, marked while the author picks the other end. */
   connectFrom?: string | null;
+  /** How the map is drawn: node and text size, link thickness, labels, arrows, tags. */
+  display: MapDisplay;
+  /** Fits the graph in view again each time this changes (a new layout was made). */
+  fitSignal?: number;
 }
 
-/** Pan, zoom and node-drag canvas of a map. It draws the nodes and edges and reports gestures. */
-export function MapCanvas({
-  nodes,
-  edges,
-  positions,
-  view: stored,
-  selection,
-  onSelect,
-  onViewChange,
-  onMoveNode,
-  connectFrom,
-}: MapCanvasProps) {
-  const [view, setView] = useState<CanvasView>(() => ({
-    x: stored.x,
-    y: stored.y,
-    zoom: stored.zoom || 1,
-  }));
+/**
+ * Pan, zoom and node-drag canvas of a map. It draws the nodes and edges and reports gestures.
+ * On open it fits the whole graph in view, and keeps it fitted as the window resizes until the
+ * author pans or zooms.
+ */
+export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas(
+  {
+    nodes,
+    edges,
+    positions,
+    selection,
+    onSelect,
+    onViewChange,
+    onMoveNode,
+    connectFrom,
+    display,
+    fitSignal = 0,
+  },
+  handle,
+) {
+  const [view, setView] = useState<CanvasView>({ x: 0, y: 0, zoom: 1 });
   const svgRef = useRef<SVGSVGElement>(null);
+  const sizeRef = useRef<{ width: number; height: number } | null>(null);
+  /** The view follows the graph (fit on open and on resize) until the author moves it. */
+  const autoFit = useRef(true);
+  const latest = useRef({ nodes, positions, display });
+  latest.current = { nodes, positions, display };
   const drag = useRef<{ x: number; y: number; sx: number; sy: number } | null>(null);
   /** A node being dragged: its key, where the pointer went down, and where the node was. */
   const nodeDrag = useRef<{ key: string; sx: number; sy: number; ox: number; oy: number } | null>(
@@ -88,28 +110,78 @@ export function MapCanvas({
   const dragged = useRef(false);
   /** Set by the author's own pan or zoom, so the view is reported only for those. */
   const moved = useRef(false);
-  const fitted = useRef(stored.zoom !== 0);
 
+  const scale = display.nodeSize;
+  const visible = (n: MapGraphNode) => display.showTags || n.type !== "tag";
   const byKey = new Map(nodes.map((n) => [n.key, n]));
   const titleOf = (key: string) => byKey.get(key)?.title ?? key;
 
-  // An unset view fits the content, once the canvas is measured.
+  /** Fits every shown node in the canvas as it is now measured (or a default size before). */
+  const fit = () => {
+    const { nodes: ns, positions: ps, display: d } = latest.current;
+    const pts: Point[] = [];
+    let hw = 0;
+    let hh = 0;
+    for (const n of ns) {
+      const p = ps[n.key];
+      if (!p || (!d.showTags && n.type === "tag")) continue;
+      const b = nodeBox(n.type, d.nodeSize);
+      pts.push(p);
+      hw = Math.max(hw, b.hw);
+      // A link's label sits below its circle.
+      hh = Math.max(hh, n.type === "url" ? b.hh + d.textSize * 1.4 : b.hh);
+    }
+    setView(fitView(boundsOf(pts, hw, hh), sizeRef.current ?? FALLBACK_SIZE));
+  };
+
+  // The canvas is measured before the first paint, so the graph opens fitted, centred and whole;
+  // a resize keeps it that way until the author moves the view.
   useLayoutEffect(() => {
-    if (fitted.current) return;
-    fitted.current = true;
-    const r = svgRef.current?.getBoundingClientRect();
-    const size = r && r.width > 0 && r.height > 0 ? { width: r.width, height: r.height } : null;
-    const pts = nodes.map((n) => positions[n.key]).filter((p): p is Point => !!p);
-    const bounds = pts.length
-      ? {
-          minX: Math.min(...pts.map((p) => p.x)) - NODE_W / 2,
-          maxX: Math.max(...pts.map((p) => p.x)) + NODE_W / 2,
-          minY: Math.min(...pts.map((p) => p.y)) - NODE_H / 2,
-          maxY: Math.max(...pts.map((p) => p.y)) + NODE_H / 2,
-        }
-      : null;
-    setView(fitView(bounds, size ?? { width: 800, height: 600 }));
-  }, [nodes, positions]);
+    const el = svgRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) sizeRef.current = { width: r.width, height: r.height };
+    };
+    measure();
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => {
+      measure();
+      if (autoFit.current) fit();
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+    // Measures once; later fits read the latest nodes, positions and display from a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A new layout (the forces settled, or Re-arrange) fits the graph again.
+  const lastSignal = useRef(fitSignal);
+  useEffect(() => {
+    if (lastSignal.current === fitSignal) return;
+    lastSignal.current = fitSignal;
+    autoFit.current = true;
+    fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitSignal]);
+
+  const zoomBy = (factor: number) => {
+    const s = sizeRef.current ?? FALLBACK_SIZE;
+    autoFit.current = false;
+    moved.current = true;
+    setView((v) => zoomAt(v, { x: s.width / 2, y: s.height / 2 }, factor));
+  };
+  useImperativeHandle(handle, () => ({
+    zoomIn: () => zoomBy(ZOOM_STEP),
+    zoomOut: () => zoomBy(1 / ZOOM_STEP),
+    fit: () => {
+      autoFit.current = true;
+      fit();
+    },
+    // zoomBy and fit only read refs and set state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }));
 
   // Wheel zooms around the pointer. React attaches wheel listeners as passive, so this one is
   // added directly to keep the page from scrolling under the canvas.
@@ -123,6 +195,7 @@ export function MapCanvas({
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       const factor = Math.exp(-dy * 0.002);
       moved.current = true;
+      autoFit.current = false;
       setView((v) => zoomAt(v, p, factor));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -164,12 +237,14 @@ export function MapCanvas({
           // Not every host supports capture; the node follows while the pointer stays over the canvas.
         }
       }
-      if (dragged.current)
+      if (dragged.current) {
+        autoFit.current = false;
         onMoveNode?.(
           nd.key,
           nd.ox + (e.clientX - nd.sx) / view.zoom,
           nd.oy + (e.clientY - nd.sy) / view.zoom,
         );
+      }
       return;
     }
     const d = drag.current;
@@ -191,6 +266,7 @@ export function MapCanvas({
     d.y = e.clientY;
     if (dragged.current && (dx || dy)) {
       moved.current = true;
+      autoFit.current = false;
       setView((v) => panBy(v, dx, dy));
     }
   };
@@ -214,6 +290,8 @@ export function MapCanvas({
   };
 
   const idBase = "pr-map-arrow";
+  const focus = focusOf(selection, edges);
+  const showLabels = display.showLabels && view.zoom >= display.hideLabelsBelow;
 
   return (
     <svg
@@ -221,23 +299,27 @@ export function MapCanvas({
       className="pr-map-canvas"
       role="group"
       aria-label={W.canvasLabel}
+      style={{ "--link-w": display.linkWidth } as CSSProperties}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
     >
       <defs>
-        <marker
-          id={idBase}
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="7"
-          markerHeight="7"
-          orient="auto-start-reverse"
-        >
-          <path d="M0 0 L10 5 L0 10 Z" className="pr-map-arrowhead" />
-        </marker>
+        {EDGE_KINDS.map((kind) => (
+          <marker
+            key={kind}
+            id={`${idBase}-${kind}`}
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="5"
+            markerHeight="5"
+            orient="auto-start-reverse"
+          >
+            <path d="M0 0 L10 5 L0 10 Z" className={`pr-map-arrowhead pr-map-arrow-${kind}`} />
+          </marker>
+        ))}
       </defs>
       <rect
         data-bg=""
@@ -254,9 +336,9 @@ export function MapCanvas({
           const b = positions[e.to];
           const fa = byKey.get(e.from);
           const fb = byKey.get(e.to);
-          if (!a || !b || !fa || !fb) return null;
-          const sa = halfSize(fa.type);
-          const sb = halfSize(fb.type);
+          if (!a || !b || !fa || !fb || !visible(fa) || !visible(fb)) return null;
+          const sa = nodeBox(fa.type, scale);
+          const sb = nodeBox(fb.type, scale);
           const p1 = boundary(a, b, sa.hw, sa.hh);
           const p2 = boundary(b, a, sb.hw, sb.hh);
           const id = edgeId(e);
@@ -264,9 +346,11 @@ export function MapCanvas({
           const name = `${W.kindNames[e.kind]}: ${titleOf(e.from)} to ${titleOf(e.to)}`;
           const cls = [
             "pr-map-edge",
+            `pr-map-edge-${e.kind}`,
             e.manual ? "pr-map-edge-manual" : "",
             e.vanished ? "pr-map-edge-vanished" : "",
             selected ? "pr-map-selected" : "",
+            focus && !focus.edges.has(id) ? "pr-map-dim" : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -289,22 +373,27 @@ export function MapCanvas({
                 x2={p2.x}
                 y2={p2.y}
                 className="pr-map-edge-line"
-                markerEnd={`url(#${idBase})`}
+                markerEnd={display.showArrows ? `url(#${idBase}-${e.kind})` : undefined}
               />
             </g>
           );
         })}
         {nodes.map((n) => {
           const p = positions[n.key];
-          if (!p) return null;
+          if (!p || !visible(n)) return null;
           const selected = selection?.kind === "node" && selection.key === n.key;
           const dashed = n.missing;
-          const { hh } = halfSize(n.type);
+          const box = nodeBox(n.type, scale);
+          const { hh } = box;
+          // As many characters as fit the box at this text size.
+          const chars = Math.max(6, Math.floor((box.w - 16) / (display.textSize * 0.56)));
+          const textStyle = { fontSize: display.textSize } as CSSProperties;
           const cls = [
             "pr-map-node",
             `pr-map-node-${n.type}`,
             n.missing ? "pr-map-missing" : "",
             selected ? "pr-map-selected" : "",
+            focus && !focus.nodes.has(n.key) ? "pr-map-dim" : "",
             connectFrom === n.key ? "pr-map-connect-from" : "",
           ]
             .filter(Boolean)
@@ -324,18 +413,35 @@ export function MapCanvas({
               onClick={() => onNodeClick({ kind: "node", key: n.key })}
               onKeyDown={(ev) => activate(ev, { kind: "node", key: n.key })}
             >
-              <NodeShape type={n.type} stroke={validColor(n.color)} dashed={dashed} />
-              {n.type === "url" ? (
-                <text y={hh + 14} className="pr-map-label" textAnchor="middle">
-                  {truncate(n.title, 22)}
-                </text>
-              ) : (
-                <text dy="0.35em" className="pr-map-label" textAnchor="middle">
-                  {truncate(n.title, 18)}
-                </text>
-              )}
-              {n.missing && (
-                <text y={-hh - 6} className="pr-map-missing-label" textAnchor="middle">
+              <NodeShape
+                type={n.type}
+                w={box.w}
+                h={box.h}
+                stroke={validColor(n.color)}
+                dashed={dashed}
+              />
+              {showLabels &&
+                (n.type === "url" ? (
+                  <text
+                    y={hh + display.textSize * 1.2}
+                    style={textStyle}
+                    className="pr-map-label"
+                    textAnchor="middle"
+                  >
+                    {truncate(n.title, chars)}
+                  </text>
+                ) : (
+                  <text dy="0.35em" style={textStyle} className="pr-map-label" textAnchor="middle">
+                    {truncate(n.title, chars)}
+                  </text>
+                ))}
+              {n.missing && showLabels && (
+                <text
+                  y={-hh - 6}
+                  style={{ fontSize: Math.max(9, display.textSize * 0.75) } as CSSProperties}
+                  className="pr-map-missing-label"
+                  textAnchor="middle"
+                >
                   {W.missingNode}
                 </text>
               )}
@@ -345,4 +451,4 @@ export function MapCanvas({
       </g>
     </svg>
   );
-}
+});

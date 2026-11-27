@@ -1,6 +1,5 @@
-import { Badge, Button, Divider, Notice } from "@pressroom/components";
+import { Badge, Button, Notice } from "@pressroom/components";
 import type { MapEdge, MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
-import { NodeShape } from "./MapShapes";
 import {
   ConnectPanel,
   EdgeEdit,
@@ -29,11 +28,9 @@ export interface MapInspectorProps {
 /** Only web addresses are opened from a map; anything else (javascript:, file:) is refused. */
 export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 
-const LEGEND: (keyof typeof W.legend)[] = ["entry", "note", "saved", "url", "tag", "plan"];
-
 /**
- * The side region of the map: what is selected, the connection being drawn, or the counts and a
- * legend when nothing is. Hidden connections are listed below, whatever is selected.
+ * The side region of the map: what is selected, the connection being drawn, or the counts when
+ * nothing is. Hidden connections are listed below, whatever is selected.
  */
 export function MapInspector({
   nodes,
@@ -65,17 +62,6 @@ export function MapInspector({
         <>
           <p className="pr-map-counts">{W.countsLabel(nodes, edges)}</p>
           <p className="pr-map-help">{W.nothingSelected}</p>
-          <Divider title={W.legendTitle} as="h3" />
-          <ul className="pr-map-legend">
-            {LEGEND.map((type) => (
-              <li key={type}>
-                <svg width={28} height={18} viewBox="-14 -9 28 18" aria-hidden="true">
-                  <NodeShape type={type} w={24} h={14} />
-                </svg>
-                <span>{W.legend[type]}</span>
-              </li>
-            ))}
-          </ul>
         </>
       )}
       <HiddenConnections excluded={excluded} titleOf={titleOf} edits={edits} />

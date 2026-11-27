@@ -112,6 +112,13 @@ function dragNode(node: Element, dx: number, dy: number) {
   fireEvent.pointerUp(node, { clientX: 100 + dx, clientY: 100 + dy, pointerId: 1 });
 }
 
+/** Opens the toolbox's Add node menu and picks an item: a planned idea unless another is named. */
+async function openAdd(user: ReturnType<typeof userEvent.setup>, item = "Planned idea") {
+  await user.click(await screen.findByRole("button", { name: "Add node" }));
+  await user.click(await screen.findByRole("menuitem", { name: item }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+}
+
 describe("map editing", () => {
   it("adds a planned node and persists layout", async () => {
     const bridge = createFakeBridge(seed);
@@ -120,7 +127,7 @@ describe("map editing", () => {
     const save = vi.spyOn(bridge, "saveMapLayout");
     const user = userEvent.setup();
     renderEditor(bridge, map.id);
-    await user.click(await screen.findByRole("button", { name: "Add node" }));
+    await openAdd(user);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Launch plan");
     await user.click(within(dialog).getByRole("button", { name: "Add planned idea" }));
@@ -305,7 +312,7 @@ describe("map editing", () => {
     const user = userEvent.setup();
     renderEditor(bridge, map.id);
     const openLibrary = async () => {
-      await user.click(await screen.findByRole("button", { name: "Add node" }));
+      await openAdd(user);
       const dialog = await screen.findByRole("dialog");
       await user.click(within(dialog).getByRole("radio", { name: "From Library or site" }));
       return dialog;
@@ -387,7 +394,7 @@ describe("map editing", () => {
     const edit = vi.spyOn(bridge, "editMap");
     const user = userEvent.setup();
     renderEditor(bridge, map.id);
-    await user.click(await screen.findByRole("button", { name: "Add node" }));
+    await openAdd(user);
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("radio", { name: "From Library or site" }));
     await user.type(
@@ -452,11 +459,11 @@ describe("map editing", () => {
     expect(screen.queryByRole("button", { name: "Remove node" })).toBeNull();
     expect(screen.getByText(/cannot be removed here/)).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Add node" }));
+    await openAdd(user);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Draft");
     await user.click(within(dialog).getByRole("button", { name: "Add planned idea" }));
-    await user.click(await screen.findByRole("button", { name: "Plan: Draft" }));
+    await user.click(await screen.findByRole("button", { name: "Plan: Draft" }, { timeout: 4000 }));
 
     await user.clear(screen.getByRole("textbox", { name: "Title" }));
     await user.type(screen.getByRole("textbox", { name: "Title" }), "Final");
@@ -586,11 +593,11 @@ describe("map editing", () => {
     const save = vi.spyOn(bridge, "saveMapLayout");
     const user = userEvent.setup();
     renderEditor(bridge, map.id);
-    await user.click(await screen.findByRole("button", { name: "Add node" }));
+    await openAdd(user);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Launch");
     await user.click(within(dialog).getByRole("button", { name: "Add planned idea" }));
-    await screen.findByRole("button", { name: "Plan: Launch" });
+    await screen.findByRole("button", { name: "Plan: Launch" }, { timeout: 4000 });
     await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 3000 });
     const planKey = (await bridge.getMap(map.id)).graph.nodes.find((n) => n.type === "plan")!.key;
     expect(Object.keys(save.mock.calls.at(-1)![2].positions)).toEqual([planKey]);

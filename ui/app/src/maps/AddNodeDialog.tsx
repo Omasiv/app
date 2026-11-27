@@ -28,13 +28,28 @@ export interface AddNodeDialogProps {
   onClose(): void;
   /** Adds the node. Resolves "" when it was added, else why not; the dialog stays open then. */
   onAdd(node: MapNode): Promise<string>;
+  /** Where the dialog starts: a planned idea, or the Library narrowed to one kind (or a link). */
+  start?: AddStart;
 }
 
 type Mode = "plan" | "library";
 
+/** What the toolbox's add menu asks for. */
+export type AddStart =
+  { mode: "plan" } | { mode: "library"; type?: "entry" | "note" | "saved" | "url" };
+
 /** Adds a planned idea, or a note, saved item, entry or link found by search. */
-export function AddNodeDialog({ bridge, scope, graph, open, onClose, onAdd }: AddNodeDialogProps) {
-  const [mode, setMode] = useState<Mode>("plan");
+export function AddNodeDialog({
+  bridge,
+  scope,
+  graph,
+  open,
+  onClose,
+  onAdd,
+  start = { mode: "plan" },
+}: AddNodeDialogProps) {
+  const only = start.mode === "library" ? start.type : undefined;
+  const [mode, setMode] = useState<Mode>(start.mode);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [address, setAddress] = useState("");
@@ -47,7 +62,7 @@ export function AddNodeDialog({ bridge, scope, graph, open, onClose, onAdd }: Ad
   // Each open starts from a blank form, with the library not yet read.
   useEffect(() => {
     if (!open) return;
-    setMode("plan");
+    setMode(start.mode);
     setTitle("");
     setNote("");
     setAddress("");
@@ -56,6 +71,8 @@ export function AddNodeDialog({ bridge, scope, graph, open, onClose, onAdd }: Ad
     setLoadError("");
     setError("");
     setBusy(false);
+    // A new open starts from `start`; a change to it while open is not a new open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {
@@ -133,12 +150,18 @@ export function AddNodeDialog({ bridge, scope, graph, open, onClose, onAdd }: Ad
             </>
           ) : (
             <>
-              {loadError && <Notice kind="error">{loadError}</Notice>}
-              {!items && !loadError && <p className="pr-status">{W.loadingLibrary}</p>}
-              {items && (
-                <ItemSearch items={items} busy={busy} onPick={(c) => void submit(c.node)} />
+              {only !== "url" && loadError && <Notice kind="error">{loadError}</Notice>}
+              {only !== "url" && !items && !loadError && (
+                <p className="pr-status">{W.loadingLibrary}</p>
               )}
-              <Divider title={W.orLink} as="h3" />
+              {only !== "url" && items && (
+                <ItemSearch
+                  items={only ? items.filter((c) => c.type === only) : items}
+                  busy={busy}
+                  onPick={(c) => void submit(c.node)}
+                />
+              )}
+              {only === undefined && <Divider title={W.orLink} as="h3" />}
               <TextField
                 label={W.urlField}
                 type="url"

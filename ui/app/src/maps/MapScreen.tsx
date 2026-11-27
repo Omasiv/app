@@ -10,10 +10,12 @@ import {
 } from "@pressroom/bridge";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
-import { AddNodeDialog } from "./AddNodeDialog";
-import { forceLayout } from "./forceLayout";
-import { MapCanvas, edgeId, type MapSelection } from "./MapCanvas";
+import { AddNodeDialog, type AddStart } from "./AddNodeDialog";
+import { edgeId, type MapCanvasHandle, type MapSelection } from "./MapCanvas";
 import { useMapCommands } from "./mapCommands";
+import { useMapDisplay } from "./mapDisplay";
+import { MapStage } from "./MapStage";
+import { useMapLayout } from "./useMapLayout";
 import { MapInspector } from "./MapInspector";
 import type { InspectorEdits } from "./MapInspectorEdit";
 import type { MapCandidate } from "./mapOps";
@@ -24,9 +26,6 @@ import { MAP_WORDS as W } from "./words";
 
 /** The node cap discovery applies (core/maps MaxNodes). */
 const NODE_CAP = 500;
-/** The layout seed: the same map always lays out its unplaced nodes the same way. */
-const LAYOUT_SEED = 7;
-
 /** "entry:<siteId>:<path>": the site is between the first two colons, the path is the rest. */
 export function parseEntryKey(key: string): { siteId: string; path: string } | null {
   if (!key.startsWith("entry:")) return null;
@@ -75,8 +74,10 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   const { view } = edits;
   const [selection, setSelection] = useState<MapSelection | null>(null);
   const [openError, setOpenError] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<AddStart | null>(null);
   const [scoping, setScoping] = useState(false);
+  const [display, setDisplay, resetDisplay] = useMapDisplay();
+  const canvas = useRef<MapCanvasHandle>(null);
   const [relinking, setRelinking] = useState<MapGraphNode | null>(null);
   const [connectFrom, setConnectFrom] = useState<MapGraphNode | null>(null);
   const [connectLabel, setConnectLabel] = useState("");
@@ -89,18 +90,9 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   const graph = view?.graph;
   const nodes = graph?.nodes;
   const edges = graph?.edges;
-  // Laid out once per graph: panning, zooming or dragging does not change the graph.
-  const auto = useMemo(() => {
-    if (!nodes || !edges) return {};
-    const keys = new Set(nodes.map((n) => n.key));
-    return forceLayout(
-      nodes.map((n) => ({ key: n.key, x: n.x ?? undefined, y: n.y ?? undefined })),
-      edges
-        .filter((e) => !e.vanished && keys.has(e.from) && keys.has(e.to))
-        .map((e) => ({ from: e.from, to: e.to })),
-      LAYOUT_SEED,
-    );
-  }, [nodes, edges]);
+  // Laid out once per graph and once the forces settle: panning, zooming or dragging does not
+  // change the graph. The author's own positions are fixed in every run.
+  const { auto, version, rearrange } = useMapLayout(nodes, edges, edits.positions, display);
   // The author's own positions win over the automatic ones.
   const positions = useMemo(() => ({ ...auto, ...edits.positions }), [auto, edits.positions]);
 
@@ -128,7 +120,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   useMapCommands({
     refreshing: edits.refreshing,
     connectable: connectFrom ? null : (selectedNode ?? null),
-    addNode: () => setAdding(true),
+    addNode: () => setAdding({ mode: "plan" }),
     editScope: () => setScoping(true),
     refresh: () => void edits.refresh(),
     startConnect,
@@ -254,17 +246,6 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
     <section aria-label={view.title} className="pr-maps pr-map-screen">
       <header className="pr-map-head">
         <h2>{view.title}</h2>
-        <div className="pr-map-head-actions">
-          <Button size="small" onPress={() => setAdding(true)}>
-            {W.addNode}
-          </Button>
-          <Button size="small" onPress={() => setScoping(true)}>
-            {W.editScope}
-          </Button>
-          <Button size="small" onPress={() => void edits.refresh()} disabled={edits.refreshing}>
-            {edits.refreshing ? W.refreshing : W.refresh}
-          </Button>
-        </div>
       </header>
       {edits.staleError && (
         <Notice kind="warn">
@@ -298,16 +279,39 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
         <p className="pr-status">{W.mapEmpty}</p>
       ) : (
         <div className="pr-map-view">
-          <MapCanvas
+          <MapStage
+            canvas={canvas}
             nodes={graph.nodes}
             edges={graph.edges}
             positions={positions}
-            view={edits.canvas ?? graph.view}
             selection={selection}
             onSelect={choose}
             onViewChange={edits.setView}
             onMoveNode={edits.moveNode}
             connectFrom={connectFrom?.key ?? null}
+            display={display}
+            fitSignal={version}
+            tools={{
+              busy: edits.editing,
+              onAdd: setAdding,
+              connect: {
+                enabled: !!selectedNode,
+                active: !!connectFrom,
+                toggle: () => {
+                  if (connectFrom) {
+                    setConnectFrom(null);
+                    setConnectLabel("");
+                  } else if (selectedNode) startConnect(selectedNode);
+                },
+              },
+              onRearrange: rearrange,
+              refreshing: edits.refreshing,
+              onRefresh: () => void edits.refresh(),
+              onEditScope: () => setScoping(true),
+              display,
+              onDisplay: setDisplay,
+              onResetDisplay: resetDisplay,
+            }}
           />
           <MapInspector
             nodes={graph.nodes.length}
@@ -330,8 +334,9 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
         bridge={bridge}
         scope={view.scope}
         graph={graph}
-        open={adding}
-        onClose={() => setAdding(false)}
+        open={adding !== null}
+        start={adding ?? undefined}
+        onClose={() => setAdding(null)}
         onAdd={add}
       />
       <ScopeDialog

@@ -75,4 +75,55 @@ describe("forceLayout", () => {
     expect(performance.now() - start).toBeLessThan(1500);
     expect(Object.keys(out)).toHaveLength(500);
   });
+
+  describe("parameters", () => {
+    const nodes = [
+      { key: "pin", x: 5, y: 7 },
+      ...Array.from({ length: 20 }, (_, i) => ({ key: `n${i}` })),
+    ];
+    const edges = Array.from({ length: 19 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}` }));
+    const spread = (out: Record<string, { x: number; y: number }>) => {
+      const ps = Object.values(out);
+      return Math.max(...ps.map((p) => p.x)) - Math.min(...ps.map((p) => p.x));
+    };
+
+    it("is deterministic for the same parameters and seed", () => {
+      const params = { linkDistance: 90, repel: 1.7, centre: 0.4, minDistance: 70 };
+      expect(forceLayout(nodes, edges, 5, params)).toEqual(forceLayout(nodes, edges, 5, params));
+    });
+
+    it("leaves the default layout as it was when no parameters are given", () => {
+      expect(forceLayout(nodes, edges, 5, {})).toEqual(forceLayout(nodes, edges, 5));
+    });
+
+    it("a longer link distance spreads linked nodes, and a centre force gathers them", () => {
+      const near = forceLayout(nodes, edges, 5, { linkDistance: 60 });
+      const far = forceLayout(nodes, edges, 5, { linkDistance: 400 });
+      expect(spread(far)).toBeGreaterThan(spread(near));
+      const loose = forceLayout(nodes, edges, 5, { linkDistance: 200, centre: 0 });
+      const pulled = forceLayout(nodes, edges, 5, { linkDistance: 200, centre: 1 });
+      expect(spread(pulled)).toBeLessThan(spread(loose));
+    });
+
+    it("stronger repulsion pushes unlinked nodes apart", () => {
+      const loners = Array.from({ length: 12 }, (_, i) => ({ key: `l${i}` }));
+      expect(spread(forceLayout(loners, [], 2, { repel: 3 }))).toBeGreaterThan(
+        spread(forceLayout(loners, [], 2, { repel: 0.2 })),
+      );
+    });
+
+    it("never moves a placed node, whatever the parameters", () => {
+      for (const params of [{ repel: 3, centre: 1 }, { linkDistance: 500 }, { minDistance: 200 }]) {
+        expect(forceLayout(nodes, edges, 5, params).pin).toEqual({ x: 5, y: 7 });
+      }
+    });
+
+    it("keeps nodes at least minDistance apart", () => {
+      const out = forceLayout(nodes, edges, 5, { minDistance: 120 });
+      const keys = Object.keys(out);
+      for (let i = 0; i < keys.length; i++)
+        for (let j = i + 1; j < keys.length; j++)
+          expect(dist(out[keys[i]!]!, out[keys[j]!]!)).toBeGreaterThanOrEqual(120 - 1e-6);
+    });
+  });
 });

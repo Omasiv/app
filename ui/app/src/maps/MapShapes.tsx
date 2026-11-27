@@ -4,7 +4,14 @@ import type { CSSProperties } from "react";
 /** Node box size in map units. A link is a circle of radius URL_R. */
 export const NODE_W = 132;
 export const NODE_H = 40;
-export const URL_R = 18;
+
+/** The half-size of a node's box at a size multiple: a link's circle, or the box the others share. */
+export function nodeBox(type: MapNodeType, scale = 1) {
+  const h = NODE_H * scale;
+  return type === "url"
+    ? { w: h, h, hw: h / 2, hh: h / 2 }
+    : { w: NODE_W * scale, h, hw: (NODE_W * scale) / 2, hh: h / 2 };
+}
 
 /** A node's colour, when it is a hex colour the stylesheet can use. */
 export const validColor = (c: string) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : undefined);
@@ -34,7 +41,13 @@ export function NodeShape({
   const hh = h / 2;
   // The node's own colour goes in a custom property, so the stylesheet decides the stroke.
   const style = stroke ? ({ "--node-stroke": stroke } as CSSProperties) : undefined;
-  const cls = ["pr-map-shape", dashed || type === "plan" ? "pr-map-dashed" : "", className ?? ""]
+  // pr-map-k-<type> carries the kind's colour, so the canvas and the legend colour alike.
+  const cls = [
+    "pr-map-shape",
+    `pr-map-k-${type}`,
+    dashed || type === "plan" ? "pr-map-dashed" : "",
+    className ?? "",
+  ]
     .filter(Boolean)
     .join(" ");
   switch (type) {

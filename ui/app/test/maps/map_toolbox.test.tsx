@@ -1,0 +1,277 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { Bridge, MapEdge, MapNode } from "@pressroom/bridge";
+import { MapScreen } from "../../src/maps/MapScreen";
+import { MAP_DISPLAY_DEFAULTS } from "../../src/maps/mapDisplay";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
+
+const seed = { ...sampleSeed(), library: { repoUrl: "", branch: "main" } };
+const entryKey = "entry:site1:content/posts/hello.md";
+
+const nodes: MapNode[] = [
+  { key: entryKey, type: "entry", title: "Hello world", note: "", color: "", url: "" },
+  { key: "note:n1", type: "note", title: "Ideas", note: "", color: "", url: "" },
+  { key: "tag:go", type: "tag", title: "go", note: "", color: "", url: "" },
+  { key: "plan:p1", type: "plan", title: "Launch plan", note: "", color: "", url: "" },
+];
+const edges: MapEdge[] = [
+  { from: entryKey, to: "tag:go", kind: "tag", reason: "Both tagged go", label: "" },
+];
+
+async function open(bridge: Bridge) {
+  const map = await bridge.createMap({
+    title: "Garden",
+    purpose: "",
+    scope: {
+      sites: [{ siteId: "site1", collections: [] }],
+      library: { notes: true, saved: true },
+      tags: [],
+      seeds: [],
+    },
+  });
+  (bridge as ReturnType<typeof createFakeBridge>).maps.seedDiscovered(map.id, { nodes, edges });
+  const utils = renderScreen(
+    <MapScreen bridge={bridge} sites={seed.sites ?? []} mapId={map.id} onNavigate={vi.fn()} />,
+  );
+  await screen.findByRole("button", { name: "Entry: Hello world" });
+  return { map, ...utils };
+}
+
+const tool = (name: string | RegExp) => screen.getByRole("button", { name });
+const zoomOf = (c: HTMLElement) =>
+  Number(
+    /scale\(([-\d.e]+)\)/.exec(
+      c.querySelector("svg.pr-map-canvas > g")!.getAttribute("transform") ?? "",
+    )![1],
+  );
+
+beforeEach(() => localStorage.clear());
+
+describe("map toolbox", () => {
+  it("keeps only the title in the header, and the tools in a toolbox over the canvas", async () => {
+    const bridge = createFakeBridge(seed);
+    const { container } = await open(bridge);
+    const head = container.querySelector(".pr-map-head")!;
+    expect(within(head as HTMLElement).queryAllByRole("button")).toHaveLength(0);
+    const bar = screen.getByRole("toolbar", { name: "Map tools" });
+    const names = within(bar)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "Add node",
+      "Connect nodes",
+      "Zoom in",
+      "Zoom out",
+      "Fit to view",
+      "Re-arrange nodes",
+      "Refresh",
+      "Edit scope",
+      "Display settings",
+    ]);
+  });
+
+  it("Refresh calls refreshMap and Edit scope opens the scope dialog", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { map } = await open(bridge);
+    const refresh = vi.spyOn(bridge, "refreshMap");
+    await user.click(tool("Refresh"));
+    await waitFor(() => expect(refresh).toHaveBeenCalledWith(map.id));
+    await user.click(tool("Edit scope"));
+    expect(await screen.findByRole("dialog", { name: "Edit scope" })).toBeTruthy();
+  });
+
+  it("the Add node menu opens the dialog as a planned idea or narrowed to a kind", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    await user.click(tool("Add node"));
+    const items = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+    expect(items).toEqual(["Planned idea", "Entry", "Note", "Saved item", "Link"]);
+    await user.click(screen.getByRole("menuitem", { name: "Link" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    const dialog = await screen.findByRole("dialog", { name: "Add to the map" });
+    // A link only needs its address: no search of the Library.
+    expect(within(dialog).getByRole("textbox", { name: "Web address" })).toBeTruthy();
+    expect(within(dialog).queryByRole("textbox", { name: "Search" })).toBeNull();
+  });
+
+  it("Connect needs a selected node, then starts a connection and cancels it", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    expect((tool("Connect nodes") as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    const connect = tool("Connect nodes");
+    expect((connect as HTMLButtonElement).disabled).toBe(false);
+    await user.click(connect);
+    expect(await screen.findByText(/Connecting from Ideas/)).toBeTruthy();
+    expect(tool("Connect nodes").getAttribute("aria-pressed")).toBe("true");
+    await user.click(tool("Connect nodes"));
+    await waitFor(() => expect(screen.queryByText(/Connecting from Ideas/)).toBeNull());
+  });
+
+  it("zooms in and out and fits the whole graph again", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { container } = await open(bridge);
+    const start = zoomOf(container);
+    await user.click(tool("Zoom in"));
+    expect(zoomOf(container)).toBeGreaterThan(start);
+    await user.click(tool("Zoom out"));
+    await user.click(tool("Zoom out"));
+    expect(zoomOf(container)).toBeLessThan(start);
+    await user.click(tool("Fit to view"));
+    expect(zoomOf(container)).toBeCloseTo(start);
+  });
+
+  it("opens fitted: every node lies inside the canvas", async () => {
+    const bridge = createFakeBridge(seed);
+    const { container } = await open(bridge);
+    const world = container.querySelector("svg.pr-map-canvas > g")!;
+    const m = /translate\(([-\d.e]+) ([-\d.e]+)\) scale\(([-\d.e]+)\)/.exec(
+      world.getAttribute("transform")!,
+    )!;
+    const [x, y, z] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    for (const g of container.querySelectorAll("[data-type]")) {
+      const p = /translate\(([-\d.e]+) ([-\d.e]+)\)/.exec(g.getAttribute("transform")!)!;
+      const sx = Number(p[1]) * z + x;
+      const sy = Number(p[2]) * z + y;
+      expect(sx).toBeGreaterThan(0);
+      expect(sx).toBeLessThan(800);
+      expect(sy).toBeGreaterThan(0);
+      expect(sy).toBeLessThan(600);
+    }
+  });
+
+  it("Re-arrange lays out the unplaced nodes again and never moves a placed one", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { container } = await open(bridge);
+    const where = () =>
+      [...container.querySelectorAll("[data-type]")].map((g) => g.getAttribute("transform"));
+    const before = where();
+    await user.click(tool("Re-arrange nodes"));
+    expect(where()).toEqual(before);
+  });
+});
+
+describe("map display settings", () => {
+  it("opens from the toolbox with named sliders, and a slider change is saved on this device", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    const trigger = tool("Display settings");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    await user.click(trigger);
+    const panel = await screen.findByRole("dialog", { name: "Display" });
+    for (const name of [
+      "Node size",
+      "Text size",
+      "Link thickness",
+      "Link distance",
+      "Repel force",
+      "Centre force",
+      "Hide labels below zoom",
+    ]) {
+      const s = within(panel).getByRole("slider", { name }) as HTMLInputElement;
+      expect(s.getAttribute("aria-valuetext")).toBeTruthy();
+    }
+    const size = within(panel).getByRole("slider", { name: "Node size" });
+    expect(Number((size as HTMLInputElement).value)).toBe(MAP_DISPLAY_DEFAULTS.nodeSize);
+    fireEvent.change(size, { target: { value: "2.4" } });
+    expect(
+      (within(panel).getByRole("slider", { name: "Node size" }) as HTMLInputElement).value,
+    ).toBe("2.4");
+    expect(JSON.parse(localStorage.getItem("pr-map-display")!).nodeSize).toBe(2.4);
+    await user.click(within(panel).getByRole("button", { name: "Reset to defaults" }));
+    expect(
+      Number((within(panel).getByRole("slider", { name: "Node size" }) as HTMLInputElement).value),
+    ).toBe(MAP_DISPLAY_DEFAULTS.nodeSize);
+  });
+
+  it("the toggles hide labels, arrows and tags", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { container } = await open(bridge);
+    expect(container.querySelectorAll("text.pr-map-label").length).toBeGreaterThan(0);
+    expect(container.querySelector('[data-type="tag"]')).toBeTruthy();
+    expect(container.querySelector("line[marker-end]")).toBeTruthy();
+    await user.click(tool("Display settings"));
+    const panel = await screen.findByRole("dialog", { name: "Display" });
+    await user.click(within(panel).getByRole("switch", { name: "Show labels" }));
+    await user.click(within(panel).getByRole("switch", { name: "Show arrows" }));
+    await user.click(within(panel).getByRole("switch", { name: "Show tags" }));
+    expect(container.querySelectorAll("text.pr-map-label")).toHaveLength(0);
+    expect(container.querySelector("line[marker-end]")).toBeNull();
+    expect(container.querySelector('[data-type="tag"]')).toBeNull();
+  });
+
+  it("node size scales the drawn nodes", async () => {
+    const bridge = createFakeBridge(seed);
+    const { container } = await open(bridge);
+    const width = () =>
+      Number(container.querySelector('[data-type="entry"] rect')!.getAttribute("width"));
+    const before = width();
+    expect(before).toBeCloseTo(132 * MAP_DISPLAY_DEFAULTS.nodeSize);
+    expect(before).toBeGreaterThan(132 * 1.4);
+  });
+});
+
+describe("map legend and colour", () => {
+  it("floats over the canvas as a pill that pins open, and is not in the inspector", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { container } = await open(bridge);
+    const pill = container.querySelector(".pr-map-legend-pill")!;
+    const toggle = within(pill as HTMLElement).getByRole("button", { name: "Legend" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(within(pill as HTMLElement).getByText("Rounded box: an entry")).toBeTruthy();
+    const inspector = container.querySelector(".pr-map-inspector") as HTMLElement;
+    expect(inspector.querySelector(".pr-map-legend")).toBeNull();
+    expect(within(inspector).getByText("4 nodes, 1 edge")).toBeTruthy();
+  });
+
+  it("colours nodes and edges by kind and dims all but the selection and its neighbours", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { container } = await open(bridge);
+    for (const t of ["entry", "note", "tag", "plan"])
+      expect(container.querySelector(`[data-type="${t}"] .pr-map-k-${t}`), t).toBeTruthy();
+    expect(container.querySelector('[data-edge="tag"].pr-map-edge-tag')).toBeTruthy();
+    expect(container.querySelector(".pr-map-dim")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Entry: Hello world" }));
+    const dimmed = [...container.querySelectorAll("[data-type].pr-map-dim")].map((g) =>
+      g.getAttribute("data-type"),
+    );
+    // The tag is the entry's neighbour; the note and the plan step back.
+    expect(dimmed.sort()).toEqual(["note", "plan"]);
+    expect(container.querySelector('[data-edge="tag"].pr-map-dim')).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    expect(container.querySelector('[data-edge="tag"].pr-map-dim')).toBeTruthy();
+  });
+
+  it("marks a missing node with its words as well as colour", async () => {
+    const bridge = createFakeBridge(seed);
+    const real = bridge.refreshMap.bind(bridge);
+    vi.spyOn(bridge, "refreshMap").mockImplementation(async (id) => {
+      const v = await real(id);
+      return {
+        ...v,
+        graph: {
+          ...v.graph,
+          nodes: v.graph.nodes.map((n) => (n.type === "note" ? { ...n, missing: true } : n)),
+        },
+      };
+    });
+    await open(bridge);
+    const n = await screen.findByRole("button", { name: /Note: Ideas, missing/ });
+    expect(n.getAttribute("class")).toContain("pr-map-missing");
+    expect(within(n as unknown as HTMLElement).getByText("missing")).toBeTruthy();
+  });
+});

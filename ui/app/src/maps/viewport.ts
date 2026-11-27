@@ -10,7 +10,8 @@ export interface ViewPoint {
   y: number;
 }
 
-export const MIN_ZOOM = 0.2;
+/** Low enough that a map of several hundred nodes fits the canvas. */
+export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
 
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -32,6 +33,26 @@ export function zoomAt(view: CanvasView, point: ViewPoint, factor: number): Canv
 /** Pans by a screen distance. */
 export function panBy(view: CanvasView, dx: number, dy: number): CanvasView {
   return { x: view.x + dx, y: view.y + dy, zoom: view.zoom };
+}
+
+/** The box around some points, grown by a half width and half height; null when there are none. */
+export function boundsOf(
+  points: ViewPoint[],
+  hw: number,
+  hh: number,
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  if (points.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of points) {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y);
+    maxY = Math.max(maxY, p.y);
+  }
+  return { minX: minX - hw, minY: minY - hh, maxX: maxX + hw, maxY: maxY + hh };
 }
 
 /**
