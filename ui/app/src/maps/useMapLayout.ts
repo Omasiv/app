@@ -1,29 +1,28 @@
 import type { MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { forceLayout, type LayoutPositions } from "./forceLayout";
+import { forceLayout, type LayoutParams, type LayoutPositions } from "./forceLayout";
+import { createForceSim } from "./forceSim";
 import type { MapDisplay } from "./mapDisplay";
 import { NODE_H } from "./MapShapes";
 
 /** The layout seed: the same map always lays out its unplaced nodes the same way. */
 const LAYOUT_SEED = 7;
-/** A slider drag re-runs the layout once it pauses this long. */
-export const FORCE_DELAY = 300;
-
-type Forces = Pick<MapDisplay, "linkDistance" | "repel" | "centre" | "nodeSize">;
 
 export interface MapLayout {
   /** Where the layout puts each node: placed nodes where they are, the rest by the forces. */
   auto: LayoutPositions;
-  /** Counts each re-run the forces or Re-arrange caused, so the canvas can fit the new layout. */
+  /** Counts each Re-arrange, so the canvas can fit the new layout. */
   version: number;
   /** Lays out the nodes that are not placed again. Placed nodes never move. */
   rearrange(): void;
 }
 
 /**
- * The automatic layout of a map. It runs again when the graph changes, when the forces settle
- * (debounced, so a slider drag does not re-run it at every step) and on rearrange. Nodes the
- * author has placed, saved or not yet saved, are fixed in every run.
+ * The automatic layout of a map. A new graph or Re-arrange lays it out afresh (deterministic).
+ * A change of the forces does not jump: the nodes start from where they are and glide to the
+ * new balance, one simulation step per animation frame, cooling as it goes. A new change takes
+ * over from the current positions; the loop stops on unmount. Nodes the author has placed,
+ * saved or not yet saved, are fixed throughout.
  */
 export function useMapLayout(
   nodes: MapGraphNode[] | undefined,
@@ -31,34 +30,20 @@ export function useMapLayout(
   placed: Record<string, { x: number; y: number }>,
   display: MapDisplay,
 ): MapLayout {
-  const forces: Forces = {
-    linkDistance: display.linkDistance,
-    repel: display.repel,
-    centre: display.centre,
-    nodeSize: display.nodeSize,
-  };
-  const [settled, setSettled] = useState(forces);
+  const { linkDistance, repel, centre, nodeSize } = display;
+  const params = useMemo<LayoutParams>(
+    () => ({ linkDistance, repel, centre, minDistance: NODE_H * nodeSize * 1.6 }),
+    [linkDistance, repel, centre, nodeSize],
+  );
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
   const [runs, setRuns] = useState(0);
-  const [version, setVersion] = useState(0);
-  const first = useRef(true);
-  useEffect(() => {
-    const same =
-      settled.linkDistance === forces.linkDistance &&
-      settled.repel === forces.repel &&
-      settled.centre === forces.centre &&
-      settled.nodeSize === forces.nodeSize;
-    if (same) return;
-    const t = setTimeout(() => setSettled(forces), FORCE_DELAY);
-    return () => clearTimeout(t);
-    // The forces are read by value.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forces.linkDistance, forces.repel, forces.centre, forces.nodeSize, settled]);
 
   // The author's positions at the time of a run: a drag does not start one.
   const placedRef = useRef(placed);
   placedRef.current = placed;
 
-  const auto = useMemo(() => {
+  const base = useMemo(() => {
     if (!nodes || !edges) return {};
     const keys = new Set(nodes.map((n) => n.key));
     const own = placedRef.current;
@@ -72,26 +57,50 @@ export function useMapLayout(
         .filter((e) => !e.vanished && keys.has(e.from) && keys.has(e.to))
         .map((e) => ({ from: e.from, to: e.to })),
       LAYOUT_SEED,
-      {
-        linkDistance: settled.linkDistance,
-        repel: settled.repel,
-        centre: settled.centre,
-        minDistance: NODE_H * settled.nodeSize * 1.6,
-      },
+      paramsRef.current,
     );
-    // runs: Re-arrange asks for another pass over the same graph and forces.
+    // runs: Re-arrange asks for another pass over the same graph.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, edges, settled, runs]);
+  }, [nodes, edges, runs]);
 
-  // A pass caused by the forces or Re-arrange (not the first one) tells the canvas to fit again.
+  // Positions the simulation has moved the nodes to, for the layout they started from.
+  const [live, setLive] = useState<{ from: LayoutPositions; at: LayoutPositions } | null>(null);
+  const auto = live && live.from === base ? live.at : base;
+  const current = useRef(auto);
+  current.current = auto;
+
+  const lastParams = useRef(params);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    setVersion((v) => v + 1);
-  }, [settled, runs]);
+    if (lastParams.current === params) return;
+    lastParams.current = params;
+    if (!nodes || !edges) return;
+    const keys = new Set(nodes.map((n) => n.key));
+    const own = placedRef.current;
+    const fixed = new Set(
+      nodes.filter((n) => own[n.key] || (n.x != null && n.y != null)).map((n) => n.key),
+    );
+    const sim = createForceSim(
+      current.current,
+      fixed,
+      edges
+        .filter((e) => !e.vanished && keys.has(e.from) && keys.has(e.to))
+        .map((e) => ({ from: e.from, to: e.to })),
+      params,
+      LAYOUT_SEED,
+    );
+    sim.setParams(params);
+    let frame = 0;
+    const step = () => {
+      const more = sim.tick();
+      setLive({ from: base, at: sim.positions() });
+      if (more) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+    // Starts on a change of the forces, from the positions as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
 
   const rearrange = useCallback(() => setRuns((n) => n + 1), []);
-  return { auto, version, rearrange };
+  return { auto, version: runs, rearrange };
 }
