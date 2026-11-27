@@ -1,0 +1,206 @@
+/* Mind maps: the canvas and its inspector. Layout and the map's own parts only; the page is flat. */
+.pr-map-screen {
+  gap: 10px;
+}
+
+.pr-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pr-map-head h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pr-map-view {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.pr-map-canvas {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 62vh;
+  min-height: 360px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pr-map-canvas:active {
+  cursor: grabbing;
+}
+
+.pr-map-node,
+.pr-map-edge {
+  cursor: pointer;
+  outline: none;
+}
+
+.pr-map-shape {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.pr-map-dashed {
+  stroke-dasharray: 5 4;
+}
+
+.pr-map-label {
+  fill: var(--text);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
+.pr-map-missing-label {
+  fill: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.pr-map-node.pr-map-missing {
+  opacity: 0.5;
+}
+
+.pr-map-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+}
+
+.pr-map-edge-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.4;
+}
+
+.pr-map-edge-manual .pr-map-edge-line {
+  stroke: var(--accent);
+}
+
+.pr-map-edge-vanished .pr-map-edge-line {
+  stroke-dasharray: 5 4;
+}
+
+.pr-map-arrowhead {
+  fill: var(--muted);
+}
+
+.pr-map-node:focus-visible .pr-map-shape,
+.pr-map-edge:focus-visible .pr-map-edge-line {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+
+.pr-map-node.pr-map-selected .pr-map-shape {
+  stroke: var(--accent) !important;
+  stroke-width: 2.5;
+}
+
+.pr-map-edge.pr-map-selected .pr-map-edge-line {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.pr-map-inspector {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid var(--hair);
+}
+
+.pr-map-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pr-map-detail-title {
+  margin: 0;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.pr-map-counts {
+  margin: 0;
+  font-weight: 600;
+}
+
+.pr-map-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.pr-map-facts dt {
+  color: var(--muted);
+}
+
+.pr-map-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pr-map-break {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pr-map-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.pr-map-legend svg {
+  flex: 0 0 28px;
+  overflow: visible;
+}
+
+.pr-map-open {
+  align-self: flex-start;
+  color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .pr-map-view {
+    flex-direction: column;
+  }
+
+  .pr-map-inspector {
+    flex-basis: auto;
+    margin-left: 0;
+    padding-left: 0;
+    padding-top: 14px;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+}

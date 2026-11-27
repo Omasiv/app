@@ -331,7 +331,12 @@ export function LibraryMapRoute() {
       tab="maps"
       onNavigate={(screen) => dispatch({ type: "go", screen })}
     >
-      <MapScreen key={mapId} bridge={bridge} mapId={mapId ?? ""} />
+      <MapScreen
+        key={mapId}
+        bridge={bridge}
+        mapId={mapId ?? ""}
+        onNavigate={(screen) => dispatch({ type: "go", screen })}
+      />
     </LibraryWorkspace>
   );
 }
