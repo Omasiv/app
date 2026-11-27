@@ -1,4 +1,6 @@
 export * from "./LibraryScreen";
+export * from "./LibraryTabs";
+export * from "./LibraryWorkspace";
 export * from "./LibrarySetup";
 export * from "./SavedItemView";
 export * from "./source";

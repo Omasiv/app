@@ -4,7 +4,7 @@ import { Outlet, useParams, useSearchParams } from "react-router";
 import type { EntryRef } from "@pressroom/bridge";
 import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../settings";
 import type { SyncCadenceId } from "../sync";
-import { LibraryScreen } from "../library";
+import { LibraryScreen, LibraryWorkspace } from "../library";
 import { NoteEditor, NotesList, Scratchpad } from "../notes";
 import { ExploreScreen, ReaderScreen } from "../reader";
 import { EntryList, EntryScreen, NewEntry } from "../content";
@@ -275,6 +275,7 @@ export function LibraryRoute() {
       accounts={accounts}
       itemId={s.item}
       filter={s.filter}
+      onTab={(screen) => dispatch({ type: "go", screen })}
       onOpen={(item) =>
         dispatch({
           type: "replace",
@@ -285,47 +286,59 @@ export function LibraryRoute() {
           },
         })
       }
-      onNotes={() => dispatch({ type: "go", screen: { kind: "library-notes" } })}
-      onScratchpad={() => dispatch({ type: "go", screen: { kind: "library-scratchpad" } })}
     />
   );
 }
 
 export function LibraryNotesRoute() {
-  const { bridge, dispatch } = useShell();
+  const { bridge, accounts, dispatch } = useShell();
   const { noteId } = useParams();
-  if (!noteId)
-    return (
-      <NotesList
-        bridge={bridge}
-        onOpen={(id) =>
-          dispatch({
-            type: "go",
-            screen: id ? { kind: "library-notes", noteId: id } : { kind: "library-notes" },
-          })
-        }
-      />
-    );
   return (
-    <NoteEditor
-      key={noteId}
+    <LibraryWorkspace
       bridge={bridge}
-      noteId={noteId}
-      onOpen={(id) => dispatch({ type: "go", screen: { kind: "library-notes", noteId: id } })}
-      onOpenSaved={(id) => dispatch({ type: "go", screen: { kind: "library", item: id } })}
-      onDeleted={() => dispatch({ type: "replace", screen: { kind: "library-notes" } })}
-    />
+      accounts={accounts}
+      tab="notes"
+      onNavigate={(screen) => dispatch({ type: "go", screen })}
+    >
+      {!noteId ? (
+        <NotesList
+          bridge={bridge}
+          onOpen={(id) =>
+            dispatch({
+              type: "go",
+              screen: id ? { kind: "library-notes", noteId: id } : { kind: "library-notes" },
+            })
+          }
+        />
+      ) : (
+        <NoteEditor
+          key={noteId}
+          bridge={bridge}
+          noteId={noteId}
+          onOpen={(id) => dispatch({ type: "go", screen: { kind: "library-notes", noteId: id } })}
+          onOpenSaved={(id) => dispatch({ type: "go", screen: { kind: "library", item: id } })}
+          onDeleted={() => dispatch({ type: "replace", screen: { kind: "library-notes" } })}
+        />
+      )}
+    </LibraryWorkspace>
   );
 }
 
 export function ScratchpadRoute() {
-  const { bridge, dispatch } = useShell();
+  const { bridge, accounts, dispatch } = useShell();
   return (
-    <Scratchpad
+    <LibraryWorkspace
       bridge={bridge}
-      onOpen={(id) => dispatch({ type: "go", screen: { kind: "library-notes", noteId: id } })}
-      onOpenSaved={(id) => dispatch({ type: "go", screen: { kind: "library", item: id } })}
-    />
+      accounts={accounts}
+      tab="notes"
+      onNavigate={(screen) => dispatch({ type: "go", screen })}
+    >
+      <Scratchpad
+        bridge={bridge}
+        onOpen={(id) => dispatch({ type: "go", screen: { kind: "library-notes", noteId: id } })}
+        onOpenSaved={(id) => dispatch({ type: "go", screen: { kind: "library", item: id } })}
+      />
+    </LibraryWorkspace>
   );
 }
 

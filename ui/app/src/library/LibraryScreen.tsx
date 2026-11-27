@@ -21,6 +21,7 @@ import { SavedItemView } from "./SavedItemView";
 import { LIBRARY_CHANGED, openQuickSave } from "./changed";
 import { SkelRows, SkelSplit } from "../loading";
 import { LibrarySync } from "./LibrarySync";
+import { LibraryTabs, libraryTabScreen } from "./LibraryTabs";
 
 export interface LibraryScreenProps {
   bridge: Bridge;
@@ -31,8 +32,7 @@ export interface LibraryScreenProps {
   itemId?: string;
   /** Open an item, or the list (undefined). */
   onOpen(itemId: string | undefined): void;
-  onNotes?(): void;
-  onScratchpad?(): void;
+  onTab?(screen: import("../shell/nav").Screen): void;
 }
 
 const FILTERS: Record<LibraryFilter, (x: SavedItemSummary) => boolean> = {
@@ -59,8 +59,7 @@ export function LibraryScreen({
   itemId,
   filter,
   onOpen,
-  onNotes,
-  onScratchpad,
+  onTab,
 }: LibraryScreenProps) {
   const online = useOnline();
   const [status, setStatus] = useState<LibraryStatus | null>(null);
@@ -170,8 +169,6 @@ export function LibraryScreen({
         actions={
           <>
             <LibrarySync bridge={bridge} />
-            {onNotes && <Button onPress={onNotes}>Notes</Button>}
-            {onScratchpad && <Button onPress={onScratchpad}>Scratchpad</Button>}
             {items?.length !== 0 && (
               <span className="lib-hseg" role="group" aria-label="Order">
                 <Button aria-pressed={newest} onPress={() => setNewest(true)}>
@@ -185,6 +182,9 @@ export function LibraryScreen({
           </>
         }
       />
+      <div className="lib-section-nav">
+        <LibraryTabs value="saved" onChange={(tab) => onTab?.(libraryTabScreen(tab))} />
+      </div>
       {error && <Notice kind="error">{error}</Notice>}
       {!status.repoUrl && !attaching && (
         <p className="lib-sync" role="status">

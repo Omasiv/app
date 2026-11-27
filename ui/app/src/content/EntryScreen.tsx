@@ -1,4 +1,4 @@
-import { DrawerPills } from "./DrawerPills";
+import { DrawerPills } from "@pressroom/components";
 import { useTempDrawer } from "./useTempDrawer";
 import { Badge, Button, Dialog, Kbd, Menu, Notice, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1300,6 +1300,7 @@ export function EntryScreen({
               key={editorKey}
               value={loadedBody}
               readOnly={entry.readOnly}
+              toolbarPosition="bottom"
               focus={focusMode}
               onExitFocus={() => setFocusMode(false)}
               revealLine={reveal}

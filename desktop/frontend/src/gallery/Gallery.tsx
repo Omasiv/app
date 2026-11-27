@@ -29,6 +29,7 @@ import {
   TextField,
   Tooltip,
   Dialog,
+  DrawerPills,
   Divider,
   Kbd,
   ActionBar,
@@ -167,24 +168,55 @@ function GalleryFullDialog() {
 
 function GalleryTabs() {
   const [v, setV] = useState("general");
+  const [section, setSection] = useState("saved");
   return (
-    <div style={{ maxWidth: 320 }}>
+    <>
+      <div style={{ maxWidth: 320 }}>
+        <Tabs
+          id="gallery-tabs"
+          label="Settings sections"
+          value={v}
+          onChange={setV}
+          tabs={[
+            { value: "general", label: "General" },
+            { value: "collections", label: "Collections", count: 4 },
+            { value: "media", label: "Media" },
+            { value: "deploy", label: "Deploy" },
+            { value: "publishing", label: "Publishing" },
+            { value: "feed", label: "Feed" },
+            { value: "seo", label: "SEO" },
+          ]}
+        />
+      </div>
       <Tabs
-        id="gallery-tabs"
-        label="Settings sections"
-        value={v}
-        onChange={setV}
+        id="gallery-library-tabs"
+        label="Library sections"
+        value={section}
+        onChange={setSection}
+        navigation
         tabs={[
-          { value: "general", label: "General" },
-          { value: "collections", label: "Collections", count: 4 },
-          { value: "media", label: "Media" },
-          { value: "deploy", label: "Deploy" },
-          { value: "publishing", label: "Publishing" },
-          { value: "feed", label: "Feed" },
-          { value: "seo", label: "SEO" },
+          { value: "saved", label: "Saved" },
+          { value: "notes", label: "Notes" },
         ]}
       />
-    </div>
+    </>
+  );
+}
+
+function GalleryDrawerPills() {
+  const [preview, setPreview] = useState(false);
+  return (
+    <DrawerPills
+      pills={[
+        {
+          icon: "preview",
+          label: "Preview",
+          title: "Show or hide the preview",
+          open: preview,
+          onToggle: () => setPreview((value) => !value),
+        },
+      ]}
+    />
   );
 }
 
@@ -270,6 +302,7 @@ function Page() {
           </Chip>
           <Chip expanded={false}>+ State</Chip>
           <GalleryTabs />
+          <GalleryDrawerPills />
           <GalleryActionBar />
           <GallerySheet />
           <div style={{ width: 320 }}>

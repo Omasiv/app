@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, RowButton, Select, TextField } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -7,7 +7,7 @@ import {
   type NoteSummary,
 } from "@pressroom/bridge";
 import { useEffect, useMemo, useState } from "react";
-import { PageHeader } from "../shell/PageHeader";
+import { libraryChanged } from "../library/changed";
 
 export function NotesList({
   bridge,
@@ -23,6 +23,7 @@ export function NotesList({
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const reload = async () => {
     try {
       const list = await bridge.listNotes();
@@ -31,6 +32,8 @@ export function NotesList({
       setError("");
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setLoaded(true);
     }
   };
   useEffect(() => {
@@ -48,6 +51,7 @@ export function NotesList({
   const create = async () => {
     try {
       const note = await bridge.createNote({ title: "Untitled note" });
+      libraryChanged();
       setNotes((all) => [note, ...all]);
       onOpen(note.id);
     } catch (e) {
@@ -56,58 +60,47 @@ export function NotesList({
   };
   return (
     <section className="pr-notes" aria-label="Library notes">
-      <PageHeader
-        title="Notes"
-        actions={
-          <Button variant="primary" onPress={() => void create()}>
-            New note
-          </Button>
-        }
-      />
-      {error && <Notice kind="error">{error}</Notice>}
+      {error && (
+        <Notice kind="error">
+          {error} <Button onPress={() => void reload()}>Retry</Button>
+        </Notice>
+      )}
+      {!loaded && <p className="pr-status">Loading notes…</p>}
       {diagnostics.map((d) => (
         <Notice key={d.path} kind="error">
           <strong>{d.path}</strong>: {d.message}
         </Notice>
       ))}
       <div className="pr-notes-tools">
-        <label>
-          Search notes
-          <input
-            aria-label="Search notes"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <label>
-          Filter by tag
-          <select aria-label="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)}>
-            <option value="">All tags</option>
-            {tags.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <Button onPress={() => onOpen()}>All notes</Button>
+        <TextField label="Search notes" value={query} onChange={setQuery} type="search" />
+        <Select
+          label="Filter by tag"
+          value={tag}
+          onChange={setTag}
+          options={[{ value: "", label: "All tags" }, ...tags.map((t) => ({ value: t, label: t }))]}
+        />
+        {notes.length > 0 && (
+          <Button variant="primary" onPress={() => void create()}>
+            New note
+          </Button>
+        )}
       </div>
-      {shown.length ? (
+      {loaded && shown.length ? (
         <ul aria-label="Notes list" className="pr-notes-list">
           {shown.map((n) => (
             <li key={n.id}>
-              <button
-                type="button"
-                aria-current={n.id === noteId ? "page" : undefined}
-                onClick={() => onOpen(n.id)}
-              >
-                <strong>{n.title}</strong>
-                <span>{n.tags.join(" · ")}</span>
-                <small>{n.body.slice(0, 180).replace(/\s+/g, " ")}</small>
-              </button>
+              <RowButton selected={n.id === noteId} align="top" onPress={() => onOpen(n.id)}>
+                <span className="pr-note-row">
+                  <strong>{n.title}</strong>
+                  <span>{n.tags.join(" · ")}</span>
+                  <small>{n.body.slice(0, 180).replace(/\s+/g, " ")}</small>
+                </span>
+              </RowButton>
             </li>
           ))}
         </ul>
-      ) : (
-        <section className="pr-start">
+      ) : loaded ? (
+        <section className="pr-start pr-note-empty">
           <h2>{notes.length ? "No matching notes" : "No notes yet"}</h2>
           <p>
             {notes.length
@@ -120,7 +113,7 @@ export function NotesList({
             </Button>
           )}
         </section>
-      )}
+      ) : null}
     </section>
   );
 }

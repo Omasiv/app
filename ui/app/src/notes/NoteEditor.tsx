@@ -1,9 +1,9 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, DrawerPills, Menu, Notice, TextField } from "@pressroom/components";
 import { errorText, type Bridge, type LibraryNote } from "@pressroom/bridge";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PageHeader } from "../shell/PageHeader";
 import { useDirtyGuard } from "../shell/dirty";
+import { libraryChanged } from "../library/changed";
 import { noteReferences, resolveNoteLink } from "./noteSource";
 import { createDocumentSaver, type DocumentSaver, type DocumentSnapshot } from "./saveCoordinator";
 
@@ -34,8 +34,10 @@ export function NoteEditor({
   const [linkError, setLinkError] = useState("");
   const [dialog, setDialog] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [showFields, setShowFields] = useState(false);
   const saverRef = useRef<DocumentSaver | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     bridge
@@ -61,7 +63,7 @@ export function NoteEditor({
       saverRef.current?.dispose();
       saverRef.current = null;
     };
-  }, [bridge, noteId]);
+  }, [bridge, noteId, loadAttempt]);
 
   const saveMeta = useCallback(async () => {
     if (!metaDirty || !note || !saverRef.current) return true;
@@ -80,6 +82,7 @@ export function NoteEditor({
       setNote(updated);
       setMetaDirty(false);
       setMetaError("");
+      libraryChanged();
       return true;
     } catch (e) {
       setMetaError(errorText(e));
@@ -114,82 +117,110 @@ export function NoteEditor({
   const remove = async () => {
     if (!note) return;
     try {
+      if (!(await flush())) {
+        setMetaError("Save the note successfully before deleting it.");
+        return;
+      }
       await bridge.deleteNote(note.id, saverRef.current?.snapshot().revision ?? note.revision);
+      libraryChanged();
       onDeleted();
     } catch (e) {
       setMetaError(errorText(e));
     }
   };
-  if (loadError) return <Notice kind="error">{loadError}</Notice>;
+  if (loadError)
+    return (
+      <Notice kind="error">
+        {loadError} <Button onPress={() => setLoadAttempt((attempt) => attempt + 1)}>Retry</Button>
+      </Notice>
+    );
   if (!note || !saverRef.current) return <p className="pr-status">Loading note…</p>;
   return (
     <section className="pr-notes pr-note-editor" aria-label="Note editor">
-      <PageHeader
-        title="Note"
-        actions={
-          <>
-            <Button onPress={() => setPreview((p) => !p)}>{preview ? "Edit" : "Preview"}</Button>
-            <Button variant="danger" onPress={() => setDialog(true)}>
-              Delete note
-            </Button>
-          </>
-        }
-      />
       {(snapshot.error || metaError) && (
         <Notice kind="error">
           {snapshot.error || metaError} <Button onPress={() => void flush()}>Retry save</Button>
         </Notice>
       )}
       {linkError && <Notice kind="error">{linkError}</Notice>}
-      <label className="pr-note-title">
-        Title
+      <section className="pr-note-writing" aria-label="Note editor">
         <input
+          className="pr-page-title"
+          aria-label="Title"
+          placeholder="Untitled note"
           value={title}
-          onChange={(e) => {
-            setTitle(e.target.value);
+          onChange={(event) => {
+            setTitle(event.target.value);
             setMetaDirty(true);
           }}
           onBlur={() => void saveMeta()}
         />
-      </label>
-      <label className="pr-note-tags">
-        Tags
-        <input
-          aria-label="Tags"
-          value={tags}
-          placeholder="Comma-separated tags"
-          onChange={(e) => {
-            setTags(e.target.value);
-            setMetaDirty(true);
-          }}
-          onBlur={() => void saveMeta()}
-        />
-      </label>
-      <div
-        className="pr-note-body"
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) void flush();
-        }}
-      >
-        {preview ? (
-          <Preview
-            source={snapshot.body}
-            onLink={(url) => void bridge.openUrl(url).catch(() => {})}
-            onRelativeLink={follow}
-          />
-        ) : (
-          <MarkdownEditor
-            key={note.id}
-            value={snapshot.body}
-            readOnly={false}
-            onChange={(body) => saverRef.current?.edit(body)}
-            references={noteReferences(bridge, note)}
-          />
+        {showFields && (
+          <div className="pr-note-fields">
+            <TextField
+              label="Tags"
+              value={tags}
+              placeholder="Comma-separated tags"
+              input={{ onBlur: () => void saveMeta() }}
+              onChange={(value) => {
+                setTags(value);
+                setMetaDirty(true);
+              }}
+            />
+          </div>
         )}
-      </div>
-      <p className="pr-note-save" role="status">
-        {snapshot.dirty ? "Unsaved changes" : "Saved"}
-      </p>
+        <div
+          className="pr-note-body"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) void flush();
+          }}
+        >
+          {preview ? (
+            <Preview
+              source={snapshot.body}
+              onLink={(url) => void bridge.openUrl(url).catch(() => {})}
+              onRelativeLink={follow}
+            />
+          ) : (
+            <MarkdownEditor
+              key={note.id}
+              value={snapshot.body}
+              readOnly={false}
+              toolbarPosition="bottom"
+              onChange={(body) => saverRef.current?.edit(body)}
+              references={noteReferences(bridge, note)}
+            />
+          )}
+        </div>
+        <div className="pr-foot">
+          <span className="pr-spacer" />
+          <span className="pr-foot-item" role="status">
+            {snapshot.dirty || metaDirty ? "Unsaved changes" : "Saved"}
+          </span>
+          <Menu
+            label="More note actions"
+            items={[{ label: "Delete note", danger: true, onSelect: () => setDialog(true) }]}
+          />
+          <DrawerPills
+            pills={[
+              {
+                icon: "fields",
+                label: "Fields",
+                title: "Show or hide note fields",
+                open: showFields,
+                onToggle: () => setShowFields((open) => !open),
+              },
+              {
+                icon: "preview",
+                label: preview ? "Edit" : "Preview",
+                title: preview ? "Edit note" : "Preview note",
+                open: preview,
+                onToggle: () => setPreview((open) => !open),
+              },
+            ]}
+          />
+        </div>
+      </section>
       <Dialog
         alert
         open={dialog}

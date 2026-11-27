@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { TabPanel, Tabs } from "../../src";
@@ -61,6 +61,27 @@ describe("Tabs surface", () => {
     expect(Number(chosen.fontWeight)).toBe(500);
     expect(chosen.fontWeight).toBe(other.fontWeight);
   });
+});
+
+it("supports route navigation without tab-panel references", () => {
+  renderThemed(
+    <Tabs
+      id="routes"
+      label="Sections"
+      value="notes"
+      onChange={() => {}}
+      navigation
+      tabs={[
+        { value: "saved", label: "Saved" },
+        { value: "notes", label: "Notes" },
+      ]}
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Sections" });
+  const current = within(group).getByRole("button", { name: "Notes" });
+  expect(current.getAttribute("aria-current")).toBe("page");
+  expect(current.hasAttribute("aria-controls")).toBe(false);
+  expect(within(group).queryByRole("tab")).toBeNull();
 });
 
 describe("Tabs alert counts", () => {

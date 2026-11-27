@@ -1,11 +1,11 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, DrawerPills, Notice, TextField } from "@pressroom/components";
 import { errorText, type Bridge, type ScratchpadExtract } from "@pressroom/bridge";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PageHeader } from "../shell/PageHeader";
 import { useDirtyGuard } from "../shell/dirty";
 import { noteReferences, resolveNoteLink } from "./noteSource";
 import { createDocumentSaver, type DocumentSaver, type DocumentSnapshot } from "./saveCoordinator";
+import { libraryChanged } from "../library/changed";
 
 export function Scratchpad({
   bridge,
@@ -29,6 +29,7 @@ export function Scratchpad({
   const [title, setTitle] = useState("");
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const saverRef = useRef<DocumentSaver | null>(null);
   const retryRef = useRef<ScratchpadExtract | null>(null);
   useEffect(() => {
@@ -51,7 +52,7 @@ export function Scratchpad({
       saverRef.current?.dispose();
       saverRef.current = null;
     };
-  }, [bridge]);
+  }, [bridge, loadAttempt]);
   const flush = useCallback(async () => {
     try {
       await saverRef.current?.flush();
@@ -133,6 +134,7 @@ export function Scratchpad({
         throw new Error(saved.error || "Save the scratchpad before opening the extracted note.");
       retryRef.current = null;
       setOpen(false);
+      libraryChanged();
       onOpen(response.note.id);
     } catch (e) {
       if (!extractionStarted) saver.unpause();
@@ -141,27 +143,14 @@ export function Scratchpad({
   };
   if (!loaded)
     return error ? (
-      <Notice kind="error">{error}</Notice>
+      <Notice kind="error">
+        {error} <Button onPress={() => setLoadAttempt((attempt) => attempt + 1)}>Retry</Button>
+      </Notice>
     ) : (
       <p className="pr-status">Loading scratchpad…</p>
     );
   return (
     <section className="pr-notes pr-scratchpad" aria-label="Scratchpad">
-      <PageHeader
-        title="Scratchpad"
-        actions={
-          <>
-            <Button
-              disabled={!selection.text && !retryRef.current}
-              variant="primary"
-              onPress={beginExtract}
-            >
-              Extract selection
-            </Button>
-            <Button onPress={() => setPreview((p) => !p)}>{preview ? "Edit" : "Preview"}</Button>
-          </>
-        }
-      />
       {(error || snapshot.error) && (
         <Notice kind="error">
           {error || snapshot.error}
@@ -169,32 +158,57 @@ export function Scratchpad({
         </Notice>
       )}
       {linkError && <Notice kind="error">{linkError}</Notice>}
-      <div
-        className="pr-note-body"
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) void flush();
-        }}
-      >
-        {preview ? (
-          <Preview
-            source={snapshot.body}
-            onLink={(url) => void bridge.openUrl(url).catch(() => {})}
-            onRelativeLink={target}
+      <section className="pr-note-writing" aria-label="Scratchpad editor">
+        <div
+          className="pr-note-body"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) void flush();
+          }}
+        >
+          {preview ? (
+            <Preview
+              source={snapshot.body}
+              onLink={(url) => void bridge.openUrl(url).catch(() => {})}
+              onRelativeLink={target}
+            />
+          ) : (
+            <MarkdownEditor
+              key="scratchpad"
+              value={snapshot.body}
+              readOnly={false}
+              toolbarPosition="bottom"
+              onChange={(body) => saverRef.current?.edit(body)}
+              onSelection={setSelection}
+              references={noteReferences(bridge, "scratchpad")}
+            />
+          )}
+        </div>
+        <div className="pr-foot">
+          <Button
+            size="small"
+            variant="primary"
+            disabled={!selection.text && !retryRef.current}
+            onPress={beginExtract}
+          >
+            Extract selection
+          </Button>
+          <span className="pr-spacer" />
+          <span className="pr-foot-item" role="status">
+            {snapshot.dirty ? "Unsaved changes" : "Saved"}
+          </span>
+          <DrawerPills
+            pills={[
+              {
+                icon: "preview",
+                label: preview ? "Edit" : "Preview",
+                title: preview ? "Edit scratchpad" : "Preview scratchpad",
+                open: preview,
+                onToggle: () => setPreview((open) => !open),
+              },
+            ]}
           />
-        ) : (
-          <MarkdownEditor
-            key="scratchpad"
-            value={snapshot.body}
-            readOnly={false}
-            onChange={(body) => saverRef.current?.edit(body)}
-            onSelection={setSelection}
-            references={noteReferences(bridge, "scratchpad")}
-          />
-        )}
-      </div>
-      <p className="pr-note-save" role="status">
-        {snapshot.dirty ? "Unsaved changes" : "Saved"}
-      </p>
+        </div>
+      </section>
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -211,10 +225,7 @@ export function Scratchpad({
           </>
         }
       >
-        <label>
-          Note title
-          <input aria-label="Note title" value={title} onChange={(e) => setTitle(e.target.value)} />
-        </label>
+        <TextField label="Note title" value={title} onChange={setTitle} />
         <blockquote>{selection.text}</blockquote>
       </Dialog>
     </section>

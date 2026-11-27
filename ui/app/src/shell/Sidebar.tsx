@@ -12,13 +12,21 @@ import {
   SpacesRow,
   type NavIconName,
 } from "@pressroom/components";
-import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
+import type {
+  Account,
+  Bridge,
+  Collection,
+  NoteSummary,
+  SchemaFile,
+  SiteSummary,
+} from "@pressroom/bridge";
 import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
 import { identityCount } from "../settings/uses";
 import type { LibraryFilter, Screen } from "./nav";
 import { useLibraryCounts, type LibraryCounts } from "../library/counts";
 import { useReaderRepo, useReaderSources } from "../reader/sources";
 import { timeAgo } from "../drafts";
+import { LIBRARY_CHANGED } from "../library/changed";
 import { FeedTile, KindIcon } from "../reader/FeedTile";
 import { feedMenu, groupMenu, requestReader } from "../reader/feedActions";
 import type { Subscription } from "@pressroom/bridge";
@@ -48,6 +56,7 @@ export interface SidebarProps {
   accounts?: Account[];
   /** Connection, sync and waiting-changes status, shown above the account button. */
   status?: ReactNode;
+  bridge: Bridge;
 }
 
 /** The Library's filters: which saved items the screen lists. */
@@ -87,6 +96,79 @@ function LibraryNav({
         {row("Other sites", "site", "other", counts?.other)}
       </NavSection>
     </>
+  );
+}
+
+function NotesNav({
+  screen,
+  bridge,
+  onGo,
+  compact,
+}: {
+  screen: Extract<Screen, { kind: "library-notes" | "library-scratchpad" }>;
+  bridge: Bridge;
+  onGo(s: Screen): void;
+  compact: boolean;
+}) {
+  const [notes, setNotes] = useState<NoteSummary[]>([]);
+  const [error, setError] = useState("");
+  const selectedId = screen.kind === "library-notes" ? screen.noteId : undefined;
+  useEffect(() => {
+    let live = true;
+    bridge.listNotes().then(
+      (list) => {
+        if (!live) return;
+        setNotes(list.notes);
+        setError("");
+      },
+      () => live && setError("Notes could not be loaded"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, selectedId, screen.kind]);
+  useEffect(() => {
+    const reload = () => {
+      bridge.listNotes().then(
+        (list) => {
+          setNotes(list.notes);
+          setError("");
+        },
+        () => setError("Notes could not be loaded"),
+      );
+    };
+    window.addEventListener(LIBRARY_CHANGED, reload);
+    return () => window.removeEventListener(LIBRARY_CHANGED, reload);
+  }, [bridge]);
+  return (
+    <NavSection title={compact ? undefined : "Notes"}>
+      <NavItem
+        label="Scratchpad"
+        icon={<NavIcon name="book" />}
+        compact={compact}
+        selected={screen.kind === "library-scratchpad"}
+        onPress={() => onGo({ kind: "library-scratchpad" })}
+      />
+      <NavItem
+        label="All notes"
+        icon={<NavIcon name="library" />}
+        compact={compact}
+        selected={screen.kind === "library-notes" && !screen.noteId}
+        onPress={() => onGo({ kind: "library-notes" })}
+      />
+      {notes.map((note) => (
+        <NavItem
+          key={note.id}
+          label={note.title}
+          icon={<NavIcon name="doc" />}
+          compact={compact}
+          selected={screen.kind === "library-notes" && screen.noteId === note.id}
+          onPress={() => onGo({ kind: "library-notes", noteId: note.id })}
+        />
+      ))}
+      {error && !compact && <span className="pr-sub-plain">{error}</span>}
+      {!notes.length && !error && !compact && <span className="pr-sub-plain">No notes yet</span>}
+    </NavSection>
   );
 }
 
@@ -213,6 +295,8 @@ function ReaderNav({
 }
 
 const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
+const inLibrary = (s: Screen) =>
+  s.kind === "library" || s.kind === "library-notes" || s.kind === "library-scratchpad";
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
 const ADDING = "__adding";
@@ -302,7 +386,7 @@ export function Sidebar(p: SidebarProps) {
           placesOnly
           sites={[]}
           homeCurrent={s.kind === "home"}
-          libraryCurrent={s.kind === "library"}
+          libraryCurrent={inLibrary(s)}
           readerCurrent={inReader}
           onHome={() => p.onGo({ kind: "home" })}
           onLibrary={() => p.onGo({ kind: "library" })}
@@ -334,7 +418,7 @@ export function Sidebar(p: SidebarProps) {
           ]}
           currentId={s.kind === "settings" && isAccountTab(s.tab) ? undefined : p.siteId}
           homeCurrent={s.kind === "home"}
-          libraryCurrent={s.kind === "library"}
+          libraryCurrent={inLibrary(s)}
           readerCurrent={s.kind === "reader" || s.kind === "explore"}
           onHome={() => p.onGo({ kind: "home" })}
           onLibrary={() => p.onGo({ kind: "library" })}
@@ -362,6 +446,9 @@ export function Sidebar(p: SidebarProps) {
             )}
             {s.kind === "library" && (
               <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact={compact} />
+            )}
+            {(s.kind === "library-notes" || s.kind === "library-scratchpad") && (
+              <NotesNav screen={s} bridge={p.bridge} onGo={p.onGo} compact={compact} />
             )}
             {/* Reader and Library lists grow long; the sites are one click away on Home. */}
             {s.kind === "home" && (
@@ -391,6 +478,9 @@ export function Sidebar(p: SidebarProps) {
         )}
         {away && compact && s.kind === "library" && (
           <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact />
+        )}
+        {away && compact && (s.kind === "library-notes" || s.kind === "library-scratchpad") && (
+          <NotesNav screen={s} bridge={p.bridge} onGo={p.onGo} compact />
         )}
         {p.mode === "settings" && (
           <>

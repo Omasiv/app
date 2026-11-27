@@ -30,6 +30,8 @@ export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
   value: string;
   readOnly: boolean;
+  /** Place the shared formatting pill at the text's top or above the editor footer. */
+  toolbarPosition?: "top" | "bottom";
   /** Focus writing: everything but the current paragraph is dimmed and the cursor line stays in the middle. */
   focus?: boolean;
   /** Esc inside the editor while focus writing is on. */
@@ -118,6 +120,7 @@ function startUploads(
 export function MarkdownEditor({
   value,
   readOnly,
+  toolbarPosition = "top",
   focus,
   onExitFocus,
   onChange,
@@ -489,7 +492,7 @@ export function MarkdownEditor({
   useEffect(() => () => onActions?.([]), [onActions]);
 
   return (
-    <div className="pe-editor-wrap">
+    <div className="pe-editor-wrap" data-toolbar-position={toolbarPosition}>
       {!readOnly && (
         <div className="pe-toolbar" role="toolbar" aria-label="Formatting">
           <button

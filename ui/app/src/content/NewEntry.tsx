@@ -1,4 +1,4 @@
-import { DrawerPills } from "./DrawerPills";
+import { DrawerPills } from "@pressroom/components";
 import { useTempDrawer } from "./useTempDrawer";
 import { Badge, Button, Notice, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -354,6 +354,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
             <MarkdownEditor
               value=""
               readOnly={false}
+              toolbarPosition="bottom"
               focus={focusMode}
               onExitFocus={() => setFocusMode(false)}
               onChange={setBody}

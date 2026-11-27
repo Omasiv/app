@@ -3,34 +3,30 @@ export interface DrawerPill {
   title: string;
   open: boolean;
   onToggle(): void;
+  icon: "fields" | "preview" | "focus";
 }
 
-const ICONS: Record<"fields" | "preview" | "focus", string> = {
-  // Three lines of text with the middle one lit: what Focus does to the page.
+const ICONS: Record<DrawerPill["icon"], string> = {
   focus: "M3 4.5h10M3 11.5h10M3 8h10",
   fields: "M2.5 4h11M2.5 8h11M2.5 12h7",
   preview: "M10 2.5v11M3.5 2.5h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z",
 };
 
-/** The editor's two drawers, as floating pills at the foot of the page (not in the header). */
-export function DrawerPills({
-  pills,
-}: {
-  pills: Array<DrawerPill & { icon: "fields" | "preview" | "focus" }>;
-}) {
+/** Quiet footer toggles for secondary editor panels. */
+export function DrawerPills({ pills }: { pills: DrawerPill[] }) {
   return (
     <span className="pr-foot-pills">
-      {pills.map((p) => (
+      {pills.map((pill) => (
         <button
-          key={p.label}
+          key={pill.label}
           type="button"
           className="pr-foot-item pr-foot-toggle"
-          aria-pressed={p.open}
-          title={p.title}
-          onClick={p.onToggle}
+          aria-pressed={pill.open}
+          title={pill.title}
+          onClick={pill.onToggle}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
-            {p.icon === "focus" ? (
+            {pill.icon === "focus" ? (
               <>
                 <path
                   d="M3 4.5h10M3 11.5h10"
@@ -48,10 +44,10 @@ export function DrawerPills({
                 />
               </>
             ) : (
-              <path d={ICONS[p.icon]} fill="none" stroke="currentColor" strokeLinecap="round" />
+              <path d={ICONS[pill.icon]} fill="none" stroke="currentColor" strokeLinecap="round" />
             )}
           </svg>
-          {p.label}
+          {pill.label}
         </button>
       ))}
     </span>

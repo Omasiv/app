@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
 import { IconButton } from "../controls/IconButton";
 import { useTabsLayout } from "./web/tabsLayout";
@@ -22,6 +22,8 @@ export interface TabsProps<T extends string> {
   tabs: TabItem<T>[];
   /** "pill" (default) is the toolbar pill for headers and pages; "inset" sits inside a panel. */
   surface?: "pill" | "inset";
+  /** Use a labelled group of route actions rather than an in-panel tablist. */
+  navigation?: boolean;
 }
 
 const Wrap = styled(View, {
@@ -113,6 +115,7 @@ export function Tabs<T extends string>({
   onChange,
   tabs,
   surface = "pill",
+  navigation = false,
 }: TabsProps<T>) {
   const pill = surface === "pill";
   const inset = pill ? 3 : 2;
@@ -140,7 +143,7 @@ export function Tabs<T extends string>({
           ref.current = el as HTMLElement | null;
         }}
         surface={surface}
-        role="tablist"
+        role={navigation ? "group" : "tablist"}
         aria-label={label}
         // Scrolls sideways when the tabs don't fit; the edge arrows stand in for a scrollbar.
         style={{
@@ -178,17 +181,21 @@ export function Tabs<T extends string>({
               render={
                 <button
                   type="button"
-                  role="tab"
-                  id={tabId(t.value)}
-                  aria-selected={on}
-                  aria-controls={`${id}-panel`}
-                  tabIndex={on ? 0 : -1}
-                  onKeyDown={(e) => {
-                    const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-                    if (!dir) return;
-                    e.preventDefault();
-                    move(t.value, dir);
-                  }}
+                  {...(navigation
+                    ? { "aria-current": on ? "page" : undefined }
+                    : {
+                        role: "tab",
+                        id: tabId(t.value),
+                        "aria-selected": on,
+                        "aria-controls": `${id}-panel`,
+                        tabIndex: on ? 0 : -1,
+                        onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
+                          const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                          if (!dir) return;
+                          e.preventDefault();
+                          move(t.value, dir);
+                        },
+                      })}
                 />
               }
               onPress={() => onChange(t.value)}

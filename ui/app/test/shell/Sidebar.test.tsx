@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { Collection, SiteSummary } from "@pressroom/bridge";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { Sidebar } from "../../src/shell";
 import type { Screen } from "../../src/shell";
 import { renderScreen } from "../support/render";
@@ -39,6 +40,7 @@ function show(
   const onGo = vi.fn();
   renderScreen(
     <Sidebar
+      bridge={createFakeBridge(sampleSeed())}
       sites={[site("s1", "Field Notes"), site("s2", "Darkroom")]}
       siteId="s1"
       collections={[posts]}
@@ -78,6 +80,34 @@ test("spaces row: Home, Library, then a tile per site; Library is a place, not a
       name: "Library",
     }),
   ).toBe(spaces.getByRole("button", { name: "Library" }));
+});
+
+test("notes and scratchpad keep Library selected and show special Scratchpad without saved filters", () => {
+  show({ mode: "home" }, { kind: "library-scratchpad" });
+  const nav = within(screen.getByRole("navigation", { name: "Site" }));
+  expect(nav.getByRole("button", { name: "Scratchpad" }).getAttribute("aria-current")).toBe("page");
+  expect(nav.getByRole("button", { name: "All notes" })).toBeTruthy();
+  expect(nav.queryByRole("button", { name: /All saved/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Library" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("refreshes the note label after a Library note change", async () => {
+  const bridge = createFakeBridge(sampleSeed());
+  const listNotes = vi
+    .spyOn(bridge, "listNotes")
+    .mockResolvedValueOnce({
+      notes: [{ id: "n1", title: "Before", revision: "1", tags: [], created: "", updated: "" }],
+      diagnostics: [],
+    })
+    .mockResolvedValue({
+      notes: [{ id: "n1", title: "Renamed", revision: "2", tags: [], created: "", updated: "" }],
+      diagnostics: [],
+    });
+  show({ bridge, mode: "home" }, { kind: "library-notes", noteId: "n1" });
+  await screen.findByRole("button", { name: "Before" });
+  window.dispatchEvent(new Event("pr-library-changed"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Renamed" })).toBeTruthy());
+  expect(listNotes).toHaveBeenCalledTimes(2);
 });
 
 test("marks the current place: Home is filled on Home, a site is the current page, and on the Library the filter is", () => {
@@ -238,6 +268,7 @@ test("on the Reader the sidebar names where the subscriptions are kept", () => {
     <ReaderSourcesProvider>
       <Feed repo={repo} />
       <Sidebar
+        bridge={createFakeBridge(sampleSeed())}
         sites={[]}
         siteId=""
         collections={[]}

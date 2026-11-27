@@ -1,32 +1,25 @@
 .pr-notes {
   min-width: 0;
 }
+.lib-section-nav {
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--hair);
+}
 .pr-notes-tools {
   display: flex;
   align-items: end;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 14px 20px;
   border-bottom: 1px solid var(--hair);
 }
-.pr-notes-tools label,
-.pr-note-title,
-.pr-note-tags {
-  display: grid;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 12px;
+.pr-notes-tools > * {
+  flex: 1 1 180px;
+  min-width: 0;
 }
-.pr-notes-tools input,
-.pr-notes-tools select,
-.pr-note-title input,
-.pr-note-tags input {
-  min-width: 180px;
-  padding: 8px 10px;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 6px;
-  font: inherit;
+.pr-notes-tools > button {
+  flex: 0 0 auto;
+  align-self: end;
 }
 .pr-notes-list {
   list-style: none;
@@ -36,45 +29,65 @@
 .pr-notes-list li {
   border-bottom: 1px solid var(--hair);
 }
-.pr-notes-list button {
+.pr-note-row {
   display: grid;
-  gap: 5px;
   width: 100%;
-  padding: 14px 20px;
-  text-align: left;
-  color: var(--text);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-.pr-notes-list button[aria-current="page"] {
-  background: var(--panel);
+  gap: 5px;
 }
 .pr-notes-list span,
-.pr-notes-list small,
-.pr-note-save {
+.pr-notes-list small {
   color: var(--muted);
 }
 .pr-note-editor,
 .pr-scratchpad {
-  display: grid;
-  gap: 12px;
-  padding: 0 20px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
-.pr-note-title,
-.pr-note-tags {
-  max-width: 720px;
+.pr-note-empty > button {
+  align-self: flex-start;
 }
-.pr-note-title input {
-  font-size: 20px;
+.pr-note-writing {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 20px 8px;
+}
+.pr-note-fields {
+  width: min(420px, 100%);
+  padding: 8px 0 14px;
 }
 .pr-note-body {
-  min-height: 45vh;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 50vh;
+  overflow: visible;
 }
-.pr-note-save {
-  justify-self: end;
-  margin: 0;
-  font-size: 12px;
+.pr-note-body > .pe-editor-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 50vh;
+  overflow: visible;
+}
+.pr-note-body > .pe-editor-wrap .pe-editor {
+  flex: 1 1 auto;
+  min-height: 50vh;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.pr-note-writing > .pr-foot {
+  margin-top: 4px;
+  padding-inline: 0;
+  border-top: 1px solid var(--hair);
+}
+.pr-note-body .pe-editor-wrap .pe-toolbar {
+  max-width: calc(100% - 28px);
 }
 .pr-scratchpad blockquote {
   max-height: 180px;

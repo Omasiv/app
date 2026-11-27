@@ -57,6 +57,9 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
   // A local site has nothing to sync or push: the dock says where its folder is.
   const localSite =
     mode === "site" ? c.sites.find((x) => x.id === c.siteId && x.kind === "local") : undefined;
+  const writing =
+    (c.screen.kind === "library-notes" && !!c.screen.noteId) ||
+    c.screen.kind === "library-scratchpad";
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
@@ -126,6 +129,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
               onToggleSidebar={c.toggleSidebar}
             />
             <Sidebar
+              bridge={c.bridge}
               mode={mode}
               accounts={c.accounts}
               collapsed={!c.sidebarShown}
@@ -158,7 +162,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
               <HeaderSlotsContext.Provider
                 value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}
               >
-                <main className={`pr-main${c.editing ? " pr-main-editor" : ""}`}>
+                <main className={`pr-main${c.editing || writing ? " pr-main-editor" : ""}`}>
                   {c.error && <Notice kind="error">{c.error}</Notice>}
                   <Outlet />
                 </main>

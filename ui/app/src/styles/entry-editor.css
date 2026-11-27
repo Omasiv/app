@@ -62,20 +62,6 @@
   display: none;
 }
 
-.pe-toolbar {
-  flex-wrap: wrap;
-  align-items: center;
-  padding: 8px 10px;
-}
-
-.pe-toolbar button {
-  min-width: 28px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 13px;
-  font-size: 12px;
-}
-
 .pr-inspector {
   flex: 0 1 360px;
   min-width: 300px;
@@ -363,19 +349,6 @@ body.pr-resizing iframe {
   display: flex;
   flex-direction: column;
 }
-.pr-body-module .pe-editor .cm-content {
-  padding-top: 14px;
-}
-/* The formatting bar rests at the bottom centre, above the status pills, in the room the text leaves,
-   so it never lands on the title or the first lines. */
-.pr-body-module .pe-editor-wrap .pe-toolbar {
-  top: auto;
-  bottom: 48px; /* above the status pills, so a narrow window never puts them under it */
-  height: max-content;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
 /* The drawers: a hairline on their left edge, on the page like everything else. */
 .pr-main-editor .pr-fields,
 .pr-main-editor .pr-inspector {
@@ -394,10 +367,6 @@ body.pr-resizing iframe {
 }
 .pr-main-editor .pr-resize {
   order: 2;
-}
-
-.pr-body-module .pe-editor .cm-content {
-  padding-bottom: 100px;
 }
 
 /* Narrow windows: the page keeps the whole width and the drawers float over it from the right when

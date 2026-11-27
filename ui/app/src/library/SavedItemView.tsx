@@ -1,6 +1,15 @@
-import { ActionBar, Button, Dialog, IconButton, Kbd, Notice, toast } from "@pressroom/components";
+import {
+  ActionBar,
+  Button,
+  Dialog,
+  IconButton,
+  Kbd,
+  Notice,
+  TextArea,
+  toast,
+} from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
-import { Preview } from "@pressroom/editor";
+import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
 import { errorText, type Bridge, type SavedItem } from "@pressroom/bridge";
 import { CopyBadge, HnMarker, whenText } from "./badges";
@@ -213,14 +222,12 @@ export function SavedItemView({
               });
             }}
           >
-            <textarea
-              aria-label="New quote"
-              className="lib-ta"
-              rows={3}
-              autoFocus
+            <TextArea
+              label="New quote"
               value={quote}
               placeholder="Type or paste a quote"
-              onChange={(e) => setQuote(e.target.value)}
+              onChange={setQuote}
+              rows={3}
             />
             <div className="lib-row-btns end">
               <Button
@@ -369,13 +376,7 @@ export function SavedItemView({
           <div className="lib-paste">
             <label className="pr-field">
               <span>Pasted copy</span>
-              <textarea
-                value={pasted}
-                onChange={(e) => setPasted(e.target.value)}
-                rows={8}
-                className="lib-ta mono"
-                placeholder="Markdown or plain text both work."
-              />
+              <MarkdownEditor value={pasted} readOnly={false} onChange={setPasted} />
             </label>
             <div className="lib-row-btns end">
               <Button disabled={busy} onPress={() => setPasting(false)}>

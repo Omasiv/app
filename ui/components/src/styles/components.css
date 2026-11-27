@@ -1,0 +1,32 @@
+/* Secondary editor actions at the foot of a writing surface. */
+.pr-foot-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pr-foot-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sunk, transparent);
+  color: var(--muted, currentColor);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.pr-foot-toggle svg {
+  width: 13px;
+  height: 13px;
+}
+.pr-foot-toggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+}
+.pr-foot-toggle:hover {
+  color: var(--text, currentColor);
+}

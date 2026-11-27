@@ -38,6 +38,19 @@ export function SelectionBar({ view, tick, dragging, active }: SelectionBarProps
     setAt({ x: left, y: below ? Math.max(a.bottom, b.bottom) : top, below });
   }, [view, tick, dragging]);
 
+  useEffect(() => {
+    const el = bar.current;
+    if (!at || !el) return;
+    const r = el.getBoundingClientRect();
+    const shift =
+      r.left < 8
+        ? 8 - r.left
+        : r.right > window.innerWidth - 8
+          ? window.innerWidth - 8 - r.right
+          : 0;
+    if (shift) setAt((current) => (current ? { ...current, x: current.x + shift } : current));
+  }, [at]);
+
   if (!at || !view) return null;
   return (
     <div

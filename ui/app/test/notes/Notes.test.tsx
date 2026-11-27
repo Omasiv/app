@@ -29,9 +29,9 @@ describe("Library notes", () => {
     const user = userEvent.setup();
     renderScreen(<NotesList bridge={bridge} onOpen={() => {}} />);
     const list = await screen.findByRole("list", { name: "Notes list" });
-    await user.type(screen.getByRole("textbox", { name: "Search notes" }), "research");
+    await user.type(screen.getByRole("searchbox", { name: "Search notes" }), "research");
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    await user.clear(screen.getByRole("textbox", { name: "Search notes" }));
+    await user.clear(screen.getByRole("searchbox", { name: "Search notes" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Filter by tag" }), "go");
     expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     expect(within(list).getByText("Alpha")).toBeTruthy();
@@ -49,6 +49,7 @@ describe("Library notes", () => {
     await user.clear(title);
     await user.type(title, "Renamed");
     await user.tab();
+    await user.click(screen.getByRole("button", { name: "Fields" }));
     const tags = screen.getByRole("textbox", { name: "Tags" });
     await user.clear(tags);
     await user.type(tags, "work, research");
@@ -59,16 +60,40 @@ describe("Library notes", () => {
         tags: ["work", "research"],
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await user.click(screen.getByRole("button", { name: "More note actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete note" }));
     const dialog = screen.getByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(await bridge.getNote(note.id)).toMatchObject({ title: "Renamed" });
-    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await user.click(screen.getByRole("button", { name: "More note actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete note" }));
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
     await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
     await expect(bridge.getNote(note.id)).rejects.toThrow(/not found/i);
+  });
+
+  it("saves unsaved Markdown before confirming note deletion", async () => {
+    const bridge = createFakeBridge(seed);
+    const note = await bridge.createNote({ title: "Keep my changes" });
+    const update = vi.spyOn(bridge, "updateNote");
+    const remove = vi.spyOn(bridge, "deleteNote");
+    const user = userEvent.setup();
+    renderScreen(
+      <NoteEditor bridge={bridge} noteId={note.id} onOpen={() => {}} onDeleted={() => {}} />,
+    );
+    const body = await screen.findByRole("textbox", { name: /body/i });
+    await user.click(body);
+    await user.type(body, "unsaved passage");
+    await user.click(screen.getByRole("button", { name: "More note actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete note" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => expect(remove).toHaveBeenCalledOnce());
+    expect(update).toHaveBeenCalledOnce();
+    expect(update.mock.invocationCallOrder[0]).toBeLessThan(remove.mock.invocationCallOrder[0]!);
   });
 
   it("shows malformed and unsupported files as diagnostics without opening an editor", async () => {
