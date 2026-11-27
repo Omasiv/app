@@ -30,7 +30,11 @@ export interface CanvasViewControl {
  * zooms write the SVG transform once per animation frame, and React hears of the result only
  * when the view has been still for VIEW_IDLE. So a wheel event never re-renders the nodes.
  */
-export function useCanvasView(onCommit?: (view: CanvasView) => void): CanvasViewControl {
+export function useCanvasView(
+  onCommit?: (view: CanvasView) => void,
+  /** Called with the view each time the transform is written, a frame at a time. */
+  onFrame?: (view: CanvasView) => void,
+): CanvasViewControl {
   const [view, setView] = useState(START);
   const viewRef = useRef(START);
   const world = useRef<SVGGElement | null>(null);
@@ -39,8 +43,13 @@ export function useCanvasView(onCommit?: (view: CanvasView) => void): CanvasView
   const ease = useRef(0);
   const commitRef = useRef(onCommit);
   commitRef.current = onCommit;
+  const frameRef = useRef(onFrame);
+  frameRef.current = onFrame;
 
-  const paint = () => world.current?.setAttribute("transform", transformOf(viewRef.current));
+  const paint = () => {
+    world.current?.setAttribute("transform", transformOf(viewRef.current));
+    frameRef.current?.(viewRef.current);
+  };
   const commit = useCallback(() => {
     setView(viewRef.current);
     commitRef.current?.(viewRef.current);

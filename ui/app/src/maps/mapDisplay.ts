@@ -19,6 +19,16 @@ export interface MapDisplay {
   showLabels: boolean;
   showArrows: boolean;
   showTags: boolean;
+  /** The minimap: shown for big maps unless chosen ("auto"), or always ("on") or never ("off"). */
+  minimap: "auto" | "on" | "off";
+}
+
+/** A map with more nodes than this opens with its minimap showing. */
+export const MINIMAP_AUTO_NODES = 60;
+
+/** Whether the minimap shows for a map of this many nodes. */
+export function minimapVisible(setting: MapDisplay["minimap"], nodeCount: number): boolean {
+  return setting === "auto" ? nodeCount > MINIMAP_AUTO_NODES : setting === "on";
 }
 
 export const MAP_DISPLAY_DEFAULTS: MapDisplay = {
@@ -33,6 +43,7 @@ export const MAP_DISPLAY_DEFAULTS: MapDisplay = {
   showLabels: true,
   showArrows: true,
   showTags: true,
+  minimap: "auto",
 };
 
 type Numeric = {
@@ -66,6 +77,7 @@ function clean(stored: unknown): MapDisplay {
   for (const k of ["showLabels", "showArrows", "showTags"] as const) {
     if (typeof s[k] === "boolean") out[k] = s[k];
   }
+  if (s.minimap === "auto" || s.minimap === "on" || s.minimap === "off") out.minimap = s.minimap;
   return out;
 }
 

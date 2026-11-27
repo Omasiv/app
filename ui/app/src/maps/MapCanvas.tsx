@@ -61,6 +61,10 @@ export interface MapCanvasHandle {
   actualSize(): void;
   /** Eases to a node at a readable zoom (100% at least), so it sits in the middle. */
   focusOn(key: string): void;
+  /** Pans, at once, so a map point is in the middle (the minimap drags this). */
+  centerAt(p: { x: number; y: number }): void;
+  /** The view and canvas size now. */
+  frame(): { view: CanvasView; size: { width: number; height: number } };
 }
 
 /** The zoom a jump to a node settles at, at least. */
@@ -105,6 +109,8 @@ export interface MapCanvasProps {
   onZoomChange?(zoom: number): void;
   /** Nodes a search found: they stand out and every other node and edge steps back. */
   highlight?: Set<string> | null;
+  /** Told the view a frame at a time as it moves (for the minimap), with no React render. */
+  onFrame?(view: CanvasView, size: { width: number; height: number }): void;
 }
 
 /**
@@ -126,18 +132,22 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     fitSignal = 0,
     onZoomChange,
     highlight = null,
+    onFrame,
   },
   handle,
 ) {
   /** Set by the author's own pan or zoom, so the view is reported only for those. */
   const moved = useRef(false);
   // The view lives outside React state while it changes; React hears of it once it is still.
-  const cv = useCanvasView((v) => {
-    onZoomChange?.(v.zoom);
-    if (!moved.current) return;
-    moved.current = false;
-    onViewChange?.(v);
-  });
+  const cv = useCanvasView(
+    (v) => {
+      onZoomChange?.(v.zoom);
+      if (!moved.current) return;
+      moved.current = false;
+      onViewChange?.(v);
+    },
+    (v) => onFrame?.(v, sizeRef.current ?? FALLBACK_SIZE),
+  );
   const { view, viewRef } = cv;
   const svgRef = useRef<SVGSVGElement>(null);
   const sizeRef = useRef<{ width: number; height: number } | null>(null);
@@ -243,6 +253,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     zoomIn: () => zoomTo((v) => zoomAt(v, middle(), ZOOM_STEP)),
     zoomOut: () => zoomTo((v) => zoomAt(v, middle(), 1 / ZOOM_STEP)),
     actualSize: () => zoomTo((v) => zoomAt(v, middle(), 1 / v.zoom)),
+    centerAt: (p) => {
+      autoFit.current = false;
+      moved.current = true;
+      cv.stop();
+      cv.live(centerOn(p, sizeRef.current ?? FALLBACK_SIZE, viewRef.current.zoom));
+    },
+    frame: () => ({ view: viewRef.current, size: sizeRef.current ?? FALLBACK_SIZE }),
     focusOn: (key) => {
       const p = latest.current.positions[key];
       if (!p) return;

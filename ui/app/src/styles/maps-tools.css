@@ -65,6 +65,45 @@
   gap: 8px;
 }
 
+/* The minimap sits bottom right, a floating layer. */
+.pr-map-minimap {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+.pr-map-mini {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  box-shadow: var(--float);
+  overflow: hidden;
+}
+
+.pr-map-mini svg {
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pr-map-mini .pr-map-dot {
+  fill: var(--kind);
+}
+
+.pr-map-mini-view {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.pr-map-mini-hide {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
 .pr-map-node.pr-map-match .pr-map-shape {
   stroke-width: 3.5;
   filter: drop-shadow(0 0 4px var(--kind));

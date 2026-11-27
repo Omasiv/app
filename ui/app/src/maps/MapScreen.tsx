@@ -13,7 +13,7 @@ import type { Screen } from "../shell/nav";
 import { AddNodeDialog, type AddStart } from "./AddNodeDialog";
 import { edgeId, type MapCanvasHandle, type MapSelection } from "./MapCanvas";
 import { useMapCommands } from "./mapCommands";
-import { useMapDisplay } from "./mapDisplay";
+import { minimapVisible, useMapDisplay } from "./mapDisplay";
 import { applyFilter, useMapFilter } from "./mapFilter";
 import { searchNodes } from "./mapSearch";
 import { MapStage } from "./MapStage";
@@ -341,6 +341,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
               onEditScope: () => setScoping(true),
               filter,
               onFilter: setFilter,
+              minimapShown: minimapVisible(display.minimap, shown.nodes.length),
               display,
               onDisplay: setDisplay,
               onResetDisplay: resetDisplay,

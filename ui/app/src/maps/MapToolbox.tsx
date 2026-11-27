@@ -61,6 +61,8 @@ export interface MapToolboxProps {
   display: MapDisplay;
   onDisplay(patch: Partial<MapDisplay>): void;
   onResetDisplay(): void;
+  /** The minimap is showing. */
+  minimapShown: boolean;
 }
 
 /** The floating toolbox over the canvas: add, connect, view, and map-level tools. */
@@ -224,6 +226,7 @@ function MapToolsBody(
           display={p.display}
           onChange={p.onDisplay}
           onReset={p.onResetDisplay}
+          minimapShown={p.minimapShown}
           onEditScope={() => {
             setDisplayOpen(false);
             p.onEditScope();

@@ -31,13 +31,21 @@ export interface MapDisplayPanelProps {
   onReset(): void;
   /** Opens the scope dialog: what discovery scans. */
   onEditScope(): void;
+  /** Whether the minimap is showing now (it follows the map's size until the author chooses). */
+  minimapShown: boolean;
 }
 
 /** The display settings: how nodes, text and links are drawn, and the forces of the layout. */
-export function MapDisplayPanel({ display, onChange, onReset, onEditScope }: MapDisplayPanelProps) {
+export function MapDisplayPanel({
+  display,
+  onChange,
+  onReset,
+  onEditScope,
+  minimapShown,
+}: MapDisplayPanelProps) {
   return (
     <div className="pr-map-display" role="dialog" aria-label={W.displayTitle}>
-      <div className="pr-map-display-reset">
+      <div>
         <Button variant="link" onPress={onEditScope}>
           {W.editScope}
         </Button>
@@ -57,6 +65,11 @@ export function MapDisplayPanel({ display, onChange, onReset, onEditScope }: Map
           label={W.showTags}
           checked={display.showTags}
           onChange={(showTags) => onChange({ showTags })}
+        />
+        <Switch
+          label={W.showMinimap}
+          checked={minimapShown}
+          onChange={(on) => onChange({ minimap: on ? "on" : "off" })}
         />
       </div>
       {SLIDERS.map(({ key, label }) => (
