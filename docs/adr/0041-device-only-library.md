@@ -1,6 +1,6 @@
 # 0041: The library starts on the device; a repository is attached later
 
-- Status: accepted (2026-11-20, after "can't we create a new repository locally and let the user attach an origin later?")
+- Status: accepted (2026-11-20); Library save behavior superseded by [ADR 0067](0067-library-notes-and-local-saves.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ The library (ADR 0022) was set up by cloning a repository that already had a com
   - a remote that has the branch gets **one commit on its tip that adds this device's files**, built from trees (no merge or rebase engine, ADR 0002); if the remote already has one of those paths with other content nothing is sent and the error is `ErrRemoteNotEmpty`;
   - the branch is the repository's default branch unless the caller names one; the history moves to it;
   - on any failure the library stays device-only and its history is untouched.
-- **After attaching, the library behaves as before** (`SetLibrary`'s clone path is still how a second device joins an existing library): saves fetch and push through `CommitToMain`. Making library saves local-first with batched sync, as drafts are in ADR 0032, is a separate change.
+- **After attaching, Library writes now follow ADR 0067**: saved items and notes are held locally and sent through explicit sync. `SetLibrary` remains the clone path for a second device.
 
 - **Unlinking** (`UnlinkLibrary`, `gitsync.Repo.DetachRemote`, 2026-11-20) is the way back: it downloads any file the partial clone left on the server, drops `origin`, and the library is device-only again with every item and its history intact. Nothing on the host changes. It fails, changing nothing, if a download fails (offline). "Remove from this device" (`RemoveLibrary`) is separate and deletes the local copy.
 - **The Reader's repository uses the same mechanism** (ADR 0042); both are settings pages with Unlink and Remove.

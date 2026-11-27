@@ -94,6 +94,9 @@ func TestSaveItemFetched(t *testing.T) {
 	if !strings.HasPrefix(it.ID, s.now().UTC().Format("20060102")+"-fixture-article-") {
 		t.Errorf("ID = %q", it.ID)
 	}
+	if _, err := s.SyncLibrary(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	yml, ok := remoteFile(t, url, "saved/"+it.ID+"/item.yml")
 	if !ok || !strings.Contains(yml, "copy: fetched") ||
 		!strings.Contains(yml, "note: read later") {
@@ -177,6 +180,9 @@ func TestUpdateSavedPaste(t *testing.T) {
 	}
 	if it.Copy != "pasted" || it.CopyError != "" {
 		t.Errorf("copy = %q, error %q", it.Copy, it.CopyError)
+	}
+	if _, err := s.SyncLibrary(ctx); err != nil {
+		t.Fatal(err)
 	}
 	if md, _ := remoteFile(t, url, "saved/"+it.ID+"/copy.md"); md != "pasted text" {
 		t.Errorf("copy.md = %q", md)
@@ -273,6 +279,9 @@ func TestSaveItemRemoteMoved(t *testing.T) {
 	cli(t, w, "commit", "-m", "other device")
 	cli(t, w, "push", "origin", "HEAD:main")
 
+	if _, err := s.SyncLibrary(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.SaveItem(context.Background(), SaveItemInput{URL: srv.URL + "/article"}); err != nil {
 		t.Fatal(err)
 	}
@@ -314,6 +323,9 @@ func TestEditKeepsLargeCopyOnAnotherDevice(t *testing.T) {
 	}
 	if len(it.CopyText) <= blobLimit {
 		t.Fatalf("copy is %d bytes, want more than the blob limit", len(it.CopyText))
+	}
+	if _, err := s.SyncLibrary(ctx); err != nil {
+		t.Fatal(err)
 	}
 	other, err := New(t.TempDir(), secrets.NewMemory(), Options{HTTPClient: srv.Client()})
 	if err != nil {

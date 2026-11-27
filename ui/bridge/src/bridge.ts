@@ -103,6 +103,8 @@ import type {
 } from "./types/reader";
 import type {
   LibraryStatus,
+  LibrarySyncState,
+  LibraryFileChoice,
   ReaderRepoStatus,
   SaveItemInput,
   SavedItem,
@@ -546,6 +548,11 @@ export interface Bridge {
   /** Marks everything read in a subscription, a folder, or (both empty) everywhere. */
   markFeedsRead(sourceId: string, folder: string): Promise<void>;
   syncLibrary(): Promise<LibraryStatus>;
+  getLibrarySyncState(): Promise<LibrarySyncState>;
+  resolveLibraryFiles(
+    expectedRevision: string,
+    choices: LibraryFileChoice[],
+  ): Promise<LibrarySyncState>;
   /** Saves a link (fetching a copy when it can); a link already saved gets the note and highlights added. */
   saveItem(input: SaveItemInput): Promise<SavedItem>;
   /** Newest first. Rejects with "no library set up" (isNoLibrary) when there is none. */

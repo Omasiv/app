@@ -244,7 +244,7 @@ func (r *Repo) DetachRemote(ctx context.Context) error {
 	if r.opts.URL == "" {
 		return errors.New("gitsync: no remote to unlink")
 	}
-	tip, err := r.tracking(r.opts.Branch)
+	tip, err := r.effectiveMain()
 	if err != nil {
 		return err
 	}
@@ -262,6 +262,15 @@ func (r *Repo) DetachRemote(ctx context.Context) error {
 	}
 	if err := r.r.DeleteRemote(remoteName); err != nil {
 		return fmt.Errorf("gitsync: unlink: %w", err)
+	}
+	// A held Library tip is device work that has not reached the remote. Make it
+	// the device-only branch before clearing the held refs, so future local
+	// writes build on every pending file.
+	if err := r.setRef(r.trackingRef(r.opts.Branch), tip); err != nil {
+		return fmt.Errorf("gitsync: unlink: retain local tip: %w", err)
+	}
+	if err := r.forgetHeld(); err != nil {
+		return fmt.Errorf("gitsync: unlink: clear held refs: %w", err)
 	}
 	r.opts.URL, r.opts.Credentials = "", nil
 	return nil

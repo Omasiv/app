@@ -55,6 +55,7 @@ type repoSlot struct {
 	cfgFile  string
 	cloneDir string
 	cur      **library // the Service field; guarded by Service.mu
+	holdMain bool
 	none     error
 	// seed is what a new device-only repository starts with.
 	seed func() (files map[string][]byte, msg string, err error)
@@ -62,7 +63,7 @@ type repoSlot struct {
 
 func (s *Service) libSlot() repoSlot {
 	return repoSlot{
-		name: "library", cfgDir: s.dataDir, cfgFile: libraryFile, cloneDir: s.libraryDir(), cur: &s.lib, none: ErrNoLibrary,
+		name: "library", cfgDir: s.dataDir, cfgFile: libraryFile, cloneDir: s.libraryDir(), cur: &s.lib, holdMain: true, none: ErrNoLibrary,
 		seed: func() (map[string][]byte, string, error) {
 			readme := []byte(
 				"# Library\n\nLinks saved with pressroom: one folder per item under `saved/`, with its note, highlights and saved copy.\n",
@@ -74,10 +75,10 @@ func (s *Service) libSlot() repoSlot {
 
 func (s *Service) libraryDir() string { return filepath.Join(s.dataDir, "library") }
 
-func (s *Service) options(cfg LibraryStatus) gitsync.Options {
+func (s *Service) options(cfg LibraryStatus, holdMain bool) gitsync.Options {
 	return gitsync.Options{
 		URL: cfg.RepoURL, Branch: cfg.Branch, DraftPrefix: draftPrefix, BlobLimit: blobLimit,
-		Credentials: s.credentials(cfg.AccountID),
+		Credentials: s.credentials(cfg.AccountID), HoldMain: holdMain,
 	}
 }
 
@@ -134,7 +135,7 @@ func (s *Service) slotWith(sl repoSlot, fn func(lib *library) error) error {
 		return sl.none
 	}
 	if lib.repo == nil {
-		repo, err := gitsync.Open(sl.cloneDir, s.options(lib.cfg))
+		repo, err := gitsync.Open(sl.cloneDir, s.options(lib.cfg, sl.holdMain))
 		if err != nil {
 			return fmt.Errorf("api: open %s: %w", sl.name, err)
 		}
@@ -166,7 +167,7 @@ func (s *Service) slotSet(
 	if err != nil {
 		return LibraryStatus{}, err
 	}
-	repo, err := gitsync.Clone(ctx, dir, s.options(cfg))
+	repo, err := gitsync.Clone(ctx, dir, s.options(cfg, sl.holdMain))
 	if err != nil {
 		_ = os.RemoveAll(dir)
 		return LibraryStatus{}, s.explainNotInstalled(
@@ -247,7 +248,7 @@ func (s *Service) slotCreate(sl repoSlot) (LibraryStatus, error) {
 	if err != nil {
 		return LibraryStatus{}, err
 	}
-	if _, err := gitsync.Init(dir, s.options(cfg), files, msg, commitAuthor(nil, s.now())); err != nil {
+	if _, err := gitsync.Init(dir, s.options(cfg, sl.holdMain), files, msg, commitAuthor(nil, s.now())); err != nil {
 		_ = os.RemoveAll(dir)
 		return LibraryStatus{}, fmt.Errorf("api: create %s: %w", sl.name, err)
 	}
@@ -459,7 +460,20 @@ func (s *Service) fetchLibrary(ctx context.Context, lib *library) error {
 	return s.slotFetch(ctx, s.libSlot(), lib)
 }
 
-// SyncLibrary fetches the library from its host.
+// SyncLibrary fetches and compares the host, then pushes pending Library changes.
 func (s *Service) SyncLibrary(ctx context.Context) (LibraryStatus, error) {
-	return s.slotSync(ctx, s.libSlot())
+	var st LibraryStatus
+	err := s.slotWith(s.libSlot(), func(lib *library) error {
+		if err := s.slotFetch(ctx, s.libSlot(), lib); err != nil {
+			return err
+		}
+		if lib.cfg.RepoURL != "" {
+			if _, err := lib.repo.PushMain(ctx, nil); err != nil {
+				return fmt.Errorf("api: sync library: %w", authErr(err))
+			}
+		}
+		st = lib.cfg
+		return nil
+	})
+	return st, err
 }

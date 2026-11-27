@@ -214,16 +214,13 @@ func (s *Service) libraryAuthor(lib *library) gitsync.Author {
 	return commitAuthor(acc, s.now())
 }
 
-// libraryWrite fetches the library, lets fn build a change from the latest
-// tree, and commits it. fn returns nil files for "nothing to do".
+// libraryWrite builds a change from the effective local Library tree and commits it
+// without network access. fn returns nil files for "nothing to do".
 func (s *Service) libraryWrite(
 	ctx context.Context,
 	fn func(site fs.FS, readCopy func(id string) string) (files map[string][]byte, msg string, err error),
 ) error {
 	return s.withLibrary(func(lib *library) error {
-		if err := s.fetchLibrary(ctx, lib); err != nil {
-			return err
-		}
 		rev, err := lib.repo.MainRev()
 		if err != nil {
 			return fmt.Errorf("api: library: %w", err)

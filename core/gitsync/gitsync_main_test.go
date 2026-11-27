@@ -439,3 +439,45 @@ func TestSameContentOnHostIsNotAClash(t *testing.T) {
 		t.Fatalf("host has %q", got)
 	}
 }
+
+func TestMainConflictFilesAndResolution(t *testing.T) {
+	_, url := seed(t)
+	a := heldDevice(t, url, "")
+	b := heldDevice(t, url, "")
+	base, err := a.MainRev()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.CommitToMain(context.Background(), gitsync.Change{Base: base, Files: map[string][]byte{"notes/one.md": []byte("local"), "notes/two.md": []byte("local two")}, Message: "local", Author: who("desktop")}); err != nil {
+		t.Fatal(err)
+	}
+	bRev, _ := b.MainRev()
+	if _, err := b.CommitToMain(context.Background(), gitsync.Change{Base: bRev, Files: map[string][]byte{"notes/one.md": []byte("remote")}, Message: "remote", Author: who("desktop")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.PushMain(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Fetch(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	conflicts, err := a.MainConflictFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(conflicts) != 1 || conflicts[0].Path != "notes/one.md" || string(conflicts[0].Local) != "local" || string(conflicts[0].Remote) != "remote" {
+		t.Fatalf("conflicts = %#v", conflicts)
+	}
+	local, _ := a.MainRev()
+	remote, _ := a.RemoteMainRev()
+	if err := a.ResolveMainFiles(local, remote, map[string]string{"notes/one.md": "remote"}); err != nil {
+		t.Fatal(err)
+	}
+	rev, _ := a.MainRev()
+	if got, err := a.ReadFile(rev, "notes/one.md"); err != nil || string(got) != "remote" {
+		t.Fatalf("conflict choice = %q, %v", got, err)
+	}
+	if got, err := a.ReadFile(rev, "notes/two.md"); err != nil || string(got) != "local two" {
+		t.Fatalf("unrelated local file = %q, %v", got, err)
+	}
+}

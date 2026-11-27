@@ -16,6 +16,7 @@ interface RepoApi {
   sync(): Promise<LibraryStatus>;
   /** What is in it, for the warning before it is removed for good. */
   count(): Promise<string>;
+  pending(): Promise<number>;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -31,6 +32,7 @@ const apis = (b: Bridge): Record<"library" | "reader", RepoApi> => ({
     sync: () => b.syncLibrary(),
     count: async () =>
       `${plural((await b.listSaved()).length, "saved link")}, their notes and highlights`,
+    pending: async () => (await b.getLibrarySyncState()).pending,
   },
   reader: {
     get: () => b.getReaderRepo(),
@@ -42,6 +44,7 @@ const apis = (b: Bridge): Record<"library" | "reader", RepoApi> => ({
     sync: () => b.syncReaderRepo(),
     count: async () =>
       `${plural((await b.listFeedSources()).length, "feed")}, their folders and your read marks`,
+    pending: async () => 0,
   },
 });
 
@@ -76,6 +79,7 @@ export function RepositorySettings({
   const [picking, setPicking] = useState<"attach" | "set" | null>(null);
   const [confirm, setConfirm] = useState<"unlink" | "remove" | null>(null);
   const [contents, setContents] = useState("");
+  const [pending, setPending] = useState(0);
   const [understood, setUnderstood] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -108,7 +112,12 @@ export function RepositorySettings({
   const ask = (what: "unlink" | "remove") => {
     setUnderstood(false);
     setConfirm(what);
+    void api.pending().then(setPending, () => setPending(0));
     if (what === "remove") void api.count().then(setContents, () => setContents(""));
+  };
+  const chooseRepository = () => {
+    setPicking("set");
+    void api.pending().then(setPending, () => setPending(0));
   };
 
   const linked = !!status?.set && !!status.repoUrl;
@@ -200,7 +209,7 @@ export function RepositorySettings({
               <Button disabled={busy} onPress={() => void run(() => api.sync())}>
                 Sync now
               </Button>
-              <Button disabled={busy} onPress={() => setPicking("set")}>
+              <Button disabled={busy} onPress={chooseRepository}>
                 Use another…
               </Button>
               <span className="sp" />
@@ -225,7 +234,7 @@ export function RepositorySettings({
             <>
               {picking === "attach"
                 ? `An empty repository is fine; we add the files. Your ${w.lc} is added to it; nothing else in it changes.`
-                : `Pick the repository that already holds your ${w.lc}, with at least one commit. It replaces what is on this device.`}
+                : `Pick the repository that already holds your ${w.lc}, with at least one commit. It replaces what is on this device.${pending > 0 ? ` ${pending} pending local ${pending === 1 ? "change" : "changes"} will be removed.` : ""}`}
             </>
           }
         >
@@ -250,7 +259,7 @@ export function RepositorySettings({
       {confirm &&
         status &&
         (() => {
-          const strong = confirm === "remove" && !linked;
+          const strong = confirm === "remove" && (!linked || pending > 0);
           return (
             <Dialog
               alert
@@ -261,13 +270,13 @@ export function RepositorySettings({
                   ? `Unlink ${short(status.repoUrl)}?`
                   : `Remove the ${w.noun} from this device?`
               }
-              description={
+              description={`${
                 confirm === "unlink"
                   ? `Your ${w.noun} stays on this device and keeps working. It stops syncing. Nothing on ${hostName(status.repoUrl)} is deleted.`
                   : linked
                     ? `The copy on this Mac is deleted. ${short(status.repoUrl)} on ${hostName(status.repoUrl)} is not touched, so you can download it again later.`
                     : `This ${w.noun} is only on this Mac.`
-              }
+              }${confirm === "remove" && pending > 0 ? ` ${pending} local ${pending === 1 ? "change" : "changes"} are waiting to sync and will also be removed.` : ""}`}
               actions={
                 <>
                   <Button onPress={() => setConfirm(null)}>Cancel</Button>

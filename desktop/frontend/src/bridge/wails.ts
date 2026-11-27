@@ -165,6 +165,7 @@ import {
   SubscribeInput as BoundSubscribeInput,
   SaveItemInput as BoundSaveItemInput,
   SavedItemEdit as BoundSavedItemEdit,
+  LibraryFileChoice as BoundLibraryFileChoice,
   Highlight as BoundHighlight,
   QuoteInput as BoundQuoteInput,
   FeedOptions as BoundFeedOptions,
@@ -1712,6 +1713,17 @@ export const wailsBridge: Bridge = {
   },
   saveReaderFilters: (f) => Service.SaveReaderFilters(new BoundReaderFilters({ ...f })),
   syncLibrary: async () => toLibrary(await Service.SyncLibrary()),
+  getLibrarySyncState: async () => {
+    const s = await Service.GetLibrarySyncState();
+    return { pending: s.pending, revision: s.revision, conflicts: s.conflicts ?? [] };
+  },
+  resolveLibraryFiles: async (expectedRevision, choices) => {
+    const s = await Service.ResolveLibraryFiles(
+      expectedRevision,
+      choices.map((x) => new BoundLibraryFileChoice({ path: x.path, choice: x.choice })),
+    );
+    return { pending: s.pending, revision: s.revision, conflicts: s.conflicts ?? [] };
+  },
   saveItem: async (input) =>
     toSaved(
       await Service.SaveItem(

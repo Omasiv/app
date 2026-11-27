@@ -20,6 +20,7 @@ import { RepositoryPicker } from "./RepositoryPicker";
 import { SavedItemView } from "./SavedItemView";
 import { LIBRARY_CHANGED, openQuickSave } from "./changed";
 import { SkelRows, SkelSplit } from "../loading";
+import { LibrarySync } from "./LibrarySync";
 
 export interface LibraryScreenProps {
   bridge: Bridge;
@@ -157,16 +158,19 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
         title="Library"
         info={<span className="pr-header-note">{items?.length ?? 0} saved</span>}
         actions={
-          items?.length === 0 ? undefined : (
-            <span className="lib-hseg" role="group" aria-label="Order">
-              <Button aria-pressed={newest} onPress={() => setNewest(true)}>
-                Newest
-              </Button>
-              <Button aria-pressed={!newest} onPress={() => setNewest(false)}>
-                Oldest
-              </Button>
-            </span>
-          )
+          <>
+            <LibrarySync bridge={bridge} />
+            {items?.length !== 0 && (
+              <span className="lib-hseg" role="group" aria-label="Order">
+                <Button aria-pressed={newest} onPress={() => setNewest(true)}>
+                  Newest
+                </Button>
+                <Button aria-pressed={!newest} onPress={() => setNewest(false)}>
+                  Oldest
+                </Button>
+              </span>
+            )}
+          </>
         }
       />
       {error && <Notice kind="error">{error}</Notice>}

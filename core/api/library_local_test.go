@@ -210,3 +210,62 @@ func TestReaderRepositoryLifecycle(t *testing.T) {
 		t.Fatalf("the clone remains: %v", err)
 	}
 }
+
+func TestLibraryWritesStayLocalUntilSync(t *testing.T) {
+	s, web := localLibService(t)
+	ctx := context.Background()
+	gitServer := testgit.New(t)
+	url := gitServer.InitBare("library")
+	if _, err := s.AttachLibrary(ctx, url, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	before := gitServer.Requests()
+	item, err := s.SaveItem(ctx, SaveItemInput{URL: web + "/article", Note: "local"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := gitServer.Requests() - before; got != 0 {
+		t.Fatalf("saved-item write made %d git requests, want 0", got)
+	}
+	if _, ok := remoteFile(t, url, "saved"); ok {
+		t.Fatal("local write reached host before sync")
+	}
+	before = gitServer.Requests()
+	if _, err := s.SyncLibrary(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := gitServer.Requests() - before; got == 0 {
+		t.Fatal("SyncLibrary did not contact the host")
+	}
+	if content, ok := remoteFile(t, url, "saved/"+item.ID+"/item.yml"); !ok || !strings.Contains(content, "article") {
+		t.Fatalf("sync did not push the pending saved item: %q %v", content, ok)
+	}
+}
+
+func TestUnlinkLibraryKeepsPendingLocalWrites(t *testing.T) {
+	s, web := localLibService(t)
+	ctx := context.Background()
+	gitServer := testgit.New(t)
+	url := gitServer.InitBare("pending-library")
+	if _, err := s.AttachLibrary(ctx, url, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	item, err := s.SaveItem(ctx, SaveItemInput{URL: web + "/article", Note: "pending before unlink"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UnlinkLibrary(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetSaved(item.ID)
+	if err != nil || got.Note != "pending before unlink" {
+		t.Fatalf("pending item after unlink = %+v, %v", got, err)
+	}
+	if _, err := s.SaveItem(ctx, SaveItemInput{URL: web + "/article", Note: "after unlink"}); err != nil {
+		t.Fatal(err)
+	}
+	remote, ok := remoteFile(t, url, "saved/"+item.ID+"/item.yml")
+	if ok && strings.Contains(remote, "pending before unlink") {
+		t.Fatalf("unlink should leave host untouched, got %q", remote)
+	}
+}

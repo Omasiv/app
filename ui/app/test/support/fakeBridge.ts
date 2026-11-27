@@ -55,6 +55,8 @@ import type {
   SEOStatus,
   SiteFile,
   LibraryStatus,
+  LibrarySyncState,
+  LibraryFileChoice,
   Subscription,
   FeedItem,
   SavedItem,
@@ -3144,6 +3146,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       needLibrary();
       return clone(library!);
     },
+    getLibrarySyncState: async () =>
+      ({ pending: 0, conflicts: [], revision: "fake-library-revision" }) as LibrarySyncState,
+    resolveLibraryFiles: async (_revision: string, _choices: LibraryFileChoice[]) =>
+      ({ pending: 0, conflicts: [], revision: "fake-library-revision" }) as LibrarySyncState,
     saveItem: async (input) => {
       needLibrary();
       const added = new Date().toISOString();

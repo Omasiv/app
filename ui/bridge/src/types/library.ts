@@ -55,3 +55,25 @@ export interface SavedItemEdit {
   highlights?: Highlight[];
   copyText?: string;
 }
+
+/** Pending local Library changes and whole-file conflicts after the last fetch. */
+export interface LibrarySyncState {
+  pending: number;
+  conflicts: LibraryFileConflict[];
+  revision: string;
+}
+
+/** Both complete versions of one conflicting Library path. */
+export interface LibraryFileConflict {
+  path: string;
+  local: string;
+  remote: string;
+  localDeleted: boolean;
+  remoteDeleted: boolean;
+}
+
+/** Explicit whole-file resolution for a conflict. */
+export interface LibraryFileChoice {
+  path: string;
+  choice: "local" | "remote";
+}
