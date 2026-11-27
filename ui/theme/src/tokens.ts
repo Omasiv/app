@@ -29,6 +29,16 @@ export const colors = {
     redBg: "#fde8e6",
     dangerInk: "#ffffff", // label on a red fill
     scrim: "#1e1e1c47", // dim behind dialogs, 28%
+    // Mind map node kinds: a colour-blind-safe set (blue, green, magenta, grey, olive, violet,
+    // orange) that differ in lightness too, each 4.5:1 or better on the panel. Shape tells the
+    // kinds apart as well, so colour never works alone.
+    mapEntry: "#0b62b5",
+    mapNote: "#00785a",
+    mapSaved: "#a8316f",
+    mapLink: "#4a4f57",
+    mapTag: "#7a6a00",
+    mapPlan: "#6a3db5",
+    mapMissing: "#b45309",
   },
   dark: {
     frost: "#121211", // the frosted pills' tint (the old window colour)
@@ -55,6 +65,13 @@ export const colors = {
     redBg: "#3d1c19",
     dangerInk: "#2a0f0c",
     scrim: "#00000080", // 50%
+    mapEntry: "#7db4f0",
+    mapNote: "#4fd1a5",
+    mapSaved: "#e58bbd",
+    mapLink: "#b8bdc6",
+    mapTag: "#e0cd55",
+    mapPlan: "#c9aff7",
+    mapMissing: "#f0a35a",
   },
 } as const satisfies Record<Scheme, Record<string, string>>;
 
