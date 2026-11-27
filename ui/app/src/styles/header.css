@@ -49,9 +49,8 @@
   display: none;
 }
 
+/* Height and shape are the library's (Button, Segmented): sized here they pulled the two apart. */
 .pr-header-actions button {
-  height: 26px;
-  border-radius: 13px;
   font-size: 12.5px;
   /* An icon and its label sit on one centred line. */
   display: inline-flex;

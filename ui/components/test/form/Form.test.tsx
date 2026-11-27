@@ -3,6 +3,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import {
+  Button,
   Checkbox,
   Field,
   Segmented,
@@ -12,6 +13,7 @@ import {
   TextField,
   Tooltip,
 } from "../../src";
+import { size } from "@pressroom/theme";
 import { renderThemed } from "../support/render";
 
 describe("Checkbox", () => {
@@ -273,6 +275,24 @@ describe("Tooltip", () => {
     expect(screen.getAllByText("No description").length).toBeGreaterThan(0);
     await userEvent.unhover(t);
   });
+});
+
+it("a compact Segmented is as tall as a default Button, so they align in a row", () => {
+  renderThemed(
+    <>
+      <Segmented
+        compact
+        label="Layout"
+        value="a"
+        onChange={() => {}}
+        options={[{ value: "a", label: "A" }]}
+      />
+      <Button>Add</Button>
+    </>,
+  );
+  const pill = screen.getByRole("radio");
+  // The track pads its pills by 2 px a side.
+  expect(parseFloat(getComputedStyle(pill).height) + 2 * 2).toBe(size.button);
 });
 
 it("a bare Select retains its accessible name and compact size without a label wrapper", async () => {

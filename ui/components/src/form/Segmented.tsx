@@ -33,7 +33,8 @@ const Pill = styled(View, {
   flexDirection: "row",
   gap: 4,
   whiteSpace: "nowrap",
-  height: 24,
+  // 2 + 26 + 2 = 30: the track is as tall as a Button, so the two sit level in a row.
+  height: 26,
   paddingHorizontal: "2.5",
   borderRadius: "round",
   borderWidth: 0,
