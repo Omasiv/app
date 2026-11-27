@@ -55,9 +55,7 @@ describe("New map palette command", () => {
       await user.type(screen.getByRole("combobox", { name: /search or run/i }), query);
       await user.click(await screen.findByRole("option", { name: /^New map/ }));
       // A command runs once the palette has closed, not on the click itself.
-      await waitFor(() =>
-        expect(go).toHaveBeenCalledWith({ kind: "library-maps", create: true }),
-      );
+      await waitFor(() => expect(go).toHaveBeenCalledWith({ kind: "library-maps", create: true }));
     },
   );
 });
