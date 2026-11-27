@@ -53,8 +53,8 @@ export const tagsOf = (tags: string): string[] =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-/** What the form says discovery will scan: "Scans 2 sites, Notes, 3 tags". */
-export function scopeSummary(draft: ScopeDraft): string {
+/** A scope in a line: "2 sites, Notes, 3 tags"; empty when it covers nothing. */
+export function scopeLine(draft: ScopeDraft): string {
   const parts: string[] = [];
   const n = draft.siteIds.length;
   if (n) parts.push(n === 1 ? "1 site" : `${n} sites`);
@@ -62,7 +62,13 @@ export function scopeSummary(draft: ScopeDraft): string {
   if (draft.saved) parts.push("Saved items");
   const t = tagsOf(draft.tags).length;
   if (t) parts.push(t === 1 ? "1 tag" : `${t} tags`);
-  return parts.length ? `Scans ${parts.join(", ")}` : "Scans nothing yet";
+  return parts.join(", ");
+}
+
+/** What the form says discovery will scan: "Scans 2 sites, Notes, 3 tags". */
+export function scopeSummary(draft: ScopeDraft): string {
+  const line = scopeLine(draft);
+  return line ? `Scans ${line}` : "Scans nothing yet";
 }
 
 /** Adds the value to a list when absent, removes it when present. */

@@ -7,13 +7,59 @@
 
 .pr-maps-tools {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
 }
 
-.pr-maps-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.pr-maps-tools [data-search-pill] {
+  flex: 1 1 auto;
+  max-width: 360px;
+}
+
+.pr-maps-tools > :last-child {
+  margin-left: auto;
+}
+
+/* A map card: the picture on a sunk ground, then title and facts. */
+.pr-thumb-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 260 / 120;
+  background: var(--sunk);
+  border-bottom: 1px solid var(--hair);
+}
+
+.pr-thumb {
+  width: 100%;
+  height: 100%;
+}
+
+.pr-thumb-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.pr-thumb .pr-map-dot {
+  fill: var(--kind);
+}
+
+.pr-thumb-note,
+.pr-card-line {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pr-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pr-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .pr-map-row {

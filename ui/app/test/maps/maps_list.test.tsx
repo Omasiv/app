@@ -46,7 +46,7 @@ describe("Library maps", () => {
     renderScreen(<MapsPage bridge={bridge} onOpen={() => {}} />);
     const list = await screen.findByRole("list", { name: "Maps" });
     expect(within(list).getByText("Garden notes")).toBeTruthy();
-    expect(within(list).getByText("0 nodes")).toBeTruthy();
+    expect(within(list).getByText(/^0 nodes/)).toBeTruthy();
     const problem = screen.getByRole("alert");
     expect(within(problem).getByText("maps/broken")).toBeTruthy();
     expect(problem.textContent).toContain("layout.yml is not valid YAML");

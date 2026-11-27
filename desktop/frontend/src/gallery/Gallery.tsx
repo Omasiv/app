@@ -24,6 +24,8 @@ import {
   Lightbox,
   ContextMenu,
   Switch,
+  Card,
+  CardGrid,
   TagInput,
   Tabs,
   TextArea,
@@ -625,6 +627,12 @@ function FormSamples() {
         <Chip check>Other site</Chip>
       </div>
       <TagInput label="Tags" value={tags} onChange={setTags} help="Press Enter or a comma." />
+      <CardGrid label="Sample cards" min={200}>
+        <Card openLabel="Open sample" onOpen={() => {}}>
+          <strong>Sample card</strong>
+          <span>Hairline border, no shadow</span>
+        </Card>
+      </CardGrid>
       <TextField
         label="Live site"
         value={text}
