@@ -26,13 +26,27 @@
 .pr-map-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .pr-map-scope {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* A section's heading sits tight over its help, and its choices a step below. */
+.pr-map-scope > .pr-map-label + .pr-map-help {
+  margin-top: -6px;
+}
+
+/* The live line above the buttons: what the scope covers now. */
+.pr-map-summary {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+  color: var(--text);
+  font-size: 0.9em;
 }
 
 .pr-map-label {

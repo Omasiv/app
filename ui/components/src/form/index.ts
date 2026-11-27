@@ -1,5 +1,6 @@
 export * from "./Checkbox";
 export * from "./Switch";
+export * from "./TagInput";
 export * from "./TextField";
 export * from "./TextArea";
 export * from "./Select";

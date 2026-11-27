@@ -46,6 +46,25 @@ export function scopeOf(draft: ScopeDraft, seeds: string[]): MapScope {
   };
 }
 
+/** The tags in a comma-separated draft. */
+export const tagsOf = (tags: string): string[] =>
+  tags
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+/** What the form says discovery will scan: "Scans 2 sites, Notes, 3 tags". */
+export function scopeSummary(draft: ScopeDraft): string {
+  const parts: string[] = [];
+  const n = draft.siteIds.length;
+  if (n) parts.push(n === 1 ? "1 site" : `${n} sites`);
+  if (draft.notes) parts.push("Notes");
+  if (draft.saved) parts.push("Saved items");
+  const t = tagsOf(draft.tags).length;
+  if (t) parts.push(t === 1 ? "1 tag" : `${t} tags`);
+  return parts.length ? `Scans ${parts.join(", ")}` : "Scans nothing yet";
+}
+
 /** Adds the value to a list when absent, removes it when present. */
 export const toggle = (list: string[], value: string): string[] =>
   list.includes(value) ? list.filter((x) => x !== value) : [...list, value];

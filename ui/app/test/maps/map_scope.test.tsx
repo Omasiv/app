@@ -157,7 +157,7 @@ describe("map scope editing", () => {
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(await d.findByText(/changed elsewhere/)).toBeTruthy();
     // The form is still open with what was typed.
-    expect((d.getByRole("textbox", { name: "Tags" }) as HTMLInputElement).value).toBe("kept");
+    expect(d.getByRole("button", { name: "Remove kept" })).toBeTruthy();
 
     await user.click(d.getByRole("button", { name: "Reload" }));
     await waitFor(() => expect(d.queryByText(/changed elsewhere/)).toBeNull());

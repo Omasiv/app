@@ -38,6 +38,8 @@ export interface ChipProps {
   tone?: "plain" | "danger" | "warn";
   disabled?: boolean;
   title?: string;
+  /** A choice from a list: when on, it is filled and carries a check mark, not only a border. */
+  check?: boolean;
 }
 
 /** A small rounded filter or add-filter button. */
@@ -50,10 +52,15 @@ export function Chip({
   tone = "plain",
   disabled,
   title,
+  check,
 }: ChipProps) {
+  const filled = !!check && !!pressed;
   return (
     <Shell
       on={!!pressed}
+      style={
+        filled ? { background: "color-mix(in srgb, var(--accent) 18%, transparent)" } : undefined
+      }
       tone={tone}
       disabled={disabled}
       render={
@@ -67,6 +74,22 @@ export function Chip({
       }
       onPress={disabled ? undefined : onPress}
     >
+      {filled && (
+        <svg
+          viewBox="0 0 16 16"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          data-chip-check=""
+        >
+          <path d="m3.5 8.5 3 3 6-7" />
+        </svg>
+      )}
       <Text fontFamily="body" fontSize="label" fontWeight="500" color="$text">
         {children}
       </Text>

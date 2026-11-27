@@ -24,6 +24,7 @@ import {
   Lightbox,
   ContextMenu,
   Switch,
+  TagInput,
   Tabs,
   TextArea,
   TextField,
@@ -597,6 +598,7 @@ function MediaSamples() {
 function FormSamples() {
   const [on, setOn] = useState(true);
   const [sw, setSw] = useState(false);
+  const [tags, setTags] = useState(["go", "web"]);
   const [text, setText] = useState("https://example.com");
   const [note, setNote] = useState("");
   const [branch, setBranch] = useState("main");
@@ -610,6 +612,19 @@ function FormSamples() {
         description="Uses your git signing key."
       />
       <Switch checked={sw} onChange={setSw} label="Auto sync" />
+      <Checkbox
+        checked={on}
+        onChange={setOn}
+        label="Entry (with a sample, aligned in a fixed slot)"
+        sample={<span aria-hidden="true">●</span>}
+      />
+      <div style={{ display: "flex", gap: 6 }}>
+        <Chip check pressed>
+          Selected site
+        </Chip>
+        <Chip check>Other site</Chip>
+      </div>
+      <TagInput label="Tags" value={tags} onChange={setTags} help="Press Enter or a comma." />
       <TextField
         label="Live site"
         value={text}

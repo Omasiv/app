@@ -1,7 +1,7 @@
-import { Checkbox, Chip, Notice, TextField } from "@pressroom/components";
+import { Checkbox, Chip, Notice, TagInput } from "@pressroom/components";
 import type { Bridge, Collection, SiteSummary } from "@pressroom/bridge";
 import { useEffect, useState } from "react";
-import { toggle, type ScopeDraft } from "./scopeDraft";
+import { scopeSummary, tagsOf, toggle, type ScopeDraft } from "./scopeDraft";
 import { MAP_WORDS as W } from "./words";
 
 export interface ScopePickerProps {
@@ -35,11 +35,14 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
     <>
       <div role="group" aria-label={W.sitesLabel} className="pr-map-scope">
         <p className="pr-map-label">{W.sitesLabel}</p>
-        <p className="pr-map-help">{sites.length ? W.sitesHelp : W.noSites}</p>
+        <p className="pr-map-help">
+          {!sites.length ? W.noSites : value.siteIds.length ? W.sitesHelp : W.sitesNoneHelp}
+        </p>
         <div className="pr-map-chips">
           {sites.map((site) => (
             <Chip
               key={site.id}
+              check
               pressed={value.siteIds.includes(site.id)}
               onPress={() => onChange({ ...value, siteIds: toggle(value.siteIds, site.id) })}
             >
@@ -49,6 +52,7 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
           {gone.map((id) => (
             <Chip
               key={id}
+              check
               pressed
               tone="warn"
               onPress={() => onChange({ ...value, siteIds: toggle(value.siteIds, id) })}
@@ -80,6 +84,7 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
               {all.map((c) => (
                 <Chip
                   key={c.name}
+                  check
                   pressed={(value.collections[id] ?? []).includes(c.name)}
                   onPress={() =>
                     onChange({
@@ -112,12 +117,18 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
           label={W.savedArea}
         />
       </div>
-      <TextField
-        label={W.tagsField}
-        value={value.tags}
-        onChange={(tags) => onChange({ ...value, tags })}
-        help={W.tagsHelp}
-      />
+      <div className="pr-map-scope">
+        <TagInput
+          label={W.tagsField}
+          value={tagsOf(value.tags)}
+          onChange={(tags) => onChange({ ...value, tags: tags.join(", ") })}
+          help={W.tagsHelp}
+          placeholder={W.tagsPlaceholder}
+        />
+      </div>
+      <p className="pr-map-summary" role="status">
+        {scopeSummary(value)}
+      </p>
     </>
   );
 }
