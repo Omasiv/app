@@ -1,10 +1,5 @@
 import { Button, Dialog, Notice } from "@pressroom/components";
-import {
-  errorText,
-  type Bridge,
-  type LibraryNote,
-  type ScratchpadExtract,
-} from "@pressroom/bridge";
+import { errorText, type Bridge, type ScratchpadExtract } from "@pressroom/bridge";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -83,14 +78,14 @@ export function Scratchpad({
     } else setLinkError(`Can't open this Library link: ${path}`);
   };
   const beginExtract = () => {
-    if (!selection.text || selection.to <= selection.from) return;
-    retryRef.current = null;
-    setTitle(
-      selection.text
-        .split("\n")[0]
-        .replace(/^#+\s*/, "")
-        .slice(0, 100),
-    );
+    if (!retryRef.current && (!selection.text || selection.to <= selection.from)) return;
+    if (!retryRef.current)
+      setTitle(
+        selection.text
+          .split("\n")[0]
+          .replace(/^#+\s*/, "")
+          .slice(0, 100),
+      );
     setOpen(true);
   };
   const extract = async () => {
@@ -98,55 +93,42 @@ export function Scratchpad({
     if (!saver) return;
     setError("");
     let baseBody = "";
-    let baseRevision = "";
     let extractionStarted = false;
     try {
-      baseBody = await saver.pause();
-      const state = saver.snapshot();
-      baseRevision = state.revision;
-      if (state.dirty || state.error)
-        throw new Error(state.error || "Save the scratchpad before extracting.");
-      const sameRetry =
-        retryRef.current &&
-        retryRef.current.body === state.body &&
-        retryRef.current.start === selection.from &&
-        retryRef.current.end === selection.to &&
-        retryRef.current.title === title;
-      const input: ScratchpadExtract = sameRetry
-        ? retryRef.current!
-        : {
-            expectedRevision: state.revision,
-            body: baseBody,
-            selectedText: selection.text,
-            title: title.trim() || "Extracted note",
-            operationID:
-              globalThis.crypto?.randomUUID?.().replace(/-/g, "") ??
-              `${Date.now()}${Math.random()}`,
-            start: selection.from,
-            end: selection.to,
-          };
-      retryRef.current = input;
+      let input = retryRef.current;
+      if (!input) {
+        baseBody = await saver.pause();
+        const state = saver.snapshot();
+        if (state.dirty || state.error)
+          throw new Error(state.error || "Save the scratchpad before extracting.");
+        input = {
+          expectedRevision: state.revision,
+          body: baseBody,
+          selectedText: selection.text,
+          title: title.trim() || "Extracted note",
+          operationID:
+            globalThis.crypto?.randomUUID?.().replace(/-/g, "") ?? `${Date.now()}${Math.random()}`,
+          start: selection.from,
+          end: selection.to,
+        };
+        retryRef.current = input;
+      } else {
+        // A failed response may hide a committed extraction. Resolve that operation first;
+        // flushing the old revision here would fail before the server can replay it.
+        baseBody = input.body;
+      }
       extractionStarted = true;
       const response = await bridge.extractScratchpad(input);
       saver.resume(response.scratchpad, baseBody);
+      await saver.flush();
+      const saved = saver.snapshot();
+      if (saved.dirty || saved.error)
+        throw new Error(saved.error || "Save the scratchpad before opening the extracted note.");
+      retryRef.current = null;
       setOpen(false);
       onOpen(response.note.id);
     } catch (e) {
-      if (extractionStarted)
-        saver.resume(
-          {
-            ...({} as LibraryNote),
-            id: "scratchpad",
-            body: baseBody,
-            revision: baseRevision,
-            title: "Scratchpad",
-            tags: [],
-            created: "",
-            updated: "",
-          },
-          baseBody,
-        );
-      else saver.unpause();
+      if (!extractionStarted) saver.unpause();
       setError(errorText(e));
     }
   };
@@ -162,7 +144,11 @@ export function Scratchpad({
         title="Scratchpad"
         actions={
           <>
-            <Button disabled={!selection.text} variant="primary" onPress={beginExtract}>
+            <Button
+              disabled={!selection.text && !retryRef.current}
+              variant="primary"
+              onPress={beginExtract}
+            >
               Extract selection
             </Button>
             <Button onPress={() => setPreview((p) => !p)}>{preview ? "Edit" : "Preview"}</Button>
