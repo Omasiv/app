@@ -35,6 +35,9 @@ func ParseLayout(src []byte) (Layout, error) {
 	if len(src) == 0 {
 		return Layout{Version: SupportedVersion, Positions: map[string]Position{}}, nil
 	}
+	if len(src) > maxFileBytes {
+		return out, fmt.Errorf("%w: file is larger than %d bytes", ErrInvalidMap, maxFileBytes)
+	}
 	var head struct {
 		Version *int `yaml:"version"`
 	}

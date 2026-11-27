@@ -56,6 +56,7 @@ func readMapFilesFS(root fs.FS, id string) (mapFiles, error) {
 // nothing. An edit that changes nothing makes no commit. An unsupported map is
 // ErrMapReadOnly.
 func (s *Service) EditMap(id, expectedRevision string, ops []MapOp) (MapView, error) {
+	var out MapView
 	err := s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
 		f, err := readMapFilesFS(site, id)
 		if err != nil {
@@ -99,8 +100,10 @@ func (s *Service) EditMap(id, expectedRevision string, ops []MapOp) (MapView, er
 			return nil, "", err
 		}
 		files := map[string][]byte{}
+		next := f
 		if !bytes.Equal(mapYML, f.mapYML) {
 			files[path.Join("maps", id, "map.yml")] = mapYML
+			next.mapYML = mapYML
 		}
 		if !reflect.DeepEqual(st.l, p.l) {
 			layoutYML, err := maps.EncodeLayout(st.l)
@@ -108,6 +111,11 @@ func (s *Service) EditMap(id, expectedRevision string, ops []MapOp) (MapView, er
 				return nil, "", err
 			}
 			files[path.Join("maps", id, "layout.yml")] = layoutYML
+			next.layoutYML = layoutYML
+		}
+		// The view is drawn from exactly the files about to be committed.
+		if out, err = buildMapView(site, id, next, nil); err != nil {
+			return nil, "", err
 		}
 		if len(files) == 0 {
 			return nil, "", nil
@@ -117,7 +125,7 @@ func (s *Service) EditMap(id, expectedRevision string, ops []MapOp) (MapView, er
 	if err != nil {
 		return MapView{}, err
 	}
-	return s.GetMap(id)
+	return out, nil
 }
 
 // SaveMapLayout writes the canvas layout of map id (layout.yml only) as a local
@@ -133,6 +141,7 @@ func (s *Service) SaveMapLayout(id, expectedRevision string, l maps.Layout) (Map
 	if l.Positions == nil {
 		l.Positions = map[string]maps.Position{}
 	}
+	var out MapView
 	err := s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
 		f, err := readMapFilesFS(site, id)
 		if err != nil {
@@ -159,10 +168,17 @@ func (s *Service) SaveMapLayout(id, expectedRevision string, l maps.Layout) (Map
 			stored.Positions = map[string]maps.Position{}
 		}
 		if reflect.DeepEqual(next, stored) {
-			return nil, "", nil
+			out, err = buildMapView(site, id, f, nil)
+			return nil, "", err
 		}
 		layoutYML, err := maps.EncodeLayout(next)
 		if err != nil {
+			return nil, "", err
+		}
+		// The view is drawn from exactly the files about to be committed.
+		committed := f
+		committed.layoutYML = layoutYML
+		if out, err = buildMapView(site, id, committed, nil); err != nil {
 			return nil, "", err
 		}
 		return map[string][]byte{path.Join("maps", id, "layout.yml"): layoutYML}, "Save map layout", nil
@@ -170,7 +186,7 @@ func (s *Service) SaveMapLayout(id, expectedRevision string, l maps.Layout) (Map
 	if err != nil {
 		return MapView{}, err
 	}
-	return s.GetMap(id)
+	return out, nil
 }
 
 // UpdateMapScope replaces the scope of map id in map.yml ("Update map scope"),

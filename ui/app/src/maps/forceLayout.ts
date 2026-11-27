@@ -16,7 +16,7 @@ export type LayoutPositions = Record<string, { x: number; y: number }>;
 export const MIN_DISTANCE = 40;
 /** The length a spring relaxes to. */
 const IDEAL = 160;
-/** Repulsion work per layout is about n * n * iterations; this keeps it near 60k node-pairs-steps per n. */
+/** Repulsion costs about n * n * iterations pair steps; iterations = WORK / n keeps that near WORK * n. */
 const WORK = 60000;
 const MIN_ITERATIONS = 30;
 const MAX_ITERATIONS = 200;

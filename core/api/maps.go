@@ -139,12 +139,8 @@ func parseDiscovered(src []byte) (maps.Discovered, error) {
 
 // mapTitles reads the current title of every Library note and saved item, keyed
 // by node key. A note that does not parse is not a note, so it has no title here.
-func mapTitles(lib *library, rev string) (maps.Titles, error) {
+func mapTitles(root fs.FS) (maps.Titles, error) {
 	titles := maps.Titles{}
-	root, err := lib.repo.FS(rev)
-	if err != nil {
-		return nil, err
-	}
 	entries, err := fs.ReadDir(root, "notes")
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
@@ -153,7 +149,7 @@ func mapTitles(lib *library, rev string) (maps.Titles, error) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
 			continue
 		}
-		data, err := lib.repo.ReadFile(rev, path.Join("notes", entry.Name()))
+		data, err := fs.ReadFile(root, path.Join("notes", entry.Name()))
 		if err != nil {
 			continue
 		}
@@ -254,23 +250,16 @@ func (p parsedMap) view(titles maps.Titles) MapView {
 }
 
 // buildMapView merges one map's files into the view a caller draws. Layers that
-// are damaged are replaced by empty ones and reported in Diagnostics. Entry
-// nodes without a live title keep their stored title (GetMap's cheap path).
-func buildMapView(id string, f mapFiles, live maps.Titles) (MapView, error) {
+// are damaged are replaced by empty ones and reported in Diagnostics. Titles
+// come from mapLiveTitles; scan is nil when no site was scanned (GetMap).
+func buildMapView(root fs.FS, id string, f mapFiles, scan *mapScan) (MapView, error) {
 	p, err := parseMapFiles(id, f)
 	if err != nil {
 		return MapView{}, err
 	}
-	titles := maps.Titles{}
-	for key, title := range live {
-		titles[key] = title
-	}
-	for _, n := range append(append([]maps.Node{}, p.m.Nodes...), p.d.Nodes...) {
-		if n.Type == maps.Entry {
-			if _, ok := titles[n.Key]; !ok {
-				titles[n.Key] = n.Title
-			}
-		}
+	titles, err := mapLiveTitles(root, p, scan)
+	if err != nil {
+		return MapView{}, err
 	}
 	return p.view(titles), nil
 }
@@ -369,11 +358,11 @@ func (s *Service) GetMap(id string) (MapView, error) {
 		if err != nil {
 			return err
 		}
-		titles, err := mapTitles(lib, rev)
+		root, err := lib.repo.FS(rev)
 		if err != nil {
 			return err
 		}
-		out, err = buildMapView(id, f, titles)
+		out, err = buildMapView(root, id, f, nil)
 		return err
 	})
 	return out, err
@@ -459,25 +448,17 @@ func (s *Service) CreateMap(in MapCreate) (MapView, error) {
 // DeleteMap removes every file of a map in one local commit. It works on maps
 // this build cannot read, because it needs only their raw bytes. Notes are not touched.
 func (s *Service) DeleteMap(id, expectedRevision string) error {
-	return s.withLibrary(func(lib *library) error {
-		dir, err := mapDir(id)
+	dir, err := mapDir(id)
+	if err != nil {
+		return err
+	}
+	return s.libraryWrite(context.Background(), func(root fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+		f, err := readMapFilesFS(root, id)
 		if err != nil {
-			return err
-		}
-		rev, err := lib.repo.MainRev()
-		if err != nil {
-			return err
-		}
-		f, err := readMapFiles(lib, rev, id)
-		if err != nil {
-			return err
+			return nil, "", err
 		}
 		if mapRevision(f.mapYML, f.layoutYML) != expectedRevision {
-			return ErrMapStale
-		}
-		root, err := lib.repo.FS(rev)
-		if err != nil {
-			return err
+			return nil, "", ErrMapStale
 		}
 		files := map[string][]byte{}
 		err = fs.WalkDir(root, dir, func(p string, d fs.DirEntry, err error) error {
@@ -490,12 +471,8 @@ func (s *Service) DeleteMap(id, expectedRevision string) error {
 			return nil
 		})
 		if err != nil {
-			return err
+			return nil, "", err
 		}
-		_, err = lib.repo.CommitToMain(context.Background(), gitsync.Change{Base: rev, Files: files, Message: "Delete map", Author: s.libraryAuthor(lib)})
-		if err != nil {
-			return fmt.Errorf("api: delete map: %w", err)
-		}
-		return nil
+		return files, "Delete map", nil
 	})
 }

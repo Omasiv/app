@@ -15,6 +15,9 @@ import (
 // mapFileName names the map file for datafile, which picks YAML from it.
 const mapFileName = "map.yml"
 
+// maxFileBytes caps the size of any map file this package parses.
+const maxFileBytes = 4 << 20
+
 var (
 	ErrInvalidMap         = errors.New("maps: invalid map file")
 	ErrUnsupportedVersion = errors.New("maps: unsupported map version")
@@ -68,6 +71,9 @@ type wire struct {
 // it yet, and the first patch adds it.
 func ParseMap(src []byte) (MapFile, error) {
 	var out MapFile
+	if len(src) > maxFileBytes {
+		return out, fmt.Errorf("%w: file is larger than %d bytes", ErrInvalidMap, maxFileBytes)
+	}
 	var head struct {
 		Version *int `yaml:"version"`
 	}

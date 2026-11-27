@@ -31,6 +31,9 @@ type discoveredWire struct {
 // rest of the file is decoded, as ParseMap does.
 func ParseDiscovered(src []byte) (Discovered, error) {
 	var out Discovered
+	if len(src) > maxFileBytes {
+		return out, fmt.Errorf("%w: file is larger than %d bytes", ErrInvalidMap, maxFileBytes)
+	}
 	var head struct {
 		Version *int `yaml:"version"`
 	}

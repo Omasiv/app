@@ -58,7 +58,7 @@ func (s *Service) RefreshMap(id string) (MapView, error) {
 	if err != nil {
 		return MapView{}, err
 	}
-	in, titles, warnings, err := s.mapInputs(scope)
+	in, _, scan, warnings, err := s.mapGather(scope)
 	if err != nil {
 		return MapView{}, err
 	}
@@ -91,6 +91,10 @@ func (s *Service) RefreshMap(id string) (MapView, error) {
 		// The map's scope changed since it was opened, so these inputs do not match it.
 		if !reflect.DeepEqual(normalizeScope(p.m.Scope), normalizeScope(scope)) {
 			return nil, "", ErrMapStale
+		}
+		titles, err := mapLiveTitles(site, p, scan)
+		if err != nil {
+			return nil, "", err
 		}
 		out = p.view(titles)
 		index := maps.RenderIndex(p.m, out.Graph)

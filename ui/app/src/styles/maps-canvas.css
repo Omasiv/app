@@ -98,7 +98,7 @@
 
 .pr-map-node:focus-visible .pr-map-shape,
 .pr-map-edge:focus-visible .pr-map-edge-line {
-  stroke: var(--focus);
+  stroke: var(--color-focus);
   stroke-width: 3;
 }
 
@@ -183,11 +183,6 @@
 .pr-map-legend svg {
   flex: 0 0 28px;
   overflow: visible;
-}
-
-.pr-map-open {
-  align-self: flex-start;
-  color: var(--accent);
 }
 
 @media (max-width: 720px) {

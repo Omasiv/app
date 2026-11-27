@@ -104,6 +104,9 @@ func (st *mapEdit) addNode(in *maps.Node) error {
 	if st.manualNodeIndex(n.Key) >= 0 {
 		return invalidOp("node %q is already on the map", n.Key)
 	}
+	if len(st.m.Nodes) >= maps.MaxNodes {
+		return invalidOp("a map may hold at most %d manual nodes", maps.MaxNodes)
+	}
 	st.m.Nodes = append(st.m.Nodes, n)
 	return nil
 }

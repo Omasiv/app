@@ -49,8 +49,17 @@ func (s *Service) mapSiteScan(siteID string) (linkScan, schema.Schema, []EntryLi
 // naming it, and is skipped. Titles holds the live title of every gathered
 // entry, note and saved item.
 func (s *Service) mapInputs(scope maps.Scope) (maps.Inputs, maps.Titles, []string, error) {
+	in, titles, _, warnings, err := s.mapGather(scope)
+	return in, titles, warnings, err
+}
+
+// mapGather is mapInputs that also reports which sites were scanned and the
+// title of every entry in them, whatever collection it is in, so a node of an
+// out-of-scope collection is not mistaken for a deleted one.
+func (s *Service) mapGather(scope maps.Scope) (maps.Inputs, maps.Titles, *mapScan, []string, error) {
 	in := maps.Inputs{}
 	titles := maps.Titles{}
+	scan := &mapScan{sites: map[string]bool{}, entries: maps.Titles{}}
 	warnings := []string{}
 	seen := map[string]bool{}
 	for _, ss := range scope.Sites {
@@ -58,12 +67,18 @@ func (s *Service) mapInputs(scope maps.Scope) (maps.Inputs, maps.Titles, []strin
 			continue
 		}
 		seen[ss.SiteID] = true
-		scan, sch, lists, err := s.mapSiteScan(ss.SiteID)
+		links, sch, lists, err := s.mapSiteScan(ss.SiteID)
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("site %s skipped: %v", ss.SiteID, err))
 			continue
 		}
-		entries := siteEntries(ss, sch, lists, scan)
+		scan.sites[ss.SiteID] = true
+		for _, l := range lists {
+			for _, e := range l.Entries {
+				scan.entries[maps.EntryKey(ss.SiteID, e.Ref.Path)] = e.Title
+			}
+		}
+		entries := siteEntries(ss, sch, lists, links)
 		for _, e := range entries {
 			titles[maps.EntryKey(e.SiteID, e.Path)] = e.Title
 		}
@@ -73,7 +88,7 @@ func (s *Service) mapInputs(scope maps.Scope) (maps.Inputs, maps.Titles, []strin
 	if scope.Library.Notes {
 		list, err := s.ListNotes()
 		if err != nil {
-			return maps.Inputs{}, maps.Titles{}, warnings, err
+			return maps.Inputs{}, maps.Titles{}, nil, warnings, err
 		}
 		valid := make(map[string]bool, len(list.Notes))
 		for _, n := range list.Notes {
@@ -103,14 +118,14 @@ func (s *Service) mapInputs(scope maps.Scope) (maps.Inputs, maps.Titles, []strin
 	if scope.Library.Saved {
 		items, err := s.ListSaved()
 		if err != nil {
-			return maps.Inputs{}, maps.Titles{}, warnings, err
+			return maps.Inputs{}, maps.Titles{}, nil, warnings, err
 		}
 		for _, it := range items {
 			in.Saved = append(in.Saved, maps.SavedInput{ID: it.ID, Title: it.Title, URL: it.URL})
 			titles[maps.SavedKey(it.ID)] = it.Title
 		}
 	}
-	return in, titles, warnings, nil
+	return in, titles, scan, warnings, nil
 }
 
 // siteEntries turns the scanned entries of one scoped site into discovery

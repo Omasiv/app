@@ -50,7 +50,8 @@ func findEdge(t *testing.T, g Graph, id string) GraphEdge {
 
 func TestMergeUnionsManualAndDiscovered(t *testing.T) {
 	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
-	d := Discovered{Version: SupportedVersion,
+	d := Discovered{
+		Version: SupportedVersion,
 		Nodes: []Node{
 			{Key: a, Type: Entry, Title: "A"},
 			{Key: b, Type: Entry, Title: "B"},
@@ -101,8 +102,9 @@ func TestMergeUnionsManualAndDiscovered(t *testing.T) {
 
 func TestMergeHidesExcludedEdge(t *testing.T) {
 	a, b, c := EntryKey("s", "a.md"), EntryKey("s", "b.md"), EntryKey("s", "c.md")
-	d := Discovered{Version: SupportedVersion,
-		Nodes: []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}, {Key: c, Type: Entry, Title: "C"}},
+	d := Discovered{
+		Version: SupportedVersion,
+		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}, {Key: c, Type: Entry, Title: "C"}},
 		Edges: []Edge{
 			{From: a, To: b, Kind: KindLink, Reason: "links to this entry"},
 			{From: a, To: c, Kind: KindLink, Reason: "links to this entry"},
@@ -125,8 +127,9 @@ func TestMergeHidesExcludedEdge(t *testing.T) {
 
 func TestMergeKeepsAnnotatedVanishedEdge(t *testing.T) {
 	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
-	d := Discovered{Version: SupportedVersion,
-		Nodes: []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
+	d := Discovered{
+		Version: SupportedVersion,
+		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
 	}
 	id := a + "|" + b + "|link"
 	m := MapFile{Annotations: map[string]string{id: "reviewed"}}
@@ -171,8 +174,9 @@ func TestMergeDropsUnannotatedVanishedEdge(t *testing.T) {
 
 func TestMergeDismissedVanishedEdgeGone(t *testing.T) {
 	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
-	d := Discovered{Version: SupportedVersion,
-		Nodes: []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
+	d := Discovered{
+		Version: SupportedVersion,
+		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
 	}
 	id := a + "|" + b + "|link"
 	m := MapFile{
@@ -232,8 +236,9 @@ func TestMergeManualNodesOutsideScopeKept(t *testing.T) {
 
 func TestMergeAppliesLayout(t *testing.T) {
 	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
-	d := Discovered{Version: SupportedVersion,
-		Nodes: []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
+	d := Discovered{
+		Version: SupportedVersion,
+		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
 	}
 	l := Layout{
 		Version:   SupportedVersion,
