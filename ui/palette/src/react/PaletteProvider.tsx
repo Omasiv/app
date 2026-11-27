@@ -72,7 +72,8 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
       keys: "$mod+k",
       group: "General",
       allowInInputs: true,
-      run: () => ctx.open(),
+      // The same keys close it again (they work from its own search field).
+      run: () => (ctx.isOpen ? ctx.close() : ctx.open()),
     },
   ]);
 

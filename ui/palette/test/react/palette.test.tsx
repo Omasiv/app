@@ -65,6 +65,15 @@ describe("palette", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Before")));
   });
 
+  it("closes on $mod+k again, also from its own search field", async () => {
+    render(<Shell />);
+    await openPalette();
+    openKeys(input());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    openKeys();
+    await screen.findByRole("dialog");
+  });
+
   it("before typing shows actions with their shortcuts and emptyQuery sources only", async () => {
     render(
       <Shell>

@@ -65,7 +65,7 @@ export function Header(p: HeaderProps) {
         className="pr-search pr-no-drag"
         aria-label="Search"
         title="Search or run a command (⌘K)"
-        onClick={() => palette.open()}
+        onClick={() => (palette.isOpen ? palette.close() : palette.open())}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" />
