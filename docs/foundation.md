@@ -1,6 +1,6 @@
 # Foundation
 
-_Updated 2026-11-26. Product and architecture snapshot. See the [documentation index](README.md) for current and historical documents. The code determines behavior; accepted ADRs record architecture decisions. `pressroom` remains a codename._
+_Updated 2026-11-27. Product and architecture snapshot. See the [documentation index](README.md) for current and historical documents. The code determines behavior; accepted ADRs record architecture decisions. `pressroom` remains a codename._
 
 ---
 
@@ -15,7 +15,7 @@ Around that editor, the app grows into a **personal publishing hub**, with the u
 | **Writing** | Schema-driven entry forms, a Markdown editor with live preview from the site's own generator, drafts, history, media library and image editor |
 | **Publishing** | Squash-publish, deploy status on any host, link checking, health checks, SEO, feeds |
 | **Cross-posting** | Bluesky and Standard.site, the fediverse (Mastodon API), Micropub, dev.to; per-collection rules and a durable, paced Outbox |
-| **Library** | Saved links and copies, local-first with an optional attached repository |
+| **Library** | Saved links and copies, portable Markdown notes and a persistent scratchpad; local-first with explicit sync to an optional repository |
 | **Reader** | Feed subscriptions and read state, local-first with an optional repository; reactions on Bluesky and Standard.site posts |
 
 Today it is a macOS and Linux desktop app (Wails v3). A mobile app (Expo) follows.
@@ -87,9 +87,11 @@ One model for every destination: a rule (Never / Ask me / Always) and one status
 - Every frontmatter change has a golden test. Every decision that changes architecture has an ADR.
 - **Licence:** AGPL-3.0-or-later. Dependencies must be compatible.
 
-## 5. State today (2026-11-26)
+## 5. State today (2026-11-27)
 
-M0–M5 are complete. M6 includes the Library and Reader, Explore and reactions, local checkout sites, podcast playback, link checking and health, deploy integrations, cross-post destinations and Outbox, and the current flat UI system. ADRs 0065 and 0066 record live-canvas image editing and pattern-driven entry filenames. See `AGENTS.md` section 7 and the ADRs for the feature inventory.
+M0–M6 are complete. M6 includes the Library and Reader, Explore and reactions, local checkout sites, podcast playback, link checking and health, deploy integrations, cross-post destinations and Outbox, and the current flat UI system. ADRs 0065 and 0066 record live-canvas image editing and pattern-driven entry filenames. See `AGENTS.md` section 7 and the ADRs for the feature inventory.
+
+M6 is closed as a development milestone. M7 begins with mind maps; the Library notes and scratchpad foundation is implemented as the first supporting capability. See [M7 scope](m7.md) for the four agreed feature areas. Release and real-service validation remain separate follow-up work.
 
 **Release and validation still ahead**
 

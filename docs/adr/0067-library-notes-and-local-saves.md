@@ -15,6 +15,7 @@ The Library needs portable notes and a persistent scratchpad that can be edited 
 - A Library sync conflict is resolved by whole-file choice per path. The UI receives both file versions and must present explicit choices; a stale or incomplete choice set is rejected. Unconflicting local paths are retained, even when a conflicting path chooses the remote version.
 - Unlinking a Library promotes the effective held local tip to the device-only branch before dropping the remote, so pending local files remain readable and subsequent writes build on them.
 - Scratchpad extraction creates the note and appends its reference in one commit. The note records the operation ID, payload digest, and source in frontmatter so a retry after a lost response can return the same extraction.
+- The desktop editor autosaves each note and the scratchpad after a 750 ms pause, serializes writes using the document revision, and reports pending buffers through the existing DirtyProvider close/navigation guard. Extraction pauses and drains that queue, then adopts the returned revision while preserving edits made during the request.
 
 ## Consequences
 
