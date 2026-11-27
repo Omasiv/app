@@ -15,9 +15,10 @@ type Titles map[string]string
 // gone; Manual is set for a node the author added or overrode.
 type GraphNode struct {
 	Node
-	Missing bool
-	Manual  bool
-	X, Y    *float64
+	Missing bool     `json:"missing"`
+	Manual  bool     `json:"manual"`
+	X       *float64 `json:"x"`
+	Y       *float64 `json:"y"`
 }
 
 // GraphEdge is an edge as drawn. Vanished is set for an annotated edge that
@@ -25,22 +26,22 @@ type GraphNode struct {
 // listed in Graph.Excluded so the author can restore them.
 type GraphEdge struct {
 	Edge
-	Manual    bool
-	Annotated bool
-	Vanished  bool
-	Excluded  bool
+	Manual    bool `json:"manual"`
+	Annotated bool `json:"annotated"`
+	Vanished  bool `json:"vanished"`
+	Excluded  bool `json:"excluded"`
 }
 
 // Graph is a map as drawn: discovered and manual nodes and edges merged,
 // exclusions applied, and layout attached. Nodes are sorted by key and edges by
 // ID; no slice is nil.
 type Graph struct {
-	Nodes     []GraphNode
-	Edges     []GraphEdge
-	Excluded  []Edge
-	View      View
-	Truncated bool
-	Warnings  []string
+	Nodes     []GraphNode `json:"nodes"`
+	Edges     []GraphEdge `json:"edges"`
+	Excluded  []Edge      `json:"excluded"`
+	View      View        `json:"view"`
+	Truncated bool        `json:"truncated"`
+	Warnings  []string    `json:"warnings"`
 }
 
 // Merge builds the drawn graph from the author's map, the discovered layer,

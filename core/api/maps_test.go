@@ -93,6 +93,44 @@ func TestListMapsDiagnosesMalformed(t *testing.T) {
 	}
 }
 
+func TestListMapsDiagnosesMalformedDiscovered(t *testing.T) {
+	s, _ := noteService(t)
+	view, err := s.CreateMap(MapCreate{Title: "Has discovery"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeLibraryFiles(t, s, map[string][]byte{"maps/" + view.ID + "/discovered.yml": []byte("version: [\n")})
+
+	list, err := s.ListMaps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Maps) != 1 || list.Maps[0].ID != view.ID {
+		t.Fatalf("Maps = %+v", list.Maps)
+	}
+	if len(list.Diagnostics) != 1 || list.Diagnostics[0].Path != "maps/"+view.ID+"/discovered.yml" {
+		t.Fatalf("Diagnostics = %+v", list.Diagnostics)
+	}
+}
+
+// readLibraryPath reads one file of the local Library at its main tip.
+func readLibraryPath(t *testing.T, s *Service, p string) []byte {
+	t.Helper()
+	var out []byte
+	err := s.withLibrary(func(lib *library) error {
+		rev, err := lib.repo.MainRev()
+		if err != nil {
+			return err
+		}
+		out, err = lib.repo.ReadFile(rev, p)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
 func TestListMapsUnsupportedVersionReadOnly(t *testing.T) {
 	s, _ := noteService(t)
 	future := []byte("version: 2\nid: 0123456789abcdef0123456789abcdef\ntitle: Future\n")
@@ -128,11 +166,19 @@ func TestDeleteMapLeavesNotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	writeLibraryFiles(t, s, map[string][]byte{
+		"maps/" + view.ID + "/renders/x.png": []byte("png"),
+		"maps/" + view.ID + "/extra.txt":     []byte("stray"),
+	})
+	noteBytes := readLibraryPath(t, s, "notes/"+note.ID+".md")
 	if err := s.DeleteMap(view.ID, view.Revision); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := s.GetNote(note.ID); err != nil || got.Title != "Keep me" {
 		t.Fatalf("note after DeleteMap = %+v, %v", got, err)
+	}
+	if after := readLibraryPath(t, s, "notes/"+note.ID+".md"); string(after) != string(noteBytes) {
+		t.Fatal("DeleteMap changed the note file")
 	}
 	err = s.withLibrary(func(lib *library) error {
 		rev, err := lib.repo.MainRev()
@@ -145,6 +191,9 @@ func TestDeleteMapLeavesNotes(t *testing.T) {
 		}
 		if _, err := fs.Stat(root, "maps/"+view.ID); !errors.Is(err, fs.ErrNotExist) {
 			t.Fatalf("maps/%s after delete: %v", view.ID, err)
+		}
+		if _, err := fs.Stat(root, "maps/"+view.ID+"/renders/x.png"); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("nested stray file survived: %v", err)
 		}
 		return nil
 	})
@@ -184,7 +233,7 @@ func TestMapsNoLibrary(t *testing.T) {
 }
 
 func TestMapIDRejectsTraversal(t *testing.T) {
-	for _, id := range []string{"../notes", "", "0123456789ABCDEF0123456789ABCDEF", "0123"} {
+	for _, id := range []string{"../notes", "", "0123456789ABCDEF0123456789ABCDEF", "0123", strings.Repeat("z", 32)} {
 		if _, err := mapDir(id); !errors.Is(err, ErrMapNotFound) {
 			t.Fatalf("mapDir(%q) = %v", id, err)
 		}

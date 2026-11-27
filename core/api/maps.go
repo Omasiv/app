@@ -306,7 +306,11 @@ func (s *Service) ListMaps() (MapList, error) {
 			}
 			d, _ := parseDiscovered(nil)
 			if ok {
-				d, _ = parseDiscovered(discovered)
+				parsed, err := parseDiscovered(discovered)
+				if err != nil {
+					out.Diagnostics = append(out.Diagnostics, MapDiagnostic{Path: path.Join(dir, "discovered.yml"), Message: err.Error()})
+				}
+				d = parsed
 			}
 			g := maps.Merge(m, d, maps.Layout{}, nil)
 			out.Maps = append(out.Maps, MapSummary{ID: m.ID, Title: m.Title, Nodes: len(g.Nodes), Updated: m.Updated})

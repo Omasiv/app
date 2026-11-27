@@ -1,8 +1,10 @@
 package maps
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -331,5 +333,35 @@ func TestVanishedAnnotatedSorted(t *testing.T) {
 	want := []string{"entry:s:a.md|entry:s:c.md|link", "entry:s:b.md|entry:s:c.md|link"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("VanishedAnnotated = %v, want %v", got, want)
+	}
+}
+
+func TestGraphJSONIsCamelCase(t *testing.T) {
+	x, y := 1.5, 2.5
+	g := Graph{
+		Nodes:    []GraphNode{{Node: Node{Key: "note:a", Type: Note, Title: "A"}, Missing: true, X: &x, Y: &y}},
+		Edges:    []GraphEdge{{Edge: Edge{From: "a", To: "b", Kind: KindLink}, Annotated: true}},
+		Excluded: []Edge{},
+		Warnings: []string{},
+	}
+	b, err := json.Marshal(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(b)
+	for _, want := range []string{`"nodes"`, `"missing":true`, `"x":1.5`, `"edges"`, `"annotated":true`, `"excluded"`, `"warnings"`, `"truncated"`, `"view"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("json missing %s: %s", want, out)
+		}
+	}
+	for _, bad := range []string{`"Nodes"`, `"Missing"`, `"Edges"`, `"Manual"`, `"X"`, `"Y"`, `"Excluded"`, `"Warnings"`} {
+		if strings.Contains(out, bad) {
+			t.Fatalf("json has PascalCase key %s: %s", bad, out)
+		}
+	}
+	unset := Graph{Nodes: []GraphNode{{Node: Node{Key: "tag:x", Type: Tag}}}}
+	b, _ = json.Marshal(unset)
+	if !strings.Contains(string(b), `"x":null`) || !strings.Contains(string(b), `"y":null`) {
+		t.Fatalf("unset position should be null: %s", b)
 	}
 }
