@@ -521,16 +521,17 @@
   max-width: min(420px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  gap: 12px;
+  padding: 12px;
   font-size: 12px;
   white-space: normal;
 }
+/* One left inset for everything: a marker column of 16px, then text, log and actions at 24px. */
 .pr-deploy-check {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
   gap: 8px;
-  align-items: baseline;
+  align-items: start;
 }
 .pr-deploy-ic {
   text-align: center;
@@ -545,18 +546,29 @@
 .pr-deploy-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 4px;
   min-width: 0;
 }
-.pr-deploy-text .pr-link {
-  text-align: left;
+/* The log keeps its own height and scrolls inside it; a flex item would be squeezed and clip its first line. */
+.pr-deploy-text .lg {
+  flex: none;
+  align-self: stretch;
+  margin: 4px 0 0;
+  padding: 8px 0;
+  max-height: 200px;
+  box-sizing: border-box;
+}
+.pr-deploy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
 }
 .pr-deploy-commit {
-  align-self: flex-start;
-  padding-top: 6px;
+  display: flex;
+  padding: 12px 0 0 24px;
   border-top: 1px solid var(--hair);
-  width: 100%;
-  text-align: left;
 }
 
 /* Settings > Services: the tokens saved for a deploy host, one row each. */

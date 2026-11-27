@@ -81,21 +81,21 @@ export function useDeployStatus(
 function BuildLog({ bridge, siteId, id }: { bridge: Bridge; siteId: string; id: string }) {
   const [log, setLog] = useState<DeployLog | null>(null);
   const [err, setErr] = useState("");
-  if (err) return <span className="pr-muted"> {err}</span>;
+  if (err) return <span className="pr-muted">{err}</span>;
   if (!log)
     return (
-      <>
-        {" "}
+      <span className="pr-deploy-actions">
         <Button
-          variant="link"
+          size="small"
+          variant="ghost"
           onPress={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}
         >
           Show build log
         </Button>
-      </>
+      </span>
     );
   if (log.lines.length === 0)
-    return <span className="pr-muted"> The host returned no build log.</span>;
+    return <span className="pr-muted">The host returned no build log.</span>;
   return (
     <LogView
       compact
@@ -160,17 +160,18 @@ export function DeployStatus({
                       : "–"}
               </span>
               <span className="pr-deploy-text">
-                {c.url ? (
-                  <Button variant="link" onPress={() => void bridge.openUrl(c.url!)}>
-                    {c.name}
-                  </Button>
-                ) : (
-                  <b>{c.name}</b>
-                )}
+                <b>{c.name}</b>
                 {/* The host often repeats the name as the detail: shown once. */}
                 {c.detail && c.detail !== c.name && <span className="pr-muted">{c.detail}</span>}
                 {c.logsId && c.state !== "success" && (
                   <BuildLog bridge={bridge} siteId={siteId} id={c.logsId} />
+                )}
+                {c.url && (
+                  <span className="pr-deploy-actions">
+                    <Button size="small" onPress={() => void bridge.openUrl(c.url!)}>
+                      {`Open ${c.name}`}
+                    </Button>
+                  </span>
                 )}
               </span>
             </span>
@@ -181,13 +182,11 @@ export function DeployStatus({
             </span>
           ) : null}
           {st.url && (
-            <button
-              type="button"
-              className="pr-link pr-deploy-commit"
-              onClick={() => void bridge.openUrl(st.url!)}
-            >
-              Open the commit
-            </button>
+            <div className="pr-deploy-commit">
+              <Button size="small" onPress={() => void bridge.openUrl(st.url!)}>
+                Open the commit
+              </Button>
+            </div>
           )}
         </div>
       </Popover>

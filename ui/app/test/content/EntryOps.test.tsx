@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { pick } from "../support/menu";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -127,6 +127,27 @@ describe("DeployStatus", () => {
       "pr-deploy-dot",
       "Deploying…",
     ]);
+  });
+
+  it("opens the provider and the commit through real buttons", async () => {
+    const s = sampleSeed();
+    s.deploys = {
+      site1: {
+        state: "pending",
+        url: "https://example.test/commit/1",
+        checks: [{ name: "Workers Builds", state: "pending", url: "https://example.test/build" }],
+      },
+    };
+    const b = createFakeBridge(s);
+    const open = vi.fn(async () => {});
+    b.openUrl = open;
+    const user = userEvent.setup();
+    render(<DeployStatus bridge={b} siteId="site1" rev="r9" interval={10} />);
+    await user.click(await screen.findByRole("button", { name: "Deploying…" }));
+    await user.click(screen.getByRole("button", { name: "Open Workers Builds" }));
+    expect(open).toHaveBeenLastCalledWith("https://example.test/build");
+    await user.click(screen.getByRole("button", { name: "Open the commit" }));
+    expect(open).toHaveBeenLastCalledWith("https://example.test/commit/1");
   });
 
   it("polls until the deploy settles and lists the checks", async () => {
