@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ZOOM, MIN_ZOOM, boundsOf, fitView, panBy, zoomAt } from "../../src/maps/viewport";
+import {
+  MAX_ZOOM,
+  MIN_ZOOM,
+  boundsOf,
+  fitView,
+  panBy,
+  transformOf,
+  wheelKind,
+  zoomAt,
+  zoomFactor,
+} from "../../src/maps/viewport";
 
 describe("viewport", () => {
   it("zoomAt keeps the pointer point fixed", () => {
@@ -13,11 +23,11 @@ describe("viewport", () => {
     expect(worldAfter.y).toBeCloseTo(worldBefore.y);
   });
 
-  it("clamps zoom to 0.05 to 4", () => {
+  it("clamps zoom to 0.05 to 8", () => {
     const view = { x: 0, y: 0, zoom: 1 };
     expect(MIN_ZOOM).toBe(0.05);
-    expect(MAX_ZOOM).toBe(4);
-    expect(zoomAt(view, { x: 0, y: 0 }, 100).zoom).toBe(4);
+    expect(MAX_ZOOM).toBe(8);
+    expect(zoomAt(view, { x: 0, y: 0 }, 100).zoom).toBe(8);
     expect(zoomAt(view, { x: 0, y: 0 }, 0.001).zoom).toBe(0.05);
   });
 
@@ -40,6 +50,22 @@ describe("viewport", () => {
     // Every corner is on the canvas.
     expect(b!.minX * v.zoom + v.x).toBeGreaterThanOrEqual(0);
     expect(b!.maxX * v.zoom + v.x).toBeLessThanOrEqual(800);
+  });
+
+  it("tells a pinch, a mouse wheel and a two-finger scroll apart", () => {
+    const e = { ctrlKey: false, deltaMode: 0, deltaX: 0, deltaY: 0 };
+    expect(wheelKind({ ...e, ctrlKey: true, deltaY: 3.5 })).toBe("pinch");
+    expect(wheelKind({ ...e, deltaY: 100 })).toBe("wheel");
+    expect(wheelKind({ ...e, deltaMode: 1, deltaY: 3 })).toBe("wheel");
+    expect(wheelKind({ ...e, deltaY: 7.25 })).toBe("scroll");
+    expect(wheelKind({ ...e, deltaX: 12, deltaY: 100 })).toBe("scroll");
+  });
+
+  it("zooms exponentially: equal turns give equal ratios, and a pinch is more sensitive", () => {
+    expect(zoomFactor("wheel", -100) * zoomFactor("wheel", 100)).toBeCloseTo(1);
+    expect(zoomFactor("wheel", -200)).toBeCloseTo(zoomFactor("wheel", -100) ** 2);
+    expect(zoomFactor("pinch", -5)).toBeGreaterThan(zoomFactor("wheel", -5));
+    expect(transformOf({ x: 1, y: 2, zoom: 3 })).toBe("translate(1 2) scale(3)");
   });
 
   it("panBy moves the view by the drag", () => {

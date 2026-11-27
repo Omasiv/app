@@ -12,7 +12,35 @@ export interface ViewPoint {
 
 /** Low enough that a map of several hundred nodes fits the canvas. */
 export const MIN_ZOOM = 0.05;
-export const MAX_ZOOM = 4;
+/** High enough to read small text of a large map. */
+export const MAX_ZOOM = 8;
+
+/** The SVG transform of a view. */
+export const transformOf = (v: CanvasView) => `translate(${v.x} ${v.y}) scale(${v.zoom})`;
+
+/** Pixels of a wheel event: lines are about 16 px. */
+export const wheelPixels = (e: { deltaMode: number; deltaY: number }) =>
+  e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+
+/**
+ * What a wheel event means: a pinch on a trackpad arrives as a wheel with ctrlKey; a mouse wheel
+ * steps in whole, large deltas along y only; anything else is a two-finger scroll, which pans.
+ */
+export function wheelKind(e: {
+  ctrlKey: boolean;
+  deltaMode: number;
+  deltaX: number;
+  deltaY: number;
+}): "pinch" | "wheel" | "scroll" {
+  if (e.ctrlKey) return "pinch";
+  if (e.deltaMode === 1) return "wheel";
+  if (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50) return "wheel";
+  return "scroll";
+}
+
+/** The zoom factor of a wheel or pinch: exponential, so equal turns zoom equal amounts. */
+export const zoomFactor = (kind: "pinch" | "wheel", px: number) =>
+  Math.exp(-px * (kind === "pinch" ? 0.01 : 0.002));
 
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 

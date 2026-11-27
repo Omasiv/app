@@ -244,7 +244,8 @@ describe("map screen", () => {
     fireEvent.pointerMove(svg, { clientX: 60, clientY: 40, pointerId: 1 });
     fireEvent.pointerUp(svg, { clientX: 60, clientY: 40, pointerId: 1 });
     fireEvent.click(svg);
-    expect(world()).not.toBe(before);
+    // The transform is written on the next animation frame, not at the event.
+    await waitFor(() => expect(world()).not.toBe(before));
     expect(screen.getByRole("heading", { name: "Ideas" })).toBeTruthy();
   });
 });

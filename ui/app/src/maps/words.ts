@@ -91,6 +91,7 @@ export const MAP_WORDS = {
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   fitView: "Fit to view",
+  actualSize: (now: number) => `Zoom to 100% (now ${now}%)`,
   rearrange: "Re-arrange nodes",
   displayTool: "Display settings",
   displayTitle: "Display",

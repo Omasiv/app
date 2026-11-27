@@ -5,7 +5,6 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
-  useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
@@ -13,7 +12,18 @@ import {
 import type { MapDisplay } from "./mapDisplay";
 import { NodeShape, nodeBox, validColor } from "./MapShapes";
 import { MAP_WORDS as W } from "./words";
-import { boundsOf, fitView, panBy, zoomAt, type CanvasView } from "./viewport";
+import {
+  boundsOf,
+  fitView,
+  panBy,
+  transformOf,
+  wheelKind,
+  wheelPixels,
+  zoomAt,
+  zoomFactor,
+  type CanvasView,
+} from "./viewport";
+import { useCanvasView } from "./useCanvasView";
 
 import { EDGE_KINDS, edgeId, focusOf, type MapSelection } from "./mapFocus";
 
@@ -39,9 +49,14 @@ const ZOOM_STEP = 1.25;
 export interface MapCanvasHandle {
   zoomIn(): void;
   zoomOut(): void;
-  /** Fits the whole graph in view, and keeps it fitted as the window resizes. */
+  /** Eases to a fit of the whole graph, and keeps it fitted as the window resizes. */
   fit(): void;
+  /** Eases to 100%: nodes and text at their own size, around the middle of the canvas. */
+  actualSize(): void;
 }
+
+/** Labels are never drawn smaller than this on screen, so zoomed-out text stays legible. */
+export const MIN_LABEL_PX = 9;
 
 /** Where the segment from `from` toward `to` leaves the box around `from`. */
 function boundary(from: Point, to: Point, hw: number, hh: number): Point {
@@ -72,6 +87,8 @@ export interface MapCanvasProps {
   display: MapDisplay;
   /** Fits the graph in view again each time this changes (a new layout was made). */
   fitSignal?: number;
+  /** Reports the zoom (1 is 100%) once the view has settled. */
+  onZoomChange?(zoom: number): void;
 }
 
 /**
@@ -91,10 +108,20 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     connectFrom,
     display,
     fitSignal = 0,
+    onZoomChange,
   },
   handle,
 ) {
-  const [view, setView] = useState<CanvasView>({ x: 0, y: 0, zoom: 1 });
+  /** Set by the author's own pan or zoom, so the view is reported only for those. */
+  const moved = useRef(false);
+  // The view lives outside React state while it changes; React hears of it once it is still.
+  const cv = useCanvasView((v) => {
+    onZoomChange?.(v.zoom);
+    if (!moved.current) return;
+    moved.current = false;
+    onViewChange?.(v);
+  });
+  const { view, viewRef } = cv;
   const svgRef = useRef<SVGSVGElement>(null);
   const sizeRef = useRef<{ width: number; height: number } | null>(null);
   /** The view follows the graph (fit on open and on resize) until the author moves it. */
@@ -108,8 +135,6 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   );
   /** Set when the current pointer gesture has moved past the threshold: it is not a click. */
   const dragged = useRef(false);
-  /** Set by the author's own pan or zoom, so the view is reported only for those. */
-  const moved = useRef(false);
 
   const scale = display.nodeSize;
   const visible = (n: MapGraphNode) => display.showTags || n.type !== "tag";
@@ -117,7 +142,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const titleOf = (key: string) => byKey.get(key)?.title ?? key;
 
   /** Fits every shown node in the canvas as it is now measured (or a default size before). */
-  const fit = () => {
+  const fit = (ease = false) => {
     const { nodes: ns, positions: ps, display: d } = latest.current;
     const pts: Point[] = [];
     let hw = 0;
@@ -131,7 +156,9 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       // A link's label sits below its circle.
       hh = Math.max(hh, n.type === "url" ? b.hh + d.textSize * 1.4 : b.hh);
     }
-    setView(fitView(boundsOf(pts, hw, hh), sizeRef.current ?? FALLBACK_SIZE));
+    const v = fitView(boundsOf(pts, hw, hh), sizeRef.current ?? FALLBACK_SIZE);
+    if (ease) cv.animateTo(v);
+    else cv.jump(v);
   };
 
   // The canvas is measured before the first paint, so the graph opens fitted, centred and whole;
@@ -162,52 +189,58 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     if (lastSignal.current === fitSignal) return;
     lastSignal.current = fitSignal;
     autoFit.current = true;
-    fit();
+    fit(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitSignal]);
 
-  const zoomBy = (factor: number) => {
-    const s = sizeRef.current ?? FALLBACK_SIZE;
+  /** Eases to a zoom about the middle of the canvas (a button, not the pointer). */
+  const zoomTo = (next: (v: CanvasView) => CanvasView) => {
     autoFit.current = false;
     moved.current = true;
-    setView((v) => zoomAt(v, { x: s.width / 2, y: s.height / 2 }, factor));
+    cv.animateTo(next(viewRef.current));
+  };
+  const middle = () => {
+    const s = sizeRef.current ?? FALLBACK_SIZE;
+    return { x: s.width / 2, y: s.height / 2 };
   };
   useImperativeHandle(handle, () => ({
-    zoomIn: () => zoomBy(ZOOM_STEP),
-    zoomOut: () => zoomBy(1 / ZOOM_STEP),
+    zoomIn: () => zoomTo((v) => zoomAt(v, middle(), ZOOM_STEP)),
+    zoomOut: () => zoomTo((v) => zoomAt(v, middle(), 1 / ZOOM_STEP)),
+    actualSize: () => zoomTo((v) => zoomAt(v, middle(), 1 / v.zoom)),
     fit: () => {
       autoFit.current = true;
-      fit();
+      fit(true);
     },
     // zoomBy and fit only read refs and set state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }));
 
-  // Wheel zooms around the pointer. React attaches wheel listeners as passive, so this one is
-  // added directly to keep the page from scrolling under the canvas.
+  // A mouse wheel and a trackpad pinch (a wheel with ctrlKey) zoom exponentially about the
+  // pointer; a two-finger scroll pans. Each writes the transform on the next frame, with no React
+  // render. React attaches wheel listeners as passive, so this one is added directly to keep
+  // the page from scrolling under the canvas.
   useEffect(() => {
     const el = svgRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const r = el.getBoundingClientRect();
-      const p = { x: e.clientX - r.left, y: e.clientY - r.top };
-      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-      const factor = Math.exp(-dy * 0.002);
+      const kind = wheelKind(e);
       moved.current = true;
       autoFit.current = false;
-      setView((v) => zoomAt(v, p, factor));
+      cv.stop();
+      if (kind === "scroll") {
+        cv.live(panBy(viewRef.current, -e.deltaX, -e.deltaY));
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      const p = { x: e.clientX - r.left, y: e.clientY - r.top };
+      cv.live(zoomAt(viewRef.current, p, zoomFactor(kind, wheelPixels(e))));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
+    // cv's methods are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // The view is reported after the author's own pan or zoom, never after the first fit.
-  useEffect(() => {
-    if (!moved.current) return;
-    moved.current = false;
-    onViewChange?.(view);
-  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Panning starts on the background at once. The pointer is captured only once the gesture is
   // a drag, so a plain click still reaches the background and clears the selection.
@@ -241,8 +274,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         autoFit.current = false;
         onMoveNode?.(
           nd.key,
-          nd.ox + (e.clientX - nd.sx) / view.zoom,
-          nd.oy + (e.clientY - nd.sy) / view.zoom,
+          nd.ox + (e.clientX - nd.sx) / viewRef.current.zoom,
+          nd.oy + (e.clientY - nd.sy) / viewRef.current.zoom,
         );
       }
       return;
@@ -267,7 +300,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     if (dragged.current && (dx || dy)) {
       moved.current = true;
       autoFit.current = false;
-      setView((v) => panBy(v, dx, dy));
+      cv.stop();
+      cv.live(panBy(viewRef.current, dx, dy));
     }
   };
   const endDrag = () => {
@@ -292,6 +326,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const idBase = "pr-map-arrow";
   const focus = focusOf(selection, edges);
   const showLabels = display.showLabels && view.zoom >= display.hideLabelsBelow;
+  // Text is at least MIN_LABEL_PX on screen, and grows with the zoom above that.
+  const fontPx = Math.max(display.textSize, MIN_LABEL_PX / view.zoom);
 
   return (
     <svg
@@ -330,7 +366,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         fill="transparent"
         onClick={onBackgroundClick}
       />
-      <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
+      <g ref={cv.worldRef} transform={transformOf(viewRef.current)}>
         {edges.map((e) => {
           const a = positions[e.from];
           const b = positions[e.to];
@@ -386,8 +422,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           const box = nodeBox(n.type, scale);
           const { hh } = box;
           // As many characters as fit the box at this text size.
-          const chars = Math.max(6, Math.floor((box.w - 16) / (display.textSize * 0.56)));
-          const textStyle = { fontSize: display.textSize } as CSSProperties;
+          const chars = Math.max(6, Math.floor((box.w - 16) / (fontPx * 0.56)));
+          const textStyle = { fontSize: fontPx } as CSSProperties;
           const cls = [
             "pr-map-node",
             `pr-map-node-${n.type}`,
@@ -423,7 +459,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
               {showLabels &&
                 (n.type === "url" ? (
                   <text
-                    y={hh + display.textSize * 1.2}
+                    y={hh + fontPx * 1.2}
                     style={textStyle}
                     className="pr-map-label"
                     textAnchor="middle"
@@ -438,7 +474,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
               {n.missing && showLabels && (
                 <text
                   y={-hh - 6}
-                  style={{ fontSize: Math.max(9, display.textSize * 0.75) } as CSSProperties}
+                  style={{ fontSize: Math.max(9, fontPx * 0.75) } as CSSProperties}
                   className="pr-map-missing-label"
                   textAnchor="middle"
                 >

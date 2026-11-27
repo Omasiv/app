@@ -117,6 +117,8 @@ async function openAdd(user: ReturnType<typeof userEvent.setup>, item = "Planned
   await user.click(await screen.findByRole("button", { name: "Add node" }));
   await user.click(await screen.findByRole("menuitem", { name: item }));
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  // The menu hands focus back to its button a moment after it closes; let that settle.
+  await new Promise((r) => setTimeout(r, 150));
 }
 
 describe("map editing", () => {

@@ -64,6 +64,7 @@ describe("map toolbox", () => {
       "Connect nodes",
       "Zoom in",
       "Zoom out",
+      expect.stringMatching(/^Zoom to 100% \(now \d+%\)$/),
       "Fit to view",
       "Re-arrange nodes",
       "Refresh",
@@ -118,13 +119,53 @@ describe("map toolbox", () => {
     const user = userEvent.setup();
     const { container } = await open(bridge);
     const start = zoomOf(container);
+    // The buttons ease: the transform reaches its target over a few frames.
     await user.click(tool("Zoom in"));
-    expect(zoomOf(container)).toBeGreaterThan(start);
+    await waitFor(() => expect(zoomOf(container)).toBeCloseTo(start * 1.25));
     await user.click(tool("Zoom out"));
+    await waitFor(() => expect(zoomOf(container)).toBeCloseTo(start));
     await user.click(tool("Zoom out"));
-    expect(zoomOf(container)).toBeLessThan(start);
+    await waitFor(() => expect(zoomOf(container)).toBeCloseTo(start / 1.25));
     await user.click(tool("Fit to view"));
-    expect(zoomOf(container)).toBeCloseTo(start);
+    await waitFor(() => expect(zoomOf(container)).toBeCloseTo(start));
+  });
+
+  it("shows the zoom as a percentage and returns to 100%", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { container } = await open(bridge);
+    const readout = () => tool(/^Zoom to 100%/);
+    const first = readout().textContent;
+    await user.click(tool("Zoom in"));
+    await waitFor(() => expect(readout().textContent).not.toBe(first));
+    expect(readout().getAttribute("aria-label")).toBe(
+      `Zoom to 100% (now ${readout().textContent})`,
+    );
+    await user.click(readout());
+    await waitFor(() => expect(zoomOf(container)).toBeCloseTo(1));
+    expect(await screen.findByRole("button", { name: "Zoom to 100% (now 100%)" })).toBeTruthy();
+  });
+
+  it("zooms past 400% so small text can be read, and a wheel zooms about the cursor", async () => {
+    const bridge = createFakeBridge(seed);
+    const { container } = await open(bridge);
+    const svg = container.querySelector("svg.pr-map-canvas")!;
+    const before = zoomOf(container);
+    fireEvent.wheel(svg, { deltaY: -100, clientX: 0, clientY: 0, ctrlKey: true });
+    await waitFor(() => expect(zoomOf(container)).toBeGreaterThan(before));
+    for (let i = 0; i < 12; i++) fireEvent.wheel(svg, { deltaY: -100, ctrlKey: true });
+    await waitFor(() => expect(zoomOf(container)).toBe(8));
+  });
+
+  it("a two-finger scroll pans and does not zoom", async () => {
+    const bridge = createFakeBridge(seed);
+    const { container } = await open(bridge);
+    const svg = container.querySelector("svg.pr-map-canvas")!;
+    const g = svg.querySelector(":scope > g")!;
+    const before = g.getAttribute("transform");
+    fireEvent.wheel(svg, { deltaX: 20, deltaY: 7.5 });
+    await waitFor(() => expect(g.getAttribute("transform")).not.toBe(before));
+    expect(zoomOf(container)).toBeCloseTo(Number(/scale\(([-\d.e]+)\)/.exec(before!)![1]));
   });
 
   it("opens fitted: every node lies inside the canvas", async () => {

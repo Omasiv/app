@@ -1,4 +1,4 @@
-import { IconButton, Menu, PillBar, PillBarDivider, Popover } from "@pressroom/components";
+import { Button, IconButton, Menu, PillBar, PillBarDivider, Popover } from "@pressroom/components";
 import { useState, type RefObject } from "react";
 import type { AddStart } from "./AddNodeDialog";
 import type { MapDisplay } from "./mapDisplay";
@@ -22,6 +22,8 @@ export interface MapToolboxProps {
   canvas: RefObject<MapCanvasHandle | null>;
   /** An edit is running: editing tools wait. */
   busy: boolean;
+  /** The zoom now, 1 being 100%. */
+  zoom: number;
   onAdd(start: AddStart): void;
   /** Connect works from the selected node; pressed while a connection is being drawn. */
   connect: { enabled: boolean; active: boolean; toggle(): void };
@@ -66,6 +68,15 @@ export function MapToolbox(p: MapToolboxProps) {
       <IconButton label={W.zoomOut} onPress={() => p.canvas.current?.zoomOut()}>
         <ZoomOutIcon />
       </IconButton>
+      <Button
+        size="small"
+        variant="ghost"
+        aria-label={W.actualSize(Math.round(p.zoom * 100))}
+        title={W.actualSize(Math.round(p.zoom * 100))}
+        onPress={() => p.canvas.current?.actualSize()}
+      >
+        {`${Math.round(p.zoom * 100)}%`}
+      </Button>
       <IconButton label={W.fitView} onPress={() => p.canvas.current?.fit()}>
         <FitIcon />
       </IconButton>
