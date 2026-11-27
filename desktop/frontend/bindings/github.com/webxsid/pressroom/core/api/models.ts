@@ -8562,6 +8562,51 @@ export class ScratchpadExtraction {
 }
 
 /**
+ * ScratchpadExtractionAttempt returns validation rejections as data so a client can safely release
+ * its paused editor. Transport and storage errors remain errors because the operation may be unsure.
+ */
+export class ScratchpadExtractionAttempt {
+    "extraction": ScratchpadExtraction;
+    "scratchpad": LibraryNote;
+    "rejected": boolean;
+    "error": string;
+
+    /** Creates a new ScratchpadExtractionAttempt instance. */
+    constructor($$source: Partial<ScratchpadExtractionAttempt> = {}) {
+        if (!("extraction" in $$source)) {
+            this["extraction"] = (new ScratchpadExtraction());
+        }
+        if (!("scratchpad" in $$source)) {
+            this["scratchpad"] = (new LibraryNote());
+        }
+        if (!("rejected" in $$source)) {
+            this["rejected"] = false;
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ScratchpadExtractionAttempt instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ScratchpadExtractionAttempt {
+        const $$createField0_0 = $$createType142;
+        const $$createField1_0 = $$createType141;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("extraction" in $$parsedSource) {
+            $$parsedSource["extraction"] = $$createField0_0($$parsedSource["extraction"]);
+        }
+        if ("scratchpad" in $$parsedSource) {
+            $$parsedSource["scratchpad"] = $$createField1_0($$parsedSource["scratchpad"]);
+        }
+        return new ScratchpadExtractionAttempt($$parsedSource as Partial<ScratchpadExtractionAttempt>);
+    }
+}
+
+/**
  * SearchCoverage reports whether every entry in a site was scanned.
  */
 export class SearchCoverage {
@@ -8658,8 +8703,8 @@ export class SearchPage {
      * Creates a new SearchPage instance from a string or object.
      */
     static createFrom($$source: any = {}): SearchPage {
-        const $$createField0_0 = $$createType143;
-        const $$createField1_0 = $$createType145;
+        const $$createField0_0 = $$createType144;
+        const $$createField1_0 = $$createType146;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("hits" in $$parsedSource) {
             $$parsedSource["hits"] = $$createField0_0($$parsedSource["hits"]);
@@ -8890,8 +8935,8 @@ export class SiteOverview {
      * Creates a new SiteOverview instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteOverview {
-        const $$createField3_0 = $$createType147;
-        const $$createField4_0 = $$createType149;
+        const $$createField3_0 = $$createType148;
+        const $$createField4_0 = $$createType150;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("health" in $$parsedSource) {
             $$parsedSource["health"] = $$createField3_0($$parsedSource["health"]);
@@ -8927,8 +8972,8 @@ export class SiteStats {
      * Creates a new SiteStats instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteStats {
-        const $$createField0_0 = $$createType150;
-        const $$createField1_0 = $$createType152;
+        const $$createField0_0 = $$createType151;
+        const $$createField1_0 = $$createType153;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -8959,7 +9004,7 @@ export class SiteStatsPage {
      * Creates a new SiteStatsPage instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteStatsPage {
-        const $$createField0_0 = $$createType154;
+        const $$createField0_0 = $$createType155;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sites" in $$parsedSource) {
             $$parsedSource["sites"] = $$createField0_0($$parsedSource["sites"]);
@@ -9383,10 +9428,10 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType150;
+        const $$createField0_0 = $$createType151;
         const $$createField2_0 = $$createType18;
         const $$createField3_0 = $$createType18;
-        const $$createField4_0 = $$createType156;
+        const $$createField4_0 = $$createType157;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -9523,7 +9568,7 @@ export class TermList {
      * Creates a new TermList instance from a string or object.
      */
     static createFrom($$source: any = {}): TermList {
-        const $$createField1_0 = $$createType158;
+        const $$createField1_0 = $$createType159;
         const $$createField3_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("terms" in $$parsedSource) {
@@ -9679,20 +9724,21 @@ const $$createType138 = Highlight.createFrom;
 const $$createType139 = $Create.Array($$createType138);
 const $$createType140 = $Create.Nullable($$createType139);
 const $$createType141 = LibraryNote.createFrom;
-const $$createType142 = SearchHit.createFrom;
-const $$createType143 = $Create.Array($$createType142);
-const $$createType144 = SearchCoverage.createFrom;
-const $$createType145 = $Create.Array($$createType144);
-const $$createType146 = HealthSnapshot.createFrom;
-const $$createType147 = $Create.Nullable($$createType146);
-const $$createType148 = DeploySnapshot.createFrom;
-const $$createType149 = $Create.Nullable($$createType148);
-const $$createType150 = SiteSummary.createFrom;
-const $$createType151 = SiteOverview.createFrom;
-const $$createType152 = $Create.Nullable($$createType151);
-const $$createType153 = SiteStats.createFrom;
-const $$createType154 = $Create.Array($$createType153);
-const $$createType155 = SyncBlock.createFrom;
-const $$createType156 = $Create.Array($$createType155);
-const $$createType157 = TermCount.createFrom;
-const $$createType158 = $Create.Array($$createType157);
+const $$createType142 = ScratchpadExtraction.createFrom;
+const $$createType143 = SearchHit.createFrom;
+const $$createType144 = $Create.Array($$createType143);
+const $$createType145 = SearchCoverage.createFrom;
+const $$createType146 = $Create.Array($$createType145);
+const $$createType147 = HealthSnapshot.createFrom;
+const $$createType148 = $Create.Nullable($$createType147);
+const $$createType149 = DeploySnapshot.createFrom;
+const $$createType150 = $Create.Nullable($$createType149);
+const $$createType151 = SiteSummary.createFrom;
+const $$createType152 = SiteOverview.createFrom;
+const $$createType153 = $Create.Nullable($$createType152);
+const $$createType154 = SiteStats.createFrom;
+const $$createType155 = $Create.Array($$createType154);
+const $$createType156 = SyncBlock.createFrom;
+const $$createType157 = $Create.Array($$createType156);
+const $$createType158 = TermCount.createFrom;
+const $$createType159 = $Create.Array($$createType158);

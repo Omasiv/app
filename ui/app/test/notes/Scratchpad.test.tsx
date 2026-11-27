@@ -29,7 +29,9 @@ describe("Scratchpad", () => {
 
   it("does not mutate the scratchpad when extraction fails", async () => {
     const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
-    const fail = vi.spyOn(bridge, "extractScratchpad").mockRejectedValueOnce(new Error("conflict"));
+    const fail = vi
+      .spyOn(bridge, "tryExtractScratchpad")
+      .mockRejectedValueOnce(new Error("conflict"));
     renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
     const editor = await screen.findByRole("textbox", { name: /body/i });
     const user = userEvent.setup();
@@ -48,12 +50,15 @@ describe("Scratchpad", () => {
     const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
     const extract = bridge.extractScratchpad.bind(bridge);
     const call = vi
-      .spyOn(bridge, "extractScratchpad")
+      .spyOn(bridge, "tryExtractScratchpad")
       .mockImplementationOnce(async (input) => {
         await extract(input);
         throw new Error("response lost");
       })
-      .mockImplementation(async (input) => extract(input));
+      .mockImplementation(async (input) => {
+        const extraction = await extract(input);
+        return { extraction, scratchpad: extraction.scratchpad, rejected: false, error: "" };
+      });
     const user = userEvent.setup();
     renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
     const editor = await screen.findByRole("textbox", { name: /body/i });

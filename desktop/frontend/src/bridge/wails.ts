@@ -75,6 +75,7 @@ import type {
   FieldIssue,
   SaveHistory,
   QueueItem,
+  ScratchpadExtractionAttempt,
 } from "@pressroom/bridge";
 import {
   FileEdit as BoundFileEdit,
@@ -1785,6 +1786,18 @@ export const wailsBridge: Bridge = {
   extractScratchpad: async (input) => {
     const x = await Service.ExtractScratchpad(new BoundScratchpadExtract({ ...input }));
     return { note: toLibraryNote(x.note), scratchpad: toLibraryNote(x.scratchpad) };
+  },
+  tryExtractScratchpad: async (input): Promise<ScratchpadExtractionAttempt> => {
+    const attempt = await Service.TryExtractScratchpad(new BoundScratchpadExtract({ ...input }));
+    return {
+      extraction: {
+        note: toLibraryNote(attempt.extraction.note),
+        scratchpad: toLibraryNote(attempt.extraction.scratchpad),
+      },
+      scratchpad: toLibraryNote(attempt.scratchpad),
+      rejected: attempt.rejected,
+      error: attempt.error,
+    };
   },
   saveItem: async (input) =>
     toSaved(

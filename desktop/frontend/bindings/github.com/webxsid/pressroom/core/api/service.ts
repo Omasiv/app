@@ -2216,6 +2216,17 @@ export function TestPattern(pattern: string, sample: string): $CancellablePromis
 }
 
 /**
+ * TryExtractScratchpad distinguishes definite pre-commit validation failures from uncertain errors.
+ * Only errors that occur before the atomic commit are returned as Rejected; other errors must be
+ * retried with the same operation ID to preserve idempotency.
+ */
+export function TryExtractScratchpad($in: $models.ScratchpadExtract): $CancellablePromise<$models.ScratchpadExtractionAttempt> {
+    return $Call.ByID(1337504832, $in).then(($result: any) => {
+        return $$createType131($result);
+    });
+}
+
+/**
  * UnlinkCrosspost forgets an entry's post on one destination: the link the app wrote to the
  * entry is taken out (only that key's lines; ADR 0062: it waits with the other held changes),
  * and what this device remembered of an unfinished post is cleared. The post itself is not
@@ -2339,7 +2350,7 @@ export function UploadMedia(siteID: string, m: $models.MediaFileUpload): $Cancel
  */
 export function ValidateEntry(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.FieldIssue[]> {
     return $Call.ByID(2476391429, siteID, e).then(($result: any) => {
-        return $$createType132($result);
+        return $$createType133($result);
     });
 }
 
@@ -2520,5 +2531,6 @@ const $$createType127 = $models.SignIn.createFrom;
 const $$createType128 = $models.FieldValues.createFrom;
 const $$createType129 = $Create.Array($$createType128);
 const $$createType130 = $models.PatternTest.createFrom;
-const $$createType131 = validate$0.Issue.createFrom;
-const $$createType132 = $Create.Array($$createType131);
+const $$createType131 = $models.ScratchpadExtractionAttempt.createFrom;
+const $$createType132 = validate$0.Issue.createFrom;
+const $$createType133 = $Create.Array($$createType132);

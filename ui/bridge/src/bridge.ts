@@ -108,6 +108,7 @@ import type {
   NoteList,
   ScratchpadExtract,
   ScratchpadExtraction,
+  ScratchpadExtractionAttempt,
 } from "./types/notes";
 import type {
   LibraryStatus,
@@ -577,6 +578,7 @@ export interface Bridge {
   getScratchpad(): Promise<LibraryNote>;
   saveScratchpad(expectedRevision: string, body: string): Promise<LibraryNote>;
   extractScratchpad(input: ScratchpadExtract): Promise<ScratchpadExtraction>;
+  tryExtractScratchpad(input: ScratchpadExtract): Promise<ScratchpadExtractionAttempt>;
   /**
    * Saves to the entry's draft branch. Rejects with a "changed elsewhere" message if the
    * draft or file changed since the entry was opened (reload it), and for read-only entries.

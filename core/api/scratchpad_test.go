@@ -162,9 +162,14 @@ func TestScratchpadUnclosedFenceDoesNotCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.ExtractScratchpad(ScratchpadExtract{Body: "text\n```go\nnot closed\n", SelectedText: "t", Start: 0, End: 1, OperationID: "55555555555555555555555555555555"})
+	input := ScratchpadExtract{Body: "text\n```go\nnot closed\n", SelectedText: "t", Start: 0, End: 1, OperationID: "55555555555555555555555555555555"}
+	_, err = s.ExtractScratchpad(input)
 	if err == nil || !strings.Contains(err.Error(), "close the code fence") {
 		t.Fatalf("unclosed fence = %v", err)
+	}
+	attempt, err := s.TryExtractScratchpad(input)
+	if err != nil || !attempt.Rejected || !strings.Contains(attempt.Error, "close the code fence") {
+		t.Fatalf("typed unclosed-fence rejection = %+v, %v", attempt, err)
 	}
 	after, err := s.GetScratchpad()
 	if err != nil || before.Revision != after.Revision {

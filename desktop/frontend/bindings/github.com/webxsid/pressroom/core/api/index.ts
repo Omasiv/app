@@ -189,6 +189,7 @@ export {
     Schema,
     ScratchpadExtract,
     ScratchpadExtraction,
+    ScratchpadExtractionAttempt,
     SearchCoverage,
     SearchHit,
     SearchPage,

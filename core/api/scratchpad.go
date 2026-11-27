@@ -37,6 +37,16 @@ type ScratchpadExtraction struct {
 	Scratchpad LibraryNote `json:"scratchpad"`
 }
 
+// ScratchpadExtractionAttempt returns validation rejections as data so a client can safely release
+// its paused editor. Transport and storage errors remain errors because the operation may be
+// unsure.
+type ScratchpadExtractionAttempt struct {
+	Extraction ScratchpadExtraction `json:"extraction"`
+	Scratchpad LibraryNote          `json:"scratchpad"`
+	Rejected   bool                 `json:"rejected"`
+	Error      string               `json:"error"`
+}
+
 func readScratchpad(lib *library) ([]byte, string, bool, error) {
 	rev, err := lib.repo.MainRev()
 	if err != nil {
@@ -281,4 +291,23 @@ func (s *Service) ExtractScratchpad(in ScratchpadExtract) (ScratchpadExtraction,
 		return err
 	})
 	return out, err
+}
+
+// TryExtractScratchpad distinguishes definite pre-commit validation failures from uncertain errors.
+// Only errors that occur before the atomic commit are returned as Rejected; other errors must be
+// retried with the same operation ID to preserve idempotency.
+func (s *Service) TryExtractScratchpad(in ScratchpadExtract) (ScratchpadExtractionAttempt, error) {
+	extraction, err := s.ExtractScratchpad(in)
+	if err == nil {
+		return ScratchpadExtractionAttempt{Extraction: extraction, Scratchpad: extraction.Scratchpad}, nil
+	}
+	if errors.Is(err, ErrNoteStale) || errors.Is(err, notes.ErrUnclosedFence) ||
+		errors.Is(err, notes.ErrInvalidSelection) {
+		current, readErr := s.GetScratchpad()
+		if readErr != nil {
+			return ScratchpadExtractionAttempt{}, readErr
+		}
+		return ScratchpadExtractionAttempt{Scratchpad: current, Rejected: true, Error: err.Error()}, nil
+	}
+	return ScratchpadExtractionAttempt{}, err
 }

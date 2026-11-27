@@ -118,7 +118,14 @@ export function Scratchpad({
         baseBody = input.body;
       }
       extractionStarted = true;
-      const response = await bridge.extractScratchpad(input);
+      const attempt = await bridge.tryExtractScratchpad(input);
+      if (attempt.rejected) {
+        retryRef.current = null;
+        saver.resume(attempt.scratchpad, baseBody);
+        setError(attempt.error);
+        return;
+      }
+      const response = attempt.extraction;
       saver.resume(response.scratchpad, baseBody);
       await saver.flush();
       const saved = saver.snapshot();

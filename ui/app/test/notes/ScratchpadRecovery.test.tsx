@@ -30,15 +30,66 @@ vi.mock("@pressroom/editor", () => ({
 import { Scratchpad } from "../../src/notes/Scratchpad";
 
 describe("Scratchpad extraction recovery", () => {
+  it("releases a definite validation rejection so corrected text autosaves and starts a fresh operation", async () => {
+    const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
+    const extract = bridge.extractScratchpad.bind(bridge);
+    const attempt = vi
+      .spyOn(bridge, "tryExtractScratchpad")
+      .mockImplementationOnce(async () => ({
+        extraction: { note: {} as never, scratchpad: {} as never },
+        scratchpad: await bridge.getScratchpad(),
+        rejected: true,
+        error: "close the code fence before extracting",
+      }))
+      .mockImplementation(async (input) => {
+        const extraction = await extract(input);
+        return { extraction, scratchpad: extraction.scratchpad, rejected: false, error: "" };
+      });
+    renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
+    const editor = await screen.findByRole("textbox", { name: "Body" });
+    const unclosed = "Before\n```ts\nopen";
+    fireEvent.change(editor, { target: { value: unclosed } });
+    fireEvent.click(screen.getByRole("button", { name: "Extract selection" }));
+    let dialog = await screen.findByRole("dialog", { name: "Extract a note" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Extract" }));
+    expect(await screen.findByText("close the code fence before extracting")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Extract a note" })).toBeNull(),
+    );
+
+    const corrected = `${unclosed}\n\`\`\`\n`;
+    fireEvent.change(editor, { target: { value: corrected } });
+    await waitFor(async () => expect((await bridge.getScratchpad()).body).toBe(corrected), {
+      timeout: 2000,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Extract selection" }));
+    dialog = await screen.findByRole("dialog", { name: "Extract a note" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Extract" }));
+    await waitFor(() => expect(attempt).toHaveBeenCalledTimes(2));
+    expect(attempt.mock.calls[1]![0].operationID).not.toBe(attempt.mock.calls[0]![0].operationID);
+    expect(attempt.mock.calls[1]![0].body).toBe(corrected);
+    await waitFor(async () => expect((await bridge.listNotes()).notes).toHaveLength(1));
+  });
+
   it("flushes typing made while extraction is pending before route navigation", async () => {
     const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
     const extract = bridge.extractScratchpad.bind(bridge);
     let release!: () => void;
-    vi.spyOn(bridge, "extractScratchpad").mockImplementation(
+    vi.spyOn(bridge, "tryExtractScratchpad").mockImplementation(
       (input) =>
         new Promise((resolve, reject) => {
           release = () => {
-            void extract(input).then(resolve, reject);
+            void extract(input).then(
+              (extraction) =>
+                resolve({
+                  extraction,
+                  scratchpad: extraction.scratchpad,
+                  rejected: false,
+                  error: "",
+                }),
+              reject,
+            );
           };
         }),
     );
@@ -80,14 +131,19 @@ describe("Scratchpad extraction recovery", () => {
       loseResponse = resolve;
     });
     const call = vi
-      .spyOn(bridge, "extractScratchpad")
+      .spyOn(bridge, "tryExtractScratchpad")
       .mockImplementationOnce(async (input) => {
         await extract(input);
         committed();
         await lostPromise;
         throw new Error("response lost");
       })
-      .mockImplementation(async (input) => extract(input));
+      .mockImplementation(async (input) => ({
+        extraction: await extract(input),
+        scratchpad: await bridge.getScratchpad(),
+        rejected: false,
+        error: "",
+      }));
     renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
     const editor = await screen.findByRole("textbox", { name: "Body" });
     fireEvent.change(editor, { target: { value: "retry passage" } });

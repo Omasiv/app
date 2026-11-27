@@ -61,6 +61,7 @@ import type {
   NoteList,
   ScratchpadExtract,
   ScratchpadExtraction,
+  ScratchpadExtractionAttempt,
   LibrarySyncState,
   LibraryFileChoice,
   Subscription,
@@ -408,6 +409,29 @@ function normalizeFakeTags(tags: string[]): string[] {
     }
   }
   return out;
+}
+
+function hasUnclosedFence(body: string): boolean {
+  let marker = "";
+  let length = 0;
+  for (const raw of body.split("\n")) {
+    const line = raw.replace(/\r$/, "");
+    const trimmed = line.replace(/^ +/, "");
+    const indent = line.length - trimmed.length;
+    const match = /^(`{3,}|~{3,})(.*)$/.exec(trimmed);
+    if (indent > 3 || !match) continue;
+    const ticks = match[1]!;
+    const rest = match[2]!;
+    if (!marker) {
+      if (ticks[0] === "`" && rest.includes("`")) continue;
+      marker = ticks[0]!;
+      length = ticks.length;
+    } else if (ticks[0] === marker && ticks.length >= length && !rest.trim()) {
+      marker = "";
+      length = 0;
+    }
+  }
+  return marker !== "";
 }
 
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
@@ -3307,12 +3331,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         input.body.slice(input.start, input.end) !== input.selectedText
       )
         throw new Error("selection changed; select the passage again");
-      if (
-        /(^|\n)[ ]{0,3}(`{3,}|~{3,})[^\n]*\n(?:(?![ ]{0,3}\2[ ]*(?:\n|$))[^\n]*\n)*$/m.test(
-          input.body,
-        )
-      )
-        throw new Error("close the code fence before extracting");
+      if (hasUnclosedFence(input.body)) throw new Error("close the code fence before extracting");
       const selected = input.body.slice(input.start, input.end);
       const now = new Date().toISOString();
       const id = (++noteSeq).toString(16).padStart(32, "0");
@@ -3344,6 +3363,49 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       libraryNotes = [...libraryNotes, note];
       extractionOperations.set(input.operationID, { payload, noteId: id });
       return { note: clone(note), scratchpad: clone(fakeScratchpad) } as ScratchpadExtraction;
+    },
+    tryExtractScratchpad: async (
+      input: ScratchpadExtract,
+    ): Promise<ScratchpadExtractionAttempt> => {
+      if (extractionOperations.has(input.operationID)) {
+        return {
+          extraction: await impl.extractScratchpad(input),
+          scratchpad: clone(fakeScratchpad!),
+          rejected: false,
+          error: "",
+        };
+      }
+      const reject = (error: string): ScratchpadExtractionAttempt => ({
+        extraction: {} as ScratchpadExtraction,
+        scratchpad: clone(
+          fakeScratchpad ?? {
+            id: "scratchpad",
+            title: "Scratchpad",
+            revision: "",
+            tags: [],
+            created: "",
+            updated: "",
+            body: "",
+          },
+        ),
+        rejected: true,
+        error,
+      });
+      if ((fakeScratchpad?.revision ?? "") !== input.expectedRevision)
+        return reject("note changed elsewhere since it was opened");
+      if (
+        input.start < 0 ||
+        input.end < input.start ||
+        input.body.slice(input.start, input.end) !== input.selectedText
+      )
+        return reject("selection changed; select the passage again");
+      if (hasUnclosedFence(input.body)) return reject("close the code fence before extracting");
+      return {
+        extraction: await impl.extractScratchpad(input),
+        scratchpad: clone(fakeScratchpad!),
+        rejected: false,
+        error: "",
+      };
     },
     saveItem: async (input) => {
       needLibrary();

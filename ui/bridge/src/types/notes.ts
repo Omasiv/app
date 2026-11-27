@@ -51,3 +51,10 @@ export interface ScratchpadExtraction {
   note: LibraryNote;
   scratchpad: LibraryNote;
 }
+
+export interface ScratchpadExtractionAttempt {
+  extraction: ScratchpadExtraction;
+  scratchpad: LibraryNote;
+  rejected: boolean;
+  error: string;
+}
