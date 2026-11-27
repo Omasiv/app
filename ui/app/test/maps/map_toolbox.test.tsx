@@ -226,11 +226,28 @@ describe("map display settings", () => {
     expect(
       (within(panel).getByRole("slider", { name: "Node size" }) as HTMLInputElement).value,
     ).toBe("2.4");
-    expect(JSON.parse(localStorage.getItem("pr-map-display")!).nodeSize).toBe(2.4);
+    expect(JSON.parse(localStorage.getItem("pr-map-display-v2")!).nodeSize).toBe(2.4);
     await user.click(within(panel).getByRole("button", { name: "Reset to defaults" }));
     expect(
       Number((within(panel).getByRole("slider", { name: "Node size" }) as HTMLInputElement).value),
     ).toBe(MAP_DISPLAY_DEFAULTS.nodeSize);
+  });
+
+  it("keeps labels on by default and shows a hovered node's label in full", async () => {
+    const bridge = createFakeBridge(seed);
+    const { container } = await open(bridge);
+    expect(container.querySelectorAll("text.pr-map-label").length).toBeGreaterThan(0);
+    expect(
+      container.querySelectorAll("text.pr-map-label:not(.pr-map-label-off)").length,
+    ).toBeGreaterThan(0);
+    const node = screen.getByRole("button", { name: "Plan: Launch plan" });
+    fireEvent.pointerEnter(node);
+    const label = node.querySelector("text.pr-map-label")!;
+    expect(label.classList.contains("pr-map-label-hover")).toBe(true);
+    expect(label.classList.contains("pr-map-label-off")).toBe(false);
+    expect(label.textContent).toBe("Launch plan");
+    fireEvent.pointerLeave(node);
+    expect(label.classList.contains("pr-map-label-hover")).toBe(false);
   });
 
   it("the toggles hide labels, arrows and tags", async () => {

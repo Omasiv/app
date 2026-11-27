@@ -146,6 +146,30 @@
   fill: var(--accent);
 }
 
+/* Labels: a halo keeps them readable over lines; ones without room fade out, and in as the zoom
+   opens space. The hovered node's label is always shown in full. */
+.pr-map-label {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  transition: opacity 0.2s ease;
+}
+
+.pr-map-label-off {
+  opacity: 0;
+}
+
+.pr-map-label-hover {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-map-label {
+    transition: none;
+  }
+}
+
 /* The legend pill: a row of swatches that opens into the full legend. */
 .pr-map-legend-row {
   display: inline-flex;

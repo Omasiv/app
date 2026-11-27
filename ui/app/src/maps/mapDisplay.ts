@@ -28,7 +28,8 @@ export const MAP_DISPLAY_DEFAULTS: MapDisplay = {
   linkDistance: 200,
   repel: 1,
   centre: 0.3,
-  hideLabelsBelow: 0.3,
+  // Labels are decluttered, not hidden, when zoomed out; this only switches them off below a zoom.
+  hideLabelsBelow: 0,
   showLabels: true,
   showArrows: true,
   showTags: true,
@@ -49,7 +50,8 @@ export const MAP_DISPLAY_RANGE: Record<Numeric, { min: number; max: number; step
   hideLabelsBelow: { min: 0, max: 1, step: 0.05 },
 };
 
-const KEY = "pr-map-display";
+// v2: the old default hid every label when zoomed out; settings saved under it are dropped.
+const KEY = "pr-map-display-v2";
 
 /** Keeps a stored value only when it has the right type, and numbers inside their range. */
 function clean(stored: unknown): MapDisplay {

@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
@@ -24,6 +25,7 @@ import {
   type CanvasView,
 } from "./viewport";
 import { useCanvasView } from "./useCanvasView";
+import { declutter, degrees, type LabelBox } from "./labelLayout";
 
 import { EDGE_KINDS, edgeId, focusOf, type MapSelection } from "./mapFocus";
 
@@ -56,7 +58,10 @@ export interface MapCanvasHandle {
 }
 
 /** Labels are never drawn smaller than this on screen, so zoomed-out text stays legible. */
-export const MIN_LABEL_PX = 9;
+export const MIN_LABEL_PX = 10;
+/** Below this zoom, labels are cut short so more of them fit. */
+const SHORT_LABEL_ZOOM = 0.6;
+const SHORT_LABEL_CHARS = 14;
 
 /** Where the segment from `from` toward `to` leaves the box around `from`. */
 function boundary(from: Point, to: Point, hw: number, hh: number): Point {
@@ -325,9 +330,41 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
   const idBase = "pr-map-arrow";
   const focus = focusOf(selection, edges);
+  const [hover, setHover] = useState<string | null>(null);
   const showLabels = display.showLabels && view.zoom >= display.hideLabelsBelow;
   // Text is at least MIN_LABEL_PX on screen, and grows with the zoom above that.
   const fontPx = Math.max(display.textSize, MIN_LABEL_PX / view.zoom);
+  const labelChars = view.zoom < SHORT_LABEL_ZOOM ? SHORT_LABEL_CHARS : 60;
+  // Which labels have room: hubs and the selection's neighbourhood first, a label dropped only
+  // where it would cover one already kept. Worked out from the committed view, so a wheel event
+  // does not redo it.
+  const shown = (() => {
+    if (!showLabels) return new Set<string>();
+    const deg = degrees(edges);
+    const boxes: LabelBox[] = [];
+    for (const n of nodes) {
+      const p = positions[n.key];
+      if (!p || !visible(n)) continue;
+      const b = nodeBox(n.type, scale);
+      const chars = Math.min(
+        labelChars,
+        Math.max(6, Math.floor((b.w - 16) / (fontPx * 0.56))),
+        [...n.title.trim()].length,
+      );
+      boxes.push({
+        key: n.key,
+        x: p.x * view.zoom + view.x,
+        y: (p.y + (n.type === "url" ? b.hh + fontPx * 1.2 : 0)) * view.zoom + view.y,
+        w: chars * fontPx * 0.56 * view.zoom,
+        h: fontPx * 1.2 * view.zoom,
+        priority:
+          (focus?.nodes.has(n.key) ? 1e6 : 0) +
+          (selection?.kind === "node" && selection.key === n.key ? 1e6 : 0) +
+          (deg.get(n.key) ?? 0),
+      });
+    }
+    return declutter(boxes);
+  })();
 
   return (
     <svg
@@ -422,8 +459,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           const box = nodeBox(n.type, scale);
           const { hh } = box;
           // As many characters as fit the box at this text size.
-          const chars = Math.max(6, Math.floor((box.w - 16) / (fontPx * 0.56)));
+          const hovered = hover === n.key;
+          const chars = hovered
+            ? Infinity
+            : Math.min(labelChars, Math.max(6, Math.floor((box.w - 16) / (fontPx * 0.56))));
           const textStyle = { fontSize: fontPx } as CSSProperties;
+          const labelCls = [
+            "pr-map-label",
+            shown.has(n.key) || hovered ? "" : "pr-map-label-off",
+            hovered ? "pr-map-label-hover" : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
           const cls = [
             "pr-map-node",
             `pr-map-node-${n.type}`,
@@ -445,6 +492,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
               data-type={n.type}
               transform={`translate(${p.x} ${p.y})`}
               className={cls}
+              onPointerEnter={() => setHover(n.key)}
+              onPointerLeave={() => setHover((h) => (h === n.key ? null : h))}
               onPointerDown={(ev) => onNodePointerDown(ev, n.key, p)}
               onClick={() => onNodeClick({ kind: "node", key: n.key })}
               onKeyDown={(ev) => activate(ev, { kind: "node", key: n.key })}
@@ -461,13 +510,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
                   <text
                     y={hh + fontPx * 1.2}
                     style={textStyle}
-                    className="pr-map-label"
+                    className={labelCls}
                     textAnchor="middle"
                   >
                     {truncate(n.title, chars)}
                   </text>
                 ) : (
-                  <text dy="0.35em" style={textStyle} className="pr-map-label" textAnchor="middle">
+                  <text dy="0.35em" style={textStyle} className={labelCls} textAnchor="middle">
                     {truncate(n.title, chars)}
                   </text>
                 ))}
