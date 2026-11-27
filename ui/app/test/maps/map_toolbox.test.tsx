@@ -273,8 +273,9 @@ describe("map display settings", () => {
     const width = () =>
       Number(container.querySelector('[data-type="entry"] rect')!.getAttribute("width"));
     const before = width();
-    expect(before).toBeCloseTo(132 * MAP_DISPLAY_DEFAULTS.nodeSize);
-    expect(before).toBeGreaterThan(132 * 1.4);
+    // A linked node is a little bigger than the setting (hubs grow), never smaller.
+    expect(before).toBeGreaterThanOrEqual(132 * MAP_DISPLAY_DEFAULTS.nodeSize - 0.01);
+    expect(before).toBeLessThanOrEqual(132 * MAP_DISPLAY_DEFAULTS.nodeSize * 1.8);
   });
 });
 

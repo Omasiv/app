@@ -11,7 +11,7 @@ import {
   type PointerEvent,
 } from "react";
 import type { MapDisplay } from "./mapDisplay";
-import { NodeShape, nodeBox, validColor } from "./MapShapes";
+import { NodeShape, nodeBox, nodeScale, validColor } from "./MapShapes";
 import { MAP_WORDS as W } from "./words";
 import {
   boundsOf,
@@ -25,7 +25,10 @@ import {
   type CanvasView,
 } from "./viewport";
 import { useCanvasView } from "./useCanvasView";
-import { declutter, degrees, type LabelBox } from "./labelLayout";
+import { coreKeys } from "./packLayout";
+import { CORE_FIT_ZOOM, MIN_ZOOM } from "./viewport";
+import { declutter, degrees, isStub, labelBudget, SELECTED, type LabelBox } from "./labelLayout";
+import { nodeLabel } from "./nodeLabel";
 
 import { EDGE_KINDS, edgeId, focusOf, type MapSelection } from "./mapFocus";
 
@@ -131,8 +134,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const sizeRef = useRef<{ width: number; height: number } | null>(null);
   /** The view follows the graph (fit on open and on resize) until the author moves it. */
   const autoFit = useRef(true);
-  const latest = useRef({ nodes, positions, display });
-  latest.current = { nodes, positions, display };
+  const latest = useRef({ nodes, positions, display, edges });
+  latest.current = { nodes, positions, display, edges };
   const drag = useRef<{ x: number; y: number; sx: number; sy: number } | null>(null);
   /** A node being dragged: its key, where the pointer went down, and where the node was. */
   const nodeDrag = useRef<{ key: string; sx: number; sy: number; ox: number; oy: number } | null>(
@@ -141,27 +144,46 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   /** Set when the current pointer gesture has moved past the threshold: it is not a click. */
   const dragged = useRef(false);
 
-  const scale = display.nodeSize;
   const visible = (n: MapGraphNode) => display.showTags || n.type !== "tag";
   const byKey = new Map(nodes.map((n) => [n.key, n]));
   const titleOf = (key: string) => byKey.get(key)?.title ?? key;
 
   /** Fits every shown node in the canvas as it is now measured (or a default size before). */
-  const fit = (ease = false) => {
-    const { nodes: ns, positions: ps, display: d } = latest.current;
+  const lastFit = useRef<{ view: CanvasView; all: boolean } | null>(null);
+  /**
+   * Frames the core cluster (the largest group of linked nodes, at no less than CORE_FIT_ZOOM), or
+   * with `all` every node. Far-off small groups and orphans are left out of the core fit.
+   */
+  const fit = (ease = false, all = false) => {
+    const { nodes: ns, positions: ps, display: d, edges: es } = latest.current;
+    const shown = ns.filter((n) => ps[n.key] && (d.showTags || n.type !== "tag"));
+    const keys = new Set(
+      all
+        ? shown.map((n) => n.key)
+        : coreKeys(
+            shown.map((n) => n.key),
+            es.filter((e) => !e.vanished),
+          ),
+    );
     const pts: Point[] = [];
     let hw = 0;
     let hh = 0;
-    for (const n of ns) {
-      const p = ps[n.key];
-      if (!p || (!d.showTags && n.type === "tag")) continue;
-      const b = nodeBox(n.type, d.nodeSize);
-      pts.push(p);
+    for (const n of shown) {
+      if (!keys.has(n.key)) continue;
+      // Hubs are drawn up to 1.8 times the size.
+      const b = nodeBox(n.type, d.nodeSize * 1.8);
+      pts.push(ps[n.key]!);
       hw = Math.max(hw, b.hw);
       // A link's label sits below its circle.
       hh = Math.max(hh, n.type === "url" ? b.hh + d.textSize * 1.4 : b.hh);
     }
-    const v = fitView(boundsOf(pts, hw, hh), sizeRef.current ?? FALLBACK_SIZE);
+    const v = fitView(
+      boundsOf(pts, hw, hh),
+      sizeRef.current ?? FALLBACK_SIZE,
+      60,
+      all ? MIN_ZOOM : CORE_FIT_ZOOM,
+    );
+    lastFit.current = { view: v, all: all || keys.size === shown.length };
     if (ease) cv.animateTo(v);
     else cv.jump(v);
   };
@@ -212,9 +234,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     zoomIn: () => zoomTo((v) => zoomAt(v, middle(), ZOOM_STEP)),
     zoomOut: () => zoomTo((v) => zoomAt(v, middle(), 1 / ZOOM_STEP)),
     actualSize: () => zoomTo((v) => zoomAt(v, middle(), 1 / v.zoom)),
+    // Fit frames the core cluster; pressed again while there, it shows everything.
     fit: () => {
-      autoFit.current = true;
-      fit(true);
+      const last = lastFit.current;
+      const v = viewRef.current;
+      const there =
+        last &&
+        !last.all &&
+        Math.abs(v.zoom - last.view.zoom) < 0.02 * last.view.zoom &&
+        Math.abs(v.x - last.view.x) < 4 &&
+        Math.abs(v.y - last.view.y) < 4;
+      autoFit.current = !there;
+      fit(true, !!there);
     },
     // zoomBy and fit only read refs and set state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -338,32 +369,37 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   // Which labels have room: hubs and the selection's neighbourhood first, a label dropped only
   // where it would cover one already kept. Worked out from the committed view, so a wheel event
   // does not redo it.
+  const deg = degrees(edges);
+  /** A node's size multiple: the setting, grown for hubs, floored so it never shrinks to a dot. */
+  const scaleOf = (n: MapGraphNode) => nodeScale(display.nodeSize, deg.get(n.key) ?? 0, view.zoom);
+  // What each label says, cut to fit: a derived name, never a bare id, and none that would be a
+  // stub of a few letters and an ellipsis.
+  const texts = new Map<string, string>();
   const shown = (() => {
     if (!showLabels) return new Set<string>();
-    const deg = degrees(edges);
     const boxes: LabelBox[] = [];
     for (const n of nodes) {
       const p = positions[n.key];
       if (!p || !visible(n)) continue;
-      const b = nodeBox(n.type, scale);
-      const chars = Math.min(
-        labelChars,
-        Math.max(6, Math.floor((b.w - 16) / (fontPx * 0.56))),
-        [...n.title.trim()].length,
-      );
+      const b = nodeBox(n.type, scaleOf(n));
+      const room = Math.max(6, Math.floor((b.w - 16) / (fontPx * 0.56)));
+      const text = truncate(nodeLabel(n), Math.min(labelChars, room));
+      if (isStub(text)) continue;
+      texts.set(n.key, text);
       boxes.push({
         key: n.key,
         x: p.x * view.zoom + view.x,
         y: (p.y + (n.type === "url" ? b.hh + fontPx * 1.2 : 0)) * view.zoom + view.y,
-        w: chars * fontPx * 0.56 * view.zoom,
+        w: [...text].length * fontPx * 0.56 * view.zoom,
         h: fontPx * 1.2 * view.zoom,
         priority:
-          (focus?.nodes.has(n.key) ? 1e6 : 0) +
-          (selection?.kind === "node" && selection.key === n.key ? 1e6 : 0) +
+          (focus?.nodes.has(n.key) ? SELECTED : 0) +
+          (selection?.kind === "node" && selection.key === n.key ? SELECTED : 0) +
           (deg.get(n.key) ?? 0),
       });
     }
-    return declutter(boxes);
+    // Few labels when zoomed out (the selection's always among them), more as it opens up.
+    return declutter(boxes, 2, labelBudget(view.zoom));
   })();
 
   return (
@@ -410,8 +446,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           const fa = byKey.get(e.from);
           const fb = byKey.get(e.to);
           if (!a || !b || !fa || !fb || !visible(fa) || !visible(fb)) return null;
-          const sa = nodeBox(fa.type, scale);
-          const sb = nodeBox(fb.type, scale);
+          const sa = nodeBox(fa.type, scaleOf(fa));
+          const sb = nodeBox(fb.type, scaleOf(fb));
           const p1 = boundary(a, b, sa.hw, sa.hh);
           const p2 = boundary(b, a, sb.hw, sb.hh);
           const id = edgeId(e);
@@ -456,13 +492,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           if (!p || !visible(n)) return null;
           const selected = selection?.kind === "node" && selection.key === n.key;
           const dashed = n.missing;
-          const box = nodeBox(n.type, scale);
+          const box = nodeBox(n.type, scaleOf(n));
           const { hh } = box;
-          // As many characters as fit the box at this text size.
           const hovered = hover === n.key;
-          const chars = hovered
-            ? Infinity
-            : Math.min(labelChars, Math.max(6, Math.floor((box.w - 16) / (fontPx * 0.56))));
+          // The hovered node says its whole label; the others as much as they have room for.
+          const text = hovered ? nodeLabel(n) : (texts.get(n.key) ?? "");
           const textStyle = { fontSize: fontPx } as CSSProperties;
           const labelCls = [
             "pr-map-label",
@@ -513,11 +547,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
                     className={labelCls}
                     textAnchor="middle"
                   >
-                    {truncate(n.title, chars)}
+                    {text}
                   </text>
                 ) : (
                   <text dy="0.35em" style={textStyle} className={labelCls} textAnchor="middle">
-                    {truncate(n.title, chars)}
+                    {text}
                   </text>
                 ))}
               {n.missing && showLabels && (
