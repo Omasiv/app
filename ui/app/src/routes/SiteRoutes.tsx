@@ -6,6 +6,7 @@ import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../se
 import type { SyncCadenceId } from "../sync";
 import { LibraryScreen, LibraryWorkspace } from "../library";
 import { NoteEditor, NotesList, Scratchpad } from "../notes";
+import { MapScreen, MapsScreen } from "../maps";
 import { ExploreScreen, ReaderScreen } from "../reader";
 import { EntryList, EntryScreen, NewEntry } from "../content";
 
@@ -287,6 +288,49 @@ export function LibraryRoute() {
         })
       }
     />
+  );
+}
+
+export function LibraryMapsRoute() {
+  const { bridge, accounts, sites, dispatch } = useShell();
+  const [query] = useSearchParams();
+  const at = parseScreen("/library/maps", query.toString());
+  const creating = at.kind === "library-maps" && !!at.create;
+  return (
+    <LibraryWorkspace
+      bridge={bridge}
+      accounts={accounts}
+      tab="maps"
+      onNavigate={(screen) => dispatch({ type: "go", screen })}
+    >
+      <MapsScreen
+        bridge={bridge}
+        sites={sites}
+        creating={creating}
+        onCreating={(open) =>
+          dispatch({
+            type: open ? "go" : "replace",
+            screen: open ? { kind: "library-maps", create: true } : { kind: "library-maps" },
+          })
+        }
+        onOpen={(mapId) => dispatch({ type: "go", screen: { kind: "library-map", mapId } })}
+      />
+    </LibraryWorkspace>
+  );
+}
+
+export function LibraryMapRoute() {
+  const { bridge, accounts, dispatch } = useShell();
+  const { mapId } = useParams();
+  return (
+    <LibraryWorkspace
+      bridge={bridge}
+      accounts={accounts}
+      tab="maps"
+      onNavigate={(screen) => dispatch({ type: "go", screen })}
+    >
+      <MapScreen key={mapId} bridge={bridge} mapId={mapId ?? ""} />
+    </LibraryWorkspace>
   );
 }
 

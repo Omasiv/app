@@ -296,7 +296,11 @@ function ReaderNav({
 
 const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
 const inLibrary = (s: Screen) =>
-  s.kind === "library" || s.kind === "library-notes" || s.kind === "library-scratchpad";
+  s.kind === "library" ||
+  s.kind === "library-notes" ||
+  s.kind === "library-scratchpad" ||
+  s.kind === "library-maps" ||
+  s.kind === "library-map";
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
 const ADDING = "__adding";

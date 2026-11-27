@@ -33,6 +33,9 @@ const screens: Screen[] = [
   { kind: "library-notes" },
   { kind: "library-notes", noteId: "note id" },
   { kind: "library-scratchpad" },
+  { kind: "library-maps" },
+  { kind: "library-maps", create: true },
+  { kind: "library-map", mapId: "map id" },
   { kind: "reader" },
   { kind: "reader", all: true },
   { kind: "reader", source: "src-1", item: "a b" },
@@ -64,6 +67,7 @@ describe("routes", () => {
       "/sites/s1",
       "/sites/s1/settings/bogus",
       "/sites/s1/entry",
+      "/library/maps/x/y",
     ]) {
       expect(parseScreen(p)).toEqual({ kind: "loading" });
     }

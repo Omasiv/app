@@ -56,6 +56,10 @@ export function screenPath(s: Screen): string {
       return s.noteId ? `/library/notes/${enc(s.noteId)}` : "/library/notes";
     case "library-scratchpad":
       return "/library/scratchpad";
+    case "library-maps":
+      return `/library/maps${q({ new: s.create ? "1" : undefined })}`;
+    case "library-map":
+      return `/library/maps/${enc(s.mapId)}`;
     case "explore":
       return `/reader/explore${q({ source: s.source })}`;
     case "reader":
@@ -91,6 +95,14 @@ export function parseScreen(pathname: string, search = ""): Screen {
     if (parts[1] === "notes")
       return parts[2] ? { kind: "library-notes", noteId: parts[2] } : { kind: "library-notes" };
     if (parts[1] === "scratchpad") return { kind: "library-scratchpad" };
+    if (parts[1] === "maps") {
+      if (parts.length === 2)
+        return params.get("new") === "1"
+          ? { kind: "library-maps", create: true }
+          : { kind: "library-maps" };
+      if (parts.length === 3) return { kind: "library-map", mapId: parts[2]! };
+      return loading;
+    }
     if (parts.length > 1) return loading;
     const f = params.get("filter") as LibraryFilter | null;
     return {

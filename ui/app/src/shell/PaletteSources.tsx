@@ -313,6 +313,13 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
       allowInInputs: true,
       run: () => go({ kind: "library-scratchpad" }),
     },
+    {
+      id: "library.new-map",
+      title: "New map",
+      group: "Library",
+      aliases: ["create map", "add map"],
+      run: () => go({ kind: "library-maps", create: true }),
+    },
   ]);
   usePaletteSource(global[0]);
   usePaletteSource(global[1]);

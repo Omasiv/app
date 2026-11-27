@@ -33,6 +33,9 @@ export type Screen =
   | { kind: "library"; item?: string; filter?: LibraryFilter }
   | { kind: "library-notes"; noteId?: string }
   | { kind: "library-scratchpad" }
+  /** Mind maps: the list; `create` opens the new-map dialog over it. */
+  | { kind: "library-maps"; create?: boolean }
+  | { kind: "library-map"; mapId: string }
   /** The Reader: account-wide. `all` shows read items too; `source` or `folder` narrows the list. */
   | { kind: "explore"; source?: string }
   | { kind: "reader"; source?: string; folder?: string; item?: string; all?: boolean }
