@@ -1,6 +1,6 @@
 # Mind maps
 
-Status: draft for approval, 2026-11-27. First M7 feature; scope and direction in `docs/m7.md`. Builds on Library notes (ADR 0067) and the entry link index (ADR 0030, `core/api/links*.go`).
+Status: approved 2026-11-27. First M7 feature; scope and direction in `docs/m7.md`. Builds on Library notes (ADR 0067) and the entry link index (ADR 0030, `core/api/links*.go`).
 
 ## Intent
 

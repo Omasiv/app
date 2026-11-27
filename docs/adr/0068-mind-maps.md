@@ -1,0 +1,34 @@
+# 0068: Mind maps
+
+- Status: accepted (2026-11-27)
+- Builds on Library notes (ADR 0067) and the entry link index (ADR 0030).
+
+## Context
+
+M7 adds mind maps: saved, editable graphs over entries from several sites and Library items (notes, saved and Reader items, plain URLs). Connections the app can prove (explicit links, shared tags, relation fields) appear automatically with a stated reason. The author's own nodes, edges, exclusions, annotations and layout must survive every refresh, and a map must stay useful as a plain folder without the app.
+
+## Decision
+
+- Maps live in the Library repository under `maps/<map-id>/`, beside `notes/`. `<map-id>` is random and immutable like note IDs; the title is editable.
+- Each map folder holds:
+  - `index.md`: readable context (title, purpose, scope in words, links to included notes).
+  - `map.yml`: version, id, title, scope, and the author's layer (manual nodes and edges, exclusions, annotations). Edited with the datafile facilities so unrelated bytes survive.
+  - `layout.yml`: node positions and view, written by the canvas.
+  - `discovered.yml`: generated nodes and edges from the scope, each edge with its reason. Rewritten whole on refresh and never hand-edited.
+  - `renders/`: generated SVG and Mermaid on export. Never read back.
+- The model is hybrid: the author's layer and discovered state are separate files, merged at read time. Read-time graph is scope nodes plus manual nodes; edges are (discovered minus exclusions) plus manual edges.
+- Node keys are stable and typed by prefix: `entry:<siteId>:<path>`, `note:<id>`, `saved:<id>`, `reader:<feed>:<guid>`, `url:<normalized>`, `tag:<lowercase>`, `plan:<random id>`. Titles are labels only; each stored node also keeps its last known title so a missing node stays readable.
+- Edge identity is `(from, to, kind)`. Kinds are `link`, `note-link`, `relation`, `tag` (discovered) and `manual`. Every discovered edge carries a reason. Tags are one node per tag, not pairwise edges, to avoid dense tangles.
+- Refresh recomputes `discovered.yml` only. An annotated edge that discovery no longer finds is kept and shown as "no longer found" until dismissed; unannotated vanished edges disappear. Excluding a discovered edge records its key in `map.yml` so it stays hidden across refreshes.
+- Refresh runs on explicit request and when a map opens after a sync or source change. It is local only, and a no-op refresh makes no commit.
+- Maps never edit source content. The only content a map owns is its own annotations and `plan:` nodes. Deleting a map never deletes a note, entry or saved item.
+- Malformed or unsupported-version maps show a diagnostic and stay unmodified.
+- Limitation: Reader items are identified by feed and GUID, so a feed that rewrites GUIDs produces new nodes; the old ones show as missing.
+
+## Consequences
+
+- A map folder is readable and diffable without the app; SVG and Mermaid exports are generated from the merged graph.
+- Refresh cannot drop the author's edits, because discovered state lives in its own file.
+- Node identity does not depend on titles, so renames of notes and saved items do not break edges. Entries have no stable ID (ADR 0030), so an entry that moves appears as missing and can be re-linked.
+- Node count is capped per map (500) with a visible warning, keeping layout and merge bounded.
+- The model is pure Go in `core/maps` (no cgo, no OS code), reusable by the mobile core later.
