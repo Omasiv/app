@@ -78,10 +78,10 @@ export function CreateMapDialog({ bridge, sites, open, onClose, onCreated }: Cre
     setError("");
     try {
       const map = await bridge.createMap(input);
+      // Success navigates away, so busy stays set: only a failure reopens the form.
       onCreated(map.id);
     } catch (e) {
       setError(errorText(e));
-    } finally {
       setBusy(false);
     }
   };

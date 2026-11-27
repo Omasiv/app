@@ -75,6 +75,27 @@ describe("Library maps", () => {
     });
   });
 
+  it("scopes a map to a picked collection", async () => {
+    const bridge = createFakeBridge(seed);
+    const [site] = await bridge.listSites();
+    const collection = (await bridge.getSchema(site!.id)).collections[0]!;
+    const createMap = vi.spyOn(bridge, "createMap");
+    const user = userEvent.setup();
+    renderScreen(<MapsPage bridge={bridge} onOpen={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "New map" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Posts");
+    await user.click(within(dialog).getByRole("button", { name: site!.name }));
+    await user.click(
+      await within(dialog).findByRole("button", { name: collection.label || collection.name }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Create map" }));
+    await waitFor(() => expect(createMap).toHaveBeenCalledOnce());
+    expect(createMap.mock.calls[0]![0]).toMatchObject({
+      scope: { sites: [{ siteId: site!.id, collections: [collection.name] }] },
+    });
+  });
+
   it("shows a no-library state", async () => {
     const bridge = createFakeBridge(sampleSeed());
     renderScreen(<MapsPage bridge={bridge} onOpen={() => {}} />);

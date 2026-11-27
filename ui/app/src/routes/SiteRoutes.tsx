@@ -296,6 +296,7 @@ export function LibraryMapsRoute() {
   const [query] = useSearchParams();
   const at = parseScreen("/library/maps", query.toString());
   const creating = at.kind === "library-maps" && !!at.create;
+  // A new map replaces the ?new=1 entry, so Back does not reopen a blank dialog.
   return (
     <LibraryWorkspace
       bridge={bridge}
@@ -314,6 +315,7 @@ export function LibraryMapsRoute() {
           })
         }
         onOpen={(mapId) => dispatch({ type: "go", screen: { kind: "library-map", mapId } })}
+        onCreated={(mapId) => dispatch({ type: "replace", screen: { kind: "library-map", mapId } })}
       />
     </LibraryWorkspace>
   );

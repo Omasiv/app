@@ -11,12 +11,21 @@ export interface MapsScreenProps {
   /** The new-map dialog is open. */
   creating: boolean;
   onCreating(open: boolean): void;
-  /** Open a map (after it is made, too). */
+  /** Open a map from the list. */
   onOpen(id: string): void;
+  /** A map was just made; defaults to onOpen. */
+  onCreated?(id: string): void;
 }
 
 /** The Library's maps: every map with its size, and the folders that could not be read. */
-export function MapsScreen({ bridge, sites, creating, onCreating, onOpen }: MapsScreenProps) {
+export function MapsScreen({
+  bridge,
+  sites,
+  creating,
+  onCreating,
+  onOpen,
+  onCreated,
+}: MapsScreenProps) {
   const [list, setList] = useState<MapList | null>(null);
   const [error, setError] = useState("");
 
@@ -79,7 +88,7 @@ export function MapsScreen({ bridge, sites, creating, onCreating, onOpen }: Maps
         sites={sites}
         open={creating}
         onClose={() => onCreating(false)}
-        onCreated={onOpen}
+        onCreated={onCreated ?? onOpen}
       />
     </section>
   );
