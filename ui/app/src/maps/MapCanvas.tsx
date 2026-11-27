@@ -11,7 +11,7 @@ import {
   type PointerEvent,
 } from "react";
 import type { MapDisplay } from "./mapDisplay";
-import { NodeShape, nodeBox, nodeScale, validColor } from "./MapShapes";
+import { NODE_H, NodeShape, nodeBox, nodeScale, validColor } from "./MapShapes";
 import { MAP_WORDS as W } from "./words";
 import {
   boundsOf,
@@ -26,7 +26,8 @@ import {
   type CanvasView,
 } from "./viewport";
 import { useCanvasView } from "./useCanvasView";
-import { coreKeys } from "./packLayout";
+import { componentsOf, coreKeys } from "./packLayout";
+import { convexHull } from "./hull";
 import { CORE_FIT_ZOOM, MIN_ZOOM } from "./viewport";
 import { declutter, degrees, isStub, labelBudget, SELECTED, type LabelBox } from "./labelLayout";
 import { nodeLabel } from "./nodeLabel";
@@ -36,6 +37,15 @@ import { EDGE_KINDS, edgeId, focusOf, type MapSelection } from "./mapFocus";
 export { edgeId, type MapSelection };
 
 type Point = { x: number; y: number };
+
+/** The colours cluster tints take in turn. */
+const TINTS = [
+  "var(--map-entry)",
+  "var(--map-note)",
+  "var(--map-saved)",
+  "var(--map-tag)",
+  "var(--map-plan)",
+];
 
 /** A pointer that moves less than this from where it went down is still a click. */
 const DRAG_THRESHOLD = 4;
@@ -393,6 +403,24 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     }
   };
 
+  // A soft shape behind each group of two or more linked nodes: the hull of its nodes, grown by a
+  // round stroke. Each group takes the next colour of the kinds' palette.
+  const tints = display.tintClusters
+    ? componentsOf(
+        nodes.filter((n) => positions[n.key] && visible(n)).map((n) => n.key),
+        edges.filter((e) => !e.vanished),
+      )
+        .filter((c) => c.length > 1)
+        .map((c, i) => ({
+          key: c[0]!,
+          points: convexHull(c.map((k) => positions[k]!))
+            .map((p) => `${p.x},${p.y}`)
+            .join(" "),
+          colour: TINTS[i % TINTS.length]!,
+          pad: NODE_H * display.nodeSize * 1.2,
+        }))
+    : [];
+
   const idBase = "pr-map-arrow";
   const focus = focusOf(selection, edges);
   const [hover, setHover] = useState<string | null>(null);
@@ -474,6 +502,15 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         onClick={onBackgroundClick}
       />
       <g ref={cv.worldRef} transform={transformOf(viewRef.current)}>
+        {tints.map((t) => (
+          <polygon
+            key={t.key}
+            data-tint=""
+            className="pr-map-tint"
+            points={t.points}
+            style={{ "--kind": t.colour, strokeWidth: t.pad * 2 } as CSSProperties}
+          />
+        ))}
         {edges.map((e) => {
           const a = positions[e.from];
           const b = positions[e.to];

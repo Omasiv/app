@@ -317,6 +317,17 @@ describe("map legend and colour", () => {
     expect(container.querySelector('[data-edge="tag"].pr-map-dim')).toBeTruthy();
   });
 
+  it("tints each cluster only when asked, and not by default", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { container } = await open(bridge);
+    expect(container.querySelectorAll("[data-tint]")).toHaveLength(0);
+    await user.click(tool("Display settings"));
+    await user.click(await screen.findByRole("switch", { name: "Tint clusters" }));
+    // The entry and its tag are the one linked group; the note and the plan stand alone.
+    expect(container.querySelectorAll("[data-tint]")).toHaveLength(1);
+  });
+
   it("marks a missing node with its words as well as colour", async () => {
     const bridge = createFakeBridge(seed);
     const real = bridge.refreshMap.bind(bridge);

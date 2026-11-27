@@ -21,6 +21,8 @@ export interface MapDisplay {
   showTags: boolean;
   /** The minimap: shown for big maps unless chosen ("auto"), or always ("on") or never ("off"). */
   minimap: "auto" | "on" | "off";
+  /** A soft shape behind each group of linked nodes. */
+  tintClusters: boolean;
 }
 
 /** A map with more nodes than this opens with its minimap showing. */
@@ -44,6 +46,7 @@ export const MAP_DISPLAY_DEFAULTS: MapDisplay = {
   showArrows: true,
   showTags: true,
   minimap: "auto",
+  tintClusters: false,
 };
 
 type Numeric = {
@@ -74,7 +77,7 @@ function clean(stored: unknown): MapDisplay {
     const r = MAP_DISPLAY_RANGE[k];
     if (typeof v === "number" && Number.isFinite(v)) out[k] = Math.min(r.max, Math.max(r.min, v));
   }
-  for (const k of ["showLabels", "showArrows", "showTags"] as const) {
+  for (const k of ["showLabels", "showArrows", "showTags", "tintClusters"] as const) {
     if (typeof s[k] === "boolean") out[k] = s[k];
   }
   if (s.minimap === "auto" || s.minimap === "on" || s.minimap === "off") out.minimap = s.minimap;

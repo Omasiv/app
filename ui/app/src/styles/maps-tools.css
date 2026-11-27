@@ -65,6 +65,16 @@
   gap: 8px;
 }
 
+/* A cluster's tint: the hull of its nodes, softened. Behind everything, and never clickable. */
+.pr-map-tint {
+  fill: var(--kind);
+  stroke: var(--kind);
+  stroke-linejoin: round;
+  /* One opacity for the whole shape, so fill and stroke do not stack where they meet. */
+  opacity: 0.1;
+  pointer-events: none;
+}
+
 /* The minimap sits bottom right, a floating layer. */
 .pr-map-minimap {
   position: absolute;

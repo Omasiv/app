@@ -102,6 +102,7 @@ export const MAP_WORDS = {
   resetFilter: "Show everything",
   filterNote: "Only changes what you see here. The map's files are not touched.",
   nodesOfTotal: (shown: number, total: number) => `${shown} of ${total} nodes`,
+  tintClusters: "Tint clusters",
   showMinimap: "Show minimap",
   minimapLabel: "Minimap",
   hideMinimap: "Hide minimap",

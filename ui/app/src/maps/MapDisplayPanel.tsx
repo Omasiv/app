@@ -67,6 +67,11 @@ export function MapDisplayPanel({
           onChange={(showTags) => onChange({ showTags })}
         />
         <Switch
+          label={W.tintClusters}
+          checked={display.tintClusters}
+          onChange={(tintClusters) => onChange({ tintClusters })}
+        />
+        <Switch
           label={W.showMinimap}
           checked={minimapShown}
           onChange={(on) => onChange({ minimap: on ? "on" : "off" })}
