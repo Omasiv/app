@@ -321,6 +321,23 @@ func TestMergeDropsEdgeWithoutEndpoint(t *testing.T) {
 	}
 }
 
+func TestVanishedAnnotatedSkipsExcluded(t *testing.T) {
+	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
+	id := a + "|" + b + "|link"
+	m := MapFile{
+		Annotations: map[string]string{id: "kept aside"},
+		Exclusions:  []string{id},
+	}
+	d := Discovered{Version: SupportedVersion, Nodes: []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}}}
+
+	if got := VanishedAnnotated(m, d); len(got) != 0 {
+		t.Errorf("VanishedAnnotated = %v, want none: an excluded edge must not reappear", got)
+	}
+	if g := Merge(m, d, Layout{}, nil); len(g.Edges) != 0 {
+		t.Errorf("edges = %v, want the excluded vanished edge not drawn", edgeIDs(g))
+	}
+}
+
 func TestVanishedAnnotatedSorted(t *testing.T) {
 	m := MapFile{Annotations: map[string]string{
 		"entry:s:b.md|entry:s:c.md|link": "x",

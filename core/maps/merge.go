@@ -106,7 +106,8 @@ func Merge(m MapFile, d Discovered, l Layout, live Titles) Graph {
 }
 
 // VanishedAnnotated returns the IDs of annotated edges that discovery no
-// longer finds, sorted. Manual and dismissed edges are not included.
+// longer finds, sorted. Manual, dismissed and excluded edges are not included:
+// an edge the author excluded must not reappear as "no longer found".
 func VanishedAnnotated(m MapFile, d Discovered) []string {
 	found := make(map[string]bool, len(d.Edges))
 	for _, e := range d.Edges {
@@ -120,9 +121,13 @@ func VanishedAnnotated(m MapFile, d Discovered) []string {
 	for _, id := range m.Dismissed {
 		dismissed[id] = true
 	}
+	excluded := make(map[string]bool, len(m.Exclusions))
+	for _, id := range m.Exclusions {
+		excluded[id] = true
+	}
 	out := []string{}
 	for id := range m.Annotations {
-		if found[id] || manual[id] || dismissed[id] {
+		if found[id] || manual[id] || dismissed[id] || excluded[id] {
 			continue
 		}
 		out = append(out, id)

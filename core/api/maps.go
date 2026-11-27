@@ -22,6 +22,7 @@ var (
 	ErrMapNotFound = errors.New("map not found")
 	ErrMapStale    = errors.New("map changed elsewhere since it was opened")
 	ErrMapReadOnly = errors.New("map format is unsupported and read-only")
+	ErrMapInvalid  = errors.New("map edit is invalid")
 )
 
 // MapSummary is the list entry for one map.
