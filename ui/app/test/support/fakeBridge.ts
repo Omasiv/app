@@ -55,6 +55,10 @@ import type {
   SEOStatus,
   SiteFile,
   LibraryStatus,
+  LibraryNote,
+  NoteCreate,
+  NoteEdit,
+  NoteList,
   LibrarySyncState,
   LibraryFileChoice,
   Subscription,
@@ -390,6 +394,20 @@ export function sampleSeed(): FakeSeed {
 /** A collection posts (by hand with "explicit", on publish with "auto"). */
 const postsOn = (mode?: string) => mode === "explicit" || mode === "auto";
 
+function normalizeFakeTags(tags: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of tags) {
+    const tag = raw.trim();
+    const key = tag.toLocaleLowerCase();
+    if (tag && !seen.has(key)) {
+      seen.add(key);
+      out.push(tag);
+    }
+  }
+  return out;
+}
+
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const mediaItems = clone(seed.mediaItems ?? {});
   let sites = clone(seed.sites ?? []);
@@ -573,6 +591,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   let saved: SavedItem[] = clone(seed.saved ?? []);
   let savedSeq = 0;
+  let libraryNotes: LibraryNote[] = [];
+  let noteSeq = 0;
+  let noteRevision = 0;
   const needLibrary = () => {
     if (!library) throw new Error("api: no library set up");
   };
@@ -3150,6 +3171,67 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       ({ pending: 0, conflicts: [], revision: "fake-library-revision" }) as LibrarySyncState,
     resolveLibraryFiles: async (_revision: string, _choices: LibraryFileChoice[]) =>
       ({ pending: 0, conflicts: [], revision: "fake-library-revision" }) as LibrarySyncState,
+    listNotes: async () => {
+      needLibrary();
+      return {
+        notes: clone(libraryNotes.map(({ body: _body, ...summary }) => summary)),
+        diagnostics: [],
+      } as NoteList;
+    },
+    getNote: async (id) => {
+      needLibrary();
+      const note = libraryNotes.find((n) => n.id === id);
+      if (!note) throw new Error("note not found");
+      return clone(note);
+    },
+    createNote: async (input: NoteCreate) => {
+      needLibrary();
+      const now = new Date().toISOString();
+      const tags = normalizeFakeTags(input.tags ?? []);
+      const note: LibraryNote = {
+        id: (++noteSeq).toString(16).padStart(32, "0"),
+        title: input.title?.trim() || "Untitled note",
+        body: input.body ?? "",
+        tags,
+        created: now,
+        updated: now,
+        revision: `note-r${++noteRevision}`,
+      };
+      libraryNotes = [...libraryNotes, note];
+      return clone(note);
+    },
+    updateNote: async (id: string, expectedRevision: string, edit: NoteEdit) => {
+      needLibrary();
+      const at = libraryNotes.findIndex((n) => n.id === id);
+      if (at < 0) throw new Error("note not found");
+      const current = libraryNotes[at]!;
+      if (current.revision !== expectedRevision)
+        throw new Error("note changed elsewhere since it was opened");
+      const next = {
+        ...current,
+        ...(edit.title !== undefined ? { title: edit.title } : {}),
+        ...(edit.body !== undefined ? { body: edit.body } : {}),
+        ...(edit.tags !== undefined ? { tags: normalizeFakeTags(edit.tags) } : {}),
+      };
+      const changed =
+        next.title !== current.title ||
+        next.body !== current.body ||
+        JSON.stringify(next.tags) !== JSON.stringify(current.tags);
+      if (changed) {
+        next.updated = new Date().toISOString();
+        next.revision = `note-r${++noteRevision}`;
+        libraryNotes[at] = next;
+      }
+      return clone(changed ? next : current);
+    },
+    deleteNote: async (id: string, expectedRevision: string) => {
+      needLibrary();
+      const at = libraryNotes.findIndex((n) => n.id === id);
+      if (at < 0) throw new Error("note not found");
+      if (libraryNotes[at]!.revision !== expectedRevision)
+        throw new Error("note changed elsewhere since it was opened");
+      libraryNotes = libraryNotes.filter((n) => n.id !== id);
+    },
     saveItem: async (input) => {
       needLibrary();
       const added = new Date().toISOString();

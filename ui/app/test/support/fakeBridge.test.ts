@@ -645,3 +645,18 @@ describe("offline errors", () => {
     });
   });
 });
+
+it("models note revisions independently and refuses stale edits", async () => {
+  const b = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
+  const note = await b.createNote({ body: "first", tags: [" Go ", "go"] });
+  expect(note.title).toBe("Untitled note");
+  expect(note.tags).toEqual(["Go"]);
+  const same = await b.updateNote(note.id, note.revision, { body: "first" });
+  expect(same.revision).toBe(note.revision);
+  const changed = await b.updateNote(note.id, note.revision, { title: "Changed" });
+  expect(changed.revision).not.toBe(note.revision);
+  await expect(b.updateNote(note.id, note.revision, { body: "stale" })).rejects.toThrow(
+    /changed elsewhere/,
+  );
+  expect((await b.getNote(note.id)).title).toBe("Changed");
+});

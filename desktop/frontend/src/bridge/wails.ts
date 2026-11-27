@@ -166,6 +166,8 @@ import {
   SaveItemInput as BoundSaveItemInput,
   SavedItemEdit as BoundSavedItemEdit,
   LibraryFileChoice as BoundLibraryFileChoice,
+  NoteCreate as BoundNoteCreate,
+  NoteEdit as BoundNoteEdit,
   Highlight as BoundHighlight,
   QuoteInput as BoundQuoteInput,
   FeedOptions as BoundFeedOptions,
@@ -318,6 +320,30 @@ const toLibrary = (l: BoundLibrary): LibraryStatus => ({
   accountId: l.accountID,
   lastSync: String(l.lastSync),
 });
+const toNoteSummary = (x: {
+  id: string;
+  title: string;
+  revision: string;
+  tags: string[];
+  created: string;
+  updated: string;
+}) => ({
+  id: x.id,
+  title: x.title,
+  revision: x.revision,
+  tags: x.tags ?? [],
+  created: String(x.created),
+  updated: String(x.updated),
+});
+const toLibraryNote = (x: {
+  id: string;
+  title: string;
+  revision: string;
+  tags: string[];
+  created: string;
+  updated: string;
+  body: string;
+}) => ({ ...toNoteSummary(x), body: x.body });
 const toSavedSummary = (x: BoundSavedSummary): SavedItemSummary => ({
   id: x.id,
   url: x.url,
@@ -1724,6 +1750,34 @@ export const wailsBridge: Bridge = {
     );
     return { pending: s.pending, revision: s.revision, conflicts: s.conflicts ?? [] };
   },
+  listNotes: async () => {
+    const x = await Service.ListNotes();
+    return { notes: (x.notes ?? []).map(toNoteSummary), diagnostics: x.diagnostics ?? [] };
+  },
+  getNote: async (id) => toLibraryNote(await Service.GetNote(id)),
+  createNote: async (input) =>
+    toLibraryNote(
+      await Service.CreateNote(
+        new BoundNoteCreate({
+          title: input.title ?? "",
+          body: input.body ?? "",
+          tags: input.tags ?? [],
+        }),
+      ),
+    ),
+  updateNote: async (id, expectedRevision, edit) =>
+    toLibraryNote(
+      await Service.UpdateNote(
+        id,
+        expectedRevision,
+        new BoundNoteEdit({
+          title: edit.title ?? null,
+          body: edit.body ?? null,
+          tags: edit.tags ?? null,
+        }),
+      ),
+    ),
+  deleteNote: (id, expectedRevision) => Service.DeleteNote(id, expectedRevision),
   saveItem: async (input) =>
     toSaved(
       await Service.SaveItem(
