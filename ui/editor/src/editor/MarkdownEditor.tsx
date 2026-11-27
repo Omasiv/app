@@ -35,6 +35,8 @@ export interface MarkdownEditorProps {
   /** Esc inside the editor while focus writing is on. */
   onExitFocus?(): void;
   onChange(value: string): void;
+  /** The current selection in UTF-16 offsets, matching JavaScript string slicing. */
+  onSelection?(selection: { from: number; to: number; text: string }): void;
   /**
    * Stores a pasted or dropped image and resolves with its URL; the editor
    * inserts ![name](url) where it landed. Without it, images are not taken.
@@ -119,6 +121,7 @@ export function MarkdownEditor({
   focus,
   onExitFocus,
   onChange,
+  onSelection,
   uploadImage,
   uploadAttachment,
   onAttachmentError,
@@ -150,6 +153,8 @@ export function MarkdownEditor({
   exitFocus.current = focus ? onExitFocus : undefined;
   const changed = useRef(onChange);
   changed.current = onChange;
+  const selectionChanged = useRef(onSelection);
+  selectionChanged.current = onSelection;
   const upload = useRef(uploadImage);
   upload.current = uploadImage;
   const cursor = useRef(onCursor);
@@ -261,6 +266,14 @@ export function MarkdownEditor({
               if (pending.view === u.view) pending.pos = u.changes.mapPos(pending.pos, 1);
             }
             if (u.docChanged) changed.current(u.state.doc.toString());
+            if (u.docChanged || u.selectionSet) {
+              const selected = u.state.selection.main;
+              selectionChanged.current?.({
+                from: selected.from,
+                to: selected.to,
+                text: u.state.sliceDoc(selected.from, selected.to),
+              });
+            }
             if (u.docChanged || u.selectionSet)
               cursor.current?.(u.state.doc.lineAt(u.state.selection.main.head).number);
             if (u.docChanged || u.selectionSet)

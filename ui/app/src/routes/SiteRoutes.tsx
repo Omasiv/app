@@ -5,6 +5,7 @@ import type { EntryRef } from "@pressroom/bridge";
 import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../settings";
 import type { SyncCadenceId } from "../sync";
 import { LibraryScreen } from "../library";
+import { NoteEditor, NotesList, Scratchpad } from "../notes";
 import { ExploreScreen, ReaderScreen } from "../reader";
 import { EntryList, EntryScreen, NewEntry } from "../content";
 
@@ -284,6 +285,46 @@ export function LibraryRoute() {
           },
         })
       }
+      onNotes={() => dispatch({ type: "go", screen: { kind: "library-notes" } })}
+      onScratchpad={() => dispatch({ type: "go", screen: { kind: "library-scratchpad" } })}
+    />
+  );
+}
+
+export function LibraryNotesRoute() {
+  const { bridge, dispatch } = useShell();
+  const { noteId } = useParams();
+  if (!noteId)
+    return (
+      <NotesList
+        bridge={bridge}
+        onOpen={(id) =>
+          dispatch({
+            type: "go",
+            screen: id ? { kind: "library-notes", noteId: id } : { kind: "library-notes" },
+          })
+        }
+      />
+    );
+  return (
+    <NoteEditor
+      key={noteId}
+      bridge={bridge}
+      noteId={noteId}
+      onOpen={(id) => dispatch({ type: "go", screen: { kind: "library-notes", noteId: id } })}
+      onOpenSaved={(id) => dispatch({ type: "go", screen: { kind: "library", item: id } })}
+      onDeleted={() => dispatch({ type: "replace", screen: { kind: "library-notes" } })}
+    />
+  );
+}
+
+export function ScratchpadRoute() {
+  const { bridge, dispatch } = useShell();
+  return (
+    <Scratchpad
+      bridge={bridge}
+      onOpen={(id) => dispatch({ type: "go", screen: { kind: "library-notes", noteId: id } })}
+      onOpenSaved={(id) => dispatch({ type: "go", screen: { kind: "library", item: id } })}
     />
   );
 }

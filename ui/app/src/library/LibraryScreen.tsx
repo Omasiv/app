@@ -31,6 +31,8 @@ export interface LibraryScreenProps {
   itemId?: string;
   /** Open an item, or the list (undefined). */
   onOpen(itemId: string | undefined): void;
+  onNotes?(): void;
+  onScratchpad?(): void;
 }
 
 const FILTERS: Record<LibraryFilter, (x: SavedItemSummary) => boolean> = {
@@ -51,7 +53,15 @@ const countsOf = (items: SavedItemSummary[]): LibraryCounts => ({
 });
 
 /** Saved links: save one, browse them, open one. Account-wide, not per site. */
-export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: LibraryScreenProps) {
+export function LibraryScreen({
+  bridge,
+  accounts,
+  itemId,
+  filter,
+  onOpen,
+  onNotes,
+  onScratchpad,
+}: LibraryScreenProps) {
   const online = useOnline();
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [items, setItems] = useState<SavedItemSummary[] | null>(null);
@@ -160,6 +170,8 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
         actions={
           <>
             <LibrarySync bridge={bridge} />
+            {onNotes && <Button onPress={onNotes}>Notes</Button>}
+            {onScratchpad && <Button onPress={onScratchpad}>Scratchpad</Button>}
             {items?.length !== 0 && (
               <span className="lib-hseg" role="group" aria-label="Order">
                 <Button aria-pressed={newest} onPress={() => setNewest(true)}>

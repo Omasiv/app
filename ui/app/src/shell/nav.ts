@@ -31,6 +31,8 @@ export type Screen =
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library: not inside any site. */
   | { kind: "library"; item?: string; filter?: LibraryFilter }
+  | { kind: "library-notes"; noteId?: string }
+  | { kind: "library-scratchpad" }
   /** The Reader: account-wide. `all` shows read items too; `source` or `folder` narrows the list. */
   | { kind: "explore"; source?: string }
   | { kind: "reader"; source?: string; folder?: string; item?: string; all?: boolean }

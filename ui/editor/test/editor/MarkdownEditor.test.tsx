@@ -67,6 +67,17 @@ describe("MarkdownEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining("!"));
   });
 
+  it("reports the selected Markdown text using UTF-16 offsets", async () => {
+    const selected = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <MarkdownEditor value="A😀B" readOnly={false} onChange={() => {}} onSelection={selected} />,
+    );
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}{End}{/Control}{Shift>}{ArrowLeft}{/Shift}");
+    expect(selected).toHaveBeenLastCalledWith({ from: 3, to: 4, text: "B" });
+  });
+
   it("read-only cannot be edited", () => {
     render(<MarkdownEditor value="Hi" readOnly onChange={() => {}} />);
     expect(screen.getByRole("textbox", { name: /body/i }).getAttribute("contenteditable")).toBe(
@@ -138,6 +149,14 @@ describe("Preview", () => {
     const { container } = render(<Preview source={"## Sub\n\n<img src=x onerror=alert(1)>"} />);
     expect(container.querySelector("h2")?.textContent).toBe("Sub");
     expect(container.innerHTML).not.toMatch(/onerror/);
+  });
+
+  it("hands relative Markdown links to the source-aware renderer", async () => {
+    const onRelativeLink = vi.fn();
+    const user = userEvent.setup();
+    render(<Preview source="[note](notes/abc.md)" onRelativeLink={onRelativeLink} />);
+    await user.click(screen.getByRole("link", { name: "note" }));
+    expect(onRelativeLink).toHaveBeenCalledWith("notes/abc.md");
   });
 });
 

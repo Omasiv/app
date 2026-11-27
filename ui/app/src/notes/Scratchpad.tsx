@@ -1,0 +1,229 @@
+import { Button, Dialog, Notice } from "@pressroom/components";
+import {
+  errorText,
+  type Bridge,
+  type LibraryNote,
+  type ScratchpadExtract,
+} from "@pressroom/bridge";
+import { MarkdownEditor, Preview } from "@pressroom/editor";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PageHeader } from "../shell/PageHeader";
+import { useDirtyGuard } from "../shell/dirty";
+import { noteReferences, resolveNoteLink } from "./noteSource";
+import { createDocumentSaver, type DocumentSaver, type DocumentSnapshot } from "./saveCoordinator";
+
+export function Scratchpad({
+  bridge,
+  onOpen,
+  onOpenSaved,
+}: {
+  bridge: Bridge;
+  onOpen(id: string): void;
+  onOpenSaved?(id: string): void;
+}) {
+  const [snapshot, setSnapshot] = useState<DocumentSnapshot>({
+    body: "",
+    revision: "",
+    dirty: false,
+    error: "",
+  });
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+  const [linkError, setLinkError] = useState("");
+  const [selection, setSelection] = useState({ from: 0, to: 0, text: "" });
+  const [title, setTitle] = useState("");
+  const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const saverRef = useRef<DocumentSaver | null>(null);
+  const retryRef = useRef<ScratchpadExtract | null>(null);
+  useEffect(() => {
+    let live = true;
+    bridge
+      .getScratchpad()
+      .then((n) => {
+        if (!live) return;
+        saverRef.current = createDocumentSaver(
+          (revision, body) => bridge.saveScratchpad(revision, body),
+          n,
+          setSnapshot,
+        );
+        setSnapshot(saverRef.current.snapshot());
+        setLoaded(true);
+      })
+      .catch((e) => live && setError(errorText(e)));
+    return () => {
+      live = false;
+      saverRef.current?.dispose();
+      saverRef.current = null;
+    };
+  }, [bridge]);
+  const flush = useCallback(async () => {
+    try {
+      await saverRef.current?.flush();
+      const state = saverRef.current?.snapshot();
+      return !state?.dirty && !state?.error;
+    } catch (e) {
+      setError(errorText(e));
+      return false;
+    }
+  }, []);
+  useDirtyGuard("library-scratchpad", {
+    dirty: snapshot.dirty,
+    label: "Scratchpad",
+    save: flush,
+  });
+  const target = (path: string) => {
+    const resolved = resolveNoteLink(path, "scratchpad");
+    if (resolved?.kind === "note") {
+      setLinkError("");
+      onOpen(resolved.id);
+    } else if (resolved?.kind === "saved") {
+      setLinkError("");
+      onOpenSaved?.(resolved.id);
+    } else setLinkError(`Can't open this Library link: ${path}`);
+  };
+  const beginExtract = () => {
+    if (!selection.text || selection.to <= selection.from) return;
+    retryRef.current = null;
+    setTitle(
+      selection.text
+        .split("\n")[0]
+        .replace(/^#+\s*/, "")
+        .slice(0, 100),
+    );
+    setOpen(true);
+  };
+  const extract = async () => {
+    const saver = saverRef.current;
+    if (!saver) return;
+    setError("");
+    let baseBody = "";
+    let baseRevision = "";
+    let extractionStarted = false;
+    try {
+      baseBody = await saver.pause();
+      const state = saver.snapshot();
+      baseRevision = state.revision;
+      if (state.dirty || state.error)
+        throw new Error(state.error || "Save the scratchpad before extracting.");
+      const sameRetry =
+        retryRef.current &&
+        retryRef.current.body === state.body &&
+        retryRef.current.start === selection.from &&
+        retryRef.current.end === selection.to &&
+        retryRef.current.title === title;
+      const input: ScratchpadExtract = sameRetry
+        ? retryRef.current!
+        : {
+            expectedRevision: state.revision,
+            body: baseBody,
+            selectedText: selection.text,
+            title: title.trim() || "Extracted note",
+            operationID:
+              globalThis.crypto?.randomUUID?.().replace(/-/g, "") ??
+              `${Date.now()}${Math.random()}`,
+            start: selection.from,
+            end: selection.to,
+          };
+      retryRef.current = input;
+      extractionStarted = true;
+      const response = await bridge.extractScratchpad(input);
+      saver.resume(response.scratchpad, baseBody);
+      setOpen(false);
+      onOpen(response.note.id);
+    } catch (e) {
+      if (extractionStarted)
+        saver.resume(
+          {
+            ...({} as LibraryNote),
+            id: "scratchpad",
+            body: baseBody,
+            revision: baseRevision,
+            title: "Scratchpad",
+            tags: [],
+            created: "",
+            updated: "",
+          },
+          baseBody,
+        );
+      else saver.unpause();
+      setError(errorText(e));
+    }
+  };
+  if (!loaded)
+    return error ? (
+      <Notice kind="error">{error}</Notice>
+    ) : (
+      <p className="pr-status">Loading scratchpad…</p>
+    );
+  return (
+    <section className="pr-notes pr-scratchpad" aria-label="Scratchpad">
+      <PageHeader
+        title="Scratchpad"
+        actions={
+          <>
+            <Button disabled={!selection.text} variant="primary" onPress={beginExtract}>
+              Extract selection
+            </Button>
+            <Button onPress={() => setPreview((p) => !p)}>{preview ? "Edit" : "Preview"}</Button>
+          </>
+        }
+      />
+      {(error || snapshot.error) && (
+        <Notice kind="error">
+          {error || snapshot.error}
+          <Button onPress={() => void flush()}>Retry save</Button>
+        </Notice>
+      )}
+      {linkError && <Notice kind="error">{linkError}</Notice>}
+      <div
+        className="pr-note-body"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) void flush();
+        }}
+      >
+        {preview ? (
+          <Preview
+            source={snapshot.body}
+            onLink={(url) => void bridge.openUrl(url).catch(() => {})}
+            onRelativeLink={target}
+          />
+        ) : (
+          <MarkdownEditor
+            key="scratchpad"
+            value={snapshot.body}
+            readOnly={false}
+            onChange={(body) => saverRef.current?.edit(body)}
+            onSelection={setSelection}
+            references={noteReferences(bridge, "scratchpad")}
+          />
+        )}
+      </div>
+      <p className="pr-note-save" role="status">
+        {snapshot.dirty ? "Unsaved changes" : "Saved"}
+      </p>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) setOpen(false);
+        }}
+        title="Extract a note"
+        description="The selected text will be copied into a new Library note, with a link added to the scratchpad."
+        actions={
+          <>
+            <Button onPress={() => setOpen(false)}>Cancel</Button>
+            <Button variant="primary" onPress={() => void extract()}>
+              Extract
+            </Button>
+          </>
+        }
+      >
+        <label>
+          Note title
+          <input aria-label="Note title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <blockquote>{selection.text}</blockquote>
+      </Dialog>
+    </section>
+  );
+}

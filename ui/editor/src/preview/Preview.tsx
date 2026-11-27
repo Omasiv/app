@@ -5,6 +5,8 @@ export interface PreviewProps {
   source: string;
   /** Called with an http(s) link the user clicked. Links never navigate the app itself. */
   onLink?(url: string): void;
+  /** A relative Markdown destination, for documents whose links live inside the app. */
+  onRelativeLink?(path: string): void;
   /** A link to a place in the page ("#seek-90"): the caller decides what it means. */
   onAnchor?(hash: string): void;
   /** Show an image's title (its hover text) as a caption under it. */
@@ -21,6 +23,7 @@ const loadsItself = (src: string) => /^(https?:)?\/\//i.test(src) || src.startsW
 export function Preview({
   source,
   onLink,
+  onRelativeLink,
   onAnchor,
   captions,
   onImage,
@@ -69,6 +72,7 @@ export function Preview({
     e.preventDefault();
     const href = a.getAttribute("href") ?? "";
     if (/^https?:\/\//i.test(href)) onLink?.(a.href);
+    else if (href && !href.startsWith("#")) onRelativeLink?.(href);
     else if (href.startsWith("#")) onAnchor?.(href);
   };
   return (
