@@ -457,3 +457,101 @@ func TestDiscoverDigestStable(t *testing.T) {
 		t.Fatal("changing one tag did not change InputDigest")
 	}
 }
+
+func TestDiscoverDigestScope(t *testing.T) {
+	scope := Scope{Sites: []SiteScope{{SiteID: "blog", Collections: []string{"posts"}}}}
+	newBase := func() Inputs {
+		return Inputs{
+			Entries: []EntryInput{
+				{SiteID: "blog", Path: "posts/a.md", Collection: "posts", Tags: []string{"go"}},
+				{SiteID: "blog", Path: "drafts/b.md", Collection: "drafts", Tags: []string{"go"}},
+				{SiteID: "docs", Path: "guides/c.md", Collection: "guides", Tags: []string{"go"}},
+			},
+			Notes: []NoteInput{{ID: "n1", Title: "N", Tags: []string{"go"}}},
+		}
+	}
+	want := Discover(scope, newBase()).InputDigest
+	cases := []struct {
+		name   string
+		mutate func(*Inputs)
+		same   bool
+	}{
+		{"entry in an unscoped collection changed", func(in *Inputs) { in.Entries[1].Tags = []string{"rust"} }, true},
+		{"entry in an unscoped site changed", func(in *Inputs) { in.Entries[2].Title = "Changed" }, true},
+		{"note changed while Library notes are off", func(in *Inputs) { in.Notes[0].Tags = []string{"rust"} }, true},
+		{"entry in scope changed", func(in *Inputs) { in.Entries[0].Tags = []string{"rust"} }, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			in := newBase()
+			c.mutate(&in)
+			got := Discover(scope, in).InputDigest
+			if (got == want) != c.same {
+				t.Fatalf("digest unchanged = %v, want %v", got == want, c.same)
+			}
+		})
+	}
+}
+
+func TestDiscoverSeedSurvivesCap(t *testing.T) {
+	var in Inputs
+	for i := 0; i < 600; i++ {
+		in.Notes = append(in.Notes, NoteInput{ID: fmt.Sprintf("n%03d", i), Title: "Note"})
+	}
+	scope := Scope{Library: LibraryScope{Notes: true}, Seeds: []string{NoteKey("n599")}}
+
+	first := Discover(scope, in)
+	if !reflect.DeepEqual(first, Discover(scope, reverseInputs(in))) {
+		t.Fatal("capped seeded discovery depends on input order")
+	}
+	if !reflect.DeepEqual(first, Discover(scope, in)) {
+		t.Fatal("capped seeded discovery differs between runs")
+	}
+	if len(first.Nodes) != MaxNodes || !first.Truncated {
+		t.Fatalf("got %d nodes, Truncated=%v; want %d and true", len(first.Nodes), first.Truncated, MaxNodes)
+	}
+	if _, ok := nodeByKey(first, NoteKey("n599")); !ok {
+		t.Fatal("seed whose key sorts last was dropped at the cap")
+	}
+	if _, ok := nodeByKey(first, NoteKey("n498")); !ok {
+		t.Fatal("room left after the seed was not filled in key order")
+	}
+	if _, ok := nodeByKey(first, NoteKey("n499")); ok {
+		t.Fatal("n499 kept although the seed took one of the 500 places")
+	}
+	for i := 1; i < len(first.Nodes); i++ {
+		if first.Nodes[i-1].Key >= first.Nodes[i].Key {
+			t.Fatalf("nodes not sorted at %d: %s, %s", i, first.Nodes[i-1].Key, first.Nodes[i].Key)
+		}
+	}
+}
+
+func TestDiscoverDuplicateTagOnItem(t *testing.T) {
+	in := Inputs{Entries: []EntryInput{{SiteID: "blog", Path: "a.md", Tags: []string{"Go", "go"}}}}
+	d := Discover(testScope("blog"), in)
+	if got := nodeKeys(d); !reflect.DeepEqual(got, []string{EntryKey("blog", "a.md"), TagKey("go")}) {
+		t.Fatalf("node keys = %v", got)
+	}
+	if len(d.Edges) != 1 || d.Edges[0].Kind != KindTag || d.Edges[0].To != TagKey("go") {
+		t.Fatalf("edges = %+v, want one tag edge to tag:go", d.Edges)
+	}
+}
+
+func TestDiscoverEmptyInputs(t *testing.T) {
+	d := Discover(Scope{}, Inputs{})
+	if d.Version != SupportedVersion {
+		t.Fatalf("Version = %d, want %d", d.Version, SupportedVersion)
+	}
+	if d.Nodes == nil || len(d.Nodes) != 0 {
+		t.Fatalf("Nodes = %#v, want empty non-nil", d.Nodes)
+	}
+	if d.Edges == nil || len(d.Edges) != 0 {
+		t.Fatalf("Edges = %#v, want empty non-nil", d.Edges)
+	}
+	if d.Truncated {
+		t.Fatal("Truncated = true for empty inputs")
+	}
+	if _, err := EncodeDiscovered(d); err != nil {
+		t.Fatalf("empty discovery does not encode: %v", err)
+	}
+}

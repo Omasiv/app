@@ -201,7 +201,24 @@ func Discover(scope Scope, in Inputs) Discovered {
 	sort.Strings(keys)
 	truncated := len(keys) > MaxNodes
 	if truncated {
-		keys = keys[:MaxNodes]
+		// Seeds are always kept (first in key order if there are too many),
+		// then the rest of the room goes to the other keys in key order.
+		picked := make([]string, 0, MaxNodes)
+		chosen := make(map[string]bool, MaxNodes)
+		for _, k := range keys {
+			if seeded[k] && len(picked) < MaxNodes {
+				picked = append(picked, k)
+				chosen[k] = true
+			}
+		}
+		for _, k := range keys {
+			if !chosen[k] && len(picked) < MaxNodes {
+				picked = append(picked, k)
+				chosen[k] = true
+			}
+		}
+		sort.Strings(picked)
+		keys = picked
 	}
 	kept := make(map[string]bool, len(keys))
 	outNodes := make([]Node, 0, len(keys))
@@ -209,7 +226,7 @@ func Discover(scope Scope, in Inputs) Discovered {
 		kept[k] = true
 		outNodes = append(outNodes, nodes[k])
 	}
-	var outEdges []Edge
+	outEdges := make([]Edge, 0, len(edges))
 	for _, e := range edges {
 		if kept[e.From] && kept[e.To] {
 			outEdges = append(outEdges, e)
@@ -233,7 +250,7 @@ func addTagEdges(from string, tags []string, addEdge func(Edge), nodes map[strin
 		if name == "" {
 			continue
 		}
-		key := "tag:" + name
+		key := TagKey(name)
 		if _, ok := nodes[key]; !ok {
 			nodes[key] = Node{Key: key, Type: Tag, Title: name}
 		}
