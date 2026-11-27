@@ -101,7 +101,14 @@ import type {
   Subscription,
   SubscribeInput,
 } from "./types/reader";
-import type { LibraryNote, NoteCreate, NoteEdit, NoteList } from "./types/notes";
+import type {
+  LibraryNote,
+  NoteCreate,
+  NoteEdit,
+  NoteList,
+  ScratchpadExtract,
+  ScratchpadExtraction,
+} from "./types/notes";
 import type {
   LibraryStatus,
   LibrarySyncState,
@@ -567,6 +574,9 @@ export interface Bridge {
   createNote(input: NoteCreate): Promise<LibraryNote>;
   updateNote(id: string, expectedRevision: string, edit: NoteEdit): Promise<LibraryNote>;
   deleteNote(id: string, expectedRevision: string): Promise<void>;
+  getScratchpad(): Promise<LibraryNote>;
+  saveScratchpad(expectedRevision: string, body: string): Promise<LibraryNote>;
+  extractScratchpad(input: ScratchpadExtract): Promise<ScratchpadExtraction>;
   /**
    * Saves to the entry's draft branch. Rejects with a "changed elsewhere" message if the
    * draft or file changed since the entry was opened (reload it), and for read-only entries.

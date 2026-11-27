@@ -168,6 +168,7 @@ import {
   LibraryFileChoice as BoundLibraryFileChoice,
   NoteCreate as BoundNoteCreate,
   NoteEdit as BoundNoteEdit,
+  ScratchpadExtract as BoundScratchpadExtract,
   Highlight as BoundHighlight,
   QuoteInput as BoundQuoteInput,
   FeedOptions as BoundFeedOptions,
@@ -1778,6 +1779,13 @@ export const wailsBridge: Bridge = {
       ),
     ),
   deleteNote: (id, expectedRevision) => Service.DeleteNote(id, expectedRevision),
+  getScratchpad: async () => toLibraryNote(await Service.GetScratchpad()),
+  saveScratchpad: async (expectedRevision, body) =>
+    toLibraryNote(await Service.SaveScratchpad(expectedRevision, body)),
+  extractScratchpad: async (input) => {
+    const x = await Service.ExtractScratchpad(new BoundScratchpadExtract({ ...input }));
+    return { note: toLibraryNote(x.note), scratchpad: toLibraryNote(x.scratchpad) };
+  },
   saveItem: async (input) =>
     toSaved(
       await Service.SaveItem(

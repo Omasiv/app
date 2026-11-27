@@ -660,3 +660,26 @@ it("models note revisions independently and refuses stale edits", async () => {
   );
   expect((await b.getNote(note.id)).title).toBe("Changed");
 });
+
+it("models scratchpad extraction retries and rejects operation reuse", async () => {
+  const b = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
+  const pad = await b.getScratchpad();
+  const input = {
+    expectedRevision: pad.revision,
+    body: "a😀b",
+    selectedText: "😀",
+    title: "Emoji",
+    operationID: "op-1",
+    start: 1,
+    end: 3,
+  };
+  const first = await b.extractScratchpad(input);
+  const retry = await b.extractScratchpad(input);
+  expect(retry.note.id).toBe(first.note.id);
+  expect(retry.note.body).toBe("😀");
+  await expect(b.extractScratchpad({ ...input, title: "different" })).rejects.toThrow(
+    /operation id is already used/,
+  );
+  await b.deleteNote(first.note.id, first.note.revision);
+  await expect(b.extractScratchpad(input)).rejects.toThrow(/operation id is already used/);
+});

@@ -36,3 +36,18 @@ export interface NoteEdit {
   body?: string;
   tags?: string[];
 }
+
+export interface ScratchpadExtract {
+  expectedRevision: string;
+  body: string;
+  selectedText: string;
+  title: string;
+  operationID: string;
+  start: number;
+  end: number;
+}
+
+export interface ScratchpadExtraction {
+  note: LibraryNote;
+  scratchpad: LibraryNote;
+}

@@ -59,6 +59,8 @@ import type {
   NoteCreate,
   NoteEdit,
   NoteList,
+  ScratchpadExtract,
+  ScratchpadExtraction,
   LibrarySyncState,
   LibraryFileChoice,
   Subscription,
@@ -594,6 +596,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let libraryNotes: LibraryNote[] = [];
   let noteSeq = 0;
   let noteRevision = 0;
+  let fakeScratchpad: LibraryNote | null = null;
+  const extractionOperations = new Map<string, { payload: string; noteId: string }>();
   const needLibrary = () => {
     if (!library) throw new Error("api: no library set up");
   };
@@ -3231,6 +3235,115 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (libraryNotes[at]!.revision !== expectedRevision)
         throw new Error("note changed elsewhere since it was opened");
       libraryNotes = libraryNotes.filter((n) => n.id !== id);
+    },
+    getScratchpad: async () => {
+      needLibrary();
+      return clone(
+        fakeScratchpad ?? {
+          id: "scratchpad",
+          title: "Scratchpad",
+          revision: "",
+          tags: [],
+          created: "",
+          updated: "",
+          body: "",
+        },
+      );
+    },
+    saveScratchpad: async (expectedRevision: string, body: string) => {
+      needLibrary();
+      const current = fakeScratchpad;
+      if ((current?.revision ?? "") !== expectedRevision)
+        throw new Error("note changed elsewhere since it was opened");
+      if (current && current.body === body) return clone(current);
+      const now = new Date().toISOString();
+      fakeScratchpad = {
+        id: "scratchpad",
+        title: "Scratchpad",
+        revision: `note-r${++noteRevision}`,
+        tags: [],
+        created: current?.created ?? now,
+        updated: now,
+        body,
+      };
+      return clone(fakeScratchpad);
+    },
+    extractScratchpad: async (input: ScratchpadExtract) => {
+      needLibrary();
+      const payload = JSON.stringify({
+        expectedRevision: input.expectedRevision,
+        body: input.body,
+        selectedText: input.selectedText,
+        title: input.title,
+        start: input.start,
+        end: input.end,
+      });
+      const previous = extractionOperations.get(input.operationID);
+      if (previous) {
+        if (previous.payload !== payload)
+          throw new Error("extraction operation id is already used");
+        const note = libraryNotes.find((n) => n.id === previous.noteId);
+        if (!note) throw new Error("extraction operation id is already used");
+        return {
+          note: clone(note),
+          scratchpad: clone(
+            fakeScratchpad ?? {
+              id: "scratchpad",
+              title: "Scratchpad",
+              revision: "",
+              tags: [],
+              created: "",
+              updated: "",
+              body: "",
+            },
+          ),
+        } as ScratchpadExtraction;
+      }
+      if ((fakeScratchpad?.revision ?? "") !== input.expectedRevision)
+        throw new Error("note changed elsewhere since it was opened");
+      if (
+        input.start < 0 ||
+        input.end < input.start ||
+        input.body.slice(input.start, input.end) !== input.selectedText
+      )
+        throw new Error("selection changed; select the passage again");
+      if (
+        /(^|\n)[ ]{0,3}(`{3,}|~{3,})[^\n]*\n(?:(?![ ]{0,3}\2[ ]*(?:\n|$))[^\n]*\n)*$/m.test(
+          input.body,
+        )
+      )
+        throw new Error("close the code fence before extracting");
+      const selected = input.body.slice(input.start, input.end);
+      const now = new Date().toISOString();
+      const id = (++noteSeq).toString(16).padStart(32, "0");
+      const title = input.title.trim() || "Untitled note";
+      const note: LibraryNote = {
+        id,
+        title,
+        body: selected,
+        tags: [],
+        revision: `note-r${++noteRevision}`,
+        created: now,
+        updated: now,
+      };
+      const separator = input.body.endsWith("\n\n")
+        ? ""
+        : input.body.endsWith("\n")
+          ? "\n"
+          : "\n\n";
+      const scratchBody = `${input.body}${separator}## Extracted notes\n\n- [${title.replace(/[\[\]\\]/g, "\\$&")}](notes/${id}.md) <!-- extraction:${input.operationID} -->\n`;
+      fakeScratchpad = {
+        id: "scratchpad",
+        title: "Scratchpad",
+        body: scratchBody,
+        tags: [],
+        created: fakeScratchpad?.created ?? now,
+        updated: now,
+        revision: `note-r${++noteRevision}`,
+      };
+      libraryNotes = [...libraryNotes, note];
+      extractionOperations.set(input.operationID, { payload, noteId: id });
+      return { note: clone(note), scratchpad: clone(fakeScratchpad) } as ScratchpadExtraction;
     },
     saveItem: async (input) => {
       needLibrary();

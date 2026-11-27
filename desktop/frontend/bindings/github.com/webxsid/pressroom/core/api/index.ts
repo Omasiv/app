@@ -187,6 +187,8 @@ export {
     SavedItemEdit,
     SavedItemSummary,
     Schema,
+    ScratchpadExtract,
+    ScratchpadExtraction,
     SearchCoverage,
     SearchHit,
     SearchPage,
