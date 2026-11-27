@@ -479,6 +479,27 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const mapEdgeId = (e: Pick<MapEdge, "from" | "to" | "kind">) => `${e.from}|${e.to}|${e.kind}`;
 const mapInvalid = (detail: string) => new Error(`map edit is invalid: ${detail}`);
 
+/** The layout as the core stores it: version 1, positions in key order. */
+const storedLayout = (l: MapLayout): MapLayout => ({
+  version: 1,
+  positions: Object.fromEntries(Object.entries(l.positions ?? {}).sort(([a], [b]) => cmp(a, b))),
+  view: { x: l.view.x, y: l.view.y, zoom: l.view.zoom },
+});
+
+/** Positions and the view must be finite numbers, as the core checks before it writes. */
+const checkFiniteLayout = (l: MapLayout) => {
+  const check = (v: number, what: string) => {
+    if (!Number.isFinite(v)) throw mapInvalid(`${what} must be a finite number`);
+  };
+  for (const [key, p] of Object.entries(l.positions ?? {})) {
+    check(p.x, `position x of ${key}`);
+    check(p.y, `position y of ${key}`);
+  }
+  check(l.view.x, "view x");
+  check(l.view.y, "view y");
+  check(l.view.zoom, "view zoom");
+};
+
 /** The parts of a map that an edit can change, as a comparable string. */
 const authorState = (m: FakeMap): string =>
   JSON.stringify([m.nodes, m.edges, m.exclusions, m.dismissed, m.annotations, m.layout.positions]);
@@ -493,7 +514,7 @@ const rekeyEdgeId = (id: string, oldKey: string, newKey: string): string => {
 const normalizeMapScope = (s: MapScope): MapScope =>
   clone({
     sites: (s.sites ?? []).map((x) => ({ siteId: x.siteId, collections: x.collections ?? [] })),
-    library: s.library,
+    library: { notes: !!s.library?.notes, saved: !!s.library?.saved },
     tags: s.tags ?? [],
     seeds: s.seeds ?? [],
   });
@@ -3537,6 +3558,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       libraryNotes = libraryNotes.filter((n) => n.id !== id);
     },
     listMaps: async (): Promise<MapList> => {
+      needLibrary();
       const summaries = [...fakeMaps]
         .sort((a, b) => cmp(b.updated, a.updated) || cmp(a.id, b.id))
         .map((m) => ({
@@ -3547,8 +3569,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         }));
       return clone({ maps: summaries, diagnostics: [] });
     },
-    getMap: async (id: string) => mapViewOf(mapOf(id)),
+    getMap: async (id: string) => {
+      needLibrary();
+      return mapViewOf(mapOf(id));
+    },
     createMap: async (input: MapCreate) => {
+      needLibrary();
       // As the core does, creating a map runs a refresh, so it starts with what discovery finds.
       const at = now();
       const m: FakeMap = {
@@ -3571,15 +3597,18 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return mapViewOf(m);
     },
     deleteMap: async (id: string, expectedRevision: string) => {
+      needLibrary();
       checkMapRevision(mapOf(id), expectedRevision);
       fakeMaps = fakeMaps.filter((x) => x.id !== id);
     },
     refreshMap: async (id: string) => {
+      needLibrary();
       const m = mapOf(id);
       m.discovered = clone(m.found);
       return mapViewOf(m);
     },
     editMap: async (id: string, expectedRevision: string, ops: MapOp[]) => {
+      needLibrary();
       const m = mapOf(id);
       checkMapRevision(m, expectedRevision);
       const before = authorState(m);
@@ -3593,18 +3622,29 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return mapViewOf(m);
     },
     saveMapLayout: async (id: string, expectedRevision: string, layout: MapLayout) => {
+      needLibrary();
+      checkFiniteLayout(layout);
       const m = mapOf(id);
       checkMapRevision(m, expectedRevision);
-      m.layout = clone({ version: 1, positions: layout.positions ?? {}, view: layout.view });
-      bumpMap(m);
+      // As the core does, a layout identical to the stored one is no commit: the revision holds.
+      const next = clone(storedLayout(layout));
+      if (JSON.stringify(next) !== JSON.stringify(storedLayout(m.layout))) {
+        m.layout = next;
+        bumpMap(m);
+      }
       return mapViewOf(m);
     },
     updateMapScope: async (id: string, expectedRevision: string, scope: MapScope) => {
+      needLibrary();
       const m = mapOf(id);
       checkMapRevision(m, expectedRevision);
-      m.scope = normalizeMapScope(scope);
+      // An identical scope is no commit, but the refresh step still runs.
+      const next = normalizeMapScope(scope);
+      if (JSON.stringify(next) !== JSON.stringify(m.scope)) {
+        m.scope = next;
+        bumpMap(m);
+      }
       m.discovered = clone(m.found);
-      bumpMap(m);
       return mapViewOf(m);
     },
     getScratchpad: async () => {

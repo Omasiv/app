@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conflictOf, errorText, isMapStale, isNoLibrary } from "@pressroom/bridge";
+import { conflictOf, errorText, isMapInvalid, isMapStale, isNoLibrary } from "@pressroom/bridge";
 import type { Link, LinkReport, MapEdge, MapNode, MapScope } from "@pressroom/bridge";
 import { createFakeBridge, sampleSeed } from "./fakeBridge";
 
@@ -701,9 +701,15 @@ describe("fakeBridge maps", () => {
     edges: [{ from: entryKey, to: tagKey, kind: "tag", reason: "tagged news", label: "" }],
   };
   const layout = { version: 1, positions: {}, view: { x: 0, y: 0, zoom: 1 } };
+  // Maps live in the Library, so every map test starts with one.
+  const withLibrary = () =>
+    createFakeBridge({
+      ...sampleSeed(),
+      library: { repoUrl: "https://github.com/me/library.git", branch: "main" },
+    });
 
   it("creates a map, lists it and reads it back", async () => {
-    const b = createFakeBridge();
+    const b = withLibrary();
     expect((await b.listMaps()).maps).toEqual([]);
     const made = await b.createMap({ title: "Reading", purpose: "", scope });
     expect(made.title).toBe("Reading");
@@ -715,7 +721,7 @@ describe("fakeBridge maps", () => {
   });
 
   it("rejects a write made with a stale revision", async () => {
-    const b = createFakeBridge();
+    const b = withLibrary();
     const made = await b.createMap({ title: "Reading", purpose: "", scope });
     const edited = await b.saveMapLayout(made.id, made.revision, layout);
     expect(edited.revision).not.toBe(made.revision);
@@ -725,7 +731,7 @@ describe("fakeBridge maps", () => {
   });
 
   it("refreshes discovery, excludes and restores an edge, adds a planned node and saves the layout", async () => {
-    const b = createFakeBridge();
+    const b = withLibrary();
     const made = await b.createMap({ title: "Notes", purpose: "", scope });
     b.maps.seedDiscovered(made.id, discovered);
 
@@ -761,7 +767,7 @@ describe("fakeBridge maps", () => {
   });
 
   it("keeps an annotated edge discovery no longer finds, as vanished, until it is dismissed", async () => {
-    const b = createFakeBridge();
+    const b = withLibrary();
     const made = await b.createMap({ title: "Notes", purpose: "", scope });
     b.maps.seedDiscovered(made.id, discovered);
     const refreshed = await b.refreshMap(made.id);
@@ -790,7 +796,7 @@ describe("fakeBridge maps", () => {
   });
 
   it("keeps the revision when an edit changes nothing", async () => {
-    const b = createFakeBridge();
+    const b = withLibrary();
     const made = await b.createMap({ title: "Notes", purpose: "", scope });
     const none = await b.editMap(made.id, made.revision, []);
     expect(none.revision).toBe(made.revision);
@@ -805,5 +811,51 @@ describe("fakeBridge maps", () => {
       },
     ]);
     expect(changed.revision).not.toBe(made.revision);
+  });
+
+  it("keeps the revision when the layout is saved again unchanged, and still rejects an old revision", async () => {
+    const b = withLibrary();
+    const made = await b.createMap({ title: "Notes", purpose: "", scope });
+    const saved = await b.saveMapLayout(made.id, made.revision, layout);
+    expect(saved.revision).not.toBe(made.revision);
+    const again = await b.saveMapLayout(made.id, saved.revision, layout);
+    expect(again.revision).toBe(saved.revision);
+    const stale = await b.saveMapLayout(made.id, made.revision, layout).catch((e: unknown) => e);
+    expect(isMapStale(stale)).toBe(true);
+  });
+
+  it("rejects a layout with a non-finite position or view value", async () => {
+    const b = withLibrary();
+    const made = await b.createMap({ title: "Notes", purpose: "", scope });
+    const nanZoom = { ...layout, view: { ...layout.view, zoom: Number.NaN } };
+    const err = await b.saveMapLayout(made.id, made.revision, nanZoom).catch((e: unknown) => e);
+    expect(isMapInvalid(err)).toBe(true);
+    const nanPosition = { ...layout, positions: { [entryKey]: { x: Number.NaN, y: 0 } } };
+    await expect(b.saveMapLayout(made.id, made.revision, nanPosition)).rejects.toThrow(
+      /must be a finite number/,
+    );
+    expect((await b.getMap(made.id)).revision).toBe(made.revision);
+  });
+
+  it("keeps the revision when the scope is unchanged, and still refreshes discovery", async () => {
+    const b = withLibrary();
+    const made = await b.createMap({ title: "Notes", purpose: "", scope });
+    b.maps.seedDiscovered(made.id, discovered);
+    const same = await b.updateMapScope(made.id, made.revision, {
+      ...scope,
+      library: { saved: false, notes: true },
+    });
+    expect(same.revision).toBe(made.revision);
+    expect(same.graph.edges).toHaveLength(1);
+    const changed = await b.updateMapScope(made.id, same.revision, { ...scope, tags: ["news"] });
+    expect(changed.revision).not.toBe(made.revision);
+  });
+
+  it("needs a Library, as the core does", async () => {
+    const b = createFakeBridge();
+    await expect(b.listMaps()).rejects.toThrow(/no library set up/);
+    await expect(b.createMap({ title: "Notes", purpose: "", scope })).rejects.toThrow(
+      /no library set up/,
+    );
   });
 });
