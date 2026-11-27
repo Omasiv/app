@@ -108,8 +108,8 @@ func TestParseMapMalformed(t *testing.T) {
 		"empty":            "",
 		"not yaml":         "version: [\n",
 		"missing version":  "id: x\n",
-		"nodes not a list": "version: 1\nnodes: notalist\n",
-		"node not a map":   "version: 1\nnodes:\n  - just-a-string\n",
+		"nodes not a list": "version: 1\nid: x\ncreated: 2026-11-27T10:30:00Z\nnodes: notalist\n",
+		"node not a map":   "version: 1\nid: x\ncreated: 2026-11-27T10:30:00Z\nnodes:\n  - just-a-string\n",
 		"bad created":      "version: 1\nid: x\ncreated: yesterday\nupdated: 2026-11-27T10:30:00Z\n",
 		"non-UTC updated":  "version: 1\nid: x\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00+01:00\n",
 	}
@@ -136,6 +136,41 @@ func TestPatchMapKeepsCommentsAndUnrelatedKeys(t *testing.T) {
 	want := readFixture(t, "map_commented_added_node.golden.yml")
 	if !bytes.Equal(got, want) {
 		t.Fatalf("patched map differs from golden:\n%s", got)
+	}
+}
+
+func TestPatchMapGoldens(t *testing.T) {
+	title := "Quiet map revised"
+	scope := Scope{
+		Sites:   []SiteScope{{SiteID: "blog", Collections: []string{"posts"}}},
+		Library: LibraryScope{Notes: true, Saved: true},
+		Tags:    []string{"go", "hugo"},
+		Seeds:   []string{EntryKey("blog", "posts/a.md")},
+	}
+	exclusions := []string{EntryKey("blog", "posts/a.md") + "|" + TagKey("go") + "|link"}
+	annotations := map[string]string{
+		EntryKey("blog", "posts/a.md") + "|" + TagKey("go") + "|manual": "a revised note",
+		TagKey("go") + "|" + TagKey("hugo") + "|link":                   "same topic",
+	}
+	cases := []struct {
+		name, fixture, golden string
+		edit                  MapEdit
+	}{
+		{"scope", "map_commented.yml", "map_commented_scope.golden.yml", MapEdit{Scope: &scope}},
+		{"exclusions", "map_commented.yml", "map_commented_exclusions.golden.yml", MapEdit{Exclusions: &exclusions}},
+		{"annotations", "map_commented.yml", "map_commented_annotations.golden.yml", MapEdit{Annotations: &annotations}},
+		{"title adds missing updated", "map_no_updated.yml", "map_no_updated_title.golden.yml", MapEdit{Title: &title}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := PatchMap(readFixture(t, c.fixture), c.edit, testAt)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := readFixture(t, c.golden); !bytes.Equal(got, want) {
+				t.Fatalf("patched map differs from %s:\n%s", c.golden, got)
+			}
+		})
 	}
 }
 

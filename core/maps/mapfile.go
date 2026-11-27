@@ -64,7 +64,8 @@ type wire struct {
 
 // ParseMap validates a map.yml. The version is checked before the rest of the
 // file is decoded, so a newer format reports ErrUnsupportedVersion rather than
-// a shape error.
+// a shape error. updated is optional on read: a hand-written file may not have
+// it yet, and the first patch adds it.
 func ParseMap(src []byte) (MapFile, error) {
 	var out MapFile
 	var head struct {
@@ -89,8 +90,10 @@ func ParseMap(src []byte) (MapFile, error) {
 	if err := checkUTC(w.Created); err != nil {
 		return out, fmt.Errorf("%w: created %v", ErrInvalidMap, err)
 	}
-	if err := checkUTC(w.Updated); err != nil {
-		return out, fmt.Errorf("%w: updated %v", ErrInvalidMap, err)
+	if !w.Updated.IsZero() {
+		if err := checkUTC(w.Updated); err != nil {
+			return out, fmt.Errorf("%w: updated %v", ErrInvalidMap, err)
+		}
 	}
 	return MapFile{
 		Version:     w.Version,

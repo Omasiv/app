@@ -33,3 +33,4 @@ M7 adds mind maps: saved, editable graphs over entries from several sites and Li
 - Node identity does not depend on titles, so renames of notes and saved items do not break edges. Entries have no stable ID (ADR 0030), so an entry that moves appears as missing and can be re-linked.
 - Node count is capped per map (500) with a visible warning, keeping layout and merge bounded.
 - The model is pure Go in `core/maps` (no cgo, no OS code), reusable by the mobile core later.
+- Patching a list rewrites that list: keys are written alphabetically and comments inside the list are not kept.

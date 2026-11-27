@@ -1,0 +1,18 @@
+# Hand-written, no updated key yet.
+version: 1
+id: 0123456789abcdef0123456789abcdef
+title: Quiet map
+created: 2026-11-27T10:30:00Z
+purpose: Notes only
+scope:
+  sites: []
+  library:
+    notes: false
+    saved: false
+  tags: []
+  seeds: []
+nodes: []
+edges: []
+exclusions: []
+dismissed: []
+annotations: {}
