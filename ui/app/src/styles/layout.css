@@ -295,8 +295,14 @@ body,
   border-top: 1px solid var(--hair);
   border-radius: 0 0 9px 9px;
 }
+/* The rail: both hairlines (the dock's top edge and the account's) span the same width, and the
+   status icon sits midway between them. */
 .pr-sidebar-rail .pr-sidebar-dock {
-  padding: 4px 2px;
+  gap: 0;
+  padding: 0;
+}
+.pr-sidebar-rail .pr-sidebar-dock > :not(:empty) ~ .pr-sidebar-foot {
+  margin-top: 0;
 }
 .pr-dock-status {
   display: flex;
@@ -315,6 +321,8 @@ body,
 }
 .pr-sidebar-rail .pr-dock-status {
   flex-direction: column;
+  justify-content: center;
+  min-height: 32px;
   padding: 0;
 }
 .pr-sidebar-rail .pr-dock-text,
