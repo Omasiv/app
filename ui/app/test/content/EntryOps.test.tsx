@@ -122,11 +122,8 @@ describe("DeployStatus", () => {
     s.deploys = { site1: { state: "pending", checks: [] } };
     render(<DeployStatus bridge={createFakeBridge(s)} siteId="site1" rev="r9" interval={10} />);
     const pill = (await screen.findByText("Deploying…")).closest("button")!;
-    expect(pill.classList.contains("pr-deploy-pill")).toBe(true);
-    expect([...pill.children].map((c) => c.className || c.textContent)).toEqual([
-      "pr-deploy-dot",
-      "Deploying…",
-    ]);
+    expect(pill.querySelector(".pr-deploy-dot")).not.toBeNull();
+    expect(pill.textContent).toBe("Deploying…");
   });
 
   it("opens the provider and the commit through real buttons", async () => {

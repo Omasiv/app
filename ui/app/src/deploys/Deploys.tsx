@@ -1,4 +1,4 @@
-import { Button, Chip, IconButton, toast } from "@pressroom/components";
+import { Button, Chip, IconButton, RowButton, toast, useBelow } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -67,6 +67,7 @@ type LogState = DeployLog | { error: string } | "loading";
 
 /** The linked hosting project's recent builds, whoever started them, with their build logs (ADR 0052). */
 export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now }: DeploysProps) {
+  const below = useBelow("sm");
   const [h, setH] = useState<DeployHistory | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
   const [error, setError] = useState("");
@@ -212,17 +213,18 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
           const loaded = log && typeof log === "object" && "lines" in log ? log : null;
           const err = loaded ? firstError(loaded.lines) : null;
           const first = loaded ? loaded.total - loaded.lines.length + 1 : 1;
+          // A narrow window, or the log open beside the list: the time column gives way.
+          const columns = below
+            ? "28px minmax(0, 1fr) 16px"
+            : sel
+              ? "24px minmax(0, 1fr) 16px"
+              : "96px minmax(0, 1fr) auto 16px";
           return (
             <div className={`dp-split${sel ? " dp-split-on" : ""}`}>
               <ul className="dp-module dp-list" aria-label="Builds, newest first">
                 {h.runs.map((r) => (
                   <li key={r.id} className={r.id === open ? "dp-sel" : undefined}>
-                    <button
-                      type="button"
-                      className="dp-row"
-                      aria-current={r.id === open ? "true" : undefined}
-                      onClick={() => select(r)}
-                    >
+                    <RowButton selected={r.id === open} columns={columns} onPress={() => select(r)}>
                       <span className={`dp-st dp-s-${r.state}`}>
                         <Mark state={r.state} />
                         <span className="dp-w">{WORD[r.state]}</span>
@@ -255,7 +257,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                       <svg viewBox="0 0 24 24" className="dp-ico dp-chev" aria-hidden="true">
                         <path d="M9 6l6 6-6 6" />
                       </svg>
-                    </button>
+                    </RowButton>
                   </li>
                 ))}
               </ul>

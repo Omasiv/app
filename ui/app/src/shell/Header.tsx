@@ -1,4 +1,4 @@
-import { IconButton, Kbd } from "@pressroom/components";
+import { Button, IconButton, Kbd, Pill, RowButton } from "@pressroom/components";
 import type { Ref } from "react";
 import { usePalette } from "@pressroom/palette";
 
@@ -44,10 +44,12 @@ export function Header(p: HeaderProps) {
           {p.crumbs.map((c, i) => (
             <span key={i} className="pr-crumb">
               {c.onClick ? (
-                <button type="button" className="pr-no-drag" onClick={c.onClick}>
-                  {c.back && <span aria-hidden="true">‹ </span>}
-                  {c.label}
-                </button>
+                <span className="pr-no-drag">
+                  <Button variant="ghost" size="small" onPress={c.onClick}>
+                    {c.back && <span aria-hidden="true">‹ </span>}
+                    {c.label}
+                  </Button>
+                </span>
               ) : (
                 <span>{c.label}</span>
               )}
@@ -60,20 +62,22 @@ export function Header(p: HeaderProps) {
         </nav>
         <div ref={p.infoRef} className="pr-header-info" />
       </div>
-      <button
-        type="button"
-        className="pr-search pr-no-drag"
-        aria-label="Search"
-        title="Search or run a command (⌘K)"
-        onClick={() => (palette.isOpen ? palette.close() : palette.open())}
-      >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" />
-          <path d="m10.5 10.5 3 3" stroke="currentColor" />
-        </svg>
-        <span>Search or run a command</span>
-        <Kbd aria-hidden>⌘K</Kbd>
-      </button>
+      <div className="pr-search pr-no-drag">
+        <Pill width="100%">
+          <RowButton
+            aria-label="Search"
+            title="Search or run a command (⌘K)"
+            onPress={() => (palette.isOpen ? palette.close() : palette.open())}
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" />
+              <path d="m10.5 10.5 3 3" stroke="currentColor" />
+            </svg>
+            <span className="pr-search-text">Search or run a command</span>
+            <Kbd aria-hidden>⌘K</Kbd>
+          </RowButton>
+        </Pill>
+      </div>
       <div ref={p.actionsRef} className="pr-header-group pr-header-actions pr-no-drag" />
     </header>
   );

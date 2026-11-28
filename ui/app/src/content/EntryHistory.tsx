@@ -1,4 +1,12 @@
-import { Badge, Button, Dialog, Disclosure, Notice, Segmented } from "@pressroom/components";
+import {
+  Badge,
+  Button,
+  Dialog,
+  Disclosure,
+  Notice,
+  RowButton,
+  Segmented,
+} from "@pressroom/components";
 import { Preview } from "@pressroom/editor";
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
@@ -94,15 +102,17 @@ export function EntryHistory({
         <ol className="hs-list">
           {commits.map((c, i) => (
             <li key={c.rev} className="hs-item">
-              <button
-                type="button"
-                className="hs-row"
-                aria-current={viewing?.commit.rev === c.rev}
-                aria-busy={viewing?.commit.rev === c.rev && !viewing.entry}
+              <RowButton
+                align="top"
+                selected={viewing?.commit.rev === c.rev}
+                busy={viewing?.commit.rev === c.rev && !viewing.entry}
                 title={new Date(c.when).toLocaleString()}
-                onClick={() => void open(c)}
+                onPress={() => void open(c)}
               >
-                <span className="hs-dot" aria-hidden="true" />
+                <span
+                  className={`hs-dot${viewing?.commit.rev === c.rev ? " on" : ""}`}
+                  aria-hidden="true"
+                />
                 <span className="hs-main">
                   <span className="hs-msg">{c.message.split("\n")[0]}</span>
                   <span className="hs-meta">
@@ -110,7 +120,7 @@ export function EntryHistory({
                   </span>
                 </span>
                 {i === 0 && <Badge state="neutral">Current</Badge>}
-              </button>
+              </RowButton>
             </li>
           ))}
         </ol>

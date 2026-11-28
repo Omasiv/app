@@ -267,11 +267,6 @@
   margin: 0 0 0 var(--space-3);
 }
 
-.pr-row-open {
-  min-width: 0;
-  text-align: left;
-}
-
 .pr-row-state {
   display: flex;
 }

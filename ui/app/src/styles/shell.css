@@ -114,17 +114,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
   font-size: 12px;
   color: var(--muted);
   text-align: left;
-}
-
-.pr-sidebar-foot:hover {
-  background: var(--hair);
 }
 
 .pr-sidebar-foot-name {
@@ -153,10 +145,6 @@
   align-items: center;
   padding: 4px 0 12px;
   gap: 6px;
-}
-
-.pr-sidebar-rail .pr-sidebar-foot {
-  padding: 4px;
 }
 
 button,
@@ -305,28 +293,6 @@ textarea::placeholder {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: var(--color-surface);
-}
-
-/* EntryList's row open button (raw): the row's padding and hairline. */
-.pr-entries .pr-row-open {
-  width: 100%;
-  display: flex;
-  gap: var(--space-2);
-  align-items: baseline;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
-  padding: var(--space-2) var(--space-3);
-  background: none;
-}
-
-.pr-entries li:last-child .pr-row-open {
-  border-bottom: 0;
-}
-
-.pr-entries .pr-row-open:hover {
-  background: var(--color-bg);
 }
 
 /* A picker list of RowButtons or Buttons (PointTo): a bordered card, a hairline between rows. */

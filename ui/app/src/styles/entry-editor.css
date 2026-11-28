@@ -290,12 +290,6 @@ body.pr-resizing iframe {
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
 }
-/* The repair pill keeps its warning colour. */
-.pr-body-module .pr-foot-fix {
-  height: 28px;
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
-}
 .pr-body-module .pr-foot .pr-spacer {
   pointer-events: none;
 }

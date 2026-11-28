@@ -138,8 +138,6 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     ".ex-search input",
   ],
   "header.css": [
-    ".pr-crumb button",
-    ".pr-crumb button:hover",
     ".pr-draft-row > button",
     ".pr-entries .pr-row-actions button",
     ".pr-header-actions button",

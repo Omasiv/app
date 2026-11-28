@@ -13,6 +13,8 @@ export interface PopoverProps {
   placement?: "top" | "bottom" | "left" | "right";
   /** Open on pointer hover. The trigger owns keyboard and touch activation. */
   openOnHover?: boolean;
+  /** Names the panel and gives it the dialog role (for a panel holding controls, not a menu). */
+  label?: string;
 }
 
 /** A floating panel anchored to its trigger; Escape and outside clicks close it. */
@@ -24,6 +26,7 @@ export function Popover({
   onOpenChange,
   placement = "bottom",
   openOnHover = false,
+  label,
 }: PopoverProps) {
   const { resolved } = useThemeMode();
   const scheme = dark ? (resolved === "dark" ? "light" : "dark") : resolved;
@@ -47,7 +50,9 @@ export function Popover({
         onOpenAutoFocus={openOnHover ? (event) => event.cancel() : undefined}
       >
         <Theme name={scheme}>
-          <PopoverSurface>{children}</PopoverSurface>
+          <PopoverSurface role={label ? "dialog" : undefined} aria-label={label}>
+            {children}
+          </PopoverSurface>
         </Theme>
       </TPopover.Content>
     </TPopover>

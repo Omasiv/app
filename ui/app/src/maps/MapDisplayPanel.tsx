@@ -44,7 +44,7 @@ export function MapDisplayPanel({
   minimapShown,
 }: MapDisplayPanelProps) {
   return (
-    <div className="pr-map-display" role="dialog" aria-label={W.displayTitle}>
+    <div className="pr-map-display">
       <div>
         <Button variant="link" onPress={onEditScope}>
           {W.editScope}

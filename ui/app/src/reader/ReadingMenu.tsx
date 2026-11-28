@@ -35,6 +35,7 @@ export function ReadingMenu({
     <Popover
       open={open}
       onOpenChange={setOpen}
+      label="Reading settings"
       trigger={
         <Fab label="Reading settings" aria-expanded={open} aria-haspopup="dialog">
           <span className="rd-aa" aria-hidden="true">
@@ -43,7 +44,7 @@ export function ReadingMenu({
         </Fab>
       }
     >
-      <div className="rd-rm-pop" role="dialog" aria-label="Reading settings">
+      <div className="rd-rm-pop">
         <div className="rd-rm-row">
           <span>Text size</span>
           <span className="rd-rm-size">

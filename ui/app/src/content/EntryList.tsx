@@ -1,4 +1,12 @@
-import { Badge, Button, CheckboxGroup, Notice, Select, Tooltip } from "@pressroom/components";
+import {
+  Badge,
+  Button,
+  CheckboxGroup,
+  Notice,
+  RowButton,
+  Select,
+  Tooltip,
+} from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -403,11 +411,7 @@ export function EntryList({
                           className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}
                         >
                           {box({ id: e.ref.path, label: `Select ${e.title}` })}
-                          <button
-                            type="button"
-                            className="pr-row-open"
-                            onClick={() => onOpen(e.ref)}
-                          >
+                          <RowButton flush quiet onPress={() => onOpen(e.ref)}>
                             <span className="pr-entry-main">
                               <span className="pr-entry-title" data-title>
                                 {e.title}
@@ -426,7 +430,7 @@ export function EntryList({
                               </span>
                               <span className="pr-path">{fileName(e)}</span>
                             </span>
-                          </button>
+                          </RowButton>
                           <span className="pr-row-state">
                             {e.pending === "delete" ? (
                               <Badge state="error">Deleting</Badge>

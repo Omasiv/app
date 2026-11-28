@@ -1,4 +1,4 @@
-import { Button, Divider, Segmented, Select } from "@pressroom/components";
+import { Button, Divider, RowButton, Segmented, Select } from "@pressroom/components";
 import { useState } from "react";
 import type { ActivityItem } from "@pressroom/bridge";
 import { groupActivity, type ActivityType } from "./homeModel";
@@ -92,11 +92,10 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
             {d.rows.map((r) =>
               "collapsed" in r ? (
                 <div key={r.id} role="listitem" className="hm-ev grp">
-                  <button
-                    type="button"
-                    className="hm-evbtn"
-                    aria-expanded={open.has(r.id)}
-                    onClick={() =>
+                  <RowButton
+                    columns="minmax(0, 1fr) auto"
+                    expanded={open.has(r.id)}
+                    onPress={() =>
                       setOpen((o) => {
                         const n = new Set(o);
                         if (n.has(r.id)) n.delete(r.id);
@@ -114,7 +113,7 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
                       </span>
                     </span>
                     <time dateTime={r.collapsed[0]!.at}>{time(r.collapsed[0]!.at)}</time>
-                  </button>
+                  </RowButton>
                   {open.has(r.id) &&
                     r.collapsed.map((x) => (
                       <div key={x.id} className="hm-sub">
@@ -125,7 +124,7 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
                 </div>
               ) : (
                 <div key={r.id} role="listitem" className="hm-ev">
-                  <button type="button" className="hm-evbtn" onClick={() => onOpen(r.item)}>
+                  <RowButton columns="minmax(0, 1fr) auto" onPress={() => onOpen(r.item)}>
                     <span className="hm-tx">
                       <span>
                         <b>{VERB[r.item.kind] ?? r.item.kind}</b>
@@ -134,7 +133,7 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
                       <span className="hm-muted">{siteName(r.item.siteId)}</span>
                     </span>
                     <time dateTime={r.item.at}>{time(r.item.at)}</time>
-                  </button>
+                  </RowButton>
                 </div>
               ),
             )}

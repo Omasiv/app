@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RowButton } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
@@ -584,24 +585,23 @@ export function Sidebar(p: SidebarProps) {
         {!compact && inReader && <DockRepo onGo={p.onGo} />}
         {/* The Reader syncs its own repository (the line above); the site's sync status isn't its concern. */}
         {p.status && !inReader && <div className="pr-dock-status">{p.status}</div>}
-        <button
-          type="button"
-          className="pr-sidebar-foot"
-          hidden={p.mode === "settings" && !compact}
-          aria-label={compact ? "Accounts and identities" : undefined}
-          title={compact ? "Accounts and identities" : undefined}
-          onClick={() => p.onGo(settings)}
-        >
-          <span className="pr-avatar" aria-hidden="true">
-            {(person || "?").slice(0, 1).toUpperCase()}
-          </span>
-          {!compact && (
-            <>
-              <span className="pr-sidebar-foot-name">{person || "Accounts"}</span>
-              <NavIcon name="settings" />
-            </>
-          )}
-        </button>
+        <div className="pr-sidebar-foot" hidden={p.mode === "settings" && !compact}>
+          <RowButton
+            aria-label={compact ? "Accounts and identities" : undefined}
+            title={compact ? "Accounts and identities" : undefined}
+            onPress={() => p.onGo(settings)}
+          >
+            <span className="pr-avatar" aria-hidden="true">
+              {(person || "?").slice(0, 1).toUpperCase()}
+            </span>
+            {!compact && (
+              <>
+                <span className="pr-sidebar-foot-name">{person || "Accounts"}</span>
+                <NavIcon name="settings" />
+              </>
+            )}
+          </RowButton>
+        </div>
       </div>
     </nav>
   );
@@ -619,49 +619,49 @@ function ReaderRepoCard({
   const slash = path.lastIndexOf("/");
   const state = !repo.repoUrl ? "local" : repo.lastSync ? "ok" : "pending";
   return (
-    <button
-      type="button"
-      className={`rd-repo ${state}`}
+    <RowButton
       aria-label="Reader repository settings"
       title={repo.repoUrl || "Kept on this device"}
-      onClick={() => onGo({ kind: "settings", siteId: "", tab: "library" })}
+      onPress={() => onGo({ kind: "settings", siteId: "", tab: "library" })}
     >
-      <span className="rd-repo-ic" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9" />
-        </svg>
-      </span>
-      <span className="rd-repo-text">
-        <span className="rd-repo-name">
-          {repo.repoUrl ? (
-            <>
-              {slash > 0 && <span className="rd-repo-owner">{path.slice(0, slash + 1)}</span>}
-              <b>{path.slice(slash + 1)}</b>
-            </>
-          ) : (
-            <b>On this device</b>
-          )}
+      <span className={`rd-repo ${state}`}>
+        <span className="rd-repo-ic" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9" />
+          </svg>
         </span>
-        <span className="rd-repo-sub">
-          <span className="rd-repo-dot" aria-hidden="true" />
-          {repo.repoUrl
-            ? repo.lastSync
-              ? `Synced ${timeAgo(repo.lastSync, Date.now())}`
-              : "Not synced yet"
-            : "Not backed up"}
-          {repo.repoUrl && repo.branch && <span className="rd-repo-branch">{repo.branch}</span>}
+        <span className="rd-repo-text">
+          <span className="rd-repo-name">
+            {repo.repoUrl ? (
+              <>
+                {slash > 0 && <span className="rd-repo-owner">{path.slice(0, slash + 1)}</span>}
+                <b>{path.slice(slash + 1)}</b>
+              </>
+            ) : (
+              <b>On this device</b>
+            )}
+          </span>
+          <span className="rd-repo-sub">
+            <span className="rd-repo-dot" aria-hidden="true" />
+            {repo.repoUrl
+              ? repo.lastSync
+                ? `Synced ${timeAgo(repo.lastSync, Date.now())}`
+                : "Not synced yet"
+              : "Not backed up"}
+            {repo.repoUrl && repo.branch && <span className="rd-repo-branch">{repo.branch}</span>}
+          </span>
         </span>
       </span>
-    </button>
+    </RowButton>
   );
 }
 

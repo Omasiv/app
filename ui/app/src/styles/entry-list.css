@@ -129,11 +129,6 @@
   margin: 0 0 0 8px;
 }
 
-.pr-list-module .pr-entries .pr-row-open {
-  padding: 0;
-  border: 0;
-}
-
 .pr-list-module .pr-row-tags {
   display: block;
   overflow: hidden;

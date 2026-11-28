@@ -67,31 +67,13 @@
 }
 
 .pr-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   width: 100%;
   grid-column: 3; /* after the sidebar toggle and the title pill */
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 0 0 1px var(--hair);
-  border: 0;
   color: var(--muted);
   font-size: 13px;
-  text-align: left;
 }
 
-.pr-search svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-
-.pr-search span {
+.pr-search-text {
   flex: 1;
 }
 
@@ -118,18 +100,6 @@
   gap: var(--space-1);
   flex: none;
   color: var(--color-muted);
-}
-
-.pr-crumb button {
-  background: none;
-  border: 0;
-  padding: 0 var(--space-1);
-  color: inherit;
-}
-
-.pr-crumb button:hover {
-  color: var(--color-text);
-  text-decoration: underline;
 }
 
 .pr-crumb-sep {

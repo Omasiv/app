@@ -58,6 +58,20 @@ describe("IconButton icon size", () => {
   });
 });
 
+describe("RowButton state", () => {
+  it("marks the row busy, expanded and current", () => {
+    renderThemed(
+      <RowButton selected busy expanded>
+        Row
+      </RowButton>,
+    );
+    const b = screen.getByRole("button", { name: "Row" });
+    expect(b.getAttribute("aria-busy")).toBe("true");
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+    expect(b.getAttribute("aria-current")).toBe("true");
+  });
+});
+
 describe("RowButton columns", () => {
   it("lays its children out in the given grid columns", () => {
     renderThemed(

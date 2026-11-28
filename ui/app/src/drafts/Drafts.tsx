@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, Notice } from "@pressroom/components";
+import { Badge, Button, Dialog, Notice, RowButton } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "../content/ConflictDialog";
@@ -121,7 +121,7 @@ export function Drafts({
         <ul className="dr-list" aria-label="Drafts">
           {drafts.map((d) => {
             const inner = (
-              <>
+              <span className="dr-body">
                 <span className="dr-title">
                   {d.title}
                   {d.action === "create" && <Badge state="new">New</Badge>}
@@ -134,7 +134,7 @@ export function Drafts({
                   {timeAgo(d.updatedAt, now())}
                   {!d.blocked && d.pending ? " · Not synced yet" : ""}
                 </span>
-              </>
+              </span>
             );
             const open = d.collection
               ? () => onOpen(d.draft.entry)
@@ -144,9 +144,9 @@ export function Drafts({
             return (
               <li key={d.draft.name} className="dr-row">
                 {open ? (
-                  <button type="button" className="dr-main" onClick={open}>
+                  <RowButton flush quiet onPress={open}>
                     {inner}
-                  </button>
+                  </RowButton>
                 ) : (
                   <div className="dr-main">{inner}</div>
                 )}

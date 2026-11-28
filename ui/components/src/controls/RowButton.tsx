@@ -28,6 +28,8 @@ const Row = styled(View, {
     },
     top: { true: { alignItems: "flex-start" } },
     flush: { true: { paddingVertical: 0, paddingHorizontal: 0 } },
+    // No hover wash: the row around it reacts to the pointer, not the button.
+    quiet: { true: { backgroundColor: { default: "transparent", hover: "transparent" } } },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
 });
@@ -54,6 +56,12 @@ export interface RowButtonProps {
   narrow?: boolean;
   /** No padding of its own: for a row inside a card that pads. */
   flush?: boolean;
+  /** No hover wash, for a button inside a row that reacts to the pointer as a whole. */
+  quiet?: boolean;
+  /** Something the row opens is loading (aria-busy). */
+  busy?: boolean;
+  /** The row opens or folds something: whether it is open (aria-expanded). */
+  expanded?: boolean;
 }
 
 const Head = styled(View, {
@@ -108,6 +116,9 @@ export function RowButton({
   emphasis = "subtle",
   checked,
   align = "center",
+  busy,
+  expanded,
+  quiet,
   ...rest
 }: RowButtonProps) {
   const below = useBelow("md");
@@ -122,6 +133,7 @@ export function RowButton({
       checked={!!checked}
       top={align === "top"}
       flush={!!flush}
+      quiet={!!quiet}
       disabled={disabled}
       style={template ? { display: "grid", gridTemplateColumns: template } : undefined}
       render={
@@ -130,6 +142,8 @@ export function RowButton({
           role={choosing ? "checkbox" : undefined}
           aria-checked={choosing ? !!checked : undefined}
           aria-current={current ? true : undefined}
+          aria-busy={busy}
+          aria-expanded={expanded}
           disabled={disabled}
           {...rest}
         />

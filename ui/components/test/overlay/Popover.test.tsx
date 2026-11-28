@@ -19,6 +19,19 @@ describe("Popover", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByText("Inside")).toBeNull());
   });
+  it("is a named dialog when it has a label, and Escape closes it from inside", async () => {
+    const user = userEvent.setup();
+    renderThemed(
+      <Popover label="Settings" trigger={<Button>More</Button>}>
+        <input aria-label="Field" />
+      </Popover>,
+    );
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(await screen.findByRole("dialog", { name: "Settings" })).toBeTruthy();
+    await user.click(screen.getByLabelText("Field"));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull());
+  });
   it("scrolls tall content inside the window", async () => {
     const user = userEvent.setup();
     renderThemed(

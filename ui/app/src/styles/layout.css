@@ -101,12 +101,6 @@ body,
   display: block;
 }
 
-/* Rows: the slug is a caption, and only the row itself reacts to the pointer. */
-.pr-list-module .pr-entries .pr-row-open,
-.pr-list-module .pr-entries .pr-row-open:hover {
-  background: none;
-}
-
 .pr-list-module .pr-entry-main .pr-path {
   font-size: 10.5px;
   color: var(--faint);

@@ -45,7 +45,7 @@ function Group({
 /** What to show: orphans, and each kind of node and edge, with its colour and shape. */
 export function MapFilterPanel({ filter, onChange }: MapFilterPanelProps) {
   return (
-    <div className="pr-map-display" role="dialog" aria-label={W.filterTitle}>
+    <div className="pr-map-display">
       <Switch
         label={W.hideOrphans}
         checked={filter.hideOrphans}

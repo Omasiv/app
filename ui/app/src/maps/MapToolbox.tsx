@@ -207,6 +207,7 @@ function MapToolsBody(
       <Popover
         open={filterOpen}
         onOpenChange={setFilterOpen}
+        label={W.filterTitle}
         placement="bottom"
         trigger={
           <IconButton
@@ -224,6 +225,7 @@ function MapToolsBody(
       <Popover
         open={displayOpen}
         onOpenChange={setDisplayOpen}
+        label={W.displayTitle}
         placement="bottom"
         trigger={
           <IconButton

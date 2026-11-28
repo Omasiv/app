@@ -3,6 +3,7 @@ import { useTempDrawer } from "./useTempDrawer";
 import {
   Badge,
   Button,
+  Chip,
   Dialog,
   Disclosure,
   Kbd,
@@ -1342,15 +1343,14 @@ export function EntryScreen({
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
             {brokenImages > 0 && !entry.readOnly && (
-              <button
-                type="button"
-                className="pr-foot-fix"
+              <Chip
+                tone="warn"
                 disabled={dirty || busy}
                 title={dirty ? "Save first" : undefined}
-                onClick={() => setRepairRequest((n) => n + 1)}
+                onPress={() => setRepairRequest((n) => n + 1)}
               >
                 {brokenImages} broken {brokenImages === 1 ? "image" : "images"} · Repair…
-              </button>
+              </Chip>
             )}
             <span className="pr-spacer" />
             {(dirty || savedAt) && (

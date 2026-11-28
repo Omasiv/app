@@ -127,24 +127,25 @@ export function DeployStatus({
     );
   if (!st) return null;
   return (
-    <span className="pr-deploy" role="status" aria-label="Deploy status">
+    <span className={`pr-deploy pr-deploy-${st.state}`} role="status" aria-label="Deploy status">
       {/* The checks open in a popover under the pill; a click elsewhere or Escape closes it. */}
       <Popover
         open={open}
         onOpenChange={setOpen}
+        label="Deploy checks"
         trigger={
-          <button
-            type="button"
-            className={`pr-deploy-pill pr-deploy-${st.state}`}
+          <Button
+            size="small"
+            variant="ghost"
+            icon={<span className="pr-deploy-dot" aria-hidden="true" />}
             aria-expanded={open}
             aria-haspopup="dialog"
           >
-            <span className="pr-deploy-dot" aria-hidden="true" />
-            <span>{LABEL[st.state]}</span>
-          </button>
+            {LABEL[st.state]}
+          </Button>
         }
       >
-        <div className="pr-deploy-pop" role="dialog" aria-label="Deploy checks">
+        <div className="pr-deploy-pop">
           {st.checks.length === 0 && (
             <span className="pr-deploy-empty">Nothing has reported on this commit yet.</span>
           )}

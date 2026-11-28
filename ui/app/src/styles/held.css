@@ -5,18 +5,9 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
   color: var(--text);
-  font: inherit;
   font-size: 12px;
   text-align: left;
-  cursor: pointer;
-}
-.pr-held-pill:hover {
-  background: var(--sunk);
 }
 .pr-held-up {
   display: grid;
@@ -64,7 +55,6 @@
 }
 .pr-sidebar-rail .pr-held-pill {
   justify-content: center;
-  padding: 4px;
 }
 .pr-held-list {
   list-style: none;
