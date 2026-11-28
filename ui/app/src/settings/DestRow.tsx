@@ -59,7 +59,7 @@ export function DestRow({
         <span className={`ow-pill ow-${tone}`}>{pill}</span>
         {extra}
         <Button
-          size="small"
+          size="row"
           aria-label={`${verb} ${name}`}
           aria-expanded={open}
           aria-controls={bare ? undefined : panelId}

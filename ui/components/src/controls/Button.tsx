@@ -36,8 +36,15 @@ const Frame = styled(View, {
     size: {
       default: {},
       small: { height: "buttonSmall", paddingHorizontal: "2.5" },
+      // A dense row of controls: 28 px, the height of an IconButton beside it.
+      row: { height: "buttonRow", paddingHorizontal: "2.5" },
       // The height of SearchPill and the pill Select, to sit in one toolbar row with them.
       pill: { height: "pill", paddingHorizontal: "3" },
+    },
+    // Opens something or is on (aria-expanded or aria-pressed): the accent tint, as a default or
+    // ghost button shows its open state. Declared after `variant`, so it wins over the tint.
+    engaged: {
+      true: { backgroundColor: "$accentWeak", borderColor: "$accentWeak" },
     },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
@@ -57,14 +64,16 @@ const Label = styled(Text, {
       dangerQuiet: { color: "$red" },
       link: { color: "$accent", textAlign: "left" },
     },
-    size: { default: {}, small: { fontSize: "label" }, pill: {} },
+    size: { default: {}, small: { fontSize: "label" }, row: { fontSize: "label" }, pill: {} },
+    engaged: { true: { color: "$accent" } },
   } as const,
 });
 
 export interface ButtonProps {
   /** `dangerQuiet` is a destructive action that opens a confirm; `danger` is the confirm itself. `link` is a text action in the accent colour, for use inside a line of text. */
   variant?: "default" | "primary" | "danger" | "dangerQuiet" | "ghost" | "link";
-  size?: "default" | "small" | "pill";
+  /** `row`: 28 px, to sit in a dense row of settings controls beside an IconButton. */
+  size?: "default" | "small" | "row" | "pill";
   icon?: ReactNode;
   disabled?: boolean;
   onPress?(): void;
@@ -95,10 +104,15 @@ export function Button({
   form,
   ...rest
 }: ButtonProps) {
+  // Open or on: only the plain and ghost looks change; primary and danger keep their fill.
+  const engaged =
+    (rest["aria-expanded"] === true || rest["aria-pressed"] === true) &&
+    (variant === "default" || variant === "ghost");
   return (
     <Frame
       variant={variant}
       size={size}
+      engaged={engaged}
       disabled={disabled}
       render={<button type={type} form={form} disabled={disabled} />}
       onPress={disabled ? undefined : onPress}
@@ -106,12 +120,12 @@ export function Button({
     >
       {/* The icon takes the label's colour (svgs drawn with currentColor). */}
       {icon != null && (
-        <Label variant={variant} size={size} display="flex">
+        <Label variant={variant} size={size} engaged={engaged} display="flex">
           {icon}
         </Label>
       )}
       {children != null && (
-        <Label variant={variant} size={size}>
+        <Label variant={variant} size={size} engaged={engaged}>
           {children}
         </Label>
       )}

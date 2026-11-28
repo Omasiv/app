@@ -308,6 +308,9 @@ function Page() {
           <Button variant="danger">Delete</Button>
           <Button variant="ghost">Ghost</Button>
           <Button size="small">Small</Button>
+          <Button size="row">Row (28)</Button>
+          <Button aria-expanded>Open (expanded)</Button>
+          <Button aria-pressed>Pressed</Button>
           <Button disabled>Disabled</Button>
           <Button variant="link">Link</Button>
           <Chip pressed count={12}>

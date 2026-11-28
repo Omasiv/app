@@ -126,6 +126,8 @@ export const size = {
   pill: 34,
   button: 30,
   buttonSmall: 26,
+  // A dense row of controls (settings rows): the height of a 28 px IconButton beside it.
+  buttonRow: 28,
   input: 30,
   row: 30,
   chip: 20,

@@ -736,7 +736,7 @@ export function Collections({
                       </Badge>
                     </span>
                     <Button
-                      size="small"
+                      size="row"
                       onPress={() => {
                         setSnapshot(e);
                         setOpen(id);
