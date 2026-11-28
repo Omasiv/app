@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Checkbox } from "./Checkbox";
 
 export interface CheckboxGroupItem {
@@ -80,15 +80,25 @@ export function CheckboxGroup({
   const ownAnchor = useRef<string | null>(null);
   const last = anchor ?? ownAnchor;
   const selected = useMemo(() => new Set(value), [value]);
+  // The selection as of the last change this group made. A second click before the parent has
+  // re-rendered (two in one tick) builds on it, not on the stale `value` prop.
+  const current = useRef(value);
+  useLayoutEffect(() => {
+    current.current = value;
+  });
   // A cleared selection starts a fresh range.
   useEffect(() => {
     if (value.length === 0) last.current = null;
   }, [value.length, last]);
 
-  const commit = (id: string, range: boolean) => {
-    const next = rangeSelection(items, value, id, range, last.current);
-    last.current = id;
+  const emit = (next: string[]) => {
+    current.current = next;
     onChange(next);
+  };
+  const commit = (id: string, range: boolean) => {
+    const next = rangeSelection(items, current.current, id, range, last.current);
+    last.current = id;
+    emit(next);
   };
   const rows: CheckboxGroupRows = {
     checked: (id) => selected.has(id),
@@ -114,13 +124,14 @@ export function CheckboxGroup({
         <Checkbox
           label={selectAllLabel}
           checked={allOn}
-          onChange={(on) =>
-            onChange(
+          onChange={(on) => {
+            const cur = current.current;
+            emit(
               on
-                ? [...value, ...enabled.filter((id) => !selected.has(id))]
-                : value.filter((v) => !enabled.includes(v)),
-            )
-          }
+                ? [...cur, ...enabled.filter((id) => !cur.includes(id))]
+                : cur.filter((v) => !enabled.includes(v)),
+            );
+          }}
         />
       )}
       {children

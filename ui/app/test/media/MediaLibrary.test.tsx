@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { MediaItem } from "@pressroom/bridge";
@@ -748,6 +748,51 @@ test("Escape closes the command palette over a picked selection, and the selecti
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect((screen.getByRole("checkbox", { name: "Select 1.jpg" }) as HTMLInputElement).checked).toBe(
     true,
+  );
+});
+
+test("shift-click picks the range from the last box clicked, through the group", async () => {
+  const { user } = library([item(1), item(2), item(3), item(4)]);
+  await user.click(await screen.findByRole("checkbox", { name: "Select 1.jpg" }));
+  await user.keyboard("{Shift>}");
+  await user.click(screen.getByRole("checkbox", { name: "Select 3.jpg" }));
+  await user.keyboard("{/Shift}");
+  for (const n of [1, 2, 3])
+    expect(
+      (screen.getByRole("checkbox", { name: `Select ${n}.jpg` }) as HTMLInputElement).checked,
+    ).toBe(true);
+  expect((screen.getByRole("checkbox", { name: "Select 4.jpg" }) as HTMLInputElement).checked).toBe(
+    false,
+  );
+});
+
+test("two box clicks in one batch both stick", async () => {
+  library([item(1), item(2), item(3)]);
+  await screen.findByRole("checkbox", { name: "Select 1.jpg" });
+  act(() => {
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select 1.jpg" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select 3.jpg" }));
+  });
+  expect((screen.getByRole("checkbox", { name: "Select 1.jpg" }) as HTMLInputElement).checked).toBe(
+    true,
+  );
+  expect((screen.getByRole("checkbox", { name: "Select 3.jpg" }) as HTMLInputElement).checked).toBe(
+    true,
+  );
+});
+
+test("shift-clicking a tile picks from the box clicked last, sharing that anchor", async () => {
+  const { user } = library([item(1), item(2), item(3), item(4)]);
+  await user.click(await screen.findByRole("checkbox", { name: "Select 1.jpg" }));
+  await user.keyboard("{Shift>}");
+  await user.click(screen.getByRole("button", { name: "3.jpg" }));
+  await user.keyboard("{/Shift}");
+  for (const n of [1, 2, 3])
+    expect(
+      (screen.getByRole("checkbox", { name: `Select ${n}.jpg` }) as HTMLInputElement).checked,
+    ).toBe(true);
+  expect((screen.getByRole("checkbox", { name: "Select 4.jpg" }) as HTMLInputElement).checked).toBe(
+    false,
   );
 });
 

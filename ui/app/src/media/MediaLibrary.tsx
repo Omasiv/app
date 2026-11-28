@@ -264,8 +264,10 @@ export function MediaLibrary({
     },
   };
   const toggle = (item: MediaItem, range = false) => {
-    setPicked(rangeSelection(boxes.items, picked, item.id, range, anchor.current));
+    // The anchor is read before it moves; the updater builds on the latest pick, not this render's.
+    const from = anchor.current;
     anchor.current = item.id;
+    setPicked((prev) => rangeSelection(boxes.items, prev, item.id, range, from));
     setSelectedId(null);
   };
   // With files picked, a plain click adds to the pick; otherwise it opens the file.
