@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@pressroom/components";
 import type { PreviewLimit } from "@pressroom/bridge";
 
 export interface PreviewLimitsProps {
@@ -36,9 +37,9 @@ export function PreviewLimits({ limits, busy, error, onGetComplete }: PreviewLim
       </ul>
       {error && <p role="alert">{error}</p>}
       {fetchable.length > 0 && !asking && (
-        <button type="button" disabled={busy} onClick={() => setAsking(true)}>
+        <Button disabled={busy} onPress={() => setAsking(true)}>
           {busy ? "Getting the files…" : "Get the complete site"}
-        </button>
+        </Button>
       )}
       {asking && (
         <div>
@@ -46,18 +47,15 @@ export function PreviewLimits({ limits, busy, error, onGetComplete }: PreviewLim
             This downloads {files} {files === 1 ? "file" : "files"} from your host and keeps{" "}
             {files === 1 ? "it" : "them"} on this device.
           </p>
-          <button
-            type="button"
-            onClick={() => {
+          <Button
+            onPress={() => {
               setAsking(false);
               onGetComplete();
             }}
           >
             Download
-          </button>
-          <button type="button" onClick={() => setAsking(false)}>
-            Cancel
-          </button>
+          </Button>{" "}
+          <Button onPress={() => setAsking(false)}>Cancel</Button>
         </div>
       )}
     </div>

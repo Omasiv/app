@@ -90,6 +90,8 @@ export interface ButtonProps {
   "aria-haspopup"?: "menu" | "dialog" | "listbox" | boolean;
   /** A toggle: whether it is on. */
   "aria-pressed"?: boolean;
+  /** The keys that trigger it, for assistive tech (not shown). */
+  "aria-keyshortcuts"?: string;
 }
 
 /** 30 px (26 small) fully rounded button. */

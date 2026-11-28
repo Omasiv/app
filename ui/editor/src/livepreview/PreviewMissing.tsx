@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@pressroom/components";
 import type { PreviewNeed } from "@pressroom/bridge";
 
 export interface PreviewMissingProps {
@@ -23,29 +24,27 @@ export function PreviewMissing({ needs, onCopy, onOpenUrl, onCheckAgain }: Previ
           <li key={n.name} aria-label={n.name}>
             <strong>{n.name}</strong>
             <code>{n.command}</code>
-            <button
-              type="button"
+            <Button
+              size="small"
               aria-label={`Copy command for ${n.name}`}
-              onClick={() => {
+              onPress={() => {
                 onCopy(n.command);
                 setCopied(n.name);
               }}
             >
               Copy command
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              size="small"
               aria-label={`Open install page for ${n.name}`}
-              onClick={() => onOpenUrl(n.url)}
+              onPress={() => onOpenUrl(n.url)}
             >
               Install page
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onCheckAgain}>
-        Check again
-      </button>
+      <Button onPress={onCheckAgain}>Check again</Button>
       {copied && <span role="status">Copied the command for {copied}.</span>}
     </div>
   );

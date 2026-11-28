@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Button, IconButton, Kbd } from "@pressroom/components";
 import { formatLink, formatQuote, type Reference, type ReferenceSource } from "./references";
 
 export interface ReferencePickerProps {
@@ -13,8 +14,6 @@ const matches = (r: Reference, q: string) =>
 
 const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = mac ? "⌘" : "Ctrl";
-
-const Kbd = ({ children }: { children: string }) => <kbd className="pe-refs-kbd">{children}</kbd>;
 
 const Ic = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
@@ -165,9 +164,9 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
                 }}
                 autoFocus
               />
-              <button type="button" className="pe-refs-close" onClick={onClose}>
+              <Button size="small" onPress={onClose}>
                 Close
-              </button>
+              </Button>
             </div>
             {error && (
               <p className="pe-refs-note" role="alert">
@@ -205,41 +204,33 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
             </ul>
             {current && (
               <div className="pe-refs-actions">
-                <button
-                  type="button"
-                  className="pe-refs-act primary"
+                <Button
+                  variant="primary"
+                  icon={<Ic d={LINK} />}
                   aria-label="Insert link"
                   aria-keyshortcuts="Enter"
-                  onClick={() => onInsert(formatLink(current, false))}
+                  onPress={() => onInsert(formatLink(current, false))}
                 >
-                  <Ic d={LINK} />
-                  <span>Insert link</span>
-                  <Kbd>↵</Kbd>
-                </button>
+                  Insert link <Kbd>↵</Kbd>
+                </Button>
                 {current.discussion && (
-                  <button
-                    type="button"
-                    className="pe-refs-act"
+                  <Button
+                    icon={<Ic d={TALK} />}
                     aria-label="Link discussion"
                     aria-keyshortcuts="Shift+Enter"
-                    onClick={() => onInsert(formatLink(current, true))}
+                    onPress={() => onInsert(formatLink(current, true))}
                   >
-                    <Ic d={TALK} />
-                    <span>Link discussion</span>
-                    <Kbd>⇧↵</Kbd>
-                  </button>
+                    Link discussion <Kbd>⇧↵</Kbd>
+                  </Button>
                 )}
-                <button
-                  type="button"
-                  className="pe-refs-act"
+                <Button
+                  icon={<Ic d={QUOTE} />}
                   aria-label="Quote"
                   aria-keyshortcuts="Tab"
-                  onClick={() => void openQuote(current)}
+                  onPress={() => void openQuote(current)}
                 >
-                  <Ic d={QUOTE} />
-                  <span>Quote from it…</span>
-                  <Kbd>Tab</Kbd>
-                </button>
+                  Quote from it… <Kbd>Tab</Kbd>
+                </Button>
                 <span className="pe-refs-hint">
                   <Kbd>↑↓</Kbd> move <Kbd>esc</Kbd> close
                 </span>
@@ -249,21 +240,16 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
         ) : (
           <>
             <div className="pe-refs-head">
-              <button
-                type="button"
-                className="pe-refs-back"
-                aria-label="Back to saved items"
-                onClick={back}
-              >
+              <IconButton label="Back to saved items" onPress={back}>
                 <Ic d={BACK} />
-              </button>
+              </IconButton>
               <div className="pe-refs-title">
                 <span>{quoting.title}</span>
                 <small>{quoting.site}</small>
               </div>
-              <button type="button" className="pe-refs-close" onClick={onClose}>
+              <Button size="small" onPress={onClose}>
                 Close
-              </button>
+              </Button>
             </div>
             {error && (
               <p className="pe-refs-note" role="alert">
@@ -315,26 +301,19 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
             )}
             <div className="pe-refs-actions">
               {copy?.text && (
-                <button
-                  type="button"
-                  className="pe-refs-act primary"
+                <Button
+                  variant="primary"
+                  icon={<Ic d={QUOTE} />}
                   aria-label="Quote selection"
                   aria-keyshortcuts="Meta+Enter Control+Enter"
-                  onClick={quoteSelection}
+                  onPress={quoteSelection}
                 >
-                  <Ic d={QUOTE} />
-                  <span>Quote selection</span>
-                  <Kbd>{`${MOD}↵`}</Kbd>
-                </button>
+                  Quote selection <Kbd>{`${MOD}↵`}</Kbd>
+                </Button>
               )}
-              <button
-                type="button"
-                className="pe-refs-act"
-                onClick={() => onInsert(formatLink(quoting, false))}
-              >
-                <Ic d={LINK} />
-                <span>Insert link</span>
-              </button>
+              <Button icon={<Ic d={LINK} />} onPress={() => onInsert(formatLink(quoting, false))}>
+                Insert link
+              </Button>
               <span className="pe-refs-hint">
                 {(copy?.highlights.length ?? 0) > 0 && (
                   <>

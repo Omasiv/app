@@ -1,4 +1,5 @@
 import type { PreviewPage, PreviewStatus } from "@pressroom/bridge";
+import { Button } from "@pressroom/components";
 import { PreviewFrame } from "./PreviewFrame";
 import { PreviewLimits } from "./PreviewLimits";
 import { PreviewMissing } from "./PreviewMissing";
@@ -57,9 +58,7 @@ export function LivePreview({
         <div className="pe-live-failed">
           <p>{status.message || "The preview could not start."}</p>
           {status.log && <pre>{status.log}</pre>}
-          <button type="button" onClick={onStart}>
-            Try again
-          </button>
+          <Button onPress={onStart}>Try again</Button>
         </div>
       );
     case "ready":
@@ -86,10 +85,6 @@ export function LivePreview({
         </div>
       );
     default:
-      return (
-        <button type="button" onClick={onStart}>
-          Start preview
-        </button>
-      );
+      return <Button onPress={onStart}>Start preview</Button>;
   }
 }

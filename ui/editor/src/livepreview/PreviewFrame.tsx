@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { IconButton } from "@pressroom/components";
 
 export interface PreviewFrameProps {
   url: string;
@@ -45,16 +46,9 @@ function Btn({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      className="pe-live-ic"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
+    <IconButton label={label} disabled={disabled} onPress={onClick}>
       {children}
-    </button>
+    </IconButton>
   );
 }
 

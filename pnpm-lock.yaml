@@ -228,6 +228,9 @@ importers:
       '@pressroom/bridge':
         specifier: workspace:*
         version: link:../bridge
+      '@pressroom/components':
+        specifier: workspace:*
+        version: link:../components
       dompurify:
         specifier: 3.4.17
         version: 3.4.17

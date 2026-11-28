@@ -32,7 +32,7 @@ if (typeof Range !== "undefined") {
   Range.prototype.getBoundingClientRect ??= emptyRect;
 }
 
-// Tamagui components need the theme. ui/app tests that call render() without a wrapper get one, the way
+// Tamagui components need the theme. ui/app and ui/editor tests that call render() without a wrapper get one, the way
 // App provides it (renderScreen adds toasts and commands; App itself brings its own, nested fine).
 vi.mock("@testing-library/react", async (orig) => {
   const rtl = await orig<typeof import("@testing-library/react")>();
@@ -45,7 +45,7 @@ vi.mock("@testing-library/react", async (orig) => {
     render: ((ui: Parameters<typeof rtl.render>[0], opts?: Parameters<typeof rtl.render>[1]) =>
       rtl.render(
         ui,
-        opts?.wrapper || !expect.getState().testPath?.includes("/ui/app/")
+        opts?.wrapper || !/\/ui\/(app|editor)\//.test(expect.getState().testPath ?? "")
           ? opts
           : { ...opts, wrapper: Themed },
       )) as typeof rtl.render,

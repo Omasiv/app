@@ -135,36 +135,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pr-preview-stage .pe-live-ic {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.pr-preview-stage .pe-live-ic:hover:not(:disabled) {
-  background: var(--sunk);
-  color: var(--text);
-}
-.pr-preview-stage .pe-live-ic:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
 /* The icon inside a button: a box exactly its size, so it centres (a bare inline span sits on the
    text baseline and drops). */
 .pe-live-glyph {
   display: grid;
   place-items: center;
   line-height: 0;
-}
-.pr-preview-stage .pe-live-ic svg {
-  display: block;
 }
 .pe-live-spin {
   display: grid;
