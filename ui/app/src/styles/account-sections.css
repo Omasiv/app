@@ -154,16 +154,6 @@
   border-top: 1px solid var(--line);
 }
 
-.pr-host-sub-title {
-  margin: 0;
-  padding: 7px 14px;
-  background: var(--sunk);
-  border-bottom: 1px solid var(--line);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
 .pr-host-sites {
   list-style: none;
   margin: 0;
@@ -211,34 +201,6 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-}
-
-/* The sites subcard folds; its caption is the toggle. */
-summary.pr-host-sub-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-summary.pr-host-sub-title::-webkit-details-marker {
-  display: none;
-}
-summary.pr-host-sub-title::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.15s;
-}
-.pr-host-sub[open] > summary.pr-host-sub-title::before {
-  transform: rotate(45deg);
-}
-.pr-host-sub:not([open]) > summary.pr-host-sub-title {
-  border-bottom: 0;
 }
 
 /* "Add another …" sits under its card, not inside it. */
