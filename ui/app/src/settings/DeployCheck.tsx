@@ -6,6 +6,7 @@ import {
   Section,
   StatusBadge,
   Switch,
+  TextField,
   toast,
 } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
@@ -65,40 +66,19 @@ export function LiveAddress({
     }
   };
   const changed = address.trim() !== kept;
-  const row = (
-    <div className="ss-rw dc-address">
-      <label htmlFor="dc-live">Live site address</label>
-      <span className="dc-field">
-        <input
-          id="dc-live"
-          className="ss-inp m"
-          value={address}
-          placeholder={m.configUrl || "https://example.com/"}
-          onChange={(e) => {
-            setAddress(e.target.value);
-          }}
-        />
-        <Button disabled={busy || !changed} onPress={() => void save(address)}>
-          Save
-        </Button>
-      </span>
-      <small>
-        {m.siteUrl ? (
-          address.trim() ? (
-            "The deploy check, feed check, SEO and the site's icon use it. Empty goes back to the site's config."
-          ) : (
-            <>
-              Using the site's config: <span className="ss-mono">{m.configUrl}</span>
-            </>
-          )
-        ) : m.supported && m.on ? (
-          "Set the address the site is served from, or the app can't see when a publish is live."
-        ) : (
-          "The site's config has no address. Set one so the app can look at the live site."
-        )}
-      </small>
-      {bare && error && <Notice kind="error">{error}</Notice>}
-    </div>
+  const field = (
+    <TextField
+      label="Live site address"
+      hideLabel
+      value={address}
+      placeholder={m.configUrl || "https://example.com/"}
+      onChange={setAddress}
+    />
+  );
+  const action = (
+    <Button disabled={busy || !changed} onPress={() => void save(address)}>
+      Save
+    </Button>
   );
   if (bare)
     return (
@@ -107,21 +87,9 @@ export function LiveAddress({
         help={
           "The deploy check, feed check, SEO and the icon use it. Empty goes back to the site's config."
         }
-        action={
-          <Button disabled={busy || !changed} onPress={() => void save(address)}>
-            Save
-          </Button>
-        }
+        action={action}
       >
-        <input
-          aria-label="Live site address"
-          className="ss-inp m"
-          value={address}
-          placeholder={m.configUrl || "https://example.com/"}
-          onChange={(e) => {
-            setAddress(e.target.value);
-          }}
-        />
+        {field}
         {error && <Notice kind="error">{error}</Notice>}
       </Field>
     );
@@ -131,7 +99,29 @@ export function LiveAddress({
       description="Where the deployed site is served from. The deploy check, the feed check and SEO use it. Kept on this device."
     >
       {error && <Notice kind="error">{error}</Notice>}
-      <Panel>{row}</Panel>
+      <Panel>
+        <Field
+          label="Live site address"
+          action={action}
+          help={
+            m.siteUrl ? (
+              address.trim() ? (
+                "The deploy check, feed check, SEO and the site's icon use it. Empty goes back to the site's config."
+              ) : (
+                <>
+                  Using the site's config: <span className="ss-mono">{m.configUrl}</span>
+                </>
+              )
+            ) : m.supported && m.on ? (
+              "Set the address the site is served from, or the app can't see when a publish is live."
+            ) : (
+              "The site's config has no address. Set one so the app can look at the live site."
+            )
+          }
+        >
+          {field}
+        </Field>
+      </Panel>
     </Section>
   );
 }

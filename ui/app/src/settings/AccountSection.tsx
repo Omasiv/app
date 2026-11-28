@@ -1,4 +1,4 @@
-import { Button, StatusBadge, Notice } from "@pressroom/components";
+import { Button, StatusBadge, Notice, TextField } from "@pressroom/components";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { errorText } from "@pressroom/bridge";
@@ -170,7 +170,6 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
   const cancelled = useRef(new Set<string>());
   const props = useRef(p);
   props.current = p;
-  const fieldId = useId();
   const helpId = useId();
   const errId = useId();
 
@@ -313,14 +312,15 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                       void submitCode();
                     }}
                   >
-                    <label htmlFor={fieldId}>Code</label>
-                    <input
-                      id={fieldId}
+                    <TextField
+                      label="Code"
                       value={code}
-                      onChange={(ev) => setCode(ev.target.value)}
-                      autoComplete="off"
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={error ? errId : undefined}
+                      onChange={setCode}
+                      input={{
+                        autoComplete: "off",
+                        "aria-invalid": error ? true : undefined,
+                        "aria-describedby": error ? errId : undefined,
+                      }}
                     />
                     <span className="pr-acct-actions">
                       <Button variant="primary" type="submit" disabled={!code.trim()}>
@@ -356,15 +356,16 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                 }}
               >
                 <p className="pr-acct-foot-title">Sign in to add one</p>
-                <label htmlFor={fieldId}>{p.fieldLabel}</label>
-                <input
-                  id={fieldId}
+                <TextField
+                  label={p.fieldLabel}
                   value={value}
-                  onChange={(ev) => setValue(ev.target.value)}
+                  onChange={setValue}
                   placeholder={p.placeholder}
-                  autoComplete={p.autoComplete ?? "off"}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? `${helpId} ${errId}` : helpId}
+                  input={{
+                    autoComplete: p.autoComplete ?? "off",
+                    "aria-invalid": error ? true : undefined,
+                    "aria-describedby": error ? `${helpId} ${errId}` : helpId,
+                  }}
                 />
                 <span className="pr-acct-actions">
                   <Button variant="primary" type="submit" disabled={busy || !value.trim()}>

@@ -1,4 +1,4 @@
-import { Badge, Button, Notice, toast } from "@pressroom/components";
+import { Badge, Button, Notice, TextField, toast } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { defaultAccountId, usesText } from "./uses";
@@ -96,29 +96,23 @@ export function GitIdentities({
                   }}
                   aria-label={`Edit ${a.label}`}
                 >
-                  <label>
-                    Label{" "}
-                    <input
-                      value={form.label}
-                      onChange={(ev) => setForm((f) => ({ ...f, label: ev.target.value }))}
-                    />
-                  </label>
-                  <label>
-                    Commit author name{" "}
-                    <input
-                      value={form.authorName}
-                      onChange={(ev) => setForm((f) => ({ ...f, authorName: ev.target.value }))}
-                      placeholder="host default"
-                    />
-                  </label>
-                  <label>
-                    Commit author email{" "}
-                    <input
-                      value={form.authorEmail}
-                      onChange={(ev) => setForm((f) => ({ ...f, authorEmail: ev.target.value }))}
-                      placeholder="host default"
-                    />
-                  </label>
+                  <TextField
+                    label="Label"
+                    value={form.label}
+                    onChange={(value) => setForm((f) => ({ ...f, label: value }))}
+                  />
+                  <TextField
+                    label="Commit author name"
+                    value={form.authorName}
+                    onChange={(value) => setForm((f) => ({ ...f, authorName: value }))}
+                    placeholder="host default"
+                  />
+                  <TextField
+                    label="Commit author email"
+                    value={form.authorEmail}
+                    onChange={(value) => setForm((f) => ({ ...f, authorEmail: value }))}
+                    placeholder="host default"
+                  />
                   <div className="pr-form-actions">
                     <Button onPress={() => setEditing(null)}>Cancel</Button>
                     <Button variant="primary" type="submit">

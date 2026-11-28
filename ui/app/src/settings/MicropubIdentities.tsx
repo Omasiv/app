@@ -1,5 +1,5 @@
-import { Button, StatusBadge, Notice, toast } from "@pressroom/components";
-import { useEffect, useId, useState } from "react";
+import { Button, StatusBadge, Notice, TextField, toast } from "@pressroom/components";
+import { useEffect, useState } from "react";
 import { errorText, type Bridge, type MicropubIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
 import { SkelRows } from "../loading";
@@ -21,7 +21,6 @@ export function MicropubIdentities({
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const id = useId();
 
   useEffect(() => {
     let live = true;
@@ -140,21 +139,19 @@ export function MicropubIdentities({
               }}
             >
               <p className="pr-acct-foot-title">Add an account</p>
-              <label htmlFor={`${id}-ep`}>Micropub endpoint</label>
-              <input
-                id={`${id}-ep`}
+              <TextField
+                label="Micropub endpoint"
                 value={endpoint}
-                onChange={(ev) => setEndpoint(ev.target.value)}
+                onChange={setEndpoint}
                 placeholder="https://micro.blog/micropub"
-                autoComplete="off"
+                input={{ autoComplete: "off" }}
               />
-              <label htmlFor={`${id}-tok`}>Access token</label>
-              <input
-                id={`${id}-tok`}
+              <TextField
+                label="Access token"
                 type="password"
                 value={token}
-                onChange={(ev) => setToken(ev.target.value)}
-                autoComplete="off"
+                onChange={setToken}
+                input={{ autoComplete: "off" }}
               />
               <span className="pr-acct-actions">
                 <Button

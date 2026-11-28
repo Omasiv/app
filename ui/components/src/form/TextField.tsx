@@ -14,6 +14,10 @@ export interface TextFieldProps {
   placeholder?: string;
   disabled?: boolean;
   type?: "text" | "url" | "email" | "password" | "search";
+  /** Enter in the field (submit, or confirm a rename). */
+  onEnter?(): void;
+  /** Escape in the field (e.g. revert a rename). */
+  onEscape?(): void;
   /** Other native input attributes (onBlur, onKeyDown, autoFocus, spellCheck, inputMode…). */
   input?: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">;
 }
@@ -29,17 +33,25 @@ export function TextField({
   placeholder,
   disabled,
   type = "text",
+  onEnter,
+  onEscape,
   input,
 }: TextFieldProps) {
   const id = useId();
-  const described = [help && `${id}-h`, error && `${id}-e`].filter(Boolean).join(" ");
+  // The caller may name its own description or mark the field invalid (an error shown elsewhere):
+  // both are merged with the ones this field gives, not replaced.
+  const described =
+    [help && `${id}-h`, error && `${id}-e`, input?.["aria-describedby"]]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const invalid = !!error || !!input?.["aria-invalid"];
   return (
     <View gap="1" width="100%">
       <Label render={<label htmlFor={id} />} style={hideLabel ? hidden : undefined}>
         {label}
       </Label>
       <Box
-        invalid={!!error}
+        invalid={invalid}
         disabled={disabled}
         render={
           <input
@@ -49,9 +61,14 @@ export function TextField({
             value={value}
             placeholder={placeholder}
             disabled={disabled}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={described || undefined}
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={described}
             onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              input?.onKeyDown?.(e);
+              if (e.key === "Enter" && onEnter) onEnter();
+              if (e.key === "Escape" && onEscape) onEscape();
+            }}
           />
         }
       />

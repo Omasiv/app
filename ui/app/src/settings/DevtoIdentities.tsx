@@ -1,5 +1,5 @@
-import { Button, StatusBadge, Notice, toast } from "@pressroom/components";
-import { useEffect, useId, useState } from "react";
+import { Button, StatusBadge, Notice, TextField, toast } from "@pressroom/components";
+import { useEffect, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
 import { SkelRows } from "../loading";
@@ -21,7 +21,6 @@ export function DevtoIdentities({
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const id = useId();
 
   useEffect(() => {
     let live = true;
@@ -145,21 +144,19 @@ export function DevtoIdentities({
               }}
             >
               <p className="pr-acct-foot-title">Add an account, or a new key for one</p>
-              <label htmlFor={`${id}-key`}>API key</label>
-              <input
-                id={`${id}-key`}
+              <TextField
+                label="API key"
                 type="password"
                 value={key}
-                onChange={(ev) => setKey(ev.target.value)}
-                autoComplete="off"
+                onChange={setKey}
+                input={{ autoComplete: "off" }}
               />
-              <label htmlFor={`${id}-name`}>Name</label>
-              <input
-                id={`${id}-name`}
+              <TextField
+                label="Name"
                 value={name}
                 placeholder="optional, e.g. Work"
-                onChange={(ev) => setName(ev.target.value)}
-                autoComplete="off"
+                onChange={setName}
+                input={{ autoComplete: "off" }}
               />
               <span className="pr-acct-actions">
                 <Button variant="primary" type="submit" disabled={busy || !key.trim()}>

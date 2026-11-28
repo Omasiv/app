@@ -1,4 +1,4 @@
-import { Badge, Button, Notice, StatusBadge } from "@pressroom/components";
+import { Badge, Button, Notice, StatusBadge, TextField } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -120,8 +120,7 @@ export function StorageIdentities({
       setRemoveError(errorText(e));
     }
   };
-  const field = (k: keyof typeof form) => (ev: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [k]: ev.target.value }));
+  const field = (k: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [k]: value }));
 
   const editForm = (x: StorageIdentity) => (
     <form
@@ -132,45 +131,33 @@ export function StorageIdentities({
       }}
       aria-label={`Edit ${x.label}`}
     >
-      <label>
-        Label <input value={form.label} onChange={field("label")} />
-      </label>
-      <label>
-        Endpoint <input value={form.endpoint} onChange={field("endpoint")} />
-      </label>
-      <label>
-        Region <input value={form.region} onChange={field("region")} />
-      </label>
-      <label>
-        Bucket{" "}
-        <input
-          value={bucket}
-          onChange={(ev) => setBucket(ev.target.value)}
-          placeholder="to test the connection"
-          autoComplete="off"
-        />
-      </label>
+      <TextField label="Label" value={form.label} onChange={field("label")} />
+      <TextField label="Endpoint" value={form.endpoint} onChange={field("endpoint")} />
+      <TextField label="Region" value={form.region} onChange={field("region")} />
+      <TextField
+        label="Bucket"
+        value={bucket}
+        onChange={setBucket}
+        placeholder="to test the connection"
+        input={{ autoComplete: "off" }}
+      />
       {replacing ? (
         <>
-          <label>
-            New access key{" "}
-            <input
-              value={form.accessKey}
-              onChange={field("accessKey")}
-              autoComplete="off"
-              placeholder="unchanged"
-            />
-          </label>
-          <label>
-            New secret{" "}
-            <input
-              type="password"
-              value={form.secret}
-              onChange={field("secret")}
-              autoComplete="off"
-              placeholder="unchanged"
-            />
-          </label>
+          <TextField
+            label="New access key"
+            value={form.accessKey}
+            onChange={field("accessKey")}
+            placeholder="unchanged"
+            input={{ autoComplete: "off" }}
+          />
+          <TextField
+            label="New secret"
+            type="password"
+            value={form.secret}
+            onChange={field("secret")}
+            placeholder="unchanged"
+            input={{ autoComplete: "off" }}
+          />
         </>
       ) : (
         <>

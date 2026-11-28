@@ -106,6 +106,44 @@ describe("TextField", () => {
     renderThemed(<TextField label="Site name" hideLabel value="" onChange={() => {}} />);
     expect(screen.getByRole("textbox", { name: "Site name" })).toBeTruthy();
   });
+  it("calls onEnter and onEscape and still runs the caller's onKeyDown", async () => {
+    const onEnter = vi.fn();
+    const onEscape = vi.fn();
+    const onKeyDown = vi.fn();
+    renderThemed(
+      <TextField
+        label="Feed name"
+        value="x"
+        onChange={() => {}}
+        onEnter={onEnter}
+        onEscape={onEscape}
+        input={{ onKeyDown }}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Feed name" });
+    await userEvent.type(input, "a");
+    expect(onEnter).not.toHaveBeenCalled();
+    await userEvent.type(input, "{Enter}{Escape}");
+    expect(onEnter).toHaveBeenCalledTimes(1);
+    expect(onEscape).toHaveBeenCalledTimes(1);
+    expect(onKeyDown).toHaveBeenCalledTimes(3);
+  });
+  it("merges a caller's aria-describedby and aria-invalid with its own", () => {
+    renderThemed(
+      <TextField
+        label="Token"
+        value=""
+        onChange={() => {}}
+        help="Kept in the keychain."
+        input={{ "aria-describedby": "token-err", "aria-invalid": true }}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Token" });
+    const described = (input.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(described).toContain("token-err");
+    expect(described).toHaveLength(2);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
 });
 
 describe("TextArea", () => {

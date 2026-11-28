@@ -8,6 +8,7 @@ import {
   Section,
   Select,
   StatusBadge,
+  TextField,
 } from "@pressroom/components";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -177,77 +178,73 @@ export function DeployHostAccounts({
               )}
               {!formOpen ? null : (
                 <div className="pr-acct-foot">
-                  <div className="ss-rw dc-address">
-                    <label htmlFor={`dh-token-${h.id}`}>{h.name} API token</label>
-                    <span className="dc-field">
-                      <input
-                        id={`dh-token-${h.id}`}
-                        type="password"
-                        autoComplete="off"
-                        className="ss-inp m"
-                        value={token[h.id] ?? ""}
-                        onChange={(e) => setToken({ ...token, [h.id]: e.target.value })}
-                      />
-                    </span>
-                    <small>
-                      {h.tokenHelp ? `${h.tokenHelp} ` : ""}A token for accounts already here
-                      replaces their token; one for other accounts is added.
-                    </small>
-                  </div>
-                  <div className="ss-rw dc-address">
-                    <label htmlFor={`dh-name-${h.id}`}>Name</label>
-                    <span className="dc-field">
-                      <input
-                        id={`dh-name-${h.id}`}
-                        className="ss-inp m"
-                        value={label[h.id] ?? ""}
-                        placeholder="optional, e.g. Work"
-                        onChange={(e) => setLabel({ ...label, [h.id]: e.target.value })}
-                      />
-                    </span>
-                    <small>Shown for this token here. Empty uses the account&apos;s name.</small>
-                  </div>
-                  <div className="ss-rw dc-address">
-                    {h.accountLabel && (
-                      <label htmlFor={`dh-account-${h.id}`}>{h.accountLabel}</label>
-                    )}
-                    <span className="dc-field">
-                      {h.accountLabel && (
-                        <input
-                          id={`dh-account-${h.id}`}
-                          className="ss-inp m"
-                          value={account[h.id] ?? ""}
-                          placeholder="optional"
-                          onChange={(e) => setAccount({ ...account, [h.id]: e.target.value })}
-                        />
-                      )}
-                      <Button
-                        disabled={busy === h.id || !online || !(token[h.id] ?? "").trim()}
-                        onPress={() =>
-                          void run(h.id, "Saving the token", async () => {
-                            await bridge.saveDeployHostToken(
-                              h.id,
-                              token[h.id] ?? "",
-                              account[h.id] ?? "",
-                              label[h.id] ?? "",
-                            );
-                            setLabel({ ...label, [h.id]: "" });
-                            setToken({ ...token, [h.id]: "" });
-                            setAccount({ ...account, [h.id]: "" });
-                            setAdding({ ...adding, [h.id]: false });
-                          })
-                        }
-                      >
-                        Connect
-                      </Button>
-                      {h.connections.length > 0 && (
-                        <Button onPress={() => setAdding({ ...adding, [h.id]: false })}>
-                          Cancel
+                  <Field
+                    label={`${h.name} API token`}
+                    help={`${h.tokenHelp ? `${h.tokenHelp} ` : ""}A token for accounts already here replaces their token; one for other accounts is added.`}
+                  >
+                    <TextField
+                      label={`${h.name} API token`}
+                      hideLabel
+                      type="password"
+                      value={token[h.id] ?? ""}
+                      onChange={(v) => setToken({ ...token, [h.id]: v })}
+                      input={{ autoComplete: "off" }}
+                    />
+                  </Field>
+                  <Field
+                    label="Name"
+                    help="Shown for this token here. Empty uses the account's name."
+                  >
+                    <TextField
+                      label="Name"
+                      hideLabel
+                      value={label[h.id] ?? ""}
+                      placeholder="optional, e.g. Work"
+                      onChange={(v) => setLabel({ ...label, [h.id]: v })}
+                    />
+                  </Field>
+                  <Field
+                    label={h.accountLabel || undefined}
+                    help={h.accountHelp || undefined}
+                    action={
+                      <>
+                        <Button
+                          disabled={busy === h.id || !online || !(token[h.id] ?? "").trim()}
+                          onPress={() =>
+                            void run(h.id, "Saving the token", async () => {
+                              await bridge.saveDeployHostToken(
+                                h.id,
+                                token[h.id] ?? "",
+                                account[h.id] ?? "",
+                                label[h.id] ?? "",
+                              );
+                              setLabel({ ...label, [h.id]: "" });
+                              setToken({ ...token, [h.id]: "" });
+                              setAccount({ ...account, [h.id]: "" });
+                              setAdding({ ...adding, [h.id]: false });
+                            })
+                          }
+                        >
+                          Connect
                         </Button>
-                      )}
-                    </span>
-                    {h.accountHelp && <small>{h.accountHelp}</small>}
-                  </div>
+                        {h.connections.length > 0 && (
+                          <Button onPress={() => setAdding({ ...adding, [h.id]: false })}>
+                            Cancel
+                          </Button>
+                        )}
+                      </>
+                    }
+                  >
+                    {h.accountLabel && (
+                      <TextField
+                        label={h.accountLabel}
+                        hideLabel
+                        value={account[h.id] ?? ""}
+                        placeholder="optional"
+                        onChange={(v) => setAccount({ ...account, [h.id]: v })}
+                      />
+                    )}
+                  </Field>
                 </div>
               )}
             </div>

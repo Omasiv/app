@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, TextField } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -29,8 +29,8 @@ export function StorageForm({
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof AddStorageRequest) => (ev: React.ChangeEvent<HTMLInputElement>) =>
-    setReq((r) => ({ ...r, [k]: ev.target.value }));
+  const set = (k: keyof AddStorageRequest) => (value: string) =>
+    setReq((r) => ({ ...r, [k]: value }));
   const ready =
     req.label.trim() && req.endpoint.trim() && req.accessKey.trim() && req.secret.trim();
 
@@ -51,27 +51,37 @@ export function StorageForm({
   return (
     <fieldset className="pr-storage-form pr-row-form">
       <legend>New object storage</legend>
-      <label>
-        Label <input value={req.label} onChange={set("label")} placeholder="My R2 account" />
-      </label>
-      <label>
-        Endpoint{" "}
-        <input
-          value={req.endpoint}
-          onChange={set("endpoint")}
-          placeholder="https://<account>.r2.cloudflarestorage.com"
-        />
-      </label>
-      <label>
-        Region <input value={req.region} onChange={set("region")} placeholder="auto, us-east-1…" />
-      </label>
-      <label>
-        Access key <input value={req.accessKey} onChange={set("accessKey")} autoComplete="off" />
-      </label>
-      <label>
-        Secret{" "}
-        <input type="password" value={req.secret} onChange={set("secret")} autoComplete="off" />
-      </label>
+      <TextField
+        label="Label"
+        value={req.label}
+        onChange={set("label")}
+        placeholder="My R2 account"
+      />
+      <TextField
+        label="Endpoint"
+        value={req.endpoint}
+        onChange={set("endpoint")}
+        placeholder="https://<account>.r2.cloudflarestorage.com"
+      />
+      <TextField
+        label="Region"
+        value={req.region ?? ""}
+        onChange={set("region")}
+        placeholder="auto, us-east-1…"
+      />
+      <TextField
+        label="Access key"
+        value={req.accessKey}
+        onChange={set("accessKey")}
+        input={{ autoComplete: "off" }}
+      />
+      <TextField
+        label="Secret"
+        type="password"
+        value={req.secret}
+        onChange={set("secret")}
+        input={{ autoComplete: "off" }}
+      />
       {error && <Notice kind="error">{error}</Notice>}
       <div className="pr-form-actions">
         {onCancel && <Button onPress={onCancel}>Cancel</Button>}

@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteIcon, type SiteSummary } from "@pressroom/bridge";
-import { Badge, Button, Panel, Dialog, Field, Section, toast } from "@pressroom/components";
+import {
+  Badge,
+  Button,
+  Panel,
+  Dialog,
+  Field,
+  Section,
+  TextField,
+  toast,
+} from "@pressroom/components";
 import { formatSize } from "../media/mediaFacts";
 import { LiveAddress } from "./DeployCheck";
 
@@ -61,16 +70,14 @@ export function SiteIdentity({
     >
       <Panel>
         <Field label="Name">
-          <input
-            aria-label="Site name"
-            className="ss-inp m"
+          <TextField
+            label="Site name"
+            hideLabel
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={saveName}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") saveName();
-              if (e.key === "Escape") setName(site.name);
-            }}
+            onChange={setName}
+            onEnter={saveName}
+            onEscape={() => setName(site.name)}
+            input={{ onBlur: saveName }}
           />
         </Field>
         <LiveAddress bridge={bridge} site={site} onChanged={onChanged} bare />

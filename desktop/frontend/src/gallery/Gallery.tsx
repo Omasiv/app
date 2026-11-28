@@ -662,6 +662,13 @@ function FormSamples() {
         help="Where the site is served from."
         error={/^https?:\/\//.test(text) ? undefined : "Must start with https:// or http://"}
       />
+      <TextField
+        label="Trimmed on Enter"
+        value={text}
+        onChange={setText}
+        help="Press Enter: the spaces at either end go."
+        onEnter={() => setText((t) => t.trim())}
+      />
       <TextArea label="Note" value={note} onChange={setNote} rows={2} />
       <Select
         label="Branch"
