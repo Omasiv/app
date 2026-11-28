@@ -134,6 +134,29 @@ describe("useCommands", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("a fallback does not run when a document handler closed a layer on the same Escape", () => {
+    const run = vi.fn();
+    // A layer such as a Dismissable dialog: it handles Escape on the document, and it was added
+    // after the command was registered, so its listener runs after the command's would.
+    const layer = (e: KeyboardEvent) => {
+      if (e.key === "Escape") e.preventDefault();
+    };
+    render(
+      <CommandProvider>
+        <Ctx
+          commands={[{ id: "clear", title: "Clear", keys: "Escape", preventDefault: false, run }]}
+        />
+      </CommandProvider>,
+    );
+    document.addEventListener("keydown", layer);
+    try {
+      press("Escape", { ctrlKey: false });
+      expect(run).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener("keydown", layer);
+    }
+  });
+
   it("runs the latest closure without re-registering", () => {
     const calls: number[] = [];
     function Counter() {

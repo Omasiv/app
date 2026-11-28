@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { MediaItem } from "@pressroom/bridge";
+import { Menu } from "@pressroom/components";
 import {
   AltTextEditor,
   FocalPointPicker,
@@ -714,4 +715,49 @@ test("closing the editor with changes asks first; an untouched editor closes at 
     await within(await screen.findByRole("alertdialog")).findByRole("button", { name: "Discard" }),
   );
   expect(screen.queryByRole("dialog", { name: /edit 1\.jpg/i })).toBeNull();
+});
+
+test("Escape closes an open menu over a picked selection, and the selection stays", async () => {
+  const seed = sampleSeed();
+  seed.mediaItems = { site1: [item(1), item(2)] };
+  const bridge = createFakeBridge(seed);
+  const user = userEvent.setup();
+  // A library Menu beside the screen: a picked selection and the menu are both live.
+  renderScreen(
+    <>
+      <MediaLibrary bridge={bridge} siteId="site1" onChanged={vi.fn()} />
+      <Menu label="Extra" items={[{ label: "Do nothing", onSelect: () => {} }]} />
+    </>,
+  );
+  await user.click(await screen.findByRole("checkbox", { name: "Select 1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "Extra" }));
+  expect(await screen.findByRole("menu")).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect((screen.getByRole("checkbox", { name: "Select 1.jpg" }) as HTMLInputElement).checked).toBe(
+    true,
+  );
+});
+
+test("Escape closes the command palette over a picked selection, and the selection stays", async () => {
+  const { user } = library([item(1)]);
+  await user.click(await screen.findByRole("checkbox", { name: "Select 1.jpg" }));
+  fireEvent.keyDown(document.body, { key: "k", code: "KeyK", ctrlKey: true });
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect((screen.getByRole("checkbox", { name: "Select 1.jpg" }) as HTMLInputElement).checked).toBe(
+    true,
+  );
+});
+
+test("Escape with nothing open clears the picked selection", async () => {
+  const { user } = library([item(1)]);
+  await user.click(await screen.findByRole("checkbox", { name: "Select 1.jpg" }));
+  await user.keyboard("{Escape}");
+  await vi.waitFor(() =>
+    expect(
+      (screen.getByRole("checkbox", { name: "Select 1.jpg" }) as HTMLInputElement).checked,
+    ).toBe(false),
+  );
 });
