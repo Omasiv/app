@@ -1,5 +1,6 @@
+import { useCommands } from "@pressroom/commands";
 import { ActionBar, Button, Dialog, IconButton, Notice } from "@pressroom/components";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { errorText, type Bridge, type MediaItem } from "@pressroom/bridge";
 import { mediaName } from "./mediaFacts";
 
@@ -38,13 +39,17 @@ export function RemoveDialog({
   const entries = new Set(used.flatMap((i) => i.usage.map((u) => u.entry.path)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel, busy]);
+  useCommands([
+    {
+      id: "media.remove-cancel",
+      title: "Cancel removing files",
+      keys: "Escape",
+      palette: false,
+      allowInInputs: true,
+      enabled: !busy,
+      run: onCancel,
+    },
+  ]);
 
   const remove = async () => {
     setBusy(true);
