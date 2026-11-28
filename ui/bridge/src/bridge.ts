@@ -110,7 +110,15 @@ import type {
   ScratchpadExtraction,
   ScratchpadExtractionAttempt,
 } from "./types/notes";
-import type { MapCreate, MapList, MapLayout, MapOp, MapScope, MapView } from "./types/maps";
+import type {
+  MapCreate,
+  MapExport,
+  MapList,
+  MapLayout,
+  MapOp,
+  MapScope,
+  MapView,
+} from "./types/maps";
 import type {
   LibraryStatus,
   LibrarySyncState,
@@ -583,6 +591,11 @@ export interface Bridge {
   deleteMap(id: string, expectedRevision: string): Promise<void>;
   /** Rebuilds the map's discovered layer from its scope and the Library. The revision does not change. */
   refreshMap(id: string): Promise<MapView>;
+  /**
+   * Renders the map as SVG and Mermaid and stores both under maps/<id>/renders in one local
+   * commit. Nothing is committed when they are unchanged; the revision never changes.
+   */
+  exportMap(id: string): Promise<MapExport>;
   editMap(id: string, expectedRevision: string, ops: MapOp[]): Promise<MapView>;
   saveMapLayout(id: string, expectedRevision: string, layout: MapLayout): Promise<MapView>;
   updateMapScope(id: string, expectedRevision: string, scope: MapScope): Promise<MapView>;

@@ -60,6 +60,7 @@ import type {
   NoteEdit,
   NoteList,
   MapCreate,
+  MapExport,
   MapEdge,
   MapEdgeKind,
   MapGraph,
@@ -477,6 +478,8 @@ interface FakeMap {
   found: FakeDiscovered;
   /** The discovered layer as of the last refresh or scope change. */
   discovered: FakeDiscovered;
+  /** The renders stored by the last export, as one string; unset before the first export. */
+  rendered?: string;
 }
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -3610,6 +3613,18 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const m = mapOf(id);
       m.discovered = clone(m.found);
       return mapViewOf(m);
+    },
+    exportMap: async (id: string): Promise<MapExport> => {
+      needLibrary();
+      const m = mapOf(id);
+      const graph = fakeMapGraph(m);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><title>${m.title}</title><!-- ${graph.nodes.length} nodes --></svg>\n`;
+      const mermaid = `%% ${m.title}\nflowchart LR\n${graph.nodes.map((n, i) => `  n${i + 1}["${n.title}"]`).join("\n")}\n`;
+      const rendered = svg + mermaid;
+      const changed = rendered !== m.rendered;
+      m.rendered = rendered;
+      const dir = `maps/${m.id}/renders`;
+      return { files: [`${dir}/map.svg`, `${dir}/map.mmd`], svg, mermaid, changed, warnings: [] };
     },
     editMap: async (id: string, expectedRevision: string, ops: MapOp[]) => {
       needLibrary();

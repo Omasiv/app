@@ -127,6 +127,7 @@ export {
     LocalWorktree,
     MapCreate,
     MapDiagnostic,
+    MapExport,
     MapList,
     MapOp,
     MapSummary,

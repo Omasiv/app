@@ -120,6 +120,17 @@ export interface MapView {
   diagnostics: string[];
 }
 
+/** The result of exporting a map: its SVG and Mermaid renders and where they are stored. */
+export interface MapExport {
+  /** Library paths of the renders, SVG first. */
+  files: string[];
+  svg: string;
+  mermaid: string;
+  /** False when both files already held these bytes and nothing was committed. */
+  changed: boolean;
+  warnings: string[];
+}
+
 export interface MapCreate {
   title: string;
   purpose: string;

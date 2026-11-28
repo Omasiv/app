@@ -5850,6 +5850,68 @@ export class MapDiagnostic {
 }
 
 /**
+ * MapExport is the result of ExportMap: the two renders, where they are stored
+ * and whether this call changed them.
+ */
+export class MapExport {
+    /**
+     * Files are the Library paths holding the renders, SVG first. They are
+     * listed whether or not this call had to write them.
+     */
+    "files": string[];
+
+    /**
+     * Svg and Mermaid are the contents of those files, so a caller can copy or
+     * save them without another call.
+     */
+    "svg": string;
+    "mermaid": string;
+
+    /**
+     * Changed is false when both files already held these bytes and nothing was committed.
+     */
+    "changed": boolean;
+    "warnings": string[];
+
+    /** Creates a new MapExport instance. */
+    constructor($$source: Partial<MapExport> = {}) {
+        if (!("files" in $$source)) {
+            this["files"] = [];
+        }
+        if (!("svg" in $$source)) {
+            this["svg"] = "";
+        }
+        if (!("mermaid" in $$source)) {
+            this["mermaid"] = "";
+        }
+        if (!("changed" in $$source)) {
+            this["changed"] = false;
+        }
+        if (!("warnings" in $$source)) {
+            this["warnings"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MapExport instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MapExport {
+        const $$createField0_0 = $$createType18;
+        const $$createField4_0 = $$createType18;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("files" in $$parsedSource) {
+            $$parsedSource["files"] = $$createField0_0($$parsedSource["files"]);
+        }
+        if ("warnings" in $$parsedSource) {
+            $$parsedSource["warnings"] = $$createField4_0($$parsedSource["warnings"]);
+        }
+        return new MapExport($$parsedSource as Partial<MapExport>);
+    }
+}
+
+/**
  * MapList contains valid map summaries and per-folder diagnostics.
  */
 export class MapList {
