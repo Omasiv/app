@@ -536,32 +536,6 @@
 .pr-terms tbody tr + tr {
   border-top-color: var(--hair);
 }
-/* Sort controls: the column's name, an arrow on the one that sorts. Aligned the way the figures
-   below them are. */
-.pr-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.pr-sort:hover {
-  color: var(--text);
-}
-.pr-terms thead th[aria-sort="ascending"] .pr-sort,
-.pr-terms thead th[aria-sort="descending"] .pr-sort {
-  color: var(--text);
-}
-.pr-terms .pr-terms-num .pr-sort {
-  justify-content: flex-end;
-}
 .pr-terms thead th.pr-terms-num:last-child {
   color: var(--muted);
 }

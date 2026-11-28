@@ -105,9 +105,11 @@ export function FocalPointPicker({ value, onChange, src }: FocalPointPickerProps
           />
         </label>
       </div>
-      <Button variant="link" disabled={!value} onPress={() => onChange(null)}>
-        Clear focal point
-      </Button>
+      <div className="md-clear">
+        <Button variant="link" disabled={!value} onPress={() => onChange(null)}>
+          Clear focal point
+        </Button>
+      </div>
     </fieldset>
   );
 }

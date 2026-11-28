@@ -150,12 +150,18 @@ export function RepositorySettings({
         {status && !status.set && !picking && (
           <div className="rp-choices">
             <RowButton disabled={busy} onPress={() => void run(() => api.create())}>
-              <b>Start on this device</b>
-              <span>Keep it in a folder on this Mac. You can sync it with a repository later.</span>
+              <span className="rp-choice-text">
+                <b>Start on this device</b>
+                <span>
+                  Keep it in a folder on this Mac. You can sync it with a repository later.
+                </span>
+              </span>
             </RowButton>
             <RowButton disabled={busy} onPress={() => setPicking("set")}>
-              <b>Use a repository I already have</b>
-              <span>Pick one from a connected account. We download it and keep it in sync.</span>
+              <span className="rp-choice-text">
+                <b>Use a repository I already have</b>
+                <span>Pick one from a connected account. We download it and keep it in sync.</span>
+              </span>
             </RowButton>
           </div>
         )}

@@ -17,6 +17,15 @@ import { size } from "@pressroom/theme";
 import { renderThemed } from "../support/render";
 
 describe("Checkbox", () => {
+  it("with a null label shows the box alone: no empty label, and it is named by aria-label", () => {
+    renderThemed(
+      <Checkbox checked={false} onChange={() => {}} label={null} aria-label="Remove field" />,
+    );
+    const box = screen.getByRole("checkbox", { name: "Remove field" });
+    const row = box.closest("label") as HTMLElement;
+    expect(row.textContent).toBe("");
+    expect(row.children).toHaveLength(1);
+  });
   it("is a labelled checkbox that reports changes", async () => {
     const onChange = vi.fn();
     renderThemed(

@@ -262,21 +262,27 @@
   border-top: 1px solid var(--hair);
   border-bottom: 1px solid var(--hair);
 }
+/* Repository choices: a flat list of RowButtons, a hairline under each, the title over its
+   description. */
 .rp-choices {
+  display: grid;
   grid-template-columns: 1fr;
   gap: 0;
   border-top: 1px solid var(--hair);
 }
-.rp-choice {
-  border: 0;
+.rp-choices > * {
   border-bottom: 1px solid var(--hair);
-  border-radius: 0;
-  background: none;
-  padding: 12px 4px;
 }
-.rp-choice:hover:not(:disabled) {
-  border-color: var(--hair);
-  background: var(--sunk);
+.rp-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.rp-choice-text > span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 /* A section title can lead with its icon, at the title's size and colour. */

@@ -82,13 +82,6 @@
   line-height: 1.6;
 }
 
-.ss-cb {
-  width: 14px;
-  height: 14px;
-  min-height: 0;
-  margin: 0;
-  accent-color: var(--accent);
-}
 .ss-ft {
   display: grid;
   grid-template-columns: 20px 1.1fr 1.1fr 1fr 64px 56px 52px;
@@ -180,9 +173,6 @@
 }
 .ss-ft {
   grid-template-columns: 22px 1.1fr 1.1fr 1fr 64px 56px 28px;
-}
-.ss-ft > .ss-cb {
-  justify-self: start;
 }
 .ss-opt {
   display: inline-flex;

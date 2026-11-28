@@ -15,6 +15,7 @@ const Row = styled(View, {
 export interface CheckboxProps {
   checked: boolean;
   onChange(checked: boolean): void;
+  /** `null` shows the box alone (no empty label or gap): give it an `aria-label` then. */
   label: ReactNode;
   /** A line under the label. */
   description?: ReactNode;
@@ -67,7 +68,9 @@ export function Checkbox({
             {sample}
           </View>
         )}
-        <Label fontWeight="400">{label}</Label>
+        {label != null && label !== false && label !== "" && (
+          <Label fontWeight="400">{label}</Label>
+        )}
       </Row>
       {description && (
         <Help id={`${id}-d`} paddingLeft={sample !== undefined ? 56 : 24}>

@@ -395,18 +395,6 @@
     monospace;
   overflow-wrap: anywhere;
 }
-.md-link {
-  border: 0;
-  background: none;
-  height: auto;
-  padding: 0 0 0 8px;
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-.md-link:disabled {
-  color: var(--faint);
-}
 .md-hint {
   margin: 0;
   color: var(--faint);
@@ -465,15 +453,11 @@
   width: 100%;
   margin-bottom: 6px;
 }
-.md-fs legend .md-count,
-.md-fs legend .md-link {
+.md-fs legend .md-count {
   margin-left: auto;
   color: var(--muted);
   font-weight: 400;
   font-size: 11.5px;
-}
-.md-fs legend .md-link {
-  color: var(--accent);
 }
 .md-count.over {
   color: var(--amber);
@@ -546,9 +530,9 @@
     transition: none;
   }
 }
+/* A wrapper around the link-style Clear button in a field, so the link sits at the left. */
 .md-clear {
   align-self: flex-start;
-  padding-left: 0;
 }
 .md-bd.big {
   background: var(--red-bg);
@@ -945,9 +929,6 @@
   display: flex;
   align-items: center;
 }
-.md-ed-side h4 .md-link {
-  margin-left: auto;
-}
 .md-ed-side section {
   display: flex;
   flex-direction: column;
@@ -1161,9 +1142,6 @@
   font-size: 11.5px;
   color: var(--faint);
   font-weight: 400;
-}
-.md-files .md-link {
-  margin-left: 8px;
 }
 .md-edited {
   font-style: normal;

@@ -167,23 +167,6 @@
 }
 
 /* The header pill that opens an entry's cross-posts (ADR 0060). */
-.pr-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-.pr-pill-btn:hover {
-  background: var(--hover, rgba(127, 127, 127, 0.12));
-}
 
 /* A posted card: removing its link asks first, in the card. */
 .xc-link {
