@@ -39,6 +39,8 @@ export const Box = styled(View, {
   width: "100%",
   variants: {
     invalid: { true: { borderColor: "$red" } },
+    // Edited since it was loaded: an accent edge (invalid wins).
+    changed: { true: { borderColor: "$accent" } },
     disabled: { true: { opacity: 0.5 } },
   } as const,
 });

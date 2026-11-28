@@ -1,6 +1,6 @@
 import { DrawerPills } from "@pressroom/components";
 import { useTempDrawer } from "./useTempDrawer";
-import { Badge, Button, Notice, Tooltip } from "@pressroom/components";
+import { Badge, Button, Notice, TextField, TitleInput, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -316,17 +316,14 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
               />
             </SuggestionsContext.Provider>
             {needsSlug ? (
-              <label className="pr-field">
-                <span>Slug (used in the file name)</span>
-                <input
-                  type="text"
-                  value={shownSlug}
-                  onChange={(e) => {
-                    setSlug(slugTyping(e.target.value));
-                    setSlugEdited(true);
-                  }}
-                />
-              </label>
+              <TextField
+                label="Slug (used in the file name)"
+                value={shownSlug}
+                onChange={(v) => {
+                  setSlug(slugTyping(v));
+                  setSlugEdited(true);
+                }}
+              />
             ) : (
               <div className="pr-field pr-filename">
                 <span>File name</span>
@@ -342,13 +339,12 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         <section className="pr-body-module" aria-label="Body">
           <div className="pr-page-scroll">
             {titleField && (
-              <input
-                className="pr-page-title"
-                aria-label={titleField.label || "Title"}
+              <TitleInput
+                label={titleField.label || "Title"}
                 placeholder="Untitled"
                 autoFocus
                 value={typeof values.title === "string" ? values.title : ""}
-                onChange={(e) => setValues({ ...values, title: e.target.value })}
+                onChange={(v) => setValues({ ...values, title: v })}
               />
             )}
             <MarkdownEditor

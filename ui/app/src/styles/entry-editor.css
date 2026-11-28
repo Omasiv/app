@@ -312,26 +312,6 @@ body.pr-resizing iframe {
 .pr-body-module {
   align-items: center;
 }
-.pr-page-title {
-  flex: none;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 46rem;
-  margin: 0;
-  padding: 28px 20px 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 30px;
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-.pr-page-title::placeholder {
-  color: var(--faint);
-}
 .pr-body-module .pe-editor-wrap,
 .pr-body-module .pe-editor {
   width: 100%;
@@ -429,9 +409,6 @@ body.pr-resizing iframe {
 .pr-body-module .pe-editor .cm-content {
   padding-top: 10px;
 }
-.pr-page-title {
-  padding-top: 40px;
-}
 
 /* ===== Drawer pills, at the foot of the page ===== */
 .pr-foot-pills {
@@ -475,11 +452,6 @@ body.pr-resizing iframe {
 .pr-main-editor .pr-body-module .pe-editor .cm-editor {
   font: 17px / 1.7 var(--font-ui);
 }
-/* The title lines up with the text: the editor's lines carry 6px of their own on the left. */
-.pr-page-title {
-  padding-left: 26px;
-  padding-right: 26px;
-}
 /* The page fades out under the bar and the pills, so they read as layers over it. */
 .pr-body-module::after {
   content: "";
@@ -497,13 +469,6 @@ body.pr-resizing iframe {
 .pr-main-editor .pr-body-module .pe-editor .cm-scroller {
   font-family: var(--font-ui);
 }
-/* The title shows its caret, not a ring. */
-.pr-page-title:focus,
-.pr-page-title:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
 /* The top edge fades and blurs like the bottom, so text leaving the page doesn't hit a hard line.
    Short, so the title at rest (44px down) sits clear of it. */
 .pr-body-module::before {
@@ -521,10 +486,6 @@ body.pr-resizing iframe {
   -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
   mask-image: linear-gradient(to bottom, #000 40%, transparent);
 }
-.pr-page-title {
-  padding-top: 44px;
-}
-
 /* ===== The outline rail: the headings as bars beside the page =====
    The bars never move. Opening only fades a panel in behind them and lets the words slide out to
    their right, so there is nothing to jump. */
@@ -637,7 +598,7 @@ body.pr-resizing iframe {
 
 /* A collection with no title field starts straight on the text: it gets the same room above it
    the title would have, so the first line and the caret clear the header's blur. */
-.pr-main-editor .pr-page-scroll:not(:has(.pr-page-title)) {
+.pr-main-editor .pr-page-scroll:not(:has([data-page-title])) {
   padding-top: 40px;
 }
 

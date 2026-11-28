@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, RadioGroup } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -122,16 +122,22 @@ export function LibrarySync({ bridge }: { bridge: Bridge }) {
                   {state.conflicts.map((c) => (
                     <li key={c.path}>
                       <h3>{c.path}</h3>
-                      <div role="group" aria-label={`Choose version for ${c.path}`}>
-                        <label>
-                          <input
-                            type="radio"
-                            name={`choice-${c.path}`}
-                            checked={choices[c.path] === "local"}
-                            onChange={() => setChoices((x) => ({ ...x, [c.path]: "local" }))}
-                          />{" "}
-                          Keep local {c.localDeleted ? "(deleted)" : ""}
-                        </label>
+                      <RadioGroup<"" | "local" | "remote">
+                        label={`Choose version for ${c.path}`}
+                        value={choices[c.path] ?? ""}
+                        onChange={(v) => v && setChoices((x) => ({ ...x, [c.path]: v }))}
+                        options={[
+                          {
+                            value: "local",
+                            label: `Keep local ${c.localDeleted ? "(deleted)" : ""}`.trim(),
+                          },
+                          {
+                            value: "remote",
+                            label: `Use remote ${c.remoteDeleted ? "(deleted)" : ""}`.trim(),
+                          },
+                        ]}
+                      />
+                      <div className="lib-sync-downloads">
                         <Button
                           size="small"
                           disabled={c.localDeleted}
@@ -139,15 +145,6 @@ export function LibrarySync({ bridge }: { bridge: Bridge }) {
                         >
                           Download local
                         </Button>
-                        <label>
-                          <input
-                            type="radio"
-                            name={`choice-${c.path}`}
-                            checked={choices[c.path] === "remote"}
-                            onChange={() => setChoices((x) => ({ ...x, [c.path]: "remote" }))}
-                          />{" "}
-                          Use remote {c.remoteDeleted ? "(deleted)" : ""}
-                        </label>
                         <Button
                           size="small"
                           disabled={c.remoteDeleted}

@@ -8,6 +8,7 @@ import {
   Section,
   Segmented,
   Select,
+  TextField,
 } from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -277,17 +278,12 @@ export function MediaSettings({
               {editing && (
                 <>
                   <div className="ss-grid2 ss-ed">
-                    <label>
-                      Name
-                      <input
-                        className="ss-inp m"
-                        aria-label={label("Name")}
-                        autoFocus
-                        value={m.name}
-                        onChange={(e) => set({ name: e.target.value })}
-                        spellCheck={false}
-                      />
-                    </label>
+                    <TextField
+                      label="Name"
+                      input={{ "aria-label": label("Name"), autoFocus: true, spellCheck: false }}
+                      value={m.name}
+                      onChange={(v) => set({ name: v })}
+                    />
                     <label>
                       Stored in
                       <Segmented<"repo" | "s3">
@@ -314,44 +310,30 @@ export function MediaSettings({
                     </label>
                     {m.storage === "repo" ? (
                       <>
-                        <label>
-                          Folder
-                          <input
-                            className="ss-inp m"
-                            aria-label={label("Folder")}
-                            value={m.input}
-                            onChange={(e) => set({ input: e.target.value })}
-                            placeholder="static/images"
-                            spellCheck={false}
-                          />
-                        </label>
-                        <label>
-                          Public address
-                          <input
-                            className="ss-inp m"
-                            aria-label={label("Public address")}
-                            value={m.output}
-                            onChange={(e) => set({ output: e.target.value })}
-                            placeholder={
-                              m.input ? `/${m.input.replace(/^(static|public)\//, "")}` : "/images"
-                            }
-                            spellCheck={false}
-                          />
-                        </label>
-                        <label>
-                          Largest width (px)
-                          <input
-                            className="ss-inp"
-                            type="number"
-                            min={0}
-                            aria-label={label("Largest width")}
-                            value={m.maxWidth ?? ""}
-                            onChange={(e) =>
-                              set({ maxWidth: e.target.value ? Number(e.target.value) : undefined })
-                            }
-                            placeholder="Default"
-                          />
-                        </label>
+                        <TextField
+                          label="Folder"
+                          input={{ "aria-label": label("Folder"), spellCheck: false }}
+                          value={m.input}
+                          onChange={(v) => set({ input: v })}
+                          placeholder="static/images"
+                        />
+                        <TextField
+                          label="Public address"
+                          input={{ "aria-label": label("Public address"), spellCheck: false }}
+                          value={m.output}
+                          onChange={(v) => set({ output: v })}
+                          placeholder={
+                            m.input ? `/${m.input.replace(/^(static|public)\//, "")}` : "/images"
+                          }
+                        />
+                        <TextField
+                          label="Largest width (px)"
+                          type="number"
+                          input={{ "aria-label": label("Largest width"), min: 0 }}
+                          value={m.maxWidth === undefined ? "" : String(m.maxWidth)}
+                          onChange={(v) => set({ maxWidth: v ? Number(v) : undefined })}
+                          placeholder="Default"
+                        />
                       </>
                     ) : (
                       <>
@@ -397,53 +379,33 @@ export function MediaSettings({
                             </small>
                           )}
                         </label>
-                        <label>
-                          Bucket
-                          <input
-                            className="ss-inp m"
-                            aria-label={label("Bucket")}
-                            value={s3.bucket}
-                            onChange={(e) => set({ s3: { ...s3, bucket: e.target.value } })}
-                            spellCheck={false}
-                          />
-                        </label>
-                        <label>
-                          Public URL
-                          <input
-                            className="ss-inp m"
-                            aria-label={label("Public URL")}
-                            value={s3.publicUrl}
-                            onChange={(e) => set({ s3: { ...s3, publicUrl: e.target.value } })}
-                            placeholder="https://cdn.example.com"
-                            spellCheck={false}
-                          />
-                        </label>
-                        <label>
-                          Endpoint
-                          <input
-                            className="ss-inp m"
-                            aria-label={label("Endpoint")}
-                            value={s3.endpoint ?? ""}
-                            onChange={(e) =>
-                              set({ s3: { ...s3, endpoint: e.target.value || undefined } })
-                            }
-                            placeholder="Optional"
-                            spellCheck={false}
-                          />
-                        </label>
-                        <label>
-                          Folder in the bucket
-                          <input
-                            className="ss-inp m"
-                            aria-label={label("Folder in the bucket")}
-                            value={s3.prefix ?? ""}
-                            onChange={(e) =>
-                              set({ s3: { ...s3, prefix: e.target.value || undefined } })
-                            }
-                            placeholder="{year}/{month}"
-                            spellCheck={false}
-                          />
-                        </label>
+                        <TextField
+                          label="Bucket"
+                          input={{ "aria-label": label("Bucket"), spellCheck: false }}
+                          value={s3.bucket}
+                          onChange={(v) => set({ s3: { ...s3, bucket: v } })}
+                        />
+                        <TextField
+                          label="Public URL"
+                          input={{ "aria-label": label("Public URL"), spellCheck: false }}
+                          value={s3.publicUrl}
+                          onChange={(v) => set({ s3: { ...s3, publicUrl: v } })}
+                          placeholder="https://cdn.example.com"
+                        />
+                        <TextField
+                          label="Endpoint"
+                          input={{ "aria-label": label("Endpoint"), spellCheck: false }}
+                          value={s3.endpoint ?? ""}
+                          onChange={(v) => set({ s3: { ...s3, endpoint: v || undefined } })}
+                          placeholder="Optional"
+                        />
+                        <TextField
+                          label="Folder in the bucket"
+                          input={{ "aria-label": label("Folder in the bucket"), spellCheck: false }}
+                          value={s3.prefix ?? ""}
+                          onChange={(v) => set({ s3: { ...s3, prefix: v || undefined } })}
+                          placeholder="{year}/{month}"
+                        />
                       </>
                     )}
                   </div>

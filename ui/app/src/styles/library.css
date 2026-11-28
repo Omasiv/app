@@ -448,19 +448,6 @@
 }
 
 /* Bar: order and search */
-.lib-search {
-  height: 32px;
-  border-radius: 17px;
-  background: var(--glass);
-  box-shadow: 0 0 0 1px var(--hair);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  color: var(--faint);
-  position: relative;
-}
-.lib-search svg,
 .lib-fld svg {
   width: 14px;
   height: 14px;
@@ -471,18 +458,6 @@
   stroke-linejoin: round;
   flex: none;
   color: var(--faint);
-}
-.lib-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  outline: 0;
-  font: inherit;
-  color: var(--text);
-  padding: 0;
-  height: auto;
 }
 .lib-savebtn {
   display: inline-flex;

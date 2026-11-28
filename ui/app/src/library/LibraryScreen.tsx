@@ -1,4 +1,4 @@
-import { Button, Dialog, Divider, Kbd, Notice } from "@pressroom/components";
+import { Button, Dialog, Divider, Kbd, Notice, SearchPill } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OfflineNote, useOnline } from "../sync";
 import {
@@ -279,21 +279,14 @@ export function LibraryScreen({
               <OfflineNote online={online} needs="Saving a link" />
             </div>
             <div className="lib-lh">
-              <label className="lib-search">
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <circle cx="7" cy="7" r="4.5" />
-                  <path d="m10.5 10.5 3 3" />
-                </svg>
-                <span className="lib-vh">Search saved items</span>
-                <input
-                  ref={searchRef}
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search titles and notes"
-                />
-                <Kbd aria-hidden>⌘F</Kbd>
-              </label>
+              <SearchPill
+                label="Search saved items"
+                placeholder="Search titles and notes"
+                value={query}
+                onChange={setQuery}
+                inputRef={searchRef}
+                shortcut="⌘F"
+              />
               <span className="lib-lcount">
                 {shown.length} {newest ? "newest first" : "oldest first"}
               </span>

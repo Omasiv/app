@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Dialog, Select } from "@pressroom/components";
+import { Button, Dialog, Select, TextField } from "@pressroom/components";
 import type { Bridge, Collection, EntrySummary } from "@pressroom/bridge";
 import { runBulk, type BulkAction, type BulkOutcome } from "./bulk";
 import { Spinner } from "../../loading";
@@ -136,10 +136,7 @@ export function BulkFlow({
                   ))}
                 </Select>
               </label>
-              <label className="pr-field">
-                <span>Value</span>
-                <input type="text" value={value} onChange={(e) => setValue(e.target.value)} />
-              </label>
+              <TextField label="Value" value={value} onChange={setValue} />
             </>
           )}
           {kind === "crossskip" && (

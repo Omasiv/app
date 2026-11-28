@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Select } from "@pressroom/components";
+import { Button, Dialog, Notice, Select, TextField } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -157,15 +157,13 @@ export function AddMediaDialog({
               </label>
             }
             {target?.storage === "repo" ? (
-              <label className="md-field">
-                Folder
-                <input
-                  list="md-folders"
+              <div className="md-field">
+                <TextField
+                  label="Folder"
+                  input={{ list: "md-folders", spellCheck: false }}
                   value={folder}
-                  onChange={(e) => setFolder(e.target.value)}
+                  onChange={setFolder}
                   placeholder="Optional, like 2026/travel"
-                  spellCheck={false}
-                  aria-label="Folder"
                 />
                 <datalist id="md-folders">
                   {folders.map((f) => (
@@ -193,7 +191,7 @@ export function AddMediaDialog({
                     </>
                   )}
                 </small>
-              </label>
+              </div>
             ) : (
               <p className="md-hint">
                 Uploaded to the {target?.s3?.bucket} bucket

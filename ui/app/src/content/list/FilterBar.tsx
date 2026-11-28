@@ -1,4 +1,4 @@
-import { Button, Chip, IconButton, Select } from "@pressroom/components";
+import { Button, Chip, IconButton, Select, TextField } from "@pressroom/components";
 import { useMemo, useState } from "react";
 import type { Collection, EntrySummary } from "@pressroom/bridge";
 import { fieldValues, type EntryState, type Filters } from "./query";
@@ -92,15 +92,17 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
       {open && (
         <div className="pr-fp-pop">
           {open === "text" && (
-            <input
-              type="search"
-              className="pr-fp pr-fp-text"
-              aria-label="Filter entries"
-              placeholder="Filter entries"
-              autoFocus
-              value={filters.text}
-              onChange={(e) => set({ text: e.target.value })}
-            />
+            <div className="pr-fp-text">
+              <TextField
+                label="Filter entries"
+                hideLabel
+                type="search"
+                placeholder="Filter entries"
+                input={{ autoFocus: true }}
+                value={filters.text}
+                onChange={(v) => set({ text: v })}
+              />
+            </div>
           )}
           {open === "state" && (
             <div className="pr-chips" role="group" aria-label="State">

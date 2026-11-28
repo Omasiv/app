@@ -181,15 +181,13 @@ export function SavedItemView({
       {error && <Notice kind="error">{error}</Notice>}
 
       <section className="lib-sect">
-        <h3>Note</h3>
-        <textarea
-          aria-label="Note"
-          className="lib-ta"
+        <TextArea
+          label="Note"
           rows={2}
           value={note}
           placeholder="Why it caught your eye"
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={saveNote}
+          onChange={setNote}
+          input={{ onBlur: saveNote }}
         />
       </section>
 

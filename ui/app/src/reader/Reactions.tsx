@@ -1,4 +1,4 @@
-import { Button, Select } from "@pressroom/components";
+import { Button, Select, TextArea } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import type { AtprotoIdentity, Bridge, ReactionState, ReplyResult } from "@pressroom/bridge";
 import { Icon } from "./icons";
@@ -185,17 +185,12 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
             if (!over && n > 0) void reply();
           }}
         >
-          <label className="ctl-flab" htmlFor="rd-reply">
-            Reply as @{me.handle}
-          </label>
-          <textarea
-            id="rd-reply"
-            className="ctl-ta"
+          <TextArea
+            label={`Reply as @${me.handle}`}
             rows={3}
             value={text}
-            onChange={(e) => setText(e.target.value)}
-            autoFocus
-            aria-describedby="rd-reply-n"
+            onChange={setText}
+            input={{ autoFocus: true, "aria-describedby": "rd-reply-n" }}
           />
           <div className="rd-compose-foot">
             <span id="rd-reply-n" className={`rd-count${over ? " over" : ""}`}>

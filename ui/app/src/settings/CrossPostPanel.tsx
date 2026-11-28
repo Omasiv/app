@@ -1,4 +1,13 @@
-import { Button, Checkbox, Dialog, Notice, Segmented, Select } from "@pressroom/components";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  Notice,
+  Segmented,
+  Select,
+  TextArea,
+  TextField,
+} from "@pressroom/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
@@ -184,8 +193,9 @@ export function CrossPostPanel({
 
   const setColl = (n: string, patch: Partial<CollForm>) =>
     setForm((f) => ({ ...f, colls: { ...f.colls, [n]: { ...f.colls[n], ...patch } } }));
+  const texts = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const insert = (n: string, token: string) => {
-    const el = document.getElementById(`ow-text-${kind}-${n}`) as HTMLTextAreaElement | null;
+    const el = texts.current[n] ?? null;
     const t = form.colls[n].template;
     const at = el?.selectionStart ?? t.length;
     setColl(n, { template: t.slice(0, at) + token + t.slice(el?.selectionEnd ?? at) });
@@ -346,15 +356,12 @@ export function CrossPostPanel({
               ))}
             </Select>
           </label>
-          <label>
-            Site address
-            <input
-              className="ss-inp m"
-              value={form.url}
-              placeholder="https://example.com"
-              onChange={(ev) => set({ url: ev.target.value })}
-            />
-          </label>
+          <TextField
+            label="Site address"
+            value={form.url}
+            placeholder="https://example.com"
+            onChange={(v) => set({ url: v })}
+          />
         </div>
       </section>
       <section className="xs-card" aria-labelledby={`xs-when-${kind}`}>
@@ -454,13 +461,15 @@ export function CrossPostPanel({
                     )}
                     <div className="ow-wcol">
                       <div className="ow-text">
-                        <label htmlFor={`ow-text-${kind}-${n}`}>Post text for {n}</label>
-                        <textarea
-                          id={`ow-text-${kind}-${n}`}
-                          className={`ss-inp m${p && "error" in p ? " bad" : ""}`}
+                        <TextArea
+                          label={`Post text for ${n}`}
                           rows={3}
                           value={c.template}
-                          onChange={(ev) => setColl(n, { template: ev.target.value })}
+                          onChange={(v) => setColl(n, { template: v })}
+                          inputRef={(el) => {
+                            texts.current[n] = el;
+                          }}
+                          input={{ "aria-invalid": (p && "error" in p) || undefined }}
                         />
                       </div>
                       <div className="ow-vals">

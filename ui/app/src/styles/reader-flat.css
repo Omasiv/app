@@ -26,11 +26,6 @@
   flex-wrap: nowrap;
   padding: 6px 12px 8px 14px;
 }
-.rd-search {
-  border-color: transparent;
-  border-radius: 14px;
-  height: 30px;
-}
 
 /* Rows: a title, one muted line, a hairline between. The open one is a quiet fill. */
 .rd-posts {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CodeBlock } from "@pressroom/editor";
 import type { ThemeMode } from "@pressroom/theme";
 import { ThemeProvider, useThemeMode } from "@pressroom/theme/web";
@@ -30,6 +30,8 @@ import {
   TagInput,
   Tabs,
   TextArea,
+  TitleInput,
+  FilePicker,
   MarkdownTextArea,
   RadioGroup,
   TextField,
@@ -612,6 +614,24 @@ function MediaSamples() {
 }
 
 /** The form primitives, live. */
+/** FilePicker: a Button of the screen's own opens the system dialog. */
+function FileChooser() {
+  const input = useRef<HTMLInputElement>(null);
+  const [names, setNames] = useState<string[]>([]);
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <Button onPress={() => input.current?.click()}>Choose files…</Button>
+      <FilePicker
+        label="Choose files"
+        multiple
+        inputRef={input}
+        onFiles={(files) => setNames(files.map((f) => f.name))}
+      />
+      <span>{names.length ? names.join(", ") : "Nothing chosen"}</span>
+    </div>
+  );
+}
+
 function FormSamples() {
   const [on, setOn] = useState(true);
   const [sw, setSw] = useState(false);
@@ -673,6 +693,8 @@ function FormSamples() {
         onEnter={() => setText((t) => t.trim())}
       />
       <TextField label="Min value" type="number" value="3" onChange={() => {}} />
+      <TitleInput label="Title" value={text} onChange={setText} placeholder="Untitled" />
+      <FileChooser />
       <TextArea label="Note" value={note} onChange={setNote} rows={2} />
       <TextArea
         label="Grows with its text (2 to 6 rows)"

@@ -1,4 +1,4 @@
-import { Button, Switch } from "@pressroom/components";
+import { Button, Switch, TextArea } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import type { Bridge, CrossCount, CrossPreview } from "@pressroom/bridge";
 import { destinationFor } from "./destinations";
@@ -90,12 +90,11 @@ function Row({
           The whole article, <em>{p.text}</em>, as a draft on {p.name}.
         </p>
       ) : editing ? (
-        <textarea
-          className="xp-edit"
-          aria-label={`Text for ${p.name}`}
+        <TextArea
+          label={`Text for ${p.name}`}
           value={shown}
           rows={4}
-          onChange={(e) => onEdit(p.dest, e.target.value)}
+          onChange={(v) => onEdit(p.dest, v)}
         />
       ) : (
         <p className="xp-text">{p.text}</p>

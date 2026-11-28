@@ -88,10 +88,6 @@
 .lib-lh {
   padding: 0 14px 6px;
 }
-.lib-search {
-  background: var(--sunk);
-  box-shadow: none;
-}
 .lib-lcount {
   padding-left: 2px;
 }

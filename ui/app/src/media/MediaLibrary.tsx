@@ -4,6 +4,7 @@ import {
   type CheckboxGroupRows,
   Chip,
   IconButton,
+  FilePicker,
   Menu,
   Notice,
   rangeSelection,
@@ -330,17 +331,12 @@ export function MediaLibrary({
         }
         actions={
           <>
-            <input
-              ref={picker}
-              type="file"
+            <FilePicker
+              inputRef={picker}
               accept="image/*,.pdf,.txt,.csv,.zip"
               multiple
-              hidden
-              aria-label="Choose media"
-              onChange={(e) => {
-                offer([...(e.target.files ?? [])]);
-                e.target.value = "";
-              }}
+              label="Choose media"
+              onFiles={offer}
             />
             <Button
               variant="primary"
@@ -1029,17 +1025,11 @@ function MediaPanel({
         )}
         {error && <Notice kind="error">{error}</Notice>}
       </div>
-      <input
-        ref={replaceInput}
-        type="file"
+      <FilePicker
+        inputRef={replaceInput}
         accept="image/*"
-        hidden
-        aria-label="Choose the replacement file"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (f) void replace(f);
-        }}
+        label="Choose the replacement file"
+        onFiles={([f]) => void replace(f!)}
       />
       <div className="md-pf">
         <Menu

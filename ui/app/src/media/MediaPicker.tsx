@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Select } from "@pressroom/components";
+import { Button, Dialog, Notice, SearchPill, Select } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -136,14 +136,15 @@ export function MediaPicker({
       title={attachment ? "Choose attachment" : "Add an image"}
     >
       <div className="md-picker-bar">
-        <input
-          type="search"
-          aria-label={attachment ? "Search attachments" : "Search images"}
-          placeholder="Search by name"
-          autoFocus
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className="md-picker-search">
+          <SearchPill
+            label={attachment ? "Search attachments" : "Search images"}
+            placeholder="Search by name"
+            autoFocus
+            value={query}
+            onChange={setQuery}
+          />
+        </div>
         {targets.length > 1 && (
           <Select bare label="Source" value={source} onChange={(picked) => setSource(picked)}>
             <option value="">All sources</option>

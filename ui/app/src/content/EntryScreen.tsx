@@ -9,6 +9,7 @@ import {
   Kbd,
   Menu,
   Notice,
+  TitleInput,
   Tooltip,
 } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1274,7 +1275,7 @@ export function EntryScreen({
                     document
                       .querySelector<HTMLElement>(
                         f === titleField?.name
-                          ? ".pr-page-title"
+                          ? "[data-page-title]"
                           : `[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`,
                       )
                       ?.focus()
@@ -1297,14 +1298,13 @@ export function EntryScreen({
         <section className="pr-body-module" aria-label="Body">
           <div className="pr-page-scroll">
             {titleField && (
-              <input
-                className="pr-page-title"
-                aria-label={titleField.label || "Title"}
-                aria-invalid={issues.some((issue) => issue.field === titleField.name) || undefined}
+              <TitleInput
+                label={titleField.label || "Title"}
+                invalid={issues.some((issue) => issue.field === titleField.name)}
                 placeholder="Untitled"
                 value={typeof values.title === "string" ? values.title : ""}
                 readOnly={entry.readOnly}
-                onChange={(e) => setValues({ ...values, title: e.target.value })}
+                onChange={(v) => setValues({ ...values, title: v })}
               />
             )}
             <MarkdownEditor

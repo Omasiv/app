@@ -13,10 +13,6 @@
   min-height: 0;
   overflow: hidden;
 }
-.ex-vh {
-  position: absolute;
-  left: -9999px;
-}
 .ex-grow {
   flex: 1;
 }
@@ -146,40 +142,6 @@
   margin: 0;
   color: var(--muted);
   font-size: 12.5px;
-}
-.ex-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  border: 1px solid var(--hair);
-  border-radius: 10px;
-  background: var(--panel);
-  padding: 0 10px;
-  box-sizing: border-box;
-  min-width: 0;
-  color: var(--faint);
-}
-.ex-search svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-.ex-search input {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: var(--text);
-  outline: 0;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-}
-.ex-search:focus-within {
-  box-shadow:
-    0 0 0 3px var(--accent-weak),
-    0 0 0 1px var(--accent);
 }
 .ex-chips {
   display: flex;
@@ -350,34 +312,8 @@
 }
 
 .ex-folder {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  border: 1px solid var(--hair);
-  border-radius: 10px;
-  background: var(--panel);
-  padding: 0 10px;
-  box-sizing: border-box;
   flex: 1 1 200px;
   max-width: 280px;
-  color: var(--faint);
-}
-.ex-folder svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-.ex-folder input {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: var(--text);
-  outline: 0;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
 }
 .ex-center {
   flex: 1;

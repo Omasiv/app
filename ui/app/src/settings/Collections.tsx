@@ -12,6 +12,7 @@ import {
   Section,
   Select,
   Sheet,
+  TextField,
 } from "@pressroom/components";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { FieldRules } from "./FieldRules";
@@ -107,23 +108,20 @@ function OptionsInput({ options, onChange }: { options: string[]; onChange(o: st
   // Discard or a reload changed the options from outside: show them.
   if (parsed.join("\u0000") !== options.join("\u0000")) setText(options.join(", "));
   return (
-    <label className="ss-opt">
-      Options{" "}
-      <input
-        className="ss-inp"
-        value={text}
-        placeholder="draft, live"
-        onChange={(e) => {
-          setText(e.target.value);
-          onChange(
-            e.target.value
-              .split(",")
-              .map((o) => o.trim())
-              .filter(Boolean),
-          );
-        }}
-      />
-    </label>
+    <TextField
+      label="Options"
+      value={text}
+      placeholder="draft, live"
+      onChange={(v) => {
+        setText(v);
+        onChange(
+          v
+            .split(",")
+            .map((o) => o.trim())
+            .filter(Boolean),
+        );
+      }}
+    />
   );
 }
 
@@ -209,18 +207,18 @@ function FieldsEditor({
                   </svg>
                 </IconButton>
               </span>
-              <input
-                className="ss-inp m"
-                aria-label="Name"
+              <TextField
+                label="Name"
+                hideLabel
+                input={{ spellCheck: false }}
                 value={f.name}
-                onChange={(e) => set(i, { ...f, name: e.target.value })}
-                spellCheck={false}
+                onChange={(v) => set(i, { ...f, name: v })}
               />
-              <input
-                className="ss-inp"
-                aria-label="Label"
+              <TextField
+                label="Label"
+                hideLabel
                 value={f.label ?? ""}
-                onChange={(e) => set(i, { ...f, label: e.target.value || undefined })}
+                onChange={(v) => set(i, { ...f, label: v || undefined })}
               />
               <Select
                 bare
@@ -326,26 +324,20 @@ function FieldsEditor({
                 )}
                 {kind === "ref" && (
                   <>
-                    <label className="ss-opt">
-                      Data file{" "}
-                      <input
-                        className="ss-inp m"
-                        value={f.file ?? ""}
-                        placeholder="data/authors.yml"
-                        spellCheck={false}
-                        onChange={(e) => set(i, { ...f, file: e.target.value || undefined })}
-                      />
-                    </label>
-                    <label className="ss-opt">
-                      Records under{" "}
-                      <input
-                        className="ss-inp m"
-                        value={f.key ?? ""}
-                        placeholder="(the whole file)"
-                        spellCheck={false}
-                        onChange={(e) => set(i, { ...f, key: e.target.value || undefined })}
-                      />
-                    </label>
+                    <TextField
+                      label="Data file"
+                      value={f.file ?? ""}
+                      placeholder="data/authors.yml"
+                      input={{ spellCheck: false }}
+                      onChange={(v) => set(i, { ...f, file: v || undefined })}
+                    />
+                    <TextField
+                      label="Records under"
+                      value={f.key ?? ""}
+                      placeholder="(the whole file)"
+                      input={{ spellCheck: false }}
+                      onChange={(v) => set(i, { ...f, key: v || undefined })}
+                    />
                   </>
                 )}
                 {(f.type === "image" || f.type === "markdown") && media.length > 1 && (
@@ -538,46 +530,35 @@ export function Collections({
             role="group"
           >
             <div className="ss-grid2">
-              <label>
-                Label
-                <input
-                  className="ss-inp"
-                  value={c.label ?? ""}
-                  onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })}
-                />
-              </label>
-              <label>
-                Name
-                <input
-                  className="ss-inp m"
-                  value={c.name}
-                  onChange={(ev) => setAt(i, { ...c, name: ev.target.value })}
-                  spellCheck={false}
-                />
-              </label>
-              <label>
-                Folder
-                <input
-                  className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`}
-                  value={c.path}
-                  onChange={(ev) => setAt(i, { ...c, path: ev.target.value })}
-                  placeholder="content/posts"
-                  spellCheck={false}
-                />
-              </label>
-              <label>
-                New file names
-                {!hasToken(c.filename) && (
-                  <span className="ss-bad-hint"> needs a token like {"{slug}"}</span>
-                )}
-                <input
-                  className={`ss-inp m${hasToken(c.filename) ? "" : " bad"}`}
-                  value={c.filename}
-                  onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })}
-                  placeholder="{slug}.md"
-                  spellCheck={false}
-                />
-              </label>
+              <TextField
+                label="Label"
+                value={c.label ?? ""}
+                onChange={(v) => setAt(i, { ...c, label: v || undefined })}
+              />
+              <TextField
+                label="Name"
+                value={c.name}
+                onChange={(v) => setAt(i, { ...c, name: v })}
+                input={{ spellCheck: false }}
+              />
+              <TextField
+                label="Folder"
+                changed={
+                  !!e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path
+                }
+                value={c.path}
+                onChange={(v) => setAt(i, { ...c, path: v })}
+                placeholder="content/posts"
+                input={{ spellCheck: false }}
+              />
+              <TextField
+                label="New file names"
+                help={hasToken(c.filename) ? undefined : "Needs a token like {slug}"}
+                value={c.filename}
+                onChange={(v) => setAt(i, { ...c, filename: v })}
+                placeholder="{slug}.md"
+                input={{ spellCheck: false, "aria-invalid": !hasToken(c.filename) || undefined }}
+              />
               <fieldset className="ss-icons" role="radiogroup" aria-label="Icon">
                 <legend>
                   Icon <small>in the sidebar</small>
@@ -609,17 +590,13 @@ export function Collections({
                 ))}
               </fieldset>
               <div className="ss-cell">
-                <label>
-                  Page address
-                  <input
-                    className="ss-inp m"
-                    autoFocus={focusUrl}
-                    value={c.url ?? ""}
-                    onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })}
-                    placeholder={c.urlGuess ? "Not set" : "/posts/{slug}/"}
-                    spellCheck={false}
-                  />
-                </label>
+                <TextField
+                  label="Page address"
+                  value={c.url ?? ""}
+                  onChange={(v) => setAt(i, { ...c, url: v || undefined })}
+                  placeholder={c.urlGuess ? "Not set" : "/posts/{slug}/"}
+                  input={{ autoFocus: focusUrl, spellCheck: false }}
+                />
                 {!c.url && c.urlGuess && (
                   <div className="ss-guess-menu">
                     <button

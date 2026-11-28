@@ -1021,28 +1021,6 @@
 .rd-search {
   flex: 1;
   min-width: 120px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--sunk);
-}
-.rd-search svg {
-  width: 13px;
-  height: 13px;
-  flex: none;
-}
-.rd-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  outline: none;
 }
 .rd-noresult {
   padding: 16px 14px;

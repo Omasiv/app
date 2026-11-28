@@ -4,6 +4,8 @@ export * from "./Switch";
 export * from "./TagInput";
 export * from "./TextField";
 export * from "./TextArea";
+export * from "./TitleInput";
+export * from "./FilePicker";
 export * from "./MarkdownTextArea";
 export * from "./Select";
 export * from "./Segmented";

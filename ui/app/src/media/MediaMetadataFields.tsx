@@ -1,5 +1,5 @@
 import type { MediaFocalPoint } from "@pressroom/bridge";
-import { Button, Checkbox, Slider } from "@pressroom/components";
+import { Button, Checkbox, Slider, TextArea } from "@pressroom/components";
 
 interface AltTextEditorProps {
   value: string | null;
@@ -27,14 +27,7 @@ export function AltTextEditor({ value, onChange }: AltTextEditorProps) {
         />
       </div>
       {value !== null && (
-        <label className="md-field">
-          Default alt text{" "}
-          <textarea
-            rows={3}
-            value={value}
-            onChange={(event) => onChange(event.currentTarget.value)}
-          />
-        </label>
+        <TextArea label="Default alt text" rows={3} value={value} onChange={onChange} />
       )}
     </fieldset>
   );

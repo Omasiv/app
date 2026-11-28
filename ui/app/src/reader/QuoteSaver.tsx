@@ -1,4 +1,4 @@
-import { Button, Kbd } from "@pressroom/components";
+import { Button, Kbd, TextArea } from "@pressroom/components";
 import {
   forwardRef,
   useEffect,
@@ -137,23 +137,24 @@ export const QuoteSaver = forwardRef<
           }}
         >
           <blockquote>{noting.text}</blockquote>
-          <textarea
-            className="ctl-ta"
+          <TextArea
+            label="Note"
             rows={3}
-            autoFocus
             value={note}
             placeholder="What you thought of it"
-            aria-label="Note"
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.stopPropagation();
-                setNoting(null);
-                setNote("");
-              } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                void save(noting.text, note);
-              }
+            onChange={setNote}
+            input={{
+              autoFocus: true,
+              onKeyDown: (e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setNoting(null);
+                  setNote("");
+                } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  void save(noting.text, note);
+                }
+              },
             }}
           />
           <div className="row">

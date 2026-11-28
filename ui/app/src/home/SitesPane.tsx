@@ -2,9 +2,9 @@ import {
   Button,
   Divider,
   IconButton,
-  Kbd,
   RowButton,
   RowHeader,
+  SearchPill,
   Select,
   SiteTile,
   useBelow,
@@ -149,13 +149,14 @@ export function SitesPane(p: SitesPaneProps) {
       <div className="hm-scroll" ref={list} onKeyDown={key}>
         {p.total > 6 && (
           <div className="hm-bar">
-            <label className="hm-filter">
-              <span className="hm-sr">Filter sites</span>
-              <input
-                ref={p.filterRef}
+            <div className="hm-filter">
+              <SearchPill
+                label="Filter sites"
                 value={p.query}
                 placeholder={`Filter ${p.total} sites`}
-                onChange={(e) => p.onQuery(e.target.value)}
+                onChange={p.onQuery}
+                inputRef={p.filterRef}
+                shortcut="/"
                 onKeyDown={(e) => {
                   if (e.key === "Escape" && p.query) {
                     e.stopPropagation();
@@ -163,8 +164,7 @@ export function SitesPane(p: SitesPaneProps) {
                   }
                 }}
               />
-              <Kbd aria-hidden>/</Kbd>
-            </label>
+            </div>
             <label className="hm-sort">
               <span>Sort</span>
               <Select

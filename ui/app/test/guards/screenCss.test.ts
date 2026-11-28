@@ -131,18 +131,13 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     ".pr-view-icons button",
     '.pr-view-icons button[aria-pressed="true"]',
   ],
-  "explore.css": [
-    ".ex-chips button",
-    '.ex-chips button[aria-checked="true"]',
-    ".ex-folder input",
-    ".ex-search input",
-  ],
+  "explore.css": [".ex-chips button", '.ex-chips button[aria-checked="true"]'],
   "header.css": [
     ".pr-draft-row > button",
     ".pr-entries .pr-row-actions button",
     ".pr-header-actions button",
   ],
-  "home.css": [".hm-filter input", ".hm-filter input:focus-visible", ".hm-sort select"],
+  "home.css": [".hm-sort select"],
   "layout.css": [
     '.pr-entry-bar > section[aria-label="Image references"] > button',
     '.pr-entry-bar > section[aria-label="Image references"] > button:first-child',
@@ -156,7 +151,6 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     ".lib-hl button",
     ".lib-hseg button",
     '.lib-hseg button[aria-pressed="true"]',
-    ".lib-search input",
   ],
   "lists.css": [
     '.pr-entries .pr-draft-row > input[type="checkbox"]',
@@ -176,7 +170,6 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     ".md-field textarea",
     ".md-gpre button",
     '.md-gpre button[aria-checked="true"]',
-    ".md-picker-bar input",
     ".md-sort select",
     '.md-stopc input[type="color"]',
   ],
@@ -205,7 +198,6 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     ".rd-readbar button:has(> svg:only-child)",
     ".rd-readbar button:hover:not(:disabled)",
     '.rd-readbar button[aria-pressed="true"]',
-    ".rd-search input",
   ],
   "settings-flat.css": [".xs-pane input", ".xs-pane select"],
   "settings.css": [

@@ -16,6 +16,7 @@ import {
   toast,
   Segmented,
   ActionBar,
+  SearchPill,
 } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
@@ -920,14 +921,12 @@ export function ReaderScreen({
         <div className={`rd-panes${reading ? " rd-reading" : ""}`}>
           <section className="rd-plist" aria-label="Posts" hidden={reading}>
             <div className="rd-lh">
-              <label className="rd-search">
-                <Icon name="search" />
-                <span className="lib-vh">Search posts</span>
-                <input
-                  type="search"
+              <div className="rd-search">
+                <SearchPill
+                  label="Search posts"
                   value={search}
                   placeholder={`Search ${list ? list.length : ""} ${all ? "posts" : "unread"}`}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={setSearch}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") {
                       e.stopPropagation();
@@ -936,7 +935,7 @@ export function ReaderScreen({
                     }
                   }}
                 />
-              </label>
+              </div>
               <Menu
                 label="Mark read…"
                 icon={<Icon name="check" />}

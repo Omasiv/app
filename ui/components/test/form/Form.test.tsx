@@ -82,6 +82,24 @@ describe("Switch", () => {
   });
 });
 
+describe("TextField changed", () => {
+  it("takes the accent edge when changed, and the error colour wins", () => {
+    // Each variant is its own atomic class, so the classes tell the states apart.
+    const classes = () => screen.getByRole("textbox", { name: "Folder" }).className;
+    const plain = renderThemed(<TextField label="Folder" value="a" onChange={() => {}} />);
+    const base = classes();
+    plain.unmount();
+    const edited = renderThemed(<TextField label="Folder" value="a" onChange={() => {}} changed />);
+    const changed = classes();
+    edited.unmount();
+    renderThemed(
+      <TextField label="Folder" value="a" onChange={() => {}} changed error="Needs a token" />,
+    );
+    expect(changed).not.toBe(base);
+    expect(classes()).not.toBe(changed);
+  });
+});
+
 describe("TextField", () => {
   it("is labelled, shows help, and an error as an alert", async () => {
     function T() {

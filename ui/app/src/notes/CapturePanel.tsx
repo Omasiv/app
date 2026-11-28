@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, TitleInput } from "@pressroom/components";
 import { errorText, type Bridge } from "@pressroom/bridge";
 import { MarkdownEditor } from "@pressroom/editor";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -112,13 +112,12 @@ export function CapturePanel({
     <section className="pr-capture-panel" aria-label="Capture editor">
       {(error || errorMessage) && <Notice kind="error">{error || errorMessage}</Notice>}
       {mode === "note" ? (
-        <input
-          className="pr-page-title"
-          aria-label="Note title"
+        <TitleInput
+          label="Note title"
           placeholder="Untitled note"
           value={title}
           disabled={pending}
-          onChange={(event) => changed({ title: event.target.value })}
+          onChange={(v) => changed({ title: v })}
         />
       ) : (
         <p className="pr-scratchpad-purpose">Add a quick thought to the end of your Scratchpad.</p>

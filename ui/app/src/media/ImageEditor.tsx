@@ -7,6 +7,7 @@ import {
   RadioGroup,
   Segmented,
   Slider,
+  TextField,
 } from "@pressroom/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -556,31 +557,35 @@ export function ImageEditor({
                       ))}
                   </div>
                   <div className="md-angle">
-                    <input
-                      type="number"
-                      min={1}
-                      max={baseW || undefined}
-                      aria-label="Width"
-                      value={baseW ? curW : ""}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setWidth(!v || v >= baseW ? "" : Math.max(1, v));
-                      }}
-                    />
+                    <span className="md-num">
+                      <TextField
+                        label="Width"
+                        hideLabel
+                        type="number"
+                        input={{ min: 1, max: baseW || undefined }}
+                        value={baseW ? String(curW) : ""}
+                        onChange={(t) => {
+                          const v = Number(t);
+                          setWidth(!v || v >= baseW ? "" : Math.max(1, v));
+                        }}
+                      />
+                    </span>
                     <span className="md-muted">×</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={baseH || undefined}
-                      aria-label="Height"
-                      value={baseW ? curH : ""}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setWidth(
-                          !v || v >= baseH ? "" : Math.max(1, Math.round((v * baseW) / baseH)),
-                        );
-                      }}
-                    />
+                    <span className="md-num">
+                      <TextField
+                        label="Height"
+                        hideLabel
+                        type="number"
+                        input={{ min: 1, max: baseH || undefined }}
+                        value={baseW ? String(curH) : ""}
+                        onChange={(t) => {
+                          const v = Number(t);
+                          setWidth(
+                            !v || v >= baseH ? "" : Math.max(1, Math.round((v * baseW) / baseH)),
+                          );
+                        }}
+                      />
+                    </span>
                     <span className="md-muted">px</span>
                   </div>
                   <p className="md-hint">Keeps the shape. Never made larger than the picture.</p>
@@ -615,43 +620,47 @@ export function ImageEditor({
                     }))}
                   />
                   <div className="md-angle">
-                    <input
-                      type="number"
-                      min={1}
-                      max={8000}
-                      aria-label="Canvas width"
-                      value={canvas?.w ?? ""}
-                      placeholder={nat ? String(nat.w) : ""}
-                      onChange={(e) =>
-                        setCanvasSize(
-                          e.target.value || canvas
-                            ? {
-                                w: Math.min(8000, Number(e.target.value) || 1),
-                                h: canvas?.h ?? nat?.h ?? 1000,
-                              }
-                            : null,
-                        )
-                      }
-                    />
+                    <span className="md-num">
+                      <TextField
+                        label="Canvas width"
+                        hideLabel
+                        type="number"
+                        input={{ min: 1, max: 8000 }}
+                        value={canvas ? String(canvas.w) : ""}
+                        placeholder={nat ? String(nat.w) : ""}
+                        onChange={(t) =>
+                          setCanvasSize(
+                            t || canvas
+                              ? {
+                                  w: Math.min(8000, Number(t) || 1),
+                                  h: canvas?.h ?? nat?.h ?? 1000,
+                                }
+                              : null,
+                          )
+                        }
+                      />
+                    </span>
                     <span className="md-muted">×</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={8000}
-                      aria-label="Canvas height"
-                      value={canvas?.h ?? ""}
-                      placeholder={nat ? String(nat.h) : ""}
-                      onChange={(e) =>
-                        setCanvasSize(
-                          e.target.value || canvas
-                            ? {
-                                w: canvas?.w ?? nat?.w ?? 1000,
-                                h: Math.min(8000, Number(e.target.value) || 1),
-                              }
-                            : null,
-                        )
-                      }
-                    />
+                    <span className="md-num">
+                      <TextField
+                        label="Canvas height"
+                        hideLabel
+                        type="number"
+                        input={{ min: 1, max: 8000 }}
+                        value={canvas ? String(canvas.h) : ""}
+                        placeholder={nat ? String(nat.h) : ""}
+                        onChange={(t) =>
+                          setCanvasSize(
+                            t || canvas
+                              ? {
+                                  w: canvas?.w ?? nat?.w ?? 1000,
+                                  h: Math.min(8000, Number(t) || 1),
+                                }
+                              : null,
+                          )
+                        }
+                      />
+                    </span>
                     <span className="md-muted">px, up to 8000</span>
                   </div>
                   <p className="md-hint">

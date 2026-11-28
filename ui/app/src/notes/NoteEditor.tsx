@@ -5,6 +5,7 @@ import {
   Menu,
   Notice,
   TextField,
+  TitleInput,
   WritingFooter,
 } from "@pressroom/components";
 import { errorText, type Bridge, type LibraryNote } from "@pressroom/bridge";
@@ -152,13 +153,12 @@ export function NoteEditor({
       )}
       {linkError && <Notice kind="error">{linkError}</Notice>}
       <section className="pr-note-writing" aria-label="Note editor">
-        <input
-          className="pr-page-title"
-          aria-label="Title"
+        <TitleInput
+          label="Title"
           placeholder="Untitled note"
           value={title}
-          onChange={(event) => {
-            setTitle(event.target.value);
+          onChange={(v) => {
+            setTitle(v);
             setMetaDirty(true);
           }}
           onBlur={() => void saveMeta()}

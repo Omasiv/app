@@ -994,7 +994,7 @@
   gap: 8px;
 }
 
-.md-picker-bar input {
+.md-picker-search {
   flex: 1;
   min-width: 0;
 }
@@ -1106,6 +1106,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.md-num {
+  width: 76px;
 }
 .md-angle input[type="number"] {
   width: 76px;

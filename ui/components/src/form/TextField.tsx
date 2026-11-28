@@ -11,6 +11,8 @@ export interface TextFieldProps {
   help?: string;
   /** Shown as an alert under the field; the field is marked invalid. */
   error?: string;
+  /** The value differs from what was loaded: the edge takes the accent colour. */
+  changed?: boolean;
   placeholder?: string;
   disabled?: boolean;
   type?: "text" | "url" | "email" | "password" | "search" | "number";
@@ -30,6 +32,7 @@ export function TextField({
   hideLabel,
   help,
   error,
+  changed,
   placeholder,
   disabled,
   type = "text",
@@ -52,6 +55,7 @@ export function TextField({
       </Label>
       <Box
         invalid={invalid}
+        changed={!!changed && !invalid}
         disabled={disabled}
         render={
           <input

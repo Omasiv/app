@@ -1,4 +1,13 @@
-import { ActionBar, Button, Divider, IconButton, Notice, Segmented } from "@pressroom/components";
+import {
+  ActionBar,
+  Button,
+  Divider,
+  IconButton,
+  Notice,
+  SearchPill,
+  Segmented,
+  TextField,
+} from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   Bridge,
@@ -86,25 +95,15 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
       <PageHeader title="Explore" />
       <div className="ex-panes">
         <nav className="ex-lists" aria-label="Lists">
-          <label className="ex-search ex-lsearch">
-            <Icon name="search" />
-            <span className="ex-vh">Search lists</span>
-            <input
-              type="search"
-              placeholder="Search lists"
+          <div className="ex-lsearch">
+            <SearchPill
+              label="Search lists"
               value={find}
-              onChange={(e) => setFind(e.target.value)}
+              onChange={setFind}
+              onClear={() => setFind("")}
+              clearLabel="Clear list search"
             />
-            {find && (
-              <Button
-                size="small"
-                variant="ghost"
-                icon={<Icon name="close" />}
-                aria-label="Clear list search"
-                onPress={() => setFind("")}
-              />
-            )}
-          </label>
+          </div>
           <div className="ex-lscroll" role="listbox" aria-label="Curated lists">
             {sources && groups.length === 0 && (
               <p className="ex-none" role="presentation">
@@ -352,25 +351,13 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
           </span>
         </div>
         {about && <p className="ex-d">{about}</p>}
-        <label className="ex-search">
-          <Icon name="search" />
-          <span className="ex-vh">Search {what}</span>
-          <input
-            type="search"
-            placeholder={`Search ${rows.length.toLocaleString()} ${what}`}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          {q && (
-            <Button
-              size="small"
-              variant="ghost"
-              icon={<Icon name="close" />}
-              aria-label="Clear search"
-              onPress={() => setQ("")}
-            />
-          )}
-        </label>
+        <SearchPill
+          label={`Search ${what}`}
+          placeholder={`Search ${rows.length.toLocaleString()} ${what}`}
+          value={q}
+          onChange={setQ}
+          onClear={() => setQ("")}
+        />
         {/* One category is the whole list: a switch between "All" and itself says nothing. */}
         {categories.length > 1 && (
           <Segmented
@@ -472,15 +459,15 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
       </div>
       {chosen.length > 0 && (
         <ActionBar label="Selection" lead={`${chosen.length} selected`}>
-          <label className="ex-folder">
-            <Icon name="folder" />
-            <span className="ex-vh">Folder</span>
-            <input
+          <span className="ex-folder">
+            <TextField
+              label="Folder"
+              hideLabel
               placeholder="Folder (optional)"
               value={folder}
-              onChange={(e) => setFolder(e.target.value)}
+              onChange={setFolder}
             />
-          </label>
+          </span>
           <Button variant="ghost" onPress={() => setPicked(new Set())}>
             Clear
           </Button>

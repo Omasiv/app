@@ -1,5 +1,6 @@
 import { styled, View } from "@tamagui/core";
 import type { KeyboardEvent, Ref } from "react";
+import { IconButton } from "./IconButton";
 import { Kbd } from "./Kbd";
 
 const Frame = styled(View, {
@@ -54,9 +55,15 @@ export interface SearchPillProps {
   /** Reaches the input, to focus it. */
   inputRef?: Ref<HTMLInputElement>;
   onKeyDown?(e: KeyboardEvent<HTMLInputElement>): void;
+  /** Shows a Clear button while there is text; it calls this. */
+  onClear?(): void;
+  /** The Clear button's name, when "Clear search" is not specific enough. */
+  clearLabel?: string;
+  /** Take focus on mount. */
+  autoFocus?: boolean;
 }
 
-/** A pill-shaped search box with an optional shortcut hint. */
+/** A pill-shaped search box with an optional shortcut hint and Clear button. */
 export function SearchPill({
   label,
   value,
@@ -65,6 +72,9 @@ export function SearchPill({
   shortcut,
   inputRef,
   onKeyDown,
+  onClear,
+  clearLabel = "Clear search",
+  autoFocus,
 }: SearchPillProps) {
   return (
     <Frame data-search-pill="">
@@ -77,11 +87,19 @@ export function SearchPill({
             ref={inputRef}
             onKeyDown={onKeyDown}
             value={value}
+            autoFocus={autoFocus}
             placeholder={placeholder ?? label}
             onChange={(e) => onChange(e.target.value)}
           />
         }
       />
+      {onClear && value && (
+        <IconButton label={clearLabel} size="small" onPress={onClear}>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="m4 4 8 8M12 4l-8 8" />
+          </svg>
+        </IconButton>
+      )}
       {shortcut && <Kbd>{shortcut}</Kbd>}
     </Frame>
   );

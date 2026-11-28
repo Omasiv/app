@@ -4,11 +4,13 @@ import {
   Button,
   Divider,
   Field,
+  FilePicker,
   Notice,
   Select,
   StatusBadge,
   Switch,
   Tabs,
+  TextArea,
   TextField,
   toast,
 } from "@pressroom/components";
@@ -418,18 +420,11 @@ export function ManageFeeds({
             </span>
             <div className="row">
               <Button onPress={() => file.current?.click()}>Import file…</Button>
-              <input
-                ref={file}
-                type="file"
+              <FilePicker
+                inputRef={file}
                 accept=".opml,.xml,text/xml"
-                className="lib-vh"
-                tabIndex={-1}
-                aria-label="OPML file"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void f.text().then(doImport);
-                  e.target.value = "";
-                }}
+                label="OPML file"
+                onFiles={([f]) => void f!.text().then(doImport)}
               />
               <Button
                 onPress={() => setPaste(paste === null ? "" : null)}
@@ -452,14 +447,14 @@ export function ManageFeeds({
             </div>
             {paste !== null && (
               <>
-                <textarea
-                  className="ctl-ta"
+                <TextArea
+                  label="Paste OPML"
                   value={paste}
-                  onChange={(e) => setPaste(e.target.value)}
+                  onChange={setPaste}
                   placeholder={'<opml version="2.0">…'}
-                  aria-label="Paste OPML"
                   rows={6}
-                  autoFocus
+                  mono
+                  input={{ autoFocus: true }}
                 />
                 <div>
                   <Button
@@ -560,34 +555,25 @@ function Filters({
         Hide posts everywhere in the Reader, on every device. Words match whole words in a post's
         title and summary; sites include their subdomains.
       </span>
-      <label>
-        <span className="ctl-flab">Hide posts with these words</span>
-        <input
-          className="ctl-inp"
-          value={words}
-          placeholder="crypto, giveaway"
-          onChange={(e) => (setWords(e.target.value), setDone(false))}
-        />
-      </label>
-      <label>
-        <span className="ctl-flab">Hide posts linking to these sites</span>
-        <input
-          className="ctl-inp"
-          value={domains}
-          placeholder="example.com, medium.com"
-          onChange={(e) => (setDomains(e.target.value), setDone(false))}
-        />
-      </label>
-      <label>
-        <span className="ctl-flab">Hide Hacker News stories under this many points</span>
-        <input
-          className="ctl-inp"
-          inputMode="numeric"
-          value={min}
-          placeholder="Show all"
-          onChange={(e) => (setMin(e.target.value.replace(/\D/g, "")), setDone(false))}
-        />
-      </label>
+      <TextField
+        label="Hide posts with these words"
+        value={words}
+        placeholder="crypto, giveaway"
+        onChange={(v) => (setWords(v), setDone(false))}
+      />
+      <TextField
+        label="Hide posts linking to these sites"
+        value={domains}
+        placeholder="example.com, medium.com"
+        onChange={(v) => (setDomains(v), setDone(false))}
+      />
+      <TextField
+        label="Hide Hacker News stories under this many points"
+        input={{ inputMode: "numeric" }}
+        value={min}
+        placeholder="Show all"
+        onChange={(v) => (setMin(v.replace(/\D/g, "")), setDone(false))}
+      />
       <div className="row">
         <Button variant="primary" disabled={busy || !dirty} onPress={() => void save()}>
           Save filters
