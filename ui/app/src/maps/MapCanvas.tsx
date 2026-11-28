@@ -592,6 +592,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
               : "",
             highlight?.has(n.key) ? "pr-map-match" : "",
             connectFrom === n.key ? "pr-map-connect-from" : "",
+            connectFrom && connectFrom !== n.key ? "pr-map-connect-target" : "",
           ]
             .filter(Boolean)
             .join(" ");

@@ -209,10 +209,13 @@ describe("map toolbox", () => {
     const connect = tool("Connect nodes");
     expect((connect as HTMLButtonElement).disabled).toBe(false);
     await user.click(connect);
-    expect(await screen.findByText(/Connecting from Ideas/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Connecting from Ideas/ })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe(
+      "Connecting from Ideas: click a node to connect, Esc to cancel",
+    );
     expect(tool("Connect nodes").getAttribute("aria-pressed")).toBe("true");
     await user.click(tool("Connect nodes"));
-    await waitFor(() => expect(screen.queryByText(/Connecting from Ideas/)).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 
   it("zooms in and out and fits the whole graph again", async () => {

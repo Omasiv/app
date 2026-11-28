@@ -16,6 +16,7 @@ import { useMapCommands } from "./mapCommands";
 import { minimapVisible, useMapDisplay } from "./mapDisplay";
 import { applyFilter, useMapFilter } from "./mapFilter";
 import { searchNodes } from "./mapSearch";
+import { nodeLabel } from "./nodeLabel";
 import { MapStage } from "./MapStage";
 import { useMapLayout } from "./useMapLayout";
 import { MapInspector } from "./MapInspector";
@@ -138,6 +139,11 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   );
   const exporter = useMapExport(bridge, mapId, view?.title ?? "", edits.flush);
   useMapCommands({
+    connecting: !!connectFrom,
+    cancelConnect: () => {
+      setConnectFrom(null);
+      setConnectLabel("");
+    },
     exporting: exporter.busy,
     saveAs: (kind) => void exporter.saveAs(kind),
     search: () => setSearchOpen(true),
@@ -261,6 +267,10 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
     onConnectLabel: setConnectLabel,
     onStartConnect: startConnect,
     onCancelConnect: () => setConnectFrom(null),
+    targets: graph.nodes,
+    onConnectTo: (key) => {
+      if (connectFrom) void connect(connectFrom, key);
+    },
     onRelink: setRelinking,
     onDeselect: () => setSelection(null),
   };
@@ -312,6 +322,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
             onViewChange={edits.setView}
             onMoveNode={edits.moveNode}
             connectFrom={connectFrom?.key ?? null}
+            banner={connectFrom ? W.connectBanner(nodeLabel(connectFrom)) : undefined}
             display={display}
             fitSignal={version}
             highlight={highlight}

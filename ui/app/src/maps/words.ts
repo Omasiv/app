@@ -235,6 +235,12 @@ export const MAP_WORDS = {
   connectingFrom: (name: string) => `Connecting from ${name}`,
   connectHelp: "Click the node to connect to. Nothing changes until you do.",
   connectLabelField: "Label (optional)",
+  connectBanner: (name: string) =>
+    `Connecting from ${name}: click a node to connect, Esc to cancel`,
+  pickTargetField: "Find a node to connect to",
+  pickTargetHelp: "Type to filter; Enter connects to the first match.",
+  pickTargetNone: "No node matches.",
+  connectTo: (name: string) => `Connect to ${name}`,
   cancelConnect: "Cancel connecting",
   removeConnection: "Remove connection",
   hideConnection: "Hide this connection",

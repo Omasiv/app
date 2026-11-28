@@ -7,12 +7,14 @@ import { MapToolbox, type MapToolboxProps } from "./MapToolbox";
 export interface MapStageProps extends Omit<MapCanvasProps, "fitSignal"> {
   canvas: RefObject<MapCanvasHandle | null>;
   fitSignal: number;
+  /** A line over the canvas, such as what to do while a connection is being drawn. */
+  banner?: string;
   /** What the toolbox does; the canvas handle is added here. */
   tools: Omit<MapToolboxProps, "canvas" | "zoom">;
 }
 
 /** The canvas with the toolbox floating at the top and the legend at the bottom left. */
-export function MapStage({ canvas, tools, ...canvasProps }: MapStageProps) {
+export function MapStage({ canvas, tools, banner, ...canvasProps }: MapStageProps) {
   const [zoom, setZoom] = useState(1);
   // The minimap follows the view through this listener, so panning never re-renders the stage.
   const listener = useRef<FrameListener | null>(null);
@@ -51,6 +53,11 @@ export function MapStage({ canvas, tools, ...canvasProps }: MapStageProps) {
       <div className="pr-map-toolbox">
         <MapToolbox canvas={canvas} zoom={zoom} {...tools} />
       </div>
+      {banner && (
+        <p className="pr-map-banner" role="status">
+          {banner}
+        </p>
+      )}
       <div className="pr-map-legend-pill">
         <MapLegend />
       </div>

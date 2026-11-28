@@ -1,4 +1,6 @@
-import { Button, Divider, TextArea, TextField } from "@pressroom/components";
+import { Button, Divider, RowButton, TextArea, TextField } from "@pressroom/components";
+import { KindGlyph } from "./KindGlyph";
+import { nodeLabel } from "./nodeLabel";
 import type { MapEdge, MapGraphEdge, MapGraphNode, MapOp } from "@pressroom/bridge";
 import { useState } from "react";
 import { edgeId } from "./MapCanvas";
@@ -16,6 +18,10 @@ export interface InspectorEdits {
   onConnectLabel(label: string): void;
   onStartConnect(node: MapGraphNode): void;
   onCancelConnect(): void;
+  /** The nodes a connection can end at. */
+  targets: MapGraphNode[];
+  /** Ends the connection being drawn at this node. */
+  onConnectTo(key: string): void;
   onRelink(node: MapGraphNode): void;
   /** Clears the selection, after the selected thing has been removed. */
   onDeselect(): void;
@@ -23,6 +29,11 @@ export interface InspectorEdits {
 
 /** The picking of a connection's other end: its label, and how to stop. */
 export function ConnectPanel({ from, edits }: { from: MapGraphNode; edits: InspectorEdits }) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const matches = edits.targets
+    .filter((n) => n.key !== from.key && (q === "" || nodeLabel(n).toLowerCase().includes(q)))
+    .sort((a, b) => nodeLabel(a).localeCompare(nodeLabel(b)) || (a.key < b.key ? -1 : 1));
   return (
     <div className="pr-map-detail">
       <h3 className="pr-map-detail-title">{W.connectingFrom(from.title)}</h3>
@@ -32,6 +43,37 @@ export function ConnectPanel({ from, edits }: { from: MapGraphNode; edits: Inspe
         value={edits.connectLabel}
         onChange={edits.onConnectLabel}
       />
+      <TextField
+        label={W.pickTargetField}
+        help={W.pickTargetHelp}
+        value={query}
+        onChange={setQuery}
+        input={{
+          onKeyDown: (e) => {
+            if (e.key === "Enter" && matches[0] && !edits.busy) {
+              e.preventDefault();
+              edits.onConnectTo(matches[0].key);
+            }
+          },
+        }}
+      />
+      <ul className="pr-map-kind-rows pr-map-targets" aria-label={W.pickTargetField}>
+        {matches.length === 0 && <li className="pr-map-help">{W.pickTargetNone}</li>}
+        {matches.slice(0, 50).map((n) => (
+          <li key={n.key}>
+            <RowButton
+              disabled={edits.busy}
+              onPress={() => edits.onConnectTo(n.key)}
+              aria-label={W.connectTo(nodeLabel(n))}
+            >
+              <span className="pr-map-kind-row">
+                <KindGlyph type={n.type} missing={n.missing} />
+                <span className="pr-map-kind-name">{nodeLabel(n)}</span>
+              </span>
+            </RowButton>
+          </li>
+        ))}
+      </ul>
       <Button size="small" onPress={edits.onCancelConnect}>
         {W.cancelConnect}
       </Button>

@@ -14,6 +14,9 @@ export interface MapCommandActions {
   /** Asks where to save the SVG or the Mermaid render (the same as the toolbox's Save as). */
   saveAs(kind: "svg" | "mermaid"): void;
   startConnect(node: MapGraphNode): void;
+  /** A connection is being drawn: Escape stops it. */
+  connecting: boolean;
+  cancelConnect(): void;
 }
 
 /**
@@ -68,6 +71,16 @@ export function useMapCommands(a: MapCommandActions): void {
       aliases: ["export mermaid", "mermaid diagram", "save mermaid"],
       enabled: !a.exporting,
       run: () => a.saveAs("mermaid"),
+    },
+    {
+      id: "map.cancel-connect",
+      title: "Cancel connecting",
+      group: "Map",
+      keys: "Escape",
+      palette: false,
+      allowInInputs: true,
+      enabled: a.connecting,
+      run: a.cancelConnect,
     },
     {
       id: "map.connect",

@@ -47,6 +47,60 @@ async function open(bridge: Bridge) {
 
 beforeEach(() => localStorage.clear());
 
+describe("connecting from the panel", () => {
+  it("filters targets by what is typed and Enter connects to the first match", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    const edit = vi.spyOn(bridge, "editMap");
+    await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    const targets = screen.getByRole("list", { name: "Find a node to connect to" });
+    expect(within(targets).getAllByRole("button")).toHaveLength(2);
+    await user.type(screen.getByRole("textbox", { name: "Label (optional)" }), "see also");
+    await user.type(
+      screen.getByRole("textbox", { name: "Find a node to connect to" }),
+      "hel{Enter}",
+    );
+    await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
+    expect(edit.mock.calls[0]![2]).toMatchObject([
+      { op: "addEdge", edge: { from: "note:n1", to: entryKey, kind: "manual" } },
+      { op: "annotateEdge", text: "see also" },
+    ]);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+
+  it("clicking a target in the list connects to it", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    const edit = vi.spyOn(bridge, "editMap");
+    await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect to go" }));
+    await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
+    expect(edit.mock.calls[0]![2]).toMatchObject([
+      { op: "addEdge", edge: { from: "note:n1", to: "tag:go" } },
+    ]);
+  });
+
+  it("Escape cancels, even from the filter field, and the canvas marks the targets", async () => {
+    const user = userEvent.setup();
+    const { container } = await (async () => {
+      await open(createFakeBridge(seed));
+      return { container: document.body };
+    })();
+    await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    expect(container.querySelectorAll(".pr-map-connect-target")).toHaveLength(2);
+    expect(container.querySelectorAll(".pr-map-connect-from")).toHaveLength(1);
+    await user.click(screen.getByRole("textbox", { name: "Find a node to connect to" }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(screen.queryByRole("heading", { name: /Connecting from/ })).toBeNull();
+  });
+});
+
 describe("map node inspector", () => {
   it("shows the node's source, a status line, actions and its connections by kind", async () => {
     const user = userEvent.setup();
