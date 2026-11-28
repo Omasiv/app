@@ -1,7 +1,7 @@
 import { fileName } from "./fileName";
 import type { ReactNode } from "react";
 import type { EntrySummary } from "@pressroom/bridge";
-import { Badge } from "@pressroom/components";
+import { Badge, RowButton } from "@pressroom/components";
 import { timeAgo } from "../../drafts/Drafts";
 import { entryTags, entryWarning } from "./query";
 
@@ -26,7 +26,7 @@ export function EntryCard({
   const warning = entryWarning(entry, hasDescription);
   const tags = entryTags(entry);
   return (
-    <button type="button" className="pr-card" aria-pressed={selected} onClick={onOpen}>
+    <RowButton pressed={selected} active={selected} onPress={onOpen} appearance="card">
       {image && <span className="pr-card-image">{image}</span>}
       <span className="pr-card-head">
         <span className="pr-entry-title">
@@ -64,6 +64,6 @@ export function EntryCard({
           ))}
         </span>
       )}
-    </button>
+    </RowButton>
   );
 }

@@ -30,22 +30,6 @@
   padding: 4px 8px 12px;
   gap: 0;
 }
-.ex-card {
-  border-radius: 8px;
-}
-.ex-card[aria-selected="true"] {
-  background: var(--sunk);
-  color: var(--text);
-  box-shadow: none;
-  position: static;
-}
-.ex-card[aria-selected="true"] .ex-ld {
-  color: var(--muted);
-  opacity: 1;
-}
-.ex-card[aria-selected="true"] .ex-lt b {
-  font-weight: 650;
-}
 .ex-g {
   padding: 14px 10px 4px;
 }
@@ -79,16 +63,13 @@
 }
 
 /* Hover is a faint wash; the open or selected one is a clearly stronger fill. No edge or outline. */
-.ex-card:hover,
 .ex-row:hover {
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
-.ex-card[aria-selected="true"],
 .ex-row.sel {
   background: color-mix(in srgb, var(--text) 10%, transparent);
   box-shadow: none;
 }
-.ex-card[aria-selected="true"]:hover,
 .ex-row.sel:hover {
   background: color-mix(in srgb, var(--text) 12%, transparent);
 }

@@ -1,4 +1,4 @@
-import { Button, Segmented } from "@pressroom/components";
+import { Button, Chip, Segmented } from "@pressroom/components";
 import {
   FILL_MODES,
   MESH_WHERE,
@@ -66,15 +66,14 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
       {presets.length > 0 && (
         <div className="md-gpre" role="radiogroup" aria-label="Background presets">
           {presets.map((p) => (
-            <button
+            <Chip
               key={p.name}
-              type="button"
               role="radio"
-              aria-checked={sameFill(p.fill, fill)}
+              checked={sameFill(p.fill, fill)}
               aria-label={p.name}
               title={p.name}
-              style={{ background: fillCss(p.fill) }}
-              onClick={() => onChange(p.fill)}
+              swatch={fillCss(p.fill)}
+              onPress={() => onChange(p.fill)}
             />
           ))}
         </div>

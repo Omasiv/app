@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, IconButton, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -97,19 +97,17 @@ function Comment({ c, op, onLink }: { c: HNComment; op: string; onLink(url: stri
   return (
     <li className={`rd-hnc${folded ? " folded" : ""}`}>
       <div className="rd-hnc-meta">
-        <button
-          type="button"
-          className="rd-hnc-fold"
-          aria-expanded={!folded}
-          aria-label={
+        <IconButton
+          label={
             folded
               ? `Show ${c.author || "comment"}'s thread`
               : `Fold ${c.author || "comment"}'s thread`
           }
-          onClick={() => setFolded((f) => !f)}
+          aria-expanded={!folded}
+          onPress={() => setFolded((f) => !f)}
         >
           {folded ? "+" : "−"}
-        </button>
+        </IconButton>
         {c.removed ? (
           <span className="rd-hnc-gone">Removed</span>
         ) : (

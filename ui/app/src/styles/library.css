@@ -137,28 +137,6 @@
   flex-direction: column;
   gap: 1px;
 }
-.lib-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  width: 100%;
-  height: auto;
-  cursor: pointer;
-}
-.lib-row:hover {
-  background: var(--sunk);
-}
-.lib-row.on {
-  background: var(--accent-weak);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
 .lib-t {
   font-weight: 600;
   line-height: 1.3;

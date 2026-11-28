@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RowButton } from "@pressroom/components";
 import type { DestTone } from "./DestRow";
 
 /** One destination as the Open web list shows it (ADR 0060). */
@@ -50,20 +51,20 @@ export function CrossPostSettings({
     const isOpen = i.key === open?.key;
     return (
       <div key={i.key} role="group" aria-label={i.name}>
-        <button
-          type="button"
-          className={`xs-item${isOpen ? " on" : ""}`}
+        <RowButton
+          appearance="listRow"
           aria-label={`${i.on ? "Edit" : "Set up"} ${i.name}`}
+          selected={isOpen}
           aria-current={isOpen || undefined}
           disabled={i.locked}
-          onClick={() => !isOpen && onSelect(i.key)}
+          onPress={() => !isOpen && onSelect(i.key)}
         >
           <span className="xs-dot" style={{ background: i.color }} aria-hidden="true">
             {i.icon}
           </span>
           <span className="xs-nm">{i.name}</span>
           <span className={`ow-pill ow-${i.tone}`}>{i.pill}</span>
-        </button>
+        </RowButton>
       </div>
     );
   };

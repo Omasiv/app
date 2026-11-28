@@ -9,6 +9,7 @@ import {
   Notice,
   rangeSelection,
   Segmented,
+  RowButton,
   Select,
   toast,
 } from "@pressroom/components";
@@ -404,7 +405,7 @@ export function MediaLibrary({
       {!page && !error && (
         <div className="md-grid" aria-busy="true" role="status" aria-label="Loading media">
           {Array.from({ length: 10 }, (_, i) => (
-            <div key={i} className="md-tile">
+            <div key={i} className="md-skeleton-tile">
               <Skeleton className="md-th" h="auto" r={8} />
               <Skeleton w="70%" />
               <Skeleton w="45%" />
@@ -743,11 +744,12 @@ function Tile({
   const { stem, ext } = splitName(name);
   return (
     <li className={`md-cell${chosen ? " chosen" : ""}${anyChosen ? " any" : ""}`}>
-      <button
-        type="button"
-        className={`md-tile${on || chosen ? " on" : ""}`}
+      <RowButton
+        appearance="tile"
+        pressed={on || chosen}
+        active={on || chosen}
+        vertical
         aria-label={name}
-        aria-pressed={on || chosen}
         onClick={(e) => onPick(item, e)}
       >
         <span className={`md-th${item.exists ? "" : " miss"}`}>
@@ -772,7 +774,7 @@ function Tile({
           <span className="b">{ext}</span>
         </span>
         <span className="md-tm">{formatSize(item.size)}</span>
-      </button>
+      </RowButton>
       {box({ id: item.id, label: `Select ${name}` }, "md-sel")}
       <span className="md-copy">
         <Button
@@ -810,12 +812,13 @@ function Row({
   return (
     <div className="md-rw">
       {box({ id: item.id, label: `Select ${name}` }, "md-sel inrow")}
-      <button
-        type="button"
+      <RowButton
+        appearance="mediaRow"
         role="row"
-        className={`md-tr${on || chosen ? " on" : ""}`}
+        active={on || chosen}
+        aria-selected={chosen}
+        aria-current={on ? "true" : undefined}
         aria-label={name}
-        aria-pressed={on || chosen}
         onClick={(e) => onPick(item, e)}
       >
         <span className="md-th sm">
@@ -844,7 +847,7 @@ function Row({
         <span className={alt === "ok" ? "ok" : ""}>
           {alt === "ok" ? "✓" : alt === "none" ? "—" : ""}
         </span>
-      </button>
+      </RowButton>
     </div>
   );
 }

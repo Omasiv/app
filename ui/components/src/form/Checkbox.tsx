@@ -29,6 +29,7 @@ export interface CheckboxProps {
   "aria-label"?: string;
   /** The click itself, e.g. to read shift for a range selection. */
   onClick?(e: MouseEvent<HTMLInputElement>): void;
+  ariaDisabled?: boolean;
 }
 
 /** A native checkbox with its label (and an optional line of help) beside it. */
@@ -40,6 +41,7 @@ export function Checkbox({
   disabled,
   sample,
   onClick,
+  ariaDisabled,
   ...rest
 }: CheckboxProps) {
   const id = useId();
@@ -51,6 +53,7 @@ export function Checkbox({
           type="checkbox"
           checked={checked}
           disabled={disabled}
+          aria-disabled={ariaDisabled}
           aria-label={rest["aria-label"]}
           aria-describedby={description ? `${id}-d` : undefined}
           onChange={(e) => onChange(e.target.checked)}

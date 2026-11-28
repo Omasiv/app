@@ -7,6 +7,7 @@ import {
   Select,
   TextArea,
   TextField,
+  Chip,
 } from "@pressroom/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -476,13 +477,11 @@ export function CrossPostPanel({
                         <div className="ow-chips" role="group" aria-label={`Values for ${n}`}>
                           <span className="ow-lab">Values</span>
                           {BUILTIN.map((v) => (
-                            <button
+                            <Chip
                               key={v}
-                              type="button"
-                              className="ow-chip"
                               aria-label={`Insert ${v} in ${n}`}
-                              onClick={() => insert(n, `{${v}}`)}
-                            >{`{${v}}`}</button>
+                              onPress={() => insert(n, `{${v}}`)}
+                            >{`{${v}}`}</Chip>
                           ))}
                         </div>
                         <div className="ow-chips" role="group" aria-label={`${n} fields`}>
@@ -491,13 +490,11 @@ export function CrossPostPanel({
                             <span className="ow-none">no fields of its own</span>
                           )}
                           {values.map((v) => (
-                            <button
+                            <Chip
                               key={v}
-                              type="button"
-                              className="ow-chip fm"
                               aria-label={`Insert ${v} in ${n}`}
-                              onClick={() => insert(n, `{${v}}`)}
-                            >{`{${v}}`}</button>
+                              onPress={() => insert(n, `{${v}}`)}
+                            >{`{${v}}`}</Chip>
                           ))}
                         </div>
                         <span className="ow-hint">

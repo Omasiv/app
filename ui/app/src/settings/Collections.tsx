@@ -13,6 +13,8 @@ import {
   Select,
   Sheet,
   TextField,
+  Chip,
+  RowButton,
 } from "@pressroom/components";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { FieldRules } from "./FieldRules";
@@ -563,30 +565,27 @@ export function Collections({
                 <legend>
                   Icon <small>in the sidebar</small>
                 </legend>
-                <button
+                <Chip
                   type="button"
                   role="radio"
-                  aria-checked={!c.icon}
+                  checked={!c.icon}
                   aria-label={`Automatic (${collectionIcon({ ...c, icon: undefined })})`}
                   title={`Automatic: ${collectionIcon({ ...c, icon: undefined })}, from the name`}
-                  className="ss-icon auto"
-                  onClick={() => setAt(i, { ...c, icon: undefined })}
+                  onPress={() => setAt(i, { ...c, icon: undefined })}
                 >
                   Auto
-                </button>
+                </Chip>
                 {COLLECTION_ICONS.map((n) => (
-                  <button
+                  <Chip
                     key={n}
-                    type="button"
                     role="radio"
-                    aria-checked={c.icon === n}
+                    checked={c.icon === n}
                     aria-label={`Icon: ${n}`}
                     title={n}
-                    className="ss-icon"
-                    onClick={() => setAt(i, { ...c, icon: n })}
+                    onPress={() => setAt(i, { ...c, icon: n })}
                   >
                     <NavIcon name={n} />
-                  </button>
+                  </Chip>
                 ))}
               </fieldset>
               <div className="ss-cell">
@@ -599,23 +598,22 @@ export function Collections({
                 />
                 {!c.url && c.urlGuess && (
                   <div className="ss-guess-menu">
-                    <button
-                      type="button"
-                      className="ss-guess"
+                    <RowButton
+                      appearance="suggestion"
                       title="Use this address"
                       // Pressed before the field loses focus, which would close the menu and swallow the click.
                       onMouseDown={(ev) => {
                         ev.preventDefault();
                         setAt(i, { ...c, url: c.urlGuess });
                       }}
-                      onClick={() => setAt(i, { ...c, url: c.urlGuess })}
+                      onPress={() => setAt(i, { ...c, url: c.urlGuess })}
                     >
                       <small>Guessed from the folder</small>
                       <span className="ss-guess-row">
                         <code>{c.urlGuess}</code>
                         <span>Use it</span>
                       </span>
-                    </button>
+                    </RowButton>
                   </div>
                 )}
               </div>

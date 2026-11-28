@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { MediaItem, MediaVersion } from "@pressroom/bridge";
+import { RowButton } from "@pressroom/components";
 
 interface MediaGridProps {
   items: MediaItem[];
@@ -13,10 +14,15 @@ export function MediaGrid({ items, renderThumbnail, unavailable, onSelect }: Med
     <ul className="pr-media-grid" aria-label="Media assets">
       {items.map((item) => (
         <li key={item.id}>
-          <button type="button" disabled={unavailable?.(item)} onClick={() => onSelect(item)}>
+          <RowButton
+            appearance="tile"
+            vertical
+            disabled={unavailable?.(item)}
+            onPress={() => onSelect(item)}
+          >
             {renderThumbnail?.(item)}
             <span>{(item.path || item.key || item.id).split("/").at(-1)}</span>
-          </button>
+          </RowButton>
         </li>
       ))}
     </ul>

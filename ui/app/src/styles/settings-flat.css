@@ -332,7 +332,6 @@
 .pr-settings .pr-identity-list > li + li {
   border-top-color: var(--hair);
 }
-.pr-settings .pr-card,
 .pr-settings .pr-storage-form {
   background: none;
   border: 0;

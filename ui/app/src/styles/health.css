@@ -13,23 +13,6 @@
   gap: 0;
   border-bottom: 1px solid var(--hair);
 }
-.pr-hl-tile,
-.pr-hl-tile:hover {
-  padding: 10px 16px 12px 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.pr-hl-tile:hover span {
-  color: var(--text);
-}
-.pr-hl-tile[aria-pressed="true"] {
-  border-bottom-color: var(--accent);
-  box-shadow: none;
-}
-
 /* Issue groups and lists: no boxes, hairlines between the rows. */
 .pr-hl-group,
 .pr-hl-list {

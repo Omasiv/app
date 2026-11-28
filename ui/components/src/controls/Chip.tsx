@@ -26,7 +26,7 @@ const Shell = styled(View, {
 
 export interface ChipProps {
   /** The label; also the accessible name. */
-  children: ReactNode;
+  children?: ReactNode;
   onPress?(): void;
   /** A filter toggle: whether it is on. */
   pressed?: boolean;
@@ -40,6 +40,12 @@ export interface ChipProps {
   title?: string;
   /** A choice from a list: when on, it is filled and carries a check mark, not only a border. */
   check?: boolean;
+  /** Renders a preset colour and exposes the chip as a radio choice. */
+  swatch?: string;
+  role?: "button" | "radio";
+  checked?: boolean;
+  "aria-label"?: string;
+  type?: "button";
 }
 
 /** A small rounded filter or add-filter button. */
@@ -53,23 +59,37 @@ export function Chip({
   disabled,
   title,
   check,
+  swatch,
+  role,
+  checked,
+  "aria-label": ariaLabel,
+  type = "button",
 }: ChipProps) {
   const filled = !!check && !!pressed;
   return (
     <Shell
-      on={!!pressed}
-      style={
-        filled ? { background: "color-mix(in srgb, var(--accent) 18%, transparent)" } : undefined
-      }
+      on={!!(pressed ?? checked)}
+      style={{
+        ...(filled ? { background: "color-mix(in srgb, var(--accent) 18%, transparent)" } : {}),
+        ...(role === "radio"
+          ? { width: 32, height: 32, minWidth: 32, padding: 0, borderRadius: 8 }
+          : {}),
+        ...(swatch
+          ? { width: 34, height: 34, minWidth: 34, padding: 0, borderRadius: 9, background: swatch }
+          : {}),
+      }}
       tone={tone}
       disabled={disabled}
       render={
         <button
-          type="button"
-          aria-pressed={pressed}
+          type={type}
+          aria-pressed={role === "radio" ? undefined : pressed}
           aria-expanded={expanded}
           disabled={disabled}
           title={title}
+          role={role}
+          aria-checked={role === "radio" ? checked : undefined}
+          aria-label={ariaLabel}
         />
       }
       onPress={disabled ? undefined : onPress}

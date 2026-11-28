@@ -118,21 +118,6 @@ body,
   display: flex;
 }
 
-.pr-list-cards .pr-card-cell .pr-card {
-  flex: 1;
-  width: 100%;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  padding: 14px;
-  gap: 6px;
-  color: inherit;
-}
-
-.pr-list-cards .pr-card-cell .pr-card:hover {
-  background: var(--sunk);
-}
-
 .pr-list-cards .pr-card-head {
   padding-right: 26px;
 }
@@ -161,12 +146,6 @@ body,
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.pr-list-cards .pr-card .pr-path {
-  font-size: 10.5px;
-  color: var(--faint);
-  padding: 0;
 }
 
 /* Neighbouring selected rows join up: only the ends of a run are rounded. */

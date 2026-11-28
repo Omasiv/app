@@ -378,6 +378,18 @@ function Page() {
               <span>3</span>
               <span>ok</span>
             </RowButton>
+            <RowButton pressed vertical>
+              <strong>Selected card</strong>
+              <span>Vertical content stays grouped</span>
+            </RowButton>
+            <div role="listbox" aria-label="Gallery choices">
+              <RowButton role="option" aria-selected tabIndex={-1}>
+                Listbox option
+              </RowButton>
+            </div>
+            <div role="radiogroup" aria-label="Preset colours">
+              <Chip role="radio" checked aria-label="Dawn" title="Dawn" swatch="#c87b4b" />
+            </div>
             <RowButton selected aria-label="Open About" columns="minmax(0, 1fr) 54px 54px">
               <b>About</b>
               <span>0</span>

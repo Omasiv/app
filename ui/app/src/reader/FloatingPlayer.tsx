@@ -37,15 +37,14 @@ export function FloatingPlayer({ onOpen }: { onOpen(sourceId: string, itemId: st
     <FloatingPanel label="Now playing" storageKey="pr-reader-float-pos" width={open ? 420 : 280}>
       <div className="rd-float-top">
         <Cover src={t.image} size={32} />
-        <button
-          type="button"
-          className="rd-float-info"
+        <RowButton
+          appearance="playerInfo"
           title="Go to the post"
-          onClick={() => onOpen(t.sourceId, t.itemId)}
+          onPress={() => onOpen(t.sourceId, t.itemId)}
         >
           <b>{t.title}</b>
           <span>{t.from}</span>
-        </button>
+        </RowButton>
         {open && (
           <IconButton label="Back 15 seconds" onPress={() => seek(s.at - 15)}>
             <Icon name="back15" />

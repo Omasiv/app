@@ -1,12 +1,14 @@
 import {
   ActionBar,
   Button,
+  Checkbox,
   Divider,
   IconButton,
   Notice,
   SearchPill,
   Segmented,
   TextField,
+  RowButton,
 } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
@@ -116,19 +118,20 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
                   <Divider title={group} />
                 </div>
                 {list.map((x) => (
-                  <button
+                  <RowButton
+                    appearance="exploreList"
                     key={x.id}
-                    type="button"
                     role="option"
                     aria-selected={current === x.id}
-                    className="ex-card"
-                    onClick={() => onSource(x.id)}
+                    active={current === x.id}
+                    align="top"
+                    onPress={() => onSource(x.id)}
                   >
                     <span className="ex-lt">
                       <b>{x.title}</b>
                     </span>
                     {x.description && <span className="ex-ld">{x.description}</span>}
-                  </button>
+                  </RowButton>
                 ))}
               </div>
             ))}
@@ -404,17 +407,13 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
         )}
         {shown.slice(0, limit).map((r) => (
           <div key={r.id} role="listitem" className={`ex-row${picked.has(r.id) ? " sel" : ""}`}>
-            <button
-              type="button"
-              role="checkbox"
-              className="ex-cbx"
-              aria-checked={picked.has(r.id)}
-              aria-disabled={r.followed}
+            <Checkbox
+              checked={picked.has(r.id)}
+              label={null}
               aria-label={`Select ${r.title}`}
-              onClick={() => !r.followed && toggle(r.id)}
-            >
-              <i>{picked.has(r.id) && <Icon name="check" />}</i>
-            </button>
+              ariaDisabled={r.followed}
+              onChange={() => !r.followed && toggle(r.id)}
+            />
             <FeedTile title={r.title} />
             <span className="ex-i">
               <b>{r.title}</b>

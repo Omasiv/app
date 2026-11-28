@@ -1060,9 +1060,9 @@ function Stage({
               </span>
             )}
             {!crop && (
-              <button type="button" className="md-crop-start" onClick={startCrop}>
-                Crop
-              </button>
+              <div className="md-crop-start">
+                <Button onPress={startCrop}>Crop</Button>
+              </div>
             )}
           </>
         ) : (

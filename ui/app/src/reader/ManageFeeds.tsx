@@ -13,6 +13,7 @@ import {
   TextArea,
   TextField,
   toast,
+  RowButton,
 } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -369,11 +370,10 @@ export function ManageFeeds({
                 <ul>
                   {list.map((s) => (
                     <li key={s.id}>
-                      <button
-                        type="button"
-                        className="mf-item"
-                        aria-current={s.id === current?.id ? "true" : undefined}
-                        onClick={() => setSel(s.id)}
+                      <RowButton
+                        appearance="listRow"
+                        selected={s.id === current?.id}
+                        onPress={() => setSel(s.id)}
                       >
                         <FeedTile title={s.title} />
                         <span className="mf-name">{s.title}</span>
@@ -384,7 +384,7 @@ export function ManageFeeds({
                         ) : s.options.paused ? (
                           <StatusBadge state="neutral">Paused</StatusBadge>
                         ) : null}
-                      </button>
+                      </RowButton>
                     </li>
                   ))}
                 </ul>

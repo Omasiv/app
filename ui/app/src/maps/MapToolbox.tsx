@@ -6,6 +6,7 @@ import {
   PillBarDivider,
   Popover,
   SearchPill,
+  RowButton,
 } from "@pressroom/components";
 import type { MapGraphNode } from "@pressroom/bridge";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -121,10 +122,10 @@ export function MapToolbox(p: MapToolboxProps) {
           {s.matches.length === 0 && <li className="pr-map-search-none">{W.noMatches}</li>}
           {s.matches.slice(0, 8).map((n) => (
             <li key={n.key}>
-              <button type="button" onClick={() => s.pick(n)}>
+              <RowButton appearance="mapSearch" onPress={() => s.pick(n)}>
                 <span className={`pr-map-dot pr-map-k-${n.type}`} aria-hidden="true" />
                 {nodeLabel(n)}
-              </button>
+              </RowButton>
             </li>
           ))}
           {s.matches.length > 8 && (

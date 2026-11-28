@@ -19,28 +19,3 @@
 .ss-icons legend small {
   color: var(--faint);
 }
-
-.ss-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.ss-icon:hover {
-  color: var(--text);
-}
-
-.ss-icon[aria-checked="true"] {
-  border-color: var(--accent);
-  background: var(--accent-weak);
-  color: var(--accent);
-}

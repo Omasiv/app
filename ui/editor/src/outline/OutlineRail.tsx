@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RowButton } from "@pressroom/components";
 import type { OutlineItem } from "./outline";
 
 export interface OutlineRailProps {
@@ -35,17 +36,17 @@ export function OutlineRail({ items, currentLine, onSelect }: OutlineRailProps) 
       <ul>
         {items.map((it, i) => (
           <li key={it.line}>
-            <button
-              type="button"
-              data-level={it.level}
+            <RowButton
+              appearance="rail"
+              level={it.level}
+              railOpen={open}
               aria-current={i === current ? "location" : undefined}
-              onClick={() => onSelect(it)}
-            >
-              <span className="pe-rail-bar" />
-              <span className="pe-rail-label">
+              selected={i === current}
+              onPress={() => onSelect(it)}
+              railLabel={
                 <span style={{ paddingInlineStart: `${(it.level - 1) * 10}px` }}>{it.text}</span>
-              </span>
-            </button>
+              }
+            />
           </li>
         ))}
       </ul>

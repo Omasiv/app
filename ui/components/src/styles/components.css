@@ -149,3 +149,181 @@
     transition: none;
   }
 }
+[data-appearance="rail"] [data-rail-bar] {
+  flex: none;
+  width: 22px;
+}
+[data-appearance="rail"] [data-rail-bar]::after {
+  content: "";
+  display: block;
+  height: 3px;
+  width: 22px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background 120ms;
+}
+[data-appearance="rail"][data-level="2"] [data-rail-bar]::after {
+  width: 16px;
+}
+[data-appearance="rail"][data-level="3"] [data-rail-bar]::after {
+  width: 11px;
+}
+[data-appearance="rail"][data-level="4"] [data-rail-bar]::after,
+[data-appearance="rail"][data-level="5"] [data-rail-bar]::after,
+[data-appearance="rail"][data-level="6"] [data-rail-bar]::after {
+  width: 7px;
+}
+[data-appearance="rail"]:hover [data-rail-bar]::after,
+[data-appearance="rail"][aria-current="location"] [data-rail-bar]::after {
+  background: var(--text);
+}
+[data-appearance="outline"] {
+  width: 100%;
+  text-align: left;
+}
+[data-appearance="outline"][aria-current="location"] {
+  font-weight: 600;
+  background: var(--color-bg);
+}
+[data-appearance="rail"] [data-rail-label] {
+  display: block;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition:
+    max-width 180ms ease,
+    opacity 140ms ease;
+}
+[data-appearance="rail"][data-expanded="true"] [data-rail-label],
+[data-appearance="rail"]:hover [data-rail-label],
+[data-appearance="rail"]:focus-visible [data-rail-label] {
+  max-width: 220px;
+  opacity: 1;
+  padding-right: 4px;
+}
+[data-appearance="rail"][aria-current="location"] [data-rail-label],
+[data-appearance="rail"]:hover [data-rail-label] {
+  color: var(--text);
+}
+[data-appearance="reference"] > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+[data-appearance="reference"] small {
+  color: var(--faint, var(--muted));
+  font-size: 11.5px;
+}
+[data-appearance="reference"][data-active="true"] {
+  background: color-mix(in srgb, var(--accent, #6b7cff) 22%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent, #6b7cff);
+}
+[data-appearance="healthTile"] strong {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.1;
+}
+[data-appearance="healthTile"] span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+[data-appearance="healthTile"][data-tone="bad"] strong {
+  color: var(--red);
+}
+[data-appearance="healthTile"][data-tone="warn"] strong {
+  color: var(--amber);
+}
+[data-appearance="healthTile"][data-tone="ok"] strong {
+  color: var(--green);
+}
+[data-appearance="healthTile"][aria-pressed="true"] {
+  box-shadow: none;
+  border-bottom-color: var(--accent);
+}
+[data-appearance="libraryRow"] {
+  gap: 3px;
+  border-radius: 10px;
+}
+[data-appearance="libraryRow"][aria-current="page"] {
+  background: var(--accent-weak);
+  box-shadow: none;
+}
+[data-appearance="card"][data-active="true"] {
+  border-color: var(--accent);
+}
+[data-appearance="tile"]:hover {
+  box-shadow: 0 0 0 1px var(--line);
+}
+[data-appearance="tile"][data-active="true"] {
+  background: var(--accent-weak);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+[data-appearance="playerInfo"] b,
+[data-appearance="playerInfo"] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-appearance="playerInfo"] b {
+  font-size: 13px;
+  font-weight: 500;
+}
+[data-appearance="playerInfo"] span {
+  font-size: 11px;
+  color: var(--faint);
+}
+[data-appearance="quote"] {
+  font:
+    13px/1.5 "Source Serif 4",
+    Georgia,
+    serif;
+}
+[data-appearance="quote"]:hover {
+  background: var(--sunk);
+}
+[data-appearance="quote"] .rd-q-note {
+  font: 12px/1.45 var(--font-ui, system-ui, sans-serif);
+  color: var(--muted);
+}
+[data-appearance="onboarding"] small {
+  opacity: 0.7;
+}
+[data-appearance="suggestion"] small {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 400;
+}
+[data-appearance="suggestion"] code {
+  color: var(--text);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+}
+[data-appearance="suggestion"]:hover {
+  background: var(--accent-weak);
+}
+[data-appearance="exploreList"]:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+[data-appearance="exploreList"][data-active="true"] {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+  box-shadow: none;
+  position: static;
+}
+[data-appearance="listRow"]:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+[data-appearance="listRow"][aria-current="true"] {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+[data-appearance="listRow"] .ctl-ftile {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 9px;
+  flex: none;
+}

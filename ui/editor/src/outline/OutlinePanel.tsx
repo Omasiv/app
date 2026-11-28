@@ -1,4 +1,5 @@
 import type { OutlineItem } from "./outline";
+import { RowButton } from "@pressroom/components";
 
 export interface OutlinePanelProps {
   items: OutlineItem[];
@@ -22,14 +23,15 @@ export function OutlinePanel({ items, currentLine, onSelect }: OutlinePanelProps
         <ul>
           {items.map((it, i) => (
             <li key={`${it.line}`} style={{ paddingInlineStart: `${(it.level - 1) * 12}px` }}>
-              <button
-                type="button"
-                data-level={it.level}
+              <RowButton
+                appearance="outline"
+                level={it.level}
                 aria-current={i === current ? "location" : undefined}
-                onClick={() => onSelect(it)}
+                selected={i === current}
+                onPress={() => onSelect(it)}
               >
                 {it.text}
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

@@ -53,40 +53,6 @@
   color: var(--faint);
   padding: 10px 6px 4px;
 }
-.ex-card {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  padding: 9px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-.ex-card:hover {
-  background: var(--sunk);
-}
-/* The open list stays pinned to the top or the bottom of the cards, whichever edge it scrolled past, so it is always in view. */
-.ex-card[aria-selected="true"] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  position: sticky;
-  top: 0;
-  bottom: 0;
-  z-index: 2;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.18);
-}
-.ex-card:focus-visible {
-  outline: 0;
-  box-shadow:
-    0 0 0 3px var(--accent-weak),
-    0 0 0 1px var(--accent);
-}
 .ex-lt {
   display: flex;
   align-items: center;
@@ -100,10 +66,6 @@
   font-size: 12px;
   color: var(--muted);
   line-height: 1.35;
-}
-.ex-card[aria-selected="true"] .ex-ld {
-  color: var(--accent-ink);
-  opacity: 0.9;
 }
 .ex-trio {
   display: inline-flex;
@@ -222,47 +184,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ex-cbx {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  padding: 0;
-}
-.ex-cbx i {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  border: 1.5px solid var(--faint);
-  background: var(--panel);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-}
-.ex-cbx i svg {
-  width: 12px;
-  height: 12px;
-  stroke-width: 3;
-}
-.ex-cbx[aria-checked="true"] i {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-.ex-cbx[aria-disabled="true"] {
-  opacity: 0.35;
-  cursor: default;
-}
-.ex-cbx:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 3px var(--accent-weak);
-  border-radius: 8px;
 }
 .ex-follow {
   min-width: 96px;

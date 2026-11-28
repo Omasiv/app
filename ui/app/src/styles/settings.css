@@ -76,7 +76,6 @@
   border-top: 1px solid var(--line);
 }
 
-.pr-settings .pr-card,
 .pr-settings .pr-storage-form {
   background: var(--panel);
   border: 1px solid var(--hair);

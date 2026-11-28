@@ -1,4 +1,4 @@
-import { Segmented } from "@pressroom/components";
+import { IconButton, Segmented } from "@pressroom/components";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useCommands } from "@pressroom/commands";
@@ -125,31 +125,27 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
         {
           <div className="pr-preview-views">
             {onWide && !full && (
-              <button
-                type="button"
-                className="pr-preview-ic"
-                aria-pressed={!!wide}
-                aria-label={wide ? "Back to the normal layout" : "Wide preview"}
+              <IconButton
+                pressed={!!wide}
+                label={wide ? "Back to the normal layout" : "Wide preview"}
                 title={
                   wide
                     ? "Back to the normal layout"
                     : "Wide preview: editor and preview side by side"
                 }
-                onClick={onWide}
+                onPress={onWide}
               >
                 <Glyph d={ICON.wide} />
-              </button>
+              </IconButton>
             )}
-            <button
-              type="button"
-              className="pr-preview-ic"
-              aria-pressed={full}
-              aria-label={full ? "Leave full window" : "Full window"}
+            <IconButton
+              pressed={full}
+              label={full ? "Leave full window" : "Full window"}
               title={full ? "Leave full window (Esc)" : "Full window"}
-              onClick={() => setFull((f) => !f)}
+              onPress={() => setFull((f) => !f)}
             >
               <Glyph d={full ? ICON.exit : ICON.full} />
-            </button>
+            </IconButton>
           </div>
         }
       </div>

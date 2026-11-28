@@ -100,17 +100,6 @@
 .lib-rows > li + li {
   border-top: 1px solid var(--hair);
 }
-.lib-row {
-  padding: 10px 10px;
-}
-.lib-row.on {
-  background: var(--sunk);
-  box-shadow: none;
-}
-.lib-rows > li:has(.lib-row.on),
-.lib-rows > li:has(.lib-row.on) + li {
-  border-top-color: transparent;
-}
 
 /* The open item: title, then a line of links with Delete at its end. */
 .lib-item {

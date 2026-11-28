@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, IconButton, Kbd } from "@pressroom/components";
+import { Button, IconButton, Kbd, RowButton } from "@pressroom/components";
 import { formatLink, formatQuote, type Reference, type ReferenceSource } from "./references";
 
 export interface ReferencePickerProps {
@@ -180,25 +180,24 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
             <ul className="pe-refs-list" role="listbox" aria-label="Saved items">
               {shown.map((r, i) => (
                 <li key={r.id}>
-                  <button
+                  <RowButton
+                    appearance="reference"
                     type="button"
                     role="option"
                     aria-selected={r === current}
-                    aria-pressed={r === current}
+                    active={r === current}
                     tabIndex={-1}
-                    className="pe-refs-row"
-                    data-active={r === current ? "" : undefined}
-                    ref={(el) => {
+                    buttonRef={(el) => {
                       if (r === current) el?.scrollIntoView?.({ block: "nearest" });
                     }}
                     onMouseMove={() => i !== active && setActive(i)}
-                    onClick={() => {
+                    onPress={() => {
                       setActive(i);
                       searchRef.current?.focus();
                     }}
                   >
                     <span>{r.title}</span> <small>{r.site}</small>
-                  </button>
+                  </RowButton>
                 </li>
               ))}
             </ul>
@@ -265,19 +264,20 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
                     <ul>
                       {copy.highlights.map((h, i) => (
                         <li key={i}>
-                          <button
+                          <RowButton
+                            appearance="reference"
                             type="button"
                             tabIndex={-1}
-                            data-active={i === hl ? "" : undefined}
+                            active={i === hl}
                             aria-label={`Quote highlight: ${h}`}
-                            ref={(el) => {
+                            buttonRef={(el) => {
                               if (i === hl) el?.scrollIntoView?.({ block: "nearest" });
                             }}
                             onMouseMove={() => i !== hl && setHl(i)}
-                            onClick={() => onInsert(formatQuote(h, quoting))}
+                            onPress={() => onInsert(formatQuote(h, quoting))}
                           >
                             “{h}”
-                          </button>
+                          </RowButton>
                         </li>
                       ))}
                     </ul>

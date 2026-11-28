@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Chip } from "../../src";
-import { renderThemed } from "../support/render";
+import { css, renderThemed } from "../support/render";
 
 describe("Chip", () => {
   it("is a toggle named by its label, with a count shown outside the name", async () => {
@@ -28,5 +28,16 @@ describe("Chip", () => {
     expect(b.getAttribute("aria-pressed")).toBeNull();
     await userEvent.click(b);
     expect(onPress).not.toHaveBeenCalled();
+  });
+  it("can represent a named radio colour preset", () => {
+    renderThemed(
+      <div role="radiogroup" aria-label="Background presets">
+        <Chip role="radio" checked aria-label="Dawn" swatch="#f00">
+          Dawn
+        </Chip>
+      </div>,
+    );
+    const radio = screen.getByRole("radio", { name: "Dawn", checked: true });
+    expect(css(radio, "background-color")).toBe("#ff0000");
   });
 });

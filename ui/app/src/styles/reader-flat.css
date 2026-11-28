@@ -215,33 +215,6 @@
 .mf-group {
   padding-top: 10px;
 }
-.mf-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.mf-item:hover {
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-}
-.mf-item[aria-current="true"] {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-}
-.mf-item .ctl-ftile {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  font-size: 9px;
-  flex: none;
-}
 .mf-name {
   flex: 1;
   min-width: 0;
@@ -538,35 +511,6 @@
 }
 .rd-float-top > :first-child {
   margin-right: 8px;
-}
-.rd-float-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-right: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  color: var(--text);
-  font-family: var(--font-ui, system-ui, sans-serif);
-  cursor: pointer;
-}
-.rd-float-info b {
-  font-size: 13px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rd-float-info span {
-  font-size: 11px;
-  color: var(--faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .rd-float-seek,
 .rd-float-prog {

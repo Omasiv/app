@@ -716,14 +716,16 @@ describe("EntryList views", () => {
     );
     await screen.findByRole("list", { name: /entries/i });
     await user.click(screen.getByRole("button", { name: "Cards" }));
-    expect(document.querySelector(".pr-card")).toBeTruthy();
+    expect(document.querySelector('button[data-appearance="card"]')).toBeTruthy();
     unmount();
     renderScreen(
       <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
     );
-    await vi.waitFor(() => expect(document.querySelector(".pr-card")).toBeTruthy());
+    await vi.waitFor(() =>
+      expect(document.querySelector('button[data-appearance="card"]')).toBeTruthy(),
+    );
     await user.click(screen.getByRole("button", { name: "List" }));
-    expect(document.querySelector(".pr-card")).toBeNull();
+    expect(document.querySelector('button[data-appearance="card"]')).toBeNull();
   });
 
   it("opens an entry from a card and selects cards for bulk actions", async () => {

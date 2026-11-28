@@ -61,24 +61,6 @@
   overflow: auto;
 }
 
-.pr-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  text-align: left;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2);
-  background: var(--color-surface);
-  color: inherit;
-  cursor: pointer;
-  min-width: 0;
-}
-
-.pr-card[aria-pressed="true"] {
-  border-color: var(--color-focus);
-}
-
 .pr-card-image {
   display: block;
   margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) var(--space-1);
@@ -122,14 +104,4 @@
   gap: 0.75rem;
   list-style: none;
   padding: 0;
-}
-
-.pr-media-grid button {
-  display: grid;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 3rem;
-  align-content: center;
-  overflow-wrap: anywhere;
-  text-align: start;
 }

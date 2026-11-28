@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, SearchPill, Select } from "@pressroom/components";
+import { Button, Dialog, Notice, RowButton, SearchPill, Select } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -202,12 +202,12 @@ export function MediaPicker({
             const name = mediaName(item);
             return (
               <li key={item.id}>
-                <button
-                  type="button"
-                  className="md-tile"
+                <RowButton
+                  appearance="tile"
+                  vertical
                   aria-label={name}
                   disabled={unavailable(item)}
-                  onClick={() => pick(item)}
+                  onPress={() => pick(item)}
                 >
                   <span className="md-th">
                     {unavailable(item) ? (
@@ -234,7 +234,7 @@ export function MediaPicker({
                     {formatSize(item.size)}
                     {item.source === "s3" && <> · {t?.bucket ?? item.targets[0]}</>}
                   </span>
-                </button>
+                </RowButton>
               </li>
             );
           })}

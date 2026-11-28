@@ -1,4 +1,4 @@
-import { Button, IconButton } from "@pressroom/components";
+import { Button, IconButton, RowButton } from "@pressroom/components";
 import { useState } from "react";
 import type { Highlight } from "@pressroom/bridge";
 import { whenText } from "../library/badges";
@@ -34,14 +34,14 @@ export function QuotesDrawer({
         <ol>
           {quotes.map((h) => (
             <li key={`${h.added}:${h.text}`}>
-              <button
-                type="button"
-                className="rd-q"
-                onClick={() => setMissing(onReveal(h.text) ? null : h.text)}
+              <RowButton
+                appearance="quote"
+                align="top"
+                onPress={() => setMissing(onReveal(h.text) ? null : h.text)}
               >
                 <span className="rd-q-text">{h.text}</span>
                 {h.note && <span className="rd-q-note">{h.note}</span>}
-              </button>
+              </RowButton>
               <div className="rd-q-meta">
                 <span>{h.added ? whenText(h.added) : ""}</span>
                 {missing === h.text && <span>Not in this version of the page</span>}

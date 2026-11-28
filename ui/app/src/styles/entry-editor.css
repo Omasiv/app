@@ -527,69 +527,6 @@ body.pr-resizing iframe {
   flex-direction: column;
   align-items: flex-start;
 }
-.pe-rail button {
-  display: flex;
-  align-items: center;
-  min-height: 9px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-}
-/* A 22px slot for the bar, so the words always start at the same place. */
-.pe-rail-bar {
-  flex: none;
-  width: 22px;
-}
-.pe-rail-bar::after {
-  content: "";
-  display: block;
-  height: 3px;
-  width: 22px;
-  border-radius: 2px;
-  background: var(--line);
-  transition: background 120ms;
-}
-.pe-rail button[data-level="2"] .pe-rail-bar::after {
-  width: 16px;
-}
-.pe-rail button[data-level="3"] .pe-rail-bar::after {
-  width: 11px;
-}
-.pe-rail button[data-level="4"] .pe-rail-bar::after,
-.pe-rail button[data-level="5"] .pe-rail-bar::after,
-.pe-rail button[data-level="6"] .pe-rail-bar::after {
-  width: 7px;
-}
-.pe-rail button:hover .pe-rail-bar::after {
-  background: var(--muted);
-}
-.pe-rail button[aria-current="location"] .pe-rail-bar::after {
-  background: var(--text);
-}
-.pe-rail-label {
-  display: block;
-  max-width: 0;
-  overflow: hidden;
-  opacity: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  transition:
-    max-width 180ms ease,
-    opacity 140ms ease;
-}
-.pe-rail[data-open] .pe-rail-label {
-  max-width: 220px;
-  opacity: 1;
-  padding-right: 4px;
-}
-.pe-rail[data-open] button[aria-current="location"] .pe-rail-label,
-.pe-rail button:hover .pe-rail-label {
-  color: var(--text);
-}
 @media (max-width: 1000px) {
   .pe-rail {
     display: none;

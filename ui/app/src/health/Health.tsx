@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Chip, Dialog, Notice, Tabs } from "@pressroom/components";
+import { Button, Chip, Dialog, Notice, RowButton, Tabs } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -525,11 +525,12 @@ export function Health({
                 ].includes(t.label),
             )
             .map((t) => (
-              <button
+              <RowButton
                 key={t.label}
-                type="button"
-                className="pr-hl-tile"
-                data-tone={
+                appearance="healthTile"
+                pressed={shown === t.tab}
+                active={shown === t.tab}
+                tone={
                   t.count === 0
                     ? "ok"
                     : t.tab === "drafts"
@@ -538,11 +539,10 @@ export function Health({
                         ? "bad"
                         : "warn"
                 }
-                aria-pressed={shown === t.tab}
-                onClick={() => setTab(t.tab)}
+                onPress={() => setTab(t.tab)}
               >
                 <strong>{t.count}</strong> <span>{t.label}</span>
-              </button>
+              </RowButton>
             ))}
         </div>
       )}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "@pressroom/components";
 
 interface StatTileProps {
   label: string;
@@ -14,9 +15,9 @@ export function StatTile({ label, value, note, onOpen }: StatTileProps) {
     <div className="pr-overview-stat">
       <span className="pr-ov-label">{label}</span>
       {onOpen ? (
-        <button type="button" className="pr-ov-value" onClick={onOpen}>
+        <Button variant="link" onPress={onOpen}>
           {value}
-        </button>
+        </Button>
       ) : (
         <strong className="pr-ov-value">{value}</strong>
       )}

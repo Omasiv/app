@@ -1,4 +1,4 @@
-import { Button, Dialog, Divider, Kbd, Notice, SearchPill } from "@pressroom/components";
+import { Button, Dialog, Divider, Kbd, Notice, RowButton, SearchPill } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OfflineNote, useOnline } from "../sync";
 import {
@@ -225,20 +225,15 @@ export function LibraryScreen({
             Keep articles, discussions and quotes you want to come back to. A saved link keeps a
             readable copy, your note and your highlights.
           </p>
-          <button
-            type="button"
-            className="lib-fld lib-url lib-dummy"
+          <Button
             disabled={!online}
-            onClick={openQuickSave}
+            onPress={openQuickSave}
+            icon={<Icon name="link" />}
             aria-label="Save a link to the Library"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-              <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-            </svg>
             <span>Save a link…</span>
             <Kbd aria-hidden>⌘⇧L</Kbd>
-          </button>
+          </Button>
           <OfflineNote online={online} needs="Saving a link" />
           <Divider title="Other ways to save" />
           <div className="pr-start-row">
@@ -262,20 +257,15 @@ export function LibraryScreen({
         <div className="lib-split">
           <div className="lib-panel lib-list">
             <div className="lib-save">
-              <button
-                type="button"
-                className="lib-fld lib-url lib-dummy"
+              <Button
                 disabled={!online}
-                onClick={openQuickSave}
+                onPress={openQuickSave}
+                icon={<Icon name="link" />}
                 aria-label="Save a link to the Library"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-                  <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-                </svg>
                 <span>Save a link…</span>
                 <Kbd aria-hidden>⌘⇧L</Kbd>
-              </button>
+              </Button>
               <OfflineNote online={online} needs="Saving a link" />
             </div>
             <div className="lib-lh">
@@ -307,11 +297,11 @@ export function LibraryScreen({
               <ul aria-label="Saved items" className="lib-rows">
                 {shown.map((x) => (
                   <li key={x.id}>
-                    <button
-                      type="button"
-                      className={`lib-row${x.id === itemId ? " on" : ""}`}
+                    <RowButton
+                      appearance="libraryRow"
+                      selected={x.id === itemId}
                       aria-current={x.id === itemId ? "page" : undefined}
-                      onClick={() => onOpen(x.id)}
+                      onPress={() => onOpen(x.id)}
                     >
                       <span className="lib-t">{x.title}</span>
                       <span className="lib-meta">
@@ -330,7 +320,7 @@ export function LibraryScreen({
                         <CopyBadge copy={x.copy} />
                       </span>
                       {x.note && <span className="lib-note-line">“{x.note}”</span>}
-                    </button>
+                    </RowButton>
                   </li>
                 ))}
               </ul>

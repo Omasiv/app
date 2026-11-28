@@ -1,4 +1,4 @@
-import { Badge, Button, Kbd } from "@pressroom/components";
+import { Badge, Button, Kbd, RowButton } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
@@ -175,9 +175,9 @@ export function AddSiteFlow({
             <div className="as-shtop">
               <StepDots at={DOT[step]} />
               {entry === "app" && onClose && (
-                <button type="button" className="as-ghost" onClick={onClose}>
+                <Button variant="ghost" onPress={onClose}>
                   Back to {backTo ?? "the app"}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -240,10 +240,10 @@ export function AddSiteFlow({
                   Bitbucket or another host
                 </Button>
               </div>
-              <button type="button" className="as-local" onClick={() => go("local")}>
+              <RowButton appearance="onboarding" onPress={() => go("local")}>
                 <strong>{OPEN_FOLDER}</strong>
                 <small>{OPEN_FOLDER_SUB}</small>
-              </button>
+              </RowButton>
               <p className="as-foot">
                 No server in between. The app talks to your git host directly, and your sign-in
                 stays in the system keychain.
