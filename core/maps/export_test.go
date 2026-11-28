@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -140,6 +141,62 @@ func TestRenderSVGNoPositionsUsesGrid(t *testing.T) {
 			t.Fatalf("two nodes share %v", p)
 		}
 		seen[p] = true
+	}
+}
+
+func TestRenderSVGStackedNodesWarnAndKeepTheirEdge(t *testing.T) {
+	g := Graph{
+		Nodes: []GraphNode{
+			{Node: Node{Key: "note:a", Type: Note, Title: "A"}, X: fp(10), Y: fp(10)},
+			{Node: Node{Key: "note:b", Type: Note, Title: "B"}, X: fp(10), Y: fp(10)},
+			{Node: Node{Key: "note:c", Type: Note, Title: "C"}, X: fp(300), Y: fp(10)},
+		},
+		Edges: []GraphEdge{
+			{Edge: Edge{From: "note:a", To: "note:b", Kind: KindLink, Label: "same spot"}},
+			{Edge: Edge{From: "note:a", To: "note:c", Kind: KindLink}},
+		},
+	}
+	out, warnings := RenderSVG("Stacked", g)
+	checkGolden(t, "export_stacked.golden.svg", out)
+	if len(warnings) != 1 || warnings[0] != "2 nodes share a position and are drawn on top of each other" {
+		t.Fatalf("warnings = %v", warnings)
+	}
+	if strings.Count(string(out), "<path d=\"M") < 1 || !strings.Contains(string(out), "same spot") {
+		t.Fatalf("the stacked edge was dropped:\n%s", out)
+	}
+	again, _ := RenderSVG("Stacked", g)
+	if !bytes.Equal(out, again) {
+		t.Fatal("not deterministic")
+	}
+}
+
+func TestOverCapGraphKeepsTheSameNodesInBothRenders(t *testing.T) {
+	g := Graph{}
+	for i := 0; i < MaxNodes+3; i++ {
+		key := fmt.Sprintf("note:%04d", i)
+		g.Nodes = append(g.Nodes, GraphNode{Node: Node{Key: key, Type: Note, Title: key}, X: fp(float64(i)), Y: fp(0)})
+	}
+	rev := Graph{Nodes: append([]GraphNode(nil), g.Nodes...)}
+	for i, j := 0, len(rev.Nodes)-1; i < j; i, j = i+1, j-1 {
+		rev.Nodes[i], rev.Nodes[j] = rev.Nodes[j], rev.Nodes[i]
+	}
+	svgA, _ := RenderSVG("Big", g)
+	svgB, _ := RenderSVG("Big", rev)
+	mmdA, _ := RenderMermaid("Big", g)
+	mmdB, _ := RenderMermaid("Big", rev)
+	if !bytes.Equal(svgA, svgB) || !bytes.Equal(mmdA, mmdB) {
+		t.Fatal("the nodes kept depend on input order")
+	}
+	last := fmt.Sprintf("note:%04d", MaxNodes-1)
+	cut := fmt.Sprintf("note:%04d", MaxNodes)
+	if !strings.Contains(string(svgA), ">"+last+"<") || strings.Contains(string(svgA), ">"+cut+"<") {
+		t.Fatal("SVG did not cut after sorting by key")
+	}
+	if !strings.Contains(string(mmdA), "= "+last+"\n") || strings.Contains(string(mmdA), "= "+cut+"\n") {
+		t.Fatal("Mermaid did not cut after sorting by key")
+	}
+	if n := strings.Count(string(svgA), "<g transform"); n != MaxNodes {
+		t.Fatalf("SVG drew %d nodes", n)
 	}
 }
 

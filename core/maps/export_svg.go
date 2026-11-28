@@ -239,16 +239,30 @@ var svgEdgeKinds = []EdgeKind{KindLink, KindNoteLink, KindRelation, KindManual}
 // was dropped or placed by the fallback.
 func RenderSVG(title string, g Graph) ([]byte, []string) {
 	warnings := []string{}
-	nodes := g.Nodes
+	// Sort by key first, then cut, so the nodes kept do not depend on input order
+	// and match the Mermaid render.
+	nodes := append([]GraphNode(nil), g.Nodes...)
+	sort.SliceStable(nodes, func(i, j int) bool { return nodes[i].Key < nodes[j].Key })
 	if len(nodes) > MaxNodes {
 		warnings = append(warnings, fmt.Sprintf("%d node(s) beyond the %d-node cap were left out of the SVG", len(nodes)-MaxNodes, MaxNodes))
 		nodes = nodes[:MaxNodes]
 	}
-	nodes = append([]GraphNode(nil), nodes...)
-	sort.SliceStable(nodes, func(i, j int) bool { return nodes[i].Key < nodes[j].Key })
 	pos, unplaced := placeNodes(nodes)
 	if unplaced > 0 {
 		warnings = append(warnings, fmt.Sprintf("%d node(s) had no saved position and were placed in a grid", unplaced))
+	}
+	at := make(map[svgPoint]int, len(pos))
+	for _, p := range pos {
+		at[p]++
+	}
+	stacked := 0
+	for _, c := range at {
+		if c > 1 {
+			stacked += c
+		}
+	}
+	if stacked > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d nodes share a position and are drawn on top of each other", stacked))
 	}
 	byKey := make(map[string]GraphNode, len(nodes))
 	for _, n := range nodes {
@@ -300,10 +314,18 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 			continue
 		}
 		pf, pt := pos[e.From], pos[e.To]
+		// Nodes stacked at one point have no direction between them: their edge is a small
+		// loop above the stack, so it is not silently dropped.
+		var geom string
 		if pf == pt {
-			continue
+			_, hh := svgExtent(from.Type)
+			top := pf.y - hh
+			geom = fmt.Sprintf(`<path d="M%s %s C%s %s %s %s %s %s"`,
+				num(pf.x-12), num(top), num(pf.x-26), num(top-26), num(pf.x+26), num(top-26), num(pf.x+12), num(top))
+		} else {
+			a, z := clip(pf, pt, from.Type), clip(pt, pf, to.Type)
+			geom = fmt.Sprintf(`<line x1="%s" y1="%s" x2="%s" y2="%s"`, num(a.x), num(a.y), num(z.x), num(z.y))
 		}
-		a, z := clip(pf, pt, from.Type), clip(pt, pf, to.Type)
 		width := "1.5"
 		if e.Kind == KindManual {
 			width = "3"
@@ -327,8 +349,11 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 		if e.Vanished {
 			desc += " (no longer found)"
 		}
-		fmt.Fprintf(&b, `<line x1="%s" y1="%s" x2="%s" y2="%s"%s><title>%s</title></line>`+"\n",
-			num(a.x), num(a.y), num(z.x), num(z.y), attrs, escText(desc))
+		closeTag := "line"
+		if pf == pt {
+			closeTag = "path"
+		}
+		fmt.Fprintf(&b, `%s%s><title>%s</title></%s>`+"\n", geom, attrs, escText(desc), closeTag)
 	}
 	b.WriteString("</g>\n")
 
@@ -339,11 +364,16 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 		}
 		pf, okF := pos[e.From]
 		pt, okT := pos[e.To]
-		if !okF || !okT || pf == pt {
+		if !okF || !okT {
 			continue
 		}
+		lx, ly := (pf.x+pt.x)/2, (pf.y+pt.y)/2
+		if pf == pt {
+			_, hh := svgExtent(byKey[e.From].Type)
+			ly = pf.y - hh - 22
+		}
 		fmt.Fprintf(&b, `<text x="%s" y="%s" text-anchor="middle" font-size="11" fill="%s" stroke="#ffffff" stroke-width="3" paint-order="stroke">%s</text>`+"\n",
-			num((pf.x+pt.x)/2), num((pf.y+pt.y)/2), colText, escText(truncateRunes(e.Label, labelMax)))
+			num(lx), num(ly), colText, escText(truncateRunes(e.Label, labelMax)))
 	}
 
 	for _, n := range nodes {
