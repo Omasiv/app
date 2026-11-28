@@ -136,10 +136,10 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
     () => (searchOpen && query.trim() ? new Set(matches.map((n) => n.key)) : null),
     [searchOpen, query, matches],
   );
-  const exporter = useMapExport(bridge, mapId, edits.flush);
+  const exporter = useMapExport(bridge, mapId, view?.title ?? "", edits.flush);
   useMapCommands({
-    exporting: exporter.exporting,
-    exportMap: () => void exporter.exportFiles(),
+    exporting: exporter.busy,
+    saveAs: (kind) => void exporter.saveAs(kind),
     search: () => setSearchOpen(true),
     refreshing: edits.refreshing,
     connectable: connectFrom ? null : (selectedNode ?? null),

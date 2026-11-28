@@ -108,10 +108,10 @@ describe("map screen commands", () => {
     expect(refresh).toHaveBeenLastCalledWith(map.id);
   });
 
-  it("running Export map as SVG calls exportMap", async () => {
-    const bridge = createFakeBridge(seed);
+  it("running Export map as SVG or Mermaid opens the save dialog with the right file", async () => {
+    const bridge = createFakeBridge({ ...seed, savePath: "/home/me/garden.svg" });
     const map = await makeMap(bridge);
-    const exportMap = vi.spyOn(bridge, "exportMap");
+    const save = vi.spyOn(bridge, "saveExportFile");
     renderWithPalette(bridge, map.id);
     await screen.findByRole("button", { name: "Note: Ideas" });
 
@@ -119,7 +119,17 @@ describe("map screen commands", () => {
     const input = openPalette();
     await user.type(input, "export map as svg");
     await user.click(await screen.findByRole("option", { name: /^Export map as SVG/ }));
-    await waitFor(() => expect(exportMap).toHaveBeenCalledWith(map.id));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]![0]).toMatchObject({
+      suggestedName: "garden.svg",
+      mime: "image/svg+xml",
+    });
+    const again = openPalette();
+    await user.clear(again);
+    await user.type(again, "mermaid diagram");
+    await user.click(await screen.findByRole("option", { name: /^Export map as Mermaid/ }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]![0]).toMatchObject({ suggestedName: "garden.mmd" });
   });
 
   it('"new map" still opens creation from the map screen', async () => {

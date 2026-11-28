@@ -196,10 +196,11 @@ function MapToolsBody(
       <Menu
         label={W.exportMenu}
         icon={<ExportIcon />}
-        disabled={p.exporter.exporting}
+        disabled={p.exporter.busy}
         items={[
-          { label: W.exportSvgItem, onSelect: () => void p.exporter.exportFiles() },
-          { label: W.exportMermaidItem, onSelect: () => void p.exporter.exportFiles() },
+          { label: W.saveSvgItem, onSelect: () => void p.exporter.saveAs("svg") },
+          { label: W.saveMermaidItem, onSelect: () => void p.exporter.saveAs("mermaid") },
+          { label: W.exportLibraryItem, onSelect: () => void p.exporter.exportToLibrary() },
           { label: W.copyMermaidItem, onSelect: () => void p.exporter.copyMermaid() },
         ]}
       />

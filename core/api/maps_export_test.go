@@ -130,6 +130,28 @@ func TestExportMapFollowsTheMap(t *testing.T) {
 	}
 }
 
+func TestRenderMapMatchesExportAndWritesNothing(t *testing.T) {
+	s, view, _, _ := exportFixture(t)
+	before := mainRevOf(t, s)
+	got, err := s.RenderMap(view.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mainRevOf(t, s) != before || got.Changed || got.Files == nil || len(got.Files) != 0 || got.Warnings == nil {
+		t.Fatalf("RenderMap = %+v", got)
+	}
+	exported, err := s.ExportMap(view.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exported.Svg != got.Svg || exported.Mermaid != got.Mermaid {
+		t.Fatal("RenderMap differs from ExportMap")
+	}
+	if _, err := s.RenderMap("../x"); !errors.Is(err, ErrMapNotFound) {
+		t.Fatalf("RenderMap traversal = %v", err)
+	}
+}
+
 func TestExportMapRefusesUnreadableMaps(t *testing.T) {
 	s, _ := noteService(t)
 	const future = "0123456789abcdef0123456789abcdef"

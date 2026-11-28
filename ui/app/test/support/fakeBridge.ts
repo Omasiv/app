@@ -533,6 +533,15 @@ const normalizeMapScope = (s: MapScope): MapScope =>
   });
 
 /** The map as drawn: discovered and manual nodes and edges merged, exclusions applied, layout attached. */
+/** Small canned renders of a map: its title and nodes. */
+function fakeMapRenders(m: FakeMap): { svg: string; mermaid: string } {
+  const nodes = fakeMapGraph(m).nodes;
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg"><title>${m.title}</title><!-- ${nodes.length} nodes --></svg>\n`,
+    mermaid: `%% ${m.title}\nflowchart LR\n${nodes.map((n, i) => `  n${i + 1}["${n.title}"]`).join("\n")}\n`,
+  };
+}
+
 function fakeMapGraph(m: FakeMap): MapGraph {
   const nodes = new Map<string, MapGraphNode>();
   for (const n of m.discovered.nodes)
@@ -3621,12 +3630,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       m.discovered = clone(m.found);
       return mapViewOf(m);
     },
+    renderMap: async (id: string): Promise<MapExport> => {
+      needLibrary();
+      return { ...fakeMapRenders(mapOf(id)), files: [], changed: false, warnings: [] };
+    },
     exportMap: async (id: string): Promise<MapExport> => {
       needLibrary();
       const m = mapOf(id);
-      const graph = fakeMapGraph(m);
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><title>${m.title}</title><!-- ${graph.nodes.length} nodes --></svg>\n`;
-      const mermaid = `%% ${m.title}\nflowchart LR\n${graph.nodes.map((n, i) => `  n${i + 1}["${n.title}"]`).join("\n")}\n`;
+      const { svg, mermaid } = fakeMapRenders(m);
       const rendered = svg + mermaid;
       const changed = rendered !== m.rendered;
       m.rendered = rendered;

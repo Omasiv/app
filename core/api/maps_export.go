@@ -24,6 +24,69 @@ type MapExport struct {
 	Warnings []string `json:"warnings"`
 }
 
+// renderMap renders map id from the Library tree site. Files is not set.
+func renderMap(site fs.FS, id string) (MapExport, error) {
+	dir, err := mapDir(id)
+	if err != nil {
+		return MapExport{}, err
+	}
+	mapYML, ok, err := readFSOptional(site, path.Join(dir, "map.yml"))
+	if err != nil {
+		return MapExport{}, err
+	}
+	if !ok {
+		return MapExport{}, ErrMapNotFound
+	}
+	layoutYML, _, err := readFSOptional(site, path.Join(dir, "layout.yml"))
+	if err != nil {
+		return MapExport{}, err
+	}
+	discoveredYML, _, err := readFSOptional(site, path.Join(dir, "discovered.yml"))
+	if err != nil {
+		return MapExport{}, err
+	}
+	p, err := parseMapFiles(id, mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML})
+	if err != nil {
+		return MapExport{}, err
+	}
+	titles, err := mapLiveTitles(site, p, nil)
+	if err != nil {
+		return MapExport{}, err
+	}
+	view := p.view(titles)
+	svg, svgWarnings := maps.RenderSVG(view.Title, view.Graph)
+	mmd, mmdWarnings := maps.RenderMermaid(view.Title, view.Graph)
+	return MapExport{
+		Files:    []string{},
+		Svg:      string(svg),
+		Mermaid:  string(mmd),
+		Warnings: append(append([]string{}, svgWarnings...), mmdWarnings...),
+	}, nil
+}
+
+// RenderMap renders a map as SVG and Mermaid exactly as ExportMap would, and
+// writes nothing: for saving a copy outside the Library. Files is empty and
+// Changed false. A map this build cannot read is ErrMapReadOnly.
+func (s *Service) RenderMap(id string) (MapExport, error) {
+	var out MapExport
+	err := s.withLibrary(func(lib *library) error {
+		rev, err := lib.repo.MainRev()
+		if err != nil {
+			return err
+		}
+		site, err := lib.repo.FS(rev)
+		if err != nil {
+			return err
+		}
+		out, err = renderMap(site, id)
+		return err
+	})
+	if err != nil {
+		return MapExport{}, err
+	}
+	return out, nil
+}
+
 // ExportMap renders a map as an SVG and a Mermaid flowchart and stores them as
 // maps/<id>/renders/map.svg and map.mmd in one local commit, "Export map". When
 // both match what is stored, nothing is written. It never touches map.yml,
@@ -40,34 +103,12 @@ func (s *Service) ExportMap(id string) (MapExport, error) {
 	mmdPath := path.Join(dir, "renders", "map.mmd")
 	out := MapExport{Files: []string{svgPath, mmdPath}, Warnings: []string{}}
 	err = s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-		mapYML, ok, err := readFSOptional(site, path.Join(dir, "map.yml"))
+		rendered, err := renderMap(site, id)
 		if err != nil {
 			return nil, "", err
 		}
-		if !ok {
-			return nil, "", ErrMapNotFound
-		}
-		layoutYML, _, err := readFSOptional(site, path.Join(dir, "layout.yml"))
-		if err != nil {
-			return nil, "", err
-		}
-		discoveredYML, _, err := readFSOptional(site, path.Join(dir, "discovered.yml"))
-		if err != nil {
-			return nil, "", err
-		}
-		p, err := parseMapFiles(id, mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML})
-		if err != nil {
-			return nil, "", err
-		}
-		titles, err := mapLiveTitles(site, p, nil)
-		if err != nil {
-			return nil, "", err
-		}
-		view := p.view(titles)
-		svg, svgWarnings := maps.RenderSVG(view.Title, view.Graph)
-		mmd, mmdWarnings := maps.RenderMermaid(view.Title, view.Graph)
-		out.Svg, out.Mermaid = string(svg), string(mmd)
-		out.Warnings = append(append(out.Warnings, svgWarnings...), mmdWarnings...)
+		svg, mmd := []byte(rendered.Svg), []byte(rendered.Mermaid)
+		out.Svg, out.Mermaid, out.Warnings = rendered.Svg, rendered.Mermaid, rendered.Warnings
 
 		files := map[string][]byte{}
 		for target, content := range map[string][]byte{svgPath: svg, mmdPath: mmd} {

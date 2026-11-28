@@ -605,6 +605,8 @@ export interface Bridge {
    * commit. Nothing is committed when they are unchanged; the revision never changes.
    */
   exportMap(id: string): Promise<MapExport>;
+  /** The same renders as exportMap, written nowhere (files is empty): for Save as. */
+  renderMap(id: string): Promise<MapExport>;
   editMap(id: string, expectedRevision: string, ops: MapOp[]): Promise<MapView>;
   saveMapLayout(id: string, expectedRevision: string, layout: MapLayout): Promise<MapView>;
   updateMapScope(id: string, expectedRevision: string, scope: MapScope): Promise<MapView>;

@@ -11,8 +11,8 @@ export interface MapCommandActions {
   refresh(): void;
   /** An export is running. */
   exporting: boolean;
-  /** Writes the SVG and Mermaid renders; both files are always written together. */
-  exportMap(): void;
+  /** Asks where to save the SVG or the Mermaid render (the same as the toolbox's Save as). */
+  saveAs(kind: "svg" | "mermaid"): void;
   startConnect(node: MapGraphNode): void;
 }
 
@@ -57,17 +57,17 @@ export function useMapCommands(a: MapCommandActions): void {
       id: "map.export-svg",
       title: "Export map as SVG",
       group: "Map",
-      aliases: ["export svg", "save map image"],
+      aliases: ["export svg", "save svg", "save map image"],
       enabled: !a.exporting,
-      run: a.exportMap,
+      run: () => a.saveAs("svg"),
     },
     {
       id: "map.export-mermaid",
       title: "Export map as Mermaid",
       group: "Map",
-      aliases: ["export mermaid", "mermaid diagram"],
+      aliases: ["export mermaid", "mermaid diagram", "save mermaid"],
       enabled: !a.exporting,
-      run: a.exportMap,
+      run: () => a.saveAs("mermaid"),
     },
     {
       id: "map.connect",

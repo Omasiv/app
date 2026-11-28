@@ -1826,6 +1826,7 @@ export const wailsBridge: Bridge = {
   deleteMap: async (id, expectedRevision) => Service.DeleteMap(id, expectedRevision),
   refreshMap: async (id) => toMapView(await Service.RefreshMap(id)),
   exportMap: async (id) => ({ ...(await Service.ExportMap(id)) }),
+  renderMap: async (id) => ({ ...(await Service.RenderMap(id)) }),
   editMap: async (id, expectedRevision, ops) =>
     toMapView(await Service.EditMap(id, expectedRevision, ops.map(toBoundMapOp))),
   saveMapLayout: async (id, expectedRevision, layout) =>

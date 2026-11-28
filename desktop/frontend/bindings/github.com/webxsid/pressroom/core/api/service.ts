@@ -1746,6 +1746,17 @@ export function RenameTerm(siteID: string, edit: $models.TermEdit): $Cancellable
 }
 
 /**
+ * RenderMap renders a map as SVG and Mermaid exactly as ExportMap would, and
+ * writes nothing: for saving a copy outside the Library. Files is empty and
+ * Changed false. A map this build cannot read is ErrMapReadOnly.
+ */
+export function RenderMap(id: string): $CancellablePromise<$models.MapExport> {
+    return $Call.ByID(3147298601, id).then(($result: any) => {
+        return $$createType30($result);
+    });
+}
+
+/**
  * ReplaceMedia overwrites a repository media file in place, keeping its path so
  * every link to it still works. The new file is processed like an upload and
  * must be the same kind of image as the old one (a PNG cannot take a .jpg's place).

@@ -39,6 +39,7 @@ async function open(bridge: Bridge) {
   return { map, ...utils };
 }
 
+const fake = (b: Bridge) => b as ReturnType<typeof createFakeBridge>;
 const tool = (name: string | RegExp) => screen.getByRole("button", { name });
 const zoomOf = (c: HTMLElement) =>
   Number(
@@ -75,26 +76,74 @@ describe("map toolbox", () => {
     ]);
   });
 
-  it("the Export menu writes the renders, says where, and a second export reports no change", async () => {
+  it("Save SVG as and Save Mermaid as ask for a file name and write the render", async () => {
+    const bridge = createFakeBridge({ ...seed, savePath: "/home/me/out/garden.svg" });
+    const user = userEvent.setup();
+    const { map } = await open(bridge);
+    const exportMap = vi.spyOn(bridge, "exportMap");
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Save SVG as…" }));
+    expect(await screen.findByText("Saved garden.svg")).toBeTruthy();
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Save Mermaid as…" }));
+    await waitFor(() => expect(fake(bridge).savedFiles).toHaveLength(2));
+    const [svg, mmd] = fake(bridge).savedFiles;
+    expect(svg).toMatchObject({ suggestedName: "garden.svg", mime: "image/svg+xml" });
+    expect(svg!.data).toContain("<svg");
+    expect(mmd).toMatchObject({ suggestedName: "garden.mmd", mime: "text/vnd.mermaid" });
+    expect(mmd!.data).toContain("flowchart LR");
+    // Saving a copy does not write into the Library.
+    expect(exportMap).not.toHaveBeenCalled();
+    expect(map.id).toBeTruthy();
+  });
+
+  it("cancelling the save dialog is silent", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Save SVG as…" }));
+    await waitFor(() => expect((tool("Export map") as HTMLButtonElement).disabled).toBe(false));
+    expect(fake(bridge).savedFiles).toHaveLength(0);
+    expect(screen.queryByText(/^Saved /)).toBeNull();
+    expect(screen.queryByText("Map could not be exported")).toBeNull();
+  });
+
+  it("a failed save is reported as a toast", async () => {
+    const bridge = createFakeBridge({ ...seed, savePath: "/x/garden.svg", saveError: "disk full" });
+    const user = userEvent.setup();
+    await open(bridge);
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Save SVG as…" }));
+    expect(await screen.findByText("Map could not be exported")).toBeTruthy();
+    expect(await screen.findByText(/disk full/)).toBeTruthy();
+  });
+
+  it("the Export to Library item writes the renders, says where, and a second run reports no change", async () => {
     const bridge = createFakeBridge(seed);
     const user = userEvent.setup();
     const { map } = await open(bridge);
     const exportMap = vi.spyOn(bridge, "exportMap");
     await user.click(tool("Export map"));
     const items = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
-    expect(items).toEqual(["Export as SVG", "Export as Mermaid", "Copy Mermaid"]);
-    await user.click(screen.getByRole("menuitem", { name: "Export as SVG" }));
+    expect(items).toEqual([
+      "Save SVG as…",
+      "Save Mermaid as…",
+      "Export to Library",
+      "Copy Mermaid",
+    ]);
+    await user.click(screen.getByRole("menuitem", { name: "Export to Library" }));
     await waitFor(() => expect(exportMap).toHaveBeenCalledWith(map.id));
     expect(await screen.findByText(`Exported 2 files to maps/${map.id}/renders`)).toBeTruthy();
 
     await user.click(tool("Export map"));
-    await user.click(await screen.findByRole("menuitem", { name: "Export as Mermaid" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Export to Library" }));
     await waitFor(() => expect(exportMap).toHaveBeenCalledTimes(2));
     expect(await screen.findByText("Nothing had changed since the last export.")).toBeTruthy();
     expect((await exportMap.mock.results[1]!.value).changed).toBe(false);
   });
 
-  it("Copy Mermaid exports and puts the diagram on the clipboard", async () => {
+  it("Copy Mermaid puts the diagram on the clipboard without writing the Library", async () => {
     const bridge = createFakeBridge(seed);
     const user = userEvent.setup();
     await open(bridge);
@@ -104,8 +153,10 @@ describe("map toolbox", () => {
       configurable: true,
     });
     await user.click(tool("Export map"));
+    const exportMap = vi.spyOn(bridge, "exportMap");
     await user.click(await screen.findByRole("menuitem", { name: "Copy Mermaid" }));
     await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    expect(exportMap).not.toHaveBeenCalled();
     expect(String(write.mock.calls[0]![0])).toContain("flowchart LR");
     expect(await screen.findByText("Mermaid copied")).toBeTruthy();
   });
@@ -116,7 +167,7 @@ describe("map toolbox", () => {
     await open(bridge);
     vi.spyOn(bridge, "exportMap").mockRejectedValue(new Error("the library is locked"));
     await user.click(tool("Export map"));
-    await user.click(await screen.findByRole("menuitem", { name: "Export as SVG" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Export to Library" }));
     expect(await screen.findByText("Map could not be exported")).toBeTruthy();
     expect(await screen.findByText(/the library is locked/)).toBeTruthy();
     expect((tool("Export map") as HTMLButtonElement).disabled).toBe(false);
