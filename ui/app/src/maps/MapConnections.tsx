@@ -1,4 +1,5 @@
 import { Divider, Menu, RowButton } from "@pressroom/components";
+import { useMemo } from "react";
 import type { MapEdgeKind, MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
 import { KindGlyph } from "./KindGlyph";
 import { edgeId } from "./MapCanvas";
@@ -30,7 +31,7 @@ export function MapConnections({
   onSelectEdge,
   edits,
 }: MapConnectionsProps) {
-  const all = connectionsOf(node.key, nodes, edges);
+  const all = useMemo(() => connectionsOf(node.key, nodes, edges), [node.key, nodes, edges]);
   if (all.length === 0)
     return (
       <>

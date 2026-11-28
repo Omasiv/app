@@ -118,6 +118,11 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
     graph && selection?.kind === "node"
       ? graph.nodes.find((n) => n.key === selection.key)
       : undefined;
+  /** Ends the connection being drawn: the Cancel button and the Escape command both come here. */
+  const stopConnect = () => {
+    setConnectFrom(null);
+    setConnectLabel("");
+  };
   const startConnect = (n: MapGraphNode) => {
     setConnectFrom(n);
     setConnectLabel("");
@@ -140,10 +145,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   const exporter = useMapExport(bridge, mapId, view?.title ?? "", edits.flush);
   useMapCommands({
     connecting: !!connectFrom,
-    cancelConnect: () => {
-      setConnectFrom(null);
-      setConnectLabel("");
-    },
+    cancelConnect: stopConnect,
     exporting: exporter.busy,
     saveAs: (kind) => void exporter.saveAs(kind),
     search: () => setSearchOpen(true),
@@ -266,7 +268,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
     connectLabel,
     onConnectLabel: setConnectLabel,
     onStartConnect: startConnect,
-    onCancelConnect: () => setConnectFrom(null),
+    onCancelConnect: stopConnect,
     targets: graph.nodes,
     onConnectTo: (key) => {
       if (connectFrom) void connect(connectFrom, key);

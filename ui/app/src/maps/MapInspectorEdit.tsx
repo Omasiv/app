@@ -36,7 +36,7 @@ export function ConnectPanel({ from, edits }: { from: MapGraphNode; edits: Inspe
     .sort((a, b) => nodeLabel(a).localeCompare(nodeLabel(b)) || (a.key < b.key ? -1 : 1));
   return (
     <div className="pr-map-detail">
-      <h3 className="pr-map-detail-title">{W.connectingFrom(from.title)}</h3>
+      <h3 className="pr-map-detail-title">{W.connectingFrom(nodeLabel(from))}</h3>
       <p className="pr-map-help">{W.connectHelp}</p>
       <TextField
         label={W.connectLabelField}

@@ -6,7 +6,7 @@ export const HUB_COUNT = 5;
 export interface MapOverviewStats {
   nodes: number;
   edges: number;
-  /** Nodes with no edge at all. */
+  /** Nodes with no edge to another node on the map (an edge to a node not drawn does not count). */
   orphans: number;
   byNode: Partial<Record<MapNodeType, number>>;
   byEdge: Partial<Record<MapEdgeKind, number>>;

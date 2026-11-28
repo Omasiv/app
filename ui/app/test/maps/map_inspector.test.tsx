@@ -26,7 +26,7 @@ const edges: MapEdge[] = [
   { from: entryKey, to: "note:n1", kind: "link", reason: "Links to Ideas", label: "" },
 ];
 
-async function open(bridge: Bridge) {
+async function open(bridge: Bridge, extra: MapNode[] = []) {
   const map = await bridge.createMap({
     title: "Garden",
     purpose: "",
@@ -37,7 +37,10 @@ async function open(bridge: Bridge) {
       seeds: [],
     },
   });
-  (bridge as ReturnType<typeof createFakeBridge>).maps.seedDiscovered(map.id, { nodes, edges });
+  (bridge as ReturnType<typeof createFakeBridge>).maps.seedDiscovered(map.id, {
+    nodes: [...nodes, ...extra],
+    edges,
+  });
   renderScreen(
     <MapScreen bridge={bridge} sites={seed.sites ?? []} mapId={map.id} onNavigate={vi.fn()} />,
   );
@@ -98,6 +101,39 @@ describe("connecting from the panel", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(screen.queryByRole("heading", { name: /Connecting from/ })).toBeNull();
+  });
+});
+
+describe("ending a connection", () => {
+  it("Cancel and Escape both clear the label, so the next connection starts empty", async () => {
+    const user = userEvent.setup();
+    await open(createFakeBridge(seed));
+    await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
+    for (const end of ["button", "escape"] as const) {
+      await user.click(screen.getByRole("button", { name: "Connect to…" }));
+      await user.type(screen.getByRole("textbox", { name: "Label (optional)" }), "stale text");
+      if (end === "button")
+        await user.click(screen.getByRole("button", { name: "Cancel connecting" }));
+      else await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+      await user.click(screen.getByRole("button", { name: "Connect to…" }));
+      expect(
+        (screen.getByRole("textbox", { name: "Label (optional)" }) as HTMLInputElement).value,
+      ).toBe("");
+      await user.click(screen.getByRole("button", { name: "Cancel connecting" }));
+    }
+  });
+
+  it("names the source by its readable label, not a raw title", async () => {
+    const user = userEvent.setup();
+    await open(createFakeBridge(seed), [
+      node("entry:site1:content/posts/2024-02-01-slow-garden.md", "entry", "2024-02-01"),
+    ]);
+    await user.click(screen.getByRole("button", { name: "Entry: 2024-02-01" }));
+    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    expect(
+      await screen.findByRole("heading", { name: "Connecting from slow garden" }),
+    ).toBeTruthy();
   });
 });
 

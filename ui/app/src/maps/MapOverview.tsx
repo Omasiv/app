@@ -1,4 +1,5 @@
 import { Divider, RowButton } from "@pressroom/components";
+import { useMemo } from "react";
 import type { MapEdgeKind, MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
 import { KindGlyph } from "./KindGlyph";
 import { NODE_KINDS, toggleKind, type MapFilter } from "./mapFilter";
@@ -22,7 +23,7 @@ export interface MapOverviewProps {
 
 /** What the map holds, when nothing is selected: counts, kinds (each a filter), hubs, gaps. */
 export function MapOverview({ nodes, edges, filter, onFilter, onPick, shown }: MapOverviewProps) {
-  const s = mapOverview(nodes, edges);
+  const s = useMemo(() => mapOverview(nodes, edges), [nodes, edges]);
   const hiddenNode = new Set(filter.hiddenNodes);
   const hiddenEdge = new Set(filter.hiddenEdges);
   return (
