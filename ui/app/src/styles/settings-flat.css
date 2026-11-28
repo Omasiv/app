@@ -200,10 +200,6 @@
 .pr-pref-theme {
   width: fit-content;
 }
-.pr-pref-theme [role="radio"],
-.pr-pref-theme button {
-  min-width: 72px;
-}
 
 /* Keyboard: groups in columns, each shortcut a hairline row with its keys on the right. */
 .pr-shortcuts {

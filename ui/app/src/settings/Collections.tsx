@@ -169,6 +169,7 @@ function FieldsEditor({
             <div className={`ss-ft${sub ? " sub" : ""}`}>
               <span className="ss-move">
                 <IconButton
+                  size="small"
                   label={`Move ${f.name || "field"} up`}
                   disabled={i === 0}
                   onPress={() => onChange(move(fields, i, -1))}
@@ -188,6 +189,7 @@ function FieldsEditor({
                   </svg>
                 </IconButton>
                 <IconButton
+                  size="small"
                   label={`Move ${f.name || "field"} down`}
                   disabled={i === fields.length - 1}
                   onPress={() => onChange(move(fields, i, 1))}

@@ -36,18 +36,8 @@
   border-bottom: 1px solid var(--line);
   padding: 10px 14px;
 }
-.pr-terms thead th button {
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-}
-.pr-terms thead th[aria-sort="ascending"] button,
-.pr-terms thead th[aria-sort="descending"] button {
+.pr-terms thead th[aria-sort="ascending"],
+.pr-terms thead th[aria-sort="descending"] {
   color: var(--text);
 }
 .pr-terms .pr-terms-num {
@@ -268,17 +258,6 @@
   gap: 6px;
   flex-wrap: wrap;
 }
-.pr-hl-row button {
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 14px;
-  font-size: 12px;
-}
-.pr-hl-row .pr-row-actions button:last-child:not(:first-child) {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
 .pr-hl-cap {
   align-self: flex-end;
   margin: 0;
@@ -413,12 +392,6 @@
 }
 .pr-hl-cols > [data-group="internal"] {
   grid-column: 1 / -1;
-}
-.pr-hl-row .pr-row-actions button.pr-suggest {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
 }
 .pr-hl-head-actions {
   margin-left: auto;

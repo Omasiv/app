@@ -97,7 +97,7 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
       {!loading && !error && (headingMode ? shownHeadings.length : shownEntries.length) === 0 && (
         <p className="pr-muted">Nothing matches.</p>
       )}
-      <ul className="pr-entries">
+      <ul className="pr-point-list">
         {headingMode
           ? shownHeadings.map((h) => (
               <li key={h}>
