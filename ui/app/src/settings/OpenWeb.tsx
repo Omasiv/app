@@ -127,9 +127,9 @@ export function OpenWeb({
   };
   const tone = (on: boolean, out = false): DestTone => (out ? "warn" : on ? "ok" : "off");
   const signInAgain = (
-    <button type="button" className="ow-btn ow-sign" onClick={onOpenServices}>
+    <Button size="small" onPress={onOpenServices}>
       Sign in again
-    </button>
+    </Button>
   );
   const bsAcct = bs.identity ? `@${bs.identity.handle}` : (bs.settings?.did ?? "");
   const fdAcct = fd.identity?.acct ?? fd.settings?.acct ?? "";

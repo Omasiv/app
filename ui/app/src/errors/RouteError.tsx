@@ -1,4 +1,4 @@
-import { Button, toast } from "@pressroom/components";
+import { Button, Disclosure, toast } from "@pressroom/components";
 import { useContext, useEffect } from "react";
 import {
   isRouteErrorResponse,
@@ -81,13 +81,14 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
           )}
         </div>
         {detail && (
-          <details className="pr-crash-detail">
-            <summary>Details</summary>
-            <pre>{detail}</pre>
-            <Button size="small" onPress={copy}>
-              Copy details
-            </Button>
-          </details>
+          <div className="pr-crash-detail">
+            <Disclosure summary="Details">
+              <pre>{detail}</pre>
+              <Button size="small" onPress={copy}>
+                Copy details
+              </Button>
+            </Disclosure>
+          </div>
         )}
       </div>
     </div>

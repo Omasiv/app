@@ -196,16 +196,15 @@ export function MediaSettings({
                 action={
                   <>
                     {!editing && (
-                      <button
-                        type="button"
-                        className="ss-edit"
-                        onClick={() => {
+                      <Button
+                        size="small"
+                        onPress={() => {
                           setSnapshot(m);
                           setOpen(i);
                         }}
                       >
                         Edit {m.name || `source ${i + 1}`}
-                      </button>
+                      </Button>
                     )}
                     <IconButton
                       label={`Move ${m.name} up`}
@@ -245,17 +244,17 @@ export function MediaSettings({
                         <path d="M12 5v14M6 13l6 6 6-6" />
                       </svg>
                     </IconButton>
-                    <button
-                      type="button"
-                      className="ss-ghost ss-btn-red"
-                      onClick={() => {
+                    <Button
+                      variant="dangerQuiet"
+                      size="small"
+                      onPress={() => {
                         setOpen(null);
                         setList(list.filter((_, k) => k !== i));
                       }}
                       aria-label={`Remove media source ${m.name}`}
                     >
                       Remove
-                    </button>
+                    </Button>
                   </>
                 }
               >
@@ -450,16 +449,15 @@ export function MediaSettings({
                   </div>
                   <div className="ss-edit-foot">
                     <Button onPress={() => cancel(i)}>Cancel</Button>
-                    <button
-                      type="button"
-                      className="ss-edit"
-                      onClick={() => {
+                    <Button
+                      size="small"
+                      onPress={() => {
                         setOpen(null);
                         setSnapshot(null);
                       }}
                     >
                       Done
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
@@ -468,10 +466,9 @@ export function MediaSettings({
         })}
       </Panel>
       <div className="ss-actions">
-        <button
-          type="button"
-          className="ss-dash"
-          onClick={() => {
+        <Button
+          size="small"
+          onPress={() => {
             const f = fresh(list.map((m) => m.name));
             setList([...list, f]);
             setSnapshot(null);
@@ -479,15 +476,10 @@ export function MediaSettings({
           }}
         >
           Add media source
-        </button>
-        <button
-          type="button"
-          className="ss-ghost"
-          disabled={!dirty || busy}
-          onClick={() => void load()}
-        >
+        </Button>
+        <Button variant="ghost" size="small" disabled={!dirty || busy} onPress={() => void load()}>
           Discard changes
-        </button>
+        </Button>
         {!inShell && (
           <Button
             variant="primary"

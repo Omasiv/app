@@ -16,6 +16,11 @@ export interface Command {
   palette?: boolean;
   /** Run the shortcut even while typing in a text field (e.g. save). */
   allowInInputs?: boolean;
+  /**
+   * false: a fallback. The key event is left alone (not default-prevented), so an open
+   * dialog's own Escape (Dismissable checks defaultPrevented) still runs. Default true.
+   */
+  preventDefault?: boolean;
 }
 
 /** A registered set of commands, e.g. one screen's. */

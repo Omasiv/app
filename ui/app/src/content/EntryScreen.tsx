@@ -1,6 +1,15 @@
 import { DrawerPills } from "@pressroom/components";
 import { useTempDrawer } from "./useTempDrawer";
-import { Badge, Button, Dialog, Kbd, Menu, Notice, Tooltip } from "@pressroom/components";
+import {
+  Badge,
+  Button,
+  Dialog,
+  Disclosure,
+  Kbd,
+  Menu,
+  Notice,
+  Tooltip,
+} from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -1242,11 +1251,12 @@ export function EntryScreen({
         </p>
       ))}
       {kept && (
-        <details className="pr-kept" open>
-          <summary>Your unsaved text</summary>
-          <pre>{JSON.stringify(kept.fields, null, 2)}</pre>
-          <pre>{kept.body}</pre>
-        </details>
+        <div className="pr-kept">
+          <Disclosure summary="Your unsaved text" defaultOpen>
+            <pre>{JSON.stringify(kept.fields, null, 2)}</pre>
+            <pre>{kept.body}</pre>
+          </Disclosure>
+        </div>
       )}
       <div
         ref={workRef}

@@ -1,4 +1,12 @@
-import { Button, Dialog, IconButton, Notice, Segmented } from "@pressroom/components";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  IconButton,
+  Notice,
+  Segmented,
+  Slider,
+} from "@pressroom/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -520,15 +528,14 @@ export function ImageEditor({
                   </h4>
                   <label className="md-slide">
                     Scale <b>{pct}%</b>
-                    <input
-                      type="range"
+                    <Slider
+                      label="Scale"
                       min={5}
                       max={100}
                       step={1}
                       value={pct}
                       disabled={!baseW}
-                      aria-label="Scale"
-                      onChange={(e) => setScale(Number(e.target.value))}
+                      onChange={setScale}
                     />
                   </label>
                   <div className="md-folders" role="group" aria-label="Size presets">
@@ -656,14 +663,13 @@ export function ImageEditor({
             )}
             {tab === "output" && (
               <section aria-label="Format">
-                <label className="md-check">
-                  <input
-                    type="checkbox"
+                <div className="md-check">
+                  <Checkbox
+                    label="Keep the original format and quality"
                     checked={keep}
-                    onChange={(e) => setKeep(e.target.checked)}
+                    onChange={setKeep}
                   />
-                  Keep the original format and quality
-                </label>
+                </div>
                 <p className="md-hint">
                   {keep
                     ? `Saved as ${FORMATS.find(([f]) => f === sourceFormat)?.[1] ?? sourceFormat} at high quality (92), so only your edits change it. The file can still end up larger than a heavily compressed original. Turn this off to convert or compress.`
@@ -681,26 +687,24 @@ export function ImageEditor({
                     {format !== "png" && !lossless && (
                       <label className="md-slide">
                         Quality <b>{quality}</b>
-                        <input
-                          type="range"
+                        <Slider
+                          label="Quality"
                           min={10}
                           max={100}
                           step={1}
                           value={quality}
-                          aria-label="Quality"
-                          onChange={(e) => setQuality(Number(e.target.value))}
+                          onChange={setQuality}
                         />
                       </label>
                     )}
                     {(format === "webp" || format === "avif") && (
-                      <label className="md-check">
-                        <input
-                          type="checkbox"
+                      <div className="md-check">
+                        <Checkbox
+                          label="Lossless (bigger, no quality loss)"
                           checked={lossless}
-                          onChange={(e) => setLossless(e.target.checked)}
+                          onChange={setLossless}
                         />
-                        Lossless (bigger, no quality loss)
-                      </label>
+                      </div>
                     )}
                   </>
                 )}

@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Segmented, Select } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, Segmented, Select } from "@pressroom/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
@@ -420,30 +420,21 @@ export function CrossPostPanel({
                       </span>
                     )}
                     <div className="ow-opt col">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={c.publish}
-                          onChange={(ev) => setColl(n, { publish: ev.target.checked })}
-                        />
-                        Publish at once instead of saving a draft
-                      </label>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={c.tags}
-                          onChange={(ev) => setColl(n, { tags: ev.target.checked })}
-                        />
-                        Send the tags
-                      </label>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={c.cover}
-                          onChange={(ev) => setColl(n, { cover: ev.target.checked })}
-                        />
-                        Send the entry's image as the cover
-                      </label>
+                      <Checkbox
+                        label="Publish at once instead of saving a draft"
+                        checked={c.publish}
+                        onChange={(v) => setColl(n, { publish: v })}
+                      />
+                      <Checkbox
+                        label="Send the tags"
+                        checked={c.tags}
+                        onChange={(v) => setColl(n, { tags: v })}
+                      />
+                      <Checkbox
+                        label="Send the entry's image as the cover"
+                        checked={c.cover}
+                        onChange={(v) => setColl(n, { cover: v })}
+                      />
                     </div>
                     <span className="ow-hint">
                       {c.publish
@@ -525,32 +516,25 @@ export function CrossPostPanel({
                         </div>
                       ) : kind === "micropub" ? (
                         <div className="ow-opt col">
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={c.title}
-                              onChange={(ev) => setColl(n, { title: ev.target.checked })}
-                            />
-                            Send the title as the post's name
-                          </label>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={c.tags}
-                              onChange={(ev) => setColl(n, { tags: ev.target.checked })}
-                            />
-                            Send the tags as categories
-                          </label>
+                          <Checkbox
+                            label="Send the title as the post's name"
+                            checked={c.title}
+                            onChange={(v) => setColl(n, { title: v })}
+                          />
+                          <Checkbox
+                            label="Send the tags as categories"
+                            checked={c.tags}
+                            onChange={(v) => setColl(n, { tags: v })}
+                          />
                         </div>
                       ) : (
-                        <label className="ow-opt">
-                          <input
-                            type="checkbox"
+                        <div className="ow-opt">
+                          <Checkbox
+                            label={`Attach a link card to ${n}`}
                             checked={c.linkCard}
-                            onChange={(ev) => setColl(n, { linkCard: ev.target.checked })}
+                            onChange={(v) => setColl(n, { linkCard: v })}
                           />
-                          Attach a link card to {n}
-                        </label>
+                        </div>
                       )}
                     </div>
                     <div className="ow-pcol" aria-live="polite" aria-label={`Preview for ${n}`}>

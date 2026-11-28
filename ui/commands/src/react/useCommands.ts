@@ -18,13 +18,14 @@ export function useCommands(commands: Command[]): void {
 
   // What the registry needs to know about; run is read through `latest`.
   const sig = JSON.stringify(
-    commands.map(({ id, title, keys, group, enabled, allowInInputs }) => [
+    commands.map(({ id, title, keys, group, enabled, allowInInputs, preventDefault }) => [
       id,
       title,
       keys,
       group,
       enabled,
       allowInInputs,
+      preventDefault,
     ]),
   );
 

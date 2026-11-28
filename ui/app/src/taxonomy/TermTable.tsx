@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { TermCount } from "@pressroom/bridge";
+import { Button, Checkbox } from "@pressroom/components";
 
 interface TermTableProps {
   terms: TermCount[];
@@ -17,20 +18,20 @@ export function TermTable({ terms, selected, onSelect }: TermTableProps) {
       <thead>
         <tr>
           <th scope="col" aria-sort={sort === "term" ? "ascending" : "none"}>
-            <button type="button" className="pr-sort" onClick={() => setSort("term")}>
+            <Button variant="ghost" size="small" onPress={() => setSort("term")}>
               Term
               {sort === "term" && <span aria-hidden="true">↑</span>}
-            </button>
+            </Button>
           </th>
           <th
             scope="col"
             className="pr-terms-num"
             aria-sort={sort === "count" ? "descending" : "none"}
           >
-            <button type="button" className="pr-sort" onClick={() => setSort("count")}>
+            <Button variant="ghost" size="small" onPress={() => setSort("count")}>
               {sort === "count" && <span aria-hidden="true">↓</span>}
               Entries
-            </button>
+            </Button>
           </th>
           <th scope="col" className="pr-terms-num">
             Blocked
@@ -41,20 +42,17 @@ export function TermTable({ terms, selected, onSelect }: TermTableProps) {
         {rows.map((term) => (
           <tr key={term.value} data-selected={selected.includes(term.value) || undefined}>
             <th scope="row">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={selected.includes(term.value)}
-                  onChange={(event) =>
-                    onSelect(
-                      event.currentTarget.checked
-                        ? [...selected, term.value]
-                        : selected.filter((value) => value !== term.value),
-                    )
-                  }
-                />
-                {term.value}
-              </label>
+              <Checkbox
+                label={term.value}
+                checked={selected.includes(term.value)}
+                onChange={(checked) =>
+                  onSelect(
+                    checked
+                      ? [...selected, term.value]
+                      : selected.filter((value) => value !== term.value),
+                  )
+                }
+              />
             </th>
             <td className="pr-terms-num">{term.count}</td>
             <td className="pr-terms-num pr-terms-blocked">{term.blocked.length || "—"}</td>

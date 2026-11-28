@@ -8,6 +8,7 @@ import {
   Button,
   Panel,
   Checkbox,
+  CheckboxGroup,
   Chip,
   Field,
   Fab,
@@ -35,6 +36,7 @@ import {
   DrawerPills,
   WritingFooter,
   Divider,
+  Disclosure,
   Kbd,
   ActionBar,
   Menu,
@@ -306,6 +308,9 @@ function Page() {
           <Button variant="danger">Delete</Button>
           <Button variant="ghost">Ghost</Button>
           <Button size="small">Small</Button>
+          <Button size="row">Row (28)</Button>
+          <Button aria-expanded>Open (expanded)</Button>
+          <Button aria-pressed>Pressed</Button>
           <Button disabled>Disabled</Button>
           <Button variant="link">Link</Button>
           <Chip pressed count={12}>
@@ -462,6 +467,14 @@ function Page() {
             A floating panel
           </Panel>
         </Section>
+        <Section title="Disclosure">
+          <Disclosure summary="Fields (2)">
+            <span>Shown when open</span>
+          </Disclosure>
+          <Disclosure summary="Starts open" defaultOpen>
+            <span>Also shown when open</span>
+          </Disclosure>
+        </Section>
         <Section title="Palette">
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
             <PaletteDemo />
@@ -606,6 +619,7 @@ function FormSamples() {
   const [note, setNote] = useState("");
   const [branch, setBranch] = useState("main");
   const [mode, setMode] = useState<"each" | "squash">("each");
+  const [picked, setPicked] = useState<string[]>(["b"]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 520 }}>
       <Checkbox
@@ -620,6 +634,13 @@ function FormSamples() {
         onChange={setOn}
         label="Entry (with a sample, aligned in a fixed slot)"
         sample={<span aria-hidden="true">●</span>}
+      />
+      <CheckboxGroup
+        aria-label="Group with range selection"
+        selectAllLabel="Select all"
+        items={["Alpha", "Bravo", "Charlie", "Delta"].map((label) => ({ id: label, label }))}
+        value={picked}
+        onChange={setPicked}
       />
       <div style={{ display: "flex", gap: 6 }}>
         <Chip check pressed>

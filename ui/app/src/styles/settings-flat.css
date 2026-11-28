@@ -39,11 +39,7 @@
 }
 
 /* A row's actions share one height and one centre line: count, edit, move, remove. */
-.ss-coll .ss-edit,
-.ss-coll .ss-ghost,
-.ss-coll [role="group"] > *,
-.ss-rw .ss-edit,
-.ss-rw .ss-ghost {
+.ss-coll [role="group"] > * {
   height: 28px;
   min-height: 0;
   display: inline-flex;
@@ -204,10 +200,6 @@
 .pr-pref-theme {
   width: fit-content;
 }
-.pr-pref-theme [role="radio"],
-.pr-pref-theme button {
-  min-width: 72px;
-}
 
 /* Keyboard: groups in columns, each shortcut a hairline row with its keys on the right. */
 .pr-shortcuts {
@@ -270,21 +262,27 @@
   border-top: 1px solid var(--hair);
   border-bottom: 1px solid var(--hair);
 }
+/* Repository choices: a flat list of RowButtons, a hairline under each, the title over its
+   description. */
 .rp-choices {
+  display: grid;
   grid-template-columns: 1fr;
   gap: 0;
   border-top: 1px solid var(--hair);
 }
-.rp-choice {
-  border: 0;
+.rp-choices > * {
   border-bottom: 1px solid var(--hair);
-  border-radius: 0;
-  background: none;
-  padding: 12px 4px;
 }
-.rp-choice:hover:not(:disabled) {
-  border-color: var(--hair);
-  background: var(--sunk);
+.rp-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.rp-choice-text > span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 /* A section title can lead with its icon, at the title's size and colour. */

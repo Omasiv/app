@@ -13,7 +13,9 @@ export function attachKeys(
   registry: Registry,
   platform: "mac" | "other",
 ): () => void {
-  const on = target ?? document;
+  // The window by default: keys bubble to it after the document's own handlers (Dismissable
+  // dialogs and menus mark an Escape they closed as defaultPrevented), whatever their order.
+  const on = target ?? window;
   // $mod resolved here, not by tinykeys (which reads the platform once at import), so hints and matching agree.
   const mod = platform === "mac" ? "Meta" : "Control";
   let unbind = () => {};
@@ -31,7 +33,7 @@ export function attachKeys(
         const cmd = registry.forKeys(k);
         if (!cmd) return;
         if (inField(e.target) && !cmd.allowInInputs) return;
-        e.preventDefault();
+        if (cmd.preventDefault !== false) e.preventDefault();
         void cmd.run();
       };
     // Our own rule for text fields above, so tinykeys ignores only repeats and IME composition.

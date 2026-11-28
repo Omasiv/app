@@ -2,6 +2,8 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import {
   Badge,
   Button,
+  Checkbox,
+  Disclosure,
   Panel,
   Field as SettingField,
   IconButton,
@@ -167,6 +169,7 @@ function FieldsEditor({
             <div className={`ss-ft${sub ? " sub" : ""}`}>
               <span className="ss-move">
                 <IconButton
+                  size="small"
                   label={`Move ${f.name || "field"} up`}
                   disabled={i === 0}
                   onPress={() => onChange(move(fields, i, -1))}
@@ -186,6 +189,7 @@ function FieldsEditor({
                   </svg>
                 </IconButton>
                 <IconButton
+                  size="small"
                   label={`Move ${f.name || "field"} down`}
                   disabled={i === fields.length - 1}
                   onPress={() => onChange(move(fields, i, 1))}
@@ -239,20 +243,18 @@ function FieldsEditor({
                   </option>
                 ))}
               </Select>
-              <input
-                type="checkbox"
-                className="ss-cb"
+              <Checkbox
+                label={null}
                 aria-label="Required"
                 checked={!!f.required}
-                onChange={(e) => set(i, { ...f, required: e.target.checked || undefined })}
+                onChange={(v) => set(i, { ...f, required: v || undefined })}
               />
               {canUnique ? (
-                <input
-                  type="checkbox"
-                  className="ss-cb"
+                <Checkbox
+                  label={null}
                   aria-label="Unique: no other entry has the same value"
                   checked={!!f.unique}
-                  onChange={(e) => set(i, { ...f, unique: e.target.checked || undefined })}
+                  onChange={(v) => set(i, { ...f, unique: v || undefined })}
                 />
               ) : (
                 <span />
@@ -368,18 +370,19 @@ function FieldsEditor({
             )}
             <FieldRules bridge={bridge} field={f} onChange={(next) => set(i, next)} />
             {nests && (
-              <details open className="pr-nested">
-                <summary>Fields of {f.name || "this field"}</summary>
-                <FieldsEditor
-                  bridge={bridge}
-                  fields={f.fields ?? []}
-                  media={media}
-                  collections={collections}
-                  path={id}
-                  sub
-                  onChange={(sub) => set(i, { ...f, fields: sub })}
-                />
-              </details>
+              <div className="pr-nested">
+                <Disclosure summary={`Fields of ${f.name || "this field"}`} defaultOpen>
+                  <FieldsEditor
+                    bridge={bridge}
+                    fields={f.fields ?? []}
+                    media={media}
+                    collections={collections}
+                    path={id}
+                    sub
+                    onChange={(sub) => set(i, { ...f, fields: sub })}
+                  />
+                </Disclosure>
+              </div>
             )}
           </fieldset>
         );
@@ -732,17 +735,16 @@ export function Collections({
                         {nField} {nField === 1 ? "field" : "fields"}
                       </Badge>
                     </span>
-                    <button
-                      type="button"
-                      className="ss-edit"
-                      onClick={() => {
+                    <Button
+                      size="row"
+                      onPress={() => {
                         setSnapshot(e);
                         setOpen(id);
                       }}
                       aria-expanded={open === id}
                     >
                       Edit {c.name}
-                    </button>
+                    </Button>
                     <IconButton
                       label={`Move ${c.name} up`}
                       disabled={i === 0}
@@ -781,17 +783,17 @@ export function Collections({
                         <path d="M12 5v14M6 13l6 6 6-6" />
                       </svg>
                     </IconButton>
-                    <button
-                      type="button"
-                      className="ss-ghost ss-btn-red"
-                      onClick={() => {
+                    <Button
+                      variant="dangerQuiet"
+                      size="small"
+                      onPress={() => {
                         setList(list.filter((_, k) => k !== i));
                         setOpen(null);
                       }}
                       aria-label={`Remove collection ${c.name}`}
                     >
                       Remove
-                    </button>
+                    </Button>
                   </>
                 }
               >
@@ -802,10 +804,9 @@ export function Collections({
         })}
       </Panel>
       <div className="ss-actions">
-        <button
-          type="button"
-          className="ss-dash"
-          onClick={() => {
+        <Button
+          size="small"
+          onPress={() => {
             const fresh: CollectionEdit = {
               collection: {
                 name: "",
@@ -824,15 +825,10 @@ export function Collections({
           }}
         >
           Add collection
-        </button>
-        <button
-          type="button"
-          className="ss-ghost"
-          disabled={!dirty || busy}
-          onClick={() => void load()}
-        >
+        </Button>
+        <Button variant="ghost" size="small" disabled={!dirty || busy} onPress={() => void load()}>
           Discard changes
-        </button>
+        </Button>
         {!inShell && (
           <Button
             variant="primary"

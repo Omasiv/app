@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, TextField } from "@pressroom/components";
+import { Button, Dialog, Notice, RowButton, TextField } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -97,7 +97,7 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
       {!loading && !error && (headingMode ? shownHeadings.length : shownEntries.length) === 0 && (
         <p className="pr-muted">Nothing matches.</p>
       )}
-      <ul className="pr-entries">
+      <ul className="pr-point-list">
         {headingMode
           ? shownHeadings.map((h) => (
               <li key={h}>
@@ -106,9 +106,9 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
             ))
           : shownEntries.slice(0, MAX_SHOWN).map((e) => (
               <li key={`${e.ref.collection}:${e.ref.path}`}>
-                <button type="button" onClick={() => onPick({ to: e.ref })}>
+                <RowButton onPress={() => onPick({ to: e.ref })}>
                   {e.title} <span className="pr-muted">{e.ref.path}</span>
-                </button>
+                </RowButton>
               </li>
             ))}
       </ul>

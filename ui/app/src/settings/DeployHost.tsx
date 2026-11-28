@@ -1,6 +1,7 @@
 import {
   Badge,
   Button,
+  Disclosure,
   Panel,
   Field,
   Notice,
@@ -275,29 +276,30 @@ function HostSites({
   onOpenSite?(siteId: string, tab?: "deploy"): void;
 }) {
   return (
-    <details className="pr-host-sub" open>
-      <summary className="pr-host-sub-title">{`Sites using ${name} (${items.length})`}</summary>
-      {items.length === 0 ? (
-        <div className="pr-host-empty">
-          <span>No site is linked to a project yet.</span>{" "}
-          <span>Pick one in a site&apos;s Settings &gt; Deploy.</span>
-        </div>
-      ) : (
-        <ul className="pr-host-sites" aria-label={`Sites using ${name}`}>
-          {items.map(({ site, link }) => (
-            <li key={site.id}>
-              <b>{site.name}</b>
-              <span className="pr-muted">{`${link.project}${link.kind === "worker" ? " (Worker)" : ""}${link.domain ? ` · ${link.domain}` : ""}`}</span>
-              {onOpenSite && (
-                <Button
-                  onPress={() => onOpenSite(site.id, "deploy")}
-                >{`Open ${site.name} settings`}</Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </details>
+    <div className="pr-host-sub">
+      <Disclosure summary={`Sites using ${name} (${items.length})`} defaultOpen>
+        {items.length === 0 ? (
+          <div className="pr-host-empty">
+            <span>No site is linked to a project yet.</span>{" "}
+            <span>Pick one in a site&apos;s Settings &gt; Deploy.</span>
+          </div>
+        ) : (
+          <ul className="pr-host-sites" aria-label={`Sites using ${name}`}>
+            {items.map(({ site, link }) => (
+              <li key={site.id}>
+                <b>{site.name}</b>
+                <span className="pr-muted">{`${link.project}${link.kind === "worker" ? " (Worker)" : ""}${link.domain ? ` · ${link.domain}` : ""}`}</span>
+                {onOpenSite && (
+                  <Button
+                    onPress={() => onOpenSite(site.id, "deploy")}
+                  >{`Open ${site.name} settings`}</Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Disclosure>
+    </div>
   );
 }
 

@@ -80,28 +80,6 @@
   background: var(--amber-bg);
 }
 
-.ow-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 14px;
-  font-size: 12.5px;
-}
-
-.ow-btn.focus {
-  background: var(--accent-weak);
-  color: var(--accent);
-}
-
-.ow-sign {
-  background: var(--amber-bg);
-  color: var(--amber);
-  border: 0;
-}
-
 .ow-chev {
   width: 10px;
   height: 10px;

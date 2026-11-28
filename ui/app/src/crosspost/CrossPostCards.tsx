@@ -263,14 +263,14 @@ export function CrossPostCards({
                       haven&apos;t. The entry can then be posted again.
                     </p>
                     <div className="xc-confirm-acts">
-                      <button
-                        type="button"
-                        className="btn sm danger"
+                      <Button
+                        variant="danger"
+                        size="small"
                         disabled={!!busy}
-                        onClick={() => void unlink(d)}
+                        onPress={() => void unlink(d)}
                       >
                         Remove link
-                      </button>
+                      </Button>
                       <Button
                         variant="ghost"
                         size="small"

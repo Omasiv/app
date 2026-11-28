@@ -17,7 +17,7 @@ export function useCommandContext(hook: string): Ctx {
 
 export interface CommandProviderProps {
   children: ReactNode;
-  /** Where key presses are heard; the document by default. */
+  /** Where key presses are heard; the window by default (after the document's own handlers). */
   target?: Window | Document | Element;
 }
 

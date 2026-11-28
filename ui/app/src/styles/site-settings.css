@@ -82,35 +82,6 @@
   line-height: 1.6;
 }
 
-.ss-dash {
-  height: 32px;
-  border-radius: 14px;
-  border: 1.5px dashed var(--line);
-  background: transparent;
-  color: var(--muted);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  align-self: flex-start;
-}
-.ss-btn-red {
-  color: var(--red);
-}
-
-.ss-ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-.ss-cb {
-  width: 14px;
-  height: 14px;
-  min-height: 0;
-  margin: 0;
-  accent-color: var(--accent);
-}
 .ss-ft {
   display: grid;
   grid-template-columns: 20px 1.1fr 1.1fr 1fr 64px 56px 52px;
@@ -133,12 +104,6 @@
   height: 26px;
   font-size: 12px;
 }
-.ss-ft button {
-  min-height: 0;
-  height: 24px;
-  padding: 0 6px;
-}
-
 .ss-opts {
   padding: 4px 14px 8px 40px;
   display: flex;
@@ -206,21 +171,8 @@
   flex-direction: column;
   gap: 0;
 }
-.ss-move button {
-  height: 12px !important;
-  min-height: 0;
-  padding: 0 !important;
-  border: 0;
-  background: none;
-  font-size: 9px;
-  line-height: 1;
-  color: var(--faint);
-}
 .ss-ft {
   grid-template-columns: 22px 1.1fr 1.1fr 1fr 64px 56px 28px;
-}
-.ss-ft > .ss-cb {
-  justify-self: start;
 }
 .ss-opt {
   display: inline-flex;
@@ -252,20 +204,6 @@
   flex-wrap: wrap;
 }
 
-.ss-edit {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  color: var(--text);
-  font-weight: 500;
-}
-.ss-edit[aria-expanded="true"] {
-  background: var(--accent-weak);
-  border-color: transparent;
-  color: var(--accent);
-}
-.ss-coll .ss-rw > button {
-  flex: none;
-}
 .ss-fine {
   font-weight: 400;
   color: var(--faint);
@@ -319,11 +257,6 @@
   padding: 0;
 }
 
-.pr-settings .ss-move button {
-  height: 12px;
-  padding: 0;
-  border-radius: 0;
-}
 .ss-bad-hint {
   color: var(--red);
   font-weight: 400;

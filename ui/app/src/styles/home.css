@@ -16,31 +16,7 @@
   padding: 0;
 }
 
-.pr-activity button {
-  width: 100%;
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-radius: 8px;
-  padding: 9px 8px;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition: background 100ms;
-}
-
-/* The rows open something: they light on hover and show where they lead. */
-.pr-activity button:hover,
-.pr-activity button:focus-visible {
-  background: var(--sunk);
-}
-.pr-activity button:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 3px var(--accent-weak);
-}
+/* The rows (RowButton) open something: they light on hover and show where they lead. */
 .pr-activity-go {
   flex: none;
   width: 14px;
@@ -57,24 +33,21 @@
     opacity 100ms,
     transform 100ms;
 }
-.pr-activity button:hover .pr-activity-go,
-.pr-activity button:focus-visible .pr-activity-go {
+.pr-activity li:hover .pr-activity-go,
+.pr-activity li:focus-within .pr-activity-go {
   opacity: 1;
   transform: none;
 }
-.pr-activity button:hover b {
+.pr-activity li:hover b {
   color: var(--accent);
 }
 
-.pr-activity li + li button {
-  border-top: 0;
-}
 /* A hairline between rows, inset so the hover fill keeps its rounded edge. */
 .pr-activity li + li {
   border-top: 1px solid var(--hair);
 }
-.pr-activity li:has(button:hover),
-.pr-activity li:has(button:hover) + li {
+.pr-activity li:hover,
+.pr-activity li:hover + li {
   border-top-color: transparent;
 }
 
@@ -515,22 +488,22 @@
 .pr-activity li + li {
   border-top-color: color-mix(in srgb, var(--hair) 60%, transparent);
 }
-.pr-activity button b {
+.pr-activity li b {
   font-weight: 500;
   color: var(--muted);
 }
-.pr-activity button .pr-activity-kind {
+.pr-activity .pr-activity-kind {
   color: var(--faint);
 }
 .pr-activity time {
   color: var(--faint);
   font-size: 12px;
 }
-.pr-activity button:hover b,
-.pr-activity button:focus-visible b {
+.pr-activity li:hover b,
+.pr-activity li:focus-within b {
   color: var(--text);
 }
-.pr-activity button:hover .pr-activity-kind,
-.pr-activity button:hover time {
+.pr-activity li:hover .pr-activity-kind,
+.pr-activity li:hover time {
   color: var(--muted);
 }

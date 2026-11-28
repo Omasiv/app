@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type MouseEvent, type ReactNode } from "react";
 import { styled, View } from "@tamagui/core";
 import { Help, Label } from "./parts";
 
@@ -15,6 +15,7 @@ const Row = styled(View, {
 export interface CheckboxProps {
   checked: boolean;
   onChange(checked: boolean): void;
+  /** `null` shows the box alone (no empty label or gap): give it an `aria-label` then. */
   label: ReactNode;
   /** A line under the label. */
   description?: ReactNode;
@@ -26,6 +27,8 @@ export interface CheckboxProps {
   sample?: ReactNode;
   /** Names it without a visible label (the label is still read). */
   "aria-label"?: string;
+  /** The click itself, e.g. to read shift for a range selection. */
+  onClick?(e: MouseEvent<HTMLInputElement>): void;
 }
 
 /** A native checkbox with its label (and an optional line of help) beside it. */
@@ -36,6 +39,7 @@ export function Checkbox({
   description,
   disabled,
   sample,
+  onClick,
   ...rest
 }: CheckboxProps) {
   const id = useId();
@@ -50,6 +54,7 @@ export function Checkbox({
           aria-label={rest["aria-label"]}
           aria-describedby={description ? `${id}-d` : undefined}
           onChange={(e) => onChange(e.target.checked)}
+          onClick={onClick}
           style={{
             width: 16,
             height: 16,
@@ -63,7 +68,9 @@ export function Checkbox({
             {sample}
           </View>
         )}
-        <Label fontWeight="400">{label}</Label>
+        {label != null && label !== false && label !== "" && (
+          <Label fontWeight="400">{label}</Label>
+        )}
       </Row>
       {description && (
         <Help id={`${id}-d`} paddingLeft={sample !== undefined ? 56 : 24}>

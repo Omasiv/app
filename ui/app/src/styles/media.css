@@ -9,22 +9,6 @@
   display: inline-flex;
   gap: 2px;
 }
-.md-views button {
-  width: 28px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 13px;
-  background: transparent;
-  color: var(--muted);
-  display: inline-grid;
-  place-items: center;
-}
-.md-views button[aria-pressed="true"] {
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
 .md-views svg,
 .md-banner svg {
   width: 15px;
@@ -49,16 +33,6 @@
 }
 .md-banner span {
   flex: 1;
-}
-.md-banner button {
-  height: 28px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 0 11px;
 }
 
 .md-bar {
@@ -421,18 +395,6 @@
     monospace;
   overflow-wrap: anywhere;
 }
-.md-link {
-  border: 0;
-  background: none;
-  height: auto;
-  padding: 0 0 0 8px;
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-.md-link:disabled {
-  color: var(--faint);
-}
 .md-hint {
   margin: 0;
   color: var(--faint);
@@ -465,21 +427,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.md-use button {
-  width: 100%;
-  height: auto;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  text-align: left;
   font-size: 12px;
   font-weight: 400;
-  color: var(--text);
-}
-.md-use button:hover:not(:disabled) {
-  background: var(--sunk);
 }
 .md-use small {
   display: block;
@@ -504,15 +453,11 @@
   width: 100%;
   margin-bottom: 6px;
 }
-.md-fs legend .md-count,
-.md-fs legend .md-link {
+.md-fs legend .md-count {
   margin-left: auto;
   color: var(--muted);
   font-weight: 400;
   font-size: 11.5px;
-}
-.md-fs legend .md-link {
-  color: var(--accent);
 }
 .md-count.over {
   color: var(--amber);
@@ -585,9 +530,9 @@
     transition: none;
   }
 }
+/* A wrapper around the link-style Clear button in a field, so the link sits at the left. */
 .md-clear {
   align-self: flex-start;
-  padding-left: 0;
 }
 .md-bd.big {
   background: var(--red-bg);
@@ -719,10 +664,6 @@
   justify-content: space-between;
   font-size: 12.5px;
 }
-.md-uph button {
-  height: 24px;
-  font-size: 12px;
-}
 .md-upl {
   display: grid;
   grid-template-columns: minmax(0, 220px) 1fr minmax(0, 220px);
@@ -780,24 +721,6 @@
   flex-wrap: wrap;
   gap: 4px;
 }
-.md-folders button {
-  height: 24px;
-  border-radius: 12px;
-  padding: 0 9px;
-  font:
-    11px "JetBrains Mono",
-    ui-monospace,
-    monospace;
-  background: var(--sunk);
-  border: 1px solid transparent;
-  color: var(--muted);
-}
-.md-folders button[aria-pressed="true"] {
-  background: var(--accent-weak);
-  color: var(--accent);
-  border-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
 .md-bindrow {
   grid-column: 1 / -1;
   display: flex;
@@ -852,19 +775,15 @@
   right: 12px;
   bottom: 50px;
   z-index: 2;
-  height: 24px;
-  border: 0;
+  display: flex;
+  justify-content: center;
   border-radius: 12px;
   background: rgba(20, 20, 19, 0.72);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
   opacity: 0;
   transition: opacity 120ms ease;
-  padding: 0;
 }
 .md-cell:hover .md-copy,
-.md-copy:focus-visible {
+.md-copy:focus-within {
   opacity: 1;
 }
 .md-rw {
@@ -1010,9 +929,6 @@
   display: flex;
   align-items: center;
 }
-.md-ed-side h4 .md-link {
-  margin-left: auto;
-}
 .md-ed-side section {
   display: flex;
   flex-direction: column;
@@ -1030,14 +946,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-}
-.md-tools button {
-  height: 28px;
-  font-size: 12px;
-}
-.md-tools button[aria-pressed="true"] {
-  background: var(--accent-weak);
-  color: var(--accent);
 }
 
 .md-ed-foot {
@@ -1234,9 +1142,6 @@
   font-size: 11.5px;
   color: var(--faint);
   font-weight: 400;
-}
-.md-files .md-link {
-  margin-left: 8px;
 }
 .md-edited {
   font-style: normal;
@@ -1444,8 +1349,8 @@
 .md-body {
   gap: 0;
 }
-.md-body > .md-grid,
-.md-body > .md-table {
+.md-body > [role="group"] > .md-grid,
+.md-body > [role="group"] > .md-table {
   padding-right: 12px;
 }
 
@@ -1484,22 +1389,6 @@
   box-shadow:
     0 0 0 1px var(--hair),
     var(--float);
-}
-.md-stage-pill button {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.md-stage-pill button:hover {
-  background: var(--sunk);
-}
-.md-stage-pill button[aria-pressed="true"] {
-  background: var(--accent-weak);
-  color: var(--accent);
 }
 .md-ed-side h4 {
   gap: 8px;

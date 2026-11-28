@@ -94,3 +94,37 @@ it("dangerQuiet shows a destructive action with a transparent surface", async ()
   await userEvent.click(button);
   expect(press).toHaveBeenCalledOnce();
 });
+
+describe("Button row size and open state", () => {
+  it("row is 28 px, the height of an IconButton beside it", () => {
+    renderThemed(<Button size="row">Edit</Button>);
+    expect(css(screen.getByRole("button", { name: "Edit" }), "height")).toBe("28px");
+  });
+  it("an expanded button takes the accent tint and text", () => {
+    renderThemed(<Button aria-expanded>Edit Notes</Button>);
+    const b = screen.getByRole("button", { name: "Edit Notes" });
+    expect(css(b, "background-color")).toBe(colors.light.accentWeak);
+    expect(css(screen.getByText("Edit Notes"), "color")).toBe(colors.light.accent);
+  });
+  it("a pressed toggle takes the tint, and a closed one keeps the plain look", () => {
+    const { unmount } = renderThemed(<Button aria-pressed>Grid</Button>);
+    expect(css(screen.getByRole("button", { name: "Grid" }), "background-color")).toBe(
+      colors.light.accentWeak,
+    );
+    unmount();
+    renderThemed(<Button aria-pressed={false}>Grid</Button>);
+    expect(css(screen.getByRole("button", { name: "Grid" }), "background-color")).toBe(
+      colors.light.panel,
+    );
+  });
+  it("a primary button keeps its accent fill when open", () => {
+    renderThemed(
+      <Button variant="primary" aria-expanded>
+        Open
+      </Button>,
+    );
+    expect(css(screen.getByRole("button", { name: "Open" }), "background-color")).toBe(
+      colors.light.accent,
+    );
+  });
+});

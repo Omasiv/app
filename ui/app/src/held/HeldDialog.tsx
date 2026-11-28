@@ -111,9 +111,9 @@ export function HeldDialog({ held, onClose }: HeldDialogProps) {
             </Notice>
           </div>
         ) : (
-          <button type="button" className="pr-held-discard-all" onClick={() => setAsking(true)}>
+          <Button variant="dangerQuiet" size="small" onPress={() => setAsking(true)}>
             Discard all
-          </button>
+          </Button>
         ))}
     </Dialog>
   );

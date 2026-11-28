@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice } from "@pressroom/components";
 import { errorText, type Bridge, type BulkPlan, type EntryRef } from "@pressroom/bridge";
 import { destinationFor } from "../crosspost";
 import { duration } from "./words";
@@ -112,10 +112,9 @@ export function BulkReview({ bridge, siteId, refs, catchUp, onClose, onQueued }:
             </ul>
           )}
           {big && (
-            <label className="pr-check">
-              <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
-              Send {n} posts
-            </label>
+            <div className="pr-check">
+              <Checkbox label={`Send ${n} posts`} checked={sure} onChange={setSure} />
+            </div>
           )}
         </>
       )}

@@ -1,4 +1,4 @@
-import { Divider } from "@pressroom/components";
+import { Divider, RowButton } from "@pressroom/components";
 import type { ActivityItem } from "@pressroom/bridge";
 import { timeAgo } from "../drafts";
 
@@ -29,7 +29,7 @@ export function ActivityCard({ title, items, siteName, onOpen }: ActivityCardPro
         <ul className="pr-activity">
           {items.map((item) => (
             <li key={item.id} data-kind={item.kind}>
-              <button type="button" onClick={() => onOpen(item)}>
+              <RowButton onPress={() => onOpen(item)}>
                 <b>{item.entry?.path ?? labels[item.kind] ?? item.kind}</b>
                 <span className="pr-status pr-activity-kind">
                   {" "}
@@ -40,7 +40,7 @@ export function ActivityCard({ title, items, siteName, onOpen }: ActivityCardPro
                 <svg viewBox="0 0 16 16" className="pr-activity-go" aria-hidden="true">
                   <path d="M6 3.5L10.5 8 6 12.5" />
                 </svg>
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

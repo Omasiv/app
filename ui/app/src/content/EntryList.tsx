@@ -1,4 +1,4 @@
-import { Badge, Button, Notice, Select, Tooltip } from "@pressroom/components";
+import { Badge, Button, CheckboxGroup, Notice, Select, Tooltip } from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -148,6 +148,14 @@ export function EntryList({
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
   // Rows picked for a bulk action; any change to what is shown starts the selection over.
   const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
+  // The row checkboxes: shift-click selects a range from the row clicked last (CheckboxGroup).
+  const boxGroup = {
+    "aria-label": "Entry selection",
+    items: visible.map((e) => ({ id: e.ref.path, label: `Select ${e.title}` })),
+    value: [...sel.selected],
+    onChange: sel.set,
+    anchor: sel.anchor,
+  };
   const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
   // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
   const dialogOpen = !!bulk || !!many || !!crossing || outboxOpen;
@@ -368,78 +376,78 @@ export function EntryList({
                 </span>
               </p>
               {view === "cards" ? (
-                <ul className="pr-cards" aria-label="Entries">
-                  {visible.map((e) => (
-                    <li key={e.ref.path} className="pr-card-cell">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${e.title}`}
-                        checked={sel.has(e.ref.path)}
-                        onChange={() => {}}
-                        onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })}
-                      />
-                      <EntryCard
-                        entry={e}
-                        hasDescription={hasDescription}
-                        selected={sel.has(e.ref.path)}
-                        onOpen={() => onOpen(e.ref)}
-                      />
-                    </li>
-                  ))}
-                </ul>
+                <CheckboxGroup {...boxGroup}>
+                  {({ box }) => (
+                    <ul className="pr-cards" aria-label="Entries">
+                      {visible.map((e) => (
+                        <li key={e.ref.path} className="pr-card-cell">
+                          {box({ id: e.ref.path, label: `Select ${e.title}` })}
+                          <EntryCard
+                            entry={e}
+                            hasDescription={hasDescription}
+                            selected={sel.has(e.ref.path)}
+                            onOpen={() => onOpen(e.ref)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CheckboxGroup>
               ) : (
-                <ul className="pr-entries" aria-label="Entries">
-                  {visible.map((e, i) => (
-                    <li
-                      key={e.ref.path}
-                      className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}
-                    >
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${e.title}`}
-                        checked={sel.has(e.ref.path)}
-                        onChange={() => {}}
-                        onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })}
-                      />
-                      <button type="button" className="pr-row-open" onClick={() => onOpen(e.ref)}>
-                        <span className="pr-entry-main">
-                          <span className="pr-entry-title" data-title>
-                            {e.title}
-                            {entryWarning(e, hasDescription) && (
-                              <Tooltip content={entryWarning(e, hasDescription)}>
-                                <svg
-                                  className="pr-warn-icon"
-                                  viewBox="0 0 24 24"
-                                  aria-hidden="true"
-                                >
-                                  <path d="M12 3l10 18H2z" />
-                                  <path d="M12 10v4M12 17.5v.5" />
-                                </svg>
-                              </Tooltip>
-                            )}
+                <CheckboxGroup {...boxGroup}>
+                  {({ box }) => (
+                    <ul className="pr-entries" aria-label="Entries">
+                      {visible.map((e, i) => (
+                        <li
+                          key={e.ref.path}
+                          className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}
+                        >
+                          {box({ id: e.ref.path, label: `Select ${e.title}` })}
+                          <button
+                            type="button"
+                            className="pr-row-open"
+                            onClick={() => onOpen(e.ref)}
+                          >
+                            <span className="pr-entry-main">
+                              <span className="pr-entry-title" data-title>
+                                {e.title}
+                                {entryWarning(e, hasDescription) && (
+                                  <Tooltip content={entryWarning(e, hasDescription)}>
+                                    <svg
+                                      className="pr-warn-icon"
+                                      viewBox="0 0 24 24"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M12 3l10 18H2z" />
+                                      <path d="M12 10v4M12 17.5v.5" />
+                                    </svg>
+                                  </Tooltip>
+                                )}
+                              </span>
+                              <span className="pr-path">{fileName(e)}</span>
+                            </span>
+                          </button>
+                          <span className="pr-row-state">
+                            {e.pending === "delete" ? (
+                              <Badge state="error">Deleting</Badge>
+                            ) : e.pending === "move" ? (
+                              <Badge state="warn">Moving</Badge>
+                            ) : e.draftOnly ? (
+                              <Badge state="new">New</Badge>
+                            ) : e.hasDraft ? (
+                              <Badge state="draft">Draft</Badge>
+                            ) : null}
                           </span>
-                          <span className="pr-path">{fileName(e)}</span>
-                        </span>
-                      </button>
-                      <span className="pr-row-state">
-                        {e.pending === "delete" ? (
-                          <Badge state="error">Deleting</Badge>
-                        ) : e.pending === "move" ? (
-                          <Badge state="warn">Moving</Badge>
-                        ) : e.draftOnly ? (
-                          <Badge state="new">New</Badge>
-                        ) : e.hasDraft ? (
-                          <Badge state="draft">Draft</Badge>
-                        ) : null}
-                      </span>
-                      <span className="pr-entry-date pr-row-date">{e.date}</span>
-                      <RowTags tags={entryTags(e)} />
-                      <span className="pr-entry-date pr-row-saved">
-                        {e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                          <span className="pr-entry-date pr-row-date">{e.date}</span>
+                          <RowTags tags={entryTags(e)} />
+                          <span className="pr-entry-date pr-row-saved">
+                            {e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CheckboxGroup>
               )}
             </div>
             {shown.length === 0 && <p className="pr-status">No entries match.</p>}

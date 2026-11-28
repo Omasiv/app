@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Select } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, Select } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -103,15 +103,14 @@ export function FediversePost({
           {images.length > 0 && (
             <fieldset className="pp-field pp-attach">
               <legend>Images</legend>
-              <label className="pp-check">
-                <input
-                  type="checkbox"
+              <div className="pp-check">
+                <Checkbox
+                  label={`Attach ${usable === 1 ? "the image" : `${usable} images`} from the entry`}
                   checked={withImages && usable > 0}
                   disabled={usable === 0}
-                  onChange={(ev) => setWithImages(ev.target.checked)}
+                  onChange={setWithImages}
                 />
-                Attach {usable === 1 ? "the image" : `${usable} images`} from the entry
-              </label>
+              </div>
               {withImages && usable > 0 ? (
                 <PostImages bridge={bridge} siteId={siteId} entryRef={entryRef} images={images} />
               ) : (

@@ -307,7 +307,8 @@ textarea::placeholder {
   background: var(--color-surface);
 }
 
-.pr-entries button {
+/* EntryList's row open button (raw): the row's padding and hairline. */
+.pr-entries .pr-row-open {
   width: 100%;
   display: flex;
   gap: var(--space-2);
@@ -320,12 +321,30 @@ textarea::placeholder {
   background: none;
 }
 
-.pr-entries li:last-child button {
+.pr-entries li:last-child .pr-row-open {
   border-bottom: 0;
 }
 
-.pr-entries button:hover {
+.pr-entries .pr-row-open:hover {
   background: var(--color-bg);
+}
+
+/* A picker list of RowButtons or Buttons (PointTo): a bordered card, a hairline between rows. */
+.pr-point-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+}
+
+.pr-point-list > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pr-point-list > li:last-child {
+  border-bottom: 0;
 }
 
 .pr-entry-title {

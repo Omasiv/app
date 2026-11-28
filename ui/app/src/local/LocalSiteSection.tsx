@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { Button, Panel, Field, Notice, Section, Select, toast } from "@pressroom/components";
+import {
+  Button,
+  Checkbox,
+  Panel,
+  Field,
+  Notice,
+  Section,
+  Select,
+  toast,
+} from "@pressroom/components";
 import { SIGN_HELP, SIGN_LABEL, folderGone } from "./words";
 
 /** Settings > General for a local site: its folder, branch and signing; relocating a moved folder. */
@@ -73,12 +82,11 @@ export function LocalSiteSection({
         <Field
           label={SIGN_LABEL}
           action={
-            <input
-              type="checkbox"
-              className="ss-cb"
+            <Checkbox
+              label={null}
               aria-label={SIGN_LABEL}
               checked={!!site.signCommits}
-              onChange={(e) => void run(bridge.setSiteSignCommits(site.id, e.target.checked))}
+              onChange={(v) => void run(bridge.setSiteSignCommits(site.id, v))}
             />
           }
         >
