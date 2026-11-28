@@ -39,11 +39,7 @@
 }
 
 /* A row's actions share one height and one centre line: count, edit, move, remove. */
-.ss-coll .ss-edit,
-.ss-coll .ss-ghost,
-.ss-coll [role="group"] > *,
-.ss-rw .ss-edit,
-.ss-rw .ss-ghost {
+.ss-coll [role="group"] > * {
   height: 28px;
   min-height: 0;
   display: inline-flex;

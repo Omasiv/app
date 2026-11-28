@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useId, type ReactNode } from "react";
 
 export type DestTone = "ok" | "off" | "warn";
@@ -57,14 +58,13 @@ export function DestRow({
         </span>
         <span className={`ow-pill ow-${tone}`}>{pill}</span>
         {extra}
-        <button
-          type="button"
-          className={`ow-btn${open ? " focus" : ""}`}
+        <Button
+          size="small"
           aria-label={`${verb} ${name}`}
           aria-expanded={open}
           aria-controls={bare ? undefined : panelId}
           disabled={locked}
-          onClick={onToggle}
+          onPress={onToggle}
         >
           {verb}
           <svg
@@ -75,7 +75,7 @@ export function DestRow({
           >
             <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
           </svg>
-        </button>
+        </Button>
       </div>
       {open && !bare && (
         <div id={panelId} role="group" aria-label={`${name} settings`} className="ow-panel">

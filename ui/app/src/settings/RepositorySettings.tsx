@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Notice, toast } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, RowButton, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
@@ -149,24 +149,14 @@ export function RepositorySettings({
 
         {status && !status.set && !picking && (
           <div className="rp-choices">
-            <button
-              type="button"
-              className="rp-choice"
-              disabled={busy}
-              onClick={() => void run(() => api.create())}
-            >
+            <RowButton disabled={busy} onPress={() => void run(() => api.create())}>
               <b>Start on this device</b>
               <span>Keep it in a folder on this Mac. You can sync it with a repository later.</span>
-            </button>
-            <button
-              type="button"
-              className="rp-choice"
-              disabled={busy}
-              onClick={() => setPicking("set")}
-            >
+            </RowButton>
+            <RowButton disabled={busy} onPress={() => setPicking("set")}>
               <b>Use a repository I already have</b>
               <span>Pick one from a connected account. We download it and keep it in sync.</span>
-            </button>
+            </RowButton>
           </div>
         )}
 

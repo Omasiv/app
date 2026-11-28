@@ -82,28 +82,6 @@
   line-height: 1.6;
 }
 
-.ss-dash {
-  height: 32px;
-  border-radius: 14px;
-  border: 1.5px dashed var(--line);
-  background: transparent;
-  color: var(--muted);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  align-self: flex-start;
-}
-.ss-btn-red {
-  color: var(--red);
-}
-
-.ss-ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
 .ss-cb {
   width: 14px;
   height: 14px;
@@ -252,17 +230,6 @@
   flex-wrap: wrap;
 }
 
-.ss-edit {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  color: var(--text);
-  font-weight: 500;
-}
-.ss-edit[aria-expanded="true"] {
-  background: var(--accent-weak);
-  border-color: transparent;
-  color: var(--accent);
-}
 .ss-coll .ss-rw > button {
   flex: none;
 }

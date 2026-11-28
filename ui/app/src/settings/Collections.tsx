@@ -733,17 +733,16 @@ export function Collections({
                         {nField} {nField === 1 ? "field" : "fields"}
                       </Badge>
                     </span>
-                    <button
-                      type="button"
-                      className="ss-edit"
-                      onClick={() => {
+                    <Button
+                      size="small"
+                      onPress={() => {
                         setSnapshot(e);
                         setOpen(id);
                       }}
                       aria-expanded={open === id}
                     >
                       Edit {c.name}
-                    </button>
+                    </Button>
                     <IconButton
                       label={`Move ${c.name} up`}
                       disabled={i === 0}
@@ -782,17 +781,17 @@ export function Collections({
                         <path d="M12 5v14M6 13l6 6 6-6" />
                       </svg>
                     </IconButton>
-                    <button
-                      type="button"
-                      className="ss-ghost ss-btn-red"
-                      onClick={() => {
+                    <Button
+                      variant="dangerQuiet"
+                      size="small"
+                      onPress={() => {
                         setList(list.filter((_, k) => k !== i));
                         setOpen(null);
                       }}
                       aria-label={`Remove collection ${c.name}`}
                     >
                       Remove
-                    </button>
+                    </Button>
                   </>
                 }
               >
@@ -803,10 +802,9 @@ export function Collections({
         })}
       </Panel>
       <div className="ss-actions">
-        <button
-          type="button"
-          className="ss-dash"
-          onClick={() => {
+        <Button
+          size="small"
+          onPress={() => {
             const fresh: CollectionEdit = {
               collection: {
                 name: "",
@@ -825,15 +823,10 @@ export function Collections({
           }}
         >
           Add collection
-        </button>
-        <button
-          type="button"
-          className="ss-ghost"
-          disabled={!dirty || busy}
-          onClick={() => void load()}
-        >
+        </Button>
+        <Button variant="ghost" size="small" disabled={!dirty || busy} onPress={() => void load()}>
           Discard changes
-        </button>
+        </Button>
         {!inShell && (
           <Button
             variant="primary"

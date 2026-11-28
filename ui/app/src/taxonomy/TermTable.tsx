@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { TermCount } from "@pressroom/bridge";
-import { Checkbox } from "@pressroom/components";
+import { Button, Checkbox } from "@pressroom/components";
 
 interface TermTableProps {
   terms: TermCount[];
@@ -18,20 +18,20 @@ export function TermTable({ terms, selected, onSelect }: TermTableProps) {
       <thead>
         <tr>
           <th scope="col" aria-sort={sort === "term" ? "ascending" : "none"}>
-            <button type="button" className="pr-sort" onClick={() => setSort("term")}>
+            <Button variant="ghost" size="small" onPress={() => setSort("term")}>
               Term
               {sort === "term" && <span aria-hidden="true">↑</span>}
-            </button>
+            </Button>
           </th>
           <th
             scope="col"
             className="pr-terms-num"
             aria-sort={sort === "count" ? "descending" : "none"}
           >
-            <button type="button" className="pr-sort" onClick={() => setSort("count")}>
+            <Button variant="ghost" size="small" onPress={() => setSort("count")}>
               {sort === "count" && <span aria-hidden="true">↓</span>}
               Entries
-            </button>
+            </Button>
           </th>
           <th scope="col" className="pr-terms-num">
             Blocked
