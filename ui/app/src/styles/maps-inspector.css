@@ -1,0 +1,93 @@
+/* Mind maps: the side panel. Flat: hairlines and spacing, no boxes. */
+.pr-map-inspector-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -6px;
+}
+
+.pr-map-inspector-collapsed {
+  flex-basis: auto;
+  align-items: center;
+  margin-left: 8px;
+  padding-left: 8px;
+}
+
+.pr-map-glyph {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.pr-map-glyph .pr-map-shape {
+  stroke-width: 1.5;
+}
+
+.pr-map-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pr-map-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-map-tiles li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pr-map-tiles strong {
+  font-size: var(--text-xl, 1.5rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-map-tiles span {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.pr-map-kind-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-map-kind-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pr-map-kind-row.pr-map-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.pr-map-kind-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pr-map-kind-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-map-hint {
+  margin-top: 4px;
+}

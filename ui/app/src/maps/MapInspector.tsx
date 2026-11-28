@@ -1,5 +1,9 @@
-import { Badge, Button, Notice } from "@pressroom/components";
+import { Badge, Button, IconButton, Notice } from "@pressroom/components";
 import type { MapEdge, MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
+import type { MapFilter } from "./mapFilter";
+import { PanelIcon } from "./MapIcons";
+import { MapOverview } from "./MapOverview";
+import { useInspectorCollapsed } from "./useInspectorCollapsed";
 import {
   ConnectPanel,
   EdgeEdit,
@@ -10,10 +14,15 @@ import {
 import { MAP_WORDS as W } from "./words";
 
 export interface MapInspectorProps {
-  nodes: number;
-  edges: number;
-  /** Nodes in the map before the filter; more than `nodes` while one hides some. */
-  totalNodes?: number;
+  /** Every node and edge of the map, before the filter. */
+  nodes: MapGraphNode[];
+  edges: MapGraphEdge[];
+  filter: MapFilter;
+  onFilter(patch: Partial<MapFilter>): void;
+  /** Selects a node and brings it into view. */
+  onPick(key: string): void;
+  /** Counts left on the canvas by the filter. */
+  shown: { nodes: number; edges: number };
   node?: MapGraphNode;
   edge?: MapGraphEdge;
   /** The connections the author hid from this map. */
@@ -37,7 +46,10 @@ export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 export function MapInspector({
   nodes,
   edges,
-  totalNodes = nodes,
+  filter,
+  onFilter,
+  onPick,
+  shown,
   node,
   edge,
   excluded,
@@ -47,8 +59,22 @@ export function MapInspector({
   onOpenUrl,
   edits,
 }: MapInspectorProps) {
+  const [collapsed, setCollapsed] = useInspectorCollapsed();
+  if (collapsed)
+    return (
+      <aside className="pr-map-inspector pr-map-inspector-collapsed" aria-label={W.inspectorTitle}>
+        <IconButton label={W.expandPanel} onPress={() => setCollapsed(false)}>
+          <PanelIcon />
+        </IconButton>
+      </aside>
+    );
   return (
     <aside className="pr-map-inspector" aria-label={W.inspectorTitle}>
+      <div className="pr-map-inspector-head">
+        <IconButton label={W.collapsePanel} size="small" onPress={() => setCollapsed(true)}>
+          <PanelIcon />
+        </IconButton>
+      </div>
       {edits.connecting ? (
         <ConnectPanel from={edits.connecting} edits={edits} />
       ) : node ? (
@@ -62,14 +88,14 @@ export function MapInspector({
       ) : edge ? (
         <EdgeDetails edge={edge} titleOf={titleOf} edits={edits} />
       ) : (
-        <>
-          <p className="pr-map-counts">
-            {totalNodes === nodes
-              ? W.countsLabel(nodes, edges)
-              : `${W.nodesOfTotal(nodes, totalNodes)}, ${W.edgeCount(edges)}`}
-          </p>
-          <p className="pr-map-help">{W.nothingSelected}</p>
-        </>
+        <MapOverview
+          nodes={nodes}
+          edges={edges}
+          filter={filter}
+          onFilter={onFilter}
+          onPick={onPick}
+          shown={shown}
+        />
       )}
       <HiddenConnections excluded={excluded} titleOf={titleOf} edits={edits} />
     </aside>

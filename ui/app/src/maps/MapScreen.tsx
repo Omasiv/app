@@ -353,9 +353,15 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
             }}
           />
           <MapInspector
-            nodes={shown.nodes.length}
-            edges={shown.edges.length}
-            totalNodes={graph.nodes.length}
+            nodes={graph.nodes}
+            edges={graph.edges}
+            filter={filter}
+            onFilter={setFilter}
+            shown={{ nodes: shown.nodes.length, edges: shown.edges.length }}
+            onPick={(key) => {
+              choose({ kind: "node", key });
+              canvas.current?.focusOn(key);
+            }}
             node={node}
             edge={edge}
             excluded={graph.excluded}

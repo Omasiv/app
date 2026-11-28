@@ -393,7 +393,7 @@ describe("map legend and colour", () => {
     expect(within(pill as HTMLElement).getByText("Rounded box: an entry")).toBeTruthy();
     const inspector = container.querySelector(".pr-map-inspector") as HTMLElement;
     expect(inspector.querySelector(".pr-map-legend")).toBeNull();
-    expect(within(inspector).getByText("4 nodes, 1 edge")).toBeTruthy();
+    expect(within(inspector).getByLabelText("4 nodes, 1 edge")).toBeTruthy();
   });
 
   it("colours nodes and edges by kind and dims all but the selection and its neighbours", async () => {

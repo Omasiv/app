@@ -225,7 +225,7 @@ describe("map screen", () => {
     fireEvent.pointerDown(bg, { clientX: 10, clientY: 10, pointerId: 1 });
     fireEvent.pointerUp(bg, { clientX: 10, clientY: 10, pointerId: 1 });
     fireEvent.click(bg);
-    expect(await screen.findByText(/Select a node or an edge/)).toBeTruthy();
+    expect(await screen.findByText(/Click a node to see it/)).toBeTruthy();
   });
 
   it("dragging the background pans without clearing the selection", async () => {
