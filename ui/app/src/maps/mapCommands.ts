@@ -9,6 +9,10 @@ export interface MapCommandActions {
   addNode(): void;
   editScope(): void;
   refresh(): void;
+  /** An export is running. */
+  exporting: boolean;
+  /** Writes the SVG and Mermaid renders; both files are always written together. */
+  exportMap(): void;
   startConnect(node: MapGraphNode): void;
 }
 
@@ -48,6 +52,22 @@ export function useMapCommands(a: MapCommandActions): void {
       aliases: ["reload map", "refresh"],
       enabled: !a.refreshing,
       run: a.refresh,
+    },
+    {
+      id: "map.export-svg",
+      title: "Export map as SVG",
+      group: "Map",
+      aliases: ["export svg", "save map image"],
+      enabled: !a.exporting,
+      run: a.exportMap,
+    },
+    {
+      id: "map.export-mermaid",
+      title: "Export map as Mermaid",
+      group: "Map",
+      aliases: ["export mermaid", "mermaid diagram"],
+      enabled: !a.exporting,
+      run: a.exportMap,
     },
     {
       id: "map.connect",

@@ -69,9 +69,57 @@ describe("map toolbox", () => {
       "Fit to view",
       "Re-arrange nodes",
       "Refresh",
+      "Export map",
       "Filter nodes and edges",
       "Display settings",
     ]);
+  });
+
+  it("the Export menu writes the renders, says where, and a second export reports no change", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    const { map } = await open(bridge);
+    const exportMap = vi.spyOn(bridge, "exportMap");
+    await user.click(tool("Export map"));
+    const items = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+    expect(items).toEqual(["Export as SVG", "Export as Mermaid", "Copy Mermaid"]);
+    await user.click(screen.getByRole("menuitem", { name: "Export as SVG" }));
+    await waitFor(() => expect(exportMap).toHaveBeenCalledWith(map.id));
+    expect(await screen.findByText(`Exported 2 files to maps/${map.id}/renders`)).toBeTruthy();
+
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Export as Mermaid" }));
+    await waitFor(() => expect(exportMap).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Nothing had changed since the last export.")).toBeTruthy();
+    expect((await exportMap.mock.results[1]!.value).changed).toBe(false);
+  });
+
+  it("Copy Mermaid exports and puts the diagram on the clipboard", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: write },
+      configurable: true,
+    });
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Copy Mermaid" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    expect(String(write.mock.calls[0]![0])).toContain("flowchart LR");
+    expect(await screen.findByText("Mermaid copied")).toBeTruthy();
+  });
+
+  it("a failed export is reported and the map stays usable", async () => {
+    const bridge = createFakeBridge(seed);
+    const user = userEvent.setup();
+    await open(bridge);
+    vi.spyOn(bridge, "exportMap").mockRejectedValue(new Error("the library is locked"));
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Export as SVG" }));
+    expect(await screen.findByText("Map could not be exported")).toBeTruthy();
+    expect(await screen.findByText(/the library is locked/)).toBeTruthy();
+    expect((tool("Export map") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("Refresh calls refreshMap and Edit scope opens the scope dialog", async () => {

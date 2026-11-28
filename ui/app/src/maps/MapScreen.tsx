@@ -24,6 +24,7 @@ import type { MapCandidate } from "./mapOps";
 import { RelinkDialog } from "./RelinkDialog";
 import { ScopeDialog } from "./ScopeDialog";
 import { useMapEdits } from "./useMapEdits";
+import { useMapExport } from "./useMapExport";
 import { MAP_WORDS as W } from "./words";
 
 /** The node cap discovery applies (core/maps MaxNodes). */
@@ -135,7 +136,10 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
     () => (searchOpen && query.trim() ? new Set(matches.map((n) => n.key)) : null),
     [searchOpen, query, matches],
   );
+  const exporter = useMapExport(bridge, mapId, edits.flush);
   useMapCommands({
+    exporting: exporter.exporting,
+    exportMap: () => void exporter.exportFiles(),
     search: () => setSearchOpen(true),
     refreshing: edits.refreshing,
     connectable: connectFrom ? null : (selectedNode ?? null),
@@ -338,6 +342,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
               onRearrange: rearrange,
               refreshing: edits.refreshing,
               onRefresh: () => void edits.refresh(),
+              exporter,
               onEditScope: () => setScoping(true),
               filter,
               onFilter: setFilter,

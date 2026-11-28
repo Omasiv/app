@@ -76,6 +76,12 @@ export const RefreshIcon = () => (
   </Icon>
 );
 
+export const ExportIcon = () => (
+  <Icon>
+    <path d="M8 2v8M5 5l3-3 3 3M3 10v3.5h10V10" />
+  </Icon>
+);
+
 export const FilterIcon = () => (
   <Icon>
     <path d="M2 3h12l-4.5 5.5V13l-3-1.5V8.5z" />

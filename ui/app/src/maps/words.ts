@@ -66,6 +66,15 @@ export const MAP_WORDS = {
   canvasLabel: "Map canvas",
   refresh: "Refresh",
   refreshing: "Refreshing…",
+  exportMenu: "Export map",
+  exportSvgItem: "Export as SVG",
+  exportMermaidItem: "Export as Mermaid",
+  copyMermaidItem: "Copy Mermaid",
+  exported: (n: number, dir: string) => `Exported ${n === 1 ? "1 file" : `${n} files`} to ${dir}`,
+  exportUpToDate: "Nothing had changed since the last export.",
+  mermaidCopied: "Mermaid copied",
+  mermaidCopyFailed: "Mermaid could not be copied",
+  exportFailed: "Map could not be exported",
   mapEmpty:
     "Nothing on this map yet. Refresh finds the entries, notes and saved items in the map's scope.",
   nodeCap: (cap: number) =>

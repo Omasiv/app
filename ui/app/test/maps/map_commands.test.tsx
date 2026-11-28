@@ -82,6 +82,8 @@ describe("map screen commands", () => {
       ["scope", /^Edit scope/],
       ["reload map", /^Refresh map/],
       ["link nodes", /^Connect nodes/],
+      ["export svg", /^Export map as SVG/],
+      ["mermaid diagram", /^Export map as Mermaid/],
     ];
     for (const [query, name] of cases) {
       await user.clear(input);
@@ -104,6 +106,20 @@ describe("map screen commands", () => {
     await user.click(await screen.findByRole("option", { name: /^Refresh map/ }));
     await waitFor(() => expect(refresh.mock.calls.length).toBe(before + 1));
     expect(refresh).toHaveBeenLastCalledWith(map.id);
+  });
+
+  it("running Export map as SVG calls exportMap", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge);
+    const exportMap = vi.spyOn(bridge, "exportMap");
+    renderWithPalette(bridge, map.id);
+    await screen.findByRole("button", { name: "Note: Ideas" });
+
+    const user = userEvent.setup();
+    const input = openPalette();
+    await user.type(input, "export map as svg");
+    await user.click(await screen.findByRole("option", { name: /^Export map as SVG/ }));
+    await waitFor(() => expect(exportMap).toHaveBeenCalledWith(map.id));
   });
 
   it('"new map" still opens creation from the map screen', async () => {

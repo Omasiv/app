@@ -20,6 +20,7 @@ import {
   AddIcon,
   ConnectIcon,
   DisplayIcon,
+  ExportIcon,
   FitIcon,
   RearrangeIcon,
   RefreshIcon,
@@ -28,6 +29,7 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "./MapIcons";
+import type { MapExporter } from "./useMapExport";
 import { MAP_WORDS as W } from "./words";
 
 /** The search field of the toolbox: open or not, what is typed, what it found. */
@@ -55,6 +57,7 @@ export interface MapToolboxProps {
   onRearrange(): void;
   refreshing: boolean;
   onRefresh(): void;
+  exporter: MapExporter;
   onEditScope(): void;
   filter: MapFilter;
   onFilter(patch: Partial<MapFilter>): void;
@@ -190,6 +193,16 @@ function MapToolsBody(
       >
         <RefreshIcon />
       </IconButton>
+      <Menu
+        label={W.exportMenu}
+        icon={<ExportIcon />}
+        disabled={p.exporter.exporting}
+        items={[
+          { label: W.exportSvgItem, onSelect: () => void p.exporter.exportFiles() },
+          { label: W.exportMermaidItem, onSelect: () => void p.exporter.exportFiles() },
+          { label: W.copyMermaidItem, onSelect: () => void p.exporter.copyMermaid() },
+        ]}
+      />
       <Popover
         open={filterOpen}
         onOpenChange={setFilterOpen}
