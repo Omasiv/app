@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import {
   Badge,
   Button,
+  Checkbox,
   Panel,
   Field as SettingField,
   IconButton,
@@ -239,20 +240,18 @@ function FieldsEditor({
                   </option>
                 ))}
               </Select>
-              <input
-                type="checkbox"
-                className="ss-cb"
+              <Checkbox
+                label={null}
                 aria-label="Required"
                 checked={!!f.required}
-                onChange={(e) => set(i, { ...f, required: e.target.checked || undefined })}
+                onChange={(v) => set(i, { ...f, required: v || undefined })}
               />
               {canUnique ? (
-                <input
-                  type="checkbox"
-                  className="ss-cb"
+                <Checkbox
+                  label={null}
                   aria-label="Unique: no other entry has the same value"
                   checked={!!f.unique}
-                  onChange={(e) => set(i, { ...f, unique: e.target.checked || undefined })}
+                  onChange={(v) => set(i, { ...f, unique: v || undefined })}
                 />
               ) : (
                 <span />

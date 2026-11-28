@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Button, Dialog, Kbd, MessageField, Notice } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Kbd, MessageField, Notice } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
 import {
   conflictOf,
@@ -327,14 +327,11 @@ export function PublishReview({
           </Notice>
         )}
         {atproto?.show && phase !== "published" && phase !== "queued" && (
-          <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
-            <input
-              type="checkbox"
-              checked={atproto.checked}
-              onChange={(e) => atproto.onChange(e.target.checked)}
-            />{" "}
-            Also publish to atproto
-          </label>
+          <Checkbox
+            label="Also publish to atproto"
+            checked={atproto.checked}
+            onChange={atproto.onChange}
+          />
         )}
         {crosspost && phase === "review" && previewsLoading && (
           <div className="pr-review-skel" aria-hidden="true">

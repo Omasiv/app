@@ -1,4 +1,5 @@
 import type { MediaFocalPoint } from "@pressroom/bridge";
+import { Checkbox, Slider } from "@pressroom/components";
 
 interface AltTextEditorProps {
   value: string | null;
@@ -18,14 +19,13 @@ export function AltTextEditor({ value, onChange }: AltTextEditorProps) {
           </span>
         )}
       </legend>
-      <label className="md-check">
-        <input
-          type="checkbox"
+      <div className="md-check">
+        <Checkbox
+          label="Use default alt text"
           checked={value !== null}
-          onChange={(event) => onChange(event.currentTarget.checked ? "" : null)}
+          onChange={(checked) => onChange(checked ? "" : null)}
         />
-        Use default alt text
-      </label>
+      </div>
       {value !== null && (
         <label className="md-field">
           Default alt text{" "}
@@ -84,24 +84,24 @@ export function FocalPointPicker({ value, onChange, src }: FocalPointPickerProps
       <div className="md-sliders">
         <label>
           Horizontal position
-          <input
-            type="range"
+          <Slider
+            label="Horizontal position"
             min={0}
             max={1}
             step={0.01}
             value={point.x}
-            onChange={(event) => onChange({ ...point, x: event.currentTarget.valueAsNumber })}
+            onChange={(x) => onChange({ ...point, x })}
           />
         </label>
         <label>
           Vertical position
-          <input
-            type="range"
+          <Slider
+            label="Vertical position"
             min={0}
             max={1}
             step={0.01}
             value={point.y}
-            onChange={(event) => onChange({ ...point, y: event.currentTarget.valueAsNumber })}
+            onChange={(y) => onChange({ ...point, y })}
           />
         </label>
       </div>
