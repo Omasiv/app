@@ -237,7 +237,8 @@ func TestLibraryWritesStayLocalUntilSync(t *testing.T) {
 	if got := gitServer.Requests() - before; got == 0 {
 		t.Fatal("SyncLibrary did not contact the host")
 	}
-	if content, ok := remoteFile(t, url, "saved/"+item.ID+"/item.yml"); !ok || !strings.Contains(content, "article") {
+	if content, ok := remoteFile(t, url, "saved/"+item.ID+"/item.yml"); !ok ||
+		!strings.Contains(content, "article") {
 		t.Fatalf("sync did not push the pending saved item: %q %v", content, ok)
 	}
 }
@@ -250,7 +251,10 @@ func TestUnlinkLibraryKeepsPendingLocalWrites(t *testing.T) {
 	if _, err := s.AttachLibrary(ctx, url, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	item, err := s.SaveItem(ctx, SaveItemInput{URL: web + "/article", Note: "pending before unlink"})
+	item, err := s.SaveItem(
+		ctx,
+		SaveItemInput{URL: web + "/article", Note: "pending before unlink"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

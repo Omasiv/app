@@ -117,7 +117,10 @@ More at apple.com</media:description></media:group></entry>
 </feed>`
 
 func TestParseAtomVideoFeed(t *testing.T) {
-	f, err := ParseFeed([]byte(youtubeFixture), "https://www.youtube.com/feeds/videos.xml?channel_id=UC1")
+	f, err := ParseFeed(
+		[]byte(youtubeFixture),
+		"https://www.youtube.com/feeds/videos.xml?channel_id=UC1",
+	)
 	if err != nil || len(f.Items) != 1 {
 		t.Fatalf("feed = %+v, err = %v", f, err)
 	}
@@ -185,7 +188,8 @@ func TestParseAtomAndJSONEnclosures(t *testing.T) {
 	j := `{"version":"https://jsonfeed.org/version/1.1","title":"P","items":[{"id":"1","title":"E",
 "url":"https://p.example/1","attachments":[{"url":"https://p.example/1.mp3","mime_type":"audio/mpeg","duration_in_seconds":90}]}]}`
 	g, err := ParseFeed([]byte(j), "https://p.example/feed.json")
-	if err != nil || len(g.Items) != 1 || g.Items[0].Enclosure == nil || g.Items[0].Enclosure.Seconds != 90 {
+	if err != nil || len(g.Items) != 1 || g.Items[0].Enclosure == nil ||
+		g.Items[0].Enclosure.Seconds != 90 {
 		t.Fatalf("json = %+v, %v", g, err)
 	}
 }
@@ -235,7 +239,10 @@ func TestParseRSSMediaImages(t *testing.T) {
 		t.Fatalf("feed = %+v, %v", f, err)
 	}
 	a := f.Items[0]
-	if !strings.Contains(a.Content, `![A cat on a wall](https://files.example/a.jpg "A cat on a wall")`) ||
+	if !strings.Contains(
+		a.Content,
+		`![A cat on a wall](https://files.example/a.jpg "A cat on a wall")`,
+	) ||
 		a.Image != "https://files.example/a.jpg" {
 		t.Errorf("picture post = %+v", a)
 	}

@@ -17,7 +17,9 @@ func TestScratchpadMissingAndSave(t *testing.T) {
 		t.Fatal(err)
 	}
 	pad, err := s.GetScratchpad()
-	if err != nil || pad.ID != notes.ScratchpadID || pad.Title != notes.ScratchpadTitle || pad.Body != "" || pad.Revision != "" {
+	if err != nil || pad.ID != notes.ScratchpadID || pad.Title != notes.ScratchpadTitle ||
+		pad.Body != "" ||
+		pad.Revision != "" {
 		t.Fatalf("missing scratchpad = %+v, %v", pad, err)
 	}
 	if err := s.withLibrary(func(lib *library) error {
@@ -45,7 +47,16 @@ func TestScratchpadExtractionAtomic(t *testing.T) {
 	s, _ := noteService(t)
 	body := "Before this exact passage.\r\n"
 	start := strings.Index(body, "this")
-	result, err := s.ExtractScratchpad(ScratchpadExtract{Body: body, SelectedText: "this exact", Start: start, End: start + 10, Title: "A note", OperationID: "11111111111111111111111111111111"})
+	result, err := s.ExtractScratchpad(
+		ScratchpadExtract{
+			Body:         body,
+			SelectedText: "this exact",
+			Start:        start,
+			End:          start + 10,
+			Title:        "A note",
+			OperationID:  "11111111111111111111111111111111",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +80,8 @@ func TestScratchpadExtractionAtomic(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(result.Scratchpad.Body, body) || !strings.Contains(result.Scratchpad.Body, "notes/"+result.Note.ID+".md") {
+	if !strings.HasPrefix(result.Scratchpad.Body, body) ||
+		!strings.Contains(result.Scratchpad.Body, "notes/"+result.Note.ID+".md") {
 		t.Fatalf("scratchpad = %q", result.Scratchpad.Body)
 	}
 	if err := s.withLibrary(func(lib *library) error {
@@ -93,7 +105,14 @@ func TestScratchpadExtractionAtomic(t *testing.T) {
 func TestScratchpadExtractionRetryAndOperationConflict(t *testing.T) {
 	s, _ := noteService(t)
 	body := "retry passage\n"
-	input := ScratchpadExtract{Body: body, SelectedText: "passage", Start: 6, End: 13, Title: "Retry", OperationID: "22222222222222222222222222222222"}
+	input := ScratchpadExtract{
+		Body:         body,
+		SelectedText: "passage",
+		Start:        6,
+		End:          13,
+		Title:        "Retry",
+		OperationID:  "22222222222222222222222222222222",
+	}
 	first, err := s.ExtractScratchpad(input)
 	if err != nil {
 		t.Fatal(err)
@@ -102,7 +121,8 @@ func TestScratchpadExtractionRetryAndOperationConflict(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if retry.Note.ID != first.Note.ID || strings.Count(retry.Scratchpad.Body, "extraction:2222") != 1 {
+	if retry.Note.ID != first.Note.ID ||
+		strings.Count(retry.Scratchpad.Body, "extraction:2222") != 1 {
 		t.Fatalf("retry duplicated extraction: first=%+v retry=%+v", first, retry)
 	}
 	input.Title = "different payload"
@@ -125,7 +145,16 @@ func TestScratchpadExtractionStaleIsAtomic(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, _ := s.GetScratchpad()
-	_, err = s.ExtractScratchpad(ScratchpadExtract{ExpectedRevision: "stale", Body: "new body", SelectedText: "new", Start: 0, End: 3, OperationID: "33333333333333333333333333333333"})
+	_, err = s.ExtractScratchpad(
+		ScratchpadExtract{
+			ExpectedRevision: "stale",
+			Body:             "new body",
+			SelectedText:     "new",
+			Start:            0,
+			End:              3,
+			OperationID:      "33333333333333333333333333333333",
+		},
+	)
 	if !errors.Is(err, ErrNoteStale) {
 		t.Fatalf("stale extraction = %v", err)
 	}
@@ -147,7 +176,16 @@ func TestScratchpadExtractionUsesCurrentSubmittedBody(t *testing.T) {
 	}
 	body := "typed but not yet saved"
 	start := strings.Index(body, "not yet")
-	result, err := s.ExtractScratchpad(ScratchpadExtract{ExpectedRevision: persisted.Revision, Body: body, SelectedText: "not yet saved", Start: start, End: start + 13, OperationID: "44444444444444444444444444444444"})
+	result, err := s.ExtractScratchpad(
+		ScratchpadExtract{
+			ExpectedRevision: persisted.Revision,
+			Body:             body,
+			SelectedText:     "not yet saved",
+			Start:            start,
+			End:              start + 13,
+			OperationID:      "44444444444444444444444444444444",
+		},
+	)
 	if err != nil || result.Note.Body != "not yet saved" {
 		t.Fatalf("unsaved extraction = %+v, %v", result, err)
 	}
@@ -162,7 +200,13 @@ func TestScratchpadUnclosedFenceDoesNotCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := ScratchpadExtract{Body: "text\n```go\nnot closed\n", SelectedText: "t", Start: 0, End: 1, OperationID: "55555555555555555555555555555555"}
+	input := ScratchpadExtract{
+		Body:         "text\n```go\nnot closed\n",
+		SelectedText: "t",
+		Start:        0,
+		End:          1,
+		OperationID:  "55555555555555555555555555555555",
+	}
 	_, err = s.ExtractScratchpad(input)
 	if err == nil || !strings.Contains(err.Error(), "close the code fence") {
 		t.Fatalf("unclosed fence = %v", err)
@@ -183,7 +227,14 @@ func TestScratchpadUnclosedFenceDoesNotCommit(t *testing.T) {
 
 func TestScratchpadExtractionRetrySurvivesRestartAndDeletion(t *testing.T) {
 	s, _ := noteService(t)
-	input := ScratchpadExtract{Body: "restart passage", SelectedText: "passage", Start: 8, End: 15, Title: "Durable", OperationID: "66666666666666666666666666666666"}
+	input := ScratchpadExtract{
+		Body:         "restart passage",
+		SelectedText: "passage",
+		Start:        8,
+		End:          15,
+		Title:        "Durable",
+		OperationID:  "66666666666666666666666666666666",
+	}
 	first, err := s.ExtractScratchpad(input)
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +249,10 @@ func TestScratchpadExtractionRetrySurvivesRestartAndDeletion(t *testing.T) {
 	}
 	changed := input
 	changed.Title = "Different"
-	if _, err := restarted.ExtractScratchpad(changed); !errors.Is(err, ErrExtractionOperationConflict) {
+	if _, err := restarted.ExtractScratchpad(changed); !errors.Is(
+		err,
+		ErrExtractionOperationConflict,
+	) {
 		t.Fatalf("changed retry after restart = %v", err)
 	}
 	if err := restarted.DeleteNote(first.Note.ID, first.Note.Revision); err != nil {
@@ -208,7 +262,10 @@ func TestScratchpadExtractionRetrySurvivesRestartAndDeletion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := restartedAgain.ExtractScratchpad(input); !errors.Is(err, ErrExtractionOperationConflict) {
+	if _, err := restartedAgain.ExtractScratchpad(input); !errors.Is(
+		err,
+		ErrExtractionOperationConflict,
+	) {
 		t.Fatalf("deleted retry after restart = %v", err)
 	}
 }

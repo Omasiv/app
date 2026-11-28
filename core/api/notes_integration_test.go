@@ -63,14 +63,18 @@ func TestNotesAndExtractionSurviveServiceRestart(t *testing.T) {
 		t.Fatalf("note after restart = %+v, %v", got, err)
 	}
 	retry, err := restarted.ExtractScratchpad(input)
-	if err != nil || retry.Note.ID != first.Note.ID || retry.Scratchpad.Revision != first.Scratchpad.Revision {
+	if err != nil || retry.Note.ID != first.Note.ID ||
+		retry.Scratchpad.Revision != first.Scratchpad.Revision {
 		t.Fatalf("extraction retry after restart = %+v, %v; first=%+v", retry, err, first)
 	}
 	if err := restarted.DeleteNote(first.Note.ID, first.Note.Revision); err != nil {
 		t.Fatal(err)
 	}
 	afterDelete := integrationLibrary(t, dir, "")
-	if _, err := afterDelete.ExtractScratchpad(input); !errors.Is(err, ErrExtractionOperationConflict) {
+	if _, err := afterDelete.ExtractScratchpad(input); !errors.Is(
+		err,
+		ErrExtractionOperationConflict,
+	) {
 		t.Fatalf("retry after deleting extracted note = %v", err)
 	}
 }
@@ -146,10 +150,14 @@ func TestTwoClientsSyncUnrelatedNotesAndResolveSameNoteConflict(t *testing.T) {
 		t.Fatal("same-note divergence synced without a conflict")
 	}
 	state, err := clientB.GetLibrarySyncState()
-	if err != nil || len(state.Conflicts) != 1 || state.Conflicts[0].Path != "notes/"+noteA.ID+".md" {
+	if err != nil || len(state.Conflicts) != 1 ||
+		state.Conflicts[0].Path != "notes/"+noteA.ID+".md" {
 		t.Fatalf("same-note conflict state = %+v, %v", state, err)
 	}
-	resolved, err := clientB.ResolveLibraryFiles(state.Revision, []LibraryFileChoice{{Path: state.Conflicts[0].Path, Choice: "local"}})
+	resolved, err := clientB.ResolveLibraryFiles(
+		state.Revision,
+		[]LibraryFileChoice{{Path: state.Conflicts[0].Path, Choice: "local"}},
+	)
 	if err != nil || len(resolved.Conflicts) != 0 {
 		t.Fatalf("resolve same-note conflict = %+v, %v", resolved, err)
 	}

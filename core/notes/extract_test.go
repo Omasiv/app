@@ -7,7 +7,14 @@ import (
 
 func TestExtractPreservesSelectionAndAppendsLink(t *testing.T) {
 	body := "before 😀 after\r\n"
-	selected, updated, err := Extract(body, 7, 9, "😀", "0123456789abcdef0123456789abcdef", "Title [one]")
+	selected, updated, err := Extract(
+		body,
+		7,
+		9,
+		"😀",
+		"0123456789abcdef0123456789abcdef",
+		"Title [one]",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -17,7 +24,10 @@ func TestExtractPreservesSelectionAndAppendsLink(t *testing.T) {
 	if !strings.HasPrefix(updated, body) {
 		t.Fatalf("original body changed: %q", updated)
 	}
-	if !strings.HasSuffix(updated, "## Extracted notes\n\n- [Title \\[one\\]](notes/0123456789abcdef0123456789abcdef.md)\n") {
+	if !strings.HasSuffix(
+		updated,
+		"## Extracted notes\n\n- [Title \\[one\\]](notes/0123456789abcdef0123456789abcdef.md)\n",
+	) {
 		t.Fatalf("link suffix = %q", updated[len(body):])
 	}
 }
@@ -45,7 +55,14 @@ func TestExtractAllowsSelectionInsideMarkdownStructures(t *testing.T) {
 		if start < 0 {
 			start = strings.Index(body, "linked")
 		}
-		selection, updated, err := Extract(body, len([]rune(body[:start])), len([]rune(body[:start+4])), body[start:start+4], "22222222222222222222222222222222", "title")
+		selection, updated, err := Extract(
+			body,
+			len([]rune(body[:start])),
+			len([]rune(body[:start+4])),
+			body[start:start+4],
+			"22222222222222222222222222222222",
+			"title",
+		)
 		if err != nil {
 			t.Fatalf("Extract(%q): %v", body, err)
 		}
@@ -60,7 +77,8 @@ func TestExtractRejectsMismatchedRangeAndUnclosedFence(t *testing.T) {
 		t.Fatal("mismatched selected text accepted")
 	}
 	for _, body := range []string{"text\n```go\nnot closed\n", "text\n~~~\nnot closed\n"} {
-		if _, _, err := Extract(body, 0, 1, "t", "33333333333333333333333333333333", "title"); err == nil || !strings.Contains(err.Error(), "close the code fence") {
+		if _, _, err := Extract(body, 0, 1, "t", "33333333333333333333333333333333", "title"); err == nil ||
+			!strings.Contains(err.Error(), "close the code fence") {
 			t.Fatalf("unclosed fence error = %v", err)
 		}
 	}

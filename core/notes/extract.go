@@ -11,7 +11,11 @@ var ErrUnclosedFence = errors.New("notes: close the code fence before extracting
 
 // Extract validates a JavaScript UTF-16 selection and appends a stable relative
 // link without editing or reformatting the selected Markdown.
-func Extract(body string, start, end int, selectedText, noteID, title string) (string, string, error) {
+func Extract(
+	body string,
+	start, end int,
+	selectedText, noteID, title string,
+) (string, string, error) {
 	if !validID(noteID) || noteID == ScratchpadID {
 		return "", "", fmt.Errorf("%w: invalid extracted note id", ErrInvalidID)
 	}
@@ -23,7 +27,10 @@ func Extract(body string, start, end int, selectedText, noteID, title string) (s
 		return "", "", err
 	}
 	if selected != selectedText {
-		return "", "", fmt.Errorf("%w: selected text no longer matches the editor range", ErrInvalidSelection)
+		return "", "", fmt.Errorf(
+			"%w: selected text no longer matches the editor range",
+			ErrInvalidSelection,
+		)
 	}
 	if hasUnclosedFence(body) {
 		return "", "", ErrUnclosedFence
@@ -31,7 +38,8 @@ func Extract(body string, start, end int, selectedText, noteID, title string) (s
 	if strings.TrimSpace(title) == "" {
 		title = "Untitled note"
 	}
-	label := strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "\r", " ", "\n", " ").Replace(title)
+	label := strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "\r", " ", "\n", " ").
+		Replace(title)
 	link := fmt.Sprintf("- [%s](notes/%s.md)", label, noteID)
 	updated := appendExtractedLink(body, link)
 	return selected, updated, nil

@@ -20,7 +20,9 @@ func exportFixture(t *testing.T) (*Service, MapView, string, string) {
 	if _, err := s.CreateNote(NoteCreate{Title: "Beta", Body: "see [[Alpha]]"}); err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateMap(MapCreate{Title: "Exports", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}})
+	created, err := s.CreateMap(
+		MapCreate{Title: "Exports", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,13 +44,15 @@ func TestExportMapWritesBothRendersInOneCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Changed || len(got.Files) != 2 || got.Files[0] != svgPath || got.Files[1] != mmdPath || got.Warnings == nil {
+	if !got.Changed || len(got.Files) != 2 || got.Files[0] != svgPath || got.Files[1] != mmdPath ||
+		got.Warnings == nil {
 		t.Fatalf("ExportMap = %+v", got)
 	}
 	if !strings.HasPrefix(got.Svg, "<svg ") || !strings.Contains(got.Mermaid, "flowchart LR") {
 		t.Fatalf("renders: %q / %q", got.Svg, got.Mermaid)
 	}
-	if string(readLibraryPath(t, s, svgPath)) != got.Svg || string(readLibraryPath(t, s, mmdPath)) != got.Mermaid {
+	if string(readLibraryPath(t, s, svgPath)) != got.Svg ||
+		string(readLibraryPath(t, s, mmdPath)) != got.Mermaid {
 		t.Fatal("stored renders differ from the returned ones")
 	}
 	if !strings.Contains(got.Svg, "Alpha") || !strings.Contains(got.Svg, "Beta") {
@@ -85,7 +89,8 @@ func TestExportMapSecondRunIsANoopAndSourcesAreUntouched(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if second.Changed || second.Svg != first.Svg || second.Mermaid != first.Mermaid || len(second.Files) != 2 {
+	if second.Changed || second.Svg != first.Svg || second.Mermaid != first.Mermaid ||
+		len(second.Files) != 2 {
 		t.Fatalf("second export = %+v", second)
 	}
 	if mainRevOf(t, s) != afterFirst {
@@ -122,11 +127,18 @@ func TestExportMapFollowsTheMap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !second.Changed || !strings.Contains(second.Svg, "Gamma") || strings.Contains(first.Svg, "Gamma") {
+	if !second.Changed || !strings.Contains(second.Svg, "Gamma") ||
+		strings.Contains(first.Svg, "Gamma") {
 		t.Fatalf("export did not follow the map: %+v", second)
 	}
-	if len(second.Warnings) == 0 || len(second.SvgWarnings) != 1 || second.MermaidWarnings == nil || len(second.MermaidWarnings) != 0 {
-		t.Fatalf("warnings: all %v, svg %v, mermaid %v", second.Warnings, second.SvgWarnings, second.MermaidWarnings)
+	if len(second.Warnings) == 0 || len(second.SvgWarnings) != 1 || second.MermaidWarnings == nil ||
+		len(second.MermaidWarnings) != 0 {
+		t.Fatalf(
+			"warnings: all %v, svg %v, mermaid %v",
+			second.Warnings,
+			second.SvgWarnings,
+			second.MermaidWarnings,
+		)
 	}
 }
 
@@ -137,7 +149,8 @@ func TestRenderMapMatchesExportAndWritesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if mainRevOf(t, s) != before || got.Changed || got.Files == nil || len(got.Files) != 0 || got.Warnings == nil {
+	if mainRevOf(t, s) != before || got.Changed || got.Files == nil || len(got.Files) != 0 ||
+		got.Warnings == nil {
 		t.Fatalf("RenderMap = %+v", got)
 	}
 	exported, err := s.ExportMap(view.ID)
@@ -162,7 +175,11 @@ func TestExportMapRefusesUnreadableMaps(t *testing.T) {
 	}
 
 	const broken = "fedcba9876543210fedcba9876543210"
-	writeLibraryFiles(t, s, map[string][]byte{"maps/" + broken + "/map.yml": []byte("{{{ not yaml")})
+	writeLibraryFiles(
+		t,
+		s,
+		map[string][]byte{"maps/" + broken + "/map.yml": []byte("{{{ not yaml")},
+	)
 	before := mainRevOf(t, s)
 	if _, err := s.ExportMap(broken); err == nil {
 		t.Fatal("a malformed map was exported")

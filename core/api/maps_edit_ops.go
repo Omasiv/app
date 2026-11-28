@@ -129,7 +129,12 @@ func (st *mapEdit) updateNode(in *maps.Node, key string) error {
 	n := *in
 	n.Key = target
 	if n.Type != st.m.Nodes[i].Type {
-		return invalidOp("node %q cannot change type from %s to %s", target, st.m.Nodes[i].Type, n.Type)
+		return invalidOp(
+			"node %q cannot change type from %s to %s",
+			target,
+			st.m.Nodes[i].Type,
+			n.Type,
+		)
 	}
 	st.m.Nodes[i] = n
 	return nil
@@ -140,7 +145,10 @@ func (st *mapEdit) updateNode(in *maps.Node, key string) error {
 func (st *mapEdit) removeNode(key string) error {
 	i := st.manualNodeIndex(key)
 	if i < 0 {
-		return invalidOp("%q is not a manual node on this map; to hide a discovered node, exclude one of its edges or edit the map's scope", key)
+		return invalidOp(
+			"%q is not a manual node on this map; to hide a discovered node, exclude one of its edges or edit the map's scope",
+			key,
+		)
 	}
 	st.m.Nodes = append(st.m.Nodes[:i], st.m.Nodes[i+1:]...)
 	kept := st.m.Edges[:0]
@@ -191,7 +199,11 @@ func discoveredEdge(in *maps.Edge) error {
 		return err
 	}
 	if in.Kind == maps.KindManual {
-		return invalidOp("edge %s -> %s is a manual edge; this op needs a discovered edge", in.From, in.To)
+		return invalidOp(
+			"edge %s -> %s is a manual edge; this op needs a discovered edge",
+			in.From,
+			in.To,
+		)
 	}
 	return nil
 }

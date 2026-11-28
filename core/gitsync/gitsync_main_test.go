@@ -465,7 +465,9 @@ func TestMainConflictFilesAndResolution(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(conflicts) != 1 || conflicts[0].Path != "notes/one.md" || string(conflicts[0].Local) != "local" || string(conflicts[0].Remote) != "remote" {
+	if len(conflicts) != 1 || conflicts[0].Path != "notes/one.md" ||
+		string(conflicts[0].Local) != "local" ||
+		string(conflicts[0].Remote) != "remote" {
 		t.Fatalf("conflicts = %#v", conflicts)
 	}
 	local, _ := a.MainRev()

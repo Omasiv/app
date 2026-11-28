@@ -37,11 +37,20 @@ func transitionSite(t *testing.T, files map[string][]byte) (*testgit.Server, str
 	if err := r.AttachRemote(context.Background(), url, "main", nil, "Attach", transitionAuthor()); err != nil {
 		t.Fatal(err)
 	}
-	return s, url, Options{URL: url, Branch: "main", DraftPrefix: "cms", HoldMain: true, BlobLimit: 1}
+	return s, url, Options{
+		URL:         url,
+		Branch:      "main",
+		DraftPrefix: "cms",
+		HoldMain:    true,
+		BlobLimit:   1,
+	}
 }
 
 func TestResolveMainFilesRecoversAfterInterruptedRefPromotion(t *testing.T) {
-	_, _, opts := transitionSite(t, map[string][]byte{"notes/shared.md": []byte("base"), "README.md": []byte("readme")})
+	_, _, opts := transitionSite(
+		t,
+		map[string][]byte{"notes/shared.md": []byte("base"), "README.md": []byte("readme")},
+	)
 	opts.BlobLimit = 1 << 20 // Conflict resolution needs all compared blobs locally present.
 	leftDir, rightDir := t.TempDir(), t.TempDir()
 	left, err := Clone(context.Background(), leftDir, opts)
@@ -70,7 +79,11 @@ func TestResolveMainFilesRecoversAfterInterruptedRefPromotion(t *testing.T) {
 		}
 		return nil
 	}
-	resolveErr := left.ResolveMainFiles(local, remote, map[string]string{"notes/shared.md": "local"})
+	resolveErr := left.ResolveMainFiles(
+		local,
+		remote,
+		map[string]string{"notes/shared.md": "local"},
+	)
 	if resolveErr == nil {
 		t.Fatal("injected interruption was not observed")
 	}
@@ -97,7 +110,13 @@ func TestResolveMainFilesRecoversAfterInterruptedRefPromotion(t *testing.T) {
 }
 
 func TestDetachRemoteRecoversPersistedSettingsAndHeldTree(t *testing.T) {
-	_, url, opts := transitionSite(t, map[string][]byte{"README.md": []byte("readme"), "static/large.bin": []byte(strings.Repeat("x", 4096))})
+	_, url, opts := transitionSite(
+		t,
+		map[string][]byte{
+			"README.md":        []byte("readme"),
+			"static/large.bin": []byte(strings.Repeat("x", 4096)),
+		},
+	)
 	dir := t.TempDir()
 	r, err := Clone(context.Background(), dir, opts)
 	if err != nil {
@@ -116,7 +135,10 @@ func TestDetachRemoteRecoversPersistedSettingsAndHeldTree(t *testing.T) {
 		t.Fatal("injected interruption was not observed")
 	}
 	r.transitionHook = nil
-	reopened, err := Open(dir, opts) // linked config still names origin; journal rolls forward first.
+	reopened, err := Open(
+		dir,
+		opts,
+	) // linked config still names origin; journal rolls forward first.
 	if err != nil {
 		t.Fatalf("Open recovery with old config: %v", err)
 	}

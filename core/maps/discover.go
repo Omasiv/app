@@ -167,10 +167,24 @@ func Discover(scope Scope, in Inputs) Discovered {
 	for _, e := range incEntries {
 		from := EntryKey(e.SiteID, e.Path)
 		for _, l := range e.Links {
-			addEdge(Edge{From: from, To: entryRef(e.SiteID, l), Kind: KindLink, Reason: "links to this entry"})
+			addEdge(
+				Edge{
+					From:   from,
+					To:     entryRef(e.SiteID, l),
+					Kind:   KindLink,
+					Reason: "links to this entry",
+				},
+			)
 		}
 		for _, r := range e.Relations {
-			addEdge(Edge{From: from, To: entryRef(e.SiteID, r), Kind: KindRelation, Reason: "relation field points here"})
+			addEdge(
+				Edge{
+					From:   from,
+					To:     entryRef(e.SiteID, r),
+					Kind:   KindRelation,
+					Reason: "relation field points here",
+				},
+			)
 		}
 		for _, u := range e.External {
 			citeURL(from, u)
@@ -180,7 +194,14 @@ func Discover(scope Scope, in Inputs) Discovered {
 	for _, n := range incNotes {
 		from := NoteKey(n.ID)
 		for _, l := range n.Links {
-			addEdge(Edge{From: from, To: NoteKey(l), Kind: KindNoteLink, Reason: "note links to this note"})
+			addEdge(
+				Edge{
+					From:   from,
+					To:     NoteKey(l),
+					Kind:   KindNoteLink,
+					Reason: "note links to this note",
+				},
+			)
 		}
 		for _, u := range n.URLs {
 			citeURL(from, u)

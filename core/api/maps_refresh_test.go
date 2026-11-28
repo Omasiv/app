@@ -30,7 +30,11 @@ func mainRevOf(t *testing.T, s *Service) string {
 func patchMapFile(t *testing.T, s *Service, id string, e maps.MapEdit) {
 	t.Helper()
 	p := "maps/" + id + "/map.yml"
-	out, err := maps.PatchMap(readLibraryPath(t, s, p), e, time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC))
+	out, err := maps.PatchMap(
+		readLibraryPath(t, s, p),
+		e,
+		time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +88,9 @@ func TestRefreshNoopMakesNoCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateMap(MapCreate{Title: "Quiet", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}})
+	created, err := s.CreateMap(
+		MapCreate{Title: "Quiet", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,11 +116,18 @@ func TestRefreshKeepsManualAndLayoutBytes(t *testing.T) {
 	if _, err := s.CreateNote(NoteCreate{Title: "Alpha", Body: "body"}); err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateMap(MapCreate{Title: "Hand made", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}})
+	created, err := s.CreateMap(
+		MapCreate{Title: "Hand made", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	patchMapFile(t, s, created.ID, maps.MapEdit{Nodes: &[]maps.Node{{Key: "plan:p1", Type: maps.Plan, Title: "Plan one"}}})
+	patchMapFile(
+		t,
+		s,
+		created.ID,
+		maps.MapEdit{Nodes: &[]maps.Node{{Key: "plan:p1", Type: maps.Plan, Title: "Plan one"}}},
+	)
 	layout, err := maps.EncodeLayout(maps.Layout{
 		Version:   maps.SupportedVersion,
 		Positions: map[string]maps.Position{"plan:p1": {X: 10, Y: 20}},
@@ -159,7 +172,9 @@ func TestRefreshAddsEdgeAfterNoteLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateMap(MapCreate{Title: "Linked", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}})
+	created, err := s.CreateMap(
+		MapCreate{Title: "Linked", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,11 +205,15 @@ func TestRefreshKeepsExclusion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := s.CreateNote(NoteCreate{Title: "Alpha", Body: fmt.Sprintf("See [beta](%s.md).", b.ID)})
+	a, err := s.CreateNote(
+		NoteCreate{Title: "Alpha", Body: fmt.Sprintf("See [beta](%s.md).", b.ID)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateMap(MapCreate{Title: "Excluded", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}})
+	created, err := s.CreateMap(
+		MapCreate{Title: "Excluded", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,16 +248,25 @@ func TestRefreshAnnotatedVanishedEdgeShown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := s.CreateNote(NoteCreate{Title: "Alpha", Body: fmt.Sprintf("See [beta](%s.md).", b.ID)})
+	a, err := s.CreateNote(
+		NoteCreate{Title: "Alpha", Body: fmt.Sprintf("See [beta](%s.md).", b.ID)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateMap(MapCreate{Title: "Vanished", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}})
+	created, err := s.CreateMap(
+		MapCreate{Title: "Vanished", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	edgeID := noteLinkEdgeID(a.ID, b.ID)
-	patchMapFile(t, s, created.ID, maps.MapEdit{Annotations: &map[string]string{edgeID: "follow up"}})
+	patchMapFile(
+		t,
+		s,
+		created.ID,
+		maps.MapEdit{Annotations: &map[string]string{edgeID: "follow up"}},
+	)
 
 	// Removing the link makes discovery drop the edge; the annotation keeps it.
 	body := "no link any more"
@@ -337,7 +365,8 @@ func TestCreateMapSurvivesRemovedSite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateMap with a removed site = %v, want success", err)
 	}
-	if view.Title != "Orphan" || len(view.Diagnostics) != 1 || !strings.Contains(view.Diagnostics[0], site.ID) {
+	if view.Title != "Orphan" || len(view.Diagnostics) != 1 ||
+		!strings.Contains(view.Diagnostics[0], site.ID) {
 		t.Fatalf("view = %+v, want one diagnostic naming site %s", view, site.ID)
 	}
 }

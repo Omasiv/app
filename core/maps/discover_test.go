@@ -79,14 +79,25 @@ func reverseInputs(in Inputs) Inputs {
 
 func TestDiscoverEntryLinkEdge(t *testing.T) {
 	in := Inputs{Entries: []EntryInput{
-		{SiteID: "blog", Path: "posts/a.md", Title: "A", Collection: "posts", Links: []string{"posts/b.md"}},
+		{
+			SiteID:     "blog",
+			Path:       "posts/a.md",
+			Title:      "A",
+			Collection: "posts",
+			Links:      []string{"posts/b.md"},
+		},
 		{SiteID: "blog", Path: "posts/b.md", Title: "B", Collection: "posts"},
 	}}
 	d := Discover(testScope("blog"), in)
 	if d.Version != SupportedVersion {
 		t.Fatalf("Version = %d, want %d", d.Version, SupportedVersion)
 	}
-	e, ok := edgeBetween(d, EntryKey("blog", "posts/a.md"), EntryKey("blog", "posts/b.md"), KindLink)
+	e, ok := edgeBetween(
+		d,
+		EntryKey("blog", "posts/a.md"),
+		EntryKey("blog", "posts/b.md"),
+		KindLink,
+	)
 	if !ok {
 		t.Fatalf("no link edge in %+v", d.Edges)
 	}
@@ -97,7 +108,13 @@ func TestDiscoverEntryLinkEdge(t *testing.T) {
 
 func TestDiscoverCrossSiteLink(t *testing.T) {
 	in := Inputs{Entries: []EntryInput{
-		{SiteID: "blog", Path: "posts/a.md", Title: "A", Collection: "posts", Links: []string{"entry:docs:guides/g.md"}},
+		{
+			SiteID:     "blog",
+			Path:       "posts/a.md",
+			Title:      "A",
+			Collection: "posts",
+			Links:      []string{"entry:docs:guides/g.md"},
+		},
 		{SiteID: "docs", Path: "guides/g.md", Title: "G", Collection: "guides"},
 	}}
 	from := EntryKey("blog", "posts/a.md")
@@ -136,8 +153,10 @@ func TestDiscoverExternalURLOnlyWhenCited(t *testing.T) {
 		wantURL bool
 	}{
 		{
-			name:    "cited by an in-scope entry",
-			in:      Inputs{Entries: []EntryInput{{SiteID: "blog", Path: "a.md", External: []string{raw}}}},
+			name: "cited by an in-scope entry",
+			in: Inputs{
+				Entries: []EntryInput{{SiteID: "blog", Path: "a.md", External: []string{raw}}},
+			},
 			scope:   testScope("blog"),
 			wantURL: true,
 		},
@@ -148,8 +167,10 @@ func TestDiscoverExternalURLOnlyWhenCited(t *testing.T) {
 			wantURL: false,
 		},
 		{
-			name:    "cited only by an out-of-scope entry",
-			in:      Inputs{Entries: []EntryInput{{SiteID: "docs", Path: "a.md", External: []string{raw}}}},
+			name: "cited only by an out-of-scope entry",
+			in: Inputs{
+				Entries: []EntryInput{{SiteID: "docs", Path: "a.md", External: []string{raw}}},
+			},
 			scope:   testScope("blog"),
 			wantURL: false,
 		},
@@ -173,8 +194,10 @@ func TestDiscoverExternalURLOnlyWhenCited(t *testing.T) {
 
 func TestDiscoverSavedMatchesURL(t *testing.T) {
 	in := Inputs{
-		Entries: []EntryInput{{SiteID: "blog", Path: "a.md", External: []string{"https://Example.com/post/"}}},
-		Saved:   []SavedInput{{ID: "s1", Title: "Post", URL: "https://example.com/post"}},
+		Entries: []EntryInput{
+			{SiteID: "blog", Path: "a.md", External: []string{"https://Example.com/post/"}},
+		},
+		Saved: []SavedInput{{ID: "s1", Title: "Post", URL: "https://example.com/post"}},
 	}
 	d := Discover(testScope("blog"), in)
 	from := EntryKey("blog", "a.md")
@@ -405,7 +428,12 @@ func TestDiscoverCapsNodes(t *testing.T) {
 
 	exact := Discover(scope, Inputs{Notes: in.Notes[:MaxNodes]})
 	if len(exact.Nodes) != MaxNodes || exact.Truncated {
-		t.Fatalf("exactly %d nodes: got %d nodes, Truncated=%v", MaxNodes, len(exact.Nodes), exact.Truncated)
+		t.Fatalf(
+			"exactly %d nodes: got %d nodes, Truncated=%v",
+			MaxNodes,
+			len(exact.Nodes),
+			exact.Truncated,
+		)
 	}
 }
 
@@ -414,12 +442,30 @@ func TestDiscoverOrderIndependent(t *testing.T) {
 	scope.Tags = []string{"go"}
 	in := Inputs{
 		Entries: []EntryInput{
-			{SiteID: "blog", Path: "a.md", Title: "A", Tags: []string{"Go", "rust"}, Links: []string{"b.md", "c.md"}, External: []string{"https://example.com/x"}},
-			{SiteID: "blog", Path: "b.md", Title: "B", Tags: []string{"go"}, Relations: []string{"a.md"}},
+			{
+				SiteID:   "blog",
+				Path:     "a.md",
+				Title:    "A",
+				Tags:     []string{"Go", "rust"},
+				Links:    []string{"b.md", "c.md"},
+				External: []string{"https://example.com/x"},
+			},
+			{
+				SiteID:    "blog",
+				Path:      "b.md",
+				Title:     "B",
+				Tags:      []string{"go"},
+				Relations: []string{"a.md"},
+			},
 			{SiteID: "blog", Path: "c.md", Title: "C", Tags: []string{"go"}},
 		},
-		Notes: []NoteInput{{ID: "n1", Title: "N", Tags: []string{"go"}, Links: []string{"n2"}}, {ID: "n2", Title: "M", Tags: []string{"go"}}},
-		Saved: []SavedInput{{ID: "s1", Title: "S", URL: "https://example.com/x", Tags: []string{"go"}}},
+		Notes: []NoteInput{
+			{ID: "n1", Title: "N", Tags: []string{"go"}, Links: []string{"n2"}},
+			{ID: "n2", Title: "M", Tags: []string{"go"}},
+		},
+		Saved: []SavedInput{
+			{ID: "s1", Title: "S", URL: "https://example.com/x", Tags: []string{"go"}},
+		},
 	}
 	want := Discover(scope, in)
 	got := Discover(scope, reverseInputs(in))
@@ -436,7 +482,12 @@ func TestDiscoverOrderIndependent(t *testing.T) {
 func TestDiscoverDigestStable(t *testing.T) {
 	in := Inputs{
 		Entries: []EntryInput{
-			{SiteID: "blog", Path: "a.md", Tags: []string{"go", "rust"}, Links: []string{"b.md", "c.md"}},
+			{
+				SiteID: "blog",
+				Path:   "a.md",
+				Tags:   []string{"go", "rust"},
+				Links:  []string{"b.md", "c.md"},
+			},
 			{SiteID: "blog", Path: "b.md", Tags: []string{"go"}},
 			{SiteID: "blog", Path: "c.md"},
 		},
@@ -476,10 +527,26 @@ func TestDiscoverDigestScope(t *testing.T) {
 		mutate func(*Inputs)
 		same   bool
 	}{
-		{"entry in an unscoped collection changed", func(in *Inputs) { in.Entries[1].Tags = []string{"rust"} }, true},
-		{"entry in an unscoped site changed", func(in *Inputs) { in.Entries[2].Title = "Changed" }, true},
-		{"note changed while Library notes are off", func(in *Inputs) { in.Notes[0].Tags = []string{"rust"} }, true},
-		{"entry in scope changed", func(in *Inputs) { in.Entries[0].Tags = []string{"rust"} }, false},
+		{
+			"entry in an unscoped collection changed",
+			func(in *Inputs) { in.Entries[1].Tags = []string{"rust"} },
+			true,
+		},
+		{
+			"entry in an unscoped site changed",
+			func(in *Inputs) { in.Entries[2].Title = "Changed" },
+			true,
+		},
+		{
+			"note changed while Library notes are off",
+			func(in *Inputs) { in.Notes[0].Tags = []string{"rust"} },
+			true,
+		},
+		{
+			"entry in scope changed",
+			func(in *Inputs) { in.Entries[0].Tags = []string{"rust"} },
+			false,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -508,7 +575,12 @@ func TestDiscoverSeedSurvivesCap(t *testing.T) {
 		t.Fatal("capped seeded discovery differs between runs")
 	}
 	if len(first.Nodes) != MaxNodes || !first.Truncated {
-		t.Fatalf("got %d nodes, Truncated=%v; want %d and true", len(first.Nodes), first.Truncated, MaxNodes)
+		t.Fatalf(
+			"got %d nodes, Truncated=%v; want %d and true",
+			len(first.Nodes),
+			first.Truncated,
+			MaxNodes,
+		)
 	}
 	if _, ok := nodeByKey(first, NoteKey("n599")); !ok {
 		t.Fatal("seed whose key sorts last was dropped at the cap")
@@ -529,7 +601,10 @@ func TestDiscoverSeedSurvivesCap(t *testing.T) {
 func TestDiscoverDuplicateTagOnItem(t *testing.T) {
 	in := Inputs{Entries: []EntryInput{{SiteID: "blog", Path: "a.md", Tags: []string{"Go", "go"}}}}
 	d := Discover(testScope("blog"), in)
-	if got := nodeKeys(d); !reflect.DeepEqual(got, []string{EntryKey("blog", "a.md"), TagKey("go")}) {
+	if got := nodeKeys(d); !reflect.DeepEqual(
+		got,
+		[]string{EntryKey("blog", "a.md"), TagKey("go")},
+	) {
 		t.Fatalf("node keys = %v", got)
 	}
 	if len(d.Edges) != 1 || d.Edges[0].Kind != KindTag || d.Edges[0].To != TagKey("go") {

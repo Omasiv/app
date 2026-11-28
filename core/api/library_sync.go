@@ -59,9 +59,21 @@ func (s *Service) GetLibrarySyncState() (LibrarySyncState, error) {
 		}
 		state.Conflicts = make([]LibraryFileConflict, 0, len(items))
 		for _, item := range items {
-			state.Conflicts = append(state.Conflicts, LibraryFileConflict{Path: item.Path, Local: string(item.Local), Remote: string(item.Remote), LocalDeleted: item.LocalDeleted, RemoteDeleted: item.RemoteDeleted})
+			state.Conflicts = append(
+				state.Conflicts,
+				LibraryFileConflict{
+					Path:          item.Path,
+					Local:         string(item.Local),
+					Remote:        string(item.Remote),
+					LocalDeleted:  item.LocalDeleted,
+					RemoteDeleted: item.RemoteDeleted,
+				},
+			)
 		}
-		sort.Slice(state.Conflicts, func(i, j int) bool { return state.Conflicts[i].Path < state.Conflicts[j].Path })
+		sort.Slice(
+			state.Conflicts,
+			func(i, j int) bool { return state.Conflicts[i].Path < state.Conflicts[j].Path },
+		)
 		return nil
 	})
 	return state, err
@@ -69,7 +81,10 @@ func (s *Service) GetLibrarySyncState() (LibrarySyncState, error) {
 
 // ResolveLibraryFiles applies explicit whole-file choices if the local and
 // fetched remote tips still match the revision shown to the user.
-func (s *Service) ResolveLibraryFiles(expectedRevision string, choices []LibraryFileChoice) (LibrarySyncState, error) {
+func (s *Service) ResolveLibraryFiles(
+	expectedRevision string,
+	choices []LibraryFileChoice,
+) (LibrarySyncState, error) {
 	err := s.withLibrary(func(lib *library) error {
 		local, err := lib.repo.MainRev()
 		if err != nil {

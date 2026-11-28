@@ -139,7 +139,9 @@ func placeNodes(nodes []GraphNode) (map[string]svgPoint, int) {
 	var unplaced []GraphNode
 	minX, maxY := math.Inf(1), math.Inf(-1)
 	for _, n := range nodes {
-		if n.X == nil || n.Y == nil || math.IsNaN(*n.X) || math.IsNaN(*n.Y) || math.IsInf(*n.X, 0) || math.IsInf(*n.Y, 0) {
+		if n.X == nil || n.Y == nil || math.IsNaN(*n.X) || math.IsNaN(*n.Y) ||
+			math.IsInf(*n.X, 0) ||
+			math.IsInf(*n.Y, 0) {
 			unplaced = append(unplaced, n)
 			continue
 		}
@@ -200,17 +202,66 @@ func shape(t NodeType, fill, stroke string, dashed bool) string {
 	case URL:
 		return fmt.Sprintf(`<circle r="%s"%s/>`, num(svgR), attrs)
 	case Tag:
-		return fmt.Sprintf(`<rect x="%s" y="%s" width="%s" height="%s" rx="%s"%s/>`, num(-hw), num(-hh), num(svgW), num(svgH), num(hh), attrs)
+		return fmt.Sprintf(
+			`<rect x="%s" y="%s" width="%s" height="%s" rx="%s"%s/>`,
+			num(-hw),
+			num(-hh),
+			num(svgW),
+			num(svgH),
+			num(hh),
+			attrs,
+		)
 	case Note:
-		return fmt.Sprintf(`<path d="M%s %s H%s L%s %s V%s H%s Z"%s/>`, num(-hw), num(-hh), num(hw-12), num(hw), num(-hh+12), num(hh), num(-hw), attrs)
+		return fmt.Sprintf(
+			`<path d="M%s %s H%s L%s %s V%s H%s Z"%s/>`,
+			num(-hw),
+			num(-hh),
+			num(hw-12),
+			num(hw),
+			num(-hh+12),
+			num(hh),
+			num(-hw),
+			attrs,
+		)
 	case Saved:
-		return fmt.Sprintf(`<path d="M%s %s H%s V%s L0 %s L%s %s Z"%s/>`, num(-hw), num(-hh), num(hw), num(hh), num(hh-12), num(-hw), num(hh), attrs)
+		return fmt.Sprintf(
+			`<path d="M%s %s H%s V%s L0 %s L%s %s Z"%s/>`,
+			num(-hw),
+			num(-hh),
+			num(hw),
+			num(hh),
+			num(hh-12),
+			num(-hw),
+			num(hh),
+			attrs,
+		)
 	case Plan:
-		return fmt.Sprintf(`<rect x="%s" y="%s" width="%s" height="%s" rx="4"%s/>`, num(-hw), num(-hh), num(svgW), num(svgH), attrs)
+		return fmt.Sprintf(
+			`<rect x="%s" y="%s" width="%s" height="%s" rx="4"%s/>`,
+			num(-hw),
+			num(-hh),
+			num(svgW),
+			num(svgH),
+			attrs,
+		)
 	case Reader:
-		return fmt.Sprintf(`<rect x="%s" y="%s" width="%s" height="%s" rx="2"%s/>`, num(-hw), num(-hh), num(svgW), num(svgH), attrs)
+		return fmt.Sprintf(
+			`<rect x="%s" y="%s" width="%s" height="%s" rx="2"%s/>`,
+			num(-hw),
+			num(-hh),
+			num(svgW),
+			num(svgH),
+			attrs,
+		)
 	default:
-		return fmt.Sprintf(`<rect x="%s" y="%s" width="%s" height="%s" rx="10"%s/>`, num(-hw), num(-hh), num(svgW), num(svgH), attrs)
+		return fmt.Sprintf(
+			`<rect x="%s" y="%s" width="%s" height="%s" rx="10"%s/>`,
+			num(-hw),
+			num(-hh),
+			num(svgW),
+			num(svgH),
+			attrs,
+		)
 	}
 }
 
@@ -244,12 +295,22 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 	nodes := append([]GraphNode(nil), g.Nodes...)
 	sort.SliceStable(nodes, func(i, j int) bool { return nodes[i].Key < nodes[j].Key })
 	if len(nodes) > MaxNodes {
-		warnings = append(warnings, fmt.Sprintf("%d node(s) beyond the %d-node cap were left out of the SVG", len(nodes)-MaxNodes, MaxNodes))
+		warnings = append(
+			warnings,
+			fmt.Sprintf(
+				"%d node(s) beyond the %d-node cap were left out of the SVG",
+				len(nodes)-MaxNodes,
+				MaxNodes,
+			),
+		)
 		nodes = nodes[:MaxNodes]
 	}
 	pos, unplaced := placeNodes(nodes)
 	if unplaced > 0 {
-		warnings = append(warnings, fmt.Sprintf("%d node(s) had no saved position and were placed in a grid", unplaced))
+		warnings = append(
+			warnings,
+			fmt.Sprintf("%d node(s) had no saved position and were placed in a grid", unplaced),
+		)
 	}
 	at := make(map[svgPoint]int, len(pos))
 	for _, p := range pos {
@@ -262,7 +323,10 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 		}
 	}
 	if stacked > 0 {
-		warnings = append(warnings, fmt.Sprintf("%d nodes share a position and are drawn on top of each other", stacked))
+		warnings = append(
+			warnings,
+			fmt.Sprintf("%d nodes share a position and are drawn on top of each other", stacked),
+		)
 	}
 	byKey := make(map[string]GraphNode, len(nodes))
 	for _, n := range nodes {
@@ -294,16 +358,36 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 	if name == "" {
 		name = "Untitled map"
 	}
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s" width="%s" height="%s" role="img" font-family='%s'>`+"\n",
-		num(minX), num(minY), num(w), num(h), num(w), num(h), escText(svgFont))
+	fmt.Fprintf(
+		&b,
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s" width="%s" height="%s" role="img" font-family='%s'>`+"\n",
+		num(minX),
+		num(minY),
+		num(w),
+		num(h),
+		num(w),
+		num(h),
+		escText(svgFont),
+	)
 	fmt.Fprintf(&b, "<title>%s</title>\n", escText(name))
 	b.WriteString("<defs>\n")
 	for _, k := range svgEdgeKinds {
-		fmt.Fprintf(&b, `<marker id="arrow-%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="%s"/></marker>`+"\n", k, edgeColour(k))
+		fmt.Fprintf(
+			&b,
+			`<marker id="arrow-%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="%s"/></marker>`+"\n",
+			k,
+			edgeColour(k),
+		)
 	}
 	b.WriteString("</defs>\n")
 	if len(nodes) == 0 {
-		fmt.Fprintf(&b, `<text x="%s" y="%s" text-anchor="middle" font-size="14" fill="%s">This map has no nodes yet</text>`+"\n", num(minX+w/2), num(minY+h/2), colMuted)
+		fmt.Fprintf(
+			&b,
+			`<text x="%s" y="%s" text-anchor="middle" font-size="14" fill="%s">This map has no nodes yet</text>`+"\n",
+			num(minX+w/2),
+			num(minY+h/2),
+			colMuted,
+		)
 	}
 
 	b.WriteString(`<g fill="none">` + "\n")
@@ -320,8 +404,19 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 		if pf == pt {
 			_, hh := svgExtent(from.Type)
 			top := pf.y - hh
-			geom = fmt.Sprintf(`<path d="M%s %s C%s %s %s %s %s %s"`,
-				num(pf.x-12), num(top), num(pf.x-26), num(top-26), num(pf.x+26), num(top-26), num(pf.x+12), num(top))
+			geom = fmt.Sprintf(
+				`<path d="M%s %s C%s %s %s %s %s %s"`,
+				num(
+					pf.x-12,
+				),
+				num(top),
+				num(pf.x-26),
+				num(top-26),
+				num(pf.x+26),
+				num(top-26),
+				num(pf.x+12),
+				num(top),
+			)
 		} else {
 			a, z := clip(pf, pt, from.Type), clip(pt, pf, to.Type)
 			geom = fmt.Sprintf(`<line x1="%s" y1="%s" x2="%s" y2="%s"`, num(a.x), num(a.y), num(z.x), num(z.y))
@@ -330,7 +425,11 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 		if e.Kind == KindManual {
 			width = "3"
 		}
-		attrs := fmt.Sprintf(` stroke="%s" stroke-width="%s" stroke-linecap="round"`, edgeColour(e.Kind), width)
+		attrs := fmt.Sprintf(
+			` stroke="%s" stroke-width="%s" stroke-linecap="round"`,
+			edgeColour(e.Kind),
+			width,
+		)
 		if d := edgeDash(e.Kind, e.Vanished); d != "" {
 			attrs += fmt.Sprintf(` stroke-dasharray="%s"`, d)
 		}
@@ -372,8 +471,14 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 			_, hh := svgExtent(byKey[e.From].Type)
 			ly = pf.y - hh - 22
 		}
-		fmt.Fprintf(&b, `<text x="%s" y="%s" text-anchor="middle" font-size="11" fill="%s" stroke="#ffffff" stroke-width="3" paint-order="stroke">%s</text>`+"\n",
-			num(lx), num(ly), colText, escText(truncateRunes(e.Label, labelMax)))
+		fmt.Fprintf(
+			&b,
+			`<text x="%s" y="%s" text-anchor="middle" font-size="11" fill="%s" stroke="#ffffff" stroke-width="3" paint-order="stroke">%s</text>`+"\n",
+			num(lx),
+			num(ly),
+			colText,
+			escText(truncateRunes(e.Label, labelMax)),
+		)
 	}
 
 	for _, n := range nodes {
@@ -403,7 +508,13 @@ func RenderSVG(title string, g Graph) ([]byte, []string) {
 		if n.Type == URL {
 			ty = svgR + 16
 		}
-		fmt.Fprintf(&b, `<text y="%s" text-anchor="middle" font-size="12" fill="%s">%s</text>`+"\n", num(ty), colText, escText(label))
+		fmt.Fprintf(
+			&b,
+			`<text y="%s" text-anchor="middle" font-size="12" fill="%s">%s</text>`+"\n",
+			num(ty),
+			colText,
+			escText(label),
+		)
 		b.WriteString("</g>\n")
 	}
 	b.WriteString("</svg>\n")

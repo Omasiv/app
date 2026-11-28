@@ -56,7 +56,9 @@ func (s *Service) mapInputs(scope maps.Scope) (maps.Inputs, maps.Titles, []strin
 // mapGather is mapInputs that also reports which sites were scanned and the
 // title of every entry in them, whatever collection it is in, so a node of an
 // out-of-scope collection is not mistaken for a deleted one.
-func (s *Service) mapGather(scope maps.Scope) (maps.Inputs, maps.Titles, *mapScan, []string, error) {
+func (s *Service) mapGather(
+	scope maps.Scope,
+) (maps.Inputs, maps.Titles, *mapScan, []string, error) {
 	in := maps.Inputs{}
 	titles := maps.Titles{}
 	scan := &mapScan{sites: map[string]bool{}, entries: maps.Titles{}}
@@ -160,7 +162,8 @@ func siteEntries(
 
 	var out []maps.EntryInput
 	for i, c := range sch.Collections {
-		if i >= len(lists) || (len(ss.Collections) > 0 && !slices.Contains(ss.Collections, c.Name)) {
+		if i >= len(lists) ||
+			(len(ss.Collections) > 0 && !slices.Contains(ss.Collections, c.Name)) {
 			continue
 		}
 		for _, sum := range lists[i].Entries {
@@ -175,7 +178,8 @@ func siteEntries(
 				External:   distinct(external[p]),
 			}
 			for _, f := range c.Fields {
-				if f.Type != schema.Relation && !(f.Type == schema.List && f.Of == schema.Relation) {
+				if f.Type != schema.Relation &&
+					!(f.Type == schema.List && f.Of == schema.Relation) {
 					continue
 				}
 				for _, v := range relationValues(sum.Fields[f.Name]) {
@@ -221,7 +225,8 @@ func tagValues(v any) []string {
 func noteRefs(body string, valid map[string]bool) (links, urls []string) {
 	for _, rl := range extractLinks(body) {
 		u := strings.TrimSpace(rl.URL)
-		if l := strings.ToLower(u); strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "https://") {
+		if l := strings.ToLower(u); strings.HasPrefix(l, "http://") ||
+			strings.HasPrefix(l, "https://") {
 			urls = append(urls, u)
 			continue
 		}

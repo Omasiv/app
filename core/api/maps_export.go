@@ -49,7 +49,10 @@ func renderMap(site fs.FS, id string) (MapExport, error) {
 	if err != nil {
 		return MapExport{}, err
 	}
-	p, err := parseMapFiles(id, mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML})
+	p, err := parseMapFiles(
+		id,
+		mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML},
+	)
 	if err != nil {
 		return MapExport{}, err
 	}
@@ -108,32 +111,40 @@ func (s *Service) ExportMap(id string) (MapExport, error) {
 	}
 	svgPath := path.Join(dir, "renders", "map.svg")
 	mmdPath := path.Join(dir, "renders", "map.mmd")
-	out := MapExport{Files: []string{svgPath, mmdPath}, Warnings: []string{}, SvgWarnings: []string{}, MermaidWarnings: []string{}}
-	err = s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-		rendered, err := renderMap(site, id)
-		if err != nil {
-			return nil, "", err
-		}
-		svg, mmd := []byte(rendered.Svg), []byte(rendered.Mermaid)
-		out.Svg, out.Mermaid, out.Warnings = rendered.Svg, rendered.Mermaid, rendered.Warnings
-		out.SvgWarnings, out.MermaidWarnings = rendered.SvgWarnings, rendered.MermaidWarnings
-
-		files := map[string][]byte{}
-		for target, content := range map[string][]byte{svgPath: svg, mmdPath: mmd} {
-			stored, _, err := readFSOptional(site, target)
+	out := MapExport{
+		Files:           []string{svgPath, mmdPath},
+		Warnings:        []string{},
+		SvgWarnings:     []string{},
+		MermaidWarnings: []string{},
+	}
+	err = s.libraryWrite(
+		context.Background(),
+		func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+			rendered, err := renderMap(site, id)
 			if err != nil {
 				return nil, "", err
 			}
-			if !bytes.Equal(stored, content) {
-				files[target] = content
+			svg, mmd := []byte(rendered.Svg), []byte(rendered.Mermaid)
+			out.Svg, out.Mermaid, out.Warnings = rendered.Svg, rendered.Mermaid, rendered.Warnings
+			out.SvgWarnings, out.MermaidWarnings = rendered.SvgWarnings, rendered.MermaidWarnings
+
+			files := map[string][]byte{}
+			for target, content := range map[string][]byte{svgPath: svg, mmdPath: mmd} {
+				stored, _, err := readFSOptional(site, target)
+				if err != nil {
+					return nil, "", err
+				}
+				if !bytes.Equal(stored, content) {
+					files[target] = content
+				}
 			}
-		}
-		if len(files) == 0 {
-			return nil, "", nil
-		}
-		out.Changed = true
-		return files, "Export map", nil
-	})
+			if len(files) == 0 {
+				return nil, "", nil
+			}
+			out.Changed = true
+			return files, "Export map", nil
+		},
+	)
 	if err != nil {
 		return MapExport{}, err
 	}

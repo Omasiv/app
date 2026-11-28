@@ -83,7 +83,9 @@ func TestMapLiveTitlesDeletedNoteIsMissing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	created, err := s.CreateMap(MapCreate{Title: "Notes", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}})
+	created, err := s.CreateMap(
+		MapCreate{Title: "Notes", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true}}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

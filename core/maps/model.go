@@ -29,12 +29,12 @@ const (
 // Node is a point on a map. Key is the stable identity; Title is a label
 // only, kept as the last known title so a missing node stays readable.
 type Node struct {
-	Key   string   `json:"key" yaml:"key"`
-	Type  NodeType `json:"type" yaml:"type"`
+	Key   string   `json:"key"   yaml:"key"`
+	Type  NodeType `json:"type"  yaml:"type"`
 	Title string   `json:"title" yaml:"title"`
-	Note  string   `json:"note" yaml:"note,omitempty"`
+	Note  string   `json:"note"  yaml:"note,omitempty"`
 	Color string   `json:"color" yaml:"color,omitempty"`
-	URL   string   `json:"url" yaml:"url,omitempty"`
+	URL   string   `json:"url"   yaml:"url,omitempty"`
 }
 
 // EdgeKind says how an edge was found or whether the author drew it.
@@ -51,11 +51,11 @@ const (
 // Edge connects two nodes. Reason is shown to the author for discovered
 // edges; Label is an optional author annotation.
 type Edge struct {
-	From   string   `json:"from" yaml:"from"`
-	To     string   `json:"to" yaml:"to"`
-	Kind   EdgeKind `json:"kind" yaml:"kind"`
+	From   string   `json:"from"   yaml:"from"`
+	To     string   `json:"to"     yaml:"to"`
+	Kind   EdgeKind `json:"kind"   yaml:"kind"`
 	Reason string   `json:"reason" yaml:"reason,omitempty"`
-	Label  string   `json:"label" yaml:"label,omitempty"`
+	Label  string   `json:"label"  yaml:"label,omitempty"`
 }
 
 // ID identifies an edge by (from, to, kind).
@@ -66,17 +66,17 @@ func (e Edge) ID() string {
 // Scope says what discovery scans. Empty fields mean "nothing of that kind"
 // except SiteScope.Collections, where empty means every collection.
 type Scope struct {
-	Sites   []SiteScope  `json:"sites" yaml:"sites"`
+	Sites   []SiteScope  `json:"sites"   yaml:"sites"`
 	Library LibraryScope `json:"library" yaml:"library"`
-	Tags    []string     `json:"tags" yaml:"tags"`
+	Tags    []string     `json:"tags"    yaml:"tags"`
 	// Seeds are node keys (for example "entry:<siteId>:<path>") that the map
 	// starts from; they are not titles or raw paths.
-	Seeds []string `json:"seeds" yaml:"seeds"`
+	Seeds []string `json:"seeds"   yaml:"seeds"`
 }
 
 // SiteScope selects one site; empty Collections means all of them.
 type SiteScope struct {
-	SiteID      string   `json:"siteId" yaml:"siteId"`
+	SiteID      string   `json:"siteId"      yaml:"siteId"`
 	Collections []string `json:"collections" yaml:"collections"`
 }
 

@@ -14,9 +14,12 @@ import (
 // need a damaged or future-format map on disk.
 func writeLibraryFiles(t *testing.T, s *Service, files map[string][]byte) {
 	t.Helper()
-	err := s.libraryWrite(context.Background(), func(fs.FS, func(string) string) (map[string][]byte, string, error) {
-		return files, "Test fixture", nil
-	})
+	err := s.libraryWrite(
+		context.Background(),
+		func(fs.FS, func(string) string) (map[string][]byte, string, error) {
+			return files, "Test fixture", nil
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +31,8 @@ func TestCreateMapWritesFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(view.ID) != 32 || view.Title != "Spring series" || view.Purpose != "Plan it" || view.Revision == "" {
+	if len(view.ID) != 32 || view.Title != "Spring series" || view.Purpose != "Plan it" ||
+		view.Revision == "" {
 		t.Fatalf("CreateMap = %+v", view)
 	}
 	if view.Diagnostics == nil || view.Graph.Nodes == nil || view.Scope.Sites == nil {
@@ -79,7 +83,11 @@ func TestListMapsDiagnosesMalformed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeLibraryFiles(t, s, map[string][]byte{"maps/" + bad.ID + "/map.yml": []byte("version: [\n")})
+	writeLibraryFiles(
+		t,
+		s,
+		map[string][]byte{"maps/" + bad.ID + "/map.yml": []byte("version: [\n")},
+	)
 
 	list, err := s.ListMaps()
 	if err != nil {
@@ -88,7 +96,8 @@ func TestListMapsDiagnosesMalformed(t *testing.T) {
 	if len(list.Maps) != 1 || list.Maps[0].ID != good.ID || list.Maps[0].Title != "Good" {
 		t.Fatalf("Maps = %+v", list.Maps)
 	}
-	if len(list.Diagnostics) != 1 || list.Diagnostics[0].Path != "maps/"+bad.ID+"/map.yml" || list.Diagnostics[0].Message == "" {
+	if len(list.Diagnostics) != 1 || list.Diagnostics[0].Path != "maps/"+bad.ID+"/map.yml" ||
+		list.Diagnostics[0].Message == "" {
 		t.Fatalf("Diagnostics = %+v", list.Diagnostics)
 	}
 }
@@ -99,7 +108,11 @@ func TestListMapsDiagnosesMalformedDiscovered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeLibraryFiles(t, s, map[string][]byte{"maps/" + view.ID + "/discovered.yml": []byte("version: [\n")})
+	writeLibraryFiles(
+		t,
+		s,
+		map[string][]byte{"maps/" + view.ID + "/discovered.yml": []byte("version: [\n")},
+	)
 
 	list, err := s.ListMaps()
 	if err != nil {
@@ -192,7 +205,10 @@ func TestDeleteMapLeavesNotes(t *testing.T) {
 		if _, err := fs.Stat(root, "maps/"+view.ID); !errors.Is(err, fs.ErrNotExist) {
 			t.Fatalf("maps/%s after delete: %v", view.ID, err)
 		}
-		if _, err := fs.Stat(root, "maps/"+view.ID+"/renders/x.png"); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := fs.Stat(root, "maps/"+view.ID+"/renders/x.png"); !errors.Is(
+			err,
+			fs.ErrNotExist,
+		) {
 			t.Fatalf("nested stray file survived: %v", err)
 		}
 		return nil
@@ -238,7 +254,8 @@ func TestMapIDRejectsTraversal(t *testing.T) {
 			t.Fatalf("mapDir(%q) = %v", id, err)
 		}
 	}
-	if dir, err := mapDir("0123456789abcdef0123456789abcdef"); err != nil || dir != "maps/0123456789abcdef0123456789abcdef" {
+	if dir, err := mapDir("0123456789abcdef0123456789abcdef"); err != nil ||
+		dir != "maps/0123456789abcdef0123456789abcdef" {
 		t.Fatalf("mapDir valid = %q, %v", dir, err)
 	}
 }

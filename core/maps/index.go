@@ -53,7 +53,14 @@ func scopeSentence(s Scope) string {
 			parts = append(parts, fmt.Sprintf("site %s (all collections)", site.SiteID))
 			continue
 		}
-		parts = append(parts, fmt.Sprintf("site %s (collections %s)", site.SiteID, strings.Join(site.Collections, ", ")))
+		parts = append(
+			parts,
+			fmt.Sprintf(
+				"site %s (collections %s)",
+				site.SiteID,
+				strings.Join(site.Collections, ", "),
+			),
+		)
 	}
 	if s.Library.Notes && s.Library.Saved {
 		parts = append(parts, "library notes and saved items")

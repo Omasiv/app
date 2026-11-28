@@ -94,11 +94,21 @@ func RenderMermaid(title string, g Graph) ([]byte, []string) {
 	nodes := append([]GraphNode(nil), g.Nodes...)
 	sort.SliceStable(nodes, func(i, j int) bool { return nodes[i].Key < nodes[j].Key })
 	if len(nodes) > MaxNodes {
-		warnings = append(warnings, fmt.Sprintf("%d node(s) beyond the %d-node cap were left out of the Mermaid diagram", len(nodes)-MaxNodes, MaxNodes))
+		warnings = append(
+			warnings,
+			fmt.Sprintf(
+				"%d node(s) beyond the %d-node cap were left out of the Mermaid diagram",
+				len(nodes)-MaxNodes,
+				MaxNodes,
+			),
+		)
 		nodes = nodes[:MaxNodes]
 	}
 	if len(nodes) > mermaidSlowAbove {
-		warnings = append(warnings, fmt.Sprintf("Mermaid renders slowly above %d nodes", mermaidSlowAbove))
+		warnings = append(
+			warnings,
+			fmt.Sprintf("Mermaid renders slowly above %d nodes", mermaidSlowAbove),
+		)
 	}
 	ids := make(map[string]string, len(nodes))
 	for i, n := range nodes {
@@ -113,14 +123,21 @@ func RenderMermaid(title string, g Graph) ([]byte, []string) {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%%%% %s\n", name)
-	b.WriteString("%% Mermaid cannot place nodes, so the positions of the map are not in this file.\n")
+	b.WriteString(
+		"%% Mermaid cannot place nodes, so the positions of the map are not in this file.\n",
+	)
 	b.WriteString("%% Each id stands for a map node key, listed below.\n")
 	for _, n := range nodes {
 		fmt.Fprintf(&b, "%%%% %s = %s\n", ids[n.Key], mermaidComment(n.Key))
 	}
 	b.WriteString("flowchart LR\n")
 	for _, n := range nodes {
-		fmt.Fprintf(&b, "  %s%s\n", ids[n.Key], mermaidShape(n.Type, mermaidText(exportLabel(n.Node))))
+		fmt.Fprintf(
+			&b,
+			"  %s%s\n",
+			ids[n.Key],
+			mermaidShape(n.Type, mermaidText(exportLabel(n.Node))),
+		)
 	}
 	for _, e := range edges {
 		from, okF := ids[e.From]
@@ -135,7 +152,14 @@ func RenderMermaid(title string, g Graph) ([]byte, []string) {
 		if e.Vanished {
 			label += " (no longer found)"
 		}
-		fmt.Fprintf(&b, "  %s %s|\"%s\"| %s\n", from, mermaidArrow(e), mermaidText(truncateRunes(label, 60)), to)
+		fmt.Fprintf(
+			&b,
+			"  %s %s|\"%s\"| %s\n",
+			from,
+			mermaidArrow(e),
+			mermaidText(truncateRunes(label, 60)),
+			to,
+		)
 	}
 	members := map[string][]string{}
 	for _, n := range nodes {
@@ -143,7 +167,15 @@ func RenderMermaid(title string, g Graph) ([]byte, []string) {
 		members[c] = append(members[c], ids[n.Key])
 	}
 	for _, d := range mermaidClassDefs {
-		fmt.Fprintf(&b, "  classDef %s fill:%s,stroke:%s,stroke-width:2px,color:%s%s\n", d.name, d.fill, d.stroke, colText, d.extra)
+		fmt.Fprintf(
+			&b,
+			"  classDef %s fill:%s,stroke:%s,stroke-width:2px,color:%s%s\n",
+			d.name,
+			d.fill,
+			d.stroke,
+			colText,
+			d.extra,
+		)
 	}
 	for _, d := range mermaidClassDefs {
 		if m := members[d.name]; len(m) > 0 {

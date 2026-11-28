@@ -59,7 +59,10 @@ func Merge(m MapFile, d Discovered, l Layout, live Titles) Graph {
 	nodes := mergeNodes(m, d)
 	dropped := capNodes(nodes, &g)
 	if d.Truncated && dropped == 0 {
-		g.Warnings = append(g.Warnings, fmt.Sprintf("discovery was cut at the %d-node cap; narrow the scope", MaxNodes))
+		g.Warnings = append(
+			g.Warnings,
+			fmt.Sprintf("discovery was cut at the %d-node cap; narrow the scope", MaxNodes),
+		)
 	}
 	for _, key := range sortedNodeKeys(nodes) {
 		n := nodes[key]
@@ -99,9 +102,15 @@ func Merge(m MapFile, d Discovered, l Layout, live Titles) Graph {
 		g.Edges = append(g.Edges, e)
 	}
 	if hidden > 0 {
-		g.Warnings = append(g.Warnings, fmt.Sprintf("%d edge(s) hidden because an endpoint is not on the map", hidden))
+		g.Warnings = append(
+			g.Warnings,
+			fmt.Sprintf("%d edge(s) hidden because an endpoint is not on the map", hidden),
+		)
 	}
-	sort.SliceStable(g.Excluded, func(i, j int) bool { return g.Excluded[i].ID() < g.Excluded[j].ID() })
+	sort.SliceStable(
+		g.Excluded,
+		func(i, j int) bool { return g.Excluded[i].ID() < g.Excluded[j].ID() },
+	)
 	return g
 }
 
@@ -166,7 +175,14 @@ func capNodes(nodes map[string]GraphNode, g *Graph) int {
 		}
 	}
 	if manual > MaxNodes {
-		g.Warnings = append(g.Warnings, fmt.Sprintf("manual nodes alone (%d) exceed the %d-node cap; all are kept", manual, MaxNodes))
+		g.Warnings = append(
+			g.Warnings,
+			fmt.Sprintf(
+				"manual nodes alone (%d) exceed the %d-node cap; all are kept",
+				manual,
+				MaxNodes,
+			),
+		)
 		return 0
 	}
 	sort.Strings(discovered)
@@ -175,7 +191,14 @@ func capNodes(nodes map[string]GraphNode, g *Graph) int {
 		delete(nodes, discovered[len(discovered)-1-i])
 	}
 	g.Truncated = true
-	g.Warnings = append(g.Warnings, fmt.Sprintf("map is over the %d-node cap: %d discovered node(s) are hidden; narrow the scope to see them", MaxNodes, drop))
+	g.Warnings = append(
+		g.Warnings,
+		fmt.Sprintf(
+			"map is over the %d-node cap: %d discovered node(s) are hidden; narrow the scope to see them",
+			MaxNodes,
+			drop,
+		),
+	)
 	return drop
 }
 
@@ -220,7 +243,14 @@ func vanishedEdges(m MapFile, d Discovered) []GraphEdge {
 		if !ok {
 			continue
 		}
-		out = append(out, GraphEdge{Edge: Edge{From: e.From, To: e.To, Kind: e.Kind, Label: m.Annotations[id]}, Annotated: true, Vanished: true})
+		out = append(
+			out,
+			GraphEdge{
+				Edge:      Edge{From: e.From, To: e.To, Kind: e.Kind, Label: m.Annotations[id]},
+				Annotated: true,
+				Vanished:  true,
+			},
+		)
 	}
 	return out
 }

@@ -74,7 +74,11 @@ func TestMergeUnionsManualAndDiscovered(t *testing.T) {
 	if got := graphKeys(g); !reflect.DeepEqual(got, wantKeys) {
 		t.Fatalf("node keys = %v, want %v", got, wantKeys)
 	}
-	wantEdges := []string{a + "|" + b + "|link", a + "|" + TagKey("go") + "|tag", PlanKey("p1") + "|" + a + "|manual"}
+	wantEdges := []string{
+		a + "|" + b + "|link",
+		a + "|" + TagKey("go") + "|tag",
+		PlanKey("p1") + "|" + a + "|manual",
+	}
 	if got := edgeIDs(g); !reflect.DeepEqual(got, wantEdges) {
 		t.Fatalf("edge IDs = %v, want %v", got, wantEdges)
 	}
@@ -104,7 +108,11 @@ func TestMergeHidesExcludedEdge(t *testing.T) {
 	a, b, c := EntryKey("s", "a.md"), EntryKey("s", "b.md"), EntryKey("s", "c.md")
 	d := Discovered{
 		Version: SupportedVersion,
-		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}, {Key: c, Type: Entry, Title: "C"}},
+		Nodes: []Node{
+			{Key: a, Type: Entry, Title: "A"},
+			{Key: b, Type: Entry, Title: "B"},
+			{Key: c, Type: Entry, Title: "C"},
+		},
 		Edges: []Edge{
 			{From: a, To: b, Kind: KindLink, Reason: "links to this entry"},
 			{From: a, To: c, Kind: KindLink, Reason: "links to this entry"},
@@ -157,7 +165,12 @@ func TestMergeDropsUnannotatedVanishedEdge(t *testing.T) {
 	nodes := []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}}
 	edge := Edge{From: a, To: b, Kind: KindLink, Reason: "links to this entry"}
 
-	before := Merge(MapFile{}, Discovered{Version: SupportedVersion, Nodes: nodes, Edges: []Edge{edge}}, Layout{}, nil)
+	before := Merge(
+		MapFile{},
+		Discovered{Version: SupportedVersion, Nodes: nodes, Edges: []Edge{edge}},
+		Layout{},
+		nil,
+	)
 	if got := edgeIDs(before); len(got) != 1 {
 		t.Fatalf("before refresh edge IDs = %v, want the discovered edge", got)
 	}
@@ -264,7 +277,10 @@ func TestMergeAppliesLayout(t *testing.T) {
 func TestMergeCapKeepsManualNodes(t *testing.T) {
 	var discovered []Node
 	for i := 0; i < MaxNodes+10; i++ {
-		discovered = append(discovered, Node{Key: fmt.Sprintf("entry:s:n%04d", i), Type: Entry, Title: "n"})
+		discovered = append(
+			discovered,
+			Node{Key: fmt.Sprintf("entry:s:n%04d", i), Type: Entry, Title: "n"},
+		)
 	}
 	d := Discovered{Version: SupportedVersion, Nodes: discovered}
 	m := MapFile{Nodes: []Node{
@@ -333,7 +349,10 @@ func TestVanishedAnnotatedSkipsExcluded(t *testing.T) {
 		Annotations: map[string]string{id: "kept aside"},
 		Exclusions:  []string{id},
 	}
-	d := Discovered{Version: SupportedVersion, Nodes: []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}}}
+	d := Discovered{
+		Version: SupportedVersion,
+		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
+	}
 
 	if got := VanishedAnnotated(m, d); len(got) != 0 {
 		t.Errorf("VanishedAnnotated = %v, want none: an excluded edge must not reappear", got)
@@ -361,7 +380,9 @@ func TestVanishedAnnotatedSorted(t *testing.T) {
 func TestGraphJSONIsCamelCase(t *testing.T) {
 	x, y := 1.5, 2.5
 	g := Graph{
-		Nodes:    []GraphNode{{Node: Node{Key: "note:a", Type: Note, Title: "A"}, Missing: true, X: &x, Y: &y}},
+		Nodes: []GraphNode{
+			{Node: Node{Key: "note:a", Type: Note, Title: "A"}, Missing: true, X: &x, Y: &y},
+		},
 		Edges:    []GraphEdge{{Edge: Edge{From: "a", To: "b", Kind: KindLink}, Annotated: true}},
 		Excluded: []Edge{},
 		Warnings: []string{},

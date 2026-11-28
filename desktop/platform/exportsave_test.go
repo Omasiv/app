@@ -42,7 +42,8 @@ func TestSaveExportAsWritesAndForcesTheExtension(t *testing.T) {
 	}
 
 	m := NewExportSaver(picking(filepath.Join(dir, "g.MMD"), nil))
-	if got, err := m.SaveExportAs("g.mmd", "mermaid", "flowchart LR"); err != nil || got.Name != "g.MMD" {
+	if got, err := m.SaveExportAs("g.mmd", "mermaid", "flowchart LR"); err != nil ||
+		got.Name != "g.MMD" {
 		t.Fatalf("mermaid = %+v, %v", got, err)
 	}
 }

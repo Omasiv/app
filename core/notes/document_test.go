@@ -9,7 +9,14 @@ import (
 )
 
 func TestDocumentRoundTrip(t *testing.T) {
-	doc := Document{ID: "0123456789abcdef0123456789abcdef", Title: `A "quoted" title`, Tags: []string{"Go", "Notes"}, Created: time.Date(2026, 11, 27, 10, 30, 0, 0, time.UTC), Updated: time.Date(2026, 11, 27, 11, 45, 0, 0, time.UTC), Body: "# Body\n\nText.\n"}
+	doc := Document{
+		ID:      "0123456789abcdef0123456789abcdef",
+		Title:   `A "quoted" title`,
+		Tags:    []string{"Go", "Notes"},
+		Created: time.Date(2026, 11, 27, 10, 30, 0, 0, time.UTC),
+		Updated: time.Date(2026, 11, 27, 11, 45, 0, 0, time.UTC),
+		Body:    "# Body\n\nText.\n",
+	}
 	got, err := Encode(doc)
 	if err != nil {
 		t.Fatal(err)
@@ -18,7 +25,10 @@ func TestDocumentRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if parsed.ID != doc.ID || parsed.Title != doc.Title || parsed.Body != doc.Body || !parsed.Created.Equal(doc.Created) || !parsed.Updated.Equal(doc.Updated) || !equalStrings(parsed.Tags, doc.Tags) {
+	if parsed.ID != doc.ID || parsed.Title != doc.Title || parsed.Body != doc.Body ||
+		!parsed.Created.Equal(doc.Created) ||
+		!parsed.Updated.Equal(doc.Updated) ||
+		!equalStrings(parsed.Tags, doc.Tags) {
 		t.Fatalf("round trip mismatch: %#v", parsed)
 	}
 	unchanged, err := Patch(got, Edit{}, doc.Updated.Add(time.Hour))
@@ -31,7 +41,9 @@ func TestDocumentRoundTrip(t *testing.T) {
 }
 
 func TestPatchPreservesUnknownFields(t *testing.T) {
-	input := []byte("---\r\nversion: 1\r\nid: 0123456789abcdef0123456789abcdef\r\ntitle: 'Old title' # keep\r\ntags:\r\n  - Go # keep this comment\r\ncreated: 2026-11-27T10:30:00Z\r\nupdated: 2026-11-27T10:30:00Z\r\ncustom: {nested: [one, two]} # custom comment\r\n---\r\nold\r\n")
+	input := []byte(
+		"---\r\nversion: 1\r\nid: 0123456789abcdef0123456789abcdef\r\ntitle: 'Old title' # keep\r\ntags:\r\n  - Go # keep this comment\r\ncreated: 2026-11-27T10:30:00Z\r\nupdated: 2026-11-27T10:30:00Z\r\ncustom: {nested: [one, two]} # custom comment\r\n---\r\nold\r\n",
+	)
 	body := "new\r\n"
 	got, err := Patch(input, Edit{Body: &body}, time.Date(2026, 11, 27, 11, 0, 0, 0, time.UTC))
 	if err != nil {
@@ -48,7 +60,9 @@ func TestPatchPreservesUnknownFields(t *testing.T) {
 }
 
 func TestUnsupportedVersion(t *testing.T) {
-	src := []byte("---\nversion: 2\nid: 0123456789abcdef0123456789abcdef\ntitle: x\ntags: []\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00Z\n---\nx\n")
+	src := []byte(
+		"---\nversion: 2\nid: 0123456789abcdef0123456789abcdef\ntitle: x\ntags: []\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00Z\n---\nx\n",
+	)
 	_, err := Parse(src)
 	if !errors.Is(err, ErrUnsupportedVersion) {
 		t.Fatalf("Parse error = %v, want ErrUnsupportedVersion", err)
@@ -76,7 +90,9 @@ func TestGoldenPreservation(t *testing.T) {
 }
 
 func TestDuplicateMetadataKeysRejected(t *testing.T) {
-	src := []byte("---\nversion: 1\nversion: 1\nid: 0123456789abcdef0123456789abcdef\ntitle: note\ntags: []\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00Z\n---\nbody\n")
+	src := []byte(
+		"---\nversion: 1\nversion: 1\nid: 0123456789abcdef0123456789abcdef\ntitle: note\ntags: []\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00Z\n---\nbody\n",
+	)
 	if _, err := Parse(src); err == nil {
 		t.Fatal("duplicate metadata keys were accepted")
 	}

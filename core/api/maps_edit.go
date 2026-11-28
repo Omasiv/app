@@ -57,71 +57,74 @@ func readMapFilesFS(root fs.FS, id string) (mapFiles, error) {
 // ErrMapReadOnly.
 func (s *Service) EditMap(id, expectedRevision string, ops []MapOp) (MapView, error) {
 	var out MapView
-	err := s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-		f, err := readMapFilesFS(site, id)
-		if err != nil {
-			return nil, "", err
-		}
-		p, err := parseMapFiles(id, f)
-		if err != nil {
-			return nil, "", err
-		}
-		if p.revision != expectedRevision {
-			return nil, "", ErrMapStale
-		}
-		st := mapEdit{m: p.m, l: p.l}
-		st.m.Nodes = append([]maps.Node(nil), p.m.Nodes...)
-		st.m.Edges = append([]maps.Edge(nil), p.m.Edges...)
-		st.m.Exclusions = append([]string(nil), p.m.Exclusions...)
-		st.m.Dismissed = append([]string(nil), p.m.Dismissed...)
-		st.m.Annotations = make(map[string]string, len(p.m.Annotations))
-		for k, v := range p.m.Annotations {
-			st.m.Annotations[k] = v
-		}
-		st.l.Positions = make(map[string]maps.Position, len(p.l.Positions))
-		for k, v := range p.l.Positions {
-			st.l.Positions[k] = v
-		}
-
-		for i, op := range ops {
-			if err := st.apply(op); err != nil {
-				return nil, "", fmt.Errorf("op %d (%s): %w", i, op.Op, err)
-			}
-		}
-
-		mapYML, err := maps.PatchMap(f.mapYML, maps.MapEdit{
-			Nodes:       &st.m.Nodes,
-			Edges:       &st.m.Edges,
-			Exclusions:  &st.m.Exclusions,
-			Dismissed:   &st.m.Dismissed,
-			Annotations: &st.m.Annotations,
-		}, s.now())
-		if err != nil {
-			return nil, "", err
-		}
-		files := map[string][]byte{}
-		next := f
-		if !bytes.Equal(mapYML, f.mapYML) {
-			files[path.Join("maps", id, "map.yml")] = mapYML
-			next.mapYML = mapYML
-		}
-		if !reflect.DeepEqual(st.l, p.l) {
-			layoutYML, err := maps.EncodeLayout(st.l)
+	err := s.libraryWrite(
+		context.Background(),
+		func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+			f, err := readMapFilesFS(site, id)
 			if err != nil {
 				return nil, "", err
 			}
-			files[path.Join("maps", id, "layout.yml")] = layoutYML
-			next.layoutYML = layoutYML
-		}
-		// The view is drawn from exactly the files about to be committed.
-		if out, err = buildMapView(site, id, next, nil); err != nil {
-			return nil, "", err
-		}
-		if len(files) == 0 {
-			return nil, "", nil
-		}
-		return files, "Edit map", nil
-	})
+			p, err := parseMapFiles(id, f)
+			if err != nil {
+				return nil, "", err
+			}
+			if p.revision != expectedRevision {
+				return nil, "", ErrMapStale
+			}
+			st := mapEdit{m: p.m, l: p.l}
+			st.m.Nodes = append([]maps.Node(nil), p.m.Nodes...)
+			st.m.Edges = append([]maps.Edge(nil), p.m.Edges...)
+			st.m.Exclusions = append([]string(nil), p.m.Exclusions...)
+			st.m.Dismissed = append([]string(nil), p.m.Dismissed...)
+			st.m.Annotations = make(map[string]string, len(p.m.Annotations))
+			for k, v := range p.m.Annotations {
+				st.m.Annotations[k] = v
+			}
+			st.l.Positions = make(map[string]maps.Position, len(p.l.Positions))
+			for k, v := range p.l.Positions {
+				st.l.Positions[k] = v
+			}
+
+			for i, op := range ops {
+				if err := st.apply(op); err != nil {
+					return nil, "", fmt.Errorf("op %d (%s): %w", i, op.Op, err)
+				}
+			}
+
+			mapYML, err := maps.PatchMap(f.mapYML, maps.MapEdit{
+				Nodes:       &st.m.Nodes,
+				Edges:       &st.m.Edges,
+				Exclusions:  &st.m.Exclusions,
+				Dismissed:   &st.m.Dismissed,
+				Annotations: &st.m.Annotations,
+			}, s.now())
+			if err != nil {
+				return nil, "", err
+			}
+			files := map[string][]byte{}
+			next := f
+			if !bytes.Equal(mapYML, f.mapYML) {
+				files[path.Join("maps", id, "map.yml")] = mapYML
+				next.mapYML = mapYML
+			}
+			if !reflect.DeepEqual(st.l, p.l) {
+				layoutYML, err := maps.EncodeLayout(st.l)
+				if err != nil {
+					return nil, "", err
+				}
+				files[path.Join("maps", id, "layout.yml")] = layoutYML
+				next.layoutYML = layoutYML
+			}
+			// The view is drawn from exactly the files about to be committed.
+			if out, err = buildMapView(site, id, next, nil); err != nil {
+				return nil, "", err
+			}
+			if len(files) == 0 {
+				return nil, "", nil
+			}
+			return files, "Edit map", nil
+		},
+	)
 	if err != nil {
 		return MapView{}, err
 	}
@@ -142,47 +145,52 @@ func (s *Service) SaveMapLayout(id, expectedRevision string, l maps.Layout) (Map
 		l.Positions = map[string]maps.Position{}
 	}
 	var out MapView
-	err := s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-		f, err := readMapFilesFS(site, id)
-		if err != nil {
-			return nil, "", err
-		}
-		p, err := parseMapFiles(id, f)
-		if err != nil {
-			return nil, "", err
-		}
-		if p.revision != expectedRevision {
-			return nil, "", ErrMapStale
-		}
-		// Merge over the stored positions: keys the caller does not send keep their place.
-		merged := make(map[string]maps.Position, len(p.l.Positions)+len(l.Positions))
-		for k, pos := range p.l.Positions {
-			merged[k] = pos
-		}
-		for k, pos := range l.Positions {
-			merged[k] = pos
-		}
-		next := maps.Layout{Version: maps.SupportedVersion, Positions: merged, View: l.View}
-		stored := p.l
-		if stored.Positions == nil {
-			stored.Positions = map[string]maps.Position{}
-		}
-		if reflect.DeepEqual(next, stored) {
-			out, err = buildMapView(site, id, f, nil)
-			return nil, "", err
-		}
-		layoutYML, err := maps.EncodeLayout(next)
-		if err != nil {
-			return nil, "", err
-		}
-		// The view is drawn from exactly the files about to be committed.
-		committed := f
-		committed.layoutYML = layoutYML
-		if out, err = buildMapView(site, id, committed, nil); err != nil {
-			return nil, "", err
-		}
-		return map[string][]byte{path.Join("maps", id, "layout.yml"): layoutYML}, "Save map layout", nil
-	})
+	err := s.libraryWrite(
+		context.Background(),
+		func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+			f, err := readMapFilesFS(site, id)
+			if err != nil {
+				return nil, "", err
+			}
+			p, err := parseMapFiles(id, f)
+			if err != nil {
+				return nil, "", err
+			}
+			if p.revision != expectedRevision {
+				return nil, "", ErrMapStale
+			}
+			// Merge over the stored positions: keys the caller does not send keep their place.
+			merged := make(map[string]maps.Position, len(p.l.Positions)+len(l.Positions))
+			for k, pos := range p.l.Positions {
+				merged[k] = pos
+			}
+			for k, pos := range l.Positions {
+				merged[k] = pos
+			}
+			next := maps.Layout{Version: maps.SupportedVersion, Positions: merged, View: l.View}
+			stored := p.l
+			if stored.Positions == nil {
+				stored.Positions = map[string]maps.Position{}
+			}
+			if reflect.DeepEqual(next, stored) {
+				out, err = buildMapView(site, id, f, nil)
+				return nil, "", err
+			}
+			layoutYML, err := maps.EncodeLayout(next)
+			if err != nil {
+				return nil, "", err
+			}
+			// The view is drawn from exactly the files about to be committed.
+			committed := f
+			committed.layoutYML = layoutYML
+			if out, err = buildMapView(site, id, committed, nil); err != nil {
+				return nil, "", err
+			}
+			return map[string][]byte{
+				path.Join("maps", id, "layout.yml"): layoutYML,
+			}, "Save map layout", nil
+		},
+	)
 	if err != nil {
 		return MapView{}, err
 	}
@@ -193,27 +201,32 @@ func (s *Service) SaveMapLayout(id, expectedRevision string, l maps.Layout) (Map
 // then refreshes its discovery, which is its own commit ("Refresh map").
 func (s *Service) UpdateMapScope(id, expectedRevision string, sc maps.Scope) (MapView, error) {
 	sc = normalizeScope(sc)
-	err := s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-		f, err := readMapFilesFS(site, id)
-		if err != nil {
-			return nil, "", err
-		}
-		p, err := parseMapFiles(id, f)
-		if err != nil {
-			return nil, "", err
-		}
-		if p.revision != expectedRevision {
-			return nil, "", ErrMapStale
-		}
-		mapYML, err := maps.PatchMap(f.mapYML, maps.MapEdit{Scope: &sc}, s.now())
-		if err != nil {
-			return nil, "", err
-		}
-		if bytes.Equal(mapYML, f.mapYML) {
-			return nil, "", nil
-		}
-		return map[string][]byte{path.Join("maps", id, "map.yml"): mapYML}, "Update map scope", nil
-	})
+	err := s.libraryWrite(
+		context.Background(),
+		func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+			f, err := readMapFilesFS(site, id)
+			if err != nil {
+				return nil, "", err
+			}
+			p, err := parseMapFiles(id, f)
+			if err != nil {
+				return nil, "", err
+			}
+			if p.revision != expectedRevision {
+				return nil, "", ErrMapStale
+			}
+			mapYML, err := maps.PatchMap(f.mapYML, maps.MapEdit{Scope: &sc}, s.now())
+			if err != nil {
+				return nil, "", err
+			}
+			if bytes.Equal(mapYML, f.mapYML) {
+				return nil, "", nil
+			}
+			return map[string][]byte{
+				path.Join("maps", id, "map.yml"): mapYML,
+			}, "Update map scope", nil
+		},
+	)
 	if err != nil {
 		return MapView{}, err
 	}

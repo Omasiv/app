@@ -68,53 +68,59 @@ func (s *Service) RefreshMap(id string) (MapView, error) {
 	}
 
 	var out MapView
-	err = s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-		mapYML, ok, err := readFSOptional(site, path.Join(dir, "map.yml"))
-		if err != nil {
-			return nil, "", err
-		}
-		if !ok {
-			return nil, "", ErrMapNotFound
-		}
-		layoutYML, _, err := readFSOptional(site, path.Join(dir, "layout.yml"))
-		if err != nil {
-			return nil, "", err
-		}
-		storedDiscovered, _, err := readFSOptional(site, path.Join(dir, "discovered.yml"))
-		if err != nil {
-			return nil, "", err
-		}
-		p, err := parseMapFiles(id, mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML})
-		if err != nil {
-			return nil, "", err
-		}
-		// The map's scope changed since it was opened, so these inputs do not match it.
-		if !reflect.DeepEqual(normalizeScope(p.m.Scope), normalizeScope(scope)) {
-			return nil, "", ErrMapStale
-		}
-		titles, err := mapLiveTitles(site, p, scan)
-		if err != nil {
-			return nil, "", err
-		}
-		out = p.view(titles)
-		index := maps.RenderIndex(p.m, out.Graph)
+	err = s.libraryWrite(
+		context.Background(),
+		func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+			mapYML, ok, err := readFSOptional(site, path.Join(dir, "map.yml"))
+			if err != nil {
+				return nil, "", err
+			}
+			if !ok {
+				return nil, "", ErrMapNotFound
+			}
+			layoutYML, _, err := readFSOptional(site, path.Join(dir, "layout.yml"))
+			if err != nil {
+				return nil, "", err
+			}
+			storedDiscovered, _, err := readFSOptional(site, path.Join(dir, "discovered.yml"))
+			if err != nil {
+				return nil, "", err
+			}
+			p, err := parseMapFiles(
+				id,
+				mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML},
+			)
+			if err != nil {
+				return nil, "", err
+			}
+			// The map's scope changed since it was opened, so these inputs do not match it.
+			if !reflect.DeepEqual(normalizeScope(p.m.Scope), normalizeScope(scope)) {
+				return nil, "", ErrMapStale
+			}
+			titles, err := mapLiveTitles(site, p, scan)
+			if err != nil {
+				return nil, "", err
+			}
+			out = p.view(titles)
+			index := maps.RenderIndex(p.m, out.Graph)
 
-		files := map[string][]byte{}
-		if !bytes.Equal(storedDiscovered, discoveredYML) {
-			files[path.Join(dir, "discovered.yml")] = discoveredYML
-		}
-		storedIndex, _, err := readFSOptional(site, path.Join(dir, "index.md"))
-		if err != nil {
-			return nil, "", err
-		}
-		if !bytes.Equal(storedIndex, index) {
-			files[path.Join(dir, "index.md")] = index
-		}
-		if len(files) == 0 {
-			return nil, "", nil
-		}
-		return files, "Refresh map", nil
-	})
+			files := map[string][]byte{}
+			if !bytes.Equal(storedDiscovered, discoveredYML) {
+				files[path.Join(dir, "discovered.yml")] = discoveredYML
+			}
+			storedIndex, _, err := readFSOptional(site, path.Join(dir, "index.md"))
+			if err != nil {
+				return nil, "", err
+			}
+			if !bytes.Equal(storedIndex, index) {
+				files[path.Join(dir, "index.md")] = index
+			}
+			if len(files) == 0 {
+				return nil, "", nil
+			}
+			return files, "Refresh map", nil
+		},
+	)
 	if err != nil {
 		return MapView{}, err
 	}

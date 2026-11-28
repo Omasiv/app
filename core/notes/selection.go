@@ -23,11 +23,19 @@ func SliceUTF16(body string, start, end int) (string, error) {
 	}
 	begin, ok := boundaries[start]
 	if !ok {
-		return "", fmt.Errorf("%w: start %d splits a surrogate pair or exceeds body", ErrInvalidSelection, start)
+		return "", fmt.Errorf(
+			"%w: start %d splits a surrogate pair or exceeds body",
+			ErrInvalidSelection,
+			start,
+		)
 	}
 	finish, ok := boundaries[end]
 	if !ok {
-		return "", fmt.Errorf("%w: end %d splits a surrogate pair or exceeds body", ErrInvalidSelection, end)
+		return "", fmt.Errorf(
+			"%w: end %d splits a surrogate pair or exceeds body",
+			ErrInvalidSelection,
+			end,
+		)
 	}
 	return body[begin:finish], nil
 }

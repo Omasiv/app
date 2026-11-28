@@ -216,12 +216,18 @@ func parseMapFiles(id string, f mapFiles) (parsedMap, error) {
 
 	d, err := parseDiscovered(f.discoveredYML)
 	if err != nil {
-		diagnostics = append(diagnostics, "discovered.yml is unreadable and was ignored; refresh the map")
+		diagnostics = append(
+			diagnostics,
+			"discovered.yml is unreadable and was ignored; refresh the map",
+		)
 	}
 	l := maps.Layout{Version: maps.SupportedVersion, Positions: map[string]maps.Position{}}
 	if f.layoutYML != nil {
 		if parsed, err := maps.ParseLayout(f.layoutYML); err != nil {
-			diagnostics = append(diagnostics, "layout.yml is unreadable and was ignored; node positions reset")
+			diagnostics = append(
+				diagnostics,
+				"layout.yml is unreadable and was ignored; node positions reset",
+			)
 		} else {
 			l = parsed
 		}
@@ -292,7 +298,10 @@ func (s *Service) ListMaps() (MapList, error) {
 			dir := path.Join("maps", name)
 			mapPath := path.Join(dir, "map.yml")
 			diagnose := func(msg string) {
-				out.Diagnostics = append(out.Diagnostics, MapDiagnostic{Path: mapPath, Message: msg})
+				out.Diagnostics = append(
+					out.Diagnostics,
+					MapDiagnostic{Path: mapPath, Message: msg},
+				)
 			}
 			if _, err := mapDir(name); err != nil {
 				diagnose("folder name is not a map id")
@@ -328,12 +337,18 @@ func (s *Service) ListMaps() (MapList, error) {
 			if ok {
 				parsed, err := parseDiscovered(discovered)
 				if err != nil {
-					out.Diagnostics = append(out.Diagnostics, MapDiagnostic{Path: path.Join(dir, "discovered.yml"), Message: err.Error()})
+					out.Diagnostics = append(
+						out.Diagnostics,
+						MapDiagnostic{Path: path.Join(dir, "discovered.yml"), Message: err.Error()},
+					)
 				}
 				d = parsed
 			}
 			g := maps.Merge(m, d, maps.Layout{}, nil)
-			out.Maps = append(out.Maps, MapSummary{ID: m.ID, Title: m.Title, Nodes: len(g.Nodes), Updated: m.Updated})
+			out.Maps = append(
+				out.Maps,
+				MapSummary{ID: m.ID, Title: m.Title, Nodes: len(g.Nodes), Updated: m.Updated},
+			)
 		}
 		sort.Slice(out.Maps, func(i, j int) bool {
 			if out.Maps[i].Updated.Equal(out.Maps[j].Updated) {
@@ -399,7 +414,9 @@ func (s *Service) CreateMap(in MapCreate) (MapView, error) {
 		if err != nil {
 			return MapView{}, err
 		}
-		layoutYML, err := maps.EncodeLayout(maps.Layout{Version: maps.SupportedVersion, Positions: map[string]maps.Position{}})
+		layoutYML, err := maps.EncodeLayout(
+			maps.Layout{Version: maps.SupportedVersion, Positions: map[string]maps.Position{}},
+		)
 		if err != nil {
 			return MapView{}, err
 		}
@@ -412,19 +429,22 @@ func (s *Service) CreateMap(in MapCreate) (MapView, error) {
 			return MapView{}, err
 		}
 		index := maps.RenderIndex(m, maps.Graph{})
-		err = s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-			if _, err := fs.Stat(site, dir); err == nil {
-				return nil, "", ErrConflict
-			} else if !errors.Is(err, fs.ErrNotExist) {
-				return nil, "", err
-			}
-			return map[string][]byte{
-				path.Join(dir, "index.md"):       index,
-				path.Join(dir, "map.yml"):        mapYML,
-				path.Join(dir, "layout.yml"):     layoutYML,
-				path.Join(dir, "discovered.yml"): discoveredYML,
-			}, "Create map", nil
-		})
+		err = s.libraryWrite(
+			context.Background(),
+			func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+				if _, err := fs.Stat(site, dir); err == nil {
+					return nil, "", ErrConflict
+				} else if !errors.Is(err, fs.ErrNotExist) {
+					return nil, "", err
+				}
+				return map[string][]byte{
+					path.Join(dir, "index.md"):       index,
+					path.Join(dir, "map.yml"):        mapYML,
+					path.Join(dir, "layout.yml"):     layoutYML,
+					path.Join(dir, "discovered.yml"): discoveredYML,
+				}, "Create map", nil
+			},
+		)
 		if errors.Is(err, ErrConflict) {
 			continue
 		}
@@ -452,27 +472,30 @@ func (s *Service) DeleteMap(id, expectedRevision string) error {
 	if err != nil {
 		return err
 	}
-	return s.libraryWrite(context.Background(), func(root fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-		f, err := readMapFilesFS(root, id)
-		if err != nil {
-			return nil, "", err
-		}
-		if mapRevision(f.mapYML, f.layoutYML) != expectedRevision {
-			return nil, "", ErrMapStale
-		}
-		files := map[string][]byte{}
-		err = fs.WalkDir(root, dir, func(p string, d fs.DirEntry, err error) error {
+	return s.libraryWrite(
+		context.Background(),
+		func(root fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+			f, err := readMapFilesFS(root, id)
 			if err != nil {
-				return err
+				return nil, "", err
 			}
-			if !d.IsDir() {
-				files[p] = nil
+			if mapRevision(f.mapYML, f.layoutYML) != expectedRevision {
+				return nil, "", ErrMapStale
 			}
-			return nil
-		})
-		if err != nil {
-			return nil, "", err
-		}
-		return files, "Delete map", nil
-	})
+			files := map[string][]byte{}
+			err = fs.WalkDir(root, dir, func(p string, d fs.DirEntry, err error) error {
+				if err != nil {
+					return err
+				}
+				if !d.IsDir() {
+					files[p] = nil
+				}
+				return nil
+			})
+			if err != nil {
+				return nil, "", err
+			}
+			return files, "Delete map", nil
+		},
+	)
 }

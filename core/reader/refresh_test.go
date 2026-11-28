@@ -23,7 +23,14 @@ func TestRefreshAppliesFirstPostLimitAfterFailureAndOnLaterChanges(t *testing.T)
 		fmt.Fprint(w, `<rss version="2.0"><channel><title>Notes</title>`)
 		for i := items; i > 0; i-- {
 			date := time.Date(2026, 11, i, 12, 0, 0, 0, time.UTC).Format(time.RFC1123Z)
-			fmt.Fprintf(w, `<item><title>Post %02d</title><guid>post-%02d</guid><link>https://example.test/%02d</link><pubDate>%s</pubDate></item>`, i, i, i, date)
+			fmt.Fprintf(
+				w,
+				`<item><title>Post %02d</title><guid>post-%02d</guid><link>https://example.test/%02d</link><pubDate>%s</pubDate></item>`,
+				i,
+				i,
+				i,
+				date,
+			)
 		}
 		fmt.Fprint(w, `</channel></rss>`)
 	}))

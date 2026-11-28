@@ -54,7 +54,9 @@ func addMapSite(t *testing.T, s *Service, files map[string]string) SiteSummary {
 func TestMapInputsEntryLinksAndTags(t *testing.T) {
 	s := newService(t, t.TempDir())
 	site := addMapSite(t, s, mapSiteFiles())
-	scope := maps.Scope{Sites: []maps.SiteScope{{SiteID: site.ID, Collections: []string{"posts", "series"}}}}
+	scope := maps.Scope{
+		Sites: []maps.SiteScope{{SiteID: site.ID, Collections: []string{"posts", "series"}}},
+	}
 
 	in, titles, warnings, err := s.mapInputs(scope)
 	if err != nil {
@@ -90,7 +92,10 @@ func TestMapInputsEntryLinksAndTags(t *testing.T) {
 	}
 	other := byPath["content/posts/other.md"]
 	if other.Collection != "posts" || len(other.Tags) != 0 || len(other.Relations) != 0 ||
-		!reflect.DeepEqual(other.Links, []string{maps.EntryKey(site.ID, "content/posts/hello.md")}) {
+		!reflect.DeepEqual(
+			other.Links,
+			[]string{maps.EntryKey(site.ID, "content/posts/hello.md")},
+		) {
 		t.Errorf("other = %+v", other)
 	}
 	series := byPath["content/series/go.md"]
@@ -137,11 +142,16 @@ func TestMapInputsNoteRelativeLink(t *testing.T) {
 		byID[n.ID] = n
 	}
 	alpha := byID[a.ID]
-	if len(in.Notes) != 2 || alpha.Title != "Alpha" || !reflect.DeepEqual(alpha.Tags, []string{"Work"}) {
+	if len(in.Notes) != 2 || alpha.Title != "Alpha" ||
+		!reflect.DeepEqual(alpha.Tags, []string{"Work"}) {
 		t.Fatalf("notes = %+v", in.Notes)
 	}
 	if !reflect.DeepEqual(alpha.Links, []string{b.ID}) {
-		t.Errorf("alpha links = %v, want [%s] (missing and repeated targets dropped)", alpha.Links, b.ID)
+		t.Errorf(
+			"alpha links = %v, want [%s] (missing and repeated targets dropped)",
+			alpha.Links,
+			b.ID,
+		)
 	}
 	wantURLs := []string{"https://example.com/page", "https://example.org/x"}
 	if !reflect.DeepEqual(alpha.URLs, wantURLs) {
@@ -254,7 +264,13 @@ func TestMapInputsMakesNoNetworkCalls(t *testing.T) {
 	}
 	in, _, warnings, err := s.mapInputs(scope)
 	if err != nil || len(warnings) != 0 || len(in.Entries) != 4 || len(in.Notes) != 1 {
-		t.Fatalf("mapInputs = %d entries, %d notes, %v, %v", len(in.Entries), len(in.Notes), warnings, err)
+		t.Fatalf(
+			"mapInputs = %d entries, %d notes, %v, %v",
+			len(in.Entries),
+			len(in.Notes),
+			warnings,
+			err,
+		)
 	}
 	if n := srv.Requests() - before; n != 0 {
 		t.Fatalf("%d network requests while gathering map inputs", n)

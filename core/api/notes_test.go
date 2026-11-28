@@ -29,7 +29,8 @@ func TestNotesCRUDLocal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created.Title != "Untitled note" || len(created.Tags) != 1 || created.Tags[0] != "Go" || created.Revision == "" {
+	if created.Title != "Untitled note" || len(created.Tags) != 1 || created.Tags[0] != "Go" ||
+		created.Revision == "" {
 		t.Fatalf("created = %+v", created)
 	}
 	got, err := s.GetNote(created.ID)
@@ -42,10 +43,14 @@ func TestNotesCRUDLocal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.ID != created.ID || updated.Revision == created.Revision || updated.Title != title || updated.Body != body {
+	if updated.ID != created.ID || updated.Revision == created.Revision || updated.Title != title ||
+		updated.Body != body {
 		t.Fatalf("updated = %+v", updated)
 	}
-	if _, err := s.UpdateNote(created.ID, created.Revision, NoteEdit{Body: &body}); !errors.Is(err, ErrNoteStale) {
+	if _, err := s.UpdateNote(created.ID, created.Revision, NoteEdit{Body: &body}); !errors.Is(
+		err,
+		ErrNoteStale,
+	) {
 		t.Fatalf("stale update = %v", err)
 	}
 	if err := s.DeleteNote(created.ID, created.Revision); !errors.Is(err, ErrNoteStale) {
@@ -114,16 +119,23 @@ func TestNotesMalformedDiagnostics(t *testing.T) {
 		t.Fatal(err)
 	}
 	list, err := s.ListNotes()
-	if err != nil || len(list.Notes) != 1 || list.Notes[0].ID != healthy.ID || len(list.Diagnostics) != 2 {
+	if err != nil || len(list.Notes) != 1 || list.Notes[0].ID != healthy.ID ||
+		len(list.Diagnostics) != 2 {
 		t.Fatalf("ListNotes = %+v, %v", list, err)
 	}
 	if _, err := s.GetNote("0123456789abcdef0123456789abcdef"); !errors.Is(err, ErrNoteReadOnly) {
 		t.Fatalf("GetNote unsupported = %v", err)
 	}
-	if _, err := s.UpdateNote("0123456789abcdef0123456789abcdef", "anything", NoteEdit{}); !errors.Is(err, ErrNoteReadOnly) {
+	if _, err := s.UpdateNote("0123456789abcdef0123456789abcdef", "anything", NoteEdit{}); !errors.Is(
+		err,
+		ErrNoteReadOnly,
+	) {
 		t.Fatalf("UpdateNote unsupported = %v", err)
 	}
-	if err := s.DeleteNote("0123456789abcdef0123456789abcdef", "anything"); !errors.Is(err, ErrNoteReadOnly) {
+	if err := s.DeleteNote("0123456789abcdef0123456789abcdef", "anything"); !errors.Is(
+		err,
+		ErrNoteReadOnly,
+	) {
 		t.Fatalf("DeleteNote unsupported = %v", err)
 	}
 }

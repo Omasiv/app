@@ -13,12 +13,33 @@ func sampleDiscovered() Discovered {
 		InputDigest: "sha256:abc123",
 		Nodes: []Node{
 			{Key: TagKey("go"), Type: Tag, Title: "go"},
-			{Key: EntryKey("blog", "posts/b.md"), Type: Entry, Title: "Second", URL: "https://example.com/b"},
-			{Key: EntryKey("blog", "posts/a.md"), Type: Entry, Title: "First", Note: "draft", Color: "#fff"},
+			{
+				Key:   EntryKey("blog", "posts/b.md"),
+				Type:  Entry,
+				Title: "Second",
+				URL:   "https://example.com/b",
+			},
+			{
+				Key:   EntryKey("blog", "posts/a.md"),
+				Type:  Entry,
+				Title: "First",
+				Note:  "draft",
+				Color: "#fff",
+			},
 		},
 		Edges: []Edge{
-			{From: EntryKey("blog", "posts/b.md"), To: TagKey("go"), Kind: KindTag, Reason: "tagged go"},
-			{From: EntryKey("blog", "posts/a.md"), To: EntryKey("blog", "posts/b.md"), Kind: KindLink, Reason: "links to b"},
+			{
+				From:   EntryKey("blog", "posts/b.md"),
+				To:     TagKey("go"),
+				Kind:   KindTag,
+				Reason: "tagged go",
+			},
+			{
+				From:   EntryKey("blog", "posts/a.md"),
+				To:     EntryKey("blog", "posts/b.md"),
+				Kind:   KindLink,
+				Reason: "links to b",
+			},
 		},
 		Truncated: true,
 	}
@@ -29,13 +50,34 @@ func shuffledDiscovered() Discovered {
 		Version:     SupportedVersion,
 		InputDigest: "sha256:abc123",
 		Nodes: []Node{
-			{Key: EntryKey("blog", "posts/a.md"), Type: Entry, Title: "First", Note: "draft", Color: "#fff"},
+			{
+				Key:   EntryKey("blog", "posts/a.md"),
+				Type:  Entry,
+				Title: "First",
+				Note:  "draft",
+				Color: "#fff",
+			},
 			{Key: TagKey("go"), Type: Tag, Title: "go"},
-			{Key: EntryKey("blog", "posts/b.md"), Type: Entry, Title: "Second", URL: "https://example.com/b"},
+			{
+				Key:   EntryKey("blog", "posts/b.md"),
+				Type:  Entry,
+				Title: "Second",
+				URL:   "https://example.com/b",
+			},
 		},
 		Edges: []Edge{
-			{From: EntryKey("blog", "posts/a.md"), To: EntryKey("blog", "posts/b.md"), Kind: KindLink, Reason: "links to b"},
-			{From: EntryKey("blog", "posts/b.md"), To: TagKey("go"), Kind: KindTag, Reason: "tagged go"},
+			{
+				From:   EntryKey("blog", "posts/a.md"),
+				To:     EntryKey("blog", "posts/b.md"),
+				Kind:   KindLink,
+				Reason: "links to b",
+			},
+			{
+				From:   EntryKey("blog", "posts/b.md"),
+				To:     TagKey("go"),
+				Kind:   KindTag,
+				Reason: "tagged go",
+			},
 		},
 		Truncated: true,
 	}
@@ -82,7 +124,8 @@ func TestDiscoveredRoundTrip(t *testing.T) {
 		t.Fatalf("ParseDiscovered(EncodeDiscovered) = %v\n%s", err, src)
 	}
 	want := sampleDiscovered()
-	if got.Version != want.Version || got.InputDigest != want.InputDigest || got.Truncated != want.Truncated {
+	if got.Version != want.Version || got.InputDigest != want.InputDigest ||
+		got.Truncated != want.Truncated {
 		t.Fatalf("header mismatch: %#v", got)
 	}
 	// Encoding sorts, so compare against the sorted form of the sample.

@@ -159,8 +159,14 @@ func parseRSS(body []byte, base string) (Feed, error) {
 		body := firstNonEmpty(it.Encoded, it.Description)
 		fillBody(&item, body, it.Encoded != "" || looksHTML(it.Description), link, it.Description)
 		item.Enclosure = enclosureOf(
-			resolve(base, strings.TrimSpace(it.Enclosure.URL)), it.Enclosure.Type, it.Enclosure.Length,
-			it.Duration, firstNonEmpty(firstImage(it.Images), firstImage(d.Channel.Images)),
+			resolve(
+				base,
+				strings.TrimSpace(it.Enclosure.URL),
+			),
+			it.Enclosure.Type,
+			it.Enclosure.Length,
+			it.Duration,
+			firstNonEmpty(firstImage(it.Images), firstImage(d.Channel.Images)),
 		)
 		addMedia(&item, base, it.Media)
 		item.Comments = resolve(base, strings.TrimSpace(it.Comments))
@@ -268,7 +274,13 @@ func parseAtom(body []byte, base string) (Feed, error) {
 				item.Comments = resolve(base, strings.TrimSpace(l.Href))
 			}
 			if l.Rel == "enclosure" {
-				item.Enclosure = enclosureOf(resolve(base, strings.TrimSpace(l.Href)), l.Type, l.Length, "", "")
+				item.Enclosure = enclosureOf(
+					resolve(base, strings.TrimSpace(l.Href)),
+					l.Type,
+					l.Length,
+					"",
+					"",
+				)
 				break
 			}
 		}
@@ -338,7 +350,13 @@ func parseJSONFeed(body []byte, base string) (Feed, error) {
 			item.Summary = clean(it.Summary)
 		}
 		for _, a := range it.Attachments {
-			e := enclosureOf(resolve(base, a.URL), a.MimeType, strconv.FormatInt(a.Size, 10), "", it.Image)
+			e := enclosureOf(
+				resolve(base, a.URL),
+				a.MimeType,
+				strconv.FormatInt(a.Size, 10),
+				"",
+				it.Image,
+			)
 			if e != nil {
 				e.Seconds = int(a.Duration)
 				item.Enclosure = e
@@ -444,11 +462,20 @@ func mediaBody(it *Item, thumb, desc string) {
 	}
 	var b strings.Builder
 	if thumb != "" && it.URL != "" {
-		b.WriteString("[![" + strings.NewReplacer("[", "", "]", "").Replace(it.Title) + "](" + thumb + ")](" + it.URL + ")\n\n")
+		b.WriteString(
+			"[![" + strings.NewReplacer("[", "", "]", "").
+				Replace(it.Title) +
+				"](" + thumb + ")](" + it.URL + ")\n\n",
+		)
 	}
 	if desc != "" {
 		// Descriptions are plain text with single line breaks; keep each line as its own paragraph.
-		b.WriteString(strings.Join(strings.Split(strings.ReplaceAll(desc, "\r\n", "\n"), "\n"), "\n\n") + "\n\n")
+		b.WriteString(
+			strings.Join(
+				strings.Split(strings.ReplaceAll(desc, "\r\n", "\n"), "\n"),
+				"\n\n",
+			) + "\n\n",
+		)
 	}
 	if it.URL != "" {
 		b.WriteString("[Watch on " + hostOf(it.URL) + "](" + it.URL + ")")
@@ -650,7 +677,9 @@ func dropCommentsStub(it *Item) {
 }
 
 var (
-	linkMetaRE   = regexp.MustCompile(`(?m)^(Link URL|Comments URL|Article URL|Votes|Comments|Points):[^\n]*\n*`)
+	linkMetaRE = regexp.MustCompile(
+		`(?m)^(Link URL|Comments URL|Article URL|Votes|Comments|Points):[^\n]*\n*`,
+	)
 	votesRE      = regexp.MustCompile(`(?m)^Votes:\s*(\d+)`)
 	repliesRE    = regexp.MustCompile(`(?m)^Comments:\s*(\d+)`)
 	trailingRule = regexp.MustCompile(`(\n*\s*\* \* \*\s*)+$`)
@@ -670,7 +699,9 @@ func stripLinkMeta(it *Item) {
 	if m := repliesRE.FindStringSubmatch(it.Content); m != nil {
 		it.Replies, _ = strconv.Atoi(m[1])
 	}
-	rest := strings.TrimSpace(trailingRule.ReplaceAllString(linkMetaRE.ReplaceAllString(it.Content, ""), ""))
+	rest := strings.TrimSpace(
+		trailingRule.ReplaceAllString(linkMetaRE.ReplaceAllString(it.Content, ""), ""),
+	)
 	it.Content = rest
 	if rest == "" {
 		it.Summary = ""

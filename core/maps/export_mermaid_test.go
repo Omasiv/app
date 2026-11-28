@@ -27,14 +27,30 @@ func TestRenderMermaidGolden(t *testing.T) {
 func TestRenderMermaidNeverBreaksOnHostileText(t *testing.T) {
 	g := Graph{
 		Nodes: []GraphNode{
-			{Node: Node{Key: "note:a", Type: Note, Title: "Say \"hi\" #1 `code` <b>[x](y)</b> | & end;\nnext line"}},
+			{
+				Node: Node{
+					Key:   "note:a",
+					Type:  Note,
+					Title: "Say \"hi\" #1 `code` <b>[x](y)</b> | & end;\nnext line",
+				},
+			},
 			{Node: Node{Key: "note:b", Type: Note, Title: "B"}},
 		},
-		Edges: []GraphEdge{{Edge: Edge{From: "note:a", To: "note:b", Kind: KindManual, Label: "a \"quoted\" | pipe\nline"}}},
+		Edges: []GraphEdge{
+			{
+				Edge: Edge{
+					From:  "note:a",
+					To:    "note:b",
+					Kind:  KindManual,
+					Label: "a \"quoted\" | pipe\nline",
+				},
+			},
+		},
 	}
 	out, _ := RenderMermaid("t\nitle", g)
 	for i, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if strings.HasPrefix(line, "%%") || line == "flowchart LR" || strings.HasPrefix(strings.TrimSpace(line), "class") {
+		if strings.HasPrefix(line, "%%") || line == "flowchart LR" ||
+			strings.HasPrefix(strings.TrimSpace(line), "class") {
 			continue
 		}
 		// Past the quoted parts, only ids, shapes and arrows remain.
@@ -62,7 +78,10 @@ func TestRenderMermaidNeverBreaksOnHostileText(t *testing.T) {
 func TestRenderMermaidSizeGuard(t *testing.T) {
 	g := Graph{}
 	for i := 0; i < 301; i++ {
-		g.Nodes = append(g.Nodes, GraphNode{Node: Node{Key: fmt.Sprintf("note:%04d", i), Type: Note, Title: "n"}})
+		g.Nodes = append(
+			g.Nodes,
+			GraphNode{Node: Node{Key: fmt.Sprintf("note:%04d", i), Type: Note, Title: "n"}},
+		)
 	}
 	out, warnings := RenderMermaid("Big", g)
 	if len(warnings) != 1 || warnings[0] != "Mermaid renders slowly above 300 nodes" {
@@ -78,7 +97,8 @@ func TestRenderMermaidSizeGuard(t *testing.T) {
 
 func TestRenderMermaidEmptyMap(t *testing.T) {
 	out, _ := RenderMermaid("", Graph{})
-	if !strings.Contains(string(out), "flowchart LR") || !strings.Contains(string(out), "%% Untitled map") {
+	if !strings.Contains(string(out), "flowchart LR") ||
+		!strings.Contains(string(out), "%% Untitled map") {
 		t.Fatalf("empty: %s", out)
 	}
 }

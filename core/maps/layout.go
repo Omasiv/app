@@ -8,17 +8,17 @@ import (
 
 // View is the saved pan and zoom of a map canvas.
 type View struct {
-	X    float64 `json:"x" yaml:"x"`
-	Y    float64 `json:"y" yaml:"y"`
+	X    float64 `json:"x"    yaml:"x"`
+	Y    float64 `json:"y"    yaml:"y"`
 	Zoom float64 `json:"zoom" yaml:"zoom"`
 }
 
 // Layout is the per-device canvas state of a mind map (layout.yml): where each
 // node sits and where the view is. Positions are keyed by node key.
 type Layout struct {
-	Version   int                 `json:"version" yaml:"version"`
+	Version   int                 `json:"version"   yaml:"version"`
 	Positions map[string]Position `json:"positions" yaml:"positions"`
-	View      View                `json:"view" yaml:"view"`
+	View      View                `json:"view"      yaml:"view"`
 }
 
 // layoutWire is the YAML shape of layout.yml. Keys are camelCase.

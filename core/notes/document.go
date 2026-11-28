@@ -93,7 +93,17 @@ func Parse(src []byte) (Document, error) {
 	if !ok {
 		return out, fmt.Errorf("%w: updated must be a UTC RFC3339 timestamp", ErrInvalidDocument)
 	}
-	out = Document{ID: id, Title: title, Tags: NormalizeTags(tags), Created: created, Updated: updated, Body: string(doc.Body()), OperationID: stringValue(fields["extraction_operation"]), Source: stringValue(fields["extraction_source"]), Digest: stringValue(fields["extraction_digest"])}
+	out = Document{
+		ID:          id,
+		Title:       title,
+		Tags:        NormalizeTags(tags),
+		Created:     created,
+		Updated:     updated,
+		Body:        string(doc.Body()),
+		OperationID: stringValue(fields["extraction_operation"]),
+		Source:      stringValue(fields["extraction_source"]),
+		Digest:      stringValue(fields["extraction_digest"]),
+	}
 	return out, nil
 }
 
@@ -102,7 +112,8 @@ func Encode(doc Document) ([]byte, error) {
 	if !validID(doc.ID) {
 		return nil, fmt.Errorf("%w: %q", ErrInvalidID, doc.ID)
 	}
-	if strings.TrimSpace(doc.Title) == "" || (doc.ID == ScratchpadID && doc.Title != ScratchpadTitle) {
+	if strings.TrimSpace(doc.Title) == "" ||
+		(doc.ID == ScratchpadID && doc.Title != ScratchpadTitle) {
 		return nil, fmt.Errorf("%w: title is required or reserved", ErrInvalidDocument)
 	}
 	if doc.Created.IsZero() || doc.Updated.IsZero() {
@@ -159,7 +170,8 @@ func Patch(src []byte, edit Edit, at time.Time) ([]byte, error) {
 	}
 	changed := false
 	if edit.Title != nil && *edit.Title != current.Title {
-		if strings.TrimSpace(*edit.Title) == "" || (current.ID == ScratchpadID && *edit.Title != ScratchpadTitle) {
+		if strings.TrimSpace(*edit.Title) == "" ||
+			(current.ID == ScratchpadID && *edit.Title != ScratchpadTitle) {
 			return nil, fmt.Errorf("%w: invalid title", ErrInvalidDocument)
 		}
 		if err := fm.Set("title", *edit.Title); err != nil {

@@ -78,7 +78,14 @@ func notePath(id string) (string, error) {
 func noteRevision(src []byte) string { h := sha256.Sum256(src); return hex.EncodeToString(h[:]) }
 
 func noteSummary(doc notes.Document, revision string) NoteSummary {
-	return NoteSummary{ID: doc.ID, Title: doc.Title, Revision: revision, Tags: append([]string{}, doc.Tags...), Created: doc.Created, Updated: doc.Updated}
+	return NoteSummary{
+		ID:       doc.ID,
+		Title:    doc.Title,
+		Revision: revision,
+		Tags:     append([]string{}, doc.Tags...),
+		Created:  doc.Created,
+		Updated:  doc.Updated,
+	}
 }
 
 func noteFromBytes(src []byte) (LibraryNote, error) {
@@ -138,16 +145,25 @@ func (s *Service) ListNotes() (NoteList, error) {
 			p := path.Join("notes", entry.Name())
 			data, err := lib.repo.ReadFile(rev, p)
 			if err != nil {
-				out.Diagnostics = append(out.Diagnostics, NoteDiagnostic{Path: p, Message: err.Error()})
+				out.Diagnostics = append(
+					out.Diagnostics,
+					NoteDiagnostic{Path: p, Message: err.Error()},
+				)
 				continue
 			}
 			doc, err := notes.Parse(data)
 			if err != nil {
-				out.Diagnostics = append(out.Diagnostics, NoteDiagnostic{Path: p, Message: err.Error()})
+				out.Diagnostics = append(
+					out.Diagnostics,
+					NoteDiagnostic{Path: p, Message: err.Error()},
+				)
 				continue
 			}
 			if doc.ID == notes.ScratchpadID || entry.Name() != doc.ID+".md" {
-				out.Diagnostics = append(out.Diagnostics, NoteDiagnostic{Path: p, Message: "note id does not match its stable filename"})
+				out.Diagnostics = append(
+					out.Diagnostics,
+					NoteDiagnostic{Path: p, Message: "note id does not match its stable filename"},
+				)
 				continue
 			}
 			out.Notes = append(out.Notes, noteSummary(doc, noteRevision(data)))
@@ -193,20 +209,30 @@ func (s *Service) CreateNote(input NoteCreate) (LibraryNote, error) {
 		}
 		id := hex.EncodeToString(idBytes[:])
 		at := s.now().UTC()
-		doc := notes.Document{ID: id, Title: input.Title, Tags: notes.NormalizeTags(input.Tags), Created: at, Updated: at, Body: input.Body}
+		doc := notes.Document{
+			ID:      id,
+			Title:   input.Title,
+			Tags:    notes.NormalizeTags(input.Tags),
+			Created: at,
+			Updated: at,
+			Body:    input.Body,
+		}
 		data, err := notes.Encode(doc)
 		if err != nil {
 			return out, err
 		}
 		p, _ := notePath(id)
-		err = s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
-			if _, err := fs.Stat(site, p); err == nil {
-				return nil, "", ErrConflict
-			} else if !errors.Is(err, fs.ErrNotExist) {
-				return nil, "", err
-			}
-			return map[string][]byte{p: data}, "Create note", nil
-		})
+		err = s.libraryWrite(
+			context.Background(),
+			func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
+				if _, err := fs.Stat(site, p); err == nil {
+					return nil, "", ErrConflict
+				} else if !errors.Is(err, fs.ErrNotExist) {
+					return nil, "", err
+				}
+				return map[string][]byte{p: data}, "Create note", nil
+			},
+		)
 		if errors.Is(err, ErrConflict) {
 			continue
 		}
@@ -234,13 +260,25 @@ func (s *Service) UpdateNote(id, expectedRevision string, edit NoteEdit) (Librar
 		if expectedRevision != noteRevision(data) {
 			return ErrNoteStale
 		}
-		next, err := notes.Patch(data, notes.Edit{Title: edit.Title, Body: edit.Body, Tags: edit.Tags}, s.now())
+		next, err := notes.Patch(
+			data,
+			notes.Edit{Title: edit.Title, Body: edit.Body, Tags: edit.Tags},
+			s.now(),
+		)
 		if err != nil {
 			return err
 		}
 		if string(next) != string(data) {
 			p, _ := notePath(id)
-			_, err = lib.repo.CommitToMain(context.Background(), gitsync.Change{Base: rev, Files: map[string][]byte{p: next}, Message: "Edit note", Author: s.libraryAuthor(lib)})
+			_, err = lib.repo.CommitToMain(
+				context.Background(),
+				gitsync.Change{
+					Base:    rev,
+					Files:   map[string][]byte{p: next},
+					Message: "Edit note",
+					Author:  s.libraryAuthor(lib),
+				},
+			)
 			if err != nil {
 				return fmt.Errorf("api: edit note: %w", err)
 			}
@@ -267,7 +305,15 @@ func (s *Service) DeleteNote(id, expectedRevision string) error {
 			return ErrNoteStale
 		}
 		p, _ := notePath(id)
-		_, err = lib.repo.CommitToMain(context.Background(), gitsync.Change{Base: rev, Files: map[string][]byte{p: nil}, Message: "Delete note", Author: s.libraryAuthor(lib)})
+		_, err = lib.repo.CommitToMain(
+			context.Background(),
+			gitsync.Change{
+				Base:    rev,
+				Files:   map[string][]byte{p: nil},
+				Message: "Delete note",
+				Author:  s.libraryAuthor(lib),
+			},
+		)
 		return err
 	})
 }

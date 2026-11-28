@@ -12,7 +12,10 @@ func TestRenderIndexIsDeterministicAndLinksNotes(t *testing.T) {
 		Title:   "Spring series",
 		Purpose: "Plan the spring posts.",
 		Scope: Scope{
-			Sites:   []SiteScope{{SiteID: "blog", Collections: []string{"posts", "notes"}}, {SiteID: "docs"}},
+			Sites: []SiteScope{
+				{SiteID: "blog", Collections: []string{"posts", "notes"}},
+				{SiteID: "docs"},
+			},
 			Library: LibraryScope{Notes: true, Saved: true},
 			Tags:    []string{"go", "rust"},
 		},
@@ -51,7 +54,8 @@ func TestRenderIndexEmptyMap(t *testing.T) {
 	if !strings.HasPrefix(out, "# Untitled map\n") {
 		t.Fatalf("empty title: %q", out)
 	}
-	if !strings.Contains(out, "draws from nothing") || !strings.Contains(out, "No notes on this map yet.") {
+	if !strings.Contains(out, "draws from nothing") ||
+		!strings.Contains(out, "No notes on this map yet.") {
 		t.Fatalf("empty map: %q", out)
 	}
 }

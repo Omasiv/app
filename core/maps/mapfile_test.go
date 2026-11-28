@@ -38,8 +38,15 @@ func sampleMap() MapFile {
 			Tags:    []string{"go"},
 			Seeds:   []string{},
 		},
-		Nodes:      []Node{{Key: EntryKey("blog", "posts/a.md"), Type: Entry, Title: "First post"}},
-		Edges:      []Edge{{From: EntryKey("blog", "posts/a.md"), To: TagKey("go"), Kind: KindManual, Label: "about"}},
+		Nodes: []Node{{Key: EntryKey("blog", "posts/a.md"), Type: Entry, Title: "First post"}},
+		Edges: []Edge{
+			{
+				From:  EntryKey("blog", "posts/a.md"),
+				To:    TagKey("go"),
+				Kind:  KindManual,
+				Label: "about",
+			},
+		},
 		Exclusions: []string{},
 		Dismissed:  []string{},
 		Annotations: map[string]string{
@@ -58,7 +65,8 @@ func TestParseMapRoundTrip(t *testing.T) {
 		t.Fatalf("ParseMap(EncodeMap) = %v\n%s", err, src)
 	}
 	want := sampleMap()
-	if got.Version != want.Version || got.ID != want.ID || got.Title != want.Title || got.Purpose != want.Purpose {
+	if got.Version != want.Version || got.ID != want.ID || got.Title != want.Title ||
+		got.Purpose != want.Purpose {
 		t.Fatalf("header mismatch: %#v", got)
 	}
 	if !got.Created.Equal(want.Created) || !got.Updated.Equal(want.Updated) {
@@ -92,7 +100,9 @@ func TestParseMapFixture(t *testing.T) {
 }
 
 func TestParseMapRejectsVersion2(t *testing.T) {
-	src := []byte("version: 2\nid: 0123456789abcdef0123456789abcdef\ntitle: x\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00Z\n")
+	src := []byte(
+		"version: 2\nid: 0123456789abcdef0123456789abcdef\ntitle: x\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00Z\n",
+	)
 	_, err := ParseMap(src)
 	if !errors.Is(err, ErrUnsupportedVersion) {
 		t.Fatalf("ParseMap error = %v, want ErrUnsupportedVersion", err)
@@ -128,7 +138,10 @@ func TestPatchMapKeepsCommentsAndUnrelatedKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodes := append(append([]Node{}, current.Nodes...), Node{Key: EntryKey("blog", "posts/b.md"), Type: Entry, Title: "Second post"})
+	nodes := append(
+		append([]Node{}, current.Nodes...),
+		Node{Key: EntryKey("blog", "posts/b.md"), Type: Entry, Title: "Second post"},
+	)
 	got, err := PatchMap(src, MapEdit{Nodes: &nodes}, testAt)
 	if err != nil {
 		t.Fatal(err)
@@ -157,9 +170,24 @@ func TestPatchMapGoldens(t *testing.T) {
 		edit                  MapEdit
 	}{
 		{"scope", "map_commented.yml", "map_commented_scope.golden.yml", MapEdit{Scope: &scope}},
-		{"exclusions", "map_commented.yml", "map_commented_exclusions.golden.yml", MapEdit{Exclusions: &exclusions}},
-		{"annotations", "map_commented.yml", "map_commented_annotations.golden.yml", MapEdit{Annotations: &annotations}},
-		{"title adds missing updated", "map_no_updated.yml", "map_no_updated_title.golden.yml", MapEdit{Title: &title}},
+		{
+			"exclusions",
+			"map_commented.yml",
+			"map_commented_exclusions.golden.yml",
+			MapEdit{Exclusions: &exclusions},
+		},
+		{
+			"annotations",
+			"map_commented.yml",
+			"map_commented_annotations.golden.yml",
+			MapEdit{Annotations: &annotations},
+		},
+		{
+			"title adds missing updated",
+			"map_no_updated.yml",
+			"map_no_updated_title.golden.yml",
+			MapEdit{Title: &title},
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
