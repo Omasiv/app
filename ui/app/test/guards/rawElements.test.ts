@@ -80,6 +80,7 @@ const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
   "ui/app/src/library/SavedItemView.tsx": { textarea: 1 },
   "ui/app/src/maps/MapDisplayPanel.tsx": { dialog: 1 },
   "ui/app/src/maps/MapFilterPanel.tsx": { dialog: 1 },
+  "ui/app/src/maps/MapInspectorEdit.tsx": { onKeyDown: 1 },
   "ui/app/src/maps/MapToolbox.tsx": { button: 1, onKeyDown: 1 },
   "ui/app/src/media/BackgroundControl.tsx": { button: 1, input: 4 },
   "ui/app/src/media/ImageEditor.tsx": {
