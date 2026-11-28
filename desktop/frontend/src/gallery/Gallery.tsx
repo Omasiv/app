@@ -30,6 +30,7 @@ import {
   TagInput,
   Tabs,
   TextArea,
+  RadioGroup,
   TextField,
   Tooltip,
   Dialog,
@@ -669,12 +670,23 @@ function FormSamples() {
         help="Press Enter: the spaces at either end go."
         onEnter={() => setText((t) => t.trim())}
       />
+      <TextField label="Min value" type="number" value="3" onChange={() => {}} />
       <TextArea label="Note" value={note} onChange={setNote} rows={2} />
       <Select
         label="Branch"
         value={branch}
         onChange={setBranch}
         options={["main", "work", "dev"].map((b) => ({ value: b, label: b }))}
+      />
+      <RadioGroup
+        label="Branch to publish from"
+        value={branch}
+        onChange={setBranch}
+        options={[
+          { value: "main", label: "main", description: "The branch your site is built from." },
+          { value: "work", label: "work" },
+          { value: "dev", label: "dev", disabled: true },
+        ]}
       />
       <Select
         bare

@@ -94,9 +94,6 @@
   font-weight: 600;
   color: var(--muted);
 }
-.pr-term-target input {
-  width: 100%;
-}
 .pr-merge {
   display: flex;
   flex-direction: column;
@@ -117,12 +114,6 @@
 }
 .pr-merge-warn {
   color: var(--amber) !important;
-}
-.pr-terms-search {
-  width: 200px;
-  border-radius: 14px;
-  min-height: 28px;
-  background: var(--panel);
 }
 /* The rename/merge card follows the scroll, so it is always in reach while terms are picked. */
 .pr-term-action {

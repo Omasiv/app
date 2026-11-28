@@ -228,16 +228,6 @@
   padding: 0 0 10px;
   border-bottom: 1px solid var(--hair);
 }
-.pr-sync-opt {
-  padding: 10px 10px;
-  border-radius: 8px;
-}
-.pr-sync-opt + .pr-sync-opt {
-  border-top-color: transparent;
-}
-.pr-sync-opt.on {
-  background: var(--sunk);
-}
 .pr-sync-settings > p {
   padding: 0;
 }

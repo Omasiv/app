@@ -229,19 +229,6 @@
   min-width: 0;
 }
 
-.pr-row-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.pr-row-form input {
-  width: 100%;
-}
-
 .pr-row-form legend {
   position: absolute;
   width: 1px;
@@ -270,41 +257,6 @@
   border-left: 0;
   border-right: 0;
   border-bottom: 0;
-}
-
-.pr-settings .pr-group {
-  border: 0;
-  padding: 0;
-  margin: 0 0 12px;
-}
-
-.pr-settings .pr-group legend {
-  font-weight: 600;
-  padding: 0;
-  margin-bottom: 6px;
-}
-
-.pr-settings .pr-radio {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 10px;
-  row-gap: 2px;
-  align-items: start;
-  padding: 6px 0;
-}
-
-/* The radio is 16px and sits on the label's first line, not centred in a tall input box. */
-.pr-settings .pr-radio input[type="radio"] {
-  width: 16px;
-  height: 16px;
-  min-height: 0;
-  margin: 2px 0 0;
-  padding: 0;
-  accent-color: var(--accent);
-}
-
-.pr-settings .pr-radio .pr-muted {
-  grid-column: 2;
 }
 
 /* Settings: the extra pieces from the canvas. */
@@ -396,14 +348,6 @@
   gap: 8px;
   align-items: center;
 }
-.dc-field input {
-  flex: 1;
-  min-width: 0;
-}
-.dc-field button {
-  flex: none;
-  white-space: nowrap;
-}
 .ss-rw.dc-address small {
   color: var(--faint);
   font-size: 12px;
@@ -454,33 +398,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-}
-
-.pr-sync-opts {
-  display: flex;
-  flex-direction: column;
-}
-.pr-sync-opt {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  cursor: pointer;
-}
-.pr-sync-opt + .pr-sync-opt {
-  border-top: 1px solid var(--line);
-}
-.pr-sync-opt.on {
-  background: var(--accent-weak);
-}
-.pr-sync-opt input {
-  margin-top: 3px;
-}
-.pr-sync-txt {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12.5px;
 }
 
 /* Settings > Preferences > Keyboard: groups side by side, each shortcut on one short line. */

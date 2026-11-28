@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Select } from "@pressroom/components";
+import { Button, Dialog, Notice, Select, TextField } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AtprotoCollection,
@@ -132,31 +132,18 @@ export function StandardSitePanel({
             </Select>
           </label>
         )}
-        <label>
-          Site address
-          <input
-            className="ss-inp m"
-            value={form.url}
-            placeholder="https://example.com"
-            onChange={(ev) => set({ url: ev.target.value })}
-          />
-        </label>
-        <label>
-          Name
-          <input
-            className="ss-inp"
-            value={form.name}
-            onChange={(ev) => set({ name: ev.target.value })}
-          />
-        </label>
-        <label>
-          Description
-          <input
-            className="ss-inp"
-            value={form.description}
-            onChange={(ev) => set({ description: ev.target.value })}
-          />
-        </label>
+        <TextField
+          label="Site address"
+          value={form.url}
+          placeholder="https://example.com"
+          onChange={(url) => set({ url })}
+        />
+        <TextField label="Name" value={form.name} onChange={(name) => set({ name })} />
+        <TextField
+          label="Description"
+          value={form.description}
+          onChange={(description) => set({ description })}
+        />
       </div>
       <fieldset className="ow-colls">
         <legend>Collections</legend>
@@ -174,11 +161,11 @@ export function StandardSitePanel({
               <option value="all">Every published entry</option>
               <option value="explicit">Only entries I choose</option>
             </Select>
-            <input
-              className="ss-inp m"
-              aria-label={`Address for ${c}`}
+            <TextField
+              label={`Address for ${c}`}
+              hideLabel
               value={v.url}
-              onChange={(ev) => setColl(c, { ...v, url: ev.target.value })}
+              onChange={(url) => setColl(c, { ...v, url })}
             />
           </div>
         ))}

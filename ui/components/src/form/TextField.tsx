@@ -13,7 +13,7 @@ export interface TextFieldProps {
   error?: string;
   placeholder?: string;
   disabled?: boolean;
-  type?: "text" | "url" | "email" | "password" | "search";
+  type?: "text" | "url" | "email" | "password" | "search" | "number";
   /** Enter in the field (submit, or confirm a rename). */
   onEnter?(): void;
   /** Escape in the field (e.g. revert a rename). */

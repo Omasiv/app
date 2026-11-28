@@ -211,25 +211,16 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
   ],
   "settings-flat.css": [".xs-pane input", ".xs-pane select"],
   "settings.css": [
-    ".dc-field button",
-    ".dc-field input",
-    ".pr-row-form input",
-    '.pr-settings .pr-radio input[type="radio"]',
     ".pr-settings button",
     '.pr-settings input:not([type="checkbox"]):not([type="radio"])',
     ".pr-settings select",
-    ".pr-sync-opt input",
   ],
   "shell.css": [
     ".pr-sidebar button:not(.pr-sidebar-foot)",
     '.pr-sidebar button:not(.pr-sidebar-foot):not([aria-current="page"])',
     '.pr-sidebar li > button:hover:not([aria-current="page"])',
   ],
-  "site-tools.css": [
-    ".pr-term-pick select",
-    ".pr-term-target input",
-    '.pr-terms input[type="checkbox"]',
-  ],
+  "site-tools.css": [".pr-term-pick select", '.pr-terms input[type="checkbox"]'],
   "start.css": [".pr-start .rd-first button"],
 };
 

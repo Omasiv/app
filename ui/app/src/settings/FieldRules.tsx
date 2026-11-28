@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Bridge, Field, PatternTest } from "@pressroom/bridge";
+import { TextField } from "@pressroom/components";
 
 const LABELS: Record<string, [string, string]> = {
   string: ["Min length", "Max length"],
@@ -53,45 +54,29 @@ export function FieldRules({ bridge, field, onChange }: FieldRulesProps) {
     field.unique;
   return (
     <div className="ss-rules" role="group" aria-label="Rules">
-      <label>
-        {minLabel}{" "}
-        <input
-          className="ss-inp"
-          type="number"
-          value={field.min ?? ""}
-          onChange={(e) => onChange({ ...field, min: num(e.target.value) })}
-        />
-      </label>
-      <label>
-        {maxLabel}{" "}
-        <input
-          className="ss-inp"
-          type="number"
-          value={field.max ?? ""}
-          onChange={(e) => onChange({ ...field, max: num(e.target.value) })}
-        />
-      </label>
+      <TextField
+        label={minLabel}
+        type="number"
+        value={field.min == null ? "" : String(field.min)}
+        onChange={(v) => onChange({ ...field, min: num(v) })}
+      />
+      <TextField
+        label={maxLabel}
+        type="number"
+        value={field.max == null ? "" : String(field.max)}
+        onChange={(v) => onChange({ ...field, max: num(v) })}
+      />
       {canPattern && (
         <>
-          <label>
-            Pattern (Go syntax, matches the whole value){" "}
-            <input
-              className="ss-inp m"
-              value={pattern}
-              spellCheck={false}
-              onChange={(e) => onChange({ ...field, pattern: e.target.value || undefined })}
-            />
-          </label>
+          <TextField
+            label="Pattern (Go syntax, matches the whole value)"
+            value={pattern}
+            input={{ spellCheck: false }}
+            onChange={(v) => onChange({ ...field, pattern: v || undefined })}
+          />
           {pattern && (
             <>
-              <label>
-                Try a value{" "}
-                <input
-                  className="ss-inp"
-                  value={sample}
-                  onChange={(e) => setSample(e.target.value)}
-                />
-              </label>
+              <TextField label="Try a value" value={sample} onChange={setSample} />
               {result && (sample !== "" || !result.valid) && (
                 <span role="status">
                   {!result.valid
@@ -106,14 +91,11 @@ export function FieldRules({ bridge, field, onChange }: FieldRulesProps) {
         </>
       )}
       {has && (
-        <label>
-          Message when it fails{" "}
-          <input
-            className="ss-inp"
-            value={field.message ?? ""}
-            onChange={(e) => onChange({ ...field, message: e.target.value || undefined })}
-          />
-        </label>
+        <TextField
+          label="Message when it fails"
+          value={field.message ?? ""}
+          onChange={(v) => onChange({ ...field, message: v || undefined })}
+        />
       )}
     </div>
   );

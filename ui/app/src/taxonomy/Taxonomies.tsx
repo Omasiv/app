@@ -6,7 +6,7 @@ import {
   type Field,
   type TermList,
 } from "@pressroom/bridge";
-import { Button, Notice, Select } from "@pressroom/components";
+import { Button, Notice, Select, TextField } from "@pressroom/components";
 import { PageHeader } from "../shell/PageHeader";
 import { TermTable } from "./TermTable";
 import { MergeDialog } from "./MergeDialog";
@@ -141,13 +141,13 @@ export function Taxonomies({
         }
       />
       <div className="pr-terms-bar">
-        <input
+        <TextField
           type="search"
-          className="pr-terms-search"
-          aria-label="Filter terms"
+          label="Filter terms"
+          hideLabel
           placeholder="Filter terms"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
         />
         {withTerms.length > 1 && (
           <Select
@@ -224,23 +224,23 @@ export function Taxonomies({
                   Clear
                 </Button>
               </div>
-              <label className="pr-term-target">
-                <span>
-                  {selected.length === 1
-                    ? "New name, or an existing term to merge into"
-                    : "Merge into"}
-                </span>
-                <input
-                  list="pr-term-targets"
+              <div className="pr-term-target">
+                <TextField
+                  label={
+                    selected.length === 1
+                      ? "New name, or an existing term to merge into"
+                      : "Merge into"
+                  }
                   value={target}
-                  onChange={(e) => setTarget(e.target.value)}
+                  onChange={setTarget}
+                  input={{ list: "pr-term-targets" }}
                 />
                 <datalist id="pr-term-targets">
                   {others.map((t) => (
                     <option key={t.value} value={t.value} />
                   ))}
                 </datalist>
-              </label>
+              </div>
               {target.trim() && (
                 <MergeDialog
                   terms={list.terms}

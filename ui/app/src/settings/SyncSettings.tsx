@@ -1,4 +1,4 @@
-import { Badge, Field } from "@pressroom/components";
+import { Badge, Field, RadioGroup } from "@pressroom/components";
 import type { ReactNode } from "react";
 
 /** One of the page's three cards, its title and description inside it. */
@@ -30,22 +30,16 @@ export function SyncSettings({ cadence, onCadence }: SyncSettingsProps) {
     <section aria-label="Sync" className="pr-sync-settings">
       <div className="pr-sync-grid">
         <SyncCard title="Drafts" desc="Kept on this device, sent to your host in the background.">
-          <div role="radiogroup" aria-label="Background sync" className="pr-sync-opts">
-            {Object.values(CADENCES).map((c) => (
-              <label key={c.id} className={`pr-sync-opt${cadence === c.id ? " on" : ""}`}>
-                <input
-                  type="radio"
-                  name="sync-cadence"
-                  checked={cadence === c.id}
-                  onChange={() => onCadence(c.id)}
-                />
-                <span className="pr-sync-txt">
-                  <strong>{c.label}</strong>
-                  <span className="pr-muted">{c.description}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+          <RadioGroup
+            label="Background sync"
+            value={cadence}
+            onChange={onCadence}
+            options={Object.values(CADENCES).map((c) => ({
+              value: c.id,
+              label: c.label,
+              description: c.description,
+            }))}
+          />
         </SyncCard>
         <SyncCard
           title="Changes to your live site"

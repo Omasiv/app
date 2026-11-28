@@ -6,6 +6,7 @@ export * from "./TextField";
 export * from "./TextArea";
 export * from "./Select";
 export * from "./Segmented";
+export * from "./RadioGroup";
 export * from "./Field";
 export * from "./Tooltip";
 export * from "./Slider";

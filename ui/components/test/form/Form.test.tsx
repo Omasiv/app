@@ -6,6 +6,7 @@ import {
   Button,
   Checkbox,
   Field,
+  RadioGroup,
   Segmented,
   Select,
   Switch,
@@ -128,6 +129,13 @@ describe("TextField", () => {
     expect(onEscape).toHaveBeenCalledTimes(1);
     expect(onKeyDown).toHaveBeenCalledTimes(3);
   });
+  it("takes a number type, as a spin button that reports text", async () => {
+    const onChange = vi.fn();
+    renderThemed(<TextField label="Min value" type="number" value="" onChange={onChange} />);
+    const input = screen.getByRole("spinbutton", { name: "Min value" });
+    await userEvent.type(input, "4");
+    expect(onChange).toHaveBeenLastCalledWith("4");
+  });
   it("merges a caller's aria-describedby and aria-invalid with its own", () => {
     renderThemed(
       <TextField
@@ -143,6 +151,51 @@ describe("TextField", () => {
     expect(described).toContain("token-err");
     expect(described).toHaveLength(2);
     expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
+});
+
+describe("RadioGroup", () => {
+  it("is a named group of radios, one checked, that reports the picked value", async () => {
+    function Sample() {
+      const [v, setV] = useState<"rows" | "cards">("rows");
+      return (
+        <RadioGroup<"rows" | "cards">
+          label="View"
+          value={v}
+          onChange={setV}
+          options={[
+            { value: "rows", label: "Rows", description: "One line each." },
+            { value: "cards", label: "Cards" },
+          ]}
+        />
+      );
+    }
+    renderThemed(<Sample />);
+    const group = screen.getByRole("radiogroup", { name: "View" });
+    expect(group).toBeTruthy();
+    const rows = screen.getByRole("radio", { name: "Rows" }) as HTMLInputElement;
+    const cards = screen.getByRole("radio", { name: "Cards" }) as HTMLInputElement;
+    expect(rows.checked).toBe(true);
+    expect(rows.getAttribute("aria-describedby")).toBeTruthy();
+    await userEvent.click(cards);
+    expect(cards.checked).toBe(true);
+    expect(rows.checked).toBe(false);
+  });
+  it("disables one option, or all of them", () => {
+    renderThemed(
+      <RadioGroup
+        label="Sync"
+        value="a"
+        onChange={() => {}}
+        disabled
+        options={[
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+        ]}
+      />,
+    );
+    expect((screen.getByRole("radio", { name: "A" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("radio", { name: "B" }) as HTMLInputElement).disabled).toBe(true);
   });
 });
 

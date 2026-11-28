@@ -1,4 +1,4 @@
-import { Panel, Notice, Section, toast } from "@pressroom/components";
+import { Panel, Notice, RadioGroup, Section, toast } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -54,26 +54,18 @@ export function SaveHistory({
       description={`For ${site.name}, on this device. Saves already sent are never rewritten.`}
     >
       <Panel>
-        <fieldset
-          role="radiogroup"
-          aria-label="How saves are kept"
-          className="pr-group"
+        <RadioGroup
+          label="How saves are kept"
+          value={history}
           disabled={busy}
-        >
-          {HISTORY.map((h) => (
-            <label key={h.id} className="pr-radio">
-              <input
-                type="radio"
-                name="save-history"
-                checked={history === h.id}
-                onChange={() => void choose(h.id)}
-              />
-              <strong>{h.label}</strong>
-              <span className="pr-muted">{h.description}</span>
-            </label>
-          ))}
-          {error && <Notice kind="error">{error}</Notice>}
-        </fieldset>
+          onChange={(h) => void choose(h)}
+          options={HISTORY.map((h) => ({
+            value: h.id,
+            label: h.label,
+            description: h.description,
+          }))}
+        />
+        {error && <Notice kind="error">{error}</Notice>}
       </Panel>
     </Section>
   );
