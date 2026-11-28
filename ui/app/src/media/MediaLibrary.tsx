@@ -8,6 +8,7 @@ import {
   Select,
   toast,
 } from "@pressroom/components";
+import { useCommands } from "@pressroom/commands";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -277,14 +278,18 @@ export function MediaLibrary({
       () => say(list.length === 1 ? "Path copied" : `${list.length} paths copied`),
       () => say("Could not copy"),
     );
-  useEffect(() => {
-    if (picked.length === 0) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !removing) setPicked([]);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [picked.length, removing]);
+  useCommands([
+    {
+      id: "media.clear-picked",
+      title: "Clear the selection",
+      keys: "Escape",
+      palette: false,
+      allowInInputs: true,
+      preventDefault: false,
+      enabled: picked.length > 0 && !removing,
+      run: () => setPicked([]),
+    },
+  ]);
 
   return (
     <section
@@ -921,13 +926,20 @@ function MediaPanel({
     }
   }, [bridge, siteId, item, meta, onSaved]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !(e.target instanceof HTMLTextAreaElement)) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useCommands([
+    {
+      id: "media.close-details",
+      title: "Close the details panel",
+      keys: "Escape",
+      palette: false,
+      allowInInputs: true,
+      preventDefault: false,
+      // A textarea keeps its Escape (e.g. to leave a caption it is editing).
+      run: () => {
+        if (!(document.activeElement instanceof HTMLTextAreaElement)) onClose();
+      },
+    },
+  ]);
 
   return (
     <aside className="md-panel" role="dialog" aria-label={`Details for ${mediaName(item)}`}>

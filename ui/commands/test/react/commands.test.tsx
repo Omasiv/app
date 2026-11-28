@@ -120,6 +120,20 @@ describe("useCommands", () => {
     expect(press("s")).toBe(false); // fireEvent returns false when preventDefault was called
   });
 
+  it("a fallback with preventDefault: false runs but leaves the event for an open dialog", () => {
+    const run = vi.fn();
+    render(
+      <CommandProvider>
+        <Ctx
+          commands={[{ id: "close", title: "Close", keys: "Escape", preventDefault: false, run }]}
+        />
+      </CommandProvider>,
+    );
+    // fireEvent returns false only when preventDefault was called.
+    expect(press("Escape", { ctrlKey: false })).toBe(true);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("runs the latest closure without re-registering", () => {
     const calls: number[] = [];
     function Counter() {

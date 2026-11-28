@@ -100,7 +100,6 @@ const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
     button: 3,
     input: 4,
     dialog: 1,
-    keydownListener: 2,
   },
   "ui/app/src/media/MediaMetadataFields.tsx": { button: 1, textarea: 1 },
   "ui/app/src/media/MediaPicker.tsx": { button: 2, input: 1 },

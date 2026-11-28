@@ -31,7 +31,7 @@ export function attachKeys(
         const cmd = registry.forKeys(k);
         if (!cmd) return;
         if (inField(e.target) && !cmd.allowInInputs) return;
-        e.preventDefault();
+        if (cmd.preventDefault !== false) e.preventDefault();
         void cmd.run();
       };
     // Our own rule for text fields above, so tinykeys ignores only repeats and IME composition.
