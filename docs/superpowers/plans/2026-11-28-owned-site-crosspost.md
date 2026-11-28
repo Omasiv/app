@@ -6,7 +6,7 @@
 
 **Architecture:** A pure `core/sitecopy` package maps fields and inventories/rewrites references. `core/api` snapshots source/destination state, prepares and validates review models, and orchestrates an idempotent destination draft plus bounded object-storage transfers. Shared React screens consume only JSON bridge types and existing reusable controls.
 
-**Tech Stack:** Existing Go, go-git, Goldmark, frontmatter/schema/validation and S3 abstractions; TypeScript/React/Tamagui; Wails generated bindings; existing testgit and HTTP fakes. No new dependencies.
+**Tech Stack:** Existing Go, go-git, frontmatter/schema/validation, reference scanners and S3 abstractions; TypeScript/React/Tamagui; Wails generated bindings; existing testgit and HTTP fakes. No new dependencies. Core does not currently depend on Goldmark; extend a source-span scanner for supported Markdown forms instead of assuming a parser dependency exists.
 
 **Spec:** `docs/superpowers/specs/2026-11-28-owned-site-crosspost-design.md` (approved).
 
@@ -66,11 +66,11 @@ Names below are fixed across Go API and camelCase JSON/bridge types. Go API type
 
 **Interfaces:** produce `SuggestMappings(sourceFields, destinationFields []schema.Field, values map[string]any) []Mapping`; `MapFields(source map[string]any, destination []schema.Field, mappings []Mapping, overrides map[string]any, omitted [][]string) (map[string]any, []Diagnostic)`; `InventoryReferences(body []byte, fields map[string]any, fieldsSchema []schema.Field) Inventory`; `Rewrite(body []byte, fields map[string]any, inventory Inventory, replacements map[string]string) ([]byte, map[string]any, error)`. `Mapping`, `Diagnostic`, `Inventory`, `Asset`, `Occurrence`, `Target`, `StorageLocation { Endpoint, Bucket string }` definitions live in model.go. Inventory records exact source spans and structured field paths; stable asset IDs never embed credentials. Replacements are keyed by occurrence/group identity where the same source asset maps to different targets.
 
-- [ ] Write table tests: `TestMappingsPreserveFalseZeroEmpty`, `TestMappingsRejectInvalidSelectAndReference`, `TestMappingsNestedPaths`, `TestMappingsRejectDuplicateDestinations`, `TestMappingsDropDeliveryMetadata`. Assert `false`, `0`, empty list and nested values survive; invalid destination enum/relation/ref values and duplicate targets produce blockers. Reuse the identity exclusion behavior in `entry_ops.go` and existing provider record schemas; metadata stripping applies even to manual mappings/overrides.
-- [ ] Add goldens for inline/reference-style images and attachment links, encoded spaces, duplicate destinations, query/fragment suffixes, bundle-relative assets and unsupported generator forms. Assert unrelated Markdown remains byte-identical and only recognized spans/field paths change. Preserve reference definitions shared by multiple uses without double replacement; classify ordinary content links separately.
-- [ ] Run `go test ./core/sitecopy/...` and verify failing tests before implementation.
-- [ ] Implement mapping/type compatibility from the spec, immutable copies of caller values, and parser-based inventory/rewrite using existing parser dependencies. No source-site relation/ref resolution is assumed; API validation supplies destination existence checks later. Produce diagnostic records for raw/unhandled values.
-- [ ] Run pure tests and `git diff --check`; commit **Add site copy mapping and reference adaptation** (M7 body).
+- [x] Write table tests: `TestMappingsPreserveFalseZeroEmpty`, `TestMappingsRejectInvalidSelectAndReference`, `TestMappingsNestedPaths`, `TestMappingsRejectDuplicateDestinations`, `TestMappingsDropDeliveryMetadata`. Assert `false`, `0`, empty list and nested values survive; invalid destination enum/relation/ref values and duplicate targets produce blockers. Reuse the identity exclusion behavior in `entry_ops.go` and existing provider record schemas; metadata stripping applies even to manual mappings/overrides.
+- [x] Add goldens for inline/reference-style images and attachment links, encoded spaces, duplicate destinations, query/fragment suffixes, bundle-relative assets and unsupported generator forms. Assert unrelated Markdown remains byte-identical and only recognized spans/field paths change. Preserve reference definitions shared by multiple uses without double replacement; classify ordinary content links separately.
+- [x] Run `go test ./core/sitecopy/...` and verify failing tests before implementation.
+- [x] Implement mapping/type compatibility from the spec, immutable copies of caller values, and source-span inventory/rewrite extending existing reference scanning logic (`core/api/links_extract.go` and longform helpers). Do not introduce a parser dependency. No source-site relation/ref resolution is assumed; API validation supplies destination existence checks later. Produce diagnostic records for raw/unhandled values.
+- [x] Run pure tests and `git diff --check`; commit **Add site copy mapping and reference adaptation** (M7 body).
 
 ## Task 2: Bounded storage transfer primitives
 
@@ -78,10 +78,10 @@ Names below are fixed across Go API and camelCase JSON/bridge types. Go API type
 
 **Interfaces:** produce `func (s S3) ReadObject(ctx context.Context, key string, limit int64) ([]byte, string, error)` and `func (s S3) PutIfAbsent(ctx context.Context, key string, data []byte, mime string) (string, error)`; export sentinel `ErrObjectExists`. Reuse ordinary S3 object URL/key validation, signed requests and credential-safe error handling. Pure `sitecopy.SameStorage(a, b StorageLocation) bool` compares effective endpoint and bucket, never identity ID or upload prefix.
 
-- [ ] Write HTTP-fake tests `TestReadObjectBounded` (20MiB succeeds, 20MiB+1 fails, lying/missing Content-Length bounded while reading), `TestPutIfAbsentPreservesExistingObject` (signed conditional PUT; conflict leaves bytes intact), `TestCopyStorageIdentity` (same endpoint/bucket different prefixes reuses; same credential ID/different bucket copies; unresolved endpoint does not equate). Include malformed key/path, cancelled reads and errors that do not contain keys/secrets.
-- [ ] Run `go test ./core/media ./core/sitecopy -run 'Object|CopyStorage'`; verify failures, implement smallest capability, rerun green.
-- [ ] Use client-mediated transfer initially; provider-side copy is optional in the spec and unnecessary for correctness. Do not reuse ReadPreview for arbitrary attachments. A provider refusing conditional create must report unsupported safe copy; never fall back to overwrite.
-- [ ] Commit **Add bounded conditional object transfers** (M7 body).
+- [x] Write HTTP-fake tests `TestReadObjectBounded` (20MiB succeeds, 20MiB+1 fails, lying/missing Content-Length bounded while reading), `TestPutIfAbsentPreservesExistingObject` (signed conditional PUT; conflict leaves bytes intact), `TestCopyStorageIdentity` (same endpoint/bucket different prefixes reuses; same credential ID/different bucket copies; unresolved endpoint does not equate). Include malformed key/path, cancelled reads and errors that do not contain keys/secrets.
+- [x] Run `go test ./core/media ./core/sitecopy -run 'Object|CopyStorage'`; verify failures, implement smallest capability, rerun green.
+- [x] Use client-mediated transfer initially; provider-side copy is optional in the spec and unnecessary for correctness. Do not reuse ReadPreview for arbitrary attachments. A provider refusing conditional create must report unsupported safe copy; never fall back to overwrite.
+- [x] Commit **Add bounded conditional object transfers** (M7 body).
 
 ## Task 3: Read-only prepare and review APIs
 

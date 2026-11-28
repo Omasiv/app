@@ -139,6 +139,12 @@ func (s S3) objectURL(key string) (*url.URL, error) {
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		return nil, fmt.Errorf("%w: endpoint %q is not an http(s) URL", ErrS3, s.Endpoint)
 	}
+	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return nil, fmt.Errorf(
+			"%w: endpoint must not contain credentials, a query or a fragment",
+			ErrS3,
+		)
+	}
 	if strings.HasSuffix(u.Hostname(), "amazonaws.com") {
 		u.Host = s.Bucket + "." + u.Host
 		u.Path = "/" + key
