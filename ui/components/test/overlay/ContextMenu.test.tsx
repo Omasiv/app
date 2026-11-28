@@ -19,6 +19,31 @@ describe("ContextMenu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("claims Escape, so a screen's own Escape listener sees it handled", () => {
+    // A screen's Escape command listens on the window from the start, before any menu opens.
+    const seen: boolean[] = [];
+    const later = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") seen.push(ev.defaultPrevented);
+    };
+    window.addEventListener("keydown", later);
+    try {
+      renderThemed(
+        <ContextMenu label="A" items={[{ label: "One", onSelect: () => {} }]}>
+          <button>A</button>
+        </ContextMenu>,
+      );
+      fireEvent.contextMenu(screen.getByText("A"));
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(seen).toEqual([true]);
+      // With no menu open, Escape is left alone for the screen.
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(seen).toEqual([true, false]);
+    } finally {
+      window.removeEventListener("keydown", later);
+    }
+  });
+
   it("closes on Escape and leaves the system menu alone with no items", () => {
     renderThemed(
       <>

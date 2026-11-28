@@ -82,17 +82,21 @@ export function ContextMenu({ label, items, children }: ContextMenuProps) {
     const down = (ev: PointerEvent) => {
       if (!list.current?.contains(ev.target as Node)) close();
     };
+    // Escape belongs to the menu while it is open: claim it first (capture) so a screen's Escape
+    // command, which listens later on the window, sees it was handled and does not also run.
     const key = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") close();
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      close();
     };
     window.addEventListener("pointerdown", down, true);
-    window.addEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
     window.addEventListener("blur", close);
     window.addEventListener("resize", close);
     document.addEventListener("scroll", close, true);
     return () => {
       window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", key, true);
       window.removeEventListener("blur", close);
       window.removeEventListener("resize", close);
       document.removeEventListener("scroll", close, true);
