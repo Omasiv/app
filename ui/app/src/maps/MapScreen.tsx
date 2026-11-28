@@ -358,6 +358,9 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
             filter={filter}
             onFilter={setFilter}
             shown={{ nodes: shown.nodes.length, edges: shown.edges.length }}
+            onSelectEdge={(id) => choose({ kind: "edge", id })}
+            onFocus={(key) => canvas.current?.focusOn(key)}
+            onEditScope={() => setScoping(true)}
             onPick={(key) => {
               choose({ kind: "node", key });
               canvas.current?.focusOn(key);

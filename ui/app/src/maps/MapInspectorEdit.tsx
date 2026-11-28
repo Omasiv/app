@@ -40,17 +40,19 @@ export function ConnectPanel({ from, edits }: { from: MapGraphNode; edits: Inspe
 }
 
 /** Edits to a selected node: its fields when the author made it, and the flows that apply. */
-export function NodeEdit({ node, edits }: { node: MapGraphNode; edits: InspectorEdits }) {
+export function NodeEdit({
+  node,
+  editing,
+  edits,
+}: {
+  node: MapGraphNode;
+  /** The edit form is open (the Edit button). */
+  editing: boolean;
+  edits: InspectorEdits;
+}) {
   return (
     <div className="pr-map-edit">
-      <Button size="small" disabled={edits.busy} onPress={() => edits.onStartConnect(node)}>
-        {W.connectButton}
-      </Button>
-      {node.manual ? (
-        <NodeForm key={node.key} node={node} edits={edits} />
-      ) : (
-        <p className="pr-map-help">{W.discoveredNoRemove}</p>
-      )}
+      {node.manual && editing && <NodeForm key={node.key} node={node} edits={edits} />}
       {node.manual && node.missing && node.type === "entry" && (
         <Button size="small" disabled={edits.busy} onPress={() => edits.onRelink(node)}>
           {W.relinkButton}

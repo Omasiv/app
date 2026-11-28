@@ -88,6 +88,98 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pr-map-node-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pr-map-node-head .pr-map-glyph {
+  margin-top: 5px;
+}
+
+.pr-map-node-head .pr-map-detail-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pr-map-subtitle {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.pr-map-path {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.pr-map-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pr-map-ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pr-map-conn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pr-map-conn-kind {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.pr-map-conn-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-map-conn {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pr-map-conn-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.pr-map-conn-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pr-map-conn-reason {
+  color: var(--muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
 .pr-map-hint {
   margin-top: 4px;
 }

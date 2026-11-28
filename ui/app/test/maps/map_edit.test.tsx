@@ -459,7 +459,8 @@ describe("map editing", () => {
     renderEditor(bridge, map.id);
     await user.click(await screen.findByRole("button", { name: "Note: Ideas" }));
     expect(screen.queryByRole("button", { name: "Remove node" })).toBeNull();
-    expect(screen.getByText(/cannot be removed here/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.getByText(/change the scope to remove it/)).toBeTruthy();
 
     await openAdd(user);
     const dialog = await screen.findByRole("dialog");
@@ -467,6 +468,7 @@ describe("map editing", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add planned idea" }));
     await user.click(await screen.findByRole("button", { name: "Plan: Draft" }, { timeout: 4000 }));
 
+    await user.click(screen.getByRole("button", { name: "Edit" }));
     await user.clear(screen.getByRole("textbox", { name: "Title" }));
     await user.type(screen.getByRole("textbox", { name: "Title" }), "Final");
     await user.type(screen.getByRole("textbox", { name: "Colour" }), "#2f6fdd");

@@ -1,8 +1,12 @@
 import { Badge, Button, IconButton, Notice } from "@pressroom/components";
 import type { MapEdge, MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
+import { useState } from "react";
+import { KindGlyph } from "./KindGlyph";
 import type { MapFilter } from "./mapFilter";
+import { MapConnections } from "./MapConnections";
 import { PanelIcon } from "./MapIcons";
 import { MapOverview } from "./MapOverview";
+import { nodeLabel } from "./nodeLabel";
 import { useInspectorCollapsed } from "./useInspectorCollapsed";
 import {
   ConnectPanel,
@@ -21,6 +25,11 @@ export interface MapInspectorProps {
   onFilter(patch: Partial<MapFilter>): void;
   /** Selects a node and brings it into view. */
   onPick(key: string): void;
+  /** Selects a connection, to give it a note. */
+  onSelectEdge(id: string): void;
+  /** Brings a node into view and lets its neighbours stand out. */
+  onFocus(key: string): void;
+  onEditScope(): void;
   /** Counts left on the canvas by the filter. */
   shown: { nodes: number; edges: number };
   node?: MapGraphNode;
@@ -40,25 +49,11 @@ export interface MapInspectorProps {
 export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 
 /**
- * The side region of the map: what is selected, the connection being drawn, or the counts when
+ * The side region of the map: what is selected, the connection being drawn, or an overview when
  * nothing is. Hidden connections are listed below, whatever is selected.
  */
-export function MapInspector({
-  nodes,
-  edges,
-  filter,
-  onFilter,
-  onPick,
-  shown,
-  node,
-  edge,
-  excluded,
-  titleOf,
-  openError,
-  onOpen,
-  onOpenUrl,
-  edits,
-}: MapInspectorProps) {
+export function MapInspector(p: MapInspectorProps) {
+  const { node, edge, edits } = p;
   const [collapsed, setCollapsed] = useInspectorCollapsed();
   if (collapsed)
     return (
@@ -78,82 +73,88 @@ export function MapInspector({
       {edits.connecting ? (
         <ConnectPanel from={edits.connecting} edits={edits} />
       ) : node ? (
-        <NodeDetails
-          node={node}
-          openError={openError}
-          onOpen={onOpen}
-          onOpenUrl={onOpenUrl}
-          edits={edits}
-        />
+        <NodeDetails key={node.key} {...p} node={node} />
       ) : edge ? (
-        <EdgeDetails edge={edge} titleOf={titleOf} edits={edits} />
+        <EdgeDetails edge={edge} nodes={p.nodes} onPick={p.onPick} edits={edits} />
       ) : (
         <MapOverview
-          nodes={nodes}
-          edges={edges}
-          filter={filter}
-          onFilter={onFilter}
-          onPick={onPick}
-          shown={shown}
+          nodes={p.nodes}
+          edges={p.edges}
+          filter={p.filter}
+          onFilter={p.onFilter}
+          onPick={p.onPick}
+          shown={p.shown}
         />
       )}
-      <HiddenConnections excluded={excluded} titleOf={titleOf} edits={edits} />
+      <HiddenConnections excluded={p.excluded} titleOf={p.titleOf} edits={edits} />
     </aside>
   );
 }
 
 const OPENABLE = new Set<MapNodeType>(["entry", "note", "saved"]);
 
+/** Where a node comes from, in a line or two: an entry's site and file, a link's domain. */
+function subtitle(node: MapGraphNode): { text: string; mono?: string } | null {
+  if (node.type === "entry") {
+    const rest = node.key.slice("entry:".length);
+    const i = rest.indexOf(":");
+    return i < 0 ? null : { text: rest.slice(0, i), mono: rest.slice(i + 1) };
+  }
+  if (node.type === "url" || node.type === "saved") {
+    try {
+      return { text: new URL(node.url).hostname.replace(/^www\./, "") };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function NodeDetails({
   node,
+  nodes,
+  edges,
   openError,
   onOpen,
   onOpenUrl,
+  onPick,
+  onFocus,
+  onSelectEdge,
+  onEditScope,
   edits,
-}: {
-  node: MapGraphNode;
-  openError: string;
-  onOpen(node: MapGraphNode): void;
-  onOpenUrl(url: string): void;
-  edits: InspectorEdits;
-}) {
+}: MapInspectorProps & { node: MapGraphNode }) {
+  const [editing, setEditing] = useState(false);
   const openable = OPENABLE.has(node.type);
+  const sub = subtitle(node);
+  const status = node.missing ? W.statusMissing : node.manual ? W.sourceManual : W.sourceDiscovered;
   return (
     <div className="pr-map-detail">
-      <h3 className="pr-map-detail-title">{node.title}</h3>
+      <header className="pr-map-node-head">
+        <span className={`pr-map-k-${node.type}`}>
+          <KindGlyph type={node.type} missing={node.missing} />
+        </span>
+        <h3 className="pr-map-detail-title">{node.title || nodeLabel(node)}</h3>
+      </header>
+      {sub && (
+        <p className="pr-map-subtitle">
+          {sub.text}
+          {sub.mono && <code className="pr-map-path">{sub.mono}</code>}
+        </p>
+      )}
       <div className="pr-map-meta">
         <Badge state="neutral">{W.typeNames[node.type]}</Badge>
-        {node.missing && <Badge state="warn">{W.missingNode}</Badge>}
+        <Badge state={node.missing ? "warn" : "neutral"}>{status}</Badge>
       </div>
-      <dl className="pr-map-facts">
-        <dt>{W.sourceLabel}</dt>
-        <dd>{node.manual ? W.sourceManual : W.sourceDiscovered}</dd>
-        {node.missing && (
-          <>
-            <dt>{W.missingTitle}</dt>
-            <dd>{node.title}</dd>
-          </>
+      {node.url && node.type !== "url" && <p className="pr-map-break">{node.url}</p>}
+      {node.note && <p className="pr-map-note">{node.note}</p>}
+
+      <div className="pr-map-actions">
+        {openable && !node.missing && (
+          <Button size="small" variant="primary" onPress={() => onOpen(node)}>
+            {W.open}
+          </Button>
         )}
-        {node.url && node.type !== "url" && (
-          <>
-            <dt>{W.linkLabel}</dt>
-            <dd className="pr-map-break">{node.url}</dd>
-          </>
-        )}
-        {node.note && (
-          <>
-            <dt>{W.nodeNoteLabel}</dt>
-            <dd>{node.note}</dd>
-          </>
-        )}
-      </dl>
-      {openable && !node.missing && (
-        <Button size="small" variant="primary" onPress={() => onOpen(node)}>
-          {W.open}
-        </Button>
-      )}
-      {node.type === "url" && !node.missing && (
-        <>
+        {node.type === "url" && !node.missing && (
           <Button
             size="small"
             variant="primary"
@@ -162,50 +163,94 @@ function NodeDetails({
           >
             {W.openLink}
           </Button>
-          {!isWebUrl(node.url) && <p className="pr-map-help">{W.openLinkBlocked}</p>}
-        </>
-      )}
-      {(openable || node.type === "url") && node.missing && (
-        <>
+        )}
+        {(openable || node.type === "url") && node.missing && (
           <Button size="small" disabled>
             {W.open}
           </Button>
-          <p className="pr-map-help">{W.openMissing}</p>
-        </>
+        )}
+        <Button size="small" disabled={edits.busy} onPress={() => edits.onStartConnect(node)}>
+          {W.connectButton}
+        </Button>
+        <Button size="small" onPress={() => onFocus(node.key)}>
+          {W.focusButton}
+        </Button>
+        {node.manual && (
+          <Button size="small" onPress={() => setEditing(!editing)}>
+            {editing ? W.doneEditing : W.editButton}
+          </Button>
+        )}
+      </div>
+      {node.type === "url" && !isWebUrl(node.url) && !node.missing && (
+        <p className="pr-map-help">{W.openLinkBlocked}</p>
       )}
-      {!openable && node.type !== "url" && <p className="pr-map-help">{W.noOpen}</p>}
+      {(openable || node.type === "url") && node.missing && (
+        <p className="pr-map-help">{W.openMissing}</p>
+      )}
       {openError && <Notice kind="error">{openError}</Notice>}
-      <NodeEdit node={node} edits={edits} />
+      {!node.manual && (
+        <p className="pr-map-help">
+          {W.discoveredInline}{" "}
+          <Button size="small" variant="link" onPress={onEditScope}>
+            {W.editScope}
+          </Button>
+        </p>
+      )}
+      <NodeEdit node={node} editing={editing} edits={edits} />
+      <MapConnections
+        node={node}
+        nodes={nodes}
+        edges={edges}
+        onPick={onPick}
+        onSelectEdge={onSelectEdge}
+        edits={edits}
+      />
     </div>
   );
 }
 
 function EdgeDetails({
   edge,
-  titleOf,
+  nodes,
+  onPick,
   edits,
 }: {
   edge: MapGraphEdge;
-  titleOf(key: string): string;
+  nodes: MapGraphNode[];
+  onPick(key: string): void;
   edits: InspectorEdits;
 }) {
+  const byKey = new Map(nodes.map((n) => [n.key, n]));
+  const end = (key: string) => {
+    const n = byKey.get(key);
+    return (
+      <Button size="small" variant="ghost" onPress={() => onPick(key)}>
+        {n && <KindGlyph type={n.type} missing={n.missing} />}
+        <span className="pr-map-kind-name">{n ? nodeLabel(n) : key}</span>
+      </Button>
+    );
+  };
   return (
     <div className="pr-map-detail">
-      <h3 className="pr-map-detail-title">{W.kindNames[edge.kind]}</h3>
-      <p className="pr-map-break">{W.endpoints(titleOf(edge.from), titleOf(edge.to))}</p>
+      <div className="pr-map-ends">
+        {end(edge.from)}
+        <span aria-hidden="true">→</span>
+        {end(edge.to)}
+      </div>
+      <div className="pr-map-meta">
+        <Badge state="neutral">{W.kindNames[edge.kind]}</Badge>
+        <Badge state="neutral">{edge.manual ? W.sourceManual : W.sourceDiscovered}</Badge>
+      </div>
       {edge.vanished ? (
         <Notice kind="warn">{W.vanishedEdge}</Notice>
       ) : (
-        <dl className="pr-map-facts">
-          <dt>{W.sourceLabel}</dt>
-          <dd>{edge.manual ? W.sourceManual : W.sourceDiscovered}</dd>
-          {!edge.manual && edge.reason && (
-            <>
-              <dt>{W.reasonLabel}</dt>
-              <dd>{edge.reason}</dd>
-            </>
-          )}
-        </dl>
+        !edge.manual &&
+        edge.reason && (
+          <>
+            <p className="pr-map-subtitle">{W.whyConnected}</p>
+            <p className="pr-map-break">{edge.reason}</p>
+          </>
+        )
       )}
       {edge.label && (
         <dl className="pr-map-facts">
