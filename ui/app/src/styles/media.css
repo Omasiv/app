@@ -852,19 +852,15 @@
   right: 12px;
   bottom: 50px;
   z-index: 2;
-  height: 24px;
-  border: 0;
+  display: flex;
+  justify-content: center;
   border-radius: 12px;
   background: rgba(20, 20, 19, 0.72);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
   opacity: 0;
   transition: opacity 120ms ease;
-  padding: 0;
 }
 .md-cell:hover .md-copy,
-.md-copy:focus-visible {
+.md-copy:focus-within {
   opacity: 1;
 }
 .md-rw {
