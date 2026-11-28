@@ -58,7 +58,7 @@ const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
   "ui/app/src/content/DeployStatus.tsx": { button: 1, dialog: 1 },
   "ui/app/src/content/DevtoPost.tsx": { textarea: 1 },
   "ui/app/src/content/EntryHistory.tsx": { button: 1 },
-  "ui/app/src/content/EntryList.tsx": { button: 1, input: 2 },
+  "ui/app/src/content/EntryList.tsx": { button: 1 },
   "ui/app/src/content/EntryScreen.tsx": { button: 1, input: 1, onKeyDown: 1 },
   "ui/app/src/content/FediversePost.tsx": { textarea: 1 },
   "ui/app/src/content/MicropubPost.tsx": { textarea: 1 },
@@ -98,7 +98,7 @@ const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
   "ui/app/src/media/MediaGrid.tsx": { button: 1 },
   "ui/app/src/media/MediaLibrary.tsx": {
     button: 3,
-    input: 4,
+    input: 2,
     dialog: 1,
   },
   "ui/app/src/media/MediaMetadataFields.tsx": { button: 1, textarea: 1 },

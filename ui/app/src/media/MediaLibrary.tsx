@@ -1,9 +1,12 @@
 import {
   Button,
+  CheckboxGroup,
+  type CheckboxGroupRows,
   Chip,
   IconButton,
   Menu,
   Notice,
+  rangeSelection,
   Segmented,
   Select,
   toast,
@@ -249,16 +252,19 @@ export function MediaLibrary({
     return desc ? [...sorted].reverse() : sorted;
   }, [base, tab, unusedOnly, missingOnly, largeOnly, sort, desc]);
   const selected = items.find((i) => i.id === selectedId) ?? null;
+  // The boxes on tiles and rows; the anchor is shared with a tile's modifier click (toggle).
+  const boxes = {
+    "aria-label": "Select media",
+    items: shown.map((i) => ({ id: i.id, label: `Select ${mediaName(i)}` })),
+    value: picked,
+    anchor,
+    onChange: (next: string[]) => {
+      setPicked(next);
+      setSelectedId(null);
+    },
+  };
   const toggle = (item: MediaItem, range = false) => {
-    setPicked((all) => {
-      if (range && anchor.current) {
-        const ids = shown.map((i) => i.id);
-        const [a, b] = [ids.indexOf(anchor.current), ids.indexOf(item.id)];
-        if (a >= 0 && b >= 0)
-          return [...new Set([...all, ...ids.slice(Math.min(a, b), Math.max(a, b) + 1)])];
-      }
-      return all.includes(item.id) ? all.filter((x) => x !== item.id) : [...all, item.id];
-    });
+    setPicked(rangeSelection(boxes.items, picked, item.id, range, anchor.current));
     anchor.current = item.id;
     setSelectedId(null);
   };
@@ -558,45 +564,53 @@ export function MediaLibrary({
                 </p>
               </section>
             ) : view === "grid" ? (
-              <ul className="md-grid" aria-label="Media">
-                {shown.map((item) => (
-                  <Tile
-                    key={item.id}
-                    bridge={bridge}
-                    siteId={siteId}
-                    item={item}
-                    on={item.id === selectedId}
-                    chosen={picked.includes(item.id)}
-                    anyChosen={picked.length > 0}
-                    onPick={pick}
-                    onToggle={toggle}
-                    onCopy={(i) => void copy([i])}
-                  />
-                ))}
-              </ul>
+              <CheckboxGroup {...boxes}>
+                {({ box }) => (
+                  <ul className="md-grid" aria-label="Media">
+                    {shown.map((item) => (
+                      <Tile
+                        key={item.id}
+                        bridge={bridge}
+                        siteId={siteId}
+                        item={item}
+                        on={item.id === selectedId}
+                        chosen={picked.includes(item.id)}
+                        anyChosen={picked.length > 0}
+                        onPick={pick}
+                        box={box}
+                        onCopy={(i) => void copy([i])}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </CheckboxGroup>
             ) : (
-              <div className="md-table" role="table" aria-label="Media">
-                <div className="md-tr h" role="row">
-                  <span />
-                  <span>Name</span>
-                  <span>Size</span>
-                  <span>Format</span>
-                  <span>Used in</span>
-                  <span>Alt</span>
-                </div>
-                {shown.map((item) => (
-                  <Row
-                    key={item.id}
-                    bridge={bridge}
-                    siteId={siteId}
-                    item={item}
-                    on={item.id === selectedId}
-                    chosen={picked.includes(item.id)}
-                    onPick={pick}
-                    onToggle={toggle}
-                  />
-                ))}
-              </div>
+              <CheckboxGroup {...boxes}>
+                {({ box }) => (
+                  <div className="md-table" role="table" aria-label="Media">
+                    <div className="md-tr h" role="row">
+                      <span />
+                      <span>Name</span>
+                      <span>Size</span>
+                      <span>Format</span>
+                      <span>Used in</span>
+                      <span>Alt</span>
+                    </div>
+                    {shown.map((item) => (
+                      <Row
+                        key={item.id}
+                        bridge={bridge}
+                        siteId={siteId}
+                        item={item}
+                        on={item.id === selectedId}
+                        chosen={picked.includes(item.id)}
+                        onPick={pick}
+                        box={box}
+                      />
+                    ))}
+                  </div>
+                )}
+              </CheckboxGroup>
             )}
             {selected && (
               <MediaPanel
@@ -714,7 +728,7 @@ function Tile({
   chosen,
   anyChosen,
   onPick,
-  onToggle,
+  box,
   onCopy,
 }: {
   bridge: Bridge;
@@ -724,7 +738,7 @@ function Tile({
   chosen: boolean;
   anyChosen: boolean;
   onPick(item: MediaItem, e?: PickEvent): void;
-  onToggle(item: MediaItem, range?: boolean): void;
+  box: CheckboxGroupRows["box"];
   onCopy(item: MediaItem): void;
 }) {
   const name = mediaName(item);
@@ -761,14 +775,7 @@ function Tile({
         </span>
         <span className="md-tm">{formatSize(item.size)}</span>
       </button>
-      <input
-        type="checkbox"
-        className="md-sel"
-        aria-label={`Select ${name}`}
-        checked={chosen}
-        onChange={() => {}}
-        onClick={(e) => onToggle(item, e.shiftKey)}
-      />
+      {box({ id: item.id, label: `Select ${name}` }, "md-sel")}
       <button
         type="button"
         className="md-copy"
@@ -788,7 +795,7 @@ function Row({
   on,
   chosen,
   onPick,
-  onToggle,
+  box,
 }: {
   bridge: Bridge;
   siteId: string;
@@ -796,20 +803,13 @@ function Row({
   on: boolean;
   chosen: boolean;
   onPick(item: MediaItem, e?: PickEvent): void;
-  onToggle(item: MediaItem, range?: boolean): void;
+  box: CheckboxGroupRows["box"];
 }) {
   const name = mediaName(item);
   const alt = item.kind === "image" ? (item.metadata.alt !== null ? "ok" : "none") : "";
   return (
     <div className="md-rw">
-      <input
-        type="checkbox"
-        className="md-sel inrow"
-        aria-label={`Select ${name}`}
-        checked={chosen}
-        onChange={() => {}}
-        onClick={(e) => onToggle(item, e.shiftKey)}
-      />
+      {box({ id: item.id, label: `Select ${name}` }, "md-sel inrow")}
       <button
         type="button"
         role="row"

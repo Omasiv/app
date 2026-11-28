@@ -15,28 +15,19 @@ const rows = ["a", "b", "c", "d", "e"].map((s): EntrySummary => ({
 }));
 
 describe("useSelection", () => {
-  it("toggle adds and removes a row", () => {
+  it("set replaces the selection and has reads it", () => {
     const { result } = renderHook(() => useSelection(rows, "k"));
-    act(() => result.current.toggle("b.md"));
-    expect([...result.current.selected]).toEqual(["b.md"]);
+    act(() => result.current.set(["b.md"]));
     expect(result.current.has("b.md")).toBe(true);
-    act(() => result.current.toggle("b.md"));
+    act(() => result.current.set([]));
     expect(result.current.selected.size).toBe(0);
   });
 
-  it("a range selects every row between the last toggled and this one", () => {
+  it("the anchor is a ref the group reads: clear drops it", () => {
     const { result } = renderHook(() => useSelection(rows, "k"));
-    act(() => result.current.toggle("b.md"));
-    act(() => result.current.toggle("d.md", { range: true }));
-    expect([...result.current.selected].sort()).toEqual(["b.md", "c.md", "d.md"]);
-  });
-
-  it("a range works upwards too, and with no earlier row selects just the one", () => {
-    const { result } = renderHook(() => useSelection(rows, "k"));
-    act(() => result.current.toggle("e.md", { range: true }));
-    expect([...result.current.selected]).toEqual(["e.md"]);
-    act(() => result.current.toggle("c.md", { range: true }));
-    expect([...result.current.selected].sort()).toEqual(["c.md", "d.md", "e.md"]);
+    result.current.anchor.current = "b.md";
+    act(() => result.current.clear());
+    expect(result.current.anchor.current).toBeNull();
   });
 
   it("selectAll selects the rows given, and clear empties it", () => {
@@ -58,7 +49,7 @@ describe("useSelection", () => {
     const { result, rerender } = renderHook(({ k }) => useSelection(rows, k), {
       initialProps: { k: "one" },
     });
-    act(() => result.current.toggle("a.md"));
+    act(() => result.current.set(["a.md"]));
     rerender({ k: "two" });
     expect(result.current.selected.size).toBe(0);
   });
@@ -67,8 +58,7 @@ describe("useSelection", () => {
     const { result, rerender } = renderHook(({ r }) => useSelection(r, "k"), {
       initialProps: { r: rows },
     });
-    act(() => result.current.toggle("a.md"));
-    act(() => result.current.toggle("b.md"));
+    act(() => result.current.set(["a.md", "b.md"]));
     rerender({ r: rows.slice(1) });
     expect([...result.current.selected]).toEqual(["b.md"]);
   });

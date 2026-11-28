@@ -8,6 +8,7 @@ import {
   Button,
   Panel,
   Checkbox,
+  CheckboxGroup,
   Chip,
   Field,
   Fab,
@@ -615,6 +616,7 @@ function FormSamples() {
   const [note, setNote] = useState("");
   const [branch, setBranch] = useState("main");
   const [mode, setMode] = useState<"each" | "squash">("each");
+  const [picked, setPicked] = useState<string[]>(["b"]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 520 }}>
       <Checkbox
@@ -629,6 +631,13 @@ function FormSamples() {
         onChange={setOn}
         label="Entry (with a sample, aligned in a fixed slot)"
         sample={<span aria-hidden="true">●</span>}
+      />
+      <CheckboxGroup
+        aria-label="Group with range selection"
+        selectAllLabel="Select all"
+        items={["Alpha", "Bravo", "Charlie", "Delta"].map((label) => ({ id: label, label }))}
+        value={picked}
+        onChange={setPicked}
       />
       <div style={{ display: "flex", gap: 6 }}>
         <Chip check pressed>

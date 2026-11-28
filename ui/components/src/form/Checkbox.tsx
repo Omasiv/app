@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type MouseEvent, type ReactNode } from "react";
 import { styled, View } from "@tamagui/core";
 import { Help, Label } from "./parts";
 
@@ -26,6 +26,8 @@ export interface CheckboxProps {
   sample?: ReactNode;
   /** Names it without a visible label (the label is still read). */
   "aria-label"?: string;
+  /** The click itself, e.g. to read shift for a range selection. */
+  onClick?(e: MouseEvent<HTMLInputElement>): void;
 }
 
 /** A native checkbox with its label (and an optional line of help) beside it. */
@@ -36,6 +38,7 @@ export function Checkbox({
   description,
   disabled,
   sample,
+  onClick,
   ...rest
 }: CheckboxProps) {
   const id = useId();
@@ -50,6 +53,7 @@ export function Checkbox({
           aria-label={rest["aria-label"]}
           aria-describedby={description ? `${id}-d` : undefined}
           onChange={(e) => onChange(e.target.checked)}
+          onClick={onClick}
           style={{
             width: 16,
             height: 16,

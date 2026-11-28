@@ -1444,8 +1444,8 @@
 .md-body {
   gap: 0;
 }
-.md-body > .md-grid,
-.md-body > .md-table {
+.md-body > [role="group"] > .md-grid,
+.md-body > [role="group"] > .md-table {
   padding-right: 12px;
 }
 
