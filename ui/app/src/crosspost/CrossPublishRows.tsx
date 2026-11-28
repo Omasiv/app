@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Switch } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import type { Bridge, CrossCount, CrossPreview } from "@pressroom/bridge";
 import { destinationFor } from "./destinations";
@@ -76,19 +76,15 @@ function Row({
         </span>
         <strong>{p.name}</strong>
         <span className="xc-pill">{ruleWord(p.mode)}</span>
-        <label className="xp-on">
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label={`Post to ${p.name}`}
-            aria-checked={on}
+        <span className="xp-on">
+          <Switch
+            label={`Post to ${p.name}`}
+            hideLabel
             checked={on}
-            onChange={(e) =>
-              always ? onSkip(p.dest, !e.target.checked) : onAsk(p.dest, e.target.checked)
-            }
+            onChange={(v) => (always ? onSkip(p.dest, !v) : onAsk(p.dest, v))}
           />
           {always ? "Post" : "Post after publishing"}
-        </label>
+        </span>
       </div>
       {p.whole ? (
         <p className="xp-text">
