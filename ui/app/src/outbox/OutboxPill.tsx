@@ -1,4 +1,5 @@
 import type { OutboxState } from "@pressroom/bridge";
+import { Button } from "@pressroom/components";
 import { needsYou } from "./words";
 
 /** The list page's pill for the site's queue; it shows only while the queue has something. */
@@ -24,15 +25,9 @@ export function OutboxPill({
         ? `Outbox, ${bad} need you`
         : "Outbox, all done";
   return (
-    <button
-      type="button"
-      className="pr-pill-btn"
-      aria-label={label}
-      title="Cross-posts waiting to go out"
-      onClick={onOpen}
-    >
+    <Button size="small" aria-label={label} title="Cross-posts waiting to go out" onPress={onOpen}>
       Outbox
       {!empty && <span className="pr-seg-count">{left > 0 ? left : bad > 0 ? bad : "✓"}</span>}
-    </button>
+    </Button>
   );
 }

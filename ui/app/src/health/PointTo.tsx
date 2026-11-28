@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, TextField } from "@pressroom/components";
+import { Button, Dialog, Notice, RowButton, TextField } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -106,9 +106,9 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
             ))
           : shownEntries.slice(0, MAX_SHOWN).map((e) => (
               <li key={`${e.ref.collection}:${e.ref.path}`}>
-                <button type="button" onClick={() => onPick({ to: e.ref })}>
+                <RowButton onPress={() => onPick({ to: e.ref })}>
                   {e.title} <span className="pr-muted">{e.ref.path}</span>
-                </button>
+                </RowButton>
               </li>
             ))}
       </ul>

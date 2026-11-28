@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, RowButton } from "@pressroom/components";
 import type { EntryRef, MediaItem, MediaTargetStatus, MediaVersion } from "@pressroom/bridge";
 import { formatOf, formatSize, mediaName } from "./mediaFacts";
 
@@ -91,12 +91,12 @@ export function MediaDetail({
         <ul aria-label="References" className="md-use">
           {item.usage.map(({ entry, version }) => (
             <li key={JSON.stringify([entry, version])}>
-              <button type="button" disabled={!onOpenEntry} onClick={() => onOpenEntry?.(entry)}>
+              <RowButton disabled={!onOpenEntry} onPress={() => onOpenEntry?.(entry)}>
                 <span className="t">
                   {entry.path} ({version.draft ? "Draft" : "Published"})
                   <small>{entry.collection}</small>
                 </span>
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

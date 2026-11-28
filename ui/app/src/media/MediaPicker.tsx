@@ -240,9 +240,9 @@ export function MediaPicker({
         </ul>
       )}
       <div className="md-dfoot">
-        <button type="button" onClick={onUpload}>
+        <Button onPress={onUpload}>
           <Busy busy={!!attachment} busyLabel="Upload a file…" label="Upload a new image…" />
-        </button>
+        </Button>
         <Button onPress={onClose}>Cancel</Button>
       </div>
     </Dialog>

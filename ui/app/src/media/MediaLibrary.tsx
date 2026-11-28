@@ -776,14 +776,14 @@ function Tile({
         <span className="md-tm">{formatSize(item.size)}</span>
       </button>
       {box({ id: item.id, label: `Select ${name}` }, "md-sel")}
-      <button
-        type="button"
-        className="md-copy"
+      <Button
+        variant="ghost"
+        size="small"
         aria-label={`Copy path of ${name}`}
-        onClick={() => onCopy(item)}
+        onPress={() => onCopy(item)}
       >
         Copy path
-      </button>
+      </Button>
     </li>
   );
 }

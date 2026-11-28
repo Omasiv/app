@@ -1,5 +1,5 @@
 import type { MediaFocalPoint } from "@pressroom/bridge";
-import { Checkbox, Slider } from "@pressroom/components";
+import { Button, Checkbox, Slider } from "@pressroom/components";
 
 interface AltTextEditorProps {
   value: string | null;
@@ -105,14 +105,9 @@ export function FocalPointPicker({ value, onChange, src }: FocalPointPickerProps
           />
         </label>
       </div>
-      <button
-        type="button"
-        className="md-link md-clear"
-        disabled={!value}
-        onClick={() => onChange(null)}
-      >
+      <Button variant="link" disabled={!value} onPress={() => onChange(null)}>
         Clear focal point
-      </button>
+      </Button>
     </fieldset>
   );
 }

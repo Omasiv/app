@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Chip, Notice } from "@pressroom/components";
 import type { EntryLinks, EntryRef, Link } from "@pressroom/bridge";
 
 export interface LinksPanelProps {
@@ -56,13 +56,7 @@ export function LinksPanel({ links, error, onOpen, onReveal }: LinksPanelProps) 
                       {note(l)}
                     </span>
                   )}
-                  <button
-                    type="button"
-                    className="pr-line-pill"
-                    onClick={() => onReveal(l.bodyLine)}
-                  >
-                    Line {l.bodyLine}
-                  </button>
+                  <Chip onPress={() => onReveal(l.bodyLine)}>Line {l.bodyLine}</Chip>
                 </span>
               </li>
             ))}
