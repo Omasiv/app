@@ -70,9 +70,7 @@ describe("ViewToggle", () => {
     render(<ViewToggle value="list" onChange={onChange} />);
     expect(screen.getByRole("radiogroup", { name: "View" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "List" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe(
-      "false",
-    );
+    expect(screen.getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe("false");
     await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
     expect(onChange).toHaveBeenCalledWith("cards");
   });

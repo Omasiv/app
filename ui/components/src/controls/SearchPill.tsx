@@ -87,7 +87,8 @@ export function SearchPill({
             onKeyDown={(event) => {
               onKeyDown?.(event);
               if (event.defaultPrevented || event.nativeEvent.isComposing) return;
-              const action = event.key === "Escape" ? onEscape : event.key === "Enter" ? onSubmit : undefined;
+              const action =
+                event.key === "Escape" ? onEscape : event.key === "Enter" ? onSubmit : undefined;
               if (!action || action() === false) return;
               event.preventDefault();
               event.stopPropagation();

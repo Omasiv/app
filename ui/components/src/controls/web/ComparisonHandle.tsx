@@ -1,7 +1,11 @@
 import { useRef } from "react";
 
 /** A draggable, keyboard-accessible divider over two overlaid images. Value is a percentage. */
-export function ComparisonHandle({ label, value, onChange }: {
+export function ComparisonHandle({
+  label,
+  value,
+  onChange,
+}: {
   label: string;
   value: number;
   onChange(value: number): void;
@@ -27,11 +31,18 @@ export function ComparisonHandle({ label, value, onChange }: {
       onPointerMove={(event) => {
         if (!dragging.current) return;
         const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
-        if (bounds && bounds.width > 0) update(((event.clientX - bounds.left) / bounds.width) * 100);
+        if (bounds && bounds.width > 0)
+          update(((event.clientX - bounds.left) / bounds.width) * 100);
       }}
-      onPointerUp={() => { dragging.current = false; }}
-      onPointerCancel={() => { dragging.current = false; }}
-      onLostPointerCapture={() => { dragging.current = false; }}
+      onPointerUp={() => {
+        dragging.current = false;
+      }}
+      onPointerCancel={() => {
+        dragging.current = false;
+      }}
+      onLostPointerCapture={() => {
+        dragging.current = false;
+      }}
       onKeyDown={(event) => {
         if (event.defaultPrevented || event.nativeEvent.isComposing) return;
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;

@@ -75,21 +75,29 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
     <Ctx.Provider value={api}>
       {children}
       {sheet && away && (
-        <Dialog open onOpenChange={(open) => !open && close()} title="Add site" titleHidden width={640} padding="none" initialFocus="heading">
+        <Dialog
+          open
+          onOpenChange={(open) => !open && close()}
+          title="Add site"
+          titleHidden
+          width={640}
+          padding="none"
+          initialFocus="heading"
+        >
           <div className="as-sheet-content">
-          <AddSiteFlow
-            bridge={bridge}
-            accounts={accounts}
-            sites={sites}
-            entry="app"
-            startLocal={sheet === "local"}
-            onSignedIn={(a) => setAccounts([...accounts.filter((x) => x.id !== a.id), a])}
-            onAdded={() => {}}
-            onRemoved={(id) => setSites((all) => all.filter((x) => x.id !== id))}
-            onOpen={openSite}
-            onClose={close}
-            backTo={screen.kind === "home" ? "Home" : sites.find((x) => x.id === siteId)?.name}
-          />
+            <AddSiteFlow
+              bridge={bridge}
+              accounts={accounts}
+              sites={sites}
+              entry="app"
+              startLocal={sheet === "local"}
+              onSignedIn={(a) => setAccounts([...accounts.filter((x) => x.id !== a.id), a])}
+              onAdded={() => {}}
+              onRemoved={(id) => setSites((all) => all.filter((x) => x.id !== id))}
+              onOpen={openSite}
+              onClose={close}
+              backTo={screen.kind === "home" ? "Home" : sites.find((x) => x.id === siteId)?.name}
+            />
           </div>
         </Dialog>
       )}

@@ -1518,7 +1518,9 @@ function ResizeHandle({
       measure={() => {
         const bounds = work.current?.getBoundingClientRect();
         return {
-          value: work.current?.querySelector<HTMLElement>(".pr-inspector")?.getBoundingClientRect().width ?? 360,
+          value:
+            work.current?.querySelector<HTMLElement>(".pr-inspector")?.getBoundingClientRect()
+              .width ?? 360,
           max: bounds?.width ? Math.max(300, bounds.width - 420) : 1200,
           end: bounds?.right ?? 0,
         };

@@ -78,7 +78,8 @@ export function TextField({
             onKeyDown={(e) => {
               input?.onKeyDown?.(e);
               if (e.defaultPrevented || e.nativeEvent.isComposing) return;
-              const action = e.key === "Enter" ? onEnter : e.key === "Escape" ? onEscape : undefined;
+              const action =
+                e.key === "Enter" ? onEnter : e.key === "Escape" ? onEscape : undefined;
               if (action && action() !== false) e.preventDefault();
             }}
           />

@@ -290,11 +290,7 @@ export function EntryList({
                 { value: "state", label: "Sort: State" },
               ]}
             />
-            <Button
-              variant="primary"
-              onPress={onNew}
-              icon={<PlusIcon className="pr-plus" />}
-            >
+            <Button variant="primary" onPress={onNew} icon={<PlusIcon className="pr-plus" />}>
               New entry
             </Button>
           </>

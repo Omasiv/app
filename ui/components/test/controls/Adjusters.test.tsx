@@ -7,9 +7,15 @@ describe("pane and comparison adjustment", () => {
   it("resizes a trailing pane with arrows, clamps it, and resets on double click", () => {
     const change = vi.fn();
     const reset = vi.fn();
-    renderThemed(<ResizeSeparator label="Pane width" min={300}
-      measure={() => ({ value: 320, max: 350, end: 900 })}
-      onChange={change} onReset={reset} />);
+    renderThemed(
+      <ResizeSeparator
+        label="Pane width"
+        min={300}
+        measure={() => ({ value: 320, max: 350, end: 900 })}
+        onChange={change}
+        onReset={reset}
+      />,
+    );
     const handle = screen.getByRole("separator", { name: "Pane width" });
     fireEvent.keyDown(handle, { key: "ArrowLeft" });
     expect(change).toHaveBeenLastCalledWith(350);

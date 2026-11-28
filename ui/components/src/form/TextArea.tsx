@@ -116,7 +116,7 @@ export function TextArea({
             disabled={disabled}
             readOnly={readOnly}
             aria-describedby={described || undefined}
-            onChange={(e) => onChange ? onChange(e.target.value) : ""}
+            onChange={(e) => (onChange ? onChange(e.target.value) : "")}
             onKeyDown={(e) => {
               input?.onKeyDown?.(e);
               if (e.defaultPrevented || e.nativeEvent.isComposing) return;

@@ -144,8 +144,13 @@ export const QuoteSaver = forwardRef<
             placeholder="What you thought of it"
             onChange={setNote}
             input={{ autoFocus: true }}
-            onEscape={() => { setNoting(null); setNote(""); }}
-            onSubmit={() => { void save(noting.text, note); }}
+            onEscape={() => {
+              setNoting(null);
+              setNote("");
+            }}
+            onSubmit={() => {
+              void save(noting.text, note);
+            }}
           />
           <div className="row">
             <Button

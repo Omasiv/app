@@ -13,10 +13,7 @@ export const GridIcon = createIcon(
   <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
 );
 
-export const ListIcon = createIcon(
-  "ListIcon",
-  <path d="M4 6h16M4 12h16M4 18h16" />,
-);
+export const ListIcon = createIcon("ListIcon", <path d="M4 6h16M4 12h16M4 18h16" />);
 
 export const PlusIcon = createIcon("PlusIcon", <path d="M12 5v14M5 12h14" />);
 
@@ -70,10 +67,7 @@ export const SidebarIcon = createIcon(
   </>,
 );
 
-export const FolderIcon = createIcon(
-  "FolderIcon",
-  <path d="M3 6h6l2 2h10v11H3z" />,
-);
+export const FolderIcon = createIcon("FolderIcon", <path d="M3 6h6l2 2h10v11H3z" />);
 
 export const FileIcon = createIcon(
   "FileIcon",

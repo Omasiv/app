@@ -120,8 +120,12 @@ export function SitesPane(p: SitesPaneProps) {
   return (
     <section className="hm-sites" aria-label="Site list">
       {/* The bar is the top of the list: it all scrolls up under the header. */}
-      <NavigationList className="hm-scroll" containerRef={list} itemSelector="[data-site]"
-        itemAction={{ key: "p", run: (item) => p.onPin(item.dataset.site!) }}>
+      <NavigationList
+        className="hm-scroll"
+        containerRef={list}
+        itemSelector="[data-site]"
+        itemAction={{ key: "p", run: (item) => p.onPin(item.dataset.site!) }}
+      >
         {p.total > 6 && (
           <div className="hm-bar">
             <div className="hm-filter">

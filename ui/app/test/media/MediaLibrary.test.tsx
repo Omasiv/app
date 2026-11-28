@@ -347,7 +347,7 @@ test("Newest puts dated files first, and files with no date stay last either way
 test("the panel shows the pixel size once the picture has loaded", async () => {
   const { user } = library([item(1, { url: "https://cdn.example.com/1.jpg" })]);
   await user.click(await screen.findByRole("button", { name: "1.jpg" }));
-  const panel = await screen.findByRole("dialog", { name: /Details for 1.jpg/ });
+  const panel = await screen.findByRole("complementary", { name: /Details for 1.jpg/ });
   expect(panel.textContent).not.toMatch(/Dimensions/);
   const img = panel.querySelector("img")!;
   Object.defineProperty(img, "naturalWidth", { value: 1600 });

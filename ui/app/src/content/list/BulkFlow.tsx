@@ -87,10 +87,7 @@ export function BulkFlow({
         if (!field || !selectedField) return null;
         if (selectedField.type === "select" && !value) return null;
         if (selectedField.type === "boolean" && value !== "true" && value !== "false") return null;
-        if (
-          selectedField.type === "number" &&
-          (value.trim() === "" || Number.isNaN(Number(value)))
-        )
+        if (selectedField.type === "number" && (value.trim() === "" || Number.isNaN(Number(value))))
           return null;
         return { kind, field, value, type: selectedField.type };
       }

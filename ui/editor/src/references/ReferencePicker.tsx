@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialog, IconButton, Kbd, PickerNavigation, RowButton, SearchPill, TextArea } from "@pressroom/components";
+import {
+  Button,
+  Dialog,
+  IconButton,
+  Kbd,
+  PickerNavigation,
+  RowButton,
+  SearchPill,
+  TextArea,
+} from "@pressroom/components";
 import { formatLink, formatQuote, type Reference, type ReferenceSource } from "./references";
 
 export interface ReferencePickerProps {
@@ -84,7 +93,16 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title="Reference a saved item" titleHidden padding="none" width={600} placement="top" maxHeight="70vh">
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="Reference a saved item"
+      titleHidden
+      padding="none"
+      width={600}
+      placement="top"
+      maxHeight="70vh"
+    >
       <PickerNavigation
         className="pe-refs-content"
         mode={quoting ? "detail" : "list"}

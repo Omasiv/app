@@ -152,7 +152,13 @@ describe("TextField", () => {
     const onEnter = vi.fn();
     const onEscape = vi.fn(() => false);
     renderThemed(
-      <TextField label="Name" value="x" onChange={() => {}} onEnter={onEnter} onEscape={onEscape} />,
+      <TextField
+        label="Name"
+        value="x"
+        onChange={() => {}}
+        onEnter={onEnter}
+        onEscape={onEscape}
+      />,
     );
     const input = screen.getByRole("textbox", { name: "Name" });
     fireEvent.keyDown(input, { key: "Enter", isComposing: true });

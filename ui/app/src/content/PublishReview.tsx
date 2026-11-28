@@ -77,6 +77,7 @@ export function PublishReview({
   const [asks, setAsks] = useState<string[]>([]);
   const [check, setCheck] = useState<DraftCheck | null>(null);
   const [checkError, setCheckError] = useState("");
+  const [pendingEntry, setPendingEntry] = useState<{ ref: EntryRef; line?: number } | null>(null);
   const online = useOnline();
   // Waiting changes to the published site go out in the same push (ADR 0062).
   const [heldCount, setHeldCount] = useState(0);
@@ -229,7 +230,13 @@ export function PublishReview({
 
   return (
     <Dialog
-      open
+      open={!pendingEntry}
+      restoreFocusOnClose={!pendingEntry}
+      onClosed={() => {
+        if (!pendingEntry) return;
+        onOpenEntry?.(pendingEntry.ref, pendingEntry.line);
+        onClose();
+      }}
       width={720}
       title={title}
       description={
@@ -283,10 +290,7 @@ export function PublishReview({
           <FixFirstList
             check={check}
             error={checkError}
-            onOpen={(r, line) => {
-              onOpenEntry?.(r, line);
-              onClose();
-            }}
+            onOpen={(ref, line) => setPendingEntry({ ref, line })}
           />
         )}
         {view && <EntryChangeCard view={view} open />}

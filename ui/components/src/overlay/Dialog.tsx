@@ -72,9 +72,12 @@ export function Dialog({
   closed.current = onClosed;
   const restoreOnUnmount = useRef(restoreFocusOnClose);
   restoreOnUnmount.current = restoreFocusOnClose;
-  useEffect(() => () => {
-    if (wasOpen.current && restoreOnUnmount.current) restoreFocus(opener.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (wasOpen.current && restoreOnUnmount.current) restoreFocus(opener.current);
+    },
+    [],
+  );
   useEffect(() => {
     if (open) {
       wasOpen.current = true;
@@ -95,7 +98,9 @@ export function Dialog({
       >
         <TDialog.Overlay key="scrim" testID="dialog-scrim" backgroundColor="$scrim" />
         <TDialog.Content
-          ref={(element) => { panel.current = element as HTMLElement | null; }}
+          ref={(element) => {
+            panel.current = element as HTMLElement | null;
+          }}
           key="content"
           role={alert ? "alertdialog" : "dialog"}
           onPointerDownOutside={(d) => (alert ? d.cancel() : undefined)}
@@ -103,7 +108,9 @@ export function Dialog({
           onOpenAutoFocus={(d) => {
             const box = panel.current;
             if (initialFocus === "heading") {
-              const heading = box?.querySelector<HTMLElement>('h1[tabindex="-1"], h2[tabindex="-1"], [data-step-heading]');
+              const heading = box?.querySelector<HTMLElement>(
+                'h1[tabindex="-1"], h2[tabindex="-1"], [data-step-heading]',
+              );
               if (heading) {
                 d.cancel();
                 heading.focus();
@@ -131,14 +138,14 @@ export function Dialog({
           style={
             full
               ? {
-                width: "94vw",
-                height: "94vh",
-                maxWidth: "94vw",
-              }
+                  width: "94vw",
+                  height: "94vh",
+                  maxWidth: "94vw",
+                }
               : {
-                maxWidth: "90%",
-                maxHeight,
-              }
+                  maxWidth: "90%",
+                  maxHeight,
+                }
           }
         >
           <TDialog.Title

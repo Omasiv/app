@@ -21,9 +21,7 @@ function Color({
   label: string;
   onChange(v: string): void;
 }) {
-  return (
-    <ColorField label={label} value={value} onChange={onChange} />
-  );
+  return <ColorField label={label} value={value} onChange={onChange} />;
 }
 
 /** Background: none, one colour or a gradient, with presets for each. Fills transparency and canvas padding. */
@@ -113,8 +111,7 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
                   onChange={(v) =>
                     setStops(
                       stops.map((y, j) =>
-                        j === i ? { ...y, pos: Math.min(100, Math.max(0, Number(v) || 0)) }
-                          : y,
+                        j === i ? { ...y, pos: Math.min(100, Math.max(0, Number(v) || 0)) } : y,
                       ),
                     )
                   }

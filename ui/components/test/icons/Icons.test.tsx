@@ -97,8 +97,14 @@ describe("Icons", () => {
         </IconButton>
       </>,
     );
-    expect(screen.getByRole("button", { name: "Default" }).querySelector("svg")?.getAttribute("width")).toBe("16");
-    expect(screen.getByRole("button", { name: "Small" }).querySelector("svg")?.getAttribute("width")).toBe("12");
-    expect(screen.getByRole("button", { name: "Explicit" }).querySelector("svg")?.getAttribute("width")).toBe("18");
+    expect(
+      screen.getByRole("button", { name: "Default" }).querySelector("svg")?.getAttribute("width"),
+    ).toBe("16");
+    expect(
+      screen.getByRole("button", { name: "Small" }).querySelector("svg")?.getAttribute("width"),
+    ).toBe("12");
+    expect(
+      screen.getByRole("button", { name: "Explicit" }).querySelector("svg")?.getAttribute("width"),
+    ).toBe("18");
   });
 });
