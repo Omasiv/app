@@ -79,11 +79,10 @@ function Row({
         <span className="xp-on">
           <Switch
             label={`Post to ${p.name}`}
-            hideLabel
+            visible={always ? "Post" : "Post after publishing"}
             checked={on}
             onChange={(v) => (always ? onSkip(p.dest, !v) : onAsk(p.dest, v))}
           />
-          {always ? "Post" : "Post after publishing"}
         </span>
       </div>
       {p.whole ? (

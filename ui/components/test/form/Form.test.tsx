@@ -52,6 +52,24 @@ describe("Switch", () => {
     await userEvent.click(sw);
     expect(sw.getAttribute("aria-checked")).toBe("true");
   });
+
+  it("clicking the visible label toggles it too", async () => {
+    function S() {
+      const [on, setOn] = useState(false);
+      return (
+        <Switch
+          checked={on}
+          onChange={setOn}
+          label="Post to Fediverse"
+          visible="Post after publishing"
+        />
+      );
+    }
+    renderThemed(<S />);
+    const sw = screen.getByRole("switch", { name: "Post to Fediverse" });
+    await userEvent.click(screen.getByText("Post after publishing"));
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+  });
 });
 
 describe("TextField", () => {
