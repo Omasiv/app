@@ -63,8 +63,7 @@ describe("changes waiting to push", () => {
     await user.click(await screen.findByRole("button", { name: "Push changes (2)" }));
     const dialog = await screen.findByRole("dialog", { name: "Waiting to push" });
     await user.click(within(dialog).getByRole("button", { name: "Discard all" }));
-    const ask = within(dialog).getByRole("alertdialog", { name: "Discard all" });
-    expect(ask.textContent).toContain("Throw away 2 changes?");
+    const ask = await screen.findByRole("alertdialog", { name: /throw away 2 changes/i });
     expect(ask.textContent).toContain("They haven't reached your site.");
     await user.click(within(ask).getByRole("button", { name: "Discard all" }));
     await waitFor(() => expect(within(dialog).queryByRole("list")).toBeNull());

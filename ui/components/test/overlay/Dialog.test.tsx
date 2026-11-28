@@ -95,6 +95,24 @@ describe("Dialog", () => {
     const t = within(d).getByText("Command palette");
     expect(css(t, "position")).toBe("absolute");
   });
+  it("Escape closes only the topmost dialog: a dialog over the palette leaves the palette open", async () => {
+    const user = userEvent.setup();
+    function H() {
+      const [over, setOver] = useState(false);
+      return (
+        <Dialog open onOpenChange={() => {}} title="Command palette" titleHidden>
+          <Button onPress={() => setOver(true)}>Ask</Button>
+          <Dialog open={over} alert onOpenChange={setOver} title="Sure?" />
+        </Dialog>
+      );
+    }
+    renderThemed(<H />);
+    await user.click(await screen.findByRole("button", { name: "Ask" }));
+    await screen.findByRole("alertdialog", { name: "Sure?" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeTruthy();
+  });
   it("onClosed runs once it has closed and focus is back", async () => {
     const user = userEvent.setup();
     const seen: [boolean, string][] = [];

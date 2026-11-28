@@ -4,6 +4,7 @@ import {
   Dialog,
   IconButton,
   Notice,
+  RadioGroup,
   Segmented,
   Slider,
 } from "@pressroom/components";
@@ -762,91 +763,82 @@ export function ImageEditor({
             </Button>
           )}
         </div>
-        {sheet && (
-          <div className="md-ed-guard" role="dialog" aria-label="Save the edited image">
-            <div>
-              <h3>Save the edited image</h3>
-              <p>
-                Saves a copy
-                {preview ? (
-                  <>
-                    {" "}
-                    as{" "}
-                    <span className="md-mono">
-                      {name.replace(/\.[^.]*$/, "")}
-                      {preview.ext}
-                    </span>{" "}
-                    (or with “-edited” added)
-                  </>
-                ) : null}{" "}
-                next to the original
-                {target
-                  ? " in the same storage"
-                  : ", committed to the publish branch like an upload"}
-                . The name is chosen for you; a number is added if it's taken.
-              </p>
-              <label className="md-opt">
-                <input
-                  type="radio"
-                  name="save-how"
-                  checked={!update}
-                  onChange={() => setUpdate(false)}
-                />
-                <span>
-                  <b>Save a copy only</b>
-                  <small>Entries keep using the original.</small>
-                </span>
-              </label>
-              {!target && users > 0 && (
-                <label className="md-opt">
-                  <input
-                    type="radio"
-                    name="save-how"
-                    checked={update}
-                    onChange={() => setUpdate(true)}
-                  />
-                  <span>
-                    <b>
-                      Save a copy and update {users} {users === 1 ? "entry" : "entries"} that{" "}
-                      {users === 1 ? "uses" : "use"} it
-                    </b>
-                    <small>
-                      Each entry gets a draft pointing at the copy. Nothing is published, and the
-                      original is kept.
-                    </small>
-                  </span>
-                </label>
-              )}
-              <div className="md-dfoot">
-                <Button disabled={saving} onPress={() => setSheet(false)}>
-                  Cancel
-                </Button>
-                <Button variant="primary" disabled={!!saving} onPress={() => void save(update)}>
-                  <Busy busy={!!saving} busyLabel="Saving…" label="Save" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-        {guard && (
-          <div className="md-ed-guard" role="alertdialog" aria-label="Discard this edit?">
-            <div>
-              <h3>Discard this edit?</h3>
-              <p>
-                You've changed this image. If you close now, the edit is lost.{" "}
-                {file
-                  ? "The file you chose isn't affected either way."
-                  : "The original isn't affected either way."}
-              </p>
-              <div className="md-dfoot">
-                <Button onPress={() => setGuard(false)}>Keep editing</Button>
-                <Button variant="danger" onPress={onClose}>
-                  Discard
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+        <Dialog
+          open={sheet}
+          title="Save the edited image"
+          description={
+            <>
+              Saves a copy
+              {preview ? (
+                <>
+                  {" "}
+                  as{" "}
+                  <span className="md-mono">
+                    {name.replace(/\.[^.]*$/, "")}
+                    {preview.ext}
+                  </span>{" "}
+                  (or with “-edited” added)
+                </>
+              ) : null}{" "}
+              next to the original
+              {target ? " in the same storage" : ", committed to the publish branch like an upload"}
+              . The name is chosen for you; a number is added if it's taken.
+            </>
+          }
+          onOpenChange={(o) => !o && !saving && setSheet(false)}
+          actions={
+            <>
+              <Button disabled={saving} onPress={() => setSheet(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" disabled={!!saving} onPress={() => void save(update)}>
+                <Busy busy={!!saving} busyLabel="Saving…" label="Save" />
+              </Button>
+            </>
+          }
+        >
+          <RadioGroup<"copy" | "update">
+            label="How to save"
+            value={update && !target && users > 0 ? "update" : "copy"}
+            onChange={(v) => setUpdate(v === "update")}
+            options={[
+              {
+                value: "copy",
+                label: "Save a copy only",
+                description: "Entries keep using the original.",
+              },
+              ...(!target && users > 0
+                ? [
+                    {
+                      value: "update" as const,
+                      label: `Save a copy and update ${users} ${users === 1 ? "entry" : "entries"} that ${users === 1 ? "uses" : "use"} it`,
+                      description:
+                        "Each entry gets a draft pointing at the copy. Nothing is published, and the original is kept.",
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </Dialog>
+        <Dialog
+          open={guard}
+          alert
+          title="Discard this edit?"
+          description={`You've changed this image. If you close now, the edit is lost. ${
+            file
+              ? "The file you chose isn't affected either way."
+              : "The original isn't affected either way."
+          }`}
+          onOpenChange={(o) => !o && setGuard(false)}
+          actions={
+            <>
+              <Button onPress={() => setGuard(false)}>Keep editing</Button>
+              <Button variant="danger" onPress={onClose}>
+                Discard
+              </Button>
+            </>
+          }
+        />
       </div>
     </Dialog>
   );

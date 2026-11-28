@@ -63,7 +63,6 @@ const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
   "ui/app/src/content/panel/PreviewTab.tsx": { button: 2 },
   "ui/app/src/crosspost/CrossPublishRows.tsx": { textarea: 1 },
   "ui/app/src/health/Health.tsx": { button: 1 },
-  "ui/app/src/held/HeldDialog.tsx": { alertdialog: 1 },
   "ui/app/src/home/SitesPane.tsx": { input: 1, onKeyDown: 2 },
   "ui/app/src/library/LibraryScreen.tsx": { button: 3, input: 1 },
   "ui/app/src/library/LibrarySync.tsx": { input: 2 },
@@ -73,9 +72,7 @@ const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
   "ui/app/src/media/BackgroundControl.tsx": { button: 1, input: 4 },
   "ui/app/src/media/ImageEditor.tsx": {
     button: 1,
-    input: 6,
-    dialog: 1,
-    alertdialog: 1,
+    input: 4,
     onKeyDown: 1,
   },
   "ui/app/src/media/MediaGrid.tsx": { button: 1 },

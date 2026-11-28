@@ -1180,33 +1180,6 @@
   color: var(--muted);
 }
 
-.md-ed-guard {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: inherit;
-}
-.md-ed-guard > div {
-  width: 420px;
-  max-width: calc(100% - 32px);
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  padding: 16px;
-  box-shadow: var(--float);
-}
-.md-ed-guard h3 {
-  margin: 0 0 6px;
-}
-.md-ed-guard p {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 13px;
-}
 .md-ed-head {
   flex-wrap: nowrap;
 }
@@ -1258,28 +1231,6 @@
 }
 .md-cropbtn {
   align-self: flex-start;
-}
-.md-opt {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border: 1px solid var(--hair);
-  border-radius: 10px;
-  margin-bottom: 8px;
-  cursor: pointer;
-}
-.md-opt:has(input:checked) {
-  border-color: var(--accent);
-  background: var(--accent-weak);
-}
-.md-opt small {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-}
-.md-ed-guard .md-dfoot {
-  margin-top: 12px;
 }
 
 /* ===== Flat page =====

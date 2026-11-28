@@ -43,78 +43,74 @@ export function HeldDialog({ held, onClose }: HeldDialogProps) {
   const quiet = held.held.filter((h) => h.quiet);
   const total = held.held.length;
   return (
-    <Dialog
-      open
-      width={600}
-      title="Waiting to push"
-      description="Saved on this device, not on your site yet. Pushing sends them all at once."
-      onOpenChange={(open) => !open && onClose()}
-      actions={
-        <>
-          <Button onPress={onClose}>Close</Button>
-          <Button
-            variant="primary"
-            disabled={!online || total === 0 || held.pushing}
-            onPress={() => void held.push().then((ok) => ok && onClose())}
-          >
-            Push
-          </Button>
-        </>
-      }
-    >
-      <p className="pr-muted">Starts one build</p>
-      <OfflineNote online={online} needs="Pushing changes" />
-      {held.error && (
-        <Notice kind="error" title="Couldn't push.">
-          {held.error}
-        </Notice>
-      )}
-      {loud.length > 0 && (
-        <ul className="pr-held-list" aria-label="Waiting changes">
-          {loud.map((h) => (
-            <Row key={h.rev} h={h} held={held} />
-          ))}
-        </ul>
-      )}
-      {quiet.length > 0 && (
-        <>
-          <h3 className="pr-held-quiet">Also waiting (links to your posts)</h3>
-          <ul className="pr-held-list" aria-label="Links to your posts">
-            {quiet.map((h) => (
+    <>
+      <Dialog
+        open
+        width={600}
+        title="Waiting to push"
+        description="Saved on this device, not on your site yet. Pushing sends them all at once."
+        onOpenChange={(open) => !open && onClose()}
+        actions={
+          <>
+            <Button onPress={onClose}>Close</Button>
+            <Button
+              variant="primary"
+              disabled={!online || total === 0 || held.pushing}
+              onPress={() => void held.push().then((ok) => ok && onClose())}
+            >
+              Push
+            </Button>
+          </>
+        }
+      >
+        <p className="pr-muted">Starts one build</p>
+        <OfflineNote online={online} needs="Pushing changes" />
+        {held.error && (
+          <Notice kind="error" title="Couldn't push.">
+            {held.error}
+          </Notice>
+        )}
+        {loud.length > 0 && (
+          <ul className="pr-held-list" aria-label="Waiting changes">
+            {loud.map((h) => (
               <Row key={h.rev} h={h} held={held} />
             ))}
           </ul>
-        </>
-      )}
-      {total > 0 &&
-        (asking ? (
-          <div role="alertdialog" aria-label="Discard all">
-            <Notice
-              kind="warn"
-              title={`Throw away ${total} ${total === 1 ? "change" : "changes"}?`}
-              actions={
-                <>
-                  <Button size="small" onPress={() => setAsking(false)}>
-                    Cancel
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="danger"
-                    onPress={() => void held.discard("all").then(() => setAsking(false))}
-                  >
-                    Discard all
-                  </Button>
-                </>
-              }
-            >
-              They haven&apos;t reached your site.
-            </Notice>
-          </div>
-        ) : (
+        )}
+        {quiet.length > 0 && (
+          <>
+            <h3 className="pr-held-quiet">Also waiting (links to your posts)</h3>
+            <ul className="pr-held-list" aria-label="Links to your posts">
+              {quiet.map((h) => (
+                <Row key={h.rev} h={h} held={held} />
+              ))}
+            </ul>
+          </>
+        )}
+        {total > 0 && (
           <Button variant="dangerQuiet" size="small" onPress={() => setAsking(true)}>
             Discard all
           </Button>
-        ))}
-    </Dialog>
+        )}
+      </Dialog>
+      <Dialog
+        open={asking && total > 0}
+        alert
+        title={`Throw away ${total} ${total === 1 ? "change" : "changes"}?`}
+        description="They haven't reached your site."
+        onOpenChange={(open) => !open && setAsking(false)}
+        actions={
+          <>
+            <Button onPress={() => setAsking(false)}>Cancel</Button>
+            <Button
+              variant="danger"
+              onPress={() => void held.discard("all").then(() => setAsking(false))}
+            >
+              Discard all
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }
