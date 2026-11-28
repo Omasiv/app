@@ -30,6 +30,7 @@ import {
   TagInput,
   Tabs,
   TextArea,
+  MarkdownTextArea,
   RadioGroup,
   TextField,
   Tooltip,
@@ -618,6 +619,7 @@ function FormSamples() {
   const [view, setView] = useState<"rows" | "cards">("rows");
   const [text, setText] = useState("https://example.com");
   const [note, setNote] = useState("");
+  const [markdown, setMarkdown] = useState("## Notes\n\nSome **bold** text.\n- one\n- two");
   const [branch, setBranch] = useState("main");
   const [mode, setMode] = useState<"each" | "squash">("each");
   const [picked, setPicked] = useState<string[]>(["b"]);
@@ -672,6 +674,32 @@ function FormSamples() {
       />
       <TextField label="Min value" type="number" value="3" onChange={() => {}} />
       <TextArea label="Note" value={note} onChange={setNote} rows={2} />
+      <TextArea
+        label="Grows with its text (2 to 6 rows)"
+        value={note}
+        onChange={setNote}
+        rows={2}
+        maxRows={6}
+        help="Grows as you type, then scrolls."
+        footer={<span>{note.length} characters</span>}
+      />
+      <MarkdownTextArea
+        label="Markdown (Cmd/Ctrl+B, +I, +K; Enter continues a list)"
+        value={markdown}
+        onChange={setMarkdown}
+        rows={5}
+        maxRows={12}
+        help="Plain text with Markdown marks."
+        footer={<span>{markdown.length} characters</span>}
+      />
+      <TextArea
+        label="Read-only, monospace"
+        value={"# Hello\n\nA preview of the post, which can't be edited here."}
+        onChange={() => {}}
+        readOnly
+        mono
+        rows={5}
+      />
       <Select
         label="Branch"
         value={branch}

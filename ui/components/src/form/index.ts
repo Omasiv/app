@@ -4,6 +4,7 @@ export * from "./Switch";
 export * from "./TagInput";
 export * from "./TextField";
 export * from "./TextArea";
+export * from "./MarkdownTextArea";
 export * from "./Select";
 export * from "./Segmented";
 export * from "./RadioGroup";
