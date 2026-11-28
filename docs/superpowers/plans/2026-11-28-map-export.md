@@ -18,7 +18,8 @@ It never touches map.yml, layout.yml or discovered.yml, and renders are never re
 3. `core/api/maps_export.go`: `ExportMap(id) (MapExport, error)`; one `libraryWrite`, no commit when
    unchanged; `ErrMapReadOnly` for an unsupported map. Tests: first export commits both files, second
    is a no-op, source files and revision unchanged, unsupported refused, malformed untouched, delete
-   removes renders. `RenderIndex` links the renders when they exist (golden).
+   removes renders. `RenderIndex` does not link the renders (skipped: it would make refresh depend
+   on the renders and churn index.md).
 4. Bridge: `pnpm bindings`, `ui/bridge` type `MapExport` and `exportMap`, `wails.ts`, fake bridge.
 5. UI: toolbox Export menu (SVG, Mermaid, Copy Mermaid), palette commands, toast. Tests via the
    fake bridge. The shell has no save-file dialog, so there is no "Save as".

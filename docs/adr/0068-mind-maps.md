@@ -36,3 +36,11 @@ M7 adds mind maps: saved, editable graphs over entries from several sites and Li
 - Patching a list rewrites that list: keys are written alphabetically and comments inside the list are not kept.
 - `SaveMapLayout` merges incoming positions over the stored ones, so the positions of nodes that leave the scope persist.
 - An annotated edge the author excluded is never shown as "no longer found".
+
+## Export
+
+- Export is an explicit action (`ExportMap`; the toolbox Export menu and two palette commands). It writes `maps/<id>/renders/map.svg` and `map.mmd` in one local Library commit, "Export map". When both outputs equal the stored bytes nothing is committed.
+- It never touches `map.yml`, `layout.yml` or `discovered.yml`, so the map revision does not change. Renders are never read back; `DeleteMap` removes them with the folder.
+- Rendering is pure Go in `core/maps` (`RenderSVG`, `RenderMermaid`) and deterministic: sorted nodes and edges, fixed number formatting, golden tests. The SVG is static and self-contained (no scripts or external references), draws the app's kind shapes in the light-mode map colours, and labels nodes as the app does (`NodeLabel`, cut at 28 characters).
+- Node positions come from `layout.yml`. Core has no force layout, so a node without a saved position is packed into a grid below the placed nodes (sorted by key), and a map with no saved positions is a grid; a warning says so. Mermaid cannot represent positions at all and says so in a header comment; node ids are `n1..` by key order with a `%% n1 = key` comment, so a label can never break the syntax.
+- The index.md of a map does not link to the renders.

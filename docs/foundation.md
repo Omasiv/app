@@ -17,7 +17,7 @@ Around that editor, the app grows into a **personal publishing hub**, with the u
 | **Cross-posting** | Bluesky and Standard.site, the fediverse (Mastodon API), Micropub, dev.to; per-collection rules and a durable, paced Outbox |
 | **Library** | Saved links and copies, portable Markdown notes and a persistent scratchpad; local-first with explicit sync to an optional repository |
 | **Reader** | Feed subscriptions and read state, local-first with an optional repository; reactions on Bluesky and Standard.site posts |
-| **Maps** | Saved, editable mind maps over entries, Library notes, saved items and tags, with connections found from explicit links and shared tags (each with a stated reason). A map is a folder in the Library repository (`maps/<id>/`: `index.md`, `map.yml`, `layout.yml`, `discovered.yml`) that stays readable without the app. Discovered and manual layers stay separate, so refresh keeps the author's edits. Viewed and edited from the Library "Maps" tab; scope is editable; no SVG or Mermaid export yet (ADR 0068) |
+| **Maps** | Saved, editable mind maps over entries, Library notes, saved items and tags, with connections found from explicit links and shared tags (each with a stated reason). A map is a folder in the Library repository (`maps/<id>/`: `index.md`, `map.yml`, `layout.yml`, `discovered.yml`) that stays readable without the app. Discovered and manual layers stay separate, so refresh keeps the author's edits. Viewed and edited from the Library "Maps" tab; scope is editable; Export writes an SVG and a Mermaid flowchart to `maps/<id>/renders/` in one local commit (ADR 0068) |
 
 Today it is a macOS and Linux desktop app (Wails v3). A mobile app (Expo) follows.
 

@@ -106,7 +106,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-M0–M6 are complete. M6 includes the Library and Reader (ADRs 0041–0044), image editing and local checkout (ADRs 0039, 0048–0049, 0063, 0065), deploy integrations (ADRs 0050–0053), cross-posting and its Outbox (ADRs 0054–0062), podcast playback (ADR 0064), and pattern-driven entry filenames (ADR 0066). The current product snapshot is in `docs/foundation.md`; durable decisions are in `docs/adr/`. M7 starts with mind maps: phases 1–3 (model, read-only viewer, editing with scope) are implemented (ADR 0068); phases 4 (SVG and Mermaid export) and 5 (Planned node to draft) are open. M7's agreed feature scope is recorded in `docs/m7.md`. The newest `.handoff/` file records the current session state.
+M0–M6 are complete. M6 includes the Library and Reader (ADRs 0041–0044), image editing and local checkout (ADRs 0039, 0048–0049, 0063, 0065), deploy integrations (ADRs 0050–0053), cross-posting and its Outbox (ADRs 0054–0062), podcast playback (ADR 0064), and pattern-driven entry filenames (ADR 0066). The current product snapshot is in `docs/foundation.md`; durable decisions are in `docs/adr/`. M7 starts with mind maps: phases 1–4 (model, read-only viewer, editing with scope, SVG and Mermaid export) are implemented (ADR 0068); phase 5 (Planned node to draft) is open. M7's agreed feature scope is recorded in `docs/m7.md`. The newest `.handoff/` file records the current session state.
 
 ## 8. Ending a session
 
