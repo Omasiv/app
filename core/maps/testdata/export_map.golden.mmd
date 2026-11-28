@@ -1,0 +1,42 @@
+%% Spring <series>
+%% Mermaid cannot place nodes, so the positions of the map are not in this file.
+%% Each id stands for a map node key, listed below.
+%% n1 = entry:blog:posts/2024-01-05-hello-world.md
+%% n2 = entry:blog:posts/gone.md
+%% n3 = note:aaaa
+%% n4 = note:loose
+%% n5 = plan:p1
+%% n6 = saved:s1
+%% n7 = tag:go
+%% n8 = url:https://www.example.com/blog/post/
+flowchart LR
+  n1["Hello #lt;World#gt; #amp; #quot;friends#quot;"]
+  n2["Gone"]
+  n3[/"A note with a rather long t…"/]
+  n4[/"Loose"/]
+  n5["Write intro"]
+  n6>"Saved thing"]
+  n7(["go"])
+  n8(("example.com/blog/post"))
+  n1 -->|"link"| n3
+  n2 -.->|"link (no longer found)"| n6
+  n3 -.->|"note-link"| n6
+  n4 -->|"link"| n3
+  n5 ==>|"draft #lt;from#gt; this"| n3
+  n6 -->|"relation"| n8
+  n7 -.-|"tag"| n1
+  classDef entry fill:#dde9f5,stroke:#0b62b5,stroke-width:2px,color:#1b1b1a
+  classDef link fill:#e6e6e7,stroke:#4a4f57,stroke-width:2px,color:#1b1b1a
+  classDef missing fill:#f5e7dd,stroke:#b45309,stroke-width:2px,color:#1b1b1a,stroke-dasharray:5 4
+  classDef note fill:#dbece8,stroke:#00785a,stroke-width:2px,color:#1b1b1a
+  classDef plan fill:#eae4f5,stroke:#6a3db5,stroke-width:2px,color:#1b1b1a,stroke-dasharray:5 4
+  classDef reader fill:#e6e6e7,stroke:#4a4f57,stroke-width:2px,color:#1b1b1a
+  classDef saved fill:#f3e2eb,stroke:#a8316f,stroke-width:2px,color:#1b1b1a
+  classDef tag fill:#eceadb,stroke:#7a6a00,stroke-width:2px,color:#1b1b1a
+  class n1 entry
+  class n8 link
+  class n2 missing
+  class n3,n4 note
+  class n5 plan
+  class n6 saved
+  class n7 tag
