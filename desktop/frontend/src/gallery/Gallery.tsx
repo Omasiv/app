@@ -35,6 +35,7 @@ import {
   DrawerPills,
   WritingFooter,
   Divider,
+  Disclosure,
   Kbd,
   ActionBar,
   Menu,
@@ -461,6 +462,14 @@ function Page() {
           <Panel floating style={{ width: 220 }}>
             A floating panel
           </Panel>
+        </Section>
+        <Section title="Disclosure">
+          <Disclosure summary="Fields (2)">
+            <span>Shown when open</span>
+          </Disclosure>
+          <Disclosure summary="Starts open" defaultOpen>
+            <span>Also shown when open</span>
+          </Disclosure>
         </Section>
         <Section title="Palette">
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>

@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, Notice, Segmented } from "@pressroom/components";
+import { Badge, Button, Dialog, Disclosure, Notice, Segmented } from "@pressroom/components";
 import { Preview } from "@pressroom/editor";
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
@@ -156,17 +156,18 @@ export function EntryHistory({
                 ) : mode === "version" ? (
                   <>
                     {Object.keys(old.fields).length > 0 && (
-                      <details className="hs-details">
-                        <summary>Fields ({Object.keys(old.fields).length})</summary>
-                        <dl className="hs-fields">
-                          {Object.entries(old.fields).map(([k, v]) => (
-                            <div key={k}>
-                              <dt>{k}</dt>
-                              <dd>{show(v)}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </details>
+                      <div className="hs-details">
+                        <Disclosure summary={`Fields (${Object.keys(old.fields).length})`}>
+                          <dl className="hs-fields">
+                            {Object.entries(old.fields).map(([k, v]) => (
+                              <div key={k}>
+                                <dt>{k}</dt>
+                                <dd>{show(v)}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </Disclosure>
+                      </div>
                     )}
                     <Preview source={old.body} />
                   </>

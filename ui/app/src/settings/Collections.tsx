@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  Disclosure,
   Panel,
   Field as SettingField,
   IconButton,
@@ -367,18 +368,19 @@ function FieldsEditor({
             )}
             <FieldRules bridge={bridge} field={f} onChange={(next) => set(i, next)} />
             {nests && (
-              <details open className="pr-nested">
-                <summary>Fields of {f.name || "this field"}</summary>
-                <FieldsEditor
-                  bridge={bridge}
-                  fields={f.fields ?? []}
-                  media={media}
-                  collections={collections}
-                  path={id}
-                  sub
-                  onChange={(sub) => set(i, { ...f, fields: sub })}
-                />
-              </details>
+              <div className="pr-nested">
+                <Disclosure summary={`Fields of ${f.name || "this field"}`} defaultOpen>
+                  <FieldsEditor
+                    bridge={bridge}
+                    fields={f.fields ?? []}
+                    media={media}
+                    collections={collections}
+                    path={id}
+                    sub
+                    onChange={(sub) => set(i, { ...f, fields: sub })}
+                  />
+                </Disclosure>
+              </div>
             )}
           </fieldset>
         );
