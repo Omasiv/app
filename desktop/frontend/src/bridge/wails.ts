@@ -1020,6 +1020,23 @@ export const wailsBridge: Bridge = {
     });
     return dir || null;
   },
+  saveExportFile: async ({ suggestedName, mime, data }) => {
+    const isSvg = mime === "image/svg+xml";
+    const path = await Dialogs.SaveFile({
+      Filename: suggestedName,
+      Title: "Save as",
+      ButtonText: "Save",
+      CanCreateDirectories: true,
+      Filters: [
+        isSvg
+          ? { DisplayName: "SVG image", Pattern: "*.svg" }
+          : { DisplayName: "Mermaid diagram", Pattern: "*.mmd" },
+      ],
+    });
+    if (!path) return null;
+    await Service.SaveExportFile(path, data);
+    return path;
+  },
   probeLocalFolder: async (folder) => {
     const f = await Service.ProbeLocalFolder(folder);
     return {

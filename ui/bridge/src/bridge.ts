@@ -223,6 +223,15 @@ export interface Bridge {
   setSiteIcon(siteId: string, icon: string): Promise<SiteSummary>;
   /** Asks the person to choose a folder on this computer; null when they cancel. */
   pickFolder(): Promise<string | null>;
+  /**
+   * Shows the system save dialog with a suggested name and writes `data` to the chosen path.
+   * Resolves the path written, or null when the person cancels (nothing is written).
+   */
+  saveExportFile(file: {
+    suggestedName: string;
+    mime: string;
+    data: string;
+  }): Promise<string | null>;
   /** Describes the repository that holds a folder on this computer (local sites). */
   probeLocalFolder(folder: string): Promise<LocalFolder>;
   /** Adds a folder the user already has as a site; branch "" = the one checked out. */

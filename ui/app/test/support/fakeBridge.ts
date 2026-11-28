@@ -118,6 +118,10 @@ export interface FakeSeed {
   localProbe?: Partial<LocalFolder>;
   /** What pickFolder returns; absent = null (cancelled). */
   pickedFolder?: string | null;
+  /** Where saveExportFile "saves"; absent = the person cancels the dialog. */
+  savePath?: string | null;
+  /** saveExportFile fails with this message after the dialog. */
+  saveError?: string;
   accounts?: Account[];
   storage?: StorageIdentity[];
   atproto?: AtprotoIdentity[];
@@ -264,6 +268,8 @@ export type FakeBridge = Bridge & {
   setHeadings(ref: EntryRef, headings: string[]): void;
   /** Images stored, by repo path (draft ones included). */
   images(siteId: string): Record<string, { data: string; draftOf?: string }>;
+  /** Files written through saveExportFile, in order. */
+  savedFiles: { suggestedName: string; mime: string; data: string; path: string }[];
   /** Mind maps: what discovery finds in a map's scope now (a refresh stores it, as the core does). */
   maps: {
     seedDiscovered(id: string, layer: { nodes: MapNode[]; edges: MapEdge[] }): void;
@@ -722,6 +728,7 @@ function applyMapOps(m: FakeMap, ops: MapOp[], newPlanKey: () => string): void {
 }
 
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
+  const savedFiles: FakeBridge["savedFiles"] = [];
   const mediaItems = clone(seed.mediaItems ?? {});
   let sites = clone(seed.sites ?? []);
   const localSigning = seed.localSigning ?? false;
@@ -3922,6 +3929,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return clone({ ...next, ...(liveUrls[siteId] ? { liveUrl: liveUrls[siteId] } : {}) });
     },
     pickFolder: async () => seed.pickedFolder ?? null,
+    saveExportFile: async (file) => {
+      if (!seed.savePath) return null;
+      if (seed.saveError) throw new Error(seed.saveError);
+      savedFiles.push({ ...file, path: seed.savePath });
+      return seed.savePath;
+    },
     probeLocalFolder: async (folder) => {
       if (!folder.startsWith("/")) throw new Error(`api: ${folder} is not in a git repository`);
       return {
@@ -5313,6 +5326,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     s.reject(s.done);
   };
   bridge.images = (siteId) => clone(imagesOf(siteId));
+  bridge.savedFiles = savedFiles;
   bridge.maps = {
     seedDiscovered: (id, layer) => {
       mapOf(id).found = clone({ nodes: layer.nodes, edges: layer.edges });
