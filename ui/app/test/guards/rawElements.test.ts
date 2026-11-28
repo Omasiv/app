@@ -60,8 +60,6 @@ const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
   "ui/app/src/content/EntryHistory.tsx": { button: 1 },
   "ui/app/src/content/EntryList.tsx": { button: 1 },
   "ui/app/src/content/EntryScreen.tsx": { button: 1, input: 1, onKeyDown: 1 },
-  "ui/app/src/content/FediversePost.tsx": { textarea: 1 },
-  "ui/app/src/content/MicropubPost.tsx": { textarea: 1 },
   "ui/app/src/content/NewEntry.tsx": { input: 2 },
   "ui/app/src/content/list/BulkFlow.tsx": { input: 1 },
   "ui/app/src/content/list/EntryCard.tsx": { button: 1 },

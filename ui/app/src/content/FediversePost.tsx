@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Notice, Select } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, Select, TextArea } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -74,13 +74,7 @@ export function FediversePost({
       {preview ? (
         <>
           <div className="pp-field">
-            <label htmlFor="pr-fed-text">Post text</label>
-            <textarea
-              id="pr-fed-text"
-              rows={5}
-              value={text}
-              onChange={(ev) => setText(ev.target.value)}
-            />
+            <TextArea label="Post text" rows={5} value={text} onChange={setText} />
             <div className="pp-count">
               <span className={n > limit ? "over" : ""} aria-live="polite">
                 {n} / {limit}

@@ -113,7 +113,7 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     '.pr-page button[role="switch"]',
     '.pr-settings button[role="switch"]',
   ],
-  "crosspost.css": [".pp-field select", ".pp-field:not(.pp-compose) textarea"],
+  "crosspost.css": [".pp-field select"],
   "dialogs.css": [".pr-body-module .pe-toolbar button"],
   "editor-panels.css": [
     ".pf-validation li button",

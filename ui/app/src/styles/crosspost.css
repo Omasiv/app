@@ -239,14 +239,6 @@
 .pp-field > legend {
   margin-bottom: 6px;
 }
-.pp-field:not(.pp-compose) textarea {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  min-height: 96px;
-  font: inherit;
-  line-height: 1.45;
-}
 .pp-field select {
   align-self: flex-start;
 }
