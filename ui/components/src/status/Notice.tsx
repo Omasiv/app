@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
 import { IconButton } from "../controls/IconButton";
+import { CloseIcon } from "../icons";
 
 const Frame = styled(View, {
   name: "Notice",
@@ -70,9 +71,7 @@ export function Notice({ kind, title, children, actions, onDismiss }: NoticeProp
       {onDismiss && (
         <View marginLeft="auto" alignSelf="flex-start">
           <IconButton label="Dismiss" size="small" onPress={onDismiss}>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
-            </svg>
+            <CloseIcon />
           </IconButton>
         </View>
       )}

@@ -15,11 +15,15 @@ export interface TextFieldProps {
   changed?: boolean;
   placeholder?: string;
   disabled?: boolean;
-  type?: "text" | "url" | "email" | "password" | "search" | "number";
+  /** Compact control for filter bars and dense inspector rows. */
+  size?: "default" | "small";
+  type?: "text" | "url" | "email" | "password" | "search" | "number" | "date" | "datetime-local";
   /** Enter in the field (submit, or confirm a rename). */
-  onEnter?(): void;
+  /** Return false when an enclosing form or another control owns the key. */
+  onEnter?(): boolean | void;
   /** Escape in the field (e.g. revert a rename). */
-  onEscape?(): void;
+  /** Return false when Escape belongs to a containing layer. */
+  onEscape?(): boolean | void;
   /** Other native input attributes (onBlur, onKeyDown, autoFocus, spellCheck, inputMode…). */
   input?: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">;
 }
@@ -35,6 +39,7 @@ export function TextField({
   changed,
   placeholder,
   disabled,
+  size = "default",
   type = "text",
   onEnter,
   onEscape,
@@ -57,6 +62,8 @@ export function TextField({
         invalid={invalid}
         changed={!!changed && !invalid}
         disabled={disabled}
+        size={size === "small" ? "small" : undefined}
+        data-field-size={size}
         render={
           <input
             {...input}
@@ -70,8 +77,9 @@ export function TextField({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
               input?.onKeyDown?.(e);
-              if (e.key === "Enter" && onEnter) onEnter();
-              if (e.key === "Escape" && onEscape) onEscape();
+              if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+              const action = e.key === "Enter" ? onEnter : e.key === "Escape" ? onEscape : undefined;
+              if (action && action() !== false) e.preventDefault();
             }}
           />
         }

@@ -1,7 +1,7 @@
 import { fileName } from "./fileName";
 import type { ReactNode } from "react";
 import type { EntrySummary } from "@pressroom/bridge";
-import { Badge, RowButton } from "@pressroom/components";
+import { Badge, RowButton, WarnIcon } from "@pressroom/components";
 import { timeAgo } from "../../drafts/Drafts";
 import { entryTags, entryWarning } from "./query";
 
@@ -32,10 +32,11 @@ export function EntryCard({
         <span className="pr-entry-title">
           {entry.title}
           {warning && (
-            <svg className="pr-warn-icon" viewBox="0 0 24 24" role="img" aria-label={warning}>
-              <path d="M12 3l10 18H2z" />
-              <path d="M12 10v4M12 17.5v.5" />
-            </svg>
+            <WarnIcon
+              className="pr-warn-icon"
+              label={warning}
+              style={{ display: "inline-block" }}
+            />
           )}
         </span>
       </span>

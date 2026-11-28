@@ -113,11 +113,12 @@ func main() {
 	})
 
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     "pressroom",
-		Width:     1100,
-		Height:    720,
-		MinWidth:  760,
-		MinHeight: 480,
+		Title:           "pressroom",
+		Width:           1100,
+		Height:          720,
+		MinWidth:        760,
+		MinHeight:       480,
+		DevToolsEnabled: true,
 		Mac: application.MacWindow{
 			// No invisible native title bar: it would drag the window from under the header's
 			// buttons and take the double-click. The CSS drag regions (--wails-draggable) decide,

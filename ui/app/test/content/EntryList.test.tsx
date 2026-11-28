@@ -715,7 +715,7 @@ describe("EntryList views", () => {
       <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
     );
     await screen.findByRole("list", { name: /entries/i });
-    await user.click(screen.getByRole("button", { name: "Cards" }));
+    await user.click(screen.getByRole("radio", { name: "Cards" }));
     expect(document.querySelector('button[data-appearance="card"]')).toBeTruthy();
     unmount();
     renderScreen(
@@ -724,7 +724,7 @@ describe("EntryList views", () => {
     await vi.waitFor(() =>
       expect(document.querySelector('button[data-appearance="card"]')).toBeTruthy(),
     );
-    await user.click(screen.getByRole("button", { name: "List" }));
+    await user.click(screen.getByRole("radio", { name: "List" }));
     expect(document.querySelector('button[data-appearance="card"]')).toBeNull();
   });
 
@@ -741,7 +741,7 @@ describe("EntryList views", () => {
       />,
     );
     await screen.findByRole("list", { name: /entries/i });
-    await user.click(screen.getByRole("button", { name: "Cards" }));
+    await user.click(screen.getByRole("radio", { name: "Cards" }));
     await user.click(screen.getByRole("checkbox", { name: "Select First" }));
     await user.click(screen.getByRole("checkbox", { name: "Select Second" }));
     expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toContain("2 selected");
@@ -809,8 +809,8 @@ describe("row interaction", () => {
     );
     await user.click(await screen.findByText("First"));
     expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p1.md" });
-    expect(screen.getByRole("button", { name: "List" }).textContent).toBe("");
-    expect(screen.getByRole("button", { name: "Cards" }).textContent).toBe("");
+    expect(screen.getByRole("radio", { name: "List" }).textContent).toBe("");
+    expect(screen.getByRole("radio", { name: "Cards" }).textContent).toBe("");
     expect(screen.queryByRole("button", { name: "Detail panel" })).toBeNull();
   });
 });

@@ -65,21 +65,21 @@ describe("EntryCard", () => {
 });
 
 describe("ViewToggle", () => {
-  it("is a group of two pressed-state buttons", async () => {
+  it("is a radiogroup of two checked-state options", async () => {
     const onChange = vi.fn();
     render(<ViewToggle value="list" onChange={onChange} />);
-    expect(screen.getByRole("group", { name: "View" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "Cards" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("radiogroup", { name: "View" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "List" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe(
       "false",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Cards" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
     expect(onChange).toHaveBeenCalledWith("cards");
   });
   it("does not report a click on the view already shown", async () => {
     const onChange = vi.fn();
     render(<ViewToggle value="cards" onChange={onChange} />);
-    await userEvent.click(screen.getByRole("button", { name: "Cards" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
     expect(onChange).not.toHaveBeenCalled();
   });
 });

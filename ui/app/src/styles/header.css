@@ -7,7 +7,8 @@
   gap: 10px;
   height: 56px;
   flex: none;
-  padding: 0 10px 0 12px; /* items centred in the bar, level with the macOS window buttons */
+  padding: 0 10px 0 12px;
+  /* items centred in the bar, level with the macOS window buttons */
   box-sizing: border-box;
   background: none;
   min-width: 0;
@@ -49,31 +50,30 @@
   display: none;
 }
 
-/* Height and shape are the library's (Button, Segmented): sized here they pulled the two apart. */
-.pr-header-actions button {
-  font-size: 12.5px;
-  /* An icon and its label sit on one centred line. */
-  display: inline-flex;
+.pr-search {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  line-height: 1;
+  gap: 8px;
+  width: 100%;
+  grid-column: 3;
+  /* after the sidebar toggle and the title pill */
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
 }
 
-.pr-header-actions button svg {
+.pr-search svg {
   width: 14px;
   height: 14px;
   flex: none;
 }
 
-.pr-search {
-  width: 100%;
-  grid-column: 3; /* after the sidebar toggle and the title pill */
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.pr-search-text {
+.pr-search>span {
   flex: 1;
 }
 
@@ -153,18 +153,12 @@
   border-bottom: 0;
 }
 
-.pr-draft-row > button,
-.pr-draft-row > .pr-entry-static {
-  flex: 1;
-  border-bottom: 0;
-}
-
 .pr-drafts-list .pr-draft-row {
   flex-wrap: wrap;
   padding-block: var(--space-1);
 }
 
-.pr-drafts-list .pr-draft-row > :is(button, .pr-entry-static) {
+.pr-drafts-list .pr-draft-row> :is(button, .pr-entry-static) {
   flex: 1 1 16rem;
   width: auto;
   min-width: 0;
@@ -188,13 +182,6 @@
   display: flex;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-}
-
-.pr-entries .pr-row-actions button {
-  width: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-1, 4px);
-  padding: var(--space-1, 2px) var(--space-2);
 }
 
 .pr-conflict-versions {

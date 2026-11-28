@@ -111,23 +111,9 @@
   max-width: 460px;
 }
 
-.pr-acct-form label {
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.pr-acct-form input[aria-invalid="true"] {
-  border-color: var(--red);
-  box-shadow: 0 0 0 3px var(--red-bg);
-}
-
 .pr-acct-help {
   margin: 0;
   font-size: 12px;
-}
-
-.pr-acct-form input::placeholder {
-  color: var(--faint);
 }
 
 /* Deploy hosts: the host's name and note, then token rows and site rows, all edge to edge. */

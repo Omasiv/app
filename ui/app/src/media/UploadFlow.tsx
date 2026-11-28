@@ -308,23 +308,26 @@ export function UploadProgress({
           </span>
           {r.state === "failed" && r.unbound && (
             <span className="md-bindrow">
-              <Select
-                bare
-                label={`Storage for ${r.unbound}`}
-                value={pick}
-                onChange={(picked) => setPick(picked)}
-              >
-                <option value="">
-                  {identities.length === 0
-                    ? "No saved storage. Add one in Settings > Object storage"
-                    : "Choose the storage to use"}
-                </option>
-                {identities.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.label} · {x.endpoint}
+              <span className="md-bind-picker">
+                <Select
+                  fill
+                  bare
+                  label={`Storage for ${r.unbound}`}
+                  value={pick}
+                  onChange={(picked) => setPick(picked)}
+                >
+                  <option value="">
+                    {identities.length === 0
+                      ? "No saved storage. Add one in Settings > Object storage"
+                      : "Choose the storage to use"}
                   </option>
-                ))}
-              </Select>
+                  {identities.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.label} · {x.endpoint}
+                    </option>
+                  ))}
+                </Select>
+              </span>
               <Button disabled={!pick} onPress={() => onBind(r, pick)}>
                 Use it and retry
               </Button>

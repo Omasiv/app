@@ -55,27 +55,7 @@ const EXCLUDED: RegExp[] = [
 
 /** The most each file may have of each pattern. Ratchets down only. */
 const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
-  "ui/app/src/content/EntryScreen.tsx": { onKeyDown: 1 },
-  "ui/app/src/content/list/FilterBar.tsx": { input: 2 },
-  "ui/app/src/home/SitesPane.tsx": { onKeyDown: 2 },
-  "ui/app/src/maps/MapInspectorEdit.tsx": { onKeyDown: 1 },
-  "ui/app/src/maps/MapToolbox.tsx": { onKeyDown: 1 },
-  "ui/app/src/media/BackgroundControl.tsx": { input: 4 },
-  "ui/app/src/media/ImageEditor.tsx": { onKeyDown: 1 },
-  "ui/app/src/media/MediaLibrary.tsx": {
-    dialog: 1,
-  },
-  "ui/app/src/onboarding/AddSiteFlow.tsx": { onKeyDown: 1 },
-  "ui/app/src/onboarding/AddSiteProvider.tsx": { dialog: 1 },
-  "ui/app/src/reader/AddFeed.tsx": { input: 1, onKeyDown: 1 },
-  "ui/app/src/reader/QuoteSaver.tsx": { onKeyDown: 1 },
-  "ui/app/src/reader/ReaderScreen.tsx": { onKeyDown: 1 },
-  "ui/editor/src/references/ReferencePicker.tsx": {
-    input: 1,
-    textarea: 1,
-    dialog: 1,
-    onKeyDown: 1,
-  },
+  "ui/app/src/reader/AddFeed.tsx": { onKeyDown: 1 },
 };
 
 function walk(dir: string, out: string[]): string[] {

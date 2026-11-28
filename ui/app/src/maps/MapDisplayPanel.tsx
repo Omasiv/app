@@ -85,13 +85,15 @@ export function MapDisplayPanel({
           <span className="pr-map-display-value" aria-hidden="true">
             {TEXT[key](display[key])}
           </span>
-          <Slider
-            label={label}
-            value={display[key]}
-            {...MAP_DISPLAY_RANGE[key]}
-            valueText={TEXT[key](display[key])}
-            onChange={(v) => onChange({ [key]: v })}
-          />
+          <div className="pr-map-display-slider">
+            <Slider
+              label={label}
+              value={display[key]}
+              {...MAP_DISPLAY_RANGE[key]}
+              valueText={TEXT[key](display[key])}
+              onChange={(v) => onChange({ [key]: v })}
+            />
+          </div>
         </div>
       ))}
       <div className="pr-map-display-reset">

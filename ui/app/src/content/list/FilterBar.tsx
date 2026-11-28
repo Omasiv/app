@@ -1,5 +1,5 @@
-import { Button, Chip, IconButton, Select, TextField } from "@pressroom/components";
-import { useMemo, useState } from "react";
+import { Button, Chip, CloseIcon, IconButton, Select, TextField } from "@pressroom/components";
+import { useEffect, useMemo, useState } from "react";
 import type { Collection, EntrySummary } from "@pressroom/bridge";
 import { fieldValues, type EntryState, type Filters } from "./query";
 
@@ -34,6 +34,10 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
   const [open, setOpen] = useState<Open>(null);
   const [field, setField] = useState("");
   const [value, setValue] = useState("");
+  const [fromDraft, setFromDraft] = useState(filters.from ?? "");
+  const [toDraft, setToDraft] = useState(filters.to ?? "");
+  useEffect(() => setFromDraft(filters.from ?? ""), [filters.from]);
+  useEffect(() => setToDraft(filters.to ?? ""), [filters.to]);
   const values = useMemo(() => (field ? fieldValues(rows, field) : []), [rows, field]);
   const label = (name: string) => fields.find((f) => f.name === name)?.label || name;
   const set = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch });
@@ -44,9 +48,7 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
     <span key={key} className="pr-fp pr-fp-set">
       {text}
       <IconButton label={`Remove filter ${text}`} onPress={onRemove}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <CloseIcon />
       </IconButton>
     </span>
   );
@@ -128,22 +130,32 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
           )}
           {open === "date" && (
             <>
-              <input
-                type="text"
-                className="pr-fp pr-fp-date"
-                aria-label="From"
-                placeholder="From YYYY-MM-DD"
-                defaultValue={filters.from ?? ""}
-                onChange={(e) => day("from")(e.target.value)}
-              />
-              <input
-                type="text"
-                className="pr-fp pr-fp-date"
-                aria-label="To"
-                placeholder="To YYYY-MM-DD"
-                defaultValue={filters.to ?? ""}
-                onChange={(e) => day("to")(e.target.value)}
-              />
+              <span className="pr-fp-date-wrap">
+                <TextField
+                  label="From"
+                  hideLabel
+                  size="small"
+                  placeholder="From YYYY-MM-DD"
+                  value={fromDraft}
+                  onChange={(v) => {
+                    setFromDraft(v);
+                    day("from")(v);
+                  }}
+                />
+              </span>
+              <span className="pr-fp-date-wrap">
+                <TextField
+                  label="To"
+                  hideLabel
+                  size="small"
+                  placeholder="To YYYY-MM-DD"
+                  value={toDraft}
+                  onChange={(v) => {
+                    setToDraft(v);
+                    day("to")(v);
+                  }}
+                />
+              </span>
             </>
           )}
           {open === "field" && (

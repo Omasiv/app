@@ -26,20 +26,20 @@ export function SelectionBar({
 }: SelectionBarProps) {
   return (
     <ActionBar label="Selection" lead={`${count} selected`}>
-      <Button disabled={busy} onPress={onTag}>
+      <Button variant="ghost" disabled={busy} onPress={onTag}>
         Tag
       </Button>
-      <Button disabled={busy} onPress={onMove}>
+      <Button variant="ghost" disabled={busy} onPress={onMove}>
         Move
       </Button>
-      <Button disabled={busy} onPress={onSetField}>
+      <Button variant="ghost" disabled={busy} onPress={onSetField}>
         Set field
       </Button>
       <Button variant="danger" disabled={busy} onPress={onDelete}>
         Delete
       </Button>
       {onCrossPost && (
-        <Button disabled={busy} onPress={onCrossPost}>
+        <Button variant="ghost" disabled={busy} onPress={onCrossPost}>
           Cross-post…
         </Button>
       )}

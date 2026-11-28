@@ -11,15 +11,6 @@
   display: block;
 }
 
-.pr-body-module .pe-toolbar button {
-  width: 30px;
-  min-width: 30px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .pr-fields-file {
   margin-top: auto;
   padding-top: 10px;

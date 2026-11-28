@@ -2,14 +2,16 @@ import {
   Button,
   Divider,
   IconButton,
+  NavigationList,
   RowButton,
   RowHeader,
   SearchPill,
   Select,
   SiteTile,
+  StarIcon,
   useBelow,
 } from "@pressroom/components";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SiteStats } from "@pressroom/bridge";
 import { attention, repoOf, type SiteGroup, type SortKey } from "./homeModel";
 import { timeAgo } from "../drafts";
@@ -68,18 +70,7 @@ const cls = (s: SiteStats, k: "c" | "h") => {
 };
 
 const Star = ({ on }: { on: boolean }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="14"
-    height="14"
-    aria-hidden="true"
-    fill={on ? "currentColor" : "none"}
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinejoin="round"
-  >
-    <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" />
-  </svg>
+  <StarIcon size={14} fill={on ? "currentColor" : "none"} />
 );
 
 export interface SitesPaneProps {
@@ -122,23 +113,6 @@ export function SitesPane(p: SitesPaneProps) {
     setPaneWide(el.clientWidth);
     return () => ro.disconnect();
   }, []);
-  const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>("[data-site]") ?? []);
-  const key = (e: KeyboardEvent<HTMLDivElement>) => {
-    // The filter and sort sit in the list's top bar: their keys move the caret, not the focus.
-    if ((e.target as HTMLElement).closest("input, select")) return;
-    const els = items();
-    const at = els.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-      e.preventDefault();
-      els[Math.min(els.length - 1, at + 1)]?.focus();
-    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-      e.preventDefault();
-      els[Math.max(0, at - 1)]?.focus();
-    } else if ((e.key === "p" || e.key === "P") && at >= 0) {
-      e.preventDefault();
-      p.onPin(els[at]!.dataset.site!);
-    }
-  };
   const now = Date.now();
   const lastText = (id: string) =>
     p.last.get(id) ? `Active ${timeAgo(p.last.get(id)!, now)}` : "No activity yet";
@@ -146,7 +120,8 @@ export function SitesPane(p: SitesPaneProps) {
   return (
     <section className="hm-sites" aria-label="Site list">
       {/* The bar is the top of the list: it all scrolls up under the header. */}
-      <div className="hm-scroll" ref={list} onKeyDown={key}>
+      <NavigationList className="hm-scroll" containerRef={list} itemSelector="[data-site]"
+        itemAction={{ key: "p", run: (item) => p.onPin(item.dataset.site!) }}>
         {p.total > 6 && (
           <div className="hm-bar">
             <div className="hm-filter">
@@ -157,11 +132,9 @@ export function SitesPane(p: SitesPaneProps) {
                 onChange={p.onQuery}
                 inputRef={p.filterRef}
                 shortcut="/"
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" && p.query) {
-                    e.stopPropagation();
-                    p.onQuery("");
-                  }
+                onEscape={() => {
+                  if (!p.query) return false;
+                  p.onQuery("");
                 }}
               />
             </div>
@@ -339,7 +312,7 @@ export function SitesPane(p: SitesPaneProps) {
             </Button>
           </p>
         )}
-      </div>
+      </NavigationList>
     </section>
   );
 }

@@ -70,7 +70,7 @@ export function MarkdownTextArea({
       el?.setSelectionRange(r.selectionStart, r.selectionEnd);
     } else {
       pending.current = { start: r.selectionStart, end: r.selectionEnd };
-      onChange(r.value);
+      if (onChange) onChange(r.value);
     }
   };
 

@@ -7,3 +7,4 @@ export * from "./FloatingPanel";
 export * from "./web/useDraggable";
 export * from "./Lightbox";
 export * from "./ContextMenu";
+export * from "./FlowPanels";

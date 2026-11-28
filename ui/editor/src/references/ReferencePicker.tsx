@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, IconButton, Kbd, RowButton } from "@pressroom/components";
+import { Button, Dialog, IconButton, Kbd, PickerNavigation, RowButton, SearchPill, TextArea } from "@pressroom/components";
 import { formatLink, formatQuote, type Reference, type ReferenceSource } from "./references";
 
 export interface ReferencePickerProps {
@@ -44,7 +44,6 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
   const [hl, setHl] = useState(0);
   const copyRef = useRef<HTMLTextAreaElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -76,7 +75,6 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
     setQuoting(null);
     setCopy(null);
     setError("");
-    searchRef.current?.focus();
   };
   const quoteSelection = () => {
     const el = copyRef.current;
@@ -85,84 +83,42 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
     if (sel.trim()) onInsert(formatQuote(sel, quoting));
   };
 
-  // Focus stays on the search box in the list and on the panel in the quote view, so every key
-  // lands here.
-  useEffect(() => {
-    if (quoting) box.current?.focus();
-  }, [quoting]);
-
-  const onKey = (e: React.KeyboardEvent) => {
-    const inCopy = e.target === copyRef.current;
-    const mod = e.metaKey || e.ctrlKey;
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      if (quoting) back();
-      else onClose();
-      return;
-    }
-    if (!quoting) {
-      const n = shown.length;
-      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && n) {
-        e.preventDefault();
-        setActive((i) => (Math.min(i, n - 1) + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
-      } else if (e.key === "Enter" && current) {
-        e.preventDefault();
-        if (mod) void openQuote(current);
-        else if (e.shiftKey && current.discussion) onInsert(formatLink(current, true));
-        else onInsert(formatLink(current, false));
-      } else if (e.key === "Tab" && !e.shiftKey && current && e.target === searchRef.current) {
-        e.preventDefault();
-        void openQuote(current);
-      }
-      return;
-    }
-    const hs = copy?.highlights ?? [];
-    if (e.key === "Enter" && mod) {
-      e.preventDefault();
-      quoteSelection();
-    } else if (inCopy) {
-      return; // arrows and Enter move and select inside the copy
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hs.length) {
-      e.preventDefault();
-      setHl((i) => (i + (e.key === "ArrowDown" ? 1 : hs.length - 1)) % hs.length);
-    } else if (e.key === "Enter" && hs[hl] && quoting) {
-      e.preventDefault();
-      onInsert(formatQuote(hs[hl]!, quoting));
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      back();
-    }
-  };
-
   return (
-    <div
-      className="pe-refs-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        ref={box}
-        className="pe-refs"
-        role="dialog"
-        aria-label="Reference a saved item"
-        tabIndex={-1}
-        onKeyDown={onKey}
+    <Dialog open onOpenChange={(open) => !open && onClose()} title="Reference a saved item" titleHidden padding="none" width={600} placement="top" maxHeight="70vh">
+      <PickerNavigation
+        className="pe-refs-content"
+        mode={quoting ? "detail" : "list"}
+        count={quoting ? (copy?.highlights.length ?? 0) : shown.length}
+        active={quoting ? hl : active}
+        onActiveChange={quoting ? setHl : setActive}
+        searchRef={searchRef}
+        copyRef={copyRef}
+        onBack={quoting ? back : onClose}
+        onActivate={(kind) => {
+          if (kind === "selection") quoteSelection();
+          else if (quoting) {
+            const highlight = copy?.highlights[hl];
+            if (highlight) onInsert(formatQuote(highlight, quoting));
+          } else if (current) {
+            if (kind === "detail") void openQuote(current);
+            else onInsert(formatLink(current, kind === "alternate" && !!current.discussion));
+          }
+        }}
       >
         {!quoting ? (
           <>
             <div className="pe-refs-head">
-              <Ic d="M16 16l4 4M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0" />
-              <input
-                ref={searchRef}
-                type="search"
-                aria-label="Search saved items"
+              <SearchPill
+                inputRef={searchRef}
+                label="Search saved items"
                 placeholder="Search saved items"
                 value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
+                autoFocus
+                onClear={() => setQuery("")}
+                onChange={(v) => {
+                  setQuery(v);
                   setActive(0);
                 }}
-                autoFocus
               />
               <Button size="small" onPress={onClose}>
                 Close
@@ -286,12 +242,12 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
                 {copy.text ? (
                   <>
                     <h4>Or select from the saved copy</h4>
-                    <textarea
-                      ref={copyRef}
-                      aria-label="Saved copy"
+                    <TextArea
+                      label="Saved copy"
                       readOnly
                       value={copy.text}
                       rows={10}
+                      inputRef={copyRef}
                     />
                   </>
                 ) : (
@@ -325,7 +281,7 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
             </div>
           </>
         )}
-      </div>
-    </div>
+      </PickerNavigation>
+    </Dialog>
   );
 }

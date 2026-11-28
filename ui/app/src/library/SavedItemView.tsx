@@ -350,7 +350,7 @@ export function SavedItemView({
                     <Button size="small" variant="primary" disabled={busy} onPress={addHighlight}>
                       + Add highlight <Kbd>⌘E</Kbd>
                     </Button>
-                    <Button size="small" onPress={copyAsQuote}>
+                    <Button size="small" variant="ghost" onPress={copyAsQuote}>
                       Copy as quote
                     </Button>
                   </ActionBar>

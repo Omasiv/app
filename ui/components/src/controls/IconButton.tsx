@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, type ReactNode, type SVGProps } from "react";
 import { styled, View } from "@tamagui/core";
+import { isPressroomIcon } from "../icons";
 
 const Square = styled(View, {
   name: "IconButton",
@@ -49,10 +50,17 @@ export interface IconButtonProps {
 
 // An svg with no size of its own would collapse or blow up; give it the icon box (16, or 12 small).
 function sized(icon: ReactNode, px: number): ReactNode {
-  if (!isValidElement<SVGProps<SVGSVGElement>>(icon) || icon.type !== "svg") return icon;
+  if (!isValidElement<SVGProps<SVGSVGElement> & { size?: number }>(icon)) return icon;
   const p = icon.props;
-  if (p.width !== undefined || p.height !== undefined) return icon;
-  return cloneElement(icon, { width: px, height: px });
+  if (icon.type === "svg") {
+    if (p.width !== undefined || p.height !== undefined) return icon;
+    return cloneElement(icon, { width: px, height: px });
+  }
+  if (isPressroomIcon(icon.type)) {
+    if (p.size !== undefined || p.width !== undefined || p.height !== undefined) return icon;
+    return cloneElement(icon, { size: px });
+  }
+  return icon;
 }
 
 /** A square, borderless button holding only an icon. */

@@ -20,7 +20,7 @@ describe("ActionBar", () => {
     expect(onPublish).toHaveBeenCalled();
   });
 
-  it("draws its buttons on the inverted theme, so they keep their own look on the dark bar", () => {
+  it("follows the active theme with the frosted floating bar surface", () => {
     renderThemed(
       <>
         <Button>Outside</Button>
@@ -31,7 +31,10 @@ describe("ActionBar", () => {
     );
     const out = css(screen.getByRole("button", { name: "Outside" }), "color");
     const inn = css(screen.getByRole("button", { name: "Inside" }), "color");
-    expect(inn).not.toBe(out);
+    expect(inn).toBe(out);
+    expect(screen.getByRole("toolbar", { name: "Selection" }).className).toContain(
+      "ctl-action-bar",
+    );
   });
 
   it("can sit at a point in its container (over selected text), with no lead line", () => {

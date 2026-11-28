@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { styled, Text, View } from "@tamagui/core";
 import { Help, Label } from "./parts";
+import { CloseIcon } from "../icons";
 
 const Field = styled(View, {
   name: "TagInput",
@@ -95,18 +96,7 @@ export function TagInput({ label, value, onChange, help, placeholder, hideLabel 
               color="$muted"
               onPress={() => onChange(value.filter((x) => x !== t))}
             >
-              <svg
-                viewBox="0 0 16 16"
-                width="10"
-                height="10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="m4 4 8 8M12 4l-8 8" />
-              </svg>
+              <CloseIcon size={10} strokeWidth={2} />
             </View>
           </Tag>
         ))}

@@ -1,6 +1,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
 import { IconButton } from "../controls/IconButton";
+import { ChevronLeftIcon, ChevronRightIcon } from "../icons";
 import { useTabsLayout } from "./web/tabsLayout";
 
 export interface TabItem<T extends string> {
@@ -93,20 +94,6 @@ const Tab = styled(View, {
   zIndex: 1,
 });
 
-const chevron = (d: string) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="14"
-    height="14"
-    aria-hidden="true"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-  >
-    <path d={d} />
-  </svg>
-);
-
 /** A row of tabs for switching what a panel shows: arrows move the choice, the chosen tab is lit, and it scrolls when it doesn't fit. */
 export function Tabs<T extends string>({
   id,
@@ -135,7 +122,7 @@ export function Tabs<T extends string>({
     <Wrap>
       {edge.left && (
         <IconButton size="small" label="Show earlier tabs" onPress={() => step(-1)}>
-          {chevron("M15 6l-6 6 6 6")}
+          <ChevronLeftIcon size={14} strokeWidth={2} />
         </IconButton>
       )}
       <Track
@@ -237,7 +224,7 @@ export function Tabs<T extends string>({
       </Track>
       {edge.right && (
         <IconButton size="small" label="Show more tabs" onPress={() => step(1)}>
-          {chevron("M9 6l6 6-6 6")}
+          <ChevronRightIcon size={14} strokeWidth={2} />
         </IconButton>
       )}
     </Wrap>

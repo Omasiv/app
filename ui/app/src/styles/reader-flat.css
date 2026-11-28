@@ -135,14 +135,10 @@
   font-size: 12px;
   color: var(--faint);
 }
-.rd-next > button {
+.rd-next-action {
   flex: 1;
   min-width: 0;
   text-align: left;
-}
-.rd-next > button span {
-  color: var(--text);
-  font-weight: 550;
 }
 .rd-next > kbd {
   flex: none;
@@ -298,16 +294,6 @@
   display: block;
 }
 
-.mf-fields input:not([type="checkbox"]) {
-  width: 100%;
-  max-width: 320px;
-  height: 32px;
-  box-sizing: border-box;
-  border: 1px solid var(--hair);
-  border-radius: 8px;
-  background: var(--sunk);
-  padding: 0 10px;
-}
 .mf-val {
   display: inline-flex;
   align-items: center;
@@ -618,15 +604,6 @@
 }
 .rd-art .pe-preview a img {
   cursor: pointer;
-}
-
-/* The header's add-a-feed button: the one filled control there, a small square. */
-.rd-add-btn > button {
-  width: 28px;
-  height: 28px;
-  min-width: 0;
-  padding: 0;
-  border-radius: 8px;
 }
 
 /* A link post (Lobsters, Tildes): the host, its tags, and the two ways in. */

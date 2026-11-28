@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { View } from "@tamagui/core";
 import { Label, hidden } from "./parts";
+import { ChevronsUpDownIcon } from "../icons";
 
 export interface SelectOption {
   value: string;
@@ -57,7 +58,7 @@ export function Select({
         position: "relative",
         display: fill ? "flex" : "inline-flex",
         alignItems: "center",
-        width: fill ? "100%" : undefined,
+        width: fill ? "100%" : "fit-content",
         maxWidth: "100%",
       }}
     >
@@ -99,25 +100,15 @@ export function Select({
             ))
           : children}
       </select>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 10 14"
-        width={10}
-        height={14}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      <ChevronsUpDownIcon
+        size={14}
         style={{
           position: "absolute",
-          right: size === "small" ? 7 : 10,
+          right: size === "small" ? 5 : 8,
           pointerEvents: "none",
           color: "var(--muted)",
         }}
-      >
-        <path d="M2 5l3-3 3 3M2 9l3 3 3-3" />
-      </svg>
+      />
     </span>
   );
   if (bare) return control;

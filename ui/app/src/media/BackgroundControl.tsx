@@ -1,4 +1,4 @@
-import { Button, Chip, Segmented } from "@pressroom/components";
+import { Button, Chip, ColorField, Segmented, TextField } from "@pressroom/components";
 import {
   FILL_MODES,
   MESH_WHERE,
@@ -12,8 +12,6 @@ import {
   type Stop,
 } from "./fills";
 
-const HEX = /^#[0-9a-f]{6}$/i;
-
 function Color({
   value,
   label,
@@ -24,21 +22,7 @@ function Color({
   onChange(v: string): void;
 }) {
   return (
-    <span className="md-stopc">
-      <input
-        type="color"
-        aria-label={label}
-        value={HEX.test(value) ? value : "#000000"}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <input
-        className="md-hex"
-        aria-label={`${label}, hex`}
-        value={value}
-        spellCheck={false}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </span>
+    <ColorField label={label} value={value} onChange={onChange} />
   );
 }
 
@@ -119,18 +103,17 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
                     setStops(stops.map((y, j) => (j === i ? { ...y, color } : y)))
                   }
                 />
-                <input
-                  className="md-pos"
+                <TextField
+                  label={`Stop ${i + 1} position, percent`}
+                  hideLabel
+                  size="small"
                   type="number"
-                  min={0}
-                  max={100}
-                  aria-label={`Stop ${i + 1} position, percent`}
-                  value={x.pos}
-                  onChange={(e) =>
+                  input={{ min: 0, max: 100 }}
+                  value={String(x.pos)}
+                  onChange={(v) =>
                     setStops(
                       stops.map((y, j) =>
-                        j === i
-                          ? { ...y, pos: Math.min(100, Math.max(0, Number(e.target.value) || 0)) }
+                        j === i ? { ...y, pos: Math.min(100, Math.max(0, Number(v) || 0)) }
                           : y,
                       ),
                     )
@@ -170,12 +153,14 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
           >
             <i />
           </span>
-          <input
+          <TextField
+            label="Angle in degrees"
+            hideLabel
+            size="small"
             type="number"
-            aria-label="Angle in degrees"
-            value={fill.angle}
-            onChange={(e) =>
-              onChange({ ...fill, angle: ((Math.round(Number(e.target.value)) % 360) + 360) % 360 })
+            value={String(fill.angle)}
+            onChange={(v) =>
+              onChange({ ...fill, angle: ((Math.round(Number(v)) % 360) + 360) % 360 })
             }
           />
           <span className="md-muted">degrees</span>

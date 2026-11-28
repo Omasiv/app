@@ -1,4 +1,4 @@
-import { IconButton } from "@pressroom/components";
+import { IconButton, RefreshIcon } from "@pressroom/components";
 import { useDeployRefresh } from "../deploys";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActivityItem, Bridge, SiteOverview, SiteSummary } from "@pressroom/bridge";
@@ -80,9 +80,7 @@ export function Overview({
             disabled={loading}
             onPress={load}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-refresh-icon">
-              <path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10" />
-            </svg>
+            <RefreshIcon className="pr-refresh-icon" />
           </IconButton>
         }
       />

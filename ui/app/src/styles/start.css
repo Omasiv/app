@@ -27,10 +27,6 @@
   min-width: 0;
   height: 40px;
 }
-.pr-start .rd-first button {
-  height: 40px;
-  flex: none;
-}
 .pr-start-what {
   display: flex;
   flex-direction: column;

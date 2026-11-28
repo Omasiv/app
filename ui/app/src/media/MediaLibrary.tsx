@@ -1,10 +1,17 @@
 import {
+  ArrowUpIcon,
   Button,
   CheckboxGroup,
   type CheckboxGroupRows,
   Chip,
+  GridIcon,
   IconButton,
+  InfoIcon,
+  ListIcon,
+  PlusIcon,
+  WarnIcon,
   FilePicker,
+  DockedPanel,
   Menu,
   Notice,
   rangeSelection,
@@ -339,41 +346,25 @@ export function MediaLibrary({
               label="Choose media"
               onFiles={offer}
             />
+            <Segmented<"grid" | "list">
+              compact
+              label="View"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "grid", label: "Grid", iconOnly: true, icon: <GridIcon size={14} /> },
+                { value: "list", label: "List", iconOnly: true, icon: <ListIcon size={14} /> },
+              ]}
+            />
             <Button
               variant="primary"
               disabled={!online}
               title={offTip}
               onPress={() => picker.current?.click()}
-              icon={
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              }
+              icon={<PlusIcon className="pr-plus" />}
             >
               Add media
             </Button>
-            <div className="md-views" role="group" aria-label="View">
-              <IconButton
-                label="Grid"
-                title="Grid view"
-                pressed={view === "grid"}
-                onPress={() => setView("grid")}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
-                </svg>
-              </IconButton>
-              <IconButton
-                label="List"
-                title="List view"
-                pressed={view === "list"}
-                onPress={() => setView("list")}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </IconButton>
-            </div>
           </>
         }
       />
@@ -419,10 +410,7 @@ export function MediaLibrary({
             .filter((t) => !t.complete)
             .map((t) => (
               <div key={t.target} className="md-banner info" role="status">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 8v5M12 16.5v.5" />
-                </svg>
+                <InfoIcon />
                 {t.reason === "bucket-wide listing requires opt-in" ? (
                   <>
                     <span>
@@ -440,10 +428,7 @@ export function MediaLibrary({
             ))}
           {missing > 0 && !missingOnly && (
             <div className="md-banner" role="status">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3l10 18H2z" />
-                <path d="M12 10v4M12 17.5v.5" />
-              </svg>
+              <WarnIcon />
               <span>
                 <b>
                   {missing} {missing === 1 ? "file is" : "files are"} missing.
@@ -457,10 +442,7 @@ export function MediaLibrary({
           )}
           {large > 0 && !largeOnly && (
             <div className="md-banner" role="status">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3l10 18H2z" />
-                <path d="M12 10v4M12 17.5v.5" />
-              </svg>
+              <WarnIcon />
               <span>
                 <b>
                   {large} {large === 1 ? "image is" : "images are"} over 500 KB.
@@ -528,23 +510,14 @@ export function MediaLibrary({
                 size="small"
                 onPress={() => setDesc(!desc)}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="14"
-                  height="14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                <ArrowUpIcon
+                  size={14}
+                  strokeWidth={2}
                   style={{
                     transform: desc ? "scaleY(-1)" : undefined,
                     transition: "transform 160ms ease",
                   }}
-                >
-                  <path d="M12 19V5M6 11l6-6 6 6" />
-                </svg>
+                />
               </IconButton>
             </label>
           </div>
@@ -945,7 +918,7 @@ function MediaPanel({
   ]);
 
   return (
-    <aside className="md-panel" role="dialog" aria-label={`Details for ${mediaName(item)}`}>
+    <DockedPanel className="md-panel" label={`Details for ${mediaName(item)}`}>
       <div className="md-ph">
         <b>
           {dirty && <span className="md-udot" role="img" aria-label="Unsaved changes" />}
@@ -1083,6 +1056,6 @@ function MediaPanel({
           <Busy busy={!!saving} busyLabel="Saving…" label="Save as draft" />
         </Button>
       </div>
-    </aside>
+    </DockedPanel>
   );
 }

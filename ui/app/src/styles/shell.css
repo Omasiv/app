@@ -68,18 +68,6 @@
   padding: 4px 8px 3px;
 }
 
-.pr-sidebar button:not(.pr-sidebar-foot):not([aria-current="page"]) {
-  background: none;
-}
-
-.pr-sidebar button:not(.pr-sidebar-foot) {
-  border: 0;
-}
-
-.pr-sidebar li > button:hover:not([aria-current="page"]) {
-  background: var(--hair);
-}
-
 .pr-sidebar > ul:first-child {
   padding-bottom: 10px;
 }

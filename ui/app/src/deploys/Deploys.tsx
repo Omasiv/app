@@ -1,4 +1,17 @@
-import { Button, Chip, IconButton, RowButton, toast, useBelow } from "@pressroom/components";
+import {
+  Button,
+  CheckIcon,
+  ChevronRightIcon,
+  Chip,
+  CloseIcon,
+  CloudIcon,
+  IconButton,
+  InfoIcon,
+  RefreshIcon,
+  RowButton,
+  toast,
+  useBelow,
+} from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -23,12 +36,8 @@ const WORD: Record<DeployRun["state"], string> = {
 
 function Mark({ state }: { state: DeployRun["state"] }) {
   if (state === "pending") return <span className="dp-ring" aria-hidden="true" />;
-  const d =
-    state === "success"
-      ? "M4 12l5 5L20 6"
-      : state === "failure"
-        ? "M6 6l12 12M18 6L6 18"
-        : "M6 12h12";
+  if (state === "success") return <CheckIcon className="dp-ico dp-ico-xs" strokeWidth={2.5} />;
+  if (state === "failure") return <CloseIcon className="dp-ico dp-ico-xs" strokeWidth={2.5} />;
   return (
     <svg
       viewBox="0 0 24 24"
@@ -36,22 +45,13 @@ function Mark({ state }: { state: DeployRun["state"] }) {
       aria-hidden="true"
       style={{ strokeWidth: 2.5 }}
     >
-      <path d={d} />
+      <path d="M6 12h12" />
     </svg>
   );
 }
 
-const CLOUD = (
-  <svg viewBox="0 0 24 24" className="dp-ico" aria-hidden="true">
-    <path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z" />
-  </svg>
-);
-const WARN = (
-  <svg viewBox="0 0 24 24" className="dp-ico" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 8v5M12 16v.5" />
-  </svg>
-);
+const CLOUD = <CloudIcon className="dp-ico" />;
+const WARN = <InfoIcon className="dp-ico" />;
 
 export interface DeploysProps {
   bridge: Bridge;
@@ -147,9 +147,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
               disabled={busy}
               onPress={() => void load()}
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-refresh-icon">
-                <path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10" />
-              </svg>
+              <RefreshIcon className="pr-refresh-icon" />
             </IconButton>
           ) : undefined
         }
@@ -254,9 +252,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                       <time className="dp-t" dateTime={r.created}>
                         {timeAgo(r.created, now())}
                       </time>
-                      <svg viewBox="0 0 24 24" className="dp-ico dp-chev" aria-hidden="true">
-                        <path d="M9 6l6 6-6 6" />
-                      </svg>
+                      <ChevronRightIcon className="dp-ico dp-chev" />
                     </RowButton>
                   </li>
                 ))}
@@ -291,11 +287,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                       aria-label="Close the log"
                       title="Close the log"
                       onPress={() => setOpen("")}
-                      icon={
-                        <svg viewBox="0 0 24 24" className="dp-ico dp-ico-xs" aria-hidden="true">
-                          <path d="M6 6l12 12M18 6L6 18" />
-                        </svg>
-                      }
+                      icon={<CloseIcon className="dp-ico dp-ico-xs" />}
                     />
                   </header>
                   <div className="dp-tools">

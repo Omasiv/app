@@ -3,6 +3,7 @@ export * from "./CheckboxGroup";
 export * from "./Switch";
 export * from "./TagInput";
 export * from "./TextField";
+export * from "./ColorField";
 export * from "./TextArea";
 export * from "./TitleInput";
 export * from "./FilePicker";

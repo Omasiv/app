@@ -9,6 +9,7 @@ import {
   Kbd,
   Menu,
   Notice,
+  ResizeSeparator,
   TitleInput,
   Tooltip,
 } from "@pressroom/components";
@@ -1508,44 +1509,19 @@ function ResizeHandle({
   onResize(w: number): void;
   onReset(): void;
 }) {
-  const clamp = (w: number) => {
-    const total = work.current?.getBoundingClientRect().width || 0;
-    const most = total > 0 ? Math.max(300, total - 420) : 1200;
-    return Math.round(Math.min(Math.max(w, 300), most));
-  };
-  const current = () =>
-    work.current?.querySelector<HTMLElement>(".pr-inspector")?.getBoundingClientRect().width ?? 360;
   return (
-    <div
-      className="pr-resize"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Resize the inspector"
-      tabIndex={0}
-      title="Drag to resize · double-click to reset"
-      onDoubleClick={onReset}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-          e.preventDefault();
-          onResize(clamp(current() + (e.key === "ArrowLeft" ? 40 : -40)));
-        }
-      }}
-      onPointerDown={(e) => {
-        // Not a text selection: without this the drag also selects the editor's text.
-        e.preventDefault();
-        window.getSelection()?.removeAllRanges();
-        const right = work.current?.getBoundingClientRect().right ?? 0;
-        const el = e.currentTarget;
-        el.setPointerCapture?.(e.pointerId);
-        document.body.classList.add("pr-resizing");
-        const move = (ev: PointerEvent) => onResize(clamp(right - ev.clientX - 5));
-        const up = () => {
-          el.removeEventListener("pointermove", move);
-          el.removeEventListener("pointerup", up);
-          document.body.classList.remove("pr-resizing");
+    <ResizeSeparator
+      label="Resize the inspector"
+      min={300}
+      onChange={onResize}
+      onReset={onReset}
+      measure={() => {
+        const bounds = work.current?.getBoundingClientRect();
+        return {
+          value: work.current?.querySelector<HTMLElement>(".pr-inspector")?.getBoundingClientRect().width ?? 360,
+          max: bounds?.width ? Math.max(300, bounds.width - 420) : 1200,
+          end: bounds?.right ?? 0,
         };
-        el.addEventListener("pointermove", move);
-        el.addEventListener("pointerup", up);
       }}
     />
   );

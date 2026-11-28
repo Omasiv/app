@@ -466,9 +466,6 @@
   font-size: 12px;
   color: var(--muted);
 }
-.rd-react-as select {
-  height: 28px;
-}
 .rd-react-note {
   margin: 0;
   font-size: 12.5px;
@@ -922,11 +919,6 @@
   gap: 6px;
   color: var(--muted);
 }
-.rd-mopt select {
-  width: auto;
-  height: 26px;
-  padding: 0 6px;
-}
 .rd-health {
   padding: 1px 7px;
   border-radius: 999px;
@@ -1044,24 +1036,6 @@
   padding: 0 4px;
   gap: 0;
 }
-.rd-quotepill button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 10px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.rd-quotepill button + button {
-  border-left: 1px solid var(--line);
-}
-.rd-quotepill button:hover:not(:disabled) {
-  color: var(--accent);
-}
 .rd-quotenote {
   position: fixed;
   z-index: 50;
@@ -1170,33 +1144,6 @@
   backdrop-filter: blur(14px) saturate(1.4);
   box-shadow: var(--float);
   max-width: calc(100vw - 32px);
-}
-.rd-readbar button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 15px;
-  background: transparent;
-  color: inherit;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.rd-readbar button:has(> svg:only-child) {
-  padding: 0;
-}
-.rd-readbar button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-}
-.rd-readbar button:disabled {
-  opacity: 0.4;
-}
-.rd-readbar button[aria-pressed="true"] {
-  color: var(--accent);
 }
 .rd-readpos {
   min-width: 56px;

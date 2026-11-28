@@ -93,16 +93,18 @@ export function FediversePost({
             <label htmlFor="pr-fed-vis" className="pp-label">
               Visibility
             </label>
-            <Select
-              bare
-              label=""
-              id="pr-fed-vis"
-              value={visibility}
-              onChange={(picked) => setVisibility(picked as "public" | "unlisted")}
-            >
-              <option value="public">Public</option>
-              <option value="unlisted">Unlisted (not on public timelines)</option>
-            </Select>
+            <div className="pp-visibility-control">
+              <Select
+                bare
+                label=""
+                id="pr-fed-vis"
+                value={visibility}
+                onChange={(picked) => setVisibility(picked as "public" | "unlisted")}
+              >
+                <option value="public">Public</option>
+                <option value="unlisted">Unlisted (not on public timelines)</option>
+              </Select>
+            </div>
           </div>
           {images.length > 0 && (
             <fieldset className="pp-field pp-attach">

@@ -27,6 +27,10 @@ export interface DialogProps {
   size?: "default" | "full";
   /** "top" pins the top edge a fixed distance from the window top, so content that changes height (the command palette) grows downward instead of moving. */
   placement?: "center" | "top";
+  /** Maximum height for a compact picker; defaults to 90vh. */
+  maxHeight?: string;
+  /** Multi-step flows begin on their focusable heading rather than the first control. */
+  initialFocus?: "heading";
 }
 
 // Visually hidden but read by screen readers.
@@ -53,6 +57,8 @@ export function Dialog({
   padding = "default",
   size = "default",
   placement = "center",
+  maxHeight = "90vh",
+  initialFocus,
   onClosed,
   restoreFocusOnClose = true,
 }: DialogProps) {
@@ -60,9 +66,15 @@ export function Dialog({
   const bare = full || padding === "none";
   // Tamagui returns focus only to its own Trigger; this dialog is opened from anywhere, so put focus back ourselves.
   const opener = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
   const closed = useRef(onClosed);
   closed.current = onClosed;
+  const restoreOnUnmount = useRef(restoreFocusOnClose);
+  restoreOnUnmount.current = restoreFocusOnClose;
+  useEffect(() => () => {
+    if (wasOpen.current && restoreOnUnmount.current) restoreFocus(opener.current);
+  }, []);
   useEffect(() => {
     if (open) {
       wasOpen.current = true;
@@ -83,14 +95,23 @@ export function Dialog({
       >
         <TDialog.Overlay key="scrim" testID="dialog-scrim" backgroundColor="$scrim" />
         <TDialog.Content
+          ref={(element) => { panel.current = element as HTMLElement | null; }}
           key="content"
           role={alert ? "alertdialog" : "dialog"}
           onPointerDownOutside={(d) => (alert ? d.cancel() : undefined)}
           onCloseAutoFocus={(d) => d.cancel()}
           onOpenAutoFocus={(d) => {
+            const box = panel.current;
+            if (initialFocus === "heading") {
+              const heading = box?.querySelector<HTMLElement>('h1[tabindex="-1"], h2[tabindex="-1"], [data-step-heading]');
+              if (heading) {
+                d.cancel();
+                heading.focus();
+                return;
+              }
+            }
             // A confirmation with nothing to type in starts on its first action, by convention the
             // safe one (Cancel), so Enter never confirms something destructive by accident.
-            const box = d.event?.target as HTMLElement | null;
             if (!alert || !box || box.querySelector("input, textarea, select")) return;
             const first = box.querySelector<HTMLElement>("[data-dialog-actions] button");
             if (!first) return;
@@ -106,9 +127,19 @@ export function Dialog({
           gap={bare ? 0 : "2"}
           overflow="hidden"
           flexDirection="column"
-          {...(full
-            ? { width: "94vw", height: "94vh", maxWidth: "94vw" }
-            : { width, maxWidth: "90%", maxHeight: "90vh" })}
+          width={full ? undefined : width}
+          style={
+            full
+              ? {
+                width: "94vw",
+                height: "94vh",
+                maxWidth: "94vw",
+              }
+              : {
+                maxWidth: "90%",
+                maxHeight,
+              }
+          }
         >
           <TDialog.Title
             fontFamily="body"

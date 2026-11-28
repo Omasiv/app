@@ -16,7 +16,7 @@
 .pr-notes-tools > [data-search-pill] {
   flex: 1 1 240px;
 }
-.pr-notes-tools > button {
+.pr-notes-create {
   align-self: center;
   margin-left: auto;
 }
@@ -73,7 +73,7 @@
   flex: 1 1 auto;
   min-height: 0;
 }
-.pr-note-empty > button {
+.pr-note-empty-actions {
   align-self: flex-start;
 }
 .pr-note-writing {

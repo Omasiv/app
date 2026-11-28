@@ -1,5 +1,6 @@
 export * from "./Button";
 export * from "./Chip";
+export * from "./CommandPaletteButton";
 export * from "./IconButton";
 export * from "./Fab";
 export * from "./RowButton";
@@ -10,3 +11,6 @@ export * from "./ExpandPill";
 export * from "./Kbd";
 export * from "./SearchPill";
 export * from "./MessageField";
+export * from "./web/ResizeSeparator";
+export * from "./web/ComparisonHandle";
+export * from "./web/NavigationList";

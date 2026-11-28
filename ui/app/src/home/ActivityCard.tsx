@@ -1,4 +1,4 @@
-import { Divider, RowButton } from "@pressroom/components";
+import { ChevronRightIcon, Divider, RowButton } from "@pressroom/components";
 import type { ActivityItem } from "@pressroom/bridge";
 import { timeAgo } from "../drafts";
 
@@ -37,9 +37,7 @@ export function ActivityCard({ title, items, siteName, onOpen }: ActivityCardPro
                   {siteName ? ` on ${siteName(item.siteId)}` : ""}
                 </span>
                 <time dateTime={item.at}>{timeAgo(item.at, Date.now())}</time>
-                <svg viewBox="0 0 16 16" className="pr-activity-go" aria-hidden="true">
-                  <path d="M6 3.5L10.5 8 6 12.5" />
-                </svg>
+                <ChevronRightIcon className="pr-activity-go" />
               </RowButton>
             </li>
           ))}

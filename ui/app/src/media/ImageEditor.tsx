@@ -1,6 +1,7 @@
 import {
   Button,
   Checkbox,
+  ComparisonHandle,
   Dialog,
   IconButton,
   Notice,
@@ -885,7 +886,6 @@ function Stage({
 }) {
   const area = useRef<HTMLDivElement>(null);
   const [split, setSplit] = useState(50);
-  const cmp = useRef(false);
   const [fit, setFit] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = area.current;
@@ -986,42 +986,11 @@ function Stage({
                 <span className="md-cmp-lab" style={{ right: 8 }}>
                   Edited
                 </span>
-                <span
-                  className="md-cmp-bar"
-                  role="slider"
-                  tabIndex={0}
-                  aria-label="Compare the original and the edited image"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(split)}
-                  style={{ left: `${split}%` }}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-                    cmp.current = true;
-                  }}
-                  onPointerMove={(e) => {
-                    if (!cmp.current) return;
-                    const r = (
-                      e.currentTarget.parentElement as HTMLElement
-                    ).getBoundingClientRect();
-                    setSplit(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)));
-                  }}
-                  onPointerUp={() => {
-                    cmp.current = false;
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowLeft") {
-                      e.preventDefault();
-                      setSplit((v) => Math.max(0, v - (e.shiftKey ? 10 : 2)));
-                    } else if (e.key === "ArrowRight") {
-                      e.preventDefault();
-                      setSplit((v) => Math.min(100, v + (e.shiftKey ? 10 : 2)));
-                    }
-                  }}
-                >
-                  <span aria-hidden="true">⇔</span>
-                </span>
+                <ComparisonHandle
+                  label="Compare the original and the edited image"
+                  value={split}
+                  onChange={setSplit}
+                />
               </>
             )}
           </>

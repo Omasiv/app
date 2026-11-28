@@ -118,6 +118,13 @@ body,
   display: flex;
 }
 
+.pr-list-cards .pr-card-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+
 .pr-list-cards .pr-card-head {
   padding-right: 26px;
 }
@@ -134,11 +141,6 @@ body,
   font-size: 11px;
   color: var(--faint);
   margin-top: 2px;
-}
-
-.pr-list-cards .pr-card-cell > input[type="checkbox"] {
-  top: 14px;
-  right: 14px;
 }
 
 .pr-card-meta {
@@ -209,27 +211,6 @@ body,
   display: contents;
 }
 
-.pr-entry-bar > section[aria-label="Image references"] > button {
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 13px;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.pr-entry-bar > section[aria-label="Image references"] > button:hover:not(:disabled) {
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-.pr-entry-bar > section[aria-label="Image references"] > button:first-child {
-  background: var(--sunk);
-}
-
 .pr-entry-bar > section[aria-label="Image references"] > :not(button) {
   flex-basis: 100%;
 }
@@ -240,12 +221,6 @@ body,
 }
 .pr-header-lead {
   display: inline-flex;
-}
-
-.pr-entry-bar button,
-.pr-header button {
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 /* The dock, under a hairline: the Reader repository (while reading), connection and sync, then you. */

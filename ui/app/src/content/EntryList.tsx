@@ -3,9 +3,11 @@ import {
   Button,
   CheckboxGroup,
   Notice,
+  PlusIcon,
   RowButton,
   Select,
   Tooltip,
+  WarnIcon,
 } from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -291,11 +293,7 @@ export function EntryList({
             <Button
               variant="primary"
               onPress={onNew}
-              icon={
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              }
+              icon={<PlusIcon className="pr-plus" />}
             >
               New entry
             </Button>
@@ -389,7 +387,9 @@ export function EntryList({
                     <ul className="pr-cards" aria-label="Entries">
                       {visible.map((e) => (
                         <li key={e.ref.path} className="pr-card-cell">
-                          {box({ id: e.ref.path, label: `Select ${e.title}` })}
+                          <span className="pr-card-check">
+                            {box({ id: e.ref.path, label: `Select ${e.title}` })}
+                          </span>
                           <EntryCard
                             entry={e}
                             hasDescription={hasDescription}
@@ -417,14 +417,10 @@ export function EntryList({
                                 {e.title}
                                 {entryWarning(e, hasDescription) && (
                                   <Tooltip content={entryWarning(e, hasDescription)}>
-                                    <svg
+                                    <WarnIcon
                                       className="pr-warn-icon"
-                                      viewBox="0 0 24 24"
-                                      aria-hidden="true"
-                                    >
-                                      <path d="M12 3l10 18H2z" />
-                                      <path d="M12 10v4M12 17.5v.5" />
-                                    </svg>
+                                      style={{ display: "inline-block" }}
+                                    />
                                   </Tooltip>
                                 )}
                               </span>

@@ -42,6 +42,10 @@ export const Box = styled(View, {
     // Edited since it was loaded: an accent edge (invalid wins).
     changed: { true: { borderColor: "$accent" } },
     disabled: { true: { opacity: 0.5 } },
+    size: {
+      small: { height: 26, paddingHorizontal: 8, fontSize: 12 },
+      default: { height: 30, paddingHorizontal: "2.5", fontSize: "body" },
+    },
   } as const,
 });
 

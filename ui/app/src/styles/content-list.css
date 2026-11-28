@@ -12,11 +12,6 @@
   gap: var(--space-1);
 }
 
-.pr-chips button[aria-pressed="true"] {
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
 .pr-chip {
   display: inline-flex;
   align-items: center;
@@ -33,19 +28,6 @@
 /* Bulk actions float over the list, bottom centre. */
 .pr-card-cell {
   position: relative;
-}
-
-.pr-card-cell > input[type="checkbox"] {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 1;
-  margin: 0;
-}
-
-.pr-draft-row > input[type="checkbox"] {
-  margin: 0 var(--space-2) 0 var(--space-3);
-  align-self: center;
 }
 
 .pr-bulk-form {

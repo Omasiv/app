@@ -1,5 +1,6 @@
 import { styled, View } from "@tamagui/core";
 import type { KeyboardEvent, Ref } from "react";
+import { CloseIcon, SearchIcon } from "../icons";
 import { IconButton } from "./IconButton";
 import { Kbd } from "./Kbd";
 
@@ -27,20 +28,10 @@ const Input = styled(View, {
   outlineWidth: 0,
 });
 
-function SearchIcon() {
+function SearchGlyph() {
   return (
     <View color="$muted" aria-hidden>
-      <svg
-        viewBox="0 0 16 16"
-        width="14"
-        height="14"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <circle cx="7" cy="7" r="4.5" />
-        <path d="m10.5 10.5 3 3" />
-      </svg>
+      <SearchIcon size={14} />
     </View>
   );
 }
@@ -61,6 +52,11 @@ export interface SearchPillProps {
   clearLabel?: string;
   /** Take focus on mount. */
   autoFocus?: boolean;
+  /** Escape is claimed only when the action doesn't return false. */
+  onEscape?(): boolean | void;
+  /** Enter confirms the search or jumps to a result. */
+  onSubmit?(): boolean | void;
+  blurOnEscape?: boolean;
 }
 
 /** A pill-shaped search box with an optional shortcut hint and Clear button. */
@@ -75,17 +71,28 @@ export function SearchPill({
   onClear,
   clearLabel = "Clear search",
   autoFocus,
+  onEscape,
+  onSubmit,
+  blurOnEscape,
 }: SearchPillProps) {
   return (
     <Frame data-search-pill="">
-      <SearchIcon />
+      <SearchGlyph />
       <Input
         aria-label={label}
         render={
           <input
             type="search"
             ref={inputRef}
-            onKeyDown={onKeyDown}
+            onKeyDown={(event) => {
+              onKeyDown?.(event);
+              if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+              const action = event.key === "Escape" ? onEscape : event.key === "Enter" ? onSubmit : undefined;
+              if (!action || action() === false) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (event.key === "Escape" && blurOnEscape) event.currentTarget.blur();
+            }}
             value={value}
             autoFocus={autoFocus}
             placeholder={placeholder ?? label}
@@ -95,9 +102,7 @@ export function SearchPill({
       />
       {onClear && value && (
         <IconButton label={clearLabel} size="small" onPress={onClear}>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg>
+          <CloseIcon />
         </IconButton>
       )}
       {shortcut && <Kbd>{shortcut}</Kbd>}

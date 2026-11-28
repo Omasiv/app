@@ -48,13 +48,9 @@ export function ConnectPanel({ from, edits }: { from: MapGraphNode; edits: Inspe
         help={W.pickTargetHelp}
         value={query}
         onChange={setQuery}
-        input={{
-          onKeyDown: (e) => {
-            if (e.key === "Enter" && matches[0] && !edits.busy) {
-              e.preventDefault();
-              edits.onConnectTo(matches[0].key);
-            }
-          },
+        onEnter={() => {
+          if (!matches[0] || edits.busy) return false;
+          edits.onConnectTo(matches[0].key);
         }}
       />
       <ul className="pr-map-kind-rows pr-map-targets" aria-label={W.pickTargetField}>
@@ -238,13 +234,15 @@ export function HiddenConnections({
           <li key={`${e.from}|${e.to}|${e.kind}`} className="pr-map-hidden-row">
             <span className="pr-map-hidden-kind">{W.kindNames[e.kind]}</span>
             <p className="pr-map-break">{W.endpoints(titleOf(e.from), titleOf(e.to))}</p>
-            <Button
-              size="small"
-              disabled={edits.busy}
-              onPress={() => void edits.apply([{ op: "restoreEdge", edge: toEdge(e) }])}
-            >
-              {W.restore}
-            </Button>
+            <div className="pr-map-hidden-action">
+              <Button
+                size="small"
+                disabled={edits.busy}
+                onPress={() => void edits.apply([{ op: "restoreEdge", edge: toEdge(e) }])}
+              >
+                {W.restore}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

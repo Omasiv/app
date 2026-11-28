@@ -118,9 +118,6 @@
   font-size: 12px;
   color: var(--muted);
 }
-.hm-sort select {
-  height: 28px;
-}
 .hm-sr {
   position: absolute;
   left: -9999px;

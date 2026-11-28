@@ -101,16 +101,11 @@ export function MapToolbox(p: MapToolboxProps) {
             value={s.query}
             onChange={s.setQuery}
             inputRef={input}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                e.stopPropagation();
-                close();
-              } else if (e.key === "Enter" && s.matches.length > 0) {
-                e.preventDefault();
-                s.pick(s.matches[at % s.matches.length]!);
-                setAt(at + 1);
-              }
+            onEscape={close}
+            onSubmit={() => {
+              if (!s.matches.length) return false;
+              s.pick(s.matches[at % s.matches.length]!);
+              setAt(at + 1);
             }}
           />
         )}

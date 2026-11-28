@@ -1,5 +1,5 @@
-import { Badge, Button, Kbd, RowButton } from "@pressroom/components";
-import { useEffect, useRef, useState } from "react";
+import { Badge, Button, Kbd, RowButton, StepFlow } from "@pressroom/components";
+import { useEffect, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
 import { RepositoryStep, type RepoChoice } from "./RepositoryStep";
@@ -90,12 +90,6 @@ export function AddSiteFlow({
   const [choice, setChoice] = useState<RepoChoice | null>(null);
   const [values, setValues] = useState<SetupValues | undefined>();
   const [added, setAdded] = useState<SiteSummary | null>(job.site ?? null);
-  const root = useRef<HTMLDivElement>(null);
-
-  // Focus moves to each step's heading on arrival.
-  useEffect(() => {
-    root.current?.querySelector<HTMLElement>(".as-focus")?.focus({ preventScroll: true });
-  }, [step]);
 
   const go = (s: Step) => setStep(s);
   // A copy that finishes while this is open on another screen of the flow (reopened from the capsule).
@@ -161,13 +155,11 @@ export function AddSiteFlow({
   };
 
   return (
-    <div
-      ref={root}
+    <StepFlow
+      step={step}
+      onBack={back}
+      backEnabled={step !== "found"}
       className={`as-flow${entry === "first-run" ? " as-page" : ""}`}
-      data-entry={entry}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && !e.defaultPrevented && step !== "found") back();
-      }}
     >
       <main className="as-stage">
         <div className="as-card" key={step} data-step={step}>
@@ -338,6 +330,6 @@ export function AddSiteFlow({
           )}
         </div>
       </main>
-    </div>
+    </StepFlow>
   );
 }

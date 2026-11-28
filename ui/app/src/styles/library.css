@@ -62,18 +62,6 @@
 .lib-url {
   flex: 3 1 300px;
 }
-.lib-fld input {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  outline: 0;
-  min-width: 0;
-  font: inherit;
-  color: var(--text);
-  padding: 0;
-  height: auto;
-}
 .lib-savebtn {
   height: 36px;
   border-radius: 18px;
@@ -296,10 +284,6 @@
   line-height: 1.5;
   quotes: none;
 }
-.lib-hl button {
-  height: 24px;
-  font-size: 11.5px;
-}
 
 .lib-copy.dim {
   opacity: 0.45;
@@ -464,20 +448,6 @@
 .lib-hseg {
   display: inline-flex;
   gap: 2px;
-}
-.lib-hseg button {
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 13px;
-  background: transparent;
-  color: var(--muted);
-  font-weight: 500;
-}
-.lib-hseg button[aria-pressed="true"] {
-  background: var(--accent-weak);
-  color: var(--accent);
-  font-weight: 650;
 }
 .lib-grow {
   flex: 1;

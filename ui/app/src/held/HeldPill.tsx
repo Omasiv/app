@@ -1,4 +1,4 @@
-import { RowButton } from "@pressroom/components";
+import { ArrowUpIcon, RowButton } from "@pressroom/components";
 
 /**
  * The sync chip while changes wait on this device (ADR 0062), git-style: ↑N changes to push, then
@@ -22,14 +22,7 @@ export function HeldPill({
     >
       <span className="pr-held-pill">
         <span className="pr-held-up" aria-hidden="true">
-          <svg viewBox="0 0 12 12" width="12" height="12">
-            <path
-              d="M6 10V2M2.5 5.5 6 2l3.5 3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-          </svg>
+          <ArrowUpIcon size={12} strokeWidth={2} />
         </span>
         <span className="pr-held-text">
           <b>

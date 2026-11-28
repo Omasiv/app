@@ -107,29 +107,28 @@ export function AddFeed({
   };
   const kind = first ? "" : guess(input);
   const field = (
-    <label className={`ctl-field u${error ? " err" : ""}`}>
+    <div className={`ctl-field u${error ? " err" : ""}`}>
       <Icon name="link" />
-      <span className="lib-vh">Feed address</span>
-      <input
+      <TextField
+        label="Feed address"
+        hideLabel
         value={input}
-        onChange={(e) => {
-          setInput(e.target.value);
+        onChange={(v) => {
+          setInput(v);
           setFound(null);
           setError("");
         }}
         placeholder={
           first ? "Site, feed, or Bluesky handle" : "example.com, a feed URL, or @name.bsky.social"
         }
-        spellCheck={false}
-        autoFocus={!first}
-        aria-invalid={!!error}
+        input={{ spellCheck: false, autoFocus: !first, "aria-invalid": !!error }}
       />
       {kind && (
         <span className={`rd-guess ${kind}`} aria-live="polite">
           {GUESS[kind]}
         </span>
       )}
-    </label>
+    </div>
   );
   const status = (
     <>

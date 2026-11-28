@@ -12,7 +12,7 @@ import { Box, Help, Label } from "./parts";
 export interface TextAreaProps {
   label: string;
   value: string;
-  onChange(value: string): void;
+  onChange?(value: string): void;
   /** Visible rows (the minimum height when maxRows is set). Default 3. */
   rows?: number;
   /** Grow with the text up to this many rows, then scroll. Without it the box is `rows` tall and can be resized by hand. */
@@ -36,6 +36,10 @@ export interface TextAreaProps {
     TextareaHTMLAttributes<HTMLTextAreaElement>,
     "value" | "onChange" | "rows" | "readOnly" | "disabled" | "placeholder" | "id"
   >;
+  /** Escape in the field (e.g. dismiss a note editor). Return false to leave it to an enclosing layer. */
+  onEscape?(): boolean | void;
+  /** Submit the field with Meta/Ctrl+Enter. Return false when another control owns the key. */
+  onSubmit?(): boolean | void;
 }
 
 /** A labelled field for multiline text: grows with its text when maxRows is set, and has a footer for help and counts. */
@@ -54,6 +58,8 @@ export function TextArea({
   toolbar,
   inputRef,
   input,
+  onEscape,
+  onSubmit,
 }: TextAreaProps) {
   const id = useId();
   const own = useRef<HTMLTextAreaElement | null>(null);
@@ -110,7 +116,18 @@ export function TextArea({
             disabled={disabled}
             readOnly={readOnly}
             aria-describedby={described || undefined}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => onChange ? onChange(e.target.value) : ""}
+            onKeyDown={(e) => {
+              input?.onKeyDown?.(e);
+              if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+              const action =
+                e.key === "Escape"
+                  ? onEscape
+                  : e.key === "Enter" && (e.metaKey || e.ctrlKey)
+                    ? onSubmit
+                    : undefined;
+              if (action && action() !== false) e.preventDefault();
+            }}
           />
         }
       />

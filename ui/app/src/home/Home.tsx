@@ -1,4 +1,4 @@
-import { Button, Notice, Segmented } from "@pressroom/components";
+import { Button, GridIcon, ListIcon, Notice, Segmented } from "@pressroom/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -121,25 +121,13 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
                   value: "grid",
                   label: "Cards",
                   iconOnly: true,
-                  icon: (
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                      <path
-                        d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"
-                        fill="none"
-                        stroke="currentColor"
-                      />
-                    </svg>
-                  ),
+                  icon: <GridIcon size={14} />,
                 },
                 {
                   value: "list",
                   label: "Rows",
                   iconOnly: true,
-                  icon: (
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                      <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" />
-                    </svg>
-                  ),
+                  icon: <ListIcon size={14} />,
                 },
               ]}
             />

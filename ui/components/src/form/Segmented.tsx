@@ -19,12 +19,12 @@ const Card = styled(View, {
 const Track = styled(View, {
   name: "SegmentedTrack",
   flexDirection: "row",
-  alignSelf: "flex-start",
+  width: "max-content",
   padding: 2,
   gap: 2,
   borderRadius: "round",
   backgroundColor: "$sunk",
-  variants: { fill: { true: { alignSelf: "stretch" } } } as const,
+  variants: { fill: { true: { width: "100%", alignSelf: "stretch" } } } as const,
 });
 
 /** The height of the options when the group is pill height (see `tall`). */
@@ -133,7 +133,11 @@ export function Segmented<T extends string>({
     const press = off ? undefined : () => onChange(o.value);
     return compact ? (
       <Pill key={o.value} on={on} fill={!!fill} tall={!!tall} render={button} onPress={press}>
-        {o.icon && <Text color={on ? "$text" : "$muted"}>{o.icon}</Text>}
+        {o.icon && (
+          <View alignItems="center" justifyContent="center" color={on ? "$text" : "$muted"}>
+            {o.icon}
+          </View>
+        )}
         {!o.iconOnly && (
           <Text fontFamily="body" fontSize="label" fontWeight="500" color={on ? "$text" : "$muted"}>
             {o.label}

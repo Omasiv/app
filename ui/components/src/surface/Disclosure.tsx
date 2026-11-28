@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { styled, View } from "@tamagui/core";
 import { Label } from "../form/parts";
+import { ChevronRightIcon } from "../icons";
 
 const Toggle = styled(View, {
   name: "DisclosureToggle",
@@ -62,19 +63,7 @@ export function Disclosure({
         }}
       >
         <Chevron open={isOpen}>
-          <svg
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M9 6l6 6-6 6" />
-          </svg>
+          <ChevronRightIcon size={14} strokeWidth={2} />
         </Chevron>
         <Label>{summary}</Label>
       </Toggle>

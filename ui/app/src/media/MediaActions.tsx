@@ -1,5 +1,5 @@
 import { useCommands } from "@pressroom/commands";
-import { ActionBar, Button, Dialog, IconButton, Notice } from "@pressroom/components";
+import { ActionBar, Button, CloseIcon, Dialog, IconButton, Notice } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Bridge, type MediaItem } from "@pressroom/bridge";
 import { mediaName } from "./mediaFacts";
@@ -150,7 +150,9 @@ export function SelectionBar({
 }) {
   return (
     <ActionBar label="Selection" lead={`${count} selected`}>
-      <Button onPress={onCopy}>Copy paths</Button>
+      <Button variant="ghost" onPress={onCopy}>
+        Copy paths
+      </Button>
       <Button
         variant="danger"
         disabled={offline}
@@ -160,7 +162,7 @@ export function SelectionBar({
         Remove
       </Button>
       <IconButton label="Clear selection" onPress={onClear}>
-        ✕
+        <CloseIcon />
       </IconButton>
     </ActionBar>
   );

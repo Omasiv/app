@@ -208,7 +208,7 @@ test("the kind choice filters the grid and the list view shows a row per file", 
   await user.click(screen.getByRole("radio", { name: "Documents" }));
   expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
   await user.click(screen.getByRole("radio", { name: "All" }));
-  await user.click(screen.getByRole("button", { name: "List" }));
+  await user.click(screen.getByRole("radio", { name: "List" }));
   expect(screen.getAllByRole("row")).toHaveLength(3); // header + 2 files
 });
 

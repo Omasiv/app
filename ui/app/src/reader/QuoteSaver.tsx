@@ -143,19 +143,9 @@ export const QuoteSaver = forwardRef<
             value={note}
             placeholder="What you thought of it"
             onChange={setNote}
-            input={{
-              autoFocus: true,
-              onKeyDown: (e) => {
-                if (e.key === "Escape") {
-                  e.stopPropagation();
-                  setNoting(null);
-                  setNote("");
-                } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  void save(noting.text, note);
-                }
-              },
-            }}
+            input={{ autoFocus: true }}
+            onEscape={() => { setNoting(null); setNote(""); }}
+            onSubmit={() => { void save(noting.text, note); }}
           />
           <div className="row">
             <Button

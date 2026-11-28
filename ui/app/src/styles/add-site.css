@@ -216,11 +216,6 @@
   color: var(--muted);
   font-size: 13px;
 }
-.as-search input {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 4px 0 8px;
-}
 .as-repos {
   list-style: none;
   margin: 0;
@@ -450,10 +445,6 @@
   font-size: 13px;
   max-width: calc(100vw - 36px);
   animation: as-in 180ms ease-out;
-}
-.as-capsule button {
-  border-radius: 999px;
-  padding: 3px 12px;
 }
 .as-capsule[data-state="failed"] {
   border-color: var(--red);

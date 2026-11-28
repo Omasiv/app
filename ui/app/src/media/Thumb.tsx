@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FileIcon } from "@pressroom/components";
 import type { Bridge, MediaItem } from "@pressroom/bridge";
 import { splitName, mediaName } from "./mediaFacts";
 
@@ -121,10 +122,7 @@ export function FileGlyph({ item }: { item: MediaItem }) {
   const ext = splitName(mediaName(item)).ext.slice(1).toUpperCase();
   return (
     <span className="md-glyph" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <path d="M6 3h9l4 4v14H6z" />
-        <path d="M15 3v4h4" />
-      </svg>
+      <FileIcon />
       {ext}
     </span>
   );

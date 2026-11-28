@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Button, Dialog, Select, TextField } from "@pressroom/components";
-import type { Bridge, Collection, EntrySummary } from "@pressroom/bridge";
+import { useMemo, useState } from "react";
+import { Button, Chip, Dialog, Segmented, Select, TextField } from "@pressroom/components";
+import type { Bridge, Collection, EntrySummary, Field } from "@pressroom/bridge";
 import { runBulk, type BulkAction, type BulkOutcome } from "./bulk";
+import { fieldValues } from "./query";
 import { Spinner } from "../../loading";
 
 export type BulkKind = "tag" | "set" | "move" | "delete" | "crossskip";
@@ -22,6 +23,23 @@ export interface BulkFlowProps {
 const plural = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
 const SCALARS = ["string", "select", "boolean", "number", "date", "datetime"];
 const WORD = { done: "Done", skipped: "Skipped", failed: "Failed" } as const;
+
+function fieldHelp(f?: Field): string | undefined {
+  if (!f) return undefined;
+  if (f.message) return f.message;
+  const parts: string[] = [];
+  if (f.type === "number") {
+    if (f.min !== undefined && f.max !== undefined) parts.push(`Between ${f.min} and ${f.max}`);
+    else if (f.min !== undefined) parts.push(`Min ${f.min}`);
+    else if (f.max !== undefined) parts.push(`Max ${f.max}`);
+  } else if (f.type === "string" || f.type === "text") {
+    if (f.min !== undefined && f.max !== undefined) parts.push(`${f.min}–${f.max} characters`);
+    else if (f.min !== undefined) parts.push(`At least ${f.min} characters`);
+    else if (f.max !== undefined) parts.push(`Up to ${f.max} characters`);
+  }
+  if (f.required) parts.push("Required");
+  return parts.length > 0 ? parts.join(" · ") : undefined;
+}
 
 /** The form (or confirmation) for a bulk action, its progress, and what happened to each entry. */
 export function BulkFlow({
@@ -44,14 +62,38 @@ export function BulkFlow({
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [outcomes, setOutcomes] = useState<BulkOutcome[] | null>(null);
 
+  const availableFields = kind === "tag" ? lists : scalars;
+  const selectedField = availableFields.find((f) => f.name === field);
+  const suggestions = useMemo(
+    () => (field ? fieldValues(rows, field).slice(0, 12) : []),
+    [rows, field],
+  );
+  const selectOptions =
+    selectedField?.type === "select" || (kind === "tag" && selectedField?.of === "select")
+      ? selectedField.options
+      : undefined;
+
+  const pickField = (picked: string) => {
+    setField(picked);
+    const next = availableFields.find((f) => f.name === picked);
+    setValue(next?.type === "boolean" ? "false" : "");
+  };
+
   const action = (): BulkAction | null => {
     switch (kind) {
       case "tag":
         return field && value.trim() ? { kind, field, value: value.trim() } : null;
-      case "set":
-        return field
-          ? { kind, field, value, type: collection.fields.find((f) => f.name === field)?.type }
-          : null;
+      case "set": {
+        if (!field || !selectedField) return null;
+        if (selectedField.type === "select" && !value) return null;
+        if (selectedField.type === "boolean" && value !== "true" && value !== "false") return null;
+        if (
+          selectedField.type === "number" &&
+          (value.trim() === "" || Number.isNaN(Number(value)))
+        )
+          return null;
+        return { kind, field, value, type: selectedField.type };
+      }
       case "move":
         return target ? { kind, collection: target } : null;
       case "crossskip":
@@ -127,16 +169,73 @@ export function BulkFlow({
             <>
               <label className="pr-field">
                 <span>Field</span>
-                <Select bare label="" value={field} onChange={(picked) => setField(picked)}>
+                <Select bare label="" value={field} onChange={pickField}>
                   <option value="">Choose a field</option>
-                  {(kind === "tag" ? lists : scalars).map((f) => (
+                  {availableFields.map((f) => (
                     <option key={f.name} value={f.name}>
                       {f.label || f.name}
                     </option>
                   ))}
                 </Select>
               </label>
-              <TextField label="Value" value={value} onChange={setValue} />
+              {selectOptions && selectOptions.length > 0 ? (
+                <Select label="Value" value={value} onChange={setValue}>
+                  <option value="">Choose a value</option>
+                  {selectOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </Select>
+              ) : selectedField?.type === "boolean" ? (
+                <Segmented<"true" | "false">
+                  compact
+                  label="Value"
+                  value={value === "true" ? "true" : "false"}
+                  onChange={(v) => setValue(v)}
+                  options={[
+                    { value: "true", label: "True" },
+                    { value: "false", label: "False" },
+                  ]}
+                />
+              ) : (
+                <>
+                  <TextField
+                    label="Value"
+                    value={value}
+                    onChange={setValue}
+                    disabled={!field}
+                    placeholder={!field ? "Choose a field first" : undefined}
+                    help={fieldHelp(selectedField)}
+                    type={
+                      selectedField?.type === "number"
+                        ? "number"
+                        : selectedField?.type === "date"
+                          ? "date"
+                          : selectedField?.type === "datetime"
+                            ? "datetime-local"
+                            : "text"
+                    }
+                    input={
+                      selectedField?.type === "number"
+                        ? { min: selectedField.min, max: selectedField.max, step: "any" }
+                        : undefined
+                    }
+                  />
+                  {suggestions.length > 0 &&
+                    selectedField?.type !== "number" &&
+                    selectedField?.type !== "date" &&
+                    selectedField?.type !== "datetime" && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        {suggestions.map((s) => (
+                          <Chip key={s} pressed={value === s} onPress={() => setValue(s)}>
+                            {s}
+                          </Chip>
+                        ))}
+                      </div>
+                    )}
+                </>
+              )}
             </>
           )}
           {kind === "crossskip" && (

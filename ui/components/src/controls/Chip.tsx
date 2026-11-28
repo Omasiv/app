@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
+import { CheckIcon } from "../icons";
 
 const Shell = styled(View, {
   name: "Chip",
@@ -94,22 +95,7 @@ export function Chip({
       }
       onPress={disabled ? undefined : onPress}
     >
-      {filled && (
-        <svg
-          viewBox="0 0 16 16"
-          width="12"
-          height="12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          data-chip-check=""
-        >
-          <path d="m3.5 8.5 3 3 6-7" />
-        </svg>
-      )}
+      {filled && <CheckIcon size={12} strokeWidth={2} data-chip-check="" />}
       <Text fontFamily="body" fontSize="label" fontWeight="500" color="$text">
         {children}
       </Text>

@@ -927,13 +927,8 @@ export function ReaderScreen({
                   value={search}
                   placeholder={`Search ${list ? list.length : ""} ${all ? "posts" : "unread"}`}
                   onChange={setSearch}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      e.stopPropagation();
-                      setSearch("");
-                      e.currentTarget.blur();
-                    }
-                  }}
+                  onEscape={() => setSearch("")}
+                  blurOnEscape
                 />
               </div>
               <Menu
@@ -1239,9 +1234,11 @@ export function ReaderScreen({
                         {nextUnread ? (
                           <div className="rd-next">
                             <span className="rd-next-label">Next unread</span>
-                            <Button variant="link" onPress={() => onOpen(nextUnread.id)}>
-                              {headline(nextUnread)}
-                            </Button>
+                            <span className="rd-next-action">
+                              <Button variant="link" onPress={() => onOpen(nextUnread.id)}>
+                                {headline(nextUnread)}
+                              </Button>
+                            </span>
                             <Kbd>Space</Kbd>
                           </div>
                         ) : (
@@ -1446,6 +1443,7 @@ export function ReaderScreen({
       {selecting && picked.size > 0 && (
         <ActionBar label="Selection" lead={`${picked.size} selected`}>
           <Button
+            variant="ghost"
             disabled={busy}
             onPress={() => setPicked(allPicked ? new Set() : new Set((items ?? []).map(keyOf)))}
           >
@@ -1454,10 +1452,10 @@ export function ReaderScreen({
           <Button variant="primary" disabled={busy} onPress={() => void bulk(true)}>
             Mark read
           </Button>
-          <Button disabled={busy} onPress={() => void bulk(false)}>
+          <Button variant="ghost" disabled={busy} onPress={() => void bulk(false)}>
             Mark unread
           </Button>
-          <Button disabled={busy} onPress={() => void bulkSave()}>
+          <Button variant="ghost" disabled={busy} onPress={() => void bulkSave()}>
             Save to Library
           </Button>
           <Button size="small" variant="ghost" aria-label="Clear selection" onPress={clearPicks}>

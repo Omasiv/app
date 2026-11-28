@@ -4,6 +4,8 @@ import {
   Card,
   CardGrid,
   Chip,
+  GridIcon,
+  ListIcon,
   Notice,
   RowButton,
   SearchPill,
@@ -44,38 +46,6 @@ function loadView(): View {
     return "rows";
   }
 }
-
-const RowsIcon = () => (
-  <svg
-    viewBox="0 0 16 16"
-    width="16"
-    height="16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
-    <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
-  </svg>
-);
-const CardsIcon = () => (
-  <svg
-    viewBox="0 0 16 16"
-    width="16"
-    height="16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" />
-    <rect x="9" y="2.5" width="4.5" height="4.5" rx="1" />
-    <rect x="2.5" y="9" width="4.5" height="4.5" rx="1" />
-    <rect x="9" y="9" width="4.5" height="4.5" rx="1" />
-  </svg>
-);
 
 /** What a note shows in a row or card: title, tags, a short excerpt and when it changed. */
 function NoteFacts({ note }: { note: LibraryNote }) {
@@ -247,13 +217,15 @@ export function NotesList({
             value={view}
             onChange={chooseView}
             options={[
-              { value: "rows", label: "Rows", icon: <RowsIcon />, iconOnly: true },
-              { value: "cards", label: "Cards", icon: <CardsIcon />, iconOnly: true },
+              { value: "cards", label: "Cards", icon: <GridIcon size={14} />, iconOnly: true },
+              { value: "rows", label: "Rows", icon: <ListIcon size={14} />, iconOnly: true },
             ]}
           />
-          <Button size="pill" variant="primary" onPress={() => void create()}>
-            New note
-          </Button>
+          <span className="pr-notes-create">
+            <Button size="pill" variant="primary" onPress={() => void create()}>
+              New note
+            </Button>
+          </span>
         </div>
       )}
       {tags.length > 0 && (
@@ -313,20 +285,22 @@ export function NotesList({
               ? "Try another search or tag."
               : "Create a note to keep research and ideas with your saved reading."}
           </p>
-          {notes.length > 0 ? (
-            <Button
-              onPress={() => {
-                setQuery("");
-                setTags([]);
-              }}
-            >
-              Clear search and tags
-            </Button>
-          ) : (
-            <Button variant="primary" onPress={() => void create()}>
-              Create a note
-            </Button>
-          )}
+          <div className="pr-note-empty-actions">
+            {notes.length > 0 ? (
+              <Button
+                onPress={() => {
+                  setQuery("");
+                  setTags([]);
+                }}
+              >
+                Clear search and tags
+              </Button>
+            ) : (
+              <Button variant="primary" onPress={() => void create()}>
+                Create a note
+              </Button>
+            )}
+          </div>
         </section>
       ) : null}
     </section>

@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Notice, RefreshIcon } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { Outlet } from "react-router";
@@ -209,18 +209,7 @@ function SyncDock({ status, held }: { status: string; held: boolean }) {
 }
 
 function SyncIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" className="pr-sync-ic">
-      <path
-        d="M13 6.5A5 5 0 0 0 3.6 5M3 9.5A5 5 0 0 0 12.4 11M3.5 2.5V5H6M12.5 13.5V11H10"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <RefreshIcon size={12} strokeWidth={2} className="pr-sync-ic" />;
 }
 
 function HeldControls({ status }: { status: string }) {

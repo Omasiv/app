@@ -90,11 +90,6 @@
   padding: 0;
 }
 
-.pr-header-group button[aria-pressed="true"] {
-  background: var(--panel);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
 .pr-seg-count {
   font-size: 10px;
   font-weight: 700;
@@ -198,47 +193,6 @@
   padding-bottom: 50vh;
 }
 
-/* The inspector's edge: drag to resize. It sits in the gap, taking no room of its own. */
-.pr-resize {
-  flex: none;
-  align-self: stretch;
-  width: 10px;
-  margin: 0 -10px;
-  position: relative;
-  z-index: 2;
-  cursor: col-resize;
-  touch-action: none;
-}
-.pr-resize::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 3px;
-  height: 36px;
-  border-radius: 2px;
-  background: var(--line);
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: opacity 120ms;
-}
-.pr-resize:hover::after,
-.pr-resize:focus-visible::after {
-  opacity: 1;
-  background: var(--accent);
-}
-.pr-resize:focus-visible {
-  outline: none;
-}
-/* While dragging, the preview's frame mustn't swallow the pointer. */
-body.pr-resizing,
-body.pr-resizing * {
-  cursor: col-resize !important;
-  user-select: none;
-}
-body.pr-resizing iframe {
-  pointer-events: none;
-}
 .pr-inspector[style*="flex-basis"] {
   flex-grow: 0;
   flex-shrink: 0;
@@ -251,11 +205,6 @@ body.pr-resizing iframe {
 .pr-wide-preview .pr-body-module,
 .pr-wide-preview .pr-inspector {
   flex: 1 1 0;
-}
-@media (max-width: 900px) {
-  .pr-resize {
-    display: none;
-  }
 }
 
 /* The formatting bar and the status line float over the text as frosted pills, so the body gets
@@ -298,10 +247,6 @@ body.pr-resizing iframe {
   padding-top: 12vh;
   padding-bottom: 50vh;
 }
-.pr-resize {
-  -webkit-user-select: none;
-  user-select: none;
-}
 
 /* ===== The writing page (flat design language) =====
    The text comes first: one centred column, the title written on the page, and the fields and
@@ -338,9 +283,6 @@ body.pr-resizing iframe {
 }
 .pr-main-editor .pr-body-module {
   order: 1;
-}
-.pr-main-editor .pr-resize {
-  order: 2;
 }
 
 /* Narrow windows: the page keeps the whole width and the drawers float over it from the right when

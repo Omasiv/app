@@ -37,6 +37,17 @@ function Harness({
 }
 
 describe("Dialog", () => {
+  it("can focus a flow heading and restores focus when its owner unmounts it", async () => {
+    function H() {
+      const [open, setOpen] = useState(false);
+      return <><Button onPress={() => setOpen(true)}>Start</Button>{open && <Dialog open onOpenChange={setOpen} title="Flow" initialFocus="heading"><h2 tabIndex={-1}>First step</h2><Button onPress={() => setOpen(false)}>Done</Button></Dialog>}</>;
+    }
+    renderThemed(<H />);
+    await userEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("First step")));
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Start" })));
+  });
   it("opens named, with focus inside, and closes on Escape returning focus", async () => {
     const user = userEvent.setup();
     renderThemed(<Harness />);

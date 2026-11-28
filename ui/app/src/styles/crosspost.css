@@ -239,7 +239,7 @@
 .pp-field > legend {
   margin-bottom: 6px;
 }
-.pp-field select {
+.pp-visibility-control {
   align-self: flex-start;
 }
 .pp-count {

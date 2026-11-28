@@ -27,6 +27,7 @@ import {
   Switch,
   Card,
   CardGrid,
+  ColorField,
   TagInput,
   Tabs,
   TextArea,
@@ -58,6 +59,29 @@ import {
   ToastProvider,
   Toolbar,
   useToast,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  BoltIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsUpDownIcon,
+  ChevronUpIcon,
+  CloseIcon,
+  CloudIcon,
+  FileIcon,
+  FolderIcon,
+  GridIcon,
+  InfoIcon,
+  ListIcon,
+  MoreVerticalIcon,
+  PlusIcon,
+  RefreshIcon,
+  SearchIcon,
+  SidebarIcon,
+  StarIcon,
+  WarnIcon,
 } from "@pressroom/components";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import {
@@ -91,14 +115,14 @@ const sampleEntries: PaletteSource = {
       title: "Writing in plain text, ten years on",
       subtitle: "Posts",
       badge: { state: "draft", label: "Draft" },
-      run: () => {},
+      run: () => { },
     },
     {
       id: "2",
       title: "Why my notes live in git",
       subtitle: "Posts",
       badge: { state: "published", label: "Published" },
-      run: () => {},
+      run: () => { },
     },
   ],
 };
@@ -107,7 +131,7 @@ const sampleSites: PaletteSource = {
   title: "Sites",
   prefix: "@",
   emptyQuery: true,
-  items: [{ id: "dr", title: "Darkroom", run: () => {} }],
+  items: [{ id: "dr", title: "Darkroom", run: () => { } }],
 };
 
 /** Sample palette groups and a command for the gallery. */
@@ -346,17 +370,17 @@ function Page() {
           <Menu
             label="More actions"
             items={[
-              { label: "Rename", onSelect: () => {} },
-              { label: "Duplicate", onSelect: () => {}, disabled: true, title: "Save first" },
-              { label: "Delete", onSelect: () => {}, danger: true },
+              { label: "Rename", onSelect: () => { } },
+              { label: "Duplicate", onSelect: () => { }, disabled: true, title: "Save first" },
+              { label: "Delete", onSelect: () => { }, danger: true },
             ]}
           />
           <Menu
             label="Mark read"
             trigger="Mark read"
             items={[
-              { label: "Older than a day", onSelect: () => {} },
-              { label: "Everything here", onSelect: () => {} },
+              { label: "Older than a day", onSelect: () => { } },
+              { label: "Everything here", onSelect: () => { } },
             ]}
           />
           <IconButton label="Close">✕</IconButton>
@@ -519,7 +543,7 @@ function Page() {
               toast({
                 title: "Published",
                 kind: "success",
-                action: { label: "View", onPress: () => {} },
+                action: { label: "View", onPress: () => { } },
               })
             }
           >
@@ -592,7 +616,7 @@ function MediaSamples() {
         <PosterButton
           image="https://picsum.photos/seed/poster/400/225"
           label="Watch the video"
-          onPress={() => {}}
+          onPress={() => { }}
           badge={<span>▶</span>}
         />
       </div>
@@ -609,9 +633,9 @@ function MediaSamples() {
       <ContextMenu
         label="Sample actions"
         items={[
-          { label: "Mark as read", onSelect: () => {} },
-          { label: "Copy link", onSelect: () => {}, separatorBefore: true },
-          { label: "Unfollow…", onSelect: () => {}, danger: true, separatorBefore: true },
+          { label: "Mark as read", onSelect: () => { } },
+          { label: "Copy link", onSelect: () => { }, separatorBefore: true },
+          { label: "Unfollow…", onSelect: () => { }, danger: true, separatorBefore: true },
         ]}
       >
         <Button>Right-click me</Button>
@@ -685,7 +709,7 @@ function FormSamples() {
       </div>
       <TagInput label="Tags" value={tags} onChange={setTags} help="Press Enter or a comma." />
       <CardGrid label="Sample cards" min={200}>
-        <Card openLabel="Open sample" onOpen={() => {}}>
+        <Card openLabel="Open sample" onOpen={() => { }}>
           <strong>Sample card</strong>
           <span>Hairline border, no shadow</span>
         </Card>
@@ -704,7 +728,8 @@ function FormSamples() {
         help="Press Enter: the spaces at either end go."
         onEnter={() => setText((t) => t.trim())}
       />
-      <TextField label="Min value" type="number" value="3" onChange={() => {}} />
+      <TextField label="Min value" type="number" value="3" onChange={() => { }} />
+      <ColorField label="Background colour" value="#6ca7be" onChange={() => { }} />
       <TitleInput label="Title" value={text} onChange={setText} placeholder="Untitled" />
       <FileChooser />
       <TextArea label="Note" value={note} onChange={setNote} rows={2} />
@@ -729,7 +754,7 @@ function FormSamples() {
       <TextArea
         label="Read-only, monospace"
         value={"# Hello\n\nA preview of the post, which can't be edited here."}
-        onChange={() => {}}
+        onChange={() => { }}
         readOnly
         mono
         rows={5}
@@ -785,7 +810,7 @@ function FormSamples() {
       />
       <Panel>
         <Field label="Name">
-          <TextField label="Site name" hideLabel value="Crona" onChange={() => {}} />
+          <TextField label="Site name" hideLabel value="Crona" onChange={() => { }} />
         </Field>
         <Field
           label="Icon"
@@ -797,6 +822,33 @@ function FormSamples() {
           </Tooltip>
         </Field>
       </Panel>
+      <Section title="Icons">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+          <SearchIcon />
+          <GridIcon />
+          <ListIcon />
+          <PlusIcon />
+          <CloseIcon />
+          <CheckIcon />
+          <RefreshIcon />
+          <WarnIcon />
+          <InfoIcon />
+          <ChevronLeftIcon />
+          <ChevronRightIcon />
+          <ChevronDownIcon />
+          <ChevronUpIcon />
+          <ChevronsUpDownIcon />
+          <ArrowUpIcon />
+          <ArrowDownIcon />
+          <SidebarIcon />
+          <FolderIcon />
+          <FileIcon />
+          <StarIcon />
+          <BoltIcon />
+          <CloudIcon />
+          <MoreVerticalIcon />
+        </div>
+      </Section>
     </div>
   );
 }

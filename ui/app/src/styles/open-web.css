@@ -166,11 +166,6 @@
   grid-template-columns: 1fr minmax(160px, 200px) minmax(140px, 1fr);
 }
 
-.ow-text textarea {
-  font-family: var(--mono, ui-monospace, monospace);
-  resize: vertical;
-}
-
 .ow-prev {
   padding: 10px 12px;
   border: 1px solid var(--line);
@@ -217,11 +212,6 @@
 
 .ow-foot > .pr-muted {
   margin-right: auto;
-}
-
-button.ow-turnoff {
-  color: var(--red);
-  background: none;
 }
 
 @media (max-width: 760px) {
@@ -283,38 +273,6 @@ button.ow-turnoff {
   background: var(--sunk);
 }
 
-.ow-mseg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.ow-mseg button.on {
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.ow-mseg button.on.auto {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.ow-mseg button[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .ow-bolt {
   fill: none;
   stroke: currentColor;
@@ -365,17 +323,6 @@ button.ow-turnoff {
   gap: 6px;
 }
 
-.ow-text textarea {
-  min-height: 84px;
-  padding: 8px 10px;
-  line-height: 1.55;
-}
-
-.ow-text textarea.bad {
-  border-color: var(--red);
-  box-shadow: 0 0 0 3px var(--red-bg);
-}
-
 .ow-lab {
   font-size: 11px;
   font-weight: 600;
@@ -419,36 +366,12 @@ button.ow-turnoff {
   gap: 8px;
 }
 
-.ow-opt input[type="checkbox"] {
-  margin: 0;
-  flex: none;
-}
-
 .ow-seg {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
   background: var(--sunk);
-}
-
-.ow-seg button {
-  height: 24px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.ow-seg button.on {
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 
 /* The preview looks like the post it will become. */
@@ -764,10 +687,6 @@ button.ow-turnoff {
 .xs-rule.off .ow-cn {
   color: var(--muted);
   font-weight: 500;
-}
-.xs-pane .ow-mseg button.on.auto {
-  background: var(--panel);
-  color: var(--text);
 }
 
 @media (max-width: 760px) {

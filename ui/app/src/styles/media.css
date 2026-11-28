@@ -5,11 +5,6 @@
   gap: 12px;
   min-height: 0;
 }
-.md-views {
-  display: inline-flex;
-  gap: 2px;
-}
-.md-views svg,
 .md-banner svg {
   width: 15px;
   height: 15px;
@@ -53,9 +48,6 @@
   padding: 0 4px 0 12px;
   font-size: 12px;
   color: var(--muted);
-}
-.md-sort select {
-  font-weight: 600;
 }
 
 .md-body {
@@ -428,11 +420,6 @@
   font-weight: 600;
   color: var(--muted);
 }
-.md-field textarea {
-  width: 100%;
-  box-sizing: border-box;
-  resize: none;
-}
 .md-crops {
   display: flex;
   gap: 8px;
@@ -678,7 +665,7 @@
   gap: 6px;
   align-items: center;
 }
-.md-bindrow select {
+.md-bind-picker {
   flex: 1;
   min-width: 0;
 }
@@ -1018,37 +1005,6 @@
   align-items: center;
   gap: 6px;
 }
-.md-stopc input[type="color"] {
-  width: 28px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.md-hex {
-  width: 82px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid var(--hair);
-  background: var(--sunk);
-  color: var(--text);
-  font: inherit;
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 12px;
-}
-.md-pos {
-  width: 56px;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: 8px;
-  border: 1px solid var(--hair);
-  background: var(--sunk);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-}
 .md-angle {
   display: flex;
   align-items: center;
@@ -1056,17 +1012,6 @@
 }
 .md-num {
   width: 76px;
-}
-.md-angle input[type="number"] {
-  width: 76px;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: 8px;
-  border: 1px solid var(--hair);
-  background: var(--sunk);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
 }
 .md-dial {
   position: relative;
@@ -1136,37 +1081,6 @@
 /* Compare slider over the edited picture. */
 .md-stage .md-cmp-a {
   pointer-events: none;
-}
-.md-cmp-bar {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
-  cursor: ew-resize;
-  touch-action: none;
-}
-.md-cmp-bar span {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  border-radius: 14px;
-  background: #fff;
-  color: #222;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
-.md-cmp-bar:focus-visible {
-  outline: 0;
-  box-shadow: 0 0 0 3px var(--accent);
 }
 .md-cmp-lab {
   position: absolute;

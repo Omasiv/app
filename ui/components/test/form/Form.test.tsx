@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import {
   Button,
+  ColorField,
   Checkbox,
   Field,
   RadioGroup,
@@ -147,12 +148,30 @@ describe("TextField", () => {
     expect(onEscape).toHaveBeenCalledTimes(1);
     expect(onKeyDown).toHaveBeenCalledTimes(3);
   });
+  it("does not consume prevented or composing keys, and can decline a shortcut", () => {
+    const onEnter = vi.fn();
+    const onEscape = vi.fn(() => false);
+    renderThemed(
+      <TextField label="Name" value="x" onChange={() => {}} onEnter={onEnter} onEscape={onEscape} />,
+    );
+    const input = screen.getByRole("textbox", { name: "Name" });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onEnter).not.toHaveBeenCalled();
+    expect(onEscape).toHaveBeenCalledOnce();
+  });
   it("takes a number type, as a spin button that reports text", async () => {
     const onChange = vi.fn();
     renderThemed(<TextField label="Min value" type="number" value="" onChange={onChange} />);
     const input = screen.getByRole("spinbutton", { name: "Min value" });
     await userEvent.type(input, "4");
     expect(onChange).toHaveBeenLastCalledWith("4");
+  });
+  it("supports the compact size for dense numeric controls", () => {
+    renderThemed(
+      <TextField label="Position" size="small" type="number" value="42" onChange={() => {}} />,
+    );
+    expect(screen.getByRole("spinbutton", { name: "Position" })).toBeTruthy();
   });
   it("merges a caller's aria-describedby and aria-invalid with its own", () => {
     renderThemed(
@@ -169,6 +188,45 @@ describe("TextField", () => {
     expect(described).toContain("token-err");
     expect(described).toHaveLength(2);
     expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
+});
+
+describe("TextArea shortcuts", () => {
+  it("handles Escape and Meta/Ctrl+Enter while leaving composing input alone", () => {
+    const onEscape = vi.fn();
+    const onSubmit = vi.fn();
+    renderThemed(
+      <TextArea
+        label="Note"
+        value="text"
+        onChange={() => {}}
+        onEscape={onEscape}
+        onSubmit={onSubmit}
+      />,
+    );
+    const area = screen.getByRole("textbox", { name: "Note" });
+    fireEvent.keyDown(area, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(area, { key: "Escape" });
+    fireEvent.keyDown(area, { key: "Enter", metaKey: true });
+    expect(onEscape).toHaveBeenCalledOnce();
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("ColorField", () => {
+  it("keeps an editable hex value and exposes a native colour chooser", async () => {
+    const onChange = vi.fn();
+    const { container } = renderThemed(
+      <ColorField label="Accent" value="#112233" onChange={onChange} />,
+    );
+    expect(screen.getByRole("textbox", { name: "Accent, hex" }).getAttribute("value")).toBe(
+      "#112233",
+    );
+    expect(container.querySelector('input[type="color"]')).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Accent, hex" }), {
+      target: { value: "#445566" },
+    });
+    expect(onChange).toHaveBeenCalledWith("#445566");
   });
 });
 
