@@ -4,6 +4,7 @@ package main
 
 import (
 	"embed"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -38,6 +39,20 @@ var gitlabClientID = "341e89a85b70f103c7e348cdefbd3f593fb71688bcf1cabacef406091b
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+// pickExportPath shows the native save dialog and returns the chosen path, "" when cancelled.
+func pickExportPath(suggestedName, filterName, pattern string) (string, error) {
+	app := application.Get()
+	if app == nil {
+		return "", errors.New("the app is not running")
+	}
+	return app.Dialog.SaveFile().
+		SetFilename(suggestedName).
+		SetButtonText("Save").
+		CanCreateDirectories(true).
+		AddFilter(filterName, pattern).
+		PromptForSingleSelection()
+}
 
 func main() {
 	// Clones, the site list and the account list live in the OS app-data folder
@@ -82,6 +97,8 @@ func main() {
 		Description: "Git-backed Markdown CMS for static sites",
 		Services: []application.Service{
 			application.NewService(svc),
+			// The shell owns the save dialog and the path; the page supplies only the bytes.
+			application.NewService(platform.NewExportSaver(pickExportPath)),
 		},
 		// Quitting (⌘Q) is held the same way.
 		ShouldQuit: func() bool { return !askToClose() },

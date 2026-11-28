@@ -125,8 +125,8 @@ func TestExportMapFollowsTheMap(t *testing.T) {
 	if !second.Changed || !strings.Contains(second.Svg, "Gamma") || strings.Contains(first.Svg, "Gamma") {
 		t.Fatalf("export did not follow the map: %+v", second)
 	}
-	if len(second.Warnings) == 0 {
-		t.Fatal("unplaced nodes should be warned about")
+	if len(second.Warnings) == 0 || len(second.SvgWarnings) != 1 || second.MermaidWarnings == nil || len(second.MermaidWarnings) != 0 {
+		t.Fatalf("warnings: all %v, svg %v, mermaid %v", second.Warnings, second.SvgWarnings, second.MermaidWarnings)
 	}
 }
 

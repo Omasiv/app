@@ -22,6 +22,10 @@ type MapExport struct {
 	// Changed is false when both files already held these bytes and nothing was committed.
 	Changed  bool     `json:"changed"`
 	Warnings []string `json:"warnings"`
+	// SvgWarnings and MermaidWarnings are the warnings of each render alone, so saving one
+	// format does not report the other's. Warnings is both, SVG first.
+	SvgWarnings     []string `json:"svgWarnings"`
+	MermaidWarnings []string `json:"mermaidWarnings"`
 }
 
 // renderMap renders map id from the Library tree site. Files is not set.
@@ -61,6 +65,9 @@ func renderMap(site fs.FS, id string) (MapExport, error) {
 		Svg:      string(svg),
 		Mermaid:  string(mmd),
 		Warnings: append(append([]string{}, svgWarnings...), mmdWarnings...),
+
+		SvgWarnings:     append([]string{}, svgWarnings...),
+		MermaidWarnings: append([]string{}, mmdWarnings...),
 	}, nil
 }
 
@@ -101,7 +108,7 @@ func (s *Service) ExportMap(id string) (MapExport, error) {
 	}
 	svgPath := path.Join(dir, "renders", "map.svg")
 	mmdPath := path.Join(dir, "renders", "map.mmd")
-	out := MapExport{Files: []string{svgPath, mmdPath}, Warnings: []string{}}
+	out := MapExport{Files: []string{svgPath, mmdPath}, Warnings: []string{}, SvgWarnings: []string{}, MermaidWarnings: []string{}}
 	err = s.libraryWrite(context.Background(), func(site fs.FS, _ func(string) string) (map[string][]byte, string, error) {
 		rendered, err := renderMap(site, id)
 		if err != nil {
@@ -109,6 +116,7 @@ func (s *Service) ExportMap(id string) (MapExport, error) {
 		}
 		svg, mmd := []byte(rendered.Svg), []byte(rendered.Mermaid)
 		out.Svg, out.Mermaid, out.Warnings = rendered.Svg, rendered.Mermaid, rendered.Warnings
+		out.SvgWarnings, out.MermaidWarnings = rendered.SvgWarnings, rendered.MermaidWarnings
 
 		files := map[string][]byte{}
 		for target, content := range map[string][]byte{svgPath: svg, mmdPath: mmd} {

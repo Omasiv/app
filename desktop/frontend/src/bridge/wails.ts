@@ -1,3 +1,4 @@
+import { ExportSaver } from "../../bindings/github.com/webxsid/pressroom/desktop/platform";
 import { ImageFix as BoundImageFix } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MapOp as BoundMapOp } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import {
@@ -1020,23 +1021,10 @@ export const wailsBridge: Bridge = {
     });
     return dir || null;
   },
-  saveExportFile: async ({ suggestedName, mime, data }) => {
-    const isSvg = mime === "image/svg+xml";
-    const path = await Dialogs.SaveFile({
-      Filename: suggestedName,
-      Title: "Save as",
-      ButtonText: "Save",
-      CanCreateDirectories: true,
-      Filters: [
-        isSvg
-          ? { DisplayName: "SVG image", Pattern: "*.svg" }
-          : { DisplayName: "Mermaid diagram", Pattern: "*.mmd" },
-      ],
-    });
-    if (!path) return null;
-    await Service.SaveExportFile(path, data);
-    return path;
-  },
+  // The shell shows the dialog and writes the file; the page supplies only the bytes.
+  saveExportFile: async ({ suggestedName, kind, data }) => ({
+    ...(await ExportSaver.SaveExportAs(suggestedName, kind, data)),
+  }),
   probeLocalFolder: async (folder) => {
     const f = await Service.ProbeLocalFolder(folder);
     return {

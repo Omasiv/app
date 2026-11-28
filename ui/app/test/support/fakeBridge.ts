@@ -120,6 +120,8 @@ export interface FakeSeed {
   pickedFolder?: string | null;
   /** Where saveExportFile "saves"; absent = the person cancels the dialog. */
   savePath?: string | null;
+  /** Warnings the map renders carry, per format. */
+  mapWarnings?: { svg?: string[]; mermaid?: string[] };
   /** saveExportFile fails with this message after the dialog. */
   saveError?: string;
   accounts?: Account[];
@@ -269,7 +271,7 @@ export type FakeBridge = Bridge & {
   /** Images stored, by repo path (draft ones included). */
   images(siteId: string): Record<string, { data: string; draftOf?: string }>;
   /** Files written through saveExportFile, in order. */
-  savedFiles: { suggestedName: string; mime: string; data: string; path: string }[];
+  savedFiles: { suggestedName: string; kind: "svg" | "mermaid"; data: string; name: string }[];
   /** Mind maps: what discovery finds in a map's scope now (a refresh stores it, as the core does). */
   maps: {
     seedDiscovered(id: string, layer: { nodes: MapNode[]; edges: MapEdge[] }): void;
@@ -738,6 +740,11 @@ function applyMapOps(m: FakeMap, ops: MapOp[], newPlanKey: () => string): void {
 
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const savedFiles: FakeBridge["savedFiles"] = [];
+  const fakeWarnings = () => ({
+    warnings: [...(seed.mapWarnings?.svg ?? []), ...(seed.mapWarnings?.mermaid ?? [])],
+    svgWarnings: [...(seed.mapWarnings?.svg ?? [])],
+    mermaidWarnings: [...(seed.mapWarnings?.mermaid ?? [])],
+  });
   const mediaItems = clone(seed.mediaItems ?? {});
   let sites = clone(seed.sites ?? []);
   const localSigning = seed.localSigning ?? false;
@@ -3632,7 +3639,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     renderMap: async (id: string): Promise<MapExport> => {
       needLibrary();
-      return { ...fakeMapRenders(mapOf(id)), files: [], changed: false, warnings: [] };
+      return { ...fakeMapRenders(mapOf(id)), files: [], changed: false, ...fakeWarnings() };
     },
     exportMap: async (id: string): Promise<MapExport> => {
       needLibrary();
@@ -3642,7 +3649,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const changed = rendered !== m.rendered;
       m.rendered = rendered;
       const dir = `maps/${m.id}/renders`;
-      return { files: [`${dir}/map.svg`, `${dir}/map.mmd`], svg, mermaid, changed, warnings: [] };
+      return {
+        files: [`${dir}/map.svg`, `${dir}/map.mmd`],
+        svg,
+        mermaid,
+        changed,
+        ...fakeWarnings(),
+      };
     },
     editMap: async (id: string, expectedRevision: string, ops: MapOp[]) => {
       needLibrary();
@@ -3941,10 +3954,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     pickFolder: async () => seed.pickedFolder ?? null,
     saveExportFile: async (file) => {
-      if (!seed.savePath) return null;
+      if (!seed.savePath) return { name: "", cancelled: true };
       if (seed.saveError) throw new Error(seed.saveError);
-      savedFiles.push({ ...file, path: seed.savePath });
-      return seed.savePath;
+      // As the shell does: the kind's extension is forced onto the chosen name.
+      const ext = file.kind === "svg" ? ".svg" : ".mmd";
+      const base = seed.savePath.split(/[\\/]/).pop() ?? "";
+      const name = base.toLowerCase().endsWith(ext) ? base : base + ext;
+      savedFiles.push({ ...file, name });
+      return { name, cancelled: false };
     },
     probeLocalFolder: async (folder) => {
       if (!folder.startsWith("/")) throw new Error(`api: ${folder} is not in a git repository`);

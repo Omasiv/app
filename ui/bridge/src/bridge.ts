@@ -118,6 +118,7 @@ import type {
   MapOp,
   MapScope,
   MapView,
+  SavedExport,
 } from "./types/maps";
 import type {
   LibraryStatus,
@@ -224,14 +225,15 @@ export interface Bridge {
   /** Asks the person to choose a folder on this computer; null when they cancel. */
   pickFolder(): Promise<string | null>;
   /**
-   * Shows the system save dialog with a suggested name and writes `data` to the chosen path.
-   * Resolves the path written, or null when the person cancels (nothing is written).
+   * Asks the shell to show the system save dialog and write `data` (an SVG or Mermaid text) to the
+   * file the person picks. The page never supplies a path: the shell owns it, forces the kind's
+   * extension and writes the file. `cancelled` is set when the dialog is closed; nothing is written.
    */
   saveExportFile(file: {
     suggestedName: string;
-    mime: string;
+    kind: "svg" | "mermaid";
     data: string;
-  }): Promise<string | null>;
+  }): Promise<SavedExport>;
   /** Describes the repository that holds a folder on this computer (local sites). */
   probeLocalFolder(folder: string): Promise<LocalFolder>;
   /** Adds a folder the user already has as a site; branch "" = the one checked out. */

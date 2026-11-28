@@ -128,7 +128,18 @@ export interface MapExport {
   mermaid: string;
   /** False when both files already held these bytes and nothing was committed. */
   changed: boolean;
+  /** Both renders' warnings, SVG first. */
   warnings: string[];
+  /** Only the SVG's, and only the Mermaid diagram's, so saving one format shows its own. */
+  svgWarnings: string[];
+  mermaidWarnings: string[];
+}
+
+/** The result of saving an export through the system save dialog. */
+export interface SavedExport {
+  /** The file name written, with the extension the shell forced; empty when cancelled. */
+  name: string;
+  cancelled: boolean;
 }
 
 export interface MapCreate {

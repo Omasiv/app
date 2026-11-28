@@ -25,8 +25,8 @@ export function fileSlug(title: string): string {
 }
 
 const FILES = {
-  svg: { ext: "svg", mime: "image/svg+xml" },
-  mermaid: { ext: "mmd", mime: "text/vnd.mermaid" },
+  svg: { ext: "svg" },
+  mermaid: { ext: "mmd" },
 } as const;
 
 /**
@@ -45,7 +45,9 @@ export function useMapExport(
     if (busy) return;
     setBusy(true);
     try {
-      await flush();
+      // A layout that could not be saved is already reported by the screen (an error or a stale
+      // notice); exporting then would draw positions the map does not have.
+      if (!(await flush())) return;
       await work();
     } catch (e) {
       void toast({ title: W.exportFailed, body: errorText(e), kind: "error" });
@@ -70,18 +72,17 @@ export function useMapExport(
     saveAs: (kind) =>
       run(async () => {
         const out = await bridge.renderMap(mapId);
-        const f = FILES[kind];
-        const suggestedName = `${fileSlug(title)}.${f.ext}`;
+        const warnings = kind === "svg" ? out.svgWarnings : out.mermaidWarnings;
         const saved = await bridge.saveExportFile({
-          suggestedName,
-          mime: f.mime,
+          suggestedName: `${fileSlug(title)}.${FILES[kind].ext}`,
+          kind,
           data: kind === "svg" ? out.svg : out.mermaid,
         });
-        if (saved === null) return;
+        if (saved.cancelled) return;
         void toast({
-          title: W.savedAs(saved.split(/[\\/]/).pop() ?? suggestedName),
-          body: out.warnings.length > 0 ? out.warnings.join(" ") : undefined,
-          kind: out.warnings.length > 0 ? "warn" : "success",
+          title: W.savedAs(saved.name),
+          body: warnings.length > 0 ? warnings.join(" ") : undefined,
+          kind: warnings.length > 0 ? "warn" : "success",
         });
       }),
     copyMermaid: () =>

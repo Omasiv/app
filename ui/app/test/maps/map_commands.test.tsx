@@ -122,7 +122,7 @@ describe("map screen commands", () => {
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0]![0]).toMatchObject({
       suggestedName: "garden.svg",
-      mime: "image/svg+xml",
+      kind: "svg",
     });
     const again = openPalette();
     await user.clear(again);

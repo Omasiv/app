@@ -5873,6 +5873,13 @@ export class MapExport {
     "changed": boolean;
     "warnings": string[];
 
+    /**
+     * SvgWarnings and MermaidWarnings are the warnings of each render alone, so saving one
+     * format does not report the other's. Warnings is both, SVG first.
+     */
+    "svgWarnings": string[];
+    "mermaidWarnings": string[];
+
     /** Creates a new MapExport instance. */
     constructor($$source: Partial<MapExport> = {}) {
         if (!("files" in $$source)) {
@@ -5890,6 +5897,12 @@ export class MapExport {
         if (!("warnings" in $$source)) {
             this["warnings"] = [];
         }
+        if (!("svgWarnings" in $$source)) {
+            this["svgWarnings"] = [];
+        }
+        if (!("mermaidWarnings" in $$source)) {
+            this["mermaidWarnings"] = [];
+        }
 
         Object.assign(this, $$source);
     }
@@ -5900,12 +5913,20 @@ export class MapExport {
     static createFrom($$source: any = {}): MapExport {
         const $$createField0_0 = $$createType18;
         const $$createField4_0 = $$createType18;
+        const $$createField5_0 = $$createType18;
+        const $$createField6_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("files" in $$parsedSource) {
             $$parsedSource["files"] = $$createField0_0($$parsedSource["files"]);
         }
         if ("warnings" in $$parsedSource) {
             $$parsedSource["warnings"] = $$createField4_0($$parsedSource["warnings"]);
+        }
+        if ("svgWarnings" in $$parsedSource) {
+            $$parsedSource["svgWarnings"] = $$createField5_0($$parsedSource["svgWarnings"]);
+        }
+        if ("mermaidWarnings" in $$parsedSource) {
+            $$parsedSource["mermaidWarnings"] = $$createField6_0($$parsedSource["mermaidWarnings"]);
         }
         return new MapExport($$parsedSource as Partial<MapExport>);
     }

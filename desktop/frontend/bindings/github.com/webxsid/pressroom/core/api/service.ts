@@ -1957,17 +1957,6 @@ export function SaveDraft(siteID: string, e: $models.EntryEdit): $CancellablePro
 }
 
 /**
- * SaveExportFile writes content to path, a file the person chose in the native
- * save dialog (the shell shows it; core never picks a path). Only absolute
- * paths ending in .svg or .mmd are accepted, so the call cannot be used to
- * overwrite arbitrary files, and content is capped at 8 MiB. The file is
- * replaced atomically.
- */
-export function SaveExportFile(path: string, content: string): $CancellablePromise<void> {
-    return $Call.ByID(3655554680, path, content);
-}
-
-/**
  * SaveFediverseSettings writes .pressroom/fediverse.yml as one commit on the
  * publish branch. The frontmatter key is fixed once posting is on.
  */

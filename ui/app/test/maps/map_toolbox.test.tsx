@@ -88,13 +88,39 @@ describe("map toolbox", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Save Mermaid as…" }));
     await waitFor(() => expect(fake(bridge).savedFiles).toHaveLength(2));
     const [svg, mmd] = fake(bridge).savedFiles;
-    expect(svg).toMatchObject({ suggestedName: "garden.svg", mime: "image/svg+xml" });
+    expect(svg).toMatchObject({ suggestedName: "garden.svg", kind: "svg" });
     expect(svg!.data).toContain("<svg");
-    expect(mmd).toMatchObject({ suggestedName: "garden.mmd", mime: "text/vnd.mermaid" });
+    expect(mmd).toMatchObject({ suggestedName: "garden.mmd", kind: "mermaid" });
     expect(mmd!.data).toContain("flowchart LR");
     // Saving a copy does not write into the Library.
     expect(exportMap).not.toHaveBeenCalled();
     expect(map.id).toBeTruthy();
+  });
+
+  it("the shell forces the extension, and the toast names the file it wrote", async () => {
+    const bridge = createFakeBridge({ ...seed, savePath: "/home/me/out/notes" });
+    const user = userEvent.setup();
+    await open(bridge);
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Save Mermaid as…" }));
+    expect(await screen.findByText("Saved notes.mmd")).toBeTruthy();
+  });
+
+  it("saving one format shows only that format's warnings", async () => {
+    const bridge = createFakeBridge({
+      ...seed,
+      savePath: "/x/garden",
+      mapWarnings: { svg: ["3 nodes were placed in a grid"], mermaid: ["Mermaid is slow"] },
+    });
+    const user = userEvent.setup();
+    await open(bridge);
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Save Mermaid as…" }));
+    expect(await screen.findByText("Mermaid is slow")).toBeTruthy();
+    expect(screen.queryByText(/placed in a grid/)).toBeNull();
+    await user.click(tool("Export map"));
+    await user.click(await screen.findByRole("menuitem", { name: "Save SVG as…" }));
+    expect(await screen.findByText("3 nodes were placed in a grid")).toBeTruthy();
   });
 
   it("cancelling the save dialog is silent", async () => {
