@@ -39,14 +39,9 @@ export function LibrarySetup({ bridge, accounts, onSet }: LibrarySetupProps) {
       </p>
       {error && <Notice kind="error">{error}</Notice>}
       <div className="lib-row-btns">
-        <button
-          type="button"
-          className="lib-btn primary"
-          onClick={() => void start()}
-          disabled={busy}
-        >
+        <Button variant="primary" onPress={() => void start()} disabled={busy}>
           <Busy busy={!!busy} busyLabel="Starting…" label="Start a library on this device" />
-        </button>
+        </Button>
         {!existing && (
           <Button onPress={() => setExisting(true)}>Use a repository I already have</Button>
         )}

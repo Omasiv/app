@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Dialog, Notice, Tabs } from "@pressroom/components";
+import { Button, Chip, Dialog, Notice, Tabs } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -300,11 +300,7 @@ export function Health({
       const hint = suggestion(l, entries, headingsOf);
       return (
         <>
-          {hint && (
-            <button type="button" className="pr-suggest" onClick={() => pick(l, hint.choice)}>
-              {hint.label}
-            </button>
-          )}
+          {hint && <Chip onPress={() => pick(l, hint.choice)}>{hint.label}</Chip>}
           <Button onPress={() => setPointing(l)}>Point to…</Button>
         </>
       );

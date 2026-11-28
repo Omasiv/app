@@ -111,18 +111,19 @@ export const QuoteSaver = forwardRef<
           // Keep the selection: a mousedown here would clear it before the click.
           onMouseDown={(e) => e.preventDefault()}
         >
-          <button type="button" disabled={busy} onClick={() => void save(at.text)}>
-            <Icon name="quote" /> Save quote
-          </button>
-          <button
-            type="button"
+          <Button icon={<Icon name="quote" />} disabled={busy} onPress={() => void save(at.text)}>
+            Save quote
+          </Button>
+          <Button
+            variant="ghost"
+            icon={<Icon name="text" />}
             disabled={busy}
             aria-label="Save quote with a note"
             title="Add a note"
-            onClick={() => setNoting(at)}
+            onPress={() => setNoting(at)}
           >
-            <Icon name="text" /> Note
-          </button>
+            Note
+          </Button>
         </span>
       )}
       {noting && (
