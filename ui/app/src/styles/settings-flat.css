@@ -100,13 +100,6 @@
 .xs-pane .ow-coll-wide {
   grid-template-columns: minmax(0, 1fr) minmax(130px, 190px) minmax(110px, 1fr);
 }
-.xs-pane select,
-.xs-pane input {
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
 /* The site's own feed: a plain note in line with the rows, and the live check's result in colour. */
 .ss-live-ok {
   color: var(--green);

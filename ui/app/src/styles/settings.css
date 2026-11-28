@@ -84,25 +84,6 @@
   padding: 12px 14px;
 }
 
-.pr-settings input:not([type="checkbox"]):not([type="radio"]),
-.pr-settings select {
-  height: 30px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 0 10px;
-  background: var(--sunk);
-  color: var(--text);
-  font: inherit;
-  box-sizing: border-box;
-}
-
-.pr-settings button {
-  height: 28px;
-  border-radius: 14px;
-  font-size: 12px;
-  padding: 0 11px;
-}
-
 .pr-rows {
   padding: 4px 0;
 }

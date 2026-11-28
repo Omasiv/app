@@ -107,12 +107,7 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     '.pr-draft-row > input[type="checkbox"]',
     ".pr-media-grid button",
   ],
-  "controls.css": [
-    ".ctl-field input",
-    ".ctl-field input::placeholder",
-    '.pr-page button[role="switch"]',
-    '.pr-settings button[role="switch"]',
-  ],
+  "controls.css": [".ctl-field input", ".ctl-field input::placeholder"],
   "crosspost.css": [".pp-field select"],
   "dialogs.css": [".pr-body-module .pe-toolbar button"],
   "editor-panels.css": [
@@ -173,7 +168,6 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     ".md-sort select",
     '.md-stopc input[type="color"]',
   ],
-  "motion.css": [".pr-settings button", ".pr-settings button:not(:disabled):active"],
   "notes.css": [".pr-note-empty > button", ".pr-notes-tools > button"],
   "open-web.css": [
     ".ow-mseg button",
@@ -198,12 +192,6 @@ const ALLOWED_BY_FILE: Record<string, string[]> = {
     ".rd-readbar button:has(> svg:only-child)",
     ".rd-readbar button:hover:not(:disabled)",
     '.rd-readbar button[aria-pressed="true"]',
-  ],
-  "settings-flat.css": [".xs-pane input", ".xs-pane select"],
-  "settings.css": [
-    ".pr-settings button",
-    '.pr-settings input:not([type="checkbox"]):not([type="radio"])',
-    ".pr-settings select",
   ],
   "shell.css": [
     ".pr-sidebar button:not(.pr-sidebar-foot)",
