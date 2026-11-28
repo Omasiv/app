@@ -74,10 +74,18 @@ export function MicropubPost({
       {preview ? (
         <>
           <div className="pp-field">
-            <TextArea label="Post text" rows={5} value={text} onChange={setText} />
-            <div className="pp-count">
-              <span aria-live="polite">{[...text.trim()].length} characters, no limit</span>
-            </div>
+            <TextArea
+              label="Post text"
+              rows={5}
+              maxRows={14}
+              value={text}
+              onChange={setText}
+              footer={
+                <span className="pp-count">
+                  <span aria-live="polite">{[...text.trim()].length} characters, no limit</span>
+                </span>
+              }
+            />
           </div>
           {also.length > 0 && <p className="pp-hint">Also sent: {also.join("; ")}.</p>}
           {images.length > 0 && (

@@ -74,15 +74,25 @@ export function FediversePost({
       {preview ? (
         <>
           <div className="pp-field">
-            <TextArea label="Post text" rows={5} value={text} onChange={setText} />
-            <div className="pp-count">
-              <span className={n > limit ? "over" : ""} aria-live="polite">
-                {n} / {limit}
-              </span>
-            </div>
+            <TextArea
+              label="Post text"
+              rows={5}
+              maxRows={14}
+              value={text}
+              onChange={setText}
+              footer={
+                <span className="pp-count">
+                  <span className={n > limit ? "over" : ""} aria-live="polite">
+                    {n} / {limit}
+                  </span>
+                </span>
+              }
+            />
           </div>
           <div className="pp-field">
-            <label htmlFor="pr-fed-vis">Visibility</label>
+            <label htmlFor="pr-fed-vis" className="pp-label">
+              Visibility
+            </label>
             <Select
               bare
               label=""

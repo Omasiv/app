@@ -56,7 +56,6 @@ const EXCLUDED: RegExp[] = [
 /** The most each file may have of each pattern. Ratchets down only. */
 const ALLOWED: Record<string, Partial<Record<Pattern, number>>> = {
   "ui/app/src/content/DeployStatus.tsx": { button: 1, dialog: 1 },
-  "ui/app/src/content/DevtoPost.tsx": { textarea: 1 },
   "ui/app/src/content/EntryHistory.tsx": { button: 1 },
   "ui/app/src/content/EntryList.tsx": { button: 1 },
   "ui/app/src/content/EntryScreen.tsx": { button: 1, input: 1, onKeyDown: 1 },

@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, TextArea, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -26,6 +26,11 @@ export function DevtoPost({
   const [preview, setPreview] = useState<DevtoPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const copy = (text: string) =>
+    void navigator.clipboard.writeText(text).then(
+      () => toast({ title: "Article copied.", kind: "success" }),
+      () => toast({ title: "Couldn't copy the article.", kind: "error" }),
+    );
   useEffect(() => {
     void bridge
       .previewDevtoArticle(siteId, entryRef)
@@ -50,10 +55,20 @@ export function DevtoPost({
           <p>
             <strong>{preview.title}</strong>
           </p>
-          <label>
-            Article (Markdown){" "}
-            <textarea rows={8} readOnly value={preview.markdown} aria-label="Article text" />
-          </label>
+          <TextArea
+            label="Article (Markdown)"
+            value={preview.markdown}
+            onChange={() => {}}
+            readOnly
+            mono
+            rows={14}
+            help="This is what dev.to receives. Edit the entry to change it."
+            footer={
+              <Button size="small" onPress={() => copy(preview.markdown)}>
+                Copy
+              </Button>
+            }
+          />
           {preview.warnings && preview.warnings.length > 0 && (
             <ul role="group" aria-label="Warnings" className="pr-error">
               {preview.warnings.map((w) => (

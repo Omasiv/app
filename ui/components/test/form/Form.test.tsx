@@ -210,6 +210,62 @@ describe("TextArea", () => {
     await userEvent.type(input, "First{Enter}Second");
     expect(input.value).toBe("First\nSecond");
   });
+  it("read-only shows the text, can be selected, and does not change", async () => {
+    const onChange = vi.fn();
+    renderThemed(<TextArea label="Article" value="# Hi" onChange={onChange} readOnly mono />);
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Article" });
+    expect(input.readOnly).toBe(true);
+    await userEvent.type(input, "x");
+    expect(input.value).toBe("# Hi");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+  it("names its help text and shows a footer on the same row", () => {
+    renderThemed(
+      <TextArea
+        label="Post"
+        value=""
+        onChange={() => {}}
+        help="Plain text."
+        footer={<span>0 / 500</span>}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Post" });
+    expect(input.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText("Plain text.")).toBeTruthy();
+    expect(screen.getByText("0 / 500")).toBeTruthy();
+  });
+  it("grows with its text up to maxRows, then scrolls", async () => {
+    const ref = { current: null as HTMLTextAreaElement | null };
+    function Grow() {
+      const [value, setValue] = useState("");
+      return (
+        <TextArea
+          label="Post"
+          value={value}
+          onChange={setValue}
+          rows={2}
+          maxRows={4}
+          inputRef={ref}
+        />
+      );
+    }
+    renderThemed(<Grow />);
+    const el = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Post" });
+    // jsdom has no layout: the content height is stubbed.
+    const scroll = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get");
+    scroll.mockReturnValue(40);
+    await userEvent.type(el, "a");
+    expect(ref.current).toBe(el);
+    // The content height plus the 1px borders (border-box sizing).
+    expect(el.style.height).toBe("42px");
+    expect(el.style.overflowY).toBe("hidden");
+    scroll.mockReturnValue(500);
+    await userEvent.type(el, "b");
+    expect(el.style.overflowY).toBe("auto");
+    // Capped at maxRows x line height (20px fallback, no padding in jsdom) plus the borders: 80 + 2.
+    expect(el.style.height).toBe("82px");
+    scroll.mockRestore();
+  });
 });
 
 describe("Select", () => {
