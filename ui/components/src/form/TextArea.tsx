@@ -92,8 +92,13 @@ export function TextArea({
         height="auto"
         paddingVertical="2"
         disabled={disabled}
-        {...(mono ? { fontFamily: "mono", fontSize: 13, lineHeight: 19 } : {})}
-        style={{ resize: maxRows ? "none" : "vertical" }}
+        {...(mono ? { fontFamily: "mono" } : {})}
+        // lineHeight and fontSize go through `style` as px strings: as Tamagui props a bare number
+        // is looked up as a token, which made the line height huge.
+        style={{
+          resize: maxRows ? "none" : "vertical",
+          ...(mono ? { fontSize: "13px", lineHeight: "19px" } : {}),
+        }}
         render={
           <textarea
             {...input}

@@ -82,19 +82,24 @@ export function DevtoPost({
               ? "It is published on dev.to at once."
               : "It is saved as a draft on dev.to; check it there, then publish it yourself."}
             {preview.tags && preview.tags.length > 0 && ` Tags: ${preview.tags.join(", ")}.`}
-            {preview.cover && ` Cover: ${preview.cover}.`} A post can't be edited from here later.
+            {preview.cover && ` Cover: ${preview.cover}.`}
           </p>
-          <Button disabled={busy} onPress={onCancel}>
-            Cancel
-          </Button>{" "}
-          <Button variant="primary" onPress={() => void post()} disabled={!!busy}>
-            <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
-          </Button>
+          <footer className="pp-foot">
+            <span className="pp-hint">A post can&apos;t be edited from here later.</span>
+            <Button disabled={busy} onPress={onCancel}>
+              Cancel
+            </Button>
+            <Button variant="primary" onPress={() => void post()} disabled={!!busy}>
+              <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
+            </Button>
+          </footer>
         </>
       ) : !error ? (
         <SkelForm n={2} />
       ) : (
-        <Button onPress={onCancel}>Close</Button>
+        <footer className="pp-foot">
+          <Button onPress={onCancel}>Close</Button>
+        </footer>
       )}
     </Dialog>
   );
