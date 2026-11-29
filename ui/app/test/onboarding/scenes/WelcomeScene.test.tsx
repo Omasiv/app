@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { WELCOME } from "../../../src/onboarding/scenes/beats";
 import { WelcomeScene } from "../../../src/onboarding/scenes/WelcomeScene";
 
@@ -49,5 +49,25 @@ describe("WelcomeScene", () => {
     const svg = screen.getByRole("img", { name: WELCOME.caption });
     expect(svg.getAttribute("data-still")).toBe("false");
     expect(svg.textContent).toContain("no server");
+  });
+
+  it("stops the loop when the page becomes hidden", () => {
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    render(<WelcomeScene />);
+    const svg = screen.getByRole("img", { name: WELCOME.caption });
+    expect(svg.getAttribute("data-still")).toBe("false");
+    act(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(svg.getAttribute("data-still")).toBe("true");
+    expect(svg.textContent).not.toContain("no server");
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
   });
 });
