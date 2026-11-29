@@ -81,17 +81,17 @@ describe("Guided add-site flow", () => {
     expect(container.querySelector(".sc-map")).toBeNull();
   });
 
-  it("the app sheet uses the strip variant and never the welcome scene", () => {
+  it("the app sheet never shows the welcome scene", () => {
     const { container } = setup("app");
     expect(screen.queryByRole("img", { name: WELCOME.caption })).toBeNull();
     expect(container.querySelector(".sc-welcome")).toBeNull();
   });
 
-  it("the app sheet shows a strip map once past the welcome", async () => {
+  it("the app sheet shows no map on any step", async () => {
     const { user, container } = setup("app");
     await user.click(screen.getByRole("button", { name: /continue with github/i }));
     await screen.findByText("WDJB-MJHT");
-    expect(container.querySelector(".sc-map")?.getAttribute("data-variant")).toBe("strip");
+    expect(container.querySelector(".sc-map")).toBeNull();
   });
 
   it("Open a folder shows the local beat, and finishing shows the found beat", async () => {

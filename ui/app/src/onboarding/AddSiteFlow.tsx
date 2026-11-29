@@ -170,12 +170,9 @@ export function AddSiteFlow({
     >
       <main className="as-stage" ref={stageRef}>
         <div className="as-guide" data-entry={entry} data-map={step === "welcome" ? "off" : "on"}>
-          {step !== "welcome" && (
-            <StepMap
-              step={step}
-              variant={entry === "first-run" ? "side" : "strip"}
-              local={added?.kind === "local"}
-            />
+          {/* The picture belongs to the full page; the in-app dialog stays plain. */}
+          {step !== "welcome" && entry === "first-run" && (
+            <StepMap step={step} variant="side" local={added?.kind === "local"} />
           )}
           <div className="as-card" key={step} data-step={step}>
             {DOT[step] >= 0 && step !== "found" && (

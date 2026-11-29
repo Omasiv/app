@@ -193,8 +193,7 @@
   transform-origin: center;
 }
 
-/* Step map: the pinned beat beside the add-site steps. "side" stacks art over caption;
-   "strip" puts a compact picture (about 110px tall) with the caption beside it. */
+/* Step map: the pinned beat beside the add-site steps on the first-run page (art over caption). */
 
 .sc-map {
   display: flex;
@@ -240,10 +239,6 @@
   max-width: 600px;
 }
 
-.as-guide[data-entry="app"] {
-  gap: 8px;
-}
-
 @media (min-width: 901px) {
   .as-guide[data-entry="first-run"][data-map="on"] {
     display: grid;
@@ -275,33 +270,4 @@
   .as-guide[data-entry="first-run"] .sc-map .sc-caption {
     min-height: 1.45em;
   }
-}
-
-.sc-map[data-variant="strip"] {
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
-}
-
-.sc-map[data-variant="strip"] .sc-map-stage,
-.sc-map[data-variant="strip"] .sc-map-frame {
-  flex: 1;
-  min-width: 0;
-}
-
-.sc-map[data-variant="strip"] .sc-map-frame {
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
-}
-
-.sc-map[data-variant="strip"] .sc-beat {
-  width: auto;
-  height: 110px;
-  flex: none;
-}
-
-.sc-map[data-variant="strip"] .sc-caption {
-  flex: 1;
-  min-width: 0;
 }

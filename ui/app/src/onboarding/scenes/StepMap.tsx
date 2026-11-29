@@ -23,7 +23,7 @@ const FADE_SECONDS = 0.3;
 
 interface StepMapProps {
   step: string;
-  variant: "side" | "strip";
+  variant: "side";
   still?: boolean;
   /** The add-site choice was a local folder: the found beat says nothing syncs. */
   local?: boolean;

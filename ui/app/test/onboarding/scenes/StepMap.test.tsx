@@ -73,9 +73,4 @@ describe("StepMap", () => {
     render(<StepMap step="setup" variant="side" still local />);
     expect(screen.getByText(BEATS.setup.caption)).toBeTruthy();
   });
-
-  it("sets data-variant to strip", () => {
-    const { container } = render(<StepMap step="setup" variant="strip" still />);
-    expect(container.querySelector("aside.sc-map")?.getAttribute("data-variant")).toBe("strip");
-  });
 });
