@@ -10,6 +10,7 @@ import { StepDots } from "./StepDots";
 import { useAddJob } from "./addJob";
 import { useAddSite } from "./AddSiteProvider";
 import { LocalFolderStep, OPEN_FOLDER, OPEN_FOLDER_SUB } from "../local";
+import { StepMap, WelcomeScene } from "./scenes";
 
 type Step = "welcome" | "signin" | "repository" | "setup" | "adding" | "found" | "local";
 const DOT: Record<Step, number> = {
@@ -162,172 +163,165 @@ export function AddSiteFlow({
       className={`as-flow${entry === "first-run" ? " as-page" : ""}`}
     >
       <main className="as-stage">
-        <div className="as-card" key={step} data-step={step}>
-          {DOT[step] >= 0 && step !== "found" && (
-            <div className="as-shtop">
-              <StepDots at={DOT[step]} />
-              {entry === "app" && onClose && (
-                <Button variant="ghost" onPress={onClose}>
-                  Back to {backTo ?? "the app"}
-                </Button>
-              )}
-            </div>
+        <div className="as-guide" data-entry={entry} data-map={step === "welcome" ? "off" : "on"}>
+          {step !== "welcome" && (
+            <StepMap step={step} variant={entry === "first-run" ? "side" : "strip"} />
           )}
-          {step === "welcome" && (
-            <section className="as-step as-welcome" aria-labelledby="as-welcome-title">
-              <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">
-                Write for your site, straight into its repository
-              </h1>
-              <p>
-                Connect your git host, pick the repository your site lives in, and start writing.
-                Publishing pushes to it, and your host builds the site as it always has. There's no
-                server in between.
-              </p>
-              <ul className="as-details" role="list">
-                <li>
-                  <strong>Your files stay yours.</strong> Edits keep your formatting. Nothing is
-                  copied to a service.
-                </li>
-                <li>
-                  <strong>Drafts sync privately.</strong> Unfinished posts move between your devices
-                  without going live.
-                </li>
-                <li>
-                  <strong>Works offline.</strong> Write anywhere. Changes go out when you're back.
-                </li>
-              </ul>
-              <p className="as-works">
-                Works with{" "}
-                {GENERATORS.map((g) => (
-                  <Badge key={g} state="neutral">
-                    {g}
-                  </Badge>
-                ))}
-              </p>
-              <div className="as-actions">
-                <Button
-                  variant="primary"
-                  onPress={() => {
-                    setHost("github.com");
-                    go("signin");
-                  }}
-                >
-                  Continue with GitHub <Kbd>↵</Kbd>
-                </Button>
-                <Button
-                  onPress={() => {
-                    setHost("gitlab.com");
-                    go("signin");
-                  }}
-                >
-                  Continue with GitLab
-                </Button>
-                <Button
-                  variant="link"
-                  onPress={() => {
-                    setOtherHost(true);
-                    go("repository");
-                  }}
-                >
-                  Bitbucket or another host
-                </Button>
+          <div className="as-card" key={step} data-step={step}>
+            {DOT[step] >= 0 && step !== "found" && (
+              <div className="as-shtop">
+                <StepDots at={DOT[step]} />
+                {entry === "app" && onClose && (
+                  <Button variant="ghost" onPress={onClose}>
+                    Back to {backTo ?? "the app"}
+                  </Button>
+                )}
               </div>
-              <RowButton appearance="onboarding" onPress={() => go("local")}>
-                <strong>{OPEN_FOLDER}</strong>
-                <small>{OPEN_FOLDER_SUB}</small>
-              </RowButton>
-              <p className="as-foot">
-                No server in between. The app talks to your git host directly, and your sign-in
-                stays in the system keychain.
-              </p>
-            </section>
-          )}
-          {step === "signin" && (
-            <SignIn
-              bridge={bridge}
-              host={host}
-              autoStart
-              onBack={() => go("welcome")}
-              onSignedIn={(a) => {
-                setSigned(a);
-                onSignedIn(a);
-                setOtherHost(false);
-                go("repository");
-              }}
-            />
-          )}
-          {step === "repository" && (
-            <RepositoryStep
-              bridge={bridge}
-              github={github}
-              other={otherHost}
-              onBack={back}
-              onSwitchAccount={() => go("signin")}
-              onOpenFolder={() => go("local")}
-              onChosen={(c) => {
-                setChoice(c);
-                setValues(undefined);
-                go("setup");
-              }}
-            />
-          )}
-          {step === "local" && (
-            <LocalFolderStep
-              bridge={bridge}
-              onBack={() => go(github ? "repository" : "welcome")}
-              onAdded={(site, extra) =>
-                void finish(site, extra).then((done) => {
-                  setAdded(done);
-                  onAdded(done);
-                  go("found");
-                })
-              }
-            />
-          )}
-          {step === "setup" && choice && (
-            <SetupStep
-              choice={choice}
-              sites={sites}
-              initial={values}
-              onBack={() => go("repository")}
-              onAdd={(v) => void add(v)}
-            />
-          )}
-          {step === "adding" && (
-            <AddingStep
-              bridge={bridge}
-              job={job}
-              onCancel={cancel}
-              onBack={() => {
-                reset();
-                go(choice ? "setup" : "repository");
-              }}
-              onRetry={() =>
-                void retry().then((site) => {
-                  if (site) {
-                    setAdded(site);
-                    onAdded(site);
+            )}
+            {step === "welcome" && (
+              <section className="as-step as-welcome" aria-labelledby="as-welcome-title">
+                {entry === "first-run" && <WelcomeScene />}
+                <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">
+                  Write for your site, straight into its repository
+                </h1>
+                <p>
+                  Connect your git host, pick the repository your site lives in, and start writing.
+                  Publishing pushes to it, and your host builds the site as it always has. There's
+                  no server in between.
+                </p>
+                <p className="as-works">
+                  Works with{" "}
+                  {GENERATORS.map((g) => (
+                    <Badge key={g} state="neutral">
+                      {g}
+                    </Badge>
+                  ))}
+                </p>
+                <div className="as-actions">
+                  <Button
+                    variant="primary"
+                    onPress={() => {
+                      setHost("github.com");
+                      go("signin");
+                    }}
+                  >
+                    Continue with GitHub <Kbd>↵</Kbd>
+                  </Button>
+                  <Button
+                    onPress={() => {
+                      setHost("gitlab.com");
+                      go("signin");
+                    }}
+                  >
+                    Continue with GitLab
+                  </Button>
+                  <Button
+                    variant="link"
+                    onPress={() => {
+                      setOtherHost(true);
+                      go("repository");
+                    }}
+                  >
+                    Bitbucket or another host
+                  </Button>
+                </div>
+                <RowButton appearance="onboarding" onPress={() => go("local")}>
+                  <strong>{OPEN_FOLDER}</strong>
+                  <small>{OPEN_FOLDER_SUB}</small>
+                </RowButton>
+                <p className="as-foot">
+                  No server in between. The app talks to your git host directly, and your sign-in
+                  stays in the system keychain.
+                </p>
+              </section>
+            )}
+            {step === "signin" && (
+              <SignIn
+                bridge={bridge}
+                host={host}
+                autoStart
+                onBack={() => go("welcome")}
+                onSignedIn={(a) => {
+                  setSigned(a);
+                  onSignedIn(a);
+                  setOtherHost(false);
+                  go("repository");
+                }}
+              />
+            )}
+            {step === "repository" && (
+              <RepositoryStep
+                bridge={bridge}
+                github={github}
+                other={otherHost}
+                onBack={back}
+                onSwitchAccount={() => go("signin")}
+                onOpenFolder={() => go("local")}
+                onChosen={(c) => {
+                  setChoice(c);
+                  setValues(undefined);
+                  go("setup");
+                }}
+              />
+            )}
+            {step === "local" && (
+              <LocalFolderStep
+                bridge={bridge}
+                onBack={() => go(github ? "repository" : "welcome")}
+                onAdded={(site, extra) =>
+                  void finish(site, extra).then((done) => {
+                    setAdded(done);
+                    onAdded(done);
                     go("found");
-                  }
-                })
-              }
-              onBackground={entry === "app" ? onClose : undefined}
-            />
-          )}
-          {step === "found" && added && (
-            <FoundStep
-              bridge={bridge}
-              site={added}
-              onOpen={() => onOpen(added)}
-              onChooseFolder={async () => {
-                await bridge.removeSite(added.id).catch(() => {});
-                onRemoved(added.id);
-                setAdded(null);
-                reset();
-                go(added.kind === "local" ? "local" : "setup");
-              }}
-            />
-          )}
+                  })
+                }
+              />
+            )}
+            {step === "setup" && choice && (
+              <SetupStep
+                choice={choice}
+                sites={sites}
+                initial={values}
+                onBack={() => go("repository")}
+                onAdd={(v) => void add(v)}
+              />
+            )}
+            {step === "adding" && (
+              <AddingStep
+                bridge={bridge}
+                job={job}
+                onCancel={cancel}
+                onBack={() => {
+                  reset();
+                  go(choice ? "setup" : "repository");
+                }}
+                onRetry={() =>
+                  void retry().then((site) => {
+                    if (site) {
+                      setAdded(site);
+                      onAdded(site);
+                      go("found");
+                    }
+                  })
+                }
+                onBackground={entry === "app" ? onClose : undefined}
+              />
+            )}
+            {step === "found" && added && (
+              <FoundStep
+                bridge={bridge}
+                site={added}
+                onOpen={() => onOpen(added)}
+                onChooseFolder={async () => {
+                  await bridge.removeSite(added.id).catch(() => {});
+                  onRemoved(added.id);
+                  setAdded(null);
+                  reset();
+                  go(added.kind === "local" ? "local" : "setup");
+                }}
+              />
+            )}
+          </div>
         </div>
       </main>
     </StepFlow>

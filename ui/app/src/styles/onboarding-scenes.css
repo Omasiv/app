@@ -215,7 +215,50 @@
 .sc-map .sc-caption {
   margin: 0;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--muted);
+  /* Reserve three lines so a longer caption on the next step does not move the form. */
+  min-height: calc(3 * 1.45em);
+}
+
+/* Add-site stage: the map persists beside (first run, wide) or above (sheet, narrow) the card. */
+.as-guide {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.as-guide > .sc-map {
+  width: 100%;
+  max-width: 600px;
+}
+
+.as-guide[data-entry="app"] > .sc-map {
+  max-width: none;
+}
+
+.as-welcome .sc-welcome {
+  margin-bottom: 16px;
+}
+
+@media (min-width: 901px) {
+  .as-guide[data-entry="first-run"][data-map="on"] {
+    display: grid;
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    align-items: center;
+    column-gap: 40px;
+    max-width: 1040px;
+  }
+
+  .as-guide[data-entry="first-run"][data-map="on"] > .sc-map {
+    max-width: none;
+  }
+
+  .as-guide[data-entry="first-run"][data-map="on"] > .as-card {
+    justify-self: start;
+  }
 }
 
 .sc-map[data-variant="strip"] {
