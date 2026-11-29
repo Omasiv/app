@@ -106,14 +106,15 @@ func NewPlan(id string, now time.Time, reqs []Request, feeds []Feed, rep Report)
 			Title:    f.Source.Title,
 			URL:      f.Source.URL,
 			Findings: findings,
-			Review:   onlyStale(findings),
+			Review:   reviewByDefault(findings),
 		})
 	}
 	return Plan{Version: planVersion, ID: id, CreatedAt: now, Entries: entries}, nil
 }
 
-// Revalidate reports entries that no longer hold: the source is gone, or a finding that backed
-// the entry (other than stale, which only needs the source to exist) is no longer in rep.
+// Revalidate reports entries that no longer hold: the source is gone, a duplicate removal's
+// keeper is no longer subscribed, or a finding that backed the entry (other than stale, which
+// only needs the source to exist) is no longer in rep.
 func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 	subscribed := make(map[string]bool, len(feeds))
 	for _, f := range feeds {
@@ -123,6 +124,13 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 	for _, e := range p.Entries {
 		if !subscribed[e.SourceID] {
 			probs = append(probs, Problem{SourceID: e.SourceID, Reason: "source is no longer subscribed"})
+			continue
+		}
+		if e.Action == ActionRemove && e.Keep != "" && !subscribed[e.Keep] {
+			probs = append(probs, Problem{
+				SourceID: e.SourceID,
+				Reason:   fmt.Sprintf("keeper %q is no longer subscribed", e.Keep),
+			})
 			continue
 		}
 		current := findingsFor(rep, e.SourceID)
@@ -183,13 +191,12 @@ func findKind(fs []Finding, k Kind) *Finding {
 	return nil
 }
 
-// onlyStale reports whether fs has findings and all of them are stale.
-func onlyStale(fs []Finding) bool {
-	if len(fs) == 0 {
-		return false
-	}
+// reviewByDefault reports whether an entry starts unchecked: only entries backed by a failing,
+// moved or duplicate finding start checked. Stale-only and finding-less entries start unchecked.
+func reviewByDefault(fs []Finding) bool {
 	for _, f := range fs {
-		if f.Kind != KindStale {
+		switch f.Kind {
+		case KindFailing, KindMoved, KindDuplicate:
 			return false
 		}
 	}

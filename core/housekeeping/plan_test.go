@@ -155,6 +155,40 @@ func TestNewPlan_duplicateGroupKeepsOne(t *testing.T) {
 	}
 }
 
+func TestNewPlan_noFindingsIsReview(t *testing.T) {
+	feeds := []Feed{feed("a", "A", "https://a.example/feed")}
+	p, err := NewPlan("plan-1", now, []Request{{SourceID: "a", Action: ActionRemove}},
+		feeds, analyzed(feeds))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Entries[0].Findings) != 0 {
+		t.Fatalf("findings = %+v, want none", p.Entries[0].Findings)
+	}
+	if !p.Entries[0].Review {
+		t.Error("entry with no findings: Review = false, want true")
+	}
+}
+
+func TestRevalidate_keeperGoneIsProblem(t *testing.T) {
+	a := feed("a", "A", "https://a.example/feed")
+	b := feed("b", "A", "https://a.example/feed")
+	c := feed("c", "A", "https://a.example/feed")
+	feeds := []Feed{a, b, c}
+	p, err := NewPlan("plan-1", now, []Request{
+		{SourceID: "a", Action: ActionRemove, Keep: "b"},
+	}, feeds, analyzed(feeds))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// b is unsubscribed; a and c are still duplicates, so only the keeper check fails.
+	feeds2 := []Feed{a, c}
+	probs := p.Revalidate(feeds2, analyzed(feeds2))
+	if len(probs) != 1 || probs[0].SourceID != "a" {
+		t.Fatalf("problems = %+v, want one for a", probs)
+	}
+}
+
 func TestRevalidate_recoveredFeedIsProblem(t *testing.T) {
 	a := feed("a", "A", "https://a.example/feed")
 	b := feed("b", "A", "https://a.example/feed")
