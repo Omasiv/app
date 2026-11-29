@@ -1,0 +1,247 @@
+# Release pipeline (ADR 0072). Pushing a tag builds the desktop app for macOS,
+# Linux and Windows and creates a DRAFT GitHub release with every asset and
+# SHA256SUMS. A person reviews and publishes the draft; nothing is published here.
+#
+#   vX.Y.Z         stable release
+#   vX.Y.Z-beta.N  prerelease (any tag containing "-")
+#
+# The tag must match desktop/build/config.yml info.version (its numeric base).
+# scripts/release/version.sh checks this first.
+#
+# Repository secrets (all optional). Without the Apple set the macOS app stays
+# ad-hoc signed, is not notarized, and the release notes say so. A partial Apple
+# set fails the macOS job.
+#   APPLE_CERTIFICATE            Developer ID Application certificate, base64 of the .p12
+#   APPLE_CERTIFICATE_PASSWORD   password of the .p12
+#   APPLE_SIGNING_IDENTITY       "Developer ID Application: Name (TEAMID)"
+#   APPLE_API_KEY                App Store Connect API key (.p8), base64
+#   APPLE_API_KEY_ID             App Store Connect key id
+#   APPLE_API_ISSUER             App Store Connect issuer id
+#
+# Windows is not signed (no signing account yet). The release notes say so.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Read-only by default. Only the release job writes (it creates the draft).
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WAILS_VERSION: v3.1.0
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      base: ${{ steps.version.outputs.base }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the tag and the config version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: scripts/release/version.sh "$TAG" >> "$GITHUB_OUTPUT"
+
+  macos:
+    needs: prepare
+    runs-on: macos-latest
+    env:
+      # Read by desktop/build/*/Taskfile.yml as -ldflags "-X main.version=...".
+      APP_VERSION: ${{ needs.prepare.outputs.version }}
+    outputs:
+      signed: ${{ steps.package.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # desktop/main.go embeds frontend/dist, so it must exist before the Go build.
+      - name: frontend type-check and build
+        run: cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
+      - name: Install wails3
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build the universal app (ad-hoc signed by the Task)
+        working-directory: desktop
+        run: wails3 task darwin:package:universal
+      - name: Sign, notarize and package
+        id: package
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: scripts/release/macos.sh "$APP_VERSION" release-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: release-assets/*
+          if-no-files-found: error
+
+  linux:
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION: ${{ needs.prepare.outputs.version }}
+    outputs:
+      format: ${{ steps.package.outputs.format }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - name: Linux deps (GTK4 + WebKitGTK 6)
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: frontend type-check and build
+        run: cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
+      - name: Install wails3
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build the AppImage (tarball if that fails)
+        id: package
+        run: scripts/release/linux.sh "$APP_VERSION" release-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: release-assets/*
+          if-no-files-found: error
+
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      APP_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: frontend type-check and build
+        run: cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
+      - name: Install wails3
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build the NSIS installer (unsigned) and the updater zip
+        run: scripts/release/windows.sh "$APP_VERSION" release-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: release-assets/*
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, macos, linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      MACOS_SIGNED: ${{ needs.macos.outputs.signed }}
+      LINUX_FORMAT: ${{ needs.linux.outputs.format }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Check that every expected asset is present, exactly once
+        run: |
+          set -euo pipefail
+          cd release-assets
+          linux_pattern="omasiv_${VERSION}_linux_amd64.*"
+          if [ "$LINUX_FORMAT" = tarball ]; then linux_pattern="omasiv_${VERSION}_linux_amd64.tar.gz"; fi
+          for pattern in \
+            "omasiv-${VERSION}-macos.dmg" \
+            "omasiv_${VERSION}_darwin_arm64-amd64.zip" \
+            "$linux_pattern" \
+            "omasiv_${VERSION}_windows_amd64-installer.exe" \
+            "omasiv_${VERSION}_windows_amd64.zip"; do
+            count=0
+            for f in $pattern; do [ -e "$f" ] && count=$((count + 1)); done
+            if [ "$count" -ne 1 ]; then
+              echo "expected one file matching $pattern, found $count" >&2
+              ls -la
+              exit 1
+            fi
+          done
+          ls -la
+      - name: Write SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Build the release notes
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/release-notes.md"
+          {
+            echo "Draft for \`$TAG\`. Review it, then publish it. Nothing has been published."
+            echo
+            if [ "$MACOS_SIGNED" = true ]; then
+              echo "- **macOS:** one universal app (Apple silicon and Intel), signed with Developer ID, notarized and stapled."
+            else
+              echo "- **macOS:** ad-hoc signed and **not notarized** (the Apple signing secrets were not set). The first launch needs right-click, Open, or \`xattr -dr com.apple.quarantine\` on the app."
+            fi
+            echo "- **Windows:** the installer and the app zip are **unsigned**, so SmartScreen will warn."
+            if [ "$LINUX_FORMAT" = tarball ]; then
+              echo "- **Linux:** the AppImage build failed, so the Linux asset is a tarball of the binary."
+            else
+              echo "- **Linux:** AppImage."
+            fi
+            echo "- **SHA256SUMS** lists the SHA-256 of every asset."
+            echo
+          } > "$notes"
+          # Generated notes come from the same API that --generate-notes uses,
+          # so the signing status above can sit in front of them.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$TAG" --jq .body >> "$notes"
+          cat "$notes"
+          echo "NOTES_FILE=$notes" >> "$GITHUB_ENV"
+      - name: Create the draft release
+        run: |
+          set -euo pipefail
+          args=(--repo "$GITHUB_REPOSITORY" --draft --verify-tag --notes-file "$NOTES_FILE" --title "$TAG")
+          if [ "$PRERELEASE" = true ]; then args+=(--prerelease); fi
+          gh release create "$TAG" "${args[@]}" release-assets/*
