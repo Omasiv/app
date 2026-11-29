@@ -1,6 +1,9 @@
 # Generated or someone else's files: never reformatted by hand or by Prettier.
 desktop/frontend/bindings/
 core/schema/models.ts
+# Written by Icon Composer and by `wails3 task common:update:build-assets`.
+**/*.icon/icon.json
+desktop/build/windows/info.json
 pnpm-lock.yaml
 dist/
 node_modules/
