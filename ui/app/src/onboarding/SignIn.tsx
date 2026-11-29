@@ -1,6 +1,7 @@
 import { Button, Kbd, Notice, toast } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@omasiv/bridge";
+import { CancelAction } from "./CancelAction";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -123,6 +124,7 @@ export function SignIn({
             <Button variant="primary" disabled={starting} onPress={start}>
               {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
             </Button>
+            <CancelAction />
           </div>
         </>
       ) : (

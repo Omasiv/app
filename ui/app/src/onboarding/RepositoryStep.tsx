@@ -16,6 +16,7 @@ import {
   type RepositoryList,
 } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
+import { CancelAction } from "./CancelAction";
 import { Busy } from "../loading";
 
 /** What the next step needs to know about the chosen repository. */
@@ -333,6 +334,7 @@ export function RepositoryStep({
       <OfflineNote online={online} needs="Adding a site" />
       <div className="as-actions as-back">
         <Button onPress={onBack}>Back</Button>
+        <CancelAction />
       </div>
     </section>
   );

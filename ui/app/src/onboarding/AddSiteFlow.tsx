@@ -7,6 +7,7 @@ import { SetupStep, type SetupValues } from "./SetupStep";
 import { AddingStep } from "./AddingStep";
 import { FoundStep } from "./FoundStep";
 import { StepDots } from "./StepDots";
+import { CancelContext } from "./CancelAction";
 import { useAddJob } from "./addJob";
 import { useAddSite } from "./AddSiteProvider";
 import { LocalFolderStep, OPEN_FOLDER, OPEN_FOLDER_SUB } from "../local";
@@ -40,8 +41,6 @@ export interface AddSiteFlowProps {
   onOpen(site: SiteSummary): void;
   /** Leave without adding; only when there is somewhere to go back to. */
   onClose?(): void;
-  /** Where Close leads back to, as the person sees it: "Home", or the site on screen. */
-  backTo?: string;
 }
 
 /** Add a site: sign in, pick the repository, set it up, wait for the copy, confirm what was found. */
@@ -56,7 +55,6 @@ export function AddSiteFlow({
   onRemoved,
   onOpen,
   onClose,
-  backTo,
 }: AddSiteFlowProps) {
   // Adding the first site must not turn "first run" into "from the app" halfway through.
   const [entry] = useState(entryNow);
@@ -162,175 +160,172 @@ export function AddSiteFlow({
   };
 
   return (
-    <StepFlow
-      step={step}
-      onBack={back}
-      backEnabled={step !== "found"}
-      className={`as-flow${entry === "first-run" ? " as-page" : ""}`}
-    >
-      <main className="as-stage" ref={stageRef}>
-        <div className="as-guide" data-entry={entry} data-map={step === "welcome" ? "off" : "on"}>
-          {/* The picture belongs to the full page; the in-app dialog stays plain. */}
-          {step !== "welcome" && entry === "first-run" && (
-            <StepMap step={step} variant="side" local={added?.kind === "local"} />
-          )}
-          <div className="as-card" key={step} data-step={step}>
-            {DOT[step] >= 0 && step !== "found" && (
-              <div className="as-shtop">
-                <StepDots at={DOT[step]} />
-                {entry === "app" && onClose && (
-                  <Button variant="ghost" onPress={onClose}>
-                    Back to {backTo ?? "the app"}
-                  </Button>
-                )}
-              </div>
+    <CancelContext.Provider value={entry === "app" && onClose ? onClose : null}>
+      <StepFlow
+        step={step}
+        onBack={back}
+        backEnabled={step !== "found"}
+        className={`as-flow${entry === "first-run" ? " as-page" : ""}`}
+      >
+        <main className="as-stage" ref={stageRef}>
+          <div className="as-guide" data-entry={entry} data-map={step === "welcome" ? "off" : "on"}>
+            {/* The picture belongs to the full page; the in-app dialog stays plain. */}
+            {step !== "welcome" && entry === "first-run" && (
+              <StepMap step={step} variant="side" local={added?.kind === "local"} />
             )}
-            {step === "welcome" && (
-              <section className="as-step as-welcome" aria-labelledby="as-welcome-title">
-                {entry === "first-run" && <WelcomeScene />}
-                <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">
-                  Write for your site, straight into its repository
-                </h1>
-                <p className="as-lede">
-                  Connect your git host, pick your repository, and start writing.
-                </p>
-                <div className="as-works">
-                  <span className="as-works-label">Works with</span>
-                  <div className="as-works-list" role="list" aria-label="Works with">
-                    {GENERATORS.map((g) => (
-                      <span key={g} role="listitem">
-                        <Badge state="neutral" size="md">
-                          {g}
-                        </Badge>
-                      </span>
-                    ))}
+            <div className="as-card" key={step} data-step={step}>
+              {DOT[step] >= 0 && step !== "found" && (
+                <div className="as-shtop">
+                  <StepDots at={DOT[step]} />
+                </div>
+              )}
+              {step === "welcome" && (
+                <section className="as-step as-welcome" aria-labelledby="as-welcome-title">
+                  {entry === "first-run" && <WelcomeScene />}
+                  <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">
+                    Write for your site, straight into its repository
+                  </h1>
+                  <p className="as-lede">
+                    Connect your git host, pick your repository, and start writing.
+                  </p>
+                  <div className="as-works">
+                    <span className="as-works-label">Works with</span>
+                    <div className="as-works-list" role="list" aria-label="Works with">
+                      {GENERATORS.map((g) => (
+                        <span key={g} role="listitem">
+                          <Badge state="neutral" size="md">
+                            {g}
+                          </Badge>
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div className="as-actions">
-                  <Button
-                    variant="primary"
-                    onPress={() => {
-                      setHost("github.com");
-                      go("signin");
-                    }}
-                  >
-                    Continue with GitHub <Kbd>↵</Kbd>
-                  </Button>
-                  <Button
-                    onPress={() => {
-                      setHost("gitlab.com");
-                      go("signin");
-                    }}
-                  >
-                    Continue with GitLab
-                  </Button>
-                  <Button
-                    variant="link"
-                    onPress={() => {
-                      setOtherHost(true);
-                      go("repository");
-                    }}
-                  >
-                    Bitbucket or another host
-                  </Button>
-                </div>
-                <div className="as-open">
-                  <RowButton appearance="onboarding" onPress={() => go("local")}>
-                    <strong>{OPEN_FOLDER}</strong>
-                    <small>{OPEN_FOLDER_SUB}</small>
-                  </RowButton>
-                </div>
-              </section>
-            )}
-            {step === "signin" && (
-              <SignIn
-                bridge={bridge}
-                host={host}
-                autoStart
-                onBack={() => go("welcome")}
-                onSignedIn={(a) => {
-                  setSigned(a);
-                  onSignedIn(a);
-                  setOtherHost(false);
-                  go("repository");
-                }}
-              />
-            )}
-            {step === "repository" && (
-              <RepositoryStep
-                bridge={bridge}
-                github={github}
-                other={otherHost}
-                onBack={back}
-                onSwitchAccount={() => go("signin")}
-                onOpenFolder={() => go("local")}
-                onChosen={(c) => {
-                  setChoice(c);
-                  setValues(undefined);
-                  go("setup");
-                }}
-              />
-            )}
-            {step === "local" && (
-              <LocalFolderStep
-                bridge={bridge}
-                onBack={() => go(github ? "repository" : "welcome")}
-                onAdded={(site, extra) =>
-                  void finish(site, extra).then((done) => {
-                    setAdded(done);
-                    onAdded(done);
-                    go("found");
-                  })
-                }
-              />
-            )}
-            {step === "setup" && choice && (
-              <SetupStep
-                choice={choice}
-                sites={sites}
-                initial={values}
-                onBack={() => go("repository")}
-                onAdd={(v) => void add(v)}
-              />
-            )}
-            {step === "adding" && (
-              <AddingStep
-                bridge={bridge}
-                job={job}
-                onCancel={cancel}
-                onBack={() => {
-                  reset();
-                  go(choice ? "setup" : "repository");
-                }}
-                onRetry={() =>
-                  void retry().then((site) => {
-                    if (site) {
-                      setAdded(site);
-                      onAdded(site);
+                  <div className="as-actions">
+                    <Button
+                      variant="primary"
+                      onPress={() => {
+                        setHost("github.com");
+                        go("signin");
+                      }}
+                    >
+                      Continue with GitHub <Kbd>↵</Kbd>
+                    </Button>
+                    <Button
+                      onPress={() => {
+                        setHost("gitlab.com");
+                        go("signin");
+                      }}
+                    >
+                      Continue with GitLab
+                    </Button>
+                    <Button
+                      variant="link"
+                      onPress={() => {
+                        setOtherHost(true);
+                        go("repository");
+                      }}
+                    >
+                      Bitbucket or another host
+                    </Button>
+                  </div>
+                  <div className="as-open">
+                    <RowButton appearance="onboarding" onPress={() => go("local")}>
+                      <strong>{OPEN_FOLDER}</strong>
+                      <small>{OPEN_FOLDER_SUB}</small>
+                    </RowButton>
+                  </div>
+                </section>
+              )}
+              {step === "signin" && (
+                <SignIn
+                  bridge={bridge}
+                  host={host}
+                  autoStart
+                  onBack={() => go("welcome")}
+                  onSignedIn={(a) => {
+                    setSigned(a);
+                    onSignedIn(a);
+                    setOtherHost(false);
+                    go("repository");
+                  }}
+                />
+              )}
+              {step === "repository" && (
+                <RepositoryStep
+                  bridge={bridge}
+                  github={github}
+                  other={otherHost}
+                  onBack={back}
+                  onSwitchAccount={() => go("signin")}
+                  onOpenFolder={() => go("local")}
+                  onChosen={(c) => {
+                    setChoice(c);
+                    setValues(undefined);
+                    go("setup");
+                  }}
+                />
+              )}
+              {step === "local" && (
+                <LocalFolderStep
+                  bridge={bridge}
+                  onBack={() => go(github ? "repository" : "welcome")}
+                  onAdded={(site, extra) =>
+                    void finish(site, extra).then((done) => {
+                      setAdded(done);
+                      onAdded(done);
                       go("found");
-                    }
-                  })
-                }
-                onBackground={entry === "app" ? onClose : undefined}
-              />
-            )}
-            {step === "found" && added && (
-              <FoundStep
-                bridge={bridge}
-                site={added}
-                onOpen={() => onOpen(added)}
-                onChooseFolder={async () => {
-                  await bridge.removeSite(added.id).catch(() => {});
-                  onRemoved(added.id);
-                  setAdded(null);
-                  reset();
-                  go(added.kind === "local" ? "local" : "setup");
-                }}
-              />
-            )}
+                    })
+                  }
+                />
+              )}
+              {step === "setup" && choice && (
+                <SetupStep
+                  choice={choice}
+                  sites={sites}
+                  initial={values}
+                  onBack={() => go("repository")}
+                  onAdd={(v) => void add(v)}
+                />
+              )}
+              {step === "adding" && (
+                <AddingStep
+                  bridge={bridge}
+                  job={job}
+                  onCancel={cancel}
+                  onBack={() => {
+                    reset();
+                    go(choice ? "setup" : "repository");
+                  }}
+                  onRetry={() =>
+                    void retry().then((site) => {
+                      if (site) {
+                        setAdded(site);
+                        onAdded(site);
+                        go("found");
+                      }
+                    })
+                  }
+                  onBackground={entry === "app" ? onClose : undefined}
+                />
+              )}
+              {step === "found" && added && (
+                <FoundStep
+                  bridge={bridge}
+                  site={added}
+                  onOpen={() => onOpen(added)}
+                  onChooseFolder={async () => {
+                    await bridge.removeSite(added.id).catch(() => {});
+                    onRemoved(added.id);
+                    setAdded(null);
+                    reset();
+                    go(added.kind === "local" ? "local" : "setup");
+                  }}
+                />
+              )}
+            </div>
           </div>
-        </div>
-      </main>
-    </StepFlow>
+        </main>
+      </StepFlow>
+    </CancelContext.Provider>
   );
 }

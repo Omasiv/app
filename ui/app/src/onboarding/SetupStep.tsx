@@ -2,6 +2,7 @@ import { Badge, Button, Checkbox, Kbd, Notice, Select, TextField } from "@omasiv
 import { useState } from "react";
 import type { SiteSummary } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
+import { CancelAction } from "./CancelAction";
 import type { RepoChoice } from "./RepositoryStep";
 
 export interface SetupValues {
@@ -128,6 +129,7 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
           <Button type="submit" variant="primary" disabled={!can}>
             Add site <Kbd>↵</Kbd>
           </Button>
+          <CancelAction />
         </span>
       </div>
     </form>

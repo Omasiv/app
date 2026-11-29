@@ -2,6 +2,7 @@ import { Button, Checkbox, Notice, Select, TextField } from "@omasiv/components"
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@omasiv/bridge";
 import { LoadingLine } from "../loading";
+import { CancelAction } from "../onboarding/CancelAction";
 import { SIGN_HELP, SIGN_LABEL, refusal } from "./words";
 
 /** Add site from a folder: pick it, see what's there, choose the branch and signing, add. */
@@ -105,6 +106,7 @@ export function LocalFolderStep({
           </Button>
         )}
         <Button onPress={onBack}>Back</Button>
+        <CancelAction />
       </div>
     </section>
   );

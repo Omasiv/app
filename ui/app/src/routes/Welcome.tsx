@@ -55,7 +55,6 @@ export function Welcome() {
             else setSiteId(site.id);
           }}
           onClose={siteId ? () => void refreshSite(siteId, true) : undefined}
-          backTo={sites.find((x) => x.id === siteId)?.name}
         />
       )}
     </div>

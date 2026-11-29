@@ -96,7 +96,6 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
               onRemoved={(id) => setSites((all) => all.filter((x) => x.id !== id))}
               onOpen={openSite}
               onClose={close}
-              backTo={screen.kind === "home" ? "Home" : sites.find((x) => x.id === siteId)?.name}
             />
           </div>
         </Dialog>

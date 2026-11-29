@@ -48,6 +48,13 @@
 .as-card[data-step="welcome"] {
   max-width: 680px;
 }
+/* The dialog's way out: the last item of a step's Back row, pushed to the row's right edge. */
+.as-cancel {
+  margin-left: auto;
+}
+.as-split > span > .as-cancel {
+  margin-left: 0;
+}
 .as-shtop {
   display: flex;
   align-items: center;
@@ -471,8 +478,10 @@
   border-radius: 14px;
   box-shadow: var(--float);
 }
-.as-sheet .as-repos {
-  max-height: min(340px, 36vh);
+/* In the dialog (90vh tall at most) the list takes what the header and the footer leave, so the
+   footer links and Cancel stay in view in a short window; the list scrolls instead. */
+.as-sheet-content .as-repos {
+  max-height: clamp(120px, calc(90vh - 430px), 340px);
 }
 .as-capsule {
   position: fixed;
