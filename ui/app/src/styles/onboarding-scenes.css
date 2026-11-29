@@ -192,3 +192,57 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+
+/* Step map: the pinned beat beside the add-site steps. "side" stacks art over caption;
+   "strip" puts a compact picture (about 110px tall) with the caption beside it. */
+
+.sc-map {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-map-stage {
+  position: relative;
+}
+
+.sc-map-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-map .sc-caption {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sc-map[data-variant="strip"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.sc-map[data-variant="strip"] .sc-map-stage,
+.sc-map[data-variant="strip"] .sc-map-frame {
+  flex: 1;
+  min-width: 0;
+}
+
+.sc-map[data-variant="strip"] .sc-map-frame {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.sc-map[data-variant="strip"] .sc-beat {
+  width: auto;
+  height: 110px;
+  flex: none;
+}
+
+.sc-map[data-variant="strip"] .sc-caption {
+  flex: 1;
+  min-width: 0;
+}
