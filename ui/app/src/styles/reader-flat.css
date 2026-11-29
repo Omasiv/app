@@ -422,7 +422,7 @@
   overflow-wrap: anywhere;
 }
 .rd-art .rd-ep-main h1 {
-  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+  font-family: var(--rd-font, "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif);
 }
 .rd-ep-meta {
   font-size: 12px;

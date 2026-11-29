@@ -5,17 +5,17 @@ export type Scheme = "light" | "dark";
 
 export const colors = {
   light: {
-    frost: "#ecebe8", // the frosted pills' tint (the old window colour)
-    glass: "#fafaf8db", // 86%
-    panel: "#ffffff",
-    sunk: "#f2f2ef",
-    line: "#e1e0dc",
+    frost: "#f6f1e9", // the frosted pills' tint (the old window colour)
+    glass: "#faf7f0db", // 86%
+    panel: "#faf7f0",
+    sunk: "#efe9dd",
+    line: "#ddd5c5",
     hair: "#00000012",
-    text: "#1b1b1a",
-    muted: "#55554f",
-    faint: "#66665f",
-    accent: "#3451b2",
-    accentWeak: "#e6eafa",
+    text: "#1e1b26",
+    muted: "#58546a",
+    faint: "#69657a",
+    accent: "#5b54c8",
+    accentWeak: "#e9e7f8",
     accentInk: "#ffffff",
     green: "#1b6e40",
     greenBg: "#e2f2e8",
@@ -41,18 +41,18 @@ export const colors = {
     mapMissing: "#b45309",
   },
   dark: {
-    frost: "#121211", // the frosted pills' tint (the old window colour)
-    glass: "#222220db",
-    panel: "#1d1d1c",
-    sunk: "#262624",
-    line: "#33332f",
+    frost: "#141219", // the frosted pills' tint (the old window colour)
+    glass: "#1e1b26db",
+    panel: "#1e1b26",
+    sunk: "#272431",
+    line: "#383445",
     hair: "#ffffff12",
-    text: "#ececea",
-    muted: "#b0b0aa",
-    faint: "#9a9a94",
-    accent: "#8ea6f2",
-    accentWeak: "#263051",
-    accentInk: "#0f1320",
+    text: "#efeae0",
+    muted: "#b5b0c0",
+    faint: "#9d98ab",
+    accent: "#a39cff",
+    accentWeak: "#2d2954",
+    accentInk: "#17142b",
     green: "#7bd8a3",
     greenBg: "#16301f",
     blue: "#9dbcff",
@@ -116,8 +116,8 @@ export const fontSize = {
 } as const;
 
 export const fonts = {
-  ui: '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif',
-  reading: '"Source Serif 4", Georgia, serif',
+  ui: '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif',
+  reading: '"Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif',
   mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
 } as const;
 

@@ -278,7 +278,9 @@
 }
 [data-appearance="quote"] {
   font:
-    13px/1.5 "Source Serif 4",
+    13px/1.5 "Newsreader Variable",
+    Newsreader,
+    "Source Serif 4",
     Georgia,
     serif;
 }

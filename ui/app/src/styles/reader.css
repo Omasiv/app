@@ -141,7 +141,7 @@
   flex-wrap: wrap;
 }
 .rd-ahead h1 {
-  font-family: "Source Serif 4", Georgia, serif;
+  font-family: "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif;
   font-size: 26px;
   line-height: 1.22;
   font-weight: 600;
@@ -149,7 +149,7 @@
   overflow-wrap: anywhere;
 }
 .rd-body {
-  font-family: "Source Serif 4", Georgia, serif;
+  font-family: "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif;
   font-size: 16px;
   line-height: 1.65;
   max-width: 640px;
@@ -938,14 +938,14 @@
 }
 /* Reading settings: size, line length and font come from the article's own variables. */
 .rd-art .rd-body {
-  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+  font-family: var(--rd-font, "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif);
   font-size: var(--rd-size, 16px);
   max-width: var(--rd-measure, 640px);
 }
 /* The measure is in ch, so the header takes the body's font and size: both columns come out the
    same width and line up. The h1 sets its own size. */
 .rd-art .rd-ahead {
-  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+  font-family: var(--rd-font, "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif);
   font-size: var(--rd-size, 16px);
   max-width: var(--rd-measure, 640px);
   margin-left: auto;
@@ -953,11 +953,13 @@
   width: 100%;
 }
 .rd-art .rd-ahead h1 {
-  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+  font-family: var(--rd-font, "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif);
 }
 .rd-aa {
   font:
-    600 13px/1 "Source Serif 4",
+    600 13px/1 "Newsreader Variable",
+    Newsreader,
+    "Source Serif 4",
     Georgia,
     serif;
   letter-spacing: -0.02em;

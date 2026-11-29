@@ -76,7 +76,7 @@ describe("ThemeProvider", () => {
     act(() => os.set(true));
     expect(screen.getByTestId("resolved").textContent).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.getByTestId("accent").textContent).toBe("#8ea6f2");
+    expect(screen.getByTestId("accent").textContent).toBe("#a39cff");
   });
 
   it("saves a chosen mode and applies it", () => {
@@ -101,7 +101,7 @@ describe("ThemeProvider", () => {
       </ThemeProvider>,
     );
     expect(screen.getByTestId("resolved").textContent).toBe("dark");
-    expect(screen.getByTestId("accent").textContent).toBe("#8ea6f2");
+    expect(screen.getByTestId("accent").textContent).toBe("#a39cff");
   });
 
   it("falls back to system when the store throws or holds junk", () => {
@@ -139,7 +139,7 @@ describe("ThemeProvider", () => {
       </ThemeProvider>,
     );
     const style = document.head.querySelector("style[data-pr-theme]");
-    expect(style?.textContent).toContain("--color-bg: #1d1d1c;");
+    expect(style?.textContent).toContain("--color-bg: #1e1b26;");
   });
   it("clears data-theme when it unmounts", () => {
     mockDark(false);

@@ -2,7 +2,7 @@ import { Icon } from "./icons";
 
 const COLORS = [
   "#2f6f5e",
-  "#3451b2",
+  "#5b54c8",
   "#a3420b",
   "#7a3e8f",
   "#2252b8",

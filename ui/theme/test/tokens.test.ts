@@ -27,8 +27,8 @@ describe("theme tokens", () => {
   });
 
   it("uses the Foundation board's accent", () => {
-    expect(colors.light.accent).toBe("#3451b2");
-    expect(colors.dark.accent).toBe("#8ea6f2");
+    expect(colors.light.accent).toBe("#5b54c8");
+    expect(colors.dark.accent).toBe("#a39cff");
   });
 
   it("gives every state a colour and a background in both schemes", () => {
@@ -47,8 +47,8 @@ describe("theme tokens", () => {
   });
 
   it("keeps the frosted pills' tint on the old window colour", () => {
-    expect(colors.light.frost).toBe("#ecebe8");
-    expect(colors.dark.frost).toBe("#121211");
+    expect(colors.light.frost).toBe("#f6f1e9");
+    expect(colors.dark.frost).toBe("#141219");
     expect(stylesheets().join("\n")).toMatch(/--pblur-tint:[^;]*var\(--frost\)/);
   });
 
