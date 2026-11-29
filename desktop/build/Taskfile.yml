@@ -189,17 +189,18 @@ tasks:
       - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true{{if eq .OBFUSCATED "true"}} -obfuscated{{end}} -ts
 
   generate:icons:
-    summary: Generates Windows `.ico` and Mac `.icns` from an image; on macOS, `-iconcomposerinput appicon.icon -macassetdir darwin` also produces `Assets.car` from a `.icon` file (skipped on other platforms).
+    summary: Builds `darwin/Assets.car` from `appicon.icon` (macOS only). The `.icns` and `.ico` are committed, made from the brand pack in `brand/`, so the throwaway ones this tool also writes go to a scratch folder.
     run: once
     dir: build
     sources:
       - "appicon.png"
       - "appicon.icon"
     generates:
-      - "darwin/icons.icns"
-      - "windows/icon.ico"
+      - "darwin/Assets.car"
     cmds:
-      - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename windows/icon.ico -iconcomposerinput appicon.icon -macassetdir darwin
+      - mkdir -p .icons-scratch
+      - wails3 generate icons -input appicon.png -macfilename .icons-scratch/icons.icns -windowsfilename .icons-scratch/icon.ico -iconcomposerinput appicon.icon -macassetdir darwin
+      - rm -rf .icons-scratch
 
   dev:frontend:
     summary: Runs the frontend in development mode

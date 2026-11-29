@@ -55,6 +55,7 @@ For documentation orientation, start at `docs/README.md`. Read `docs/foundation.
 | `core/gitsync/gitsync_readonly.go` | `ReadFileAtMain`: a read that writes nothing and runs no recovery, for a second process beside the app (ADR 0070) |
 | `tools/omasiv-mcp/` | Separate module: the `omasiv-mcp` stdio MCP server. Read-only except the plan inbox; never opens `api.Service` or `gitsync.Open` (ADR 0070, `docs/omasiv-mcp.md`) |
 | `tools/gomobile-smoke/` | Must keep building; proves core is mobile-safe |
+| `brand/` | The brand pack: mark, wordmark, lockups and app icons for every platform (SVG and PNG), with its own README and palette. Source of the committed icons in `desktop/build/` and `desktop/frontend/public/`; the mobile icons wait here until `mobile/` exists |
 | `docs/` | Plan, ADRs, design docs, spikes |
 | `examples/` | One small buildable site per generator (Hugo, Zola, Jekyll, Astro, Eleventy) for manual testing; see `examples/README.md`. Not in the pnpm workspace |
 
