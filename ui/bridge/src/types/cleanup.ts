@@ -6,7 +6,7 @@ export interface CleanupPlanSummary {
   entries: number;
 }
 
-/** Why an entry is in a plan. Times are RFC 3339; the zero time ("0001-01-01...") = none. */
+/** Why an entry is in a plan. Times are RFC 3339; "" = none. */
 export interface CleanupEvidence {
   kind: "failing" | "moved" | "duplicate" | "stale";
   failingSince: string;

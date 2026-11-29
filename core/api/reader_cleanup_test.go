@@ -263,6 +263,50 @@ func TestApplyCleanupPlan_duplicateSourceIDHandledOnce(t *testing.T) {
 	}
 }
 
+func TestApplyCleanupPlan_handEditedDuplicateGroupKeepsOne(t *testing.T) {
+	s, web := feedService(t)
+	a := cleanupSub(t, s, web+"/feed.xml", "A", "")
+	b := cleanupSub(t, s, web+"/feed.xml?b=1", "B", "")
+	feeds, err := s.cleanupFeeds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dup := housekeeping.Analyze(feeds, housekeeping.DefaultParams(), s.now()).Findings
+	var fa, fb []housekeeping.Finding
+	for _, f := range dup {
+		if f.Kind != housekeeping.KindDuplicate {
+			continue
+		}
+		if f.SourceID == a {
+			fa = append(fa, f)
+		} else if f.SourceID == b {
+			fb = append(fb, f)
+		}
+	}
+	if len(fa) == 0 || len(fb) == 0 {
+		t.Fatalf("fixture is not a duplicate pair: %+v", dup)
+	}
+	p := housekeeping.Plan{
+		Version:   1,
+		ID:        "forged",
+		CreatedAt: s.now(),
+		Entries: []housekeeping.Entry{
+			{Request: rm(a), Title: "A", Findings: fa},
+			{Request: rm(b), Title: "B", Findings: fb},
+		},
+	}
+	if err := housekeeping.WritePlan(s.cleanupInbox(), p); err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.ApplyCleanupPlan(context.Background(), "forged", []string{a, b})
+	if err != nil || res.Removed != 0 || len(res.Skipped) != 2 {
+		t.Fatalf("Apply = %+v, %v", res, err)
+	}
+	if len(subIDs(t, s)) != 2 {
+		t.Fatal("a hand-edited duplicate pair emptied the group")
+	}
+}
+
 func TestApplyCleanupPlan_consumesPlanWhenAllHandled(t *testing.T) {
 	s, web := feedService(t)
 	a := cleanupSub(t, s, web+"/feed.xml", "A", "")

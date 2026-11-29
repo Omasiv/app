@@ -189,6 +189,52 @@ func TestRevalidate_keeperGoneIsProblem(t *testing.T) {
 	}
 }
 
+func TestRevalidate_duplicateNeedsKeeperInGroup(t *testing.T) {
+	a := feed("a", "A", "https://a.example/feed")
+	b := feed("b", "A", "https://a.example/feed")
+	c := feed("c", "A", "https://a.example/feed")
+	d := feed("d", "D", "https://d.example/feed")
+	feeds := []Feed{a, b, c, d}
+	rep := analyzed(feeds)
+	dupFindings := findingsFor(rep, "a")
+
+	entry := func(id, keep string) Entry {
+		return Entry{
+			Request:  Request{SourceID: id, Action: ActionRemove, Keep: keep},
+			Findings: dupFindings,
+		}
+	}
+	cases := []struct {
+		name    string
+		entries []Entry
+		want    string // source with a problem
+	}{
+		{"empty keep", []Entry{entry("a", "")}, "a"},
+		{"keep outside group", []Entry{entry("a", "d")}, "a"},
+		{"keep removed by another entry", []Entry{entry("a", "b"), entry("b", "c")}, "a"},
+		{"valid", []Entry{entry("a", "b")}, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := Plan{Version: 1, ID: "p", Entries: tc.entries}
+			probs := p.Revalidate(feeds, rep)
+			if tc.want == "" {
+				if len(probs) != 0 {
+					t.Fatalf("problems = %+v, want none", probs)
+				}
+				return
+			}
+			found := false
+			for _, pr := range probs {
+				found = found || pr.SourceID == tc.want
+			}
+			if !found {
+				t.Fatalf("problems = %+v, want one for %s", probs, tc.want)
+			}
+		})
+	}
+}
+
 func TestRevalidate_recoveredFeedIsProblem(t *testing.T) {
 	a := feed("a", "A", "https://a.example/feed")
 	b := feed("b", "A", "https://a.example/feed")

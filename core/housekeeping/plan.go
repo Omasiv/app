@@ -92,14 +92,23 @@ func NewPlan(id string, now time.Time, reqs []Request, feeds []Feed, rep Report)
 			}
 		case ActionReplaceAddress:
 			if findKind(findings, KindMoved) == nil {
-				return Plan{}, fmt.Errorf("housekeeping: source %q has no moved finding", r.SourceID)
+				return Plan{}, fmt.Errorf(
+					"housekeeping: source %q has no moved finding",
+					r.SourceID,
+				)
 			}
 			if r.NewAddress == "" {
-				return Plan{}, fmt.Errorf("housekeeping: replace_address for %q needs a new address",
-					r.SourceID)
+				return Plan{}, fmt.Errorf(
+					"housekeeping: replace_address for %q needs a new address",
+					r.SourceID,
+				)
 			}
 		default:
-			return Plan{}, fmt.Errorf("housekeeping: unknown action %q for %q", r.Action, r.SourceID)
+			return Plan{}, fmt.Errorf(
+				"housekeeping: unknown action %q for %q",
+				r.Action,
+				r.SourceID,
+			)
 		}
 		entries = append(entries, Entry{
 			Request:  r,
@@ -123,7 +132,10 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 	var probs []Problem
 	for _, e := range p.Entries {
 		if !subscribed[e.SourceID] {
-			probs = append(probs, Problem{SourceID: e.SourceID, Reason: "source is no longer subscribed"})
+			probs = append(
+				probs,
+				Problem{SourceID: e.SourceID, Reason: "source is no longer subscribed"},
+			)
 			continue
 		}
 		if e.Action == ActionRemove && e.Keep != "" && !subscribed[e.Keep] {
@@ -134,6 +146,14 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 			continue
 		}
 		current := findingsFor(rep, e.SourceID)
+		if e.Action == ActionRemove && findKind(e.Findings, KindDuplicate) != nil {
+			if dup := findKind(current, KindDuplicate); dup != nil {
+				if reason := keeperProblem(e, dup.Evidence.DuplicateOf, removedBy(p, e), subscribed); reason != "" {
+					probs = append(probs, Problem{SourceID: e.SourceID, Reason: reason})
+					continue
+				}
+			}
+		}
 		for _, want := range e.Findings {
 			if want.Kind == KindStale {
 				continue
@@ -148,6 +168,43 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 		}
 	}
 	return probs
+}
+
+// removedBy returns the source IDs that entries other than e remove.
+func removedBy(p Plan, e Entry) map[string]bool {
+	out := make(map[string]bool)
+	for _, o := range p.Entries {
+		if o.Action == ActionRemove && o.SourceID != e.SourceID {
+			out[o.SourceID] = true
+		}
+	}
+	return out
+}
+
+// keeperProblem explains why a duplicate removal's keeper is unusable now ("" = fine): it must
+// be named, in the source's current duplicate group, still subscribed and not removed by
+// another entry of the plan.
+func keeperProblem(e Entry, group []string, removed, subscribed map[string]bool) string {
+	switch {
+	case e.Keep == "":
+		return "removing a duplicate needs a source to keep"
+	case !containsID(group, e.Keep):
+		return fmt.Sprintf("keeper %q is not in the duplicate group", e.Keep)
+	case !subscribed[e.Keep]:
+		return fmt.Sprintf("keeper %q is no longer subscribed", e.Keep)
+	case removed[e.Keep]:
+		return fmt.Sprintf("keeper %q is removed by the same plan", e.Keep)
+	}
+	return ""
+}
+
+func containsID(ids []string, id string) bool {
+	for _, g := range ids {
+		if g == id {
+			return true
+		}
+	}
+	return false
 }
 
 // checkKeep requires keep to be in the duplicate group and not removed by the plan.
