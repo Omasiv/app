@@ -111,3 +111,17 @@ M0–M6 are complete. M6 includes the Library and Reader (ADRs 0041–0044), ima
 ## 8. Ending a session
 
 Write a new handoff before you stop (see `.handoff/README.md`): what you did, what's verified (commands + results), what's broken or half-done, decisions made, and the next 1-3 concrete steps. If you made a lasting decision, also record it in `docs/` (ADR or plan), because `.handoff/` isn't committed.
+
+## 9. Model Usage breakdown
+
+### For Codex
+
+1. Do not use `Astra` unless asked for by the user.
+2. Code reviews and Planning runs by default on GPT-6.1-Sol or GPT-6.1-Terra
+3. Code implementation should be delegated to GPT-6-Luna supplied with narrowly scoped tasks & clear acceptance criteria
+
+### For Claude
+
+1. Do not use Fable unless asked for by the user.
+2. Code reviews and Planning runs by default on Opus-5.5 or Sonnet-5.5
+3. Code implementation should be delegated to Haiku supplied with narrowly scoped tasks & clear acceptance criteria.
