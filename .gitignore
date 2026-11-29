@@ -26,3 +26,6 @@ mobile/ios/
 mobile/android/
 mobile/.expo/
 mobile/.spike/
+
+# Built gomobile output (regenerate; large binaries)
+mobile/modules/
