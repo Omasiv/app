@@ -173,11 +173,11 @@ describe("Add site: repository", () => {
   const listCalls = (b: ReturnType<typeof createFakeBridge>) =>
     b.calls.filter((c) => c.method === "listRepositories").length;
 
-  it("Reload list asks the host for the repositories again", async () => {
+  it("the reload button asks the host for the repositories again", async () => {
     const { b, user } = setup();
-    await user.click(await screen.findByRole("button", { name: /reload list/i }));
+    await user.click(await screen.findByRole("button", { name: /reload repositories/i }));
     await vi.waitFor(() => expect(listCalls(b)).toBe(2));
-    expect(await screen.findByRole("button", { name: /reload list/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /reload repositories/i })).toBeTruthy();
   });
 
   it("coming back from the install page reloads the list once", async () => {

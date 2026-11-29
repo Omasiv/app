@@ -244,6 +244,16 @@
 }
 
 /* Repository */
+/* The search field with its icon-only reload button beside it. */
+.as-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.as-search > :first-child {
+  flex: 1;
+  min-width: 0;
+}
 .as-who {
   display: flex;
   align-items: center;

@@ -1,4 +1,12 @@
-import { Badge, Button, Notice, RowButton, TextField } from "@omasiv/components";
+import {
+  Badge,
+  Button,
+  IconButton,
+  Notice,
+  RefreshIcon,
+  RowButton,
+  TextField,
+} from "@omasiv/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -183,15 +191,24 @@ export function RepositoryStep({
 
       {!other && github && (
         <>
-          <TextField
-            label="Search repositories"
-            hideLabel
-            type="search"
-            placeholder="Search repositories"
-            value={filter}
-            onChange={setFilter}
-            input={{ autoFocus: true }}
-          />
+          <div className="as-search">
+            <TextField
+              label="Search repositories"
+              hideLabel
+              type="search"
+              placeholder="Search repositories"
+              value={filter}
+              onChange={setFilter}
+              input={{ autoFocus: true }}
+            />
+            <IconButton
+              label="Reload repositories"
+              disabled={!repos && !error}
+              onPress={() => setTries((n) => n + 1)}
+            >
+              <RefreshIcon />
+            </IconButton>
+          </div>
           {!repos && !error && (
             <p className="pr-status" role="status">
               <span className="as-bar" aria-hidden="true" />
@@ -249,24 +266,17 @@ export function RepositoryStep({
               .
             </p>
           )}
-          {repos && repos.repositories.length > 0 && (
+          {repos?.installUrl && repos.repositories.length > 0 && (
             <p className="as-foot">
-              {repos.installUrl && (
-                <>
-                  Repository missing?{" "}
-                  <Button
-                    variant="link"
-                    onPress={() => {
-                      setInstalling(true);
-                      void bridge.openUrl(repos.installUrl);
-                    }}
-                  >
-                    Install the app on it ↗
-                  </Button>{" "}
-                </>
-              )}
-              <Button variant="link" onPress={() => setTries((n) => n + 1)}>
-                Reload list
+              Repository missing?{" "}
+              <Button
+                variant="link"
+                onPress={() => {
+                  setInstalling(true);
+                  void bridge.openUrl(repos.installUrl);
+                }}
+              >
+                Install the app on it ↗
               </Button>
             </p>
           )}
