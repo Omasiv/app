@@ -136,7 +136,7 @@ func (s *Service) PrepareSiteCopy(
 			group.SourceStorage = "s3"
 		}
 		for _, m := range dst.schema.Media {
-			if m.Inferred {
+			if m.Inferred || string(m.Storage) != group.SourceStorage {
 				continue
 			}
 			t := MediaTarget{

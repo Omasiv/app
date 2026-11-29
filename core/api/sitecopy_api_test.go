@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -206,6 +207,49 @@ func TestCreateSiteCopyRetryAndRestart(t *testing.T) {
 	if err != nil || status.State != "published" {
 		t.Fatalf("published copy status = %+v, %v", status, err)
 	}
+	createAnother := func(operationID, slug string) SiteCopyResult {
+		t.Helper()
+		plan, err := s.PrepareSiteCopy(context.Background(), SiteCopyPrepareRequest{
+			Source:      SiteCopySource{SiteID: source.ID, Entry: e.Ref, Base: e.Base},
+			Destination: SiteCopyDestination{SiteID: destination.ID, Collection: "posts"},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		choices := SiteCopyChoices{Slug: slug, Mappings: plan.SuggestedMappings}
+		review, err := s.ReviewSiteCopy(
+			context.Background(),
+			SiteCopyReviewRequest{Plan: plan, Choices: choices},
+		)
+		if err != nil || !review.CanCreate {
+			t.Fatalf("review %s: %+v, %v", slug, review, err)
+		}
+		result, err := s.CreateSiteCopy(context.Background(), SiteCopyCreateRequest{
+			OperationID: operationID, Plan: plan, Choices: choices, ReviewToken: review.Token,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	deleted := createAnother("018f47d2-3c71-7a1d-8a01-b20d0d8ee9f4", "deleted-copy")
+	if err = s.DiscardDraft(context.Background(), destination.ID, *deleted.Draft); err != nil {
+		t.Fatal(err)
+	}
+	deletedStatus, err := s.GetSiteCopyOperation(context.Background(), deleted.OperationID)
+	if err != nil || deletedStatus.State != "deleted" {
+		t.Fatalf("discarded copy status = %+v, %v", deletedStatus, err)
+	}
+	unavailable := createAnother("018f47d2-3c71-7a1d-8a01-b20d0d8ee9f5", "removed-copy")
+	if err = s.withSiteRepo(destination.ID, "remove copied draft externally", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+		return repo.DiscardDraft(context.Background(), unavailable.Draft.Name, unavailable.Draft.Rev)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	unavailableStatus, err := s.GetSiteCopyOperation(context.Background(), unavailable.OperationID)
+	if err != nil || unavailableStatus.State != "unavailable" {
+		t.Fatalf("externally removed copy status = %+v, %v", unavailableStatus, err)
+	}
 	restarted, err := New(s.dataDir, s.store, Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -345,7 +389,7 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 		httpServer.URL,
 	)
 	destConfig := fmt.Sprintf(
-		"version: 1\nmedia:\n  - name: destination\n    storage: s3\n    output: https://cdn.test/assets\n    s3: {bucket: destination-bucket, endpoint: %q, publicUrl: https://cdn.test/assets, prefix: new}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - {name: hero, type: image, media: destination}\n",
+		"version: 1\nmedia:\n  - name: destination\n    storage: s3\n    output: https://cdn.test/assets\n    s3: {bucket: destination-bucket, endpoint: %q, publicUrl: https://cdn.test/assets, prefix: new}\n  - {name: local, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - {name: hero, type: image, media: destination}\n",
 		httpServer.URL,
 	)
 	entry := "---\ntitle: Original\ncover: https://cdn.test/assets/cats/photo.jpg?width=640#crop\n---\nBody\n"
@@ -394,6 +438,10 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 		t.Fatalf("managed S3 URL not inventoried: %+v", plan.Assets)
 	}
 	asset := plan.Assets[0]
+	if len(plan.MediaGroups) != 1 || len(plan.MediaGroups[0].EligibleTargets) != 1 ||
+		plan.MediaGroups[0].EligibleTargets[0].Name != "destination" {
+		t.Fatalf("S3 source eligible targets = %+v, want only the S3 destination", plan.MediaGroups)
+	}
 	choices := SiteCopyChoices{
 		Slug: "copied",
 		Mappings: []SiteCopyMapping{
@@ -411,6 +459,18 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 	}
 	if !review.CanCreate {
 		t.Fatalf("review blockers: %+v", review.Diagnostics)
+	}
+	wrongStorageChoices := choices
+	wrongStorageChoices.Slug = "wrong-storage"
+	wrongStorageChoices.Media = []SiteCopyMediaChoice{
+		{GroupID: asset.ID, Action: "copy", Target: "local"},
+	}
+	wrongReview, err := s.ReviewSiteCopy(
+		context.Background(),
+		SiteCopyReviewRequest{Plan: plan, Choices: wrongStorageChoices},
+	)
+	if err != nil || wrongReview.CanCreate {
+		t.Fatalf("S3-to-repository media choice = %+v, %v; want a blocker", wrongReview, err)
 	}
 	createRequest := SiteCopyCreateRequest{
 		OperationID: "018f47d2-3c71-7a1d-8a01-b20d0d8ee9fb",
@@ -584,9 +644,10 @@ func TestReviewSiteCopyResolvesDestinationRelationAndRef(t *testing.T) {
 	_, destURL := seedFiles(
 		t,
 		map[string]string{
-			"pressroom.yml":          destConfig,
-			"content/posts/valid.md": files["content/posts/valid.md"],
-			"data/items.yml":         files["data/items.yml"],
+			"pressroom.yml":              destConfig,
+			"content/posts/valid.md":     files["content/posts/valid.md"],
+			"content/posts/alternate.md": "---\ntitle: Alternate\n---\n",
+			"data/items.yml":             files["data/items.yml"],
 		},
 	)
 	s := newService(t, t.TempDir())
@@ -627,6 +688,20 @@ func TestReviewSiteCopyResolvesDestinationRelationAndRef(t *testing.T) {
 	if !review.CanCreate || review.Fields["related"] != "content/posts/valid.md" ||
 		review.Fields["record"] != "published-key" {
 		t.Fatalf("resolved references review = %+v", review)
+	}
+	overrideChoices := choices
+	overrideChoices.Fields = map[string]any{"related": "content/posts/alternate.md"}
+	overrideReview, err := s.ReviewSiteCopy(
+		context.Background(),
+		SiteCopyReviewRequest{Plan: plan, Choices: overrideChoices},
+	)
+	if err != nil || !overrideReview.CanCreate ||
+		overrideReview.Fields["related"] != "content/posts/alternate.md" {
+		t.Fatalf(
+			"explicit relation override review = %+v, %v; want override to win",
+			overrideReview,
+			err,
+		)
 	}
 	e.Fields["related"] = "content/posts/missing.md"
 	saved := save(
@@ -678,9 +753,15 @@ func TestCreateSiteCopyRepositoryMediaAndCanonicalContentLinks(t *testing.T) {
 		"static/images/photo.jpg": "original repo bytes",
 	}
 	_, sourceURL := seedFiles(t, files)
+	destinationConfig := strings.Replace(
+		config("destination", "hero", "destination"),
+		"collections:",
+		"  - name: remote\n    storage: s3\n    output: https://cdn.example/remote\n    s3: {bucket: remote, endpoint: https://s3.example, publicUrl: https://cdn.example/remote}\ncollections:",
+		1,
+	)
 	_, destURL := seedFiles(
 		t,
-		map[string]string{"pressroom.yml": config("destination", "hero", "destination")},
+		map[string]string{"pressroom.yml": destinationConfig},
 	)
 	s := newService(t, t.TempDir())
 	source, err := s.AddSite(context.Background(), sourceURL, "main", "", "")
@@ -717,6 +798,13 @@ func TestCreateSiteCopyRepositoryMediaAndCanonicalContentLinks(t *testing.T) {
 	if image.ID == "" || image.SourcePath != "static/images/photo.jpg" {
 		t.Fatalf("repo media inventory = %+v", image)
 	}
+	if len(plan.MediaGroups) != 1 || len(plan.MediaGroups[0].EligibleTargets) != 1 ||
+		plan.MediaGroups[0].EligibleTargets[0].Name != "destination" {
+		t.Fatalf(
+			"repository source eligible targets = %+v, want only the repository destination",
+			plan.MediaGroups,
+		)
+	}
 	choices := SiteCopyChoices{
 		Slug: "copy",
 		Mappings: []SiteCopyMapping{
@@ -737,6 +825,18 @@ func TestCreateSiteCopyRepositoryMediaAndCanonicalContentLinks(t *testing.T) {
 	}
 	if !review.CanCreate {
 		t.Fatalf("review blocked: %+v", review.Diagnostics)
+	}
+	wrongStorageChoices := choices
+	wrongStorageChoices.Slug = "wrong-storage"
+	wrongStorageChoices.Media = []SiteCopyMediaChoice{
+		{GroupID: image.ID, Action: "copy", Target: "remote"},
+	}
+	wrongReview, err := s.ReviewSiteCopy(
+		context.Background(),
+		SiteCopyReviewRequest{Plan: plan, Choices: wrongStorageChoices},
+	)
+	if err != nil || wrongReview.CanCreate {
+		t.Fatalf("repository-to-S3 media choice = %+v, %v; want a blocker", wrongReview, err)
 	}
 	result, err := s.CreateSiteCopy(
 		context.Background(),
@@ -783,4 +883,240 @@ func TestCreateSiteCopyRepositoryMediaAndCanonicalContentLinks(t *testing.T) {
 	if err != nil || string(copied) != "original repo bytes" {
 		t.Fatalf("copied media=%q err=%v", copied, err)
 	}
+	updatedSource := save(
+		t,
+		s,
+		source.ID,
+		EntryEdit{
+			Ref:    e.Ref,
+			Base:   e.Base,
+			Fields: e.Fields,
+			Body:   strp("No embedded image reference.\n"),
+		},
+	)
+	overridePlan, err := s.PrepareSiteCopy(
+		context.Background(),
+		SiteCopyPrepareRequest{
+			Source: SiteCopySource{
+				SiteID: source.ID,
+				Entry:  e.Ref,
+				Base:   updatedSource.Draft.Rev,
+			},
+			Destination: SiteCopyDestination{SiteID: destination.ID, Collection: "posts"},
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	overrideChoices := SiteCopyChoices{
+		Slug: "field-override",
+		Mappings: []SiteCopyMapping{
+			{SourcePath: []string{"title"}, DestinationPath: []string{"title"}},
+			{SourcePath: []string{"cover"}, DestinationPath: []string{"hero"}},
+		},
+		Fields: map[string]any{"hero": "https://override.example/photo.jpg"},
+	}
+	overrideReview, err := s.ReviewSiteCopy(
+		context.Background(),
+		SiteCopyReviewRequest{Plan: overridePlan, Choices: overrideChoices},
+	)
+	if err != nil || !overrideReview.CanCreate {
+		t.Fatalf(
+			"explicit image field override review = %+v, %v; want create without a media choice",
+			overrideReview,
+			err,
+		)
+	}
+	overrideResult, err := s.CreateSiteCopy(
+		context.Background(),
+		SiteCopyCreateRequest{
+			OperationID: "018f47d2-3c71-7a1d-8a01-b20d0d8ee9fe",
+			Plan:        overridePlan,
+			Choices:     overrideChoices,
+			ReviewToken: overrideReview.Token,
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	overrideEntry := open(t, s, destination.ID, "posts", overrideResult.Draft.Entry.Path)
+	if overrideEntry.Fields["hero"] != "https://override.example/photo.jpg" {
+		t.Fatalf(
+			"explicit field override = %v, want source image not to overwrite it",
+			overrideEntry.Fields["hero"],
+		)
+	}
+}
+
+func TestCreateSiteCopyMediaSizeLimits(t *testing.T) {
+	tests := []struct {
+		name       string
+		sizes      []int
+		wantCreate bool
+		wantError  string
+	}{
+		{name: "single asset at limit", sizes: []int{20 << 20}, wantCreate: true},
+		{name: "single asset above limit", sizes: []int{(20 << 20) + 1}, wantError: "20 MiB"},
+		{
+			name:       "operation at limit",
+			sizes:      []int{16 << 20, 16 << 20, 16 << 20, 16 << 20, 16 << 20, 16 << 20, 4 << 20},
+			wantCreate: true,
+		},
+		{
+			name: "operation above limit",
+			sizes: []int{
+				16 << 20,
+				16 << 20,
+				16 << 20,
+				16 << 20,
+				16 << 20,
+				16 << 20,
+				(4 << 20) + 1,
+			},
+			wantError: "100 MiB",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			s, sourceID, destinationID, entry, plan, choices, review := siteCopySizeFixture(
+				t,
+				test.sizes,
+			)
+			result, err := s.CreateSiteCopy(context.Background(), SiteCopyCreateRequest{
+				OperationID: "018f47d2-3c71-7a1d-8a01-b20d0d8eea00",
+				Plan:        plan,
+				Choices:     choices,
+				ReviewToken: review.Token,
+			})
+			if test.wantCreate {
+				if err != nil || result.State != "draft" {
+					t.Fatalf(
+						"CreateSiteCopy(%s bytes) = %+v, %v; want draft",
+						test.name,
+						result,
+						err,
+					)
+				}
+				if _, err := os.Stat(filepath.Join(s.dataDir, "site-copies")); err != nil {
+					t.Fatalf("CreateSiteCopy(%s bytes) receipt missing: %v", test.name, err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), test.wantError) {
+				t.Fatalf(
+					"CreateSiteCopy(%s bytes) error = %v, want %q limit error",
+					test.name,
+					err,
+					test.wantError,
+				)
+			}
+			if drafts := siteCopyDraftCount(t, s, destinationID); drafts != 0 {
+				t.Fatalf(
+					"CreateSiteCopy(%s bytes) created drafts %+v after limit rejection",
+					test.name,
+					drafts,
+				)
+			}
+			if got := open(t, s, sourceID, "posts", entry.Ref.Path); got.Fields["title"] != "Sized" {
+				t.Fatalf(
+					"CreateSiteCopy(%s bytes) changed source title to %v",
+					test.name,
+					got.Fields["title"],
+				)
+			}
+		})
+	}
+}
+
+func siteCopySizeFixture(
+	t *testing.T,
+	sizes []int,
+) (*Service, string, string, Entry, SiteCopyPlan, SiteCopyChoices, SiteCopyReview) {
+	t.Helper()
+	config := "version: 1\nmedia:\n  - {name: images, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n"
+	files := map[string]string{
+		"pressroom.yml": config,
+	}
+	var body strings.Builder
+	assetFiles := map[string][]byte{}
+	for index, size := range sizes {
+		name := fmt.Sprintf("asset-%02d.bin", index)
+		body.WriteString(fmt.Sprintf("![asset %d](/images/%s)\n", index, name))
+		assetFiles[path.Join("static/images", name)] = []byte(strings.Repeat("x", size))
+	}
+	entryData := []byte("---\ntitle: Sized\n---\n" + body.String())
+	files["content/posts/source.md"] = string(entryData)
+	_, sourceURL := seedFiles(t, files)
+	_, destinationURL := seedFiles(t, map[string]string{"pressroom.yml": config})
+	s := newService(t, t.TempDir())
+	source, err := s.AddSite(context.Background(), sourceURL, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	destination, err := s.AddSite(context.Background(), destinationURL, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assetFiles["content/posts/source.md"] = entryData
+	var draftRev string
+	err = s.withSiteRepo(
+		source.ID,
+		"seed local site copy media draft",
+		func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+			var saveErr error
+			draftRev, saveErr = repo.SaveDraft(context.Background(), "posts/source", gitsync.Change{
+				Files: assetFiles, Message: "Seed local test media", Author: gitsync.Author{Name: "Test", Email: "test@example.test"},
+			})
+			return saveErr
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := open(t, s, source.ID, "posts", "content/posts/source.md")
+	if entry.Base != draftRev {
+		t.Fatalf("siteCopySizeFixture source base = %s, want local draft %s", entry.Base, draftRev)
+	}
+	plan, err := s.PrepareSiteCopy(context.Background(), SiteCopyPrepareRequest{
+		Source:      SiteCopySource{SiteID: source.ID, Entry: entry.Ref, Base: entry.Base},
+		Destination: SiteCopyDestination{SiteID: destination.ID, Collection: "posts"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	choices := SiteCopyChoices{Slug: "sized-copy", Mappings: plan.SuggestedMappings}
+	for _, asset := range plan.Assets {
+		choices.Media = append(
+			choices.Media,
+			SiteCopyMediaChoice{GroupID: asset.ID, Action: "copy", Target: "images"},
+		)
+	}
+	review, err := s.ReviewSiteCopy(
+		context.Background(),
+		SiteCopyReviewRequest{Plan: plan, Choices: choices},
+	)
+	if err != nil || !review.CanCreate {
+		t.Fatalf("siteCopySizeFixture review = %+v, %v", review, err)
+	}
+	return s, source.ID, destination.ID, entry, plan, choices, review
+}
+
+func siteCopyDraftCount(t *testing.T, s *Service, siteID string) int {
+	t.Helper()
+	count := 0
+	err := s.withSiteRepo(
+		siteID,
+		"count site copy test drafts",
+		func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+			drafts, err := repo.ListDrafts()
+			if err == nil {
+				count = len(drafts)
+			}
+			return err
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return count
 }

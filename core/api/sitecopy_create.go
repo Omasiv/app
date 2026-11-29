@@ -308,7 +308,7 @@ func (s *Service) CreateSiteCopy(
 						inventory.Occurrences = append(inventory.Occurrences, occ)
 						continue
 					}
-					if dest, ok := mappedFieldPath(occ.FieldPath, req.Choices.Mappings, req.Choices.Omitted); ok {
+					if dest, ok := mappedFieldPathForChoices(occ.FieldPath, req.Choices); ok {
 						occ.FieldPath = dest
 						mapped.Occurrences = append(mapped.Occurrences, occ)
 						inventory.Occurrences = append(inventory.Occurrences, occ)

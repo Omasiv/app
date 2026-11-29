@@ -63,6 +63,9 @@ func (s *Service) ReviewSiteCopy(
 	// reviewed relation values are accepted only when they resolve in destination.
 	// Raw references remain blockers because their target format is not normalized.
 	for _, m := range choices.Mappings {
+		if _, overridden := choices.Fields[strings.Join(m.DestinationPath, ".")]; overridden {
+			continue
+		}
 		f, ok := copyFieldAt(plan.DestinationFields, m.DestinationPath)
 		if !ok ||
 			(f.Type != schema.Relation && f.Type != schema.Ref && !(f.Type == schema.List && (f.Of == schema.Relation || f.Of == schema.Ref))) {
@@ -85,6 +88,7 @@ func (s *Service) ReviewSiteCopy(
 			referenceValuesResolve(s, plan.Destination.SiteID, f, value) {
 			setCopyValue(fields, p, value)
 			diags = removeCopyDiagnostic(diags, "override-reference-"+key)
+			diags = removeCopyDiagnostic(diags, "unresolved-"+strings.Join(p, "."))
 		}
 	}
 	for _, asset := range plan.Assets {
@@ -98,7 +102,7 @@ func (s *Service) ReviewSiteCopy(
 				relevant = true
 				continue
 			}
-			if destinationPath, ok := mappedFieldPath(occ.FieldPath, choices.Mappings, choices.Omitted); ok {
+			if destinationPath, ok := mappedFieldPathForChoices(occ.FieldPath, choices); ok {
 				relevant = true
 				if f, exists := copyFieldAt(plan.DestinationFields, destinationPath); exists &&
 					f.Media != "" {
@@ -467,4 +471,15 @@ func mappedFieldPath(
 		return dest, true
 	}
 	return nil, false
+}
+
+func mappedFieldPathForChoices(source []string, choices SiteCopyChoices) ([]string, bool) {
+	destination, ok := mappedFieldPath(source, choices.Mappings, choices.Omitted)
+	if !ok {
+		return nil, false
+	}
+	if _, overridden := choices.Fields[strings.Join(destination, ".")]; overridden {
+		return nil, false
+	}
+	return destination, true
 }
