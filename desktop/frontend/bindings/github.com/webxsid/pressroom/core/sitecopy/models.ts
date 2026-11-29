@@ -89,7 +89,9 @@ export class Mapping {
 
 /**
  * Occurrence identifies one reference in the body or in structured fields.
- * Start and End are byte offsets into Body; field references use FieldPath.
+ * Start and End are byte offsets into Body or, when FieldPath is set, the
+ * Markdown field string. Image-valued fields use negative offsets for the
+ * entire field value.
  */
 export class Occurrence {
     "id": string;

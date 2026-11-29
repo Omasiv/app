@@ -145,14 +145,22 @@ Names below are fixed across Go API and camelCase JSON/bridge types. Go API type
 
 ## Task 8: Integration, decisions and running-app verification
 
-**Files:** create `docs/adr/0069-owned-site-crosspost.md` using current ADR format; update docs/m7.md, foundation.md and README links as warranted. Add any missing integration fixtures to owner test packages.
+**Files:** create `docs/adr/0069-owned-site-cross-post.md` using current ADR format; update docs/m7.md, foundation.md and README links as warranted. Add any missing integration fixtures to owner test packages.
 
-- [ ] Record source snapshot/independent draft boundary, field compatibility/canonical selection, media destination identity, copy-size limits and durable receipt/recovery decisions in ADR0069. Mark M7 owned-site cross-post implemented only after checks pass.
-- [ ] Run `pnpm bindings` and inspect regenerated diff (no hand edits), `pnpm test`, `pnpm format:check`, `go vet ./core/... ./desktop/...`, `CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/`, `git diff --check`. Escalate test-server binding restrictions rather than misclassifying sandbox errors as code failures.
-- [ ] Review the whole feature against the approved spec and all five Review Focus scenarios; fix demonstrated failures and rerun covering tests. No real storage/network services required for automated tests.
+- [x] Record source snapshot/independent draft boundary, field compatibility/canonical selection, media destination identity, copy-size limits and durable receipt/recovery decisions in ADR0069. Mark M7 owned-site cross-post implemented only after checks pass.
+- [x] Run `pnpm bindings` and inspect regenerated diff (no hand edits), `pnpm test`, `pnpm format:check`, `go vet ./core/... ./desktop/...`, `CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/`, `git diff --check`. Escalate test-server binding restrictions rather than misclassifying sandbox errors as code failures.
+- [x] Review the whole feature against the approved spec and all five Review Focus scenarios; fix demonstrated failures and rerun covering tests. No real storage/network services required for automated tests.
 - [ ] Launch the app and inspect the complete flow using two fixture sites: keep links, repository copy, missing/multiple targets, fields/canonical, errors/retry and destination navigation. Use fake/local storage for any write checks. If environment prevents visual QA, report it as outstanding instead of claiming it passed.
 - [ ] Commit documentation/integration fixes with an M7 body; write the next handoff with exact results and residual limits. Do not merge or push unless the user requests it.
 
 ## Execution notes
 
 This is one feature plan with dependencies, not eight independently shippable products. Tasks1–2 provide independently testable primitives; Tasks3–5 build orchestration, then Tasks6–7 consume its fixed interfaces. Start in an isolated `m7/site-crosspost` branch/worktree, preserve the approved spec and this plan, and keep task commits focused. Check AGENTS.md and current handoff before execution. No product implementation has been performed by writing this plan.
+
+### Execution record — 2026-11-29
+
+Implementation was delivered in the user's requested Luna medium batches: tasks 1–2 (`6f29690`), 3–5 (`dbeca08`), and 6–7 (`9f0324b`), with integration fixes in `31c1944`, `44509fc`, and `e80b6ee`. These batches superseded the granular task-by-task commit sequence above. Sol low reviewed the whole feature; all reported blockers and follow-up findings were fixed and re-reviewed.
+
+Verification passed: `pnpm test` (frontend build, all Go tests, typecheck, 1,657 UI tests); the final UI tree was rechecked with typecheck and all 1,659 UI tests. Covering API and pure tests passed after review fixes, including Markdown-field byte preservation, nested source values, operation recovery, conditional storage transfers, and exact/over-limit 20/100 MiB cases. Bindings were regenerated; formatting, vet, portable-core build, and diff checks passed.
+
+Manual visual QA was attempted with a temporary in-memory fixture, but browser access returned `The browser access host is unavailable`. The fixture and server were removed. Running-app visual QA remains outstanding; no real site or storage was used for write verification. The feature remains on its branch pending integration into main.

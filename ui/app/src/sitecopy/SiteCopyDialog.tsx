@@ -76,12 +76,22 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
   const [bindingTarget, setBindingTarget] = useState("");
   const [sourceSnapshot, setSourceSnapshot] = useState(sourceEntry);
   const [refreshError, setRefreshError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const online = useOnline();
   const resumed = useRef(false);
   const displayedFields = useRef<Record<string, unknown>>({});
+  const refreshGeneration = useRef(0);
+  const refreshLock = useRef(false);
   const source = useMemo(
     () => ({ siteId: sourceSiteId, entry: sourceSnapshot.ref, base: sourceSnapshot.base }),
     [sourceSiteId, sourceSnapshot],
+  );
+  useEffect(
+    () => () => {
+      refreshGeneration.current++;
+      refreshLock.current = false;
+    },
+    [],
   );
   useEffect(() => {
     let live = true;
@@ -135,6 +145,9 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
   };
   const availableCollections = schemas[destination] ?? [];
   const handleDestination = (siteId: string) => {
+    refreshGeneration.current++;
+    refreshLock.current = false;
+    setRefreshing(false);
     setDestination(siteId);
     setCollection("");
     setLastDestination(null);
@@ -146,22 +159,34 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
     if (r?.draft) onCreated(plan!.destination.siteId, r.draft, r);
   };
   const refreshPreparation = async () => {
-    if (!lastDestination) return;
+    if (!lastDestination || refreshLock.current) return;
+    const generation = ++refreshGeneration.current;
+    const requestedDestination = lastDestination;
+    refreshLock.current = true;
+    setRefreshing(true);
     setRefreshError("");
     try {
       const latest = await bridge.getEntry(sourceSiteId, sourceSnapshot.ref);
+      if (generation !== refreshGeneration.current) return;
       setSourceSnapshot(latest);
       const ready = await state.prepare(
         { siteId: sourceSiteId, entry: latest.ref, base: latest.base },
-        lastDestination,
+        requestedDestination,
         true,
       );
+      if (generation !== refreshGeneration.current) return;
       if (!ready)
         setRefreshError(
           "The saved source changed again while refreshing. Refresh the preparation once more.",
         );
     } catch (error) {
+      if (generation !== refreshGeneration.current) return;
       setRefreshError(String(error));
+    } finally {
+      if (generation === refreshGeneration.current) {
+        refreshLock.current = false;
+        setRefreshing(false);
+      }
     }
   };
 
@@ -169,7 +194,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !state.busy) {
+        if (!open && !state.busy && !refreshing) {
           state.reset();
           onClose();
         }
@@ -269,6 +294,9 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
               disabled={state.busy}
               fill
               onChange={(c) => {
+                refreshGeneration.current++;
+                refreshLock.current = false;
+                setRefreshing(false);
                 setCollection(c);
                 if (c) {
                   const next = { siteId: destination, collection: c };
@@ -518,7 +546,10 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                           target.storage === "s3" &&
                           !target.boundTo,
                       ) && (
-                        <Button onPress={() => setBindingTarget(selected.target!)}>
+                        <Button
+                          disabled={refreshing}
+                          onPress={() => setBindingTarget(selected.target!)}
+                        >
                           Choose storage account…
                         </Button>
                       )}
@@ -531,6 +562,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                 <p>
                   Configure destination media before copying.{" "}
                   <Button
+                    disabled={refreshing}
                     onPress={() =>
                       onConfigureMedia(destination, collection, {
                         slug: choices.slug,
@@ -603,7 +635,9 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
           <Button
             variant="primary"
             onPress={() => void create()}
-            disabled={state.busy || !state.review?.canCreate || state.newOperationNotice}
+            disabled={
+              state.busy || refreshing || !state.review?.canCreate || state.newOperationNotice
+            }
           >
             {state.busy ? "Reviewing…" : "Create draft"}
           </Button>

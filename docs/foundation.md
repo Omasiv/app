@@ -94,6 +94,8 @@ M0–M6 are complete. M6 includes the Library and Reader, Explore and reactions,
 
 M6 is closed as a development milestone. M7 begins with mind maps; the Library notes and scratchpad foundation is implemented as the first supporting capability. See [M7 scope](m7.md) for the four agreed feature areas. Release and real-service validation remain separate follow-up work.
 
+M7 also implements copying an entry between connected owned sites as an independent local draft, with reviewed field mapping, optional canonical attribution, explicit media reuse/copy choices, and recoverable operation receipts ([ADR 0069](adr/0069-owned-site-cross-post.md)). The feature branch has passed automated integration checks and code review; running-app visual QA remains outstanding.
+
 **Release and validation still ahead**
 
 - The fediverse, Micropub, dev.to and Outbox flows still need real-service validation.
