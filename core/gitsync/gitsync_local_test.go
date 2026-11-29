@@ -58,6 +58,25 @@ func TestSaveDraftIsLocalOnly(t *testing.T) {
 	}
 }
 
+func TestDraftHasMessageSurvivesLaterEdit(t *testing.T) {
+	_, url := seed(t)
+	r := device(t, url)
+	first := saveLocal(t, r, "posts/hello", "", "one\n", "Site-Copy-Operation: operation-123")
+	if ok, err := r.DraftHasMessage("posts/hello", "Site-Copy-Operation: operation-123"); err != nil ||
+		!ok {
+		t.Fatalf("marker on first tip = %v, %v", ok, err)
+	}
+	_ = first
+	saveLocal(t, r, "posts/hello", mustRev(t)(r.DraftRev("posts/hello")), "two\n", "ordinary edit")
+	if ok, err := r.DraftHasMessage("posts/hello", "Site-Copy-Operation: operation-123"); err != nil ||
+		!ok {
+		t.Fatalf("marker disappeared after edit = %v, %v", ok, err)
+	}
+	if ok, err := r.DraftHasMessage("posts/hello", "other operation"); err != nil || ok {
+		t.Fatalf("unrelated marker = %v, %v", ok, err)
+	}
+}
+
 func TestPushDraftsFastForwardsEverySave(t *testing.T) {
 	s, url := seed(t)
 	a, b := device(t, url), device(t, url)

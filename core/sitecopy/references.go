@@ -50,9 +50,6 @@ func InventoryReferences(
 	walk = func(fs []schema.Field, vals map[string]any, prefix []string) {
 		for _, f := range fs {
 			p := appendPath(prefix, f.Name)
-			if excludedPath(p) {
-				continue
-			}
 			v, exists := vals[f.Name]
 			if !exists {
 				continue

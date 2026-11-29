@@ -28,13 +28,11 @@ func SuggestMappingsWithReserved(
 	var walk func([]schema.Field, []schema.Field, []string)
 	walk = func(src, dst []schema.Field, prefix []string) {
 		for _, sf := range src {
-			if excludedPath(appendPath(prefix, sf.Name)) ||
-				reservedPath(appendPath(prefix, sf.Name), reserved) {
+			if reservedPath(appendPath(prefix, sf.Name), reserved) {
 				continue
 			}
 			for _, df := range dst {
-				if sf.Name != df.Name || excludedPath(appendPath(prefix, df.Name)) ||
-					reservedPath(appendPath(prefix, df.Name), reserved) {
+				if sf.Name != df.Name || reservedPath(appendPath(prefix, df.Name), reserved) {
 					continue
 				}
 				sp, dp := appendPath(prefix, sf.Name), appendPath(prefix, df.Name)
@@ -102,8 +100,7 @@ func MapFieldsWithReserved(
 			)
 			continue
 		}
-		if excludedPath(m.SourcePath) || excludedPath(m.DestinationPath) ||
-			reservedPath(m.SourcePath, reserved) ||
+		if reservedPath(m.SourcePath, reserved) ||
 			reservedPath(m.DestinationPath, reserved) {
 			continue
 		}
@@ -142,7 +139,7 @@ func MapFieldsWithReserved(
 			)
 			continue
 		}
-		if excludedPath(m.DestinationPath) || reservedPath(m.DestinationPath, reserved) {
+		if reservedPath(m.DestinationPath, reserved) {
 			continue
 		}
 		if field.Type == schema.Relation || field.Type == schema.Ref ||
@@ -196,7 +193,7 @@ func MapFieldsWithReserved(
 	sort.Strings(keys)
 	for _, key := range keys {
 		path := strings.Split(key, ".")
-		if excludedPath(path) || reservedPath(path, reserved) || omit[pathString(path)] {
+		if reservedPath(path, reserved) || omit[pathString(path)] {
 			continue
 		}
 		field, ok := fieldAt(destination, path)
@@ -472,29 +469,6 @@ func appendPath(path []string, name string) []string {
 	return append(out, name)
 }
 func pathString(path []string) string { return strings.Join(path, ".") }
-func excludedPath(path []string) bool {
-	for _, p := range path {
-		if excludedName(p) {
-			return true
-		}
-	}
-	return false
-}
-
-func excludedName(name string) bool {
-	n := strings.ToLower(strings.TrimSpace(name))
-	if n == "atproto" || n == "bluesky" || n == "fediverse" || n == "micropub" || n == "devto" ||
-		n == "outbox" ||
-		n == "crosspost" ||
-		n == "draftbranch" ||
-		n == "draft_branch" {
-		return true
-	}
-	return strings.HasSuffix(n, "_crosspost") || strings.HasSuffix(n, "_outbox") ||
-		strings.HasSuffix(n, "_delivery") ||
-		strings.HasSuffix(n, "_post_record")
-}
-
 func diagnostic(id, severity, code, message string, path []string) Diagnostic {
 	return Diagnostic{
 		ID:        id,

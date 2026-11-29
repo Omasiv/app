@@ -35,18 +35,21 @@ var (
 // Sites, sync and schemas are real; methods whose milestone has not landed return
 // ErrNotImplemented (docs/plan.md).
 type Service struct {
-	searchMu            sync.Mutex
-	searchIndexes       map[string]searchIndex
-	activityMu          sync.Mutex
-	activityUnavailable bool
-	deploySequence      uint64
-	deployApplied       map[string]uint64
-	overviewMu          sync.Mutex
-	timesMu             sync.Mutex // media-times.json
-	cloneProgress       func(CloneProgress)
-	repoTransitionHook  func(string) error // deterministic interruption point for durable repo transitions
-	dataDir             string
-	store               secrets.Store // tokens; the only place they are kept
+	searchMu               sync.Mutex
+	siteCopyMu             sync.Mutex
+	siteCopyOps            map[string]*sync.Mutex
+	searchIndexes          map[string]searchIndex
+	activityMu             sync.Mutex
+	activityUnavailable    bool
+	deploySequence         uint64
+	deployApplied          map[string]uint64
+	overviewMu             sync.Mutex
+	timesMu                sync.Mutex // media-times.json
+	cloneProgress          func(CloneProgress)
+	repoTransitionHook     func(string) error // deterministic interruption point for durable repo transitions
+	siteCopyTransitionHook func(string) error // deterministic site-copy crash-window tests
+	dataDir                string
+	store                  secrets.Store // tokens; the only place they are kept
 
 	mu       sync.Mutex // guards sites, repos and accounts; shells may call methods concurrently
 	sites    map[string]SiteSummary
@@ -236,7 +239,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		cloneProgress: opts.CloneProgress, renderPDF: opts.RenderPDF,
+		cloneProgress: opts.CloneProgress, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
 		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, localGit: opts.LocalGit, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv, deployConns: conns,

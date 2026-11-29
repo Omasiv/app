@@ -29,6 +29,37 @@ func (r *Repo) DraftRev(name string) (string, error) {
 	return t.effective().String(), nil
 }
 
+// DraftHasMessage reports whether marker appears in the first-parent history of
+// a draft. It lets local operation receipts recognize a draft after ordinary
+// edits have replaced its tip commit message.
+func (r *Repo) DraftHasMessage(name, marker string) (bool, error) {
+	if marker == "" {
+		return false, fmt.Errorf("gitsync: empty draft message marker")
+	}
+	tips, err := r.tips(name)
+	if err != nil {
+		return false, err
+	}
+	hash := tips.effective()
+	for steps := 0; !hash.IsZero() && steps < 100000; steps++ {
+		commit, err := r.r.CommitObject(hash)
+		if err != nil {
+			return false, err
+		}
+		if strings.Contains(commit.Message, marker) {
+			return true, nil
+		}
+		if len(commit.ParentHashes) == 0 {
+			return false, nil
+		}
+		hash = commit.ParentHashes[0]
+	}
+	if !hash.IsZero() {
+		return false, fmt.Errorf("gitsync: draft history exceeds recovery scan limit")
+	}
+	return false, nil
+}
+
 // SaveDraft commits ch to draft name on this device only: no fetch, no push
 // (ADR 0032). PushDrafts sends it later. With an empty ch.Base it starts a new
 // draft from the publish branch as last fetched and fails with ErrConflict if
@@ -489,6 +520,7 @@ func (r *Repo) draftMeta(tip plumbing.Hash) (plumbing.Hash, map[string]bool, err
 // DraftInfo describes one draft.
 type DraftInfo struct {
 	Name    string    // e.g. "posts/hello"
+	Message string    // latest commit message (useful for app-local recovery markers)
 	Rev     string    // the tip readers see: the local one when the draft has unsynced saves
 	Base    string    // the publish-branch revision it started from
 	Touched []string  // paths the draft changed, sorted
@@ -558,6 +590,7 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 		}
 		info := DraftInfo{
 			Name:    name,
+			Message: c.Message,
 			Rev:     tip.String(),
 			Base:    base.String(),
 			Touched: paths,

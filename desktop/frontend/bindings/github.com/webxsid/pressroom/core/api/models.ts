@@ -22,6 +22,9 @@ import * as media$0 from "../media/models.js";
 import * as schema$0 from "../schema/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as sitecopy$0 from "../sitecopy/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as validate$0 from "../validate/models.js";
 
 /**
@@ -9113,6 +9116,600 @@ export class SignIn {
     }
 }
 
+export class SiteCopyAsset {
+    "id": string;
+    "groupIds": string[];
+    "reference": string;
+    "kind": string;
+    "sourcePath"?: string;
+    "objectKey"?: string;
+    "sourceTarget"?: string;
+    "size"?: number | null;
+    "publicUrl"?: string;
+    "occurrences": sitecopy$0.Occurrence[];
+
+    /** Creates a new SiteCopyAsset instance. */
+    constructor($$source: Partial<SiteCopyAsset> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("groupIds" in $$source)) {
+            this["groupIds"] = [];
+        }
+        if (!("reference" in $$source)) {
+            this["reference"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("occurrences" in $$source)) {
+            this["occurrences"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyAsset instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyAsset {
+        const $$createField1_0 = $$createType18;
+        const $$createField9_0 = $$createType158;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("groupIds" in $$parsedSource) {
+            $$parsedSource["groupIds"] = $$createField1_0($$parsedSource["groupIds"]);
+        }
+        if ("occurrences" in $$parsedSource) {
+            $$parsedSource["occurrences"] = $$createField9_0($$parsedSource["occurrences"]);
+        }
+        return new SiteCopyAsset($$parsedSource as Partial<SiteCopyAsset>);
+    }
+}
+
+export class SiteCopyChoices {
+    "slug": string;
+    "mappings": SiteCopyMapping[];
+    "fields": { [_ in string]?: any };
+    "omitted": string[][];
+    "media": SiteCopyMediaChoice[];
+    "canonicalField": string[];
+    "acknowledge": string[];
+
+    /** Creates a new SiteCopyChoices instance. */
+    constructor($$source: Partial<SiteCopyChoices> = {}) {
+        if (!("slug" in $$source)) {
+            this["slug"] = "";
+        }
+        if (!("mappings" in $$source)) {
+            this["mappings"] = [];
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = {};
+        }
+        if (!("omitted" in $$source)) {
+            this["omitted"] = [];
+        }
+        if (!("media" in $$source)) {
+            this["media"] = [];
+        }
+        if (!("canonicalField" in $$source)) {
+            this["canonicalField"] = [];
+        }
+        if (!("acknowledge" in $$source)) {
+            this["acknowledge"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyChoices instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyChoices {
+        const $$createField1_0 = $$createType160;
+        const $$createField2_0 = $$createType55;
+        const $$createField3_0 = $$createType161;
+        const $$createField4_0 = $$createType163;
+        const $$createField5_0 = $$createType18;
+        const $$createField6_0 = $$createType18;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("mappings" in $$parsedSource) {
+            $$parsedSource["mappings"] = $$createField1_0($$parsedSource["mappings"]);
+        }
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField2_0($$parsedSource["fields"]);
+        }
+        if ("omitted" in $$parsedSource) {
+            $$parsedSource["omitted"] = $$createField3_0($$parsedSource["omitted"]);
+        }
+        if ("media" in $$parsedSource) {
+            $$parsedSource["media"] = $$createField4_0($$parsedSource["media"]);
+        }
+        if ("canonicalField" in $$parsedSource) {
+            $$parsedSource["canonicalField"] = $$createField5_0($$parsedSource["canonicalField"]);
+        }
+        if ("acknowledge" in $$parsedSource) {
+            $$parsedSource["acknowledge"] = $$createField6_0($$parsedSource["acknowledge"]);
+        }
+        return new SiteCopyChoices($$parsedSource as Partial<SiteCopyChoices>);
+    }
+}
+
+export class SiteCopyCreateRequest {
+    "operationId": string;
+    "plan": SiteCopyPlan;
+    "choices": SiteCopyChoices;
+    "reviewToken": string;
+
+    /** Creates a new SiteCopyCreateRequest instance. */
+    constructor($$source: Partial<SiteCopyCreateRequest> = {}) {
+        if (!("operationId" in $$source)) {
+            this["operationId"] = "";
+        }
+        if (!("plan" in $$source)) {
+            this["plan"] = (new SiteCopyPlan());
+        }
+        if (!("choices" in $$source)) {
+            this["choices"] = (new SiteCopyChoices());
+        }
+        if (!("reviewToken" in $$source)) {
+            this["reviewToken"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyCreateRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyCreateRequest {
+        const $$createField1_0 = $$createType164;
+        const $$createField2_0 = $$createType165;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("plan" in $$parsedSource) {
+            $$parsedSource["plan"] = $$createField1_0($$parsedSource["plan"]);
+        }
+        if ("choices" in $$parsedSource) {
+            $$parsedSource["choices"] = $$createField2_0($$parsedSource["choices"]);
+        }
+        return new SiteCopyCreateRequest($$parsedSource as Partial<SiteCopyCreateRequest>);
+    }
+}
+
+export class SiteCopyDestination {
+    "siteId": string;
+    "collection": string;
+
+    /** Creates a new SiteCopyDestination instance. */
+    constructor($$source: Partial<SiteCopyDestination> = {}) {
+        if (!("siteId" in $$source)) {
+            this["siteId"] = "";
+        }
+        if (!("collection" in $$source)) {
+            this["collection"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyDestination instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyDestination {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SiteCopyDestination($$parsedSource as Partial<SiteCopyDestination>);
+    }
+}
+
+export const SiteCopyDiagnostic = sitecopy$0.Diagnostic;
+export type SiteCopyDiagnostic = sitecopy$0.Diagnostic;
+
+export const SiteCopyMapping = sitecopy$0.Mapping;
+export type SiteCopyMapping = sitecopy$0.Mapping;
+
+export class SiteCopyMediaChoice {
+    "groupId": string;
+    "action": string;
+    "target"?: string;
+
+    /** Creates a new SiteCopyMediaChoice instance. */
+    constructor($$source: Partial<SiteCopyMediaChoice> = {}) {
+        if (!("groupId" in $$source)) {
+            this["groupId"] = "";
+        }
+        if (!("action" in $$source)) {
+            this["action"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyMediaChoice instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyMediaChoice {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SiteCopyMediaChoice($$parsedSource as Partial<SiteCopyMediaChoice>);
+    }
+}
+
+export class SiteCopyMediaGroup {
+    "id": string;
+    "sourceStorage": string;
+    "sourceTarget"?: string;
+    "requiredDestinationTarget"?: string;
+    "eligibleTargets": MediaTarget[];
+
+    /** Creates a new SiteCopyMediaGroup instance. */
+    constructor($$source: Partial<SiteCopyMediaGroup> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("sourceStorage" in $$source)) {
+            this["sourceStorage"] = "";
+        }
+        if (!("eligibleTargets" in $$source)) {
+            this["eligibleTargets"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyMediaGroup instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyMediaGroup {
+        const $$createField4_0 = $$createType167;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("eligibleTargets" in $$parsedSource) {
+            $$parsedSource["eligibleTargets"] = $$createField4_0($$parsedSource["eligibleTargets"]);
+        }
+        return new SiteCopyMediaGroup($$parsedSource as Partial<SiteCopyMediaGroup>);
+    }
+}
+
+export class SiteCopyPlan {
+    "source": SiteCopySource;
+    "destination": SiteCopyDestination;
+    "sourceRev": string;
+    "destinationRev": string;
+    "schemaDigest": string;
+    "token": string;
+    "sourceFields": SiteCopySourceField[];
+    "destinationFields": schema$0.Field[];
+    "suggestedMappings": SiteCopyMapping[];
+    "initialFields": { [_ in string]?: any };
+    "mediaGroups": SiteCopyMediaGroup[];
+    "assets": SiteCopyAsset[];
+    "canonicalUrl"?: string;
+    "diagnostics": SiteCopyDiagnostic[];
+
+    /** Creates a new SiteCopyPlan instance. */
+    constructor($$source: Partial<SiteCopyPlan> = {}) {
+        if (!("source" in $$source)) {
+            this["source"] = (new SiteCopySource());
+        }
+        if (!("destination" in $$source)) {
+            this["destination"] = (new SiteCopyDestination());
+        }
+        if (!("sourceRev" in $$source)) {
+            this["sourceRev"] = "";
+        }
+        if (!("destinationRev" in $$source)) {
+            this["destinationRev"] = "";
+        }
+        if (!("schemaDigest" in $$source)) {
+            this["schemaDigest"] = "";
+        }
+        if (!("token" in $$source)) {
+            this["token"] = "";
+        }
+        if (!("sourceFields" in $$source)) {
+            this["sourceFields"] = [];
+        }
+        if (!("destinationFields" in $$source)) {
+            this["destinationFields"] = [];
+        }
+        if (!("suggestedMappings" in $$source)) {
+            this["suggestedMappings"] = [];
+        }
+        if (!("initialFields" in $$source)) {
+            this["initialFields"] = {};
+        }
+        if (!("mediaGroups" in $$source)) {
+            this["mediaGroups"] = [];
+        }
+        if (!("assets" in $$source)) {
+            this["assets"] = [];
+        }
+        if (!("diagnostics" in $$source)) {
+            this["diagnostics"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyPlan instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyPlan {
+        const $$createField0_0 = $$createType168;
+        const $$createField1_0 = $$createType169;
+        const $$createField6_0 = $$createType171;
+        const $$createField7_0 = $$createType173;
+        const $$createField8_0 = $$createType160;
+        const $$createField9_0 = $$createType55;
+        const $$createField10_0 = $$createType175;
+        const $$createField11_0 = $$createType177;
+        const $$createField13_0 = $$createType179;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("source" in $$parsedSource) {
+            $$parsedSource["source"] = $$createField0_0($$parsedSource["source"]);
+        }
+        if ("destination" in $$parsedSource) {
+            $$parsedSource["destination"] = $$createField1_0($$parsedSource["destination"]);
+        }
+        if ("sourceFields" in $$parsedSource) {
+            $$parsedSource["sourceFields"] = $$createField6_0($$parsedSource["sourceFields"]);
+        }
+        if ("destinationFields" in $$parsedSource) {
+            $$parsedSource["destinationFields"] = $$createField7_0($$parsedSource["destinationFields"]);
+        }
+        if ("suggestedMappings" in $$parsedSource) {
+            $$parsedSource["suggestedMappings"] = $$createField8_0($$parsedSource["suggestedMappings"]);
+        }
+        if ("initialFields" in $$parsedSource) {
+            $$parsedSource["initialFields"] = $$createField9_0($$parsedSource["initialFields"]);
+        }
+        if ("mediaGroups" in $$parsedSource) {
+            $$parsedSource["mediaGroups"] = $$createField10_0($$parsedSource["mediaGroups"]);
+        }
+        if ("assets" in $$parsedSource) {
+            $$parsedSource["assets"] = $$createField11_0($$parsedSource["assets"]);
+        }
+        if ("diagnostics" in $$parsedSource) {
+            $$parsedSource["diagnostics"] = $$createField13_0($$parsedSource["diagnostics"]);
+        }
+        return new SiteCopyPlan($$parsedSource as Partial<SiteCopyPlan>);
+    }
+}
+
+export class SiteCopyPrepareRequest {
+    "source": SiteCopySource;
+    "destination": SiteCopyDestination;
+
+    /** Creates a new SiteCopyPrepareRequest instance. */
+    constructor($$source: Partial<SiteCopyPrepareRequest> = {}) {
+        if (!("source" in $$source)) {
+            this["source"] = (new SiteCopySource());
+        }
+        if (!("destination" in $$source)) {
+            this["destination"] = (new SiteCopyDestination());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyPrepareRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyPrepareRequest {
+        const $$createField0_0 = $$createType168;
+        const $$createField1_0 = $$createType169;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("source" in $$parsedSource) {
+            $$parsedSource["source"] = $$createField0_0($$parsedSource["source"]);
+        }
+        if ("destination" in $$parsedSource) {
+            $$parsedSource["destination"] = $$createField1_0($$parsedSource["destination"]);
+        }
+        return new SiteCopyPrepareRequest($$parsedSource as Partial<SiteCopyPrepareRequest>);
+    }
+}
+
+export class SiteCopyResult {
+    "operationId": string;
+    "state": string;
+    "draft"?: DraftRef | null;
+    "copied": number;
+    "reused": number;
+    "diagnostics": SiteCopyDiagnostic[];
+
+    /** Creates a new SiteCopyResult instance. */
+    constructor($$source: Partial<SiteCopyResult> = {}) {
+        if (!("operationId" in $$source)) {
+            this["operationId"] = "";
+        }
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+        if (!("copied" in $$source)) {
+            this["copied"] = 0;
+        }
+        if (!("reused" in $$source)) {
+            this["reused"] = 0;
+        }
+        if (!("diagnostics" in $$source)) {
+            this["diagnostics"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyResult {
+        const $$createField2_0 = $$createType88;
+        const $$createField5_0 = $$createType179;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("draft" in $$parsedSource) {
+            $$parsedSource["draft"] = $$createField2_0($$parsedSource["draft"]);
+        }
+        if ("diagnostics" in $$parsedSource) {
+            $$parsedSource["diagnostics"] = $$createField5_0($$parsedSource["diagnostics"]);
+        }
+        return new SiteCopyResult($$parsedSource as Partial<SiteCopyResult>);
+    }
+}
+
+export class SiteCopyReview {
+    "token": string;
+    "fields": { [_ in string]?: any };
+    "body": string;
+    "path": string;
+    "mediaChoices": SiteCopyMediaChoice[];
+    "diagnostics": SiteCopyDiagnostic[];
+    "canCreate": boolean;
+
+    /** Creates a new SiteCopyReview instance. */
+    constructor($$source: Partial<SiteCopyReview> = {}) {
+        if (!("token" in $$source)) {
+            this["token"] = "";
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = {};
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("mediaChoices" in $$source)) {
+            this["mediaChoices"] = [];
+        }
+        if (!("diagnostics" in $$source)) {
+            this["diagnostics"] = [];
+        }
+        if (!("canCreate" in $$source)) {
+            this["canCreate"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyReview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyReview {
+        const $$createField1_0 = $$createType55;
+        const $$createField4_0 = $$createType163;
+        const $$createField5_0 = $$createType179;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField1_0($$parsedSource["fields"]);
+        }
+        if ("mediaChoices" in $$parsedSource) {
+            $$parsedSource["mediaChoices"] = $$createField4_0($$parsedSource["mediaChoices"]);
+        }
+        if ("diagnostics" in $$parsedSource) {
+            $$parsedSource["diagnostics"] = $$createField5_0($$parsedSource["diagnostics"]);
+        }
+        return new SiteCopyReview($$parsedSource as Partial<SiteCopyReview>);
+    }
+}
+
+export class SiteCopyReviewRequest {
+    "plan": SiteCopyPlan;
+    "choices": SiteCopyChoices;
+
+    /** Creates a new SiteCopyReviewRequest instance. */
+    constructor($$source: Partial<SiteCopyReviewRequest> = {}) {
+        if (!("plan" in $$source)) {
+            this["plan"] = (new SiteCopyPlan());
+        }
+        if (!("choices" in $$source)) {
+            this["choices"] = (new SiteCopyChoices());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopyReviewRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopyReviewRequest {
+        const $$createField0_0 = $$createType164;
+        const $$createField1_0 = $$createType165;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("plan" in $$parsedSource) {
+            $$parsedSource["plan"] = $$createField0_0($$parsedSource["plan"]);
+        }
+        if ("choices" in $$parsedSource) {
+            $$parsedSource["choices"] = $$createField1_0($$parsedSource["choices"]);
+        }
+        return new SiteCopyReviewRequest($$parsedSource as Partial<SiteCopyReviewRequest>);
+    }
+}
+
+export class SiteCopySource {
+    "siteId": string;
+    "entry": EntryRef;
+    "base": string;
+
+    /** Creates a new SiteCopySource instance. */
+    constructor($$source: Partial<SiteCopySource> = {}) {
+        if (!("siteId" in $$source)) {
+            this["siteId"] = "";
+        }
+        if (!("entry" in $$source)) {
+            this["entry"] = (new EntryRef());
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopySource instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopySource {
+        const $$createField1_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entry" in $$parsedSource) {
+            $$parsedSource["entry"] = $$createField1_0($$parsedSource["entry"]);
+        }
+        return new SiteCopySource($$parsedSource as Partial<SiteCopySource>);
+    }
+}
+
+export class SiteCopySourceField {
+    "path": string[];
+    "field": schema$0.Field;
+    "value"?: any;
+
+    /** Creates a new SiteCopySourceField instance. */
+    constructor($$source: Partial<SiteCopySourceField> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = [];
+        }
+        if (!("field" in $$source)) {
+            this["field"] = (new schema$0.Field());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteCopySourceField instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteCopySourceField {
+        const $$createField0_0 = $$createType18;
+        const $$createField1_0 = $$createType172;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("path" in $$parsedSource) {
+            $$parsedSource["path"] = $$createField0_0($$parsedSource["path"]);
+        }
+        if ("field" in $$parsedSource) {
+            $$parsedSource["field"] = $$createField1_0($$parsedSource["field"]);
+        }
+        return new SiteCopySourceField($$parsedSource as Partial<SiteCopySourceField>);
+    }
+}
+
 /**
  * SiteFile is a single file opened for editing.
  */
@@ -9260,8 +9857,8 @@ export class SiteOverview {
      * Creates a new SiteOverview instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteOverview {
-        const $$createField3_0 = $$createType158;
-        const $$createField4_0 = $$createType160;
+        const $$createField3_0 = $$createType181;
+        const $$createField4_0 = $$createType183;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("health" in $$parsedSource) {
             $$parsedSource["health"] = $$createField3_0($$parsedSource["health"]);
@@ -9297,8 +9894,8 @@ export class SiteStats {
      * Creates a new SiteStats instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteStats {
-        const $$createField0_0 = $$createType161;
-        const $$createField1_0 = $$createType163;
+        const $$createField0_0 = $$createType184;
+        const $$createField1_0 = $$createType186;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -9329,7 +9926,7 @@ export class SiteStatsPage {
      * Creates a new SiteStatsPage instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteStatsPage {
-        const $$createField0_0 = $$createType165;
+        const $$createField0_0 = $$createType188;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sites" in $$parsedSource) {
             $$parsedSource["sites"] = $$createField0_0($$parsedSource["sites"]);
@@ -9753,10 +10350,10 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType161;
+        const $$createField0_0 = $$createType184;
         const $$createField2_0 = $$createType18;
         const $$createField3_0 = $$createType18;
-        const $$createField4_0 = $$createType167;
+        const $$createField4_0 = $$createType190;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -9893,7 +10490,7 @@ export class TermList {
      * Creates a new TermList instance from a string or object.
      */
     static createFrom($$source: any = {}): TermList {
-        const $$createField1_0 = $$createType169;
+        const $$createField1_0 = $$createType192;
         const $$createField3_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("terms" in $$parsedSource) {
@@ -10064,16 +10661,39 @@ const $$createType153 = SearchHit.createFrom;
 const $$createType154 = $Create.Array($$createType153);
 const $$createType155 = SearchCoverage.createFrom;
 const $$createType156 = $Create.Array($$createType155);
-const $$createType157 = HealthSnapshot.createFrom;
-const $$createType158 = $Create.Nullable($$createType157);
-const $$createType159 = DeploySnapshot.createFrom;
-const $$createType160 = $Create.Nullable($$createType159);
-const $$createType161 = SiteSummary.createFrom;
-const $$createType162 = SiteOverview.createFrom;
-const $$createType163 = $Create.Nullable($$createType162);
-const $$createType164 = SiteStats.createFrom;
-const $$createType165 = $Create.Array($$createType164);
-const $$createType166 = SyncBlock.createFrom;
+const $$createType157 = sitecopy$0.Occurrence.createFrom;
+const $$createType158 = $Create.Array($$createType157);
+const $$createType159 = sitecopy$0.Mapping.createFrom;
+const $$createType160 = $Create.Array($$createType159);
+const $$createType161 = $Create.Array($$createType18);
+const $$createType162 = SiteCopyMediaChoice.createFrom;
+const $$createType163 = $Create.Array($$createType162);
+const $$createType164 = SiteCopyPlan.createFrom;
+const $$createType165 = SiteCopyChoices.createFrom;
+const $$createType166 = MediaTarget.createFrom;
 const $$createType167 = $Create.Array($$createType166);
-const $$createType168 = TermCount.createFrom;
-const $$createType169 = $Create.Array($$createType168);
+const $$createType168 = SiteCopySource.createFrom;
+const $$createType169 = SiteCopyDestination.createFrom;
+const $$createType170 = SiteCopySourceField.createFrom;
+const $$createType171 = $Create.Array($$createType170);
+const $$createType172 = schema$0.Field.createFrom;
+const $$createType173 = $Create.Array($$createType172);
+const $$createType174 = SiteCopyMediaGroup.createFrom;
+const $$createType175 = $Create.Array($$createType174);
+const $$createType176 = SiteCopyAsset.createFrom;
+const $$createType177 = $Create.Array($$createType176);
+const $$createType178 = sitecopy$0.Diagnostic.createFrom;
+const $$createType179 = $Create.Array($$createType178);
+const $$createType180 = HealthSnapshot.createFrom;
+const $$createType181 = $Create.Nullable($$createType180);
+const $$createType182 = DeploySnapshot.createFrom;
+const $$createType183 = $Create.Nullable($$createType182);
+const $$createType184 = SiteSummary.createFrom;
+const $$createType185 = SiteOverview.createFrom;
+const $$createType186 = $Create.Nullable($$createType185);
+const $$createType187 = SiteStats.createFrom;
+const $$createType188 = $Create.Array($$createType187);
+const $$createType189 = SyncBlock.createFrom;
+const $$createType190 = $Create.Array($$createType189);
+const $$createType191 = TermCount.createFrom;
+const $$createType192 = $Create.Array($$createType191);

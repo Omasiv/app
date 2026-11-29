@@ -1437,6 +1437,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     return { name: `${col.name}/${slug}`, rev: next.base, entry: clone(next.ref) };
   };
 
+  const siteCopyOperations = new Map<
+    string,
+    { payload: string; result: import("@pressroom/bridge").SiteCopyResult }
+  >();
   const impl: Bridge = {
     version: async () => "fake",
     openUrl: async () => {},
@@ -4292,6 +4296,134 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       plan.seconds = Math.max(0, ...Object.values(per)) * 30;
       return plan;
+    },
+    prepareSiteCopy: async (request) => {
+      const source = await bridge.getEntry(request.source.siteId, request.source.entry);
+      const sourceSchema = schemas[request.source.siteId];
+      const destinationSchema = schemas[request.destination.siteId];
+      const sourceCollection = sourceSchema?.collections.find(
+        (c) => c.name === source.ref.collection,
+      );
+      const destinationCollection = destinationSchema?.collections.find(
+        (c) => c.name === request.destination.collection,
+      );
+      if (!sourceCollection || !destinationCollection)
+        throw new Error("site copy collection not found");
+      const suggestedMappings = sourceCollection.fields.flatMap((field) =>
+        destinationCollection.fields.some(
+          (target) => target.name === field.name && target.type === field.type,
+        )
+          ? [{ sourcePath: [field.name], destinationPath: [field.name] }]
+          : [],
+      );
+      const sourceRev = source.base;
+      const destinationRev = mainRev;
+      const schemaDigest = JSON.stringify(destinationSchema);
+      const token = JSON.stringify([
+        request.source,
+        request.destination,
+        sourceRev,
+        destinationRev,
+        schemaDigest,
+        source.fields,
+        source.body,
+      ]);
+      return {
+        source: clone(request.source),
+        destination: clone(request.destination),
+        sourceRev,
+        destinationRev,
+        schemaDigest,
+        token,
+        sourceFields: sourceCollection.fields.map((field) => ({
+          path: [field.name],
+          field: clone(field),
+          value: clone(source.fields[field.name]),
+        })),
+        destinationFields: clone(destinationCollection.fields),
+        suggestedMappings,
+        initialFields: {},
+        mediaGroups: [],
+        assets: [],
+        diagnostics: [],
+      };
+    },
+    reviewSiteCopy: async ({ plan, choices }) => {
+      const current = await bridge.prepareSiteCopy({
+        source: plan.source,
+        destination: plan.destination,
+      });
+      if (current.token !== plan.token)
+        throw conflict("stale", plan.source.entry.path, "site copy plan changed");
+      const source = await bridge.getEntry(plan.source.siteId, plan.source.entry);
+      const fields: Record<string, unknown> = {};
+      for (const mapping of choices.mappings) {
+        const value = mapping.sourcePath.reduce<unknown>(
+          (v, key) => (v as Record<string, unknown> | undefined)?.[key],
+          source.fields,
+        );
+        if (value !== undefined) fields[mapping.destinationPath.at(-1)!] = clone(value);
+      }
+      Object.assign(fields, clone(choices.fields));
+      const destinationSchema = schemas[plan.destination.siteId];
+      const collection = destinationSchema?.collections.find(
+        (c) => c.name === plan.destination.collection,
+      );
+      const diagnostics = (collection?.fields ?? [])
+        .filter((f) => f.required && fields[f.name] == null)
+        .map((f) => ({
+          id: `required-${f.name}`,
+          severity: "blocker" as const,
+          code: "required",
+          message: `${f.label ?? f.name} is required`,
+          fieldPath: [f.name],
+        }));
+      const path = `${collection?.path ?? "content"}/${choices.slug || "new-entry"}.md`;
+      const token = JSON.stringify([plan.token, choices, fields, source.body]);
+      return {
+        token,
+        fields,
+        body: source.body,
+        path,
+        mediaChoices: clone(choices.media),
+        diagnostics,
+        canCreate: diagnostics.length === 0,
+      };
+    },
+    createSiteCopy: async (request) => {
+      const prior = siteCopyOperations.get(request.operationId);
+      const payload = JSON.stringify([request.plan.token, request.choices, request.reviewToken]);
+      if (prior) {
+        if (prior.payload !== payload)
+          throw new Error("operation ID is already bound to a different reviewed copy");
+        return clone(prior.result);
+      }
+      const review = await bridge.reviewSiteCopy({ plan: request.plan, choices: request.choices });
+      if (!review.canCreate || review.token !== request.reviewToken)
+        throw new Error("site copy review is stale or blocked");
+      const saved = await bridge.saveDraft(request.plan.destination.siteId, {
+        ref: { collection: request.plan.destination.collection, path: "" },
+        base: "",
+        new: true,
+        slug: request.choices.slug,
+        fields: review.fields,
+        body: review.body,
+      });
+      const result: import("@pressroom/bridge").SiteCopyResult = {
+        operationId: request.operationId,
+        state: "draft",
+        draft: saved.draft,
+        copied: 0,
+        reused: 0,
+        diagnostics: review.diagnostics,
+      };
+      siteCopyOperations.set(request.operationId, { payload, result: clone(result) });
+      return result;
+    },
+    getSiteCopyOperation: async (operationId) => {
+      const operation = siteCopyOperations.get(operationId);
+      if (!operation) throw new Error("site copy operation not found");
+      return clone(operation.result);
     },
     planCatchUp: async (siteId, dest): Promise<BulkPlan> => {
       const refs = Object.values(main[siteId] ?? {})

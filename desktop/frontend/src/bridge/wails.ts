@@ -17,6 +17,19 @@ import type { CloneProgress } from "@pressroom/bridge";
 import { TermEdit as BoundTermEdit } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { BulkPlan, CrossDest, OutboxJobState, OutboxState } from "@pressroom/bridge";
 import { OutboxItem as BoundOutboxItem } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  SiteCopyCreateRequest as BoundSiteCopyCreateRequest,
+  SiteCopyPrepareRequest as BoundSiteCopyPrepareRequest,
+  SiteCopyReviewRequest as BoundSiteCopyReviewRequest,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  SiteCopyCreateRequest,
+  SiteCopyPlan,
+  SiteCopyPrepareRequest,
+  SiteCopyResult,
+  SiteCopyReview,
+  SiteCopyReviewRequest,
+} from "@pressroom/bridge";
 import type {
   DraftRef,
   DraftSummary,
@@ -1941,6 +1954,20 @@ export const wailsBridge: Bridge = {
         dests ?? [],
       ),
     ),
+  prepareSiteCopy: async (request: SiteCopyPrepareRequest) =>
+    (await Service.PrepareSiteCopy(
+      new BoundSiteCopyPrepareRequest(request),
+    )) as unknown as SiteCopyPlan,
+  reviewSiteCopy: async (request: SiteCopyReviewRequest) =>
+    (await Service.ReviewSiteCopy(
+      new BoundSiteCopyReviewRequest(request as unknown as Partial<BoundSiteCopyReviewRequest>),
+    )) as unknown as SiteCopyReview,
+  createSiteCopy: async (request: SiteCopyCreateRequest) =>
+    (await Service.CreateSiteCopy(
+      new BoundSiteCopyCreateRequest(request as unknown as Partial<BoundSiteCopyCreateRequest>),
+    )) as unknown as SiteCopyResult,
+  getSiteCopyOperation: async (operationId: string) =>
+    (await Service.GetSiteCopyOperation(operationId)) as unknown as SiteCopyResult,
   planCatchUp: async (siteId, dest) => toBulkPlan(await Service.PlanCatchUp(siteId, dest)),
   listCrosspostStatus: async (siteId, collection) => {
     const r = await Service.ListCrosspostStatus(siteId, collection);

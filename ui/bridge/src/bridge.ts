@@ -21,6 +21,14 @@ import type {
 import type { BlueskySettingsInput, BlueskySiteStatus, EntryBluesky } from "./types/bluesky";
 import type { BulkPlan, OutboxItem, OutboxState } from "./types/outbox";
 import type {
+  SiteCopyCreateRequest,
+  SiteCopyPlan,
+  SiteCopyPrepareRequest,
+  SiteCopyResult,
+  SiteCopyReview,
+  SiteCopyReviewRequest,
+} from "./types/sitecopy";
+import type {
   CrossCount,
   CrossDest,
   CrossPreview,
@@ -653,6 +661,10 @@ export interface Bridge {
   countCrosspostText(dest: string, text: string): Promise<CrossCount>;
   /** What sending these entries' cross-posts would do; nothing is sent (no network). */
   planCrosspost(siteId: string, refs: EntryRef[], dests?: string[]): Promise<BulkPlan>;
+  prepareSiteCopy(request: SiteCopyPrepareRequest): Promise<SiteCopyPlan>;
+  reviewSiteCopy(request: SiteCopyReviewRequest): Promise<SiteCopyReview>;
+  createSiteCopy(request: SiteCopyCreateRequest): Promise<SiteCopyResult>;
+  getSiteCopyOperation(operationId: string): Promise<SiteCopyResult>;
   /** What sending one destination everything it never got would do; nothing is sent. */
   planCatchUp(siteId: string, dest: string): Promise<BulkPlan>;
   /** Every entry's destinations in a collection, by path, with the Outbox's word on each (no network). */

@@ -103,11 +103,17 @@ func TestMappingsDropDeliveryMetadata(t *testing.T) {
 		{Name: "title", Type: schema.String},
 		{Name: "custom_delivery", Type: schema.String},
 		{Name: "bluesky", Type: schema.String},
+		{
+			Name:   "notifications",
+			Type:   schema.Object,
+			Fields: []schema.Field{{Name: "email_delivery", Type: schema.String}},
+		},
 	}
 	source := map[string]any{
 		"title":           "Hello",
 		"custom_delivery": "record",
 		"bluesky":         "at://record",
+		"notifications":   map[string]any{"email_delivery": "user-authored content"},
 	}
 	got, _ := MapFieldsWithReserved(
 		source,
@@ -116,10 +122,14 @@ func TestMappingsDropDeliveryMetadata(t *testing.T) {
 			{[]string{"title"}, []string{"title"}},
 			{[]string{"custom_delivery"}, []string{"custom_delivery"}},
 			{[]string{"bluesky"}, []string{"bluesky"}},
+			{
+				[]string{"notifications", "email_delivery"},
+				[]string{"notifications", "email_delivery"},
+			},
 		},
 		map[string]any{"custom_delivery": "override", "bluesky": "override"},
 		nil,
-		[][]string{{"custom_delivery"}},
+		[][]string{{"custom_delivery"}, {"bluesky"}},
 	)
 	if _, ok := got["bluesky"]; ok {
 		t.Errorf("MapFieldsWithReserved output = %#v, delivery metadata survived", got)
@@ -129,6 +139,13 @@ func TestMappingsDropDeliveryMetadata(t *testing.T) {
 	}
 	if got["title"] != "Hello" {
 		t.Errorf("MapFieldsWithReserved title = %#v, want Hello", got["title"])
+	}
+	notifications := got["notifications"].(map[string]any)
+	if notifications["email_delivery"] != "user-authored content" {
+		t.Errorf(
+			"MapFieldsWithReserved notifications = %#v, ordinary nested content was dropped",
+			notifications,
+		)
 	}
 }
 

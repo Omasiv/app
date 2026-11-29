@@ -213,6 +213,7 @@ func (s *Service) publishNow(
 		return nil
 	})
 	if err == nil {
+		s.observeSiteCopyDraft(siteID, d.Name, "published")
 		s.recordActivity(siteID, "publish", &d.Entry, d.Name, files)
 	}
 	return out, err
@@ -240,6 +241,7 @@ func (s *Service) DiscardDraft(ctx context.Context, siteID string, d DraftRef) e
 		},
 	)
 	if err == nil {
+		s.observeSiteCopyDraft(siteID, d.Name, "deleted")
 		s.recordActivity(siteID, "discard", &d.Entry, d.Name, files)
 	}
 	return err
