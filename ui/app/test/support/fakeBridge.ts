@@ -4,6 +4,8 @@
 // an entry read from the publish branch has the branch's revision as its base
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
+  CleanupPlanView,
+  CleanupResult,
   LocalFolder,
   HNThread,
   Highlight,
@@ -181,6 +183,8 @@ export interface FakeSeed {
   >;
   /** Subscriptions already followed (their feeds must be in `feeds`). */
   subscriptions?: { url: string; folder?: string; title?: string }[];
+  /** Cleanup plans waiting in the inbox. An entry with a problem cannot be applied. */
+  cleanupPlans?: CleanupPlanView[];
   /** Explore: curated lists, by source id, and the directory's pages (the first is "", the others are keyed by cursor). */
   explore?: {
     sources?: {
@@ -823,6 +827,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     enclosure?: FeedItem["enclosure"];
   };
   const fakeSubs: Subscription[] = [];
+  let cleanupPlans: CleanupPlanView[] = clone(seed.cleanupPlans ?? []);
   const fakeItems = new Map<string, (FakeFeedItem & { read: boolean })[]>();
   const followFake = (url: string, folder = "", title = "") => {
     const feed = seed.feeds?.[url];
@@ -3507,6 +3512,57 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const s = fakeSubs.find((x) => x.id === sourceId);
       if (!s) throw new Error("not found");
       s.options = { ...o };
+    },
+    listCleanupPlans: async () =>
+      cleanupPlans.map((p) => ({ id: p.id, createdAt: p.createdAt, entries: p.entries.length })),
+    getCleanupPlan: async (id) => {
+      const p = cleanupPlans.find((x) => x.id === id);
+      if (!p) throw new Error("not found");
+      return clone(p);
+    },
+    applyCleanupPlan: async (id, sourceIds) => {
+      const p = cleanupPlans.find((x) => x.id === id);
+      if (!p) throw new Error("not found");
+      const result: CleanupResult = { removed: 0, replaced: 0, skipped: [] };
+      const done = new Set<string>();
+      let handled = 0;
+      for (const e of p.entries) {
+        const skip = (reason: string) =>
+          result.skipped.push({ sourceId: e.sourceId, title: e.title, reason });
+        if (e.problem) {
+          handled++;
+          if (sourceIds.includes(e.sourceId)) skip(e.problem);
+          continue;
+        }
+        if (!sourceIds.includes(e.sourceId)) continue;
+        if (done.has(e.sourceId)) {
+          handled++;
+          skip("this source already has an entry in the plan");
+          continue;
+        }
+        const i = fakeSubs.findIndex((x) => x.id === e.sourceId);
+        if (i < 0) {
+          handled++;
+          skip("source is no longer subscribed");
+          continue;
+        }
+        if (e.action === "replace_address") {
+          fakeSubs[i] = { ...fakeSubs[i], url: e.newAddress };
+          result.replaced++;
+        } else {
+          fakeSubs.splice(i, 1);
+          fakeItems.delete(e.sourceId);
+          result.removed++;
+        }
+        done.add(e.sourceId);
+        handled++;
+      }
+      if (handled === p.entries.length) cleanupPlans = cleanupPlans.filter((x) => x.id !== id);
+      return result;
+    },
+    discardCleanupPlan: async (id) => {
+      if (!cleanupPlans.some((x) => x.id === id)) throw new Error("not found");
+      cleanupPlans = cleanupPlans.filter((x) => x.id !== id);
     },
     getReaderFilters: async () => clone(filters),
     saveReaderFilters: async (f) => {

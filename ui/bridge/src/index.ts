@@ -28,3 +28,4 @@ export * from "./types/deployHost";
 export * from "./types/notes";
 export * from "./types/maps";
 export * from "./types/sitecopy";
+export * from "./types/cleanup";

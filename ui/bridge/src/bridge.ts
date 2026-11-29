@@ -176,6 +176,7 @@ import type {
   DeployLog,
 } from "./types/deployHost";
 import type { BuildMarker, SEOChange, SEOStatus } from "./types/seo";
+import type { CleanupPlanSummary, CleanupPlanView, CleanupResult } from "./types/cleanup";
 import type {
   LiveCheck,
   RemoteInfo,
@@ -578,6 +579,14 @@ export interface Bridge {
   markFeedsReadBefore(sourceId: string, folder: string, before: string): Promise<void>;
   /** Changes a subscription's options (kept in the OPML, shared by every device). */
   setFeedOptions(sourceId: string, options: FeedOptions): Promise<void>;
+  /** The cleanup plans waiting in the inbox, oldest first. */
+  listCleanupPlans(): Promise<CleanupPlanSummary[]>;
+  /** A plan with every entry rechecked against the current feeds. */
+  getCleanupPlan(id: string): Promise<CleanupPlanView>;
+  /** Applies the named entries (rechecked); the plan is deleted once every entry is handled. */
+  applyCleanupPlan(id: string, sourceIds: string[]): Promise<CleanupResult>;
+  /** Deletes a plan without applying it. */
+  discardCleanupPlan(id: string): Promise<void>;
   /** The mute filters; none set is empty lists and 0. */
   getReaderFilters(): Promise<ReaderFilters>;
   /** Writes the mute filters to the Reader repository (one commit). */

@@ -1776,6 +1776,53 @@ export const wailsBridge: Bridge = {
   markFeedsReadBefore: (sourceId, folder, before) =>
     Service.MarkFeedsReadBefore(sourceId, folder, before),
   setFeedOptions: (sourceId, o) => Service.SetFeedOptions(sourceId, new BoundFeedOptions({ ...o })),
+  listCleanupPlans: async () =>
+    ((await Service.ListCleanupPlans()) ?? []).map((p) => ({
+      id: p.id,
+      createdAt: String(p.createdAt),
+      entries: p.entries,
+    })),
+  getCleanupPlan: async (id) => {
+    const p = await Service.GetCleanupPlan(id);
+    return {
+      id: p.id,
+      createdAt: String(p.createdAt),
+      entries: (p.entries ?? []).map((e) => ({
+        sourceId: e.sourceID,
+        title: e.title,
+        url: e.url,
+        action: e.action as "remove" | "replace_address",
+        reason: e.reason,
+        newAddress: e.newAddress,
+        keep: e.keep,
+        review: e.review,
+        problem: e.problem,
+        evidence: (e.evidence ?? []).map((v) => ({
+          kind: v.kind as "failing" | "moved" | "duplicate" | "stale",
+          failingSince: String(v.failingSince),
+          failures: v.failures,
+          status: v.status,
+          error: v.error,
+          movedTo: v.movedTo,
+          newestPost: String(v.newestPost),
+          duplicateOf: v.duplicateOf ?? [],
+        })),
+      })),
+    };
+  },
+  applyCleanupPlan: async (id, sourceIds) => {
+    const r = await Service.ApplyCleanupPlan(id, sourceIds);
+    return {
+      removed: r.removed,
+      replaced: r.replaced,
+      skipped: (r.skipped ?? []).map((k) => ({
+        sourceId: k.sourceID,
+        title: k.title,
+        reason: k.reason,
+      })),
+    };
+  },
+  discardCleanupPlan: (id) => Service.DiscardCleanupPlan(id),
   getReaderFilters: async () => {
     const f = await Service.GetReaderFilters();
     return { words: f.words ?? [], domains: f.domains ?? [], minHNPoints: f.minHNPoints ?? 0 };
