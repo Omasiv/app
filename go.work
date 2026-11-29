@@ -4,4 +4,5 @@ use (
 	./core
 	./desktop
 	./tools/gomobile-smoke
+	./tools/omasiv-mcp
 )

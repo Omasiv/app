@@ -8,7 +8,7 @@
     "bindings": "cd desktop && wails3 generate bindings -clean=true -ts",
     "build:frontend": "pnpm --filter ./desktop/frontend exec vite build",
     "typecheck": "pnpm --filter ./desktop/frontend exec tsc --noEmit && tsc -p tsconfig.ui.json",
-    "test:go": "pnpm build:frontend && go test ./core/... ./desktop/...",
+    "test:go": "pnpm build:frontend && go test ./core/... ./desktop/... ./tools/omasiv-mcp/...",
     "test": "pnpm test:go && pnpm typecheck && pnpm test:ui",
     "test:ui": "vitest run",
     "format": "prettier --write . && pnpm format:go",
