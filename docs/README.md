@@ -4,6 +4,7 @@
 
 - [Foundation](foundation.md): the current product, architecture, built scope and roadmap snapshot.
 - [M7 scope](m7.md): agreed feature direction, starting with mind maps; detailed design remains ahead.
+- [Guided onboarding design](superpowers/specs/2026-11-29-guided-onboarding-design.md): the add-site scenes and step map ([ADR 0071](adr/0071-guided-onboarding-motion.md)).
 - [Reader cleanup MCP setup](omasiv-mcp.md): build and register `omasiv-mcp` with an assistant ([ADR 0070](adr/0070-reader-cleanup-mcp.md)).
 - [Repository plan](plan.md): the original desktop v0 plan and its dated build-list notes. Use ADRs and the code for current decisions and behavior.
 - [Architecture decisions](#architecture-decisions): accepted decisions, numbered in order.

@@ -90,3 +90,13 @@ ui/app/src/styles/onboarding-scenes.css   layout of the stage, map and scene; im
 ## Left to the builder
 
 Exact geometry and easing of each beat; the narrow-window breakpoint; fake-bridge test setup for reduced motion; the CSS file's internal organisation; wording of captions within the promises above.
+
+## Revision 1 (2026-11-29, after the user saw the first build)
+
+The user ran the app: the animation is fine; the content is misplaced, the padding is uneven on all sides, there is still too much text, and the "Works with" pills are hard to notice. Findings and decisions:
+
+- **Uneven padding is a bug, not taste.** On macOS `desktop/frontend/src/desktop.css` gives `.pr-onboarding` 52px top padding for the traffic lights and out-specifies the page's own zero padding, so the full-height page is 52px taller than the window and centred content hangs off the bottom. The inset moves into the page as `--onboarding-inset` so top and bottom match.
+- **The scene's left edge is 10px inside the column.** Its viewBox is cropped to the art (`10 0 680 250`) so the art and the headline share both edges.
+- **Text diet.** Out: the paragraph (repeats the scene) and the footer line (says "no server" a third time). Kept: headline, one supporting line, Works with, actions, Open a folder.
+- **Works with gets weight:** a labelled row of five bordered chips at 13px in the main text colour, directly above the actions, not small grey pills.
+- Left aligned, one 680px column, the app's existing flat dark language and tokens (no new colours or fonts).
