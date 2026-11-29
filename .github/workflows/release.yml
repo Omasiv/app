@@ -160,6 +160,12 @@ jobs:
         run: |
           go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # The runner image has no makensis; the installer task needs it on PATH.
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis --version=3.11 -y --no-progress
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files (x86)\NSIS"
       - name: Build the NSIS installer (unsigned) and the updater zip
         run: scripts/release/windows.sh "$APP_VERSION" release-assets
       - uses: actions/upload-artifact@v4
