@@ -46,7 +46,7 @@ export function Checkbox({
 }: CheckboxProps) {
   const id = useId();
   return (
-    <View gap={2}>
+    <View gap={0.5}>
       <Row disabled={disabled} render={<label htmlFor={id} />}>
         <input
           id={id}
@@ -72,11 +72,14 @@ export function Checkbox({
           </View>
         )}
         {label != null && label !== false && label !== "" && (
-          <Label fontWeight="400">{label}</Label>
+          <Label fontWeight="400" paddingHorizontal={0}>
+            {label}
+          </Label>
         )}
       </Row>
       {description && (
-        <Help id={`${id}-d`} paddingLeft={sample !== undefined ? 56 : 24}>
+        // Under the label's text: box (16) + gap (8), plus the sample slot (32) and its gap (8).
+        <Help id={`${id}-d`} paddingLeft={sample !== undefined ? 64 : 24} paddingRight={0}>
           {description}
         </Help>
       )}

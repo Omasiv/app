@@ -91,8 +91,8 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
       <Checkbox
         checked={folder}
         onChange={setFolder}
-        label="The site is one folder of this repository"
-        description="For a repository that holds several projects."
+        label="My site is in a folder"
+        description="Choose this when the repository holds more than one project."
       />
       {folder && (
         <TextField

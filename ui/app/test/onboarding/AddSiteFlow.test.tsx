@@ -300,9 +300,7 @@ describe("Add site: set up", () => {
     const { b, user } = setup();
     await choose(user, /octocat\/blog/);
     expect(screen.queryByLabelText("Folder")).toBeNull();
-    await user.click(
-      await screen.findByRole("checkbox", { name: /one folder of this repository/i }),
-    );
+    await user.click(await screen.findByRole("checkbox", { name: /my site is in a folder/i }));
     expect(screen.getByText(/can't be changed later/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^add site/i })).toHaveProperty("disabled", true);
     await user.type(screen.getByLabelText("Folder"), "apps/blog");
