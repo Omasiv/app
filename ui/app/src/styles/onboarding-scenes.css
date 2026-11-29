@@ -142,6 +142,24 @@
   fill: var(--accent);
 }
 
+.sc-beat .sc-on-accent {
+  fill: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.sc-beat .sc-ring-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+}
+
+.sc-beat .sc-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
 .sc-beat .sc-chip {
   fill: var(--accent-weak);
 }

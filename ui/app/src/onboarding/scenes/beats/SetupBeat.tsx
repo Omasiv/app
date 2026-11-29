@@ -1,17 +1,11 @@
 import { BEATS } from "../beats";
 import { BeatSvg, useBeatAnimate, type BeatProps } from "../BeatSvg";
-import { Track, type Stop } from "../Track";
+import { Track, sweep, type Stop } from "../Track";
 
 const SECS = BEATS.setup.seconds;
 
 // The scan line sweeps down the file tree from 6% to 60%, then fades out.
-const SCAN: Stop[] = [
-  [0, { y: 0, opacity: 0 }],
-  [6, { y: 0, opacity: 0.7 }],
-  [60, { y: 100, opacity: 0.7 }],
-  [66, { y: 100, opacity: 0 }],
-  [100, { y: 100, opacity: 0 }],
-];
+const SCAN = sweep(6, 60, 100);
 
 // The "Hugo found" badge pops in once the scan is done (62% to 70%).
 const BADGE: Stop[] = [

@@ -100,3 +100,55 @@ export function FlowPath({
     />
   );
 }
+
+// A line that sweeps down `distance` px between two percents, then fades out at the loop's end.
+export function sweep(from: number, to: number, distance: number): Stop[] {
+  return [
+    [0, { y: 0, opacity: 0 }],
+    [from, { y: 0, opacity: 0.7 }],
+    [to, { y: distance, opacity: 0.7 }],
+    [to + 6, { y: distance, opacity: 0 }],
+    [100, { y: distance, opacity: 0 }],
+  ];
+}
+
+// A circle whose outline is drawn on from the start of the loop until `drawnBy` percent, then
+// stays whole. Still, it is a plain full circle.
+export function Ring({
+  animate,
+  seconds,
+  drawnBy,
+  cx,
+  cy,
+  r,
+  className,
+}: {
+  animate: boolean;
+  seconds: number;
+  drawnBy: number;
+  cx: number;
+  cy: number;
+  r: number;
+  className: string;
+}) {
+  // A dash a little longer than the circumference: offset 0 draws the whole ring.
+  const dash = 2 * Math.PI * r + 1;
+  if (!animate) return <circle className={className} cx={cx} cy={cy} r={r} />;
+  return (
+    <motion.circle
+      className={className}
+      cx={cx}
+      cy={cy}
+      r={r}
+      strokeDasharray={dash}
+      initial={{ strokeDashoffset: dash }}
+      animate={{ strokeDashoffset: [dash, 0, 0] }}
+      transition={{
+        duration: seconds,
+        repeat: Infinity,
+        ease: "linear",
+        times: [0, drawnBy / 100, 1],
+      }}
+    />
+  );
+}
