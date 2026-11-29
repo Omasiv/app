@@ -7,7 +7,7 @@ import {
   type CleanupResult,
   type Subscription,
 } from "@pressroom/bridge";
-import { evidenceLine, NO_CARRY_OVER, NO_EVIDENCE, startsChecked } from "./words";
+import { evidenceLine, keepLine, NO_CARRY_OVER, NO_EVIDENCE, startsChecked } from "./words";
 
 export interface CleanupPlanDialogProps {
   bridge: Bridge;
@@ -28,27 +28,14 @@ export function CleanupPlanDialog({ bridge, planId, onClose, onApplied }: Cleanu
   const [error, setError] = useState("");
 
   const load = async () => {
-    const p = await bridge.getCleanupPlan(planId);
+    const [p, s] = await Promise.all([bridge.getCleanupPlan(planId), bridge.listFeedSources()]);
+    setSubs(s);
     setPlan(p);
     setChecked(new Set(p.entries.filter(startsChecked).map((e) => e.sourceId)));
   };
   useEffect(() => {
-    let live = true;
-    void (async () => {
-      try {
-        const [p, s] = await Promise.all([bridge.getCleanupPlan(planId), bridge.listFeedSources()]);
-        if (!live) return;
-        setSubs(s);
-        setPlan(p);
-        setChecked(new Set(p.entries.filter(startsChecked).map((e) => e.sourceId)));
-      } catch (e) {
-        if (live) setError(errorText(e));
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [bridge, planId]);
+    load().catch((e) => setError(errorText(e)));
+  }, [bridge, planId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const find = (id: string) => subs.find((s) => s.id === id);
   const toggle = (id: string, on: boolean) =>
@@ -191,10 +178,13 @@ export function CleanupPlanDialog({ bridge, planId, onClose, onApplied }: Cleanu
                       <p>{NO_CARRY_OVER}</p>
                     </>
                   )}
-                  {e.evidence.length === 0 && !e.problem && <p>{NO_EVIDENCE}</p>}
-                  {e.evidence.map((x, i) => (
-                    <p key={i}>{evidenceLine(x, find)}</p>
-                  ))}
+                  {e.evidence.length === 0 && !e.keep && !e.problem && <p>{NO_EVIDENCE}</p>}
+                  {e.keep && <p>{keepLine(e, find)}</p>}
+                  {e.evidence
+                    .filter((x) => !(e.keep && x.kind === "duplicate"))
+                    .map((x, i) => (
+                      <p key={i}>{evidenceLine(x, find)}</p>
+                    ))}
                 </div>
               </div>
             ))}

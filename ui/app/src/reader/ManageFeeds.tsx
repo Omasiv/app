@@ -287,7 +287,8 @@ export function ManageFeeds({
   const [sel, setSel] = useState("");
   const [q, setQ] = useState("");
   const [planId, setPlanId] = useState("");
-  const [reviewing, setReviewing] = useState(false);
+  /** The plan open in the dialog; held apart from `planId` so the result outlives the plan. */
+  const [reviewing, setReviewing] = useState("");
   const checkPlans = () =>
     bridge.listCleanupPlans().then(
       (plans) => setPlanId(plans[0]?.id ?? ""),
@@ -359,23 +360,20 @@ export function ManageFeeds({
         <Notice
           kind="info"
           title="A cleanup plan from your assistant is ready"
-          actions={<Button onPress={() => setReviewing(true)}>Review</Button>}
+          actions={<Button onPress={() => setReviewing(planId)}>Review</Button>}
         >
           Nothing changes until you review and apply it.
         </Notice>
       )}
-      {reviewing && planId && (
+      {reviewing && (
         <CleanupPlanDialog
           bridge={bridge}
-          planId={planId}
+          planId={reviewing}
           onClose={() => {
-            setReviewing(false);
+            setReviewing("");
             void checkPlans();
           }}
-          onApplied={() => {
-            onChanged();
-            void checkPlans();
-          }}
+          onApplied={onChanged}
         />
       )}
 

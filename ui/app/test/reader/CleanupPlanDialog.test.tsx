@@ -104,7 +104,9 @@ describe("CleanupPlanDialog", () => {
     expect(screen.getByText(/Failing since 1 Oct 2026/)).toBeTruthy();
     expect(screen.getByText(/6 failed checks/)).toBeTruthy();
     expect(screen.getAllByText(/https:\/\/moved\.example\/new\.xml/).length).toBeGreaterThan(0);
-    expect(await screen.findByText(/Keeper Blog/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Keeping Keeper Blog \(1 unread post.*\); removing Dup Blog/),
+    ).toBeTruthy();
     expect(screen.getByText(/5 Jan 2025/)).toBeTruthy();
     expect(
       screen.getByText("No evidence from the checks — proposed by your assistant."),

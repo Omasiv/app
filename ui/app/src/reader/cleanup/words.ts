@@ -13,7 +13,21 @@ export function dayOf(iso: string): string {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** One plain line for a finding. `name` turns a source id into what the reader sees. */
+const describe = (s: Subscription | undefined) => {
+  if (!s) return "another feed";
+  const bits = [
+    plural(s.unread, "unread post"),
+    s.lastPost ? `newest post ${dayOf(s.lastPost)}` : "",
+  ].filter(Boolean);
+  return `${s.title} (${bits.join(", ")})`;
+};
+
+/** The duplicate group of an entry: the feed that stays and the one being removed. "" if none. */
+export function keepLine(e: CleanupEntry, find: (id: string) => Subscription | undefined): string {
+  return e.keep ? `Keeping ${describe(find(e.keep))}; removing ${e.title}.` : "";
+}
+
+/** One plain line for a finding. `find` turns a source id into the feed the reader knows. */
 export function evidenceLine(
   e: CleanupEvidence,
   find: (id: string) => Subscription | undefined,
@@ -31,16 +45,7 @@ export function evidenceLine(
     case "moved":
       return `Now answers at ${e.movedTo}`;
     case "duplicate": {
-      const names = e.duplicateOf.map((id) => {
-        const s = find(id);
-        if (!s) return "another feed";
-        const bits = [
-          plural(s.unread, "unread post"),
-          s.lastPost ? `newest post ${dayOf(s.lastPost)}` : "",
-        ].filter(Boolean);
-        return `${s.title} (${bits.join(", ")})`;
-      });
-      return `Duplicate of ${names.join(", ")}`;
+      return `Duplicate of ${e.duplicateOf.map((id) => describe(find(id))).join(", ")}`;
     }
     case "stale":
       return e.newestPost ? `No new posts since ${dayOf(e.newestPost)}` : "No posts yet";
