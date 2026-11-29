@@ -1,4 +1,4 @@
-# Rebuilds and deploys the website when a release is published, so the changelog and the
+# Rebuilds and deploys the website when site/ changes on main or a release is published, so the changelog and the
 # download links come from the release notes and assets (site/src/lib/releases.ts reads them at
 # build time). Publishing the draft the release workflow creates is what triggers this.
 #
@@ -9,6 +9,9 @@
 name: site-deploy
 
 on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site-deploy.yml"]
   release:
     types: [published, edited]
   workflow_dispatch:
