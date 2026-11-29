@@ -212,3 +212,21 @@ func TestAnalyze_stableOrder(t *testing.T) {
 		t.Fatalf("order = %+v", r.Findings)
 	}
 }
+
+func TestAnalyze_duplicateEvidence(t *testing.T) {
+	a := feed("a", "One", "https://example.com/blog")
+	a.Unread = 3
+	a.Newest = ago(2 * day)
+	b := feed("b", "Two", "https://www.example.com/blog/")
+	b.Unread = 0
+	r := Analyze([]Feed{a, b}, DefaultParams(), now)
+
+	ea := findOne(t, r, "a", KindDuplicate).Evidence
+	if ea.Unread != 3 || ea.NewestPost == nil || !ea.NewestPost.Equal(a.Newest) {
+		t.Fatalf("a evidence = %+v", ea)
+	}
+	eb := findOne(t, r, "b", KindDuplicate).Evidence
+	if eb.Unread != 0 || eb.NewestPost != nil {
+		t.Fatalf("b evidence = %+v", eb)
+	}
+}

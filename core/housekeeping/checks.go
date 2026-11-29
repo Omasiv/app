@@ -53,6 +53,7 @@ type Evidence struct {
 	MovedTo      string     `json:"movedTo,omitempty"`
 	NewestPost   *time.Time `json:"newestPost,omitempty"`
 	DuplicateOf  []string   `json:"duplicateOf,omitempty"`
+	Unread       int        `json:"unread,omitempty"`
 	Paused       bool       `json:"paused,omitempty"`
 }
 
@@ -113,7 +114,12 @@ func Analyze(feeds []Feed, p Params, now time.Time) Report {
 					others = append(others, feeds[j].Source.ID)
 				}
 			}
-			r.add(feeds[i], KindDuplicate, Evidence{DuplicateOf: others})
+			ev := Evidence{DuplicateOf: others, Unread: feeds[i].Unread}
+			if !feeds[i].Newest.IsZero() {
+				newest := feeds[i].Newest
+				ev.NewestPost = &newest
+			}
+			r.add(feeds[i], KindDuplicate, ev)
 		}
 	}
 
