@@ -178,3 +178,26 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "History", selected: true })).toBeTruthy();
   });
 });
+
+describe("Tabs disabled", () => {
+  it("does not choose a disabled tab", async () => {
+    const picked: string[] = [];
+    renderThemed(
+      <Tabs
+        id="d"
+        label="Steps"
+        navigation
+        value="a"
+        onChange={(v) => picked.push(v)}
+        tabs={[
+          { value: "a", label: "A" },
+          { value: "b", label: "B", disabled: true },
+        ]}
+      />,
+    );
+    const b = screen.getByRole("button", { name: "B" });
+    expect(b).toHaveProperty("disabled", true);
+    await userEvent.setup().click(b);
+    expect(picked).toEqual([]);
+  });
+});

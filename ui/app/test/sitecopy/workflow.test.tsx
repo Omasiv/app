@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { SiteCopyDialog } from "../../src/sitecopy";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { toReview, pickSite, pickCollection } from "./steps";
 
 describe("site copy review", () => {
   beforeEach(() => vi.restoreAllMocks());
@@ -34,8 +35,11 @@ describe("site copy review", () => {
       />,
     );
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText("Site"), "site2");
-    await user.selectOptions(screen.getByLabelText("Collection"), "posts");
+    const dlg = screen.getByRole("dialog", { name: "Copy to another site" });
+    await pickSite(user, dlg, "site2");
+    await pickCollection(user, dlg, "posts");
+    const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
+    await toReview(user, dialog);
     await screen.findByText("Draft path:");
     await waitFor(() => expect(screen.getByRole("button", { name: "Create draft" })).toBeTruthy());
     expect(saves).not.toHaveBeenCalled();

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { pick } from "../support/menu";
+import { toReview, pickSite, pickCollection } from "../sitecopy/steps";
 
 describe("independent site copy entry action", () => {
   it("saves dirty work and prepares from the exact returned draft revision", async () => {
@@ -31,8 +32,9 @@ describe("independent site copy entry action", () => {
     await pick(user, "More actions", /copy to another site/i);
     await user.click(await screen.findByRole("button", { name: "Save and continue" }));
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toReview(user, dialog);
     await screen.findByText("Draft path:");
     const save = bridge.calls.find((c) => c.method === "saveDraft");
     const prepare = bridge.calls.find((c) => c.method === "prepareSiteCopy");

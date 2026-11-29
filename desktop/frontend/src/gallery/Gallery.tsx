@@ -30,6 +30,8 @@ import {
   ColorField,
   TagInput,
   Tabs,
+  PickList,
+  StepBars,
   TextArea,
   TitleInput,
   FilePicker,
@@ -203,6 +205,25 @@ function GalleryFullDialog() {
   );
 }
 
+function GalleryPicking() {
+  const [site, setSite] = useState("");
+  return (
+    <div style={{ display: "grid", gap: 16, maxWidth: 420 }}>
+      <StepBars steps={["Destination", "Fields", "Media & review"]} at={1} />
+      <PickList
+        label="Sites"
+        value={site}
+        onChange={setSite}
+        items={[
+          { value: "blog", label: "Blog", detail: "main" },
+          { value: "docs", label: "Docs", detail: "main" },
+          { value: "notes", label: "Notes", detail: "work" },
+        ]}
+      />
+    </div>
+  );
+}
+
 function GalleryTabs() {
   const [v, setV] = useState("general");
   const [section, setSection] = useState("saved");
@@ -327,6 +348,9 @@ function Page() {
             </select>
           }
         />
+        <Section title="Step bars and pick list">
+          <GalleryPicking />
+        </Section>
         <Section title="Form">
           <FormSamples />
         </Section>

@@ -251,3 +251,11 @@
   min-height: 0;
   accent-color: var(--accent);
 }
+
+/* Label, hint and error line up with the text inside the input box (which pads 10px). */
+.pf-field > label,
+.pf-label,
+.pf-hint,
+.pf-error {
+  padding-inline: 10px;
+}

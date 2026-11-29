@@ -4,7 +4,10 @@ import {
   Dialog,
   Notice,
   Section,
+  Segmented,
+  PickList,
   Select,
+  StepBars,
   TextArea,
   TextField,
 } from "@pressroom/components";
@@ -22,6 +25,8 @@ import type {
 import { useSiteCopy } from "./useSiteCopy";
 import { ChooseStorage } from "../settings/ChooseStorage";
 import { useOnline } from "../sync";
+
+const STEPS = ["Destination", "Fields", "Media & review"] as const;
 
 export interface SiteCopyDialogProps {
   bridge: Bridge;
@@ -68,6 +73,9 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
     onPrepared,
   } = props;
   const state = useSiteCopy(bridge, preferences);
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [furthestVisitedStep, setFurthestVisitedStep] = useState<0 | 1 | 2>(0);
+  const stepRef = useRef<HTMLDivElement>(null);
   const [destination, setDestination] = useState(initialDestination?.siteId ?? "");
   const [collection, setCollection] = useState(initialDestination?.collection ?? "");
   const [lastDestination, setLastDestination] = useState(initialDestination ?? null);
@@ -121,9 +129,21 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
     if (!initialDestination || !schemas[initialDestination.siteId] || resumed.current) return;
     resumed.current = true;
     void state.prepare(source, initialDestination, true, initialChoices).then((ready) => {
-      if (ready) onPrepared?.();
+      if (ready) {
+        setFurthestVisitedStep(2);
+        setStep(2);
+        onPrepared?.();
+      }
     });
   }, [initialChoices, initialDestination, schemas, source, state.prepare]);
+  useEffect(() => {
+    const body = stepRef.current?.closest<HTMLElement>("[data-dialog-body]");
+    body?.scrollTo?.(0, 0);
+    const heading = stepRef.current?.querySelector<HTMLElement>("[data-sitecopy-panel] h3");
+    heading?.setAttribute("tabindex", "-1");
+    heading?.setAttribute("data-step-heading", "");
+    heading?.focus();
+  }, [step]);
   useEffect(() => {
     if (state.review) displayedFields.current = state.review.fields;
   }, [state.review]);
@@ -149,6 +169,8 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
     refreshLock.current = false;
     setRefreshing(false);
     setDestination(siteId);
+    setStep(0);
+    setFurthestVisitedStep(0);
     setCollection("");
     setLastDestination(null);
     displayedFields.current = {};
@@ -157,6 +179,17 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
   const create = async () => {
     const r = await state.create();
     if (r?.draft) onCreated(plan!.destination.siteId, r.draft, r);
+  };
+  const canRevisit = Boolean(plan && choices) && !state.busy && !refreshing;
+  const canAdvance = canRevisit && Boolean(state.review);
+  const navigate = (next: 0 | 1 | 2) => {
+    const revisiting = next <= furthestVisitedStep && canRevisit;
+    const advancing = next === step + 1 && next === furthestVisitedStep + 1 && canAdvance;
+    if (!state.busy && !refreshing && (next === 0 || revisiting || advancing)) {
+      if (next === step + 1)
+        setFurthestVisitedStep((furthest) => Math.max(furthest, next) as 0 | 1 | 2);
+      setStep(next);
+    }
   };
   const refreshPreparation = async () => {
     if (!lastDestination || refreshLock.current) return;
@@ -190,6 +223,20 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
     }
   };
 
+  const reviewDiagnostics = state.review?.diagnostics ?? [];
+  const fieldIssues = reviewDiagnostics
+    .filter((d) => d.code === "fieldRule" && d.fieldPath?.length)
+    .map((d) => ({
+      field: d.fieldPath!.join("."),
+      rule: "required" as const,
+      message: d.message,
+    }));
+  const slugIssues = fieldIssues.filter((i) => i.field === "slug").map((i) => i.message);
+  const generalDiagnostics = reviewDiagnostics.filter(
+    (d) => !(d.code === "fieldRule" && d.fieldPath?.length) && !d.assetId,
+  );
+  const assetDiagnostics = (id: string) => reviewDiagnostics.filter((d) => d.assetId === id);
+
   return (
     <Dialog
       open
@@ -200,10 +247,48 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
         }
       }}
       title="Copy to another site"
+      titleHidden
       width={720}
       restoreFocusOnClose={false}
+      initialFocus="heading"
+      actions={
+        <>
+          <Button onPress={onClose} disabled={state.busy || refreshing}>
+            Cancel
+          </Button>
+          {step > 0 && (
+            <Button
+              disabled={state.busy || refreshing}
+              onPress={() => navigate((step - 1) as 0 | 1)}
+            >
+              Back
+            </Button>
+          )}
+          {step < 2 && (
+            <Button
+              variant="primary"
+              disabled={!canAdvance}
+              onPress={() => navigate((step + 1) as 1 | 2)}
+            >
+              Next
+            </Button>
+          )}
+          {step === 2 && (
+            <Button
+              variant="primary"
+              onPress={() => void create()}
+              disabled={
+                state.busy || refreshing || !state.review?.canCreate || state.newOperationNotice
+              }
+            >
+              {state.busy ? "Reviewing…" : "Create draft"}
+            </Button>
+          )}
+        </>
+      }
     >
-      <div className="pr-sitecopy">
+      <div className="pr-sitecopy" ref={stepRef}>
+        <StepBars steps={STEPS} at={step} />
         {state.pending && state.result && state.result.state !== "draft" && (
           <Notice kind="warn">
             <p>
@@ -265,136 +350,142 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
             </p>
           </Notice>
         )}
-        <Section title="Destination">
-          <Select
-            label="Site"
-            value={destination}
-            disabled={state.busy}
-            fill
-            onChange={handleDestination}
-          >
-            <option value="">Choose a site</option>
-            {sites
-              .filter((s) => s.id !== sourceSiteId)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name ?? s.id}
-                </option>
-              ))}
-          </Select>
-          {sites.length < 2 && (
-            <p>
-              No other connected site is available. <Button onPress={onAddSite}>Add a site…</Button>
-            </p>
-          )}
-          {destination && (
-            <Select
-              label="Collection"
-              value={collection}
-              disabled={state.busy}
-              fill
-              onChange={(c) => {
-                refreshGeneration.current++;
-                refreshLock.current = false;
-                setRefreshing(false);
-                setCollection(c);
-                if (c) {
-                  const next = { siteId: destination, collection: c };
-                  setLastDestination(next);
-                  void state.prepare(source, next);
-                } else {
-                  setLastDestination(null);
-                  state.reset();
-                }
-              }}
-            >
-              <option value="">Choose a writable collection</option>
-              {availableCollections.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.label ?? c.name}
-                </option>
-              ))}
-            </Select>
-          )}
-          {destination && schemas[destination]?.length === 0 && (
-            <Notice kind="warn">
-              <p>{schemaErrors[destination] ?? "This site has no writable collections."}</p>
-            </Notice>
-          )}
-        </Section>
-        {plan && choices && (
-          <>
-            <Section title="Fields">
-              <p className="pr-path">Copying saved source revision {plan.sourceRev}</p>
+        {step === 0 && (
+          <div className="pr-sitecopy-panel" data-sitecopy-panel>
+            <Section title="Where should this copy go?" flush>
+              <PickList
+                label="Sites"
+                value={destination}
+                disabled={state.busy}
+                autoFocus
+                items={sites
+                  .filter((s) => s.id !== sourceSiteId)
+                  .map((s) => ({ value: s.id, label: s.name ?? s.id }))}
+                onChange={handleDestination}
+              />
+              {sites.length < 2 && (
+                <p>
+                  <Button onPress={onAddSite}>Add a site…</Button>
+                </p>
+              )}
+              {destination && (
+                <PickList
+                  label="Collections"
+                  value={collection}
+                  disabled={state.busy}
+                  empty="This site has no writable collections."
+                  items={availableCollections.map((c) => ({
+                    value: c.name,
+                    label: c.label ?? c.name,
+                  }))}
+                  onChange={(c) => {
+                    refreshGeneration.current++;
+                    refreshLock.current = false;
+                    setRefreshing(false);
+                    setFurthestVisitedStep(0);
+                    setStep(0);
+                    setCollection(c);
+                    if (c) {
+                      const next = { siteId: destination, collection: c };
+                      setLastDestination(next);
+                      void state.prepare(source, next);
+                    } else {
+                      setStep(0);
+                      setLastDestination(null);
+                      state.reset();
+                    }
+                  }}
+                />
+              )}
+              {destination && schemas[destination]?.length === 0 && (
+                <Notice kind="warn">
+                  <p>{schemaErrors[destination] ?? "This site has no writable collections."}</p>
+                </Notice>
+              )}
+            </Section>
+          </div>
+        )}
+        {step === 1 && plan && choices && (
+          <div className="pr-sitecopy-panel" data-sitecopy-panel>
+            <Section title="Review the fields" flush>
+              <p className="pr-sitecopy-revision">
+                Source revision · {plan.sourceRev.slice(0, 10)}
+              </p>
               <TextField
                 label="Destination slug"
+                error={slugIssues[0]}
                 value={choices.slug}
                 disabled={state.busy}
                 onChange={(slug) => change((c) => ({ ...c, slug }))}
               />
-              {plan.sourceFields.map((sf) => {
-                const mapped = choices.mappings.find(
-                  (m) => JSON.stringify(m.sourcePath) === JSON.stringify(sf.path),
-                );
-                const target = mapped?.destinationPath ?? [];
-                const targets = leaves(plan.destinationFields).filter(
-                  ({ field }) =>
-                    field.type === sf.field.type ||
-                    (field.type === "text" && sf.field.type === "string") ||
-                    (field.type === "string" && sf.field.type === "text"),
-                );
-                return (
-                  <div className="pr-sitecopy-map" key={sf.path.join(".")}>
-                    <span>{sf.path.join(".")}</span>
-                    <Select
-                      label={`Map ${sf.path.join(".")}`}
-                      value={target.length ? JSON.stringify(target) : ""}
-                      disabled={state.busy}
-                      onChange={(value) => {
-                        const path = value ? (JSON.parse(value) as string[]) : [];
-                        change((c) => {
-                          const fields = { ...c.fields };
-                          if (mapped) delete fields[mapped.destinationPath.join(".")];
-                          if (path.length) delete fields[path.join(".")];
-                          return {
-                            ...c,
-                            fields,
-                            mappings: c.mappings
-                              .filter(
-                                (m) => JSON.stringify(m.sourcePath) !== JSON.stringify(sf.path),
-                              )
-                              .concat(
-                                path.length ? [{ sourcePath: sf.path, destinationPath: path }] : [],
-                              ),
-                            omitted: path.length
-                              ? c.omitted.filter(
-                                  (p) => JSON.stringify(p) !== JSON.stringify(sf.path),
+              <div className="pr-sitecopy-maps">
+                {plan.sourceFields.map((sf) => {
+                  const mapped = choices.mappings.find(
+                    (m) => JSON.stringify(m.sourcePath) === JSON.stringify(sf.path),
+                  );
+                  const target = mapped?.destinationPath ?? [];
+                  const targets = leaves(plan.destinationFields).filter(
+                    ({ field }) =>
+                      field.type === sf.field.type ||
+                      (field.type === "text" && sf.field.type === "string") ||
+                      (field.type === "string" && sf.field.type === "text"),
+                  );
+                  return (
+                    <div className="pr-sitecopy-map" key={sf.path.join(".")}>
+                      <Select
+                        label={`${sf.path.join(".")} maps to`}
+                        fill
+                        value={target.length ? JSON.stringify(target) : ""}
+                        disabled={state.busy}
+                        onChange={(value) => {
+                          const path = value ? (JSON.parse(value) as string[]) : [];
+                          change((c) => {
+                            const fields = { ...c.fields };
+                            if (mapped) delete fields[mapped.destinationPath.join(".")];
+                            if (path.length) delete fields[path.join(".")];
+                            return {
+                              ...c,
+                              fields,
+                              mappings: c.mappings
+                                .filter(
+                                  (m) => JSON.stringify(m.sourcePath) !== JSON.stringify(sf.path),
                                 )
-                              : [
-                                  ...c.omitted.filter(
+                                .concat(
+                                  path.length
+                                    ? [{ sourcePath: sf.path, destinationPath: path }]
+                                    : [],
+                                ),
+                              omitted: path.length
+                                ? c.omitted.filter(
                                     (p) => JSON.stringify(p) !== JSON.stringify(sf.path),
-                                  ),
-                                  sf.path,
-                                ],
-                          };
-                        });
-                      }}
-                    >
-                      <option value="">Omit</option>
-                      {targets.map(({ path, field }) => (
-                        <option key={JSON.stringify(path)} value={JSON.stringify(path)}>
-                          {field.label ?? path.join(" › ")}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                );
-              })}
+                                  )
+                                : [
+                                    ...c.omitted.filter(
+                                      (p) => JSON.stringify(p) !== JSON.stringify(sf.path),
+                                    ),
+                                    sf.path,
+                                  ],
+                            };
+                          });
+                        }}
+                      >
+                        <option value="">Omit</option>
+                        {targets.map(({ path, field }) => (
+                          <option key={JSON.stringify(path)} value={JSON.stringify(path)}>
+                            {field.label ?? path.join(" › ")}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  );
+                })}
+              </div>
               <MediaContext.Provider value={null}>
                 <EntryForm
                   fields={plan.destinationFields}
                   values={state.review?.fields ?? displayedFields.current}
                   keys={Object.keys(choices.fields)}
+                  issues={fieldIssues.filter((i) => i.field !== "slug")}
                   readOnly={state.busy}
                   onChange={(fields) => change((c) => ({ ...c, fields: fieldOverrides(fields) }))}
                 />
@@ -432,26 +523,12 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                     ))}
                 </Select>
               )}
-              {plan.diagnostics
-                .filter((diagnostic) => diagnostic.severity === "warning")
-                .map((warning) => (
-                  <Checkbox
-                    key={warning.id}
-                    label={warning.message}
-                    checked={choices.acknowledge.includes(warning.id)}
-                    disabled={state.busy}
-                    onChange={(checked) =>
-                      change((c) => ({
-                        ...c,
-                        acknowledge: checked
-                          ? [...c.acknowledge, warning.id]
-                          : c.acknowledge.filter((id) => id !== warning.id),
-                      }))
-                    }
-                  />
-                ))}
             </Section>
-            <Section title="Media">
+          </div>
+        )}
+        {step === 2 && plan && choices && (
+          <div className="pr-sitecopy-panel" data-sitecopy-panel>
+            <Section title="Media and final review" flush>
               {!online && choices.media.some((choice) => choice.action === "copy") && (
                 <Notice kind="warn">
                   <p>
@@ -460,84 +537,123 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                   </p>
                 </Notice>
               )}
-              <Select
-                label="Media handling"
-                value={choices.media[0]?.action ?? "keep"}
-                disabled={state.busy}
-                onChange={(value) =>
-                  change((c) => ({
-                    ...c,
-                    media: c.media.map((m) => ({
-                      ...m,
-                      action: value as "keep" | "copy",
-                    })),
-                  }))
-                }
-              >
-                <option value="keep">Keep source links</option>
-                <option value="copy">Copy media</option>
-              </Select>
+              {plan.mediaGroups.length === 0 ? (
+                <p className="pr-sitecopy-note">This entry has no media to copy.</p>
+              ) : (
+                <>
+                  <p className="pr-sitecopy-note">
+                    {plan.assets.length} media file{plan.assets.length === 1 ? "" : "s"} in{" "}
+                    {plan.mediaGroups.length} location{plan.mediaGroups.length === 1 ? "" : "s"}.
+                    Copies are transferred when you create the draft.
+                  </p>
+                  {plan.mediaGroups.length > 1 && (
+                    <Segmented
+                      compact
+                      label="All media"
+                      value={
+                        choices.media.every((m) => m.action === "copy")
+                          ? "copy"
+                          : choices.media.every((m) => m.action === "keep")
+                            ? "keep"
+                            : "mixed"
+                      }
+                      disabled={state.busy}
+                      options={[
+                        { value: "keep", label: "Keep all links" },
+                        { value: "copy", label: "Copy all" },
+                      ]}
+                      onChange={(value) =>
+                        value !== "mixed" &&
+                        change((c) => ({
+                          ...c,
+                          media: c.media.map((m) => ({ ...m, action: value })),
+                        }))
+                      }
+                    />
+                  )}
+                </>
+              )}
               {plan.mediaGroups.map((g) => {
                 const selected = choices.media.find((m) => m.groupId === g.id) ?? {
                   groupId: g.id,
                   action: "keep" as const,
                 };
                 const targets = g.eligibleTargets.filter((t) => t.storage === g.sourceStorage);
+                const assets = plan.assets.filter((asset) => asset.groupIds.includes(g.id));
                 return (
                   <div key={g.id} className="pr-sitecopy-media">
-                    <strong>
-                      {g.sourceStorage === "repo" ? "Repository media" : "Object storage"}
-                      {g.sourceTarget ? ` · ${g.sourceTarget}` : ""}
-                    </strong>
-                    <Select
-                      label={`${g.id} handling`}
-                      value={selected.action}
-                      disabled={state.busy}
-                      onChange={(value) =>
-                        change((c) => ({
-                          ...c,
-                          media: c.media.map((m) =>
-                            m.groupId === g.id ? { ...m, action: value as "keep" | "copy" } : m,
-                          ),
-                        }))
-                      }
-                    >
-                      <option value="keep">Keep links</option>
-                      <option value="copy">Copy media</option>
-                    </Select>
-                    <Select
-                      label={`${g.id} destination`}
-                      value={selected.target ?? g.requiredDestinationTarget ?? ""}
-                      disabled={state.busy}
-                      onChange={(value) =>
-                        change((c) => ({
-                          ...c,
-                          media: c.media.map((m) =>
-                            m.groupId === g.id ? { ...m, target: value } : m,
-                          ),
-                        }))
-                      }
-                    >
-                      <option value="">Choose eligible target</option>
-                      {targets.map((t) => (
-                        <option key={t.name} value={t.name}>
-                          {t.name}
-                          {t.bucket ? ` · ${t.bucket}` : ""} · {t.output || "public path"}
-                        </option>
-                      ))}
-                    </Select>
+                    <div className="pr-sitecopy-media-head">
+                      <strong>
+                        {g.sourceStorage === "repo" ? "Repository media" : "Object storage"}
+                        {g.sourceTarget ? ` · ${g.sourceTarget}` : ""}
+                      </strong>
+                      <Segmented
+                        compact
+                        label={`${g.id} handling`}
+                        value={selected.action}
+                        disabled={state.busy}
+                        options={[
+                          { value: "keep", label: "Keep links" },
+                          { value: "copy", label: "Copy media" },
+                        ]}
+                        onChange={(value) =>
+                          change((c) => ({
+                            ...c,
+                            media: c.media.map((m) =>
+                              m.groupId === g.id ? { ...m, action: value } : m,
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
+                    {selected.action === "copy" && targets.length > 0 && (
+                      <Select
+                        label={`${g.id} destination`}
+                        value={selected.target ?? g.requiredDestinationTarget ?? ""}
+                        disabled={state.busy}
+                        fill
+                        onChange={(value) =>
+                          change((c) => ({
+                            ...c,
+                            media: c.media.map((m) =>
+                              m.groupId === g.id ? { ...m, target: value } : m,
+                            ),
+                          }))
+                        }
+                      >
+                        <option value="">Choose eligible target</option>
+                        {targets.map((t) => (
+                          <option key={t.name} value={t.name}>
+                            {t.name}
+                            {t.bucket ? ` · ${t.bucket}` : ""} · {t.output || "public path"}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
                     {selected.action === "copy" && targets.length === 0 && (
-                      <p>No eligible media destination is configured for this group.</p>
+                      <Notice kind="warn">
+                        <p>No eligible media destination is configured for this group.</p>
+                      </Notice>
                     )}
                     <ul className="pr-sitecopy-assets">
-                      {plan.assets
-                        .filter((asset) => asset.groupIds.includes(g.id))
-                        .map((asset) => (
-                          <li key={asset.id}>
+                      {assets.map((asset) => (
+                        <li key={asset.id}>
+                          <span>
                             <code>{asset.reference}</code>
-                            {asset.size ? ` · ${Math.ceil(asset.size / 1024)} KB` : ""}
-                          </li>
-                        ))}
+                            {asset.size ? <small>{Math.ceil(asset.size / 1024)} KB</small> : null}
+                          </span>
+                          {assetDiagnostics(asset.id).map((d) => (
+                            <span
+                              key={d.id}
+                              className="pr-sitecopy-asset-issue"
+                              data-severity={d.severity}
+                              role="alert"
+                            >
+                              {d.message}
+                            </span>
+                          ))}
+                        </li>
+                      ))}
                     </ul>
                     {selected.action === "copy" &&
                       targets.some(
@@ -559,7 +675,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
               {plan.mediaGroups.some(
                 (g) => !g.eligibleTargets.some((target) => target.storage === g.sourceStorage),
               ) && (
-                <p>
+                <p className="pr-sitecopy-note">
                   Configure destination media before copying.{" "}
                   <Button
                     disabled={refreshing}
@@ -579,18 +695,32 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                   </Button>
                 </p>
               )}
-              <p>
-                {plan.assets.length} media reference(s); copy transfers happen only after Create
-                draft.
-              </p>
             </Section>
-            <Section title="Review">
+            <Section title="Review" flush>
+              {plan.diagnostics
+                .filter((diagnostic) => diagnostic.severity === "warning")
+                .map((warning) => (
+                  <Checkbox
+                    key={warning.id}
+                    label={warning.message}
+                    checked={choices.acknowledge.includes(warning.id)}
+                    disabled={state.busy}
+                    onChange={(checked) =>
+                      change((c) => ({
+                        ...c,
+                        acknowledge: checked
+                          ? [...c.acknowledge, warning.id]
+                          : c.acknowledge.filter((id) => id !== warning.id),
+                      }))
+                    }
+                  />
+                ))}
               {state.review && (
                 <>
                   <p>
                     Draft path: <code>{state.review.path}</code>
                   </p>
-                  {state.review.diagnostics.map((d) => (
+                  {generalDiagnostics.map((d) => (
                     <Notice key={d.id} kind={d.severity === "blocker" ? "error" : "warn"}>
                       <p>{d.message}</p>
                     </Notice>
@@ -598,7 +728,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                 </>
               )}
             </Section>
-          </>
+          </div>
         )}
         {state.error && (
           <Notice
@@ -628,20 +758,6 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
             <p>{refreshError}</p>
           </Notice>
         )}
-        <div className="pr-sitecopy-actions">
-          <Button onPress={onClose} disabled={state.busy}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            onPress={() => void create()}
-            disabled={
-              state.busy || refreshing || !state.review?.canCreate || state.newOperationNotice
-            }
-          >
-            {state.busy ? "Reviewing…" : "Create draft"}
-          </Button>
-        </div>
       </div>
       {bindingTarget && (
         <ChooseStorage

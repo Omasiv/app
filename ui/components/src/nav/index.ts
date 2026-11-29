@@ -8,3 +8,4 @@ export * from "./SiteTile";
 export * from "./SpacesRow";
 export * from "./NavIcon";
 export * from "./Tabs";
+export * from "./StepBars";

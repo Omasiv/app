@@ -11,6 +11,8 @@ export interface TabItem<T extends string> {
   count?: number;
   /** The count is of problems (e.g. broken links): shown as a red badge. */
   alert?: boolean;
+  /** Not choosable yet (e.g. a wizard step not reached). */
+  disabled?: boolean;
 }
 
 export interface TabsProps<T extends string> {
@@ -171,6 +173,7 @@ export function Tabs<T extends string>({
                 <button
                   type="button"
                   data-tabs-item=""
+                  disabled={t.disabled}
                   data-tabs-current={on ? "true" : undefined}
                   data-tabs-value={t.value}
                   {...(navigation
@@ -190,7 +193,8 @@ export function Tabs<T extends string>({
                       })}
                 />
               }
-              onPress={() => onChange(t.value)}
+              opacity={t.disabled ? 0.45 : 1}
+              onPress={() => !t.disabled && onChange(t.value)}
             >
               <Text
                 fontFamily="body"

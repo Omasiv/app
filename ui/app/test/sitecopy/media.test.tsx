@@ -5,6 +5,7 @@ import type { SiteCopyPlan } from "@pressroom/bridge";
 import { SiteCopyDialog } from "../../src/sitecopy";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { toFields, toReview, pickSite, pickCollection } from "./steps";
 
 describe("site copy media review", () => {
   it("keeps explicit field values when opening destination media settings", async () => {
@@ -40,12 +41,14 @@ describe("site copy media review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     const title = await within(dialog).findByRole("textbox", { name: "Title" });
     await user.clear(title);
     await user.type(title, "An explicit title");
     await within(dialog).findByDisplayValue("An explicit title");
+    await toReview(user, dialog);
     await user.click(await within(dialog).findByRole("button", { name: /configure media/i }));
     expect(onConfigureMedia).toHaveBeenCalledWith(
       "site2",
@@ -117,15 +120,18 @@ describe("site copy media review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     const title = await within(dialog).findByRole("textbox", { name: "Title" });
     await user.clear(title);
     await user.type(title, "Bound title");
     await within(dialog).findByDisplayValue("Bound title");
-    await user.selectOptions(
-      within(dialog).getByRole("combobox", { name: "hero handling" }),
-      "copy",
+    await toReview(user, dialog);
+    await user.click(
+      within(within(dialog).getByRole("radiogroup", { name: "hero handling" })).getByRole("radio", {
+        name: "Copy media",
+      }),
     );
     await user.selectOptions(
       within(dialog).getByRole("combobox", { name: "hero destination" }),
@@ -140,6 +146,7 @@ describe("site copy media review", () => {
       "storage1",
     );
     await user.click(within(binding).getByRole("button", { name: "Use this storage" }));
+    await toFields(user, dialog);
     expect(await within(dialog).findByDisplayValue("Bound title")).toBeTruthy();
   });
 });

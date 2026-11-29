@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SiteCopyDialog } from "../../src/sitecopy";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { toDestination, toFields, toReview, pickSite, pickCollection } from "./steps";
 
 describe("site copy field review", () => {
   it("shows reviewed mapped values and recalculates the destination path from the chosen slug", async () => {
@@ -30,13 +31,14 @@ describe("site copy field review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
-    expect(await within(dialog).findByText("Draft path:")).toBeTruthy();
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     expect(within(dialog).getByRole("textbox", { name: "Title" })).toBeTruthy();
     const slug = within(dialog).getByLabelText("Destination slug");
     await user.clear(slug);
     await user.type(slug, "independent-copy");
+    await toReview(user, dialog);
     expect(await within(dialog).findByText("content/posts/independent-copy.md")).toBeTruthy();
   });
 
@@ -64,8 +66,9 @@ describe("site copy field review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     const title = await within(dialog).findByRole("textbox", { name: "Title" });
     await user.clear(title);
     await user.type(title, "First edit");
@@ -110,9 +113,9 @@ describe("site copy field review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
-    await within(dialog).findByText("Draft path:");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     const updated = await bridge.saveDraft("site1", {
       ref: sourceEntry.ref,
       base: sourceEntry.base,
@@ -173,9 +176,9 @@ describe("site copy field review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
-    await within(dialog).findByText("Draft path:");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     const slug = within(dialog).getByLabelText("Destination slug");
     fireEvent.change(slug, { target: { value: "preserved-slug" } });
     await within(dialog).findByText(/source entry changed/i);
@@ -248,10 +251,9 @@ describe("site copy field review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    const site = within(dialog).getByRole("combobox", { name: "Site" });
-    await user.selectOptions(site, "site2");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
-    await within(dialog).findByText("Draft path:");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     fireEvent.change(within(dialog).getByLabelText("Destination slug"), {
       target: { value: "stale-plan" },
     });
@@ -262,18 +264,17 @@ describe("site copy field review", () => {
     const prepares = bridge.calls.filter((call) => call.method === "prepareSiteCopy").length;
     // The refresh call enters getEntry, then remains suspended until the selected destination has
     // changed and prepared its own plan.
+    await toDestination(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Refresh from saved source" }));
     await vi.waitFor(() => {
       expect(bridge.calls.filter((call) => call.method === "getEntry")).toHaveLength(
         entryReads + 1,
       );
     });
-    expect(within(dialog).getByRole("button", { name: "Create draft" })).toHaveProperty(
-      "disabled",
-      true,
-    );
-    await user.selectOptions(site, "site3");
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Collection" }), "posts");
+    expect(within(dialog).getByRole("button", { name: "Next" })).toHaveProperty("disabled", true);
+    await pickSite(user, dialog, "site3");
+    await pickCollection(user, dialog, "posts");
+    await toReview(user, dialog);
     expect(await within(dialog).findByText("Draft path:")).toBeTruthy();
     const currentPath = await within(dialog).findByText("content/third/hello.md");
 
@@ -291,7 +292,12 @@ describe("site copy field review", () => {
       ).toEqual(new Array(newRequests.length).fill("site3"));
     });
     expect(bridge.calls.some((call) => call.method === "createSiteCopy")).toBe(false);
-    expect(within(dialog).getByRole("combobox", { name: "Site" })).toHaveProperty("value", "site3");
+    await toDestination(user, dialog);
+    expect(
+      within(dialog)
+        .getByRole("button", { name: /^Third/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("ignores a delayed source refresh after the collection changes", async () => {
@@ -327,10 +333,9 @@ describe("site copy field review", () => {
     );
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog", { name: "Copy to another site" });
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Site" }), "site2");
-    const collection = within(dialog).getByRole("combobox", { name: "Collection" });
-    await user.selectOptions(collection, "posts");
-    await within(dialog).findByText("Draft path:");
+    await pickSite(user, dialog, "site2");
+    await pickCollection(user, dialog, "posts");
+    await toFields(user, dialog);
     fireEvent.change(within(dialog).getByLabelText("Destination slug"), {
       target: { value: "stale-plan" },
     });
@@ -338,11 +343,13 @@ describe("site copy field review", () => {
 
     const release = bridge.hold("getEntry");
     const before = bridge.calls.filter((call) => call.method === "getEntry").length;
+    await toDestination(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Refresh from saved source" }));
     await vi.waitFor(() => {
       expect(bridge.calls.filter((call) => call.method === "getEntry")).toHaveLength(before + 1);
     });
-    await user.selectOptions(collection, "pages");
+    await pickCollection(user, dialog, "pages");
+    await toReview(user, dialog);
     expect(await within(dialog).findByText("content/changed/hello.md")).toBeTruthy();
     release();
     await vi.waitFor(() => {

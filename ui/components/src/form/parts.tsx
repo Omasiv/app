@@ -7,6 +7,8 @@ export const Label = styled(Text, {
   fontSize: "body",
   fontWeight: "500",
   color: "$text",
+  // Lines up with the text inside the input box below (FormBox pads the same).
+  paddingHorizontal: "2.5",
 });
 
 export const Help = styled(Text, {
@@ -14,6 +16,7 @@ export const Help = styled(Text, {
   fontFamily: "body",
   fontSize: 12,
   color: "$muted",
+  paddingHorizontal: "2.5",
 });
 
 export const ErrorText = styled(Text, {
@@ -21,6 +24,7 @@ export const ErrorText = styled(Text, {
   fontFamily: "body",
   fontSize: 12,
   color: "$red",
+  paddingHorizontal: "2.5",
 });
 
 /** The box of a text input or select. */
