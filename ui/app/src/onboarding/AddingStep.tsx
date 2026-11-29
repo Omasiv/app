@@ -53,7 +53,7 @@ export interface AddingStepProps {
   onBackground?(): void;
 }
 
-/** The copy being made: named steps, no percentage (git reports no byte counts), cancel at any point. */
+/** The copy being made: named steps and a moving bar, cancel at any point. */
 export function AddingStep({
   bridge,
   job,
@@ -107,13 +107,8 @@ export function AddingStep({
       <p className="as-sr" role="status" aria-live="polite">
         {job.status === "running" ? ADD_STEPS.find((s) => s.id === job.phase)?.label : ""}
       </p>
-      <div className="as-actions as-split">
-        <small>
-          {job.status === "running"
-            ? "Git doesn't report how much is left, so there is no percentage."
-            : ""}
-        </small>
-        <span>
+      <div className="as-actions as-right">
+        <span className="as-end">
           {job.status === "running" && (
             <>
               {onBackground && <Button onPress={onBackground}>Keep using the app</Button>}

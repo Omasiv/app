@@ -56,6 +56,9 @@
 .as-footer {
   justify-content: space-between;
 }
+.as-actions.as-right {
+  justify-content: flex-end;
+}
 .as-end {
   display: flex;
   align-items: center;
