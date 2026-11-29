@@ -235,8 +235,19 @@
   max-width: 600px;
 }
 
-.as-guide[data-entry="app"] > .sc-map {
+.as-guide[data-entry="app"] {
+  gap: 8px;
+}
+
+/* In the sheet the strip sits on its own panel, matching the card below it, never on the scrim. */
+.as-sheet .as-guide[data-entry="app"] > .sc-map {
   max-width: none;
+  box-sizing: border-box;
+  padding: 12px 26px;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  box-shadow: var(--float);
 }
 
 .as-welcome .sc-welcome {
