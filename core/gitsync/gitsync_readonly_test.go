@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/webxsid/pressroom/core/gitsync"
@@ -46,6 +48,43 @@ func TestReadFileAtMainReturnsHeldCommit(t *testing.T) {
 	got, err = gitsync.ReadFileAtMain(dir, "main", heldPath)
 	if err != nil || string(got) != "held\n" {
 		t.Fatalf("ReadFileAtMain = %q, %v; want the held content", got, err)
+	}
+}
+
+func TestReadFileAtMainNeedsBothHeldRefs(t *testing.T) {
+	_, url := seed(t)
+	dir := t.TempDir()
+	a := heldDevice(t, url, dir)
+	commitMain(t, a, heldPath, "held\n", "fix typo")
+
+	git := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+	var synced string
+	for _, line := range strings.Split(git("for-each-ref", "--format=%(refname)"), "\n") {
+		if strings.HasSuffix(line, "/main/synced") {
+			synced = line
+		}
+	}
+	if synced == "" {
+		t.Fatal("no synced ref found")
+	}
+
+	got, err := gitsync.ReadFileAtMain(dir, "main", heldPath)
+	if err != nil || string(got) != "held\n" {
+		t.Fatalf("both refs: %q, %v; want the held content", got, err)
+	}
+	git("update-ref", "-d", synced)
+	got, err = gitsync.ReadFileAtMain(dir, "main", heldPath)
+	if err != nil || string(got) == "held\n" {
+		t.Fatalf("local ref only: %q, %v; want the tracking content", got, err)
 	}
 }
 

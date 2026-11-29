@@ -148,7 +148,9 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 		current := findingsFor(rep, e.SourceID)
 		if e.Action == ActionRemove && findKind(e.Findings, KindDuplicate) != nil {
 			if dup := findKind(current, KindDuplicate); dup != nil {
-				if reason := keeperProblem(e, dup.Evidence.DuplicateOf, removedBy(p, e), subscribed); reason != "" {
+				gone := removedBy(p, e)
+				reason := keeperProblem(e, dup.Evidence.DuplicateOf, gone, subscribed)
+				if reason != "" {
 					probs = append(probs, Problem{SourceID: e.SourceID, Reason: reason})
 					continue
 				}

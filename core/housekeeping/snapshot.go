@@ -65,9 +65,15 @@ func LoadFeeds(dataDir string) ([]Feed, error) {
 		return nil, err
 	}
 
-	store := reader.NewStore(dir)
+	return FeedsFrom(reader.NewStore(dir), sources)
+}
+
+// FeedsFrom joins each source with what store knows about it: its fetch state, its newest
+// post and its unread count. Missing state or items mean zero values, not an error.
+func FeedsFrom(store *reader.Store, sources []reader.Source) ([]Feed, error) {
 	feeds := make([]Feed, 0, len(sources))
 	for _, s := range sources {
+		var err error
 		f := Feed{Source: s}
 		if f.State, err = store.State(s.ID); err != nil {
 			return nil, err

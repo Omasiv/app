@@ -83,28 +83,7 @@ func (s *Service) cleanupFeeds() ([]housekeeping.Feed, error) {
 	if err != nil {
 		return nil, err
 	}
-	store := s.feedStore()
-	feeds := make([]housekeeping.Feed, 0, len(srcs))
-	for _, src := range srcs {
-		f := housekeeping.Feed{Source: src}
-		if f.State, err = store.State(src.ID); err != nil {
-			return nil, err
-		}
-		items, err := store.Items(src.ID)
-		if err != nil {
-			return nil, err
-		}
-		for _, it := range items {
-			if it.Published.After(f.Newest) {
-				f.Newest = it.Published
-			}
-		}
-		if f.Unread, err = store.Unread(src.ID); err != nil {
-			return nil, err
-		}
-		feeds = append(feeds, f)
-	}
-	return feeds, nil
+	return housekeeping.FeedsFrom(s.feedStore(), srcs)
 }
 
 // cleanupProblems revalidates p against the live feeds. The result maps source ID to reason

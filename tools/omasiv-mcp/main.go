@@ -19,10 +19,7 @@ const appName = "omasiv"
 func main() {
 	dataDir := flag.String("data-dir", "", "the app's data directory (default: the app's own)")
 	flag.Parse()
-	dir := *dataDir
-	if dir == "" {
-		dir = defaultDataDir()
-	}
+	dir := resolveDataDir(*dataDir)
 	if dir == "" {
 		fmt.Fprintln(os.Stderr, "omasiv-mcp: no data directory; pass --data-dir")
 		os.Exit(2)

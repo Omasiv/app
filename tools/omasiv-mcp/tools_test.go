@@ -229,17 +229,21 @@ func TestServer_writesOnlyInbox(t *testing.T) {
 	cs := connect(t, dataDir)
 	before := snapshot(t, dataDir)
 	for _, c := range []struct {
-		name string
-		args any
+		name    string
+		args    any
+		wantErr bool
 	}{
-		{"reader_health_report", map[string]any{}},
-		{"list_reader_feeds", map[string]any{}},
-		{"create_cleanup_plan", movedRequest(srcs)},
+		{"reader_health_report", map[string]any{}, false},
+		{"list_reader_feeds", map[string]any{}, false},
+		{"create_cleanup_plan", movedRequest(srcs), false},
 		{"create_cleanup_plan", map[string]any{"entries": []map[string]any{
-			{"sourceID": "nope", "action": "remove"},
-		}}},
+			{"sourceID": "nope", "action": "remove", "reason": "x"},
+		}}, true},
 	} {
-		call(t, cs, c.name, c.args)
+		res := call(t, cs, c.name, c.args)
+		if res.IsError != c.wantErr {
+			t.Fatalf("%s IsError = %v, want %v: %+v", c.name, res.IsError, c.wantErr, res.Content)
+		}
 		if after := snapshot(t, dataDir); !reflect.DeepEqual(before, after) {
 			t.Fatalf("%s changed files outside %s", c.name, housekeeping.InboxDir)
 		}

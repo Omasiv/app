@@ -368,3 +368,37 @@ func TestFetch_mixedChainIsNotMoved(t *testing.T) {
 		t.Errorf("MovedTo = %q, want empty", res.MovedTo)
 	}
 }
+
+func TestFetch_movedToSurvivesNotModified(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/feed.xml", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("If-None-Match") == `"v1"` {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("ETag", `"v1"`)
+		w.Header().Set("Content-Type", "application/rss+xml")
+		fmt.Fprint(w, rssFixture)
+	})
+	mux.HandleFunc("/old", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/feed.xml", http.StatusMovedPermanently)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	f := &Fetcher{Client: srv.Client()}
+	s := NewSource(KindFeed, srv.URL+"/old", "")
+	first, err := f.Fetch(context.Background(), s, Validators{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.Fetch(context.Background(), s, first.Validators)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.NotModified {
+		t.Fatal("second fetch was not a 304")
+	}
+	if want := srv.URL + "/feed.xml"; res.MovedTo != want {
+		t.Errorf("MovedTo after 304 = %q, want %q", res.MovedTo, want)
+	}
+}
