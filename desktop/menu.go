@@ -25,6 +25,9 @@ type menuSection struct {
 var appMenuSections = []menuSection{
 	{label: "File", items: [][]menuItem{
 		{
+			{"entry.new", "New Entry", "CmdOrCtrl+N"},
+		},
+		{
 			{"library.capture.note", "New Note", "CmdOrCtrl+Shift+N"},
 			{"library.capture.scratchpad", "Write to Scratchpad", "CmdOrCtrl+Shift+J"},
 			{"library.new-map", "New Map", ""},

@@ -65,6 +65,32 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const { nav, dispatch } = c;
+  // New entry: in the collection you are in, else the site's first; one per collection too, for
+  // a site with several.
+  const canWrite = mode === "site" && !!c.siteId && c.schemaSite === c.siteId;
+  const newIn = (name: string) => () =>
+    c.go({ kind: "new-entry", siteId: c.siteId, collection: name });
+  const target = c.collection ?? c.collections[0];
+  useCommands([
+    {
+      id: "entry.new",
+      title: "New entry",
+      keys: "$mod+n",
+      group: "Edit",
+      aliases: ["create entry", "add entry", "new post", "new page", "write"],
+      enabled: canWrite && !!target,
+      run: () => target && newIn(target.name)(),
+    },
+    ...(canWrite && c.collections.length > 1
+      ? c.collections.map((col) => ({
+          id: `entry.new.${col.name}`,
+          title: `New entry in ${col.label || col.name}`,
+          group: "Edit",
+          palette: true,
+          run: newIn(col.name),
+        }))
+      : []),
+  ]);
   // A move away from unsaved work waits for the shared dialog: Save draft, Discard or Cancel.
   const { confirmIfDirty } = useDirty();
   useEffect(() => {
