@@ -191,7 +191,9 @@ func TestAnalyze_oldestFetch(t *testing.T) {
 	a.State.LastFetch = ago(3 * day)
 	b := feed("b", "B", "https://b.example/feed")
 	b.State.LastFetch = ago(day)
-	c := Feed{Source: reader.Source{ID: "c", Kind: "rss", URL: "https://c.example/feed", Title: "C"}}
+	c := Feed{
+		Source: reader.Source{ID: "c", Kind: "rss", URL: "https://c.example/feed", Title: "C"},
+	}
 	r := Analyze([]Feed{b, c, a}, DefaultParams(), now)
 	if !r.OldestFetch.Equal(ago(3 * day)) {
 		t.Fatalf("OldestFetch = %v, want %v", r.OldestFetch, ago(3*day))
@@ -208,7 +210,8 @@ func TestAnalyze_stableOrder(t *testing.T) {
 	moved := feed("a", "Alpha", "https://a.example/feed")
 	moved.State.MovedTo = "https://a2.example/feed"
 	r := Analyze([]Feed{bad, moved}, DefaultParams(), now)
-	if len(r.Findings) != 2 || r.Findings[0].Kind != KindFailing || r.Findings[1].Kind != KindMoved {
+	if len(r.Findings) != 2 || r.Findings[0].Kind != KindFailing ||
+		r.Findings[1].Kind != KindMoved {
 		t.Fatalf("order = %+v", r.Findings)
 	}
 }

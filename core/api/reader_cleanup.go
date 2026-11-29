@@ -117,6 +117,16 @@ func (s *Service) cleanupProblems(
 		}
 		if moved[e.SourceID] != e.NewAddress {
 			probs[e.SourceID] = "the feed's new address changed"
+			continue
+		}
+		// Following an address that is already a subscription would overwrite that
+		// subscription's title and folder.
+		want := housekeeping.NormalizeAddress(e.NewAddress)
+		for _, f := range feeds {
+			if f.Source.ID != e.SourceID && housekeeping.NormalizeAddress(f.Source.URL) == want {
+				probs[e.SourceID] = "already subscribed as " + f.Source.Title
+				break
+			}
 		}
 	}
 	return probs, feeds, nil
@@ -244,6 +254,26 @@ func (s *Service) ApplyCleanupPlan(
 		if e.Action == housekeeping.ActionRemove && e.Keep != "" && gone[e.Keep] {
 			skip("the source to keep was removed in this plan")
 			continue
+		}
+		// Re-read the live subscriptions and state right before acting, so a change since the
+		// check above (a feed recovered, an address taken) is caught. The slot lock is not held
+		// across the network calls of an apply.
+		if s.cleanupApplyHook != nil {
+			s.cleanupApplyHook(e.SourceID)
+		}
+		freshProbs, freshFeeds, ferr := s.cleanupProblems(p)
+		if ferr != nil {
+			skip(ferr.Error())
+			continue
+		}
+		if reason, bad := freshProbs[e.SourceID]; bad {
+			handled++
+			skip(reason)
+			continue
+		}
+		byID = make(map[string]housekeeping.Feed, len(freshFeeds))
+		for _, f := range freshFeeds {
+			byID[f.Source.ID] = f
 		}
 		switch e.Action {
 		case housekeeping.ActionRemove:

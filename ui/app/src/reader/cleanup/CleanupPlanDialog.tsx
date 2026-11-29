@@ -27,14 +27,19 @@ export function CleanupPlanDialog({ bridge, planId, onClose, onApplied }: Cleanu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const load = async () => {
+  const load = async (live: () => boolean = () => true) => {
     const [p, s] = await Promise.all([bridge.getCleanupPlan(planId), bridge.listFeedSources()]);
+    if (!live()) return;
     setSubs(s);
     setPlan(p);
     setChecked(new Set(p.entries.filter(startsChecked).map((e) => e.sourceId)));
   };
   useEffect(() => {
-    load().catch((e) => setError(errorText(e)));
+    let live = true;
+    load(() => live).catch((e) => live && setError(errorText(e)));
+    return () => {
+      live = false;
+    };
   }, [bridge, planId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const find = (id: string) => subs.find((s) => s.id === id);

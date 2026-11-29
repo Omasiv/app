@@ -46,8 +46,9 @@ type Service struct {
 	overviewMu             sync.Mutex
 	timesMu                sync.Mutex // media-times.json
 	cloneProgress          func(CloneProgress)
-	repoTransitionHook     func(string) error // deterministic interruption point for durable repo transitions
-	siteCopyTransitionHook func(string) error // deterministic site-copy crash-window tests
+	repoTransitionHook     func(string) error    // deterministic interruption point for durable repo transitions
+	siteCopyTransitionHook func(string) error    // deterministic site-copy crash-window tests
+	cleanupApplyHook       func(sourceID string) // test seam: runs between an entry's two checks
 	dataDir                string
 	store                  secrets.Store // tokens; the only place they are kept
 

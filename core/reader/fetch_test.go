@@ -369,6 +369,33 @@ func TestFetch_mixedChainIsNotMoved(t *testing.T) {
 	}
 }
 
+func TestFetch_permanentChainEndingAtSourceIsNotMoved(t *testing.T) {
+	var hits int
+	mux := http.NewServeMux()
+	mux.HandleFunc("/s", func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if hits == 1 {
+			http.Redirect(w, r, "/t", http.StatusMovedPermanently)
+			return
+		}
+		w.Header().Set("Content-Type", "application/rss+xml")
+		fmt.Fprint(w, rssFixture)
+	})
+	mux.HandleFunc("/t", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/s", http.StatusMovedPermanently)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	f := &Fetcher{Client: srv.Client()}
+	res, err := f.Fetch(context.Background(), NewSource(KindFeed, srv.URL+"/s", ""), Validators{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.MovedTo != "" {
+		t.Errorf("MovedTo = %q, want empty", res.MovedTo)
+	}
+}
+
 func TestFetch_movedToSurvivesNotModified(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/feed.xml", func(w http.ResponseWriter, r *http.Request) {

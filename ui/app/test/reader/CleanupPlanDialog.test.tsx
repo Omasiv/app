@@ -163,4 +163,42 @@ describe("CleanupPlanDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(await b.listCleanupPlans()).toEqual([]);
   });
+
+  it("a replaced address is a new subscription and the old one is gone", async () => {
+    const { b, user } = show();
+    await screen.findByText("Down Blog");
+    const before = (await b.listFeedSources()).find((s) => s.title === "Moved Blog")!;
+    await user.click(box("Down Blog"));
+    await user.click(box("Dup Blog"));
+    await user.click(screen.getByRole("button", { name: "Apply 1" }));
+    expect(await screen.findByText(/0 removed, 1 replaced/)).toBeTruthy();
+    const after = await b.listFeedSources();
+    expect(after.some((s) => s.id === before.id)).toBe(false);
+    expect(after.find((s) => s.url === "https://moved.example/new.xml")?.id).not.toBe(before.id);
+  });
+
+  it("ignores a slow load for a plan that is no longer shown", async () => {
+    const b = createFakeBridge(seed());
+    const real = b.getCleanupPlan;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    b.getCleanupPlan = async (id) => {
+      if (id !== "p1") {
+        return { id, createdAt: "", entries: [entry({ sourceId: "x", title: "Only P2" })] };
+      }
+      const p = await real(id);
+      await gate;
+      return p;
+    };
+    const ui = (id: string) => (
+      <CleanupPlanDialog bridge={b} planId={id} onClose={() => {}} onApplied={() => {}} />
+    );
+    const { rerender } = renderScreen(ui("p1"));
+    rerender(ui("p2"));
+    await screen.findByText("Only P2");
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByText("Only P2")).toBeTruthy();
+    expect(screen.queryByText("Down Blog")).toBeNull();
+  });
 });

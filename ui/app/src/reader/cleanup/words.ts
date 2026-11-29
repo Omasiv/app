@@ -24,7 +24,9 @@ const describe = (s: Subscription | undefined) => {
 
 /** The duplicate group of an entry: the feed that stays and the one being removed. "" if none. */
 export function keepLine(e: CleanupEntry, find: (id: string) => Subscription | undefined): string {
-  return e.keep ? `Keeping ${describe(find(e.keep))}; removing ${e.title}.` : "";
+  if (!e.keep) return "";
+  const kept = describe(find(e.keep));
+  return e.action === "remove" ? `Keeping ${kept}; removing ${e.title}.` : `Keeping ${kept}.`;
 }
 
 /** One plain line for a finding. `find` turns a source id into the feed the reader knows. */

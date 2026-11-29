@@ -289,17 +289,25 @@ export function ManageFeeds({
   const [planId, setPlanId] = useState("");
   /** The plan open in the dialog; held apart from `planId` so the result outlives the plan. */
   const [reviewing, setReviewing] = useState("");
-  const checkPlans = () =>
-    bridge.listCleanupPlans().then(
-      (plans) => setPlanId(plans[0]?.id ?? ""),
-      () => setPlanId(""),
+  const planCheck = useRef(0);
+  const checkPlans = () => {
+    const mine = ++planCheck.current; // an older response must not overwrite a newer one
+    return bridge.listCleanupPlans().then(
+      (plans) => {
+        if (mine === planCheck.current) setPlanId(plans[0]?.id ?? "");
+      },
+      () => {
+        if (mine === planCheck.current) setPlanId("");
+      },
     );
+  };
   useEffect(() => {
     void checkPlans();
     const again = () => document.visibilityState === "visible" && void checkPlans();
     window.addEventListener("focus", again);
     document.addEventListener("visibilitychange", again);
     return () => {
+      planCheck.current++; // nothing from this effect may land after cleanup
       window.removeEventListener("focus", again);
       document.removeEventListener("visibilitychange", again);
     };
@@ -356,7 +364,7 @@ export function ManageFeeds({
       </div>
       {error && <Notice kind="error">{error}</Notice>}
       {message && <Notice kind="success">{message}</Notice>}
-      {planId && (
+      {planId && !reviewing && (
         <Notice
           kind="info"
           title="A cleanup plan from your assistant is ready"

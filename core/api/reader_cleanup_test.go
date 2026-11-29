@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -336,5 +337,55 @@ func TestDiscardCleanupPlan(t *testing.T) {
 	}
 	if err := s.DiscardCleanupPlan("p1"); err == nil {
 		t.Fatal("discarding twice should fail")
+	}
+}
+
+func TestApplyCleanupPlan_skipsFeedThatRecoversBeforeItsApply(t *testing.T) {
+	s, web := feedService(t)
+	b := cleanupSub(t, s, web+"/feed.xml", "B", "")
+	makeFailing(t, s, b)
+	writeCleanupPlan(t, s, "p1", rm(b))
+	// B recovers after the plan was checked, just before its own apply.
+	hooked := false
+	s.cleanupApplyHook = func(id string) {
+		hooked = id == b
+		cleanupState(t, s, b, func(st *reader.SourceState) {
+			st.LastError, st.ErrorStatus, st.Failures, st.FailingSince = "", 0, 0, time.Time{}
+		})
+	}
+	res, err := s.ApplyCleanupPlan(context.Background(), "p1", []string{b})
+	if err != nil || res.Removed != 0 || len(res.Skipped) != 1 || res.Skipped[0].SourceID != b {
+		t.Fatalf("Apply = %+v, %v", res, err)
+	}
+	if !hooked {
+		t.Fatal("the hook did not run")
+	}
+	if _, ok := subIDs(t, s)[b]; !ok {
+		t.Fatal("B recovered and must stay")
+	}
+}
+
+func TestCleanupPlan_replaceAddressOntoExistingSubscription(t *testing.T) {
+	s, web := feedService(t)
+	ctx := context.Background()
+	old := cleanupSub(t, s, web+"/feed.xml", "Old", "")
+	newAddr := web + "/feed.xml?moved=1"
+	other := cleanupSub(t, s, newAddr, "Other", "Keepers")
+	cleanupState(t, s, old, func(st *reader.SourceState) { st.MovedTo = newAddr })
+	writeCleanupPlan(t, s, "p1", housekeeping.Request{
+		SourceID: old, Action: housekeeping.ActionReplaceAddress, NewAddress: newAddr,
+	})
+	v, err := s.GetCleanupPlan("p1")
+	if err != nil || len(v.Entries) != 1 ||
+		!strings.Contains(v.Entries[0].Problem, "already subscribed as") {
+		t.Fatalf("Get = %+v, %v", v, err)
+	}
+	res, err := s.ApplyCleanupPlan(ctx, "p1", []string{old})
+	if err != nil || res.Replaced != 0 || len(res.Skipped) != 1 {
+		t.Fatalf("Apply = %+v, %v", res, err)
+	}
+	subs := subIDs(t, s)
+	if _, ok := subs[old]; !ok || subs[other].Folder != "Keepers" || len(subs) != 2 {
+		t.Fatalf("subscriptions changed: %+v", subs)
 	}
 }

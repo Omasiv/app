@@ -129,6 +129,12 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 	for _, f := range feeds {
 		subscribed[f.Source.ID] = true
 	}
+	removals := make(map[string]bool)
+	for _, o := range p.Entries {
+		if o.Action == ActionRemove {
+			removals[o.SourceID] = true
+		}
+	}
 	var probs []Problem
 	for _, e := range p.Entries {
 		if !subscribed[e.SourceID] {
@@ -148,8 +154,7 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 		current := findingsFor(rep, e.SourceID)
 		if e.Action == ActionRemove && findKind(e.Findings, KindDuplicate) != nil {
 			if dup := findKind(current, KindDuplicate); dup != nil {
-				gone := removedBy(p, e)
-				reason := keeperProblem(e, dup.Evidence.DuplicateOf, gone, subscribed)
+				reason := keeperProblem(e, dup.Evidence.DuplicateOf, removals, subscribed)
 				if reason != "" {
 					probs = append(probs, Problem{SourceID: e.SourceID, Reason: reason})
 					continue
@@ -172,21 +177,12 @@ func (p Plan) Revalidate(feeds []Feed, rep Report) []Problem {
 	return probs
 }
 
-// removedBy returns the source IDs that entries other than e remove.
-func removedBy(p Plan, e Entry) map[string]bool {
-	out := make(map[string]bool)
-	for _, o := range p.Entries {
-		if o.Action == ActionRemove && o.SourceID != e.SourceID {
-			out[o.SourceID] = true
-		}
-	}
-	return out
-}
-
 // keeperProblem explains why a duplicate removal's keeper is unusable now ("" = fine): it must
 // be named, in the source's current duplicate group, still subscribed and not removed by
 // another entry of the plan.
 func keeperProblem(e Entry, group []string, removed, subscribed map[string]bool) string {
+	// removed holds every removal of the plan; the entry's own source is not "another entry".
+	removedElsewhere := removed[e.Keep] && e.Keep != e.SourceID
 	switch {
 	case e.Keep == "":
 		return "removing a duplicate needs a source to keep"
@@ -194,7 +190,7 @@ func keeperProblem(e Entry, group []string, removed, subscribed map[string]bool)
 		return fmt.Sprintf("keeper %q is not in the duplicate group", e.Keep)
 	case !subscribed[e.Keep]:
 		return fmt.Sprintf("keeper %q is no longer subscribed", e.Keep)
-	case removed[e.Keep]:
+	case removedElsewhere:
 		return fmt.Sprintf("keeper %q is removed by the same plan", e.Keep)
 	}
 	return ""

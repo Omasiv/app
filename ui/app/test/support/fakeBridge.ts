@@ -828,6 +828,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   const fakeSubs: Subscription[] = [];
   let cleanupPlans: CleanupPlanView[] = clone(seed.cleanupPlans ?? []);
+  let replacedN = 0;
   const fakeItems = new Map<string, (FakeFeedItem & { read: boolean })[]>();
   const followFake = (url: string, folder = "", title = "") => {
     const feed = seed.feeds?.[url];
@@ -3547,7 +3548,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           continue;
         }
         if (e.action === "replace_address") {
-          fakeSubs[i] = { ...fakeSubs[i], url: e.newAddress };
+          // Like the real one: the new address is a new subscription, the old source is gone.
+          const old = fakeSubs[i];
+          const id = `src-r${++replacedN}`;
+          fakeSubs.splice(i, 1, { ...old, id, url: e.newAddress });
+          fakeItems.set(id, []);
+          fakeItems.delete(e.sourceId);
           result.replaced++;
         } else {
           fakeSubs.splice(i, 1);

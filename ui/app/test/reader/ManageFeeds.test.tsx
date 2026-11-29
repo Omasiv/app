@@ -97,3 +97,42 @@ describe("ManageFeeds cleanup result", () => {
     );
   });
 });
+
+describe("ManageFeeds cleanup notice races", () => {
+  it("hides the notice while the plan is being reviewed", async () => {
+    const b = createFakeBridge(seed(true));
+    renderScreen(
+      <ManageFeeds
+        bridge={b}
+        sources={await b.listFeedSources()}
+        onChanged={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Review" }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByText("A cleanup plan from your assistant is ready")).toBeNull();
+  });
+
+  it("ignores an older plan check that answers after a newer one", async () => {
+    const b = createFakeBridge(seed(false));
+    const answers: Array<(v: Awaited<ReturnType<typeof b.listCleanupPlans>>) => void> = [];
+    b.listCleanupPlans = () => new Promise((resolve) => answers.push(resolve));
+    renderScreen(
+      <ManageFeeds
+        bridge={b}
+        sources={await b.listFeedSources()}
+        onChanged={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    await waitFor(() => expect(answers.length).toBe(1));
+    window.dispatchEvent(new Event("focus")); // a second, newer check
+    await waitFor(() => expect(answers.length).toBe(2));
+    answers[1]([{ id: "new", createdAt: "2026-11-29T10:00:00Z", entries: 1 }]);
+    expect(await screen.findByText("A cleanup plan from your assistant is ready")).toBeTruthy();
+    answers[0]([]); // the older answer says "no plans" and arrives last
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByText("A cleanup plan from your assistant is ready")).toBeTruthy();
+  });
+});

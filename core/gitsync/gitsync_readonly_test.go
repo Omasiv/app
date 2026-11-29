@@ -55,6 +55,10 @@ func TestReadFileAtMainNeedsBothHeldRefs(t *testing.T) {
 	_, url := seed(t)
 	dir := t.TempDir()
 	a := heldDevice(t, url, dir)
+	tracking, err := gitsync.ReadFileAtMain(dir, "main", heldPath)
+	if err != nil {
+		t.Fatal(err)
+	}
 	commitMain(t, a, heldPath, "held\n", "fix typo")
 
 	git := func(args ...string) string {
@@ -83,8 +87,8 @@ func TestReadFileAtMainNeedsBothHeldRefs(t *testing.T) {
 	}
 	git("update-ref", "-d", synced)
 	got, err = gitsync.ReadFileAtMain(dir, "main", heldPath)
-	if err != nil || string(got) == "held\n" {
-		t.Fatalf("local ref only: %q, %v; want the tracking content", got, err)
+	if err != nil || string(got) != string(tracking) {
+		t.Fatalf("local ref only: %q, %v; want the tracking content %q", got, err, tracking)
 	}
 }
 
