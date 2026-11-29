@@ -250,10 +250,6 @@
   box-shadow: var(--float);
 }
 
-.as-welcome .sc-welcome {
-  margin-bottom: 28px;
-}
-
 @media (min-width: 901px) {
   .as-guide[data-entry="first-run"][data-map="on"] {
     display: grid;

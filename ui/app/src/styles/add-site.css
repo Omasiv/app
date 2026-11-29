@@ -9,7 +9,11 @@
 }
 /* First run: the page is one centred column. */
 .as-page {
-  min-height: 100vh;
+  /* The page is its own scroll box (html and body never scroll, base.css): a window too short for
+     the column scrolls here, from the top. */
+  height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   /* The title-bar room (desktop.css) is kept above and below alike, so the content is centred. */
   padding-block: var(--onboarding-inset, 0px);
@@ -25,7 +29,7 @@
   padding: 20px;
   position: relative;
 }
-/* Centred when there is room, from the top (and scrollable) when there is not. */
+/* Centred when there is room; when there is not, the column starts at the top and .as-page scrolls. */
 .as-stage > .as-guide {
   margin-block: auto;
 }
@@ -158,30 +162,43 @@
   color: var(--muted);
   font-size: 13px;
 }
-/* First-run welcome column (not the sheet): a fixed rhythm (28 / 8 / 20 / 28 / 28 / 12), left aligned. */
+/* First-run welcome column (not the sheet), left aligned. Every vertical gap lives in these
+   properties; the scene, the text and the folder row all read them. */
 .as-page .as-welcome {
+  --w-gap-scene: 24px;
+  --w-gap-title: 8px;
+  --w-gap-lede: 16px;
+  --w-gap-works: 24px;
+  --w-gap-actions: 24px;
   gap: 0;
 }
+.as-page .as-welcome .sc-welcome {
+  margin-bottom: var(--w-gap-scene);
+}
 .as-page .as-welcome h1 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--w-gap-title);
   font-size: 28px;
   line-height: 1.2;
   font-weight: 600;
 }
 .as-page .as-welcome .as-lede {
-  margin: 0 0 20px;
+  margin: 0 0 var(--w-gap-lede);
   color: var(--muted);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .as-page .as-welcome .as-works {
-  margin-bottom: 28px;
+  margin-bottom: var(--w-gap-works);
 }
 .as-page .as-welcome .as-actions {
-  margin: 0 0 28px;
+  margin: 0 0 var(--w-gap-actions);
 }
-.as-page .as-welcome .as-hair {
-  margin-bottom: 12px;
+/* The "onboarding" row draws its own hairline and brings a 14px top margin (RowButton); this
+   wrapper takes that margin back so the gap above the hairline is exactly --w-gap-actions. */
+.as-page .as-welcome .as-open {
+  display: flex;
+  flex-direction: column;
+  margin-top: -14px;
 }
 .as-signin .as-code {
   align-self: flex-start;

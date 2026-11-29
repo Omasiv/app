@@ -1,4 +1,4 @@
-import { Badge, Button, Divider, Kbd, RowButton, StepFlow } from "@omasiv/components";
+import { Badge, Button, Kbd, RowButton, StepFlow } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
@@ -225,13 +225,12 @@ export function AddSiteFlow({
                     Bitbucket or another host
                   </Button>
                 </div>
-                <div className="as-hair">
-                  <Divider />
+                <div className="as-open">
+                  <RowButton appearance="onboarding" onPress={() => go("local")}>
+                    <strong>{OPEN_FOLDER}</strong>
+                    <small>{OPEN_FOLDER_SUB}</small>
+                  </RowButton>
                 </div>
-                <RowButton appearance="onboarding" onPress={() => go("local")}>
-                  <strong>{OPEN_FOLDER}</strong>
-                  <small>{OPEN_FOLDER_SUB}</small>
-                </RowButton>
               </section>
             )}
             {step === "signin" && (
