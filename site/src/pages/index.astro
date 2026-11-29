@@ -1,5 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
+import { getReleases } from "../lib/releases";
+
+const recent = (await getReleases()).slice(0, 3);
 ---
 
 <Base
@@ -288,7 +291,9 @@ import Base from "../layouts/Base.astro";
 </div>
 <h3 class="h3" style="margin-bottom: 14px;">Recent updates</h3>
 <ol class="updates">
-<li><time datetime="2026-11-29">29 Nov 2026</time><span class="v">v0.0.1-beta.1</span><div><b>First test build</b><span class="d">macOS, Linux and Windows. Drafts, history and one-commit publish.</span></div></li>
+{recent.map((r) => (
+<li><time datetime={r.iso}>{r.date}</time><span class="v">v{r.version}</span><div><b>{r.prerelease ? "Test build" : "Release"} {r.version}</b>{r.items[0] && <span class="d">{r.items[0]}</span>}</div></li>
+))}
 </ol>
 <ul class="nextup" aria-label="Coming next">
 <li style="border: 0; padding-left: 0; font-weight: 600;">Coming next</li>

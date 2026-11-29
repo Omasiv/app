@@ -1,10 +1,11 @@
 ---
-const version = "0.0.1-beta.1";
-const base = `https://github.com/Omasiv/app/releases/download/v${version}`;
-const dmg = `${base}/omasiv-${version}-macos.dmg`;
-const appimage = `${base}/omasiv_${version}_linux_amd64.AppImage`;
-const exe = `${base}/omasiv_${version}_windows_amd64-installer.exe`;
-const sums = `${base}/SHA256SUMS`;
+import { assetUrl, getLatest } from "../lib/releases";
+const latest = await getLatest();
+const dmg = assetUrl(latest, "-macos.dmg");
+const appimage = assetUrl(latest, ".AppImage");
+const exe = assetUrl(latest, "-installer.exe");
+const sums = assetUrl(latest, "SHA256SUMS");
+const file = (u: string) => u.split("/").pop();
 import Base from "../layouts/Base.astro";
 ---
 
@@ -68,9 +69,9 @@ import Base from "../layouts/Base.astro";
       <p class="body">Each release ships a SHA256SUMS file. Compare it with the checksum of the file you downloaded.</p>
       <figure class="code">
         <div class="code-h"><span>Terminal</span><button type="button">Copy</button></div>
-        <pre><span class="p">$ </span>shasum -a 256 omasiv-0.0.1-beta.1-macos.dmg
+        <pre><span class="p">$ </span>shasum -a 256 {file(dmg)}
 <span class="c"># Windows (PowerShell)</span>
-<span class="p">&gt; </span>Get-FileHash omasiv_0.0.1-beta.1_windows_amd64-installer.exe</pre>
+<span class="p">&gt; </span>Get-FileHash {file(exe)}</pre>
       </figure>
       <div class="links" style="margin-top: 8px;">
         <a class="quiet" href={sums}>SHA256SUMS</a>

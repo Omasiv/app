@@ -22,13 +22,13 @@ A mobile app comes after the desktop app is stable.
 Each release includes a `SHA256SUMS` file. Compare it with the checksum of the file you downloaded.
 
 ```sh
-shasum -a 256 omasiv-0.0.1-beta.1-macos.dmg
+shasum -a 256 omasiv-<version>-macos.dmg
 ```
 
 On Windows, use PowerShell:
 
 ```powershell
-Get-FileHash omasiv_0.0.1-beta.1_windows_amd64-installer.exe
+Get-FileHash omasiv_<version>_windows_amd64-installer.exe
 ```
 
 ## If something breaks

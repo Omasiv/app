@@ -1,27 +1,14 @@
 ---
-const releases = [
-  {
-    version: "0.0.1-beta.1",
-    iso: "2026-11-29",
-    date: "29 Nov 2026",
-    kind: "Test build",
-    tagClass: "tag-solid",
-    title: "First test build",
-    items: [
-      "macOS universal, Linux AppImage and Windows installer (unsigned)",
-      "Open a site from any git host and edit fields and Markdown",
-      "Drafts on branches, history and one-commit publish",
-    ],
-    notes: "/blog/omasiv-0-0-1-beta-1/",
-  },
-];
 import Base from "../layouts/Base.astro";
+import { getReleases } from "../lib/releases";
+
+const releases = await getReleases();
 ---
 
 <Base title="Changelog" description="What changed in each omasiv release, newest first." active="changelog">
   <main id="main" class="wrap" style="padding-bottom: 112px;">
     <div class="page-head">
-      <p class="eyebrow">Every test build, in order</p>
+      <p class="eyebrow">Every build, in order</p>
       <h1 class="h1">Changelog</h1>
       <p class="lede" style="max-width: 38rem;">What changed in each release, newest first. Downloads and checksums are on GitHub Releases.</p>
       <div class="btn-row" style="margin-top: 8px;">
@@ -33,21 +20,22 @@ import Base from "../layouts/Base.astro";
 
     <ol class="log" aria-label="Releases">
       {
-        releases.map((r) => (
+        releases.map((r, i) => (
           <li class="rel">
             <div class="rel-meta">
               <span class="rel-v">{r.version}</span>
               <time datetime={r.iso}>{r.date}</time>
-              <span class={`tag ${r.tagClass}`}>{r.kind}</span>
+              <span class={`tag${i === 0 ? " tag-solid" : ""}`}>{r.prerelease ? "Test build" : "Release"}</span>
             </div>
             <div class="rel-body">
-              <h2 class="rel-title">{r.title}</h2>
-              <ul class="rel-list">
-                {r.items.map((it) => <li>{it}</li>)}
-              </ul>
+              <h2 class="rel-title">Version {r.version}</h2>
+              {r.items.length > 0 && (
+                <ul class="rel-list">
+                  {r.items.map((it) => <li>{it}</li>)}
+                </ul>
+              )}
               <div class="rel-links">
-                <a href={r.notes}>Release notes</a>
-                <a href="https://github.com/Omasiv/app/releases">Downloads</a>
+                <a href={r.url}>Release notes and downloads</a>
               </div>
             </div>
           </li>
