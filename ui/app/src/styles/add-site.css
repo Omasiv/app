@@ -125,6 +125,19 @@
   color: var(--muted);
   font-size: 13px;
 }
+/* The repository list's footer: its two lines sit close together, each on one row. */
+.as-repo-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.as-repo-foot .as-foot {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
 .as-actions {
   display: flex;
   align-items: center;

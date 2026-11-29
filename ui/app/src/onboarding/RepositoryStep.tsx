@@ -267,25 +267,27 @@ export function RepositoryStep({
               .
             </p>
           )}
-          {repos?.installUrl && repos.repositories.length > 0 && (
+          <div className="as-repo-foot">
+            {repos?.installUrl && repos.repositories.length > 0 && (
+              <p className="as-foot">
+                Repository missing?
+                <Button
+                  variant="link"
+                  onPress={() => {
+                    setInstalling(true);
+                    void bridge.openUrl(repos.installUrl);
+                  }}
+                >
+                  Install the app on it ↗
+                </Button>
+              </p>
+            )}
             <p className="as-foot">
-              Repository missing?{" "}
-              <Button
-                variant="link"
-                onPress={() => {
-                  setInstalling(true);
-                  void bridge.openUrl(repos.installUrl);
-                }}
-              >
-                Install the app on it ↗
+              <Button variant="link" onPress={() => setOther(true)}>
+                Another git host, or add by address
               </Button>
             </p>
-          )}
-          <p className="as-foot">
-            <Button variant="link" onPress={() => setOther(true)}>
-              Another git host, or add by address
-            </Button>
-          </p>
+          </div>
         </>
       )}
 
