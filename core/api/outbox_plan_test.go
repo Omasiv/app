@@ -50,6 +50,9 @@ func TestPlanCrosspostCountsWhatIsLeftOut(t *testing.T) {
 	if err != nil || st.Total != len(plan.Send) {
 		t.Fatalf("queued %d, planned %d: %v", st.Total, len(plan.Send), err)
 	}
+	// The sender runs in the background and writes its queue into the site's folder: let it finish
+	// before the test returns, or it races the temp directory's removal (fails on Linux CI).
+	settle(t, s, site.ID)
 }
 
 func TestPlanCatchUpFindsWhatADestinationNeverGot(t *testing.T) {
