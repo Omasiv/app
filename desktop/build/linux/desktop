@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=My Product
-Comment=A desktop application
+Name=omasiv
+Comment=Git-backed Markdown CMS for static sites
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/desktop %u
+Exec=/usr/local/bin/omasiv %u
 Terminal=false
 Type=Application
-Icon=desktop
+Icon=omasiv
 Categories=Utility;
-StartupWMClass=desktop
+StartupWMClass=omasiv
 
  
