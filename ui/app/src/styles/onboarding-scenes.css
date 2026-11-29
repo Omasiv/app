@@ -98,3 +98,83 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+
+/* Step beats (sign in, repository, setup): 300 x 130 pictures on a 6 s loop. */
+
+.sc-beat {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 300 / 130;
+  font-family: var(--font-ui);
+  font-size: 11px;
+}
+
+.sc-beat .sc-box {
+  fill: var(--sunk);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.sc-beat .sc-text {
+  fill: var(--text);
+}
+
+.sc-beat .sc-muted {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.sc-beat .sc-line {
+  fill: var(--muted);
+}
+
+.sc-beat .sc-person {
+  fill: var(--muted);
+}
+
+.sc-beat .sc-shackle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 3;
+}
+
+.sc-beat .sc-accent {
+  fill: var(--accent);
+}
+
+.sc-beat .sc-accent-text {
+  fill: var(--accent);
+}
+
+.sc-beat .sc-chip {
+  fill: var(--accent-weak);
+}
+
+.sc-beat .sc-highlight {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.sc-beat .sc-ok-bg {
+  fill: var(--green-bg);
+}
+
+.sc-beat .sc-ok {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.sc-beat .sc-tree {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  fill: var(--muted);
+}
+
+.sc-beat .sc-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
