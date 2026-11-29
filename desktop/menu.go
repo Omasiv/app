@@ -1,6 +1,10 @@
 package main
 
-import "github.com/wailsapp/wails/v3/pkg/application"
+import (
+	"context"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
 
 // The menu bar's own items. Each one runs a command the page has registered (ui/commands), by id,
 // so a menu item and its shortcut and its palette entry are one thing. The page tells us which
@@ -108,4 +112,57 @@ func buildMenu(emit func(command string)) (*application.Menu, map[string]*applic
 	menu.AddRole(application.WindowMenu)
 	menu.AddRole(application.HelpMenu)
 	return menu, byCommand
+}
+
+// addUpdateMenu adds "Check for Updates…" and the "Update Channel" submenu to a menu made by
+// buildMenu. On macOS they go in the app menu right under About: the role submenu cannot take an
+// item at an index, so its About item is removed and the head is rebuilt (About, then the update
+// items), which leaves the rest of the menu in place. Elsewhere the app menu does not exist, so
+// they go at the end of the Help menu. A nil u (a development build) adds nothing.
+func addUpdateMenu(menu *application.Menu, u *updaterControl) {
+	if u == nil {
+		return
+	}
+	if appItem := menu.FindByRole(application.AppMenu); appItem != nil {
+		appMenu := appItem.GetSubmenu()
+		if about := appMenu.FindByRole(application.About); about != nil {
+			head := application.NewMenu()
+			head.AddRole(application.About)
+			head.AddSeparator()
+			addUpdateItems(head, u)
+			appMenu.RemoveMenuItem(about)
+			appMenu.Prepend(head)
+			return
+		}
+	}
+	if help := menu.FindByRole(application.HelpMenu); help != nil {
+		sub := help.GetSubmenu()
+		sub.AddSeparator()
+		addUpdateItems(sub, u)
+	}
+}
+
+// addUpdateItems adds the update check and the channel radios to m.
+func addUpdateItems(m *application.Menu, u *updaterControl) {
+	m.Add("Check for Updates…").OnClick(func(*application.Context) {
+		u.CheckNow(context.Background())
+	})
+	channels := m.AddSubmenu("Update Channel")
+	stable := channels.AddRadio("Stable", true)
+	beta := channels.AddRadio("Beta", true)
+	showChannel := func() {
+		stable.SetChecked(u.Channel() == channelStable)
+		beta.SetChecked(u.Channel() == channelBeta)
+	}
+	pick := func(c channel) func(*application.Context) {
+		return func(*application.Context) {
+			if err := u.SetChannel(c); err != nil {
+				u.app.Logger.Error("update channel", "error", err)
+			}
+			showChannel()
+		}
+	}
+	stable.OnClick(pick(channelStable))
+	beta.OnClick(pick(channelBeta))
+	showChannel()
 }

@@ -129,7 +129,15 @@ func main() {
 		URL: "/",
 	})
 
+	// The updater is off in a development build (updates is nil then). A failure only costs the
+	// update items, so it is logged and the app runs on.
+	updates, err := setupUpdater(app, filepath.Join(base, "omasiv"))
+	if err != nil {
+		app.Logger.Error("updater", "error", err)
+	}
+
 	menu, menuItems := buildMenu(func(command string) { app.Event.Emit(eventMenuCommand, command) })
+	addUpdateMenu(menu, updates)
 	app.Menu.Set(menu)
 	app.Event.On(eventMenuEnabled, func(e *application.CustomEvent) {
 		ids, _ := e.Data.([]any)
