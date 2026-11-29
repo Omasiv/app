@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 import { BEATS, type BeatId } from "../../../src/onboarding/scenes/beats";
+import { BEAT_VIEWBOX } from "../../../src/onboarding/scenes/BeatSvg";
 import { RepositoryBeat } from "../../../src/onboarding/scenes/beats/RepositoryBeat";
 import { SetupBeat } from "../../../src/onboarding/scenes/beats/SetupBeat";
 import { SignInBeat } from "../../../src/onboarding/scenes/beats/SignInBeat";
@@ -26,7 +27,7 @@ describe.each(CASES)("$id beat", ({ id, Beat, texts }) => {
     const svg = screen.getByRole("img", { name: BEATS[id].caption });
     expect(svg.getAttribute("data-beat")).toBe(id);
     expect(svg.getAttribute("data-still")).toBe("true");
-    expect(svg.getAttribute("viewBox")).toBe("0 0 300 130");
+    expect(svg.getAttribute("viewBox")).toBe(BEAT_VIEWBOX[id]);
     const text = svg.textContent ?? "";
     for (const s of texts) expect(text).toContain(s);
   });

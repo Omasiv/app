@@ -19,7 +19,18 @@ interface BeatSvgProps {
   children: ReactNode;
 }
 
-// The 300 x 130 picture frame shared by every step beat: its caption is the accessible name.
+// Each beat's viewBox crops the shared 130-unit-tall frame horizontally to its art, so the art's
+// left edge is the frame's left edge (preserveAspectRatio xMinYMid keeps it there).
+export const BEAT_VIEWBOX: Record<BeatId, string> = {
+  signin: "21 0 235 130",
+  repository: "19 0 270 130",
+  setup: "39 0 242 130",
+  adding: "13 0 274 130",
+  found: "19 0 266 130",
+  local: "39 0 172 130",
+};
+
+// The picture frame shared by every step beat: its caption is the accessible name.
 export function BeatSvg({ beat, animate, children }: BeatSvgProps) {
   return (
     <svg
@@ -27,7 +38,8 @@ export function BeatSvg({ beat, animate, children }: BeatSvgProps) {
       aria-label={BEATS[beat].caption}
       data-beat={beat}
       data-still={String(!animate)}
-      viewBox="0 0 300 130"
+      viewBox={BEAT_VIEWBOX[beat]}
+      preserveAspectRatio="xMinYMid meet"
       className="sc-beat"
     >
       {children}

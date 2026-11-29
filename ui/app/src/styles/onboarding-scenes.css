@@ -94,13 +94,13 @@
   stroke-linecap: round;
 }
 
-/* Step beats (sign in, repository, setup): 300 x 130 pictures on a 6 s loop. */
+/* Step beats (sign in, repository, setup): 130-unit-tall pictures on a 6 s loop. The art is
+   left-aligned by preserveAspectRatio, so it shares its left edge with the caption. */
 
 .sc-beat {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 300 / 130;
+  height: 150px;
   font-family: var(--font-ui);
   font-size: 11px;
 }
@@ -254,17 +254,21 @@
   .as-guide[data-entry="first-run"][data-map="on"] {
     display: grid;
     grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
-    align-items: center;
-    column-gap: 40px;
+    align-items: start;
+    column-gap: 0;
     max-width: 1040px;
   }
 
   .as-guide[data-entry="first-run"][data-map="on"] > .sc-map {
     max-width: none;
+    box-sizing: border-box;
+    padding-right: 40px;
   }
 
   .as-guide[data-entry="first-run"][data-map="on"] > .as-card {
     justify-self: start;
+    border-left: 1px solid var(--hair);
+    padding-left: 40px;
   }
 }
 
