@@ -1,6 +1,6 @@
 import { BEATS } from "../beats";
+import { BeatSvg, CheckMark, useBeatAnimate, type BeatProps } from "../BeatSvg";
 import { Track, type Stop } from "../Track";
-import { useSceneMotion } from "../useSceneMotion";
 
 const SECS = BEATS.signin.seconds;
 
@@ -31,26 +31,13 @@ const CHECK: Stop[] = [
   [100, { opacity: 0, scale: 1 }],
 ];
 
-interface SignInBeatProps {
-  // Forces the final frame (tests, reduced motion). Overrides the motion hook.
-  still?: boolean;
-}
-
 // A key goes into the system keychain. Loops for BEATS.signin.seconds; the still frame shows
 // the closed lock with its check and no key in flight.
-export function SignInBeat({ still }: SignInBeatProps) {
-  const motionOk = useSceneMotion().animate;
-  const animate = still === undefined ? motionOk : !still;
+export function SignInBeat({ still }: BeatProps) {
+  const animate = useBeatAnimate(still);
 
   return (
-    <svg
-      role="img"
-      aria-label={BEATS.signin.caption}
-      data-beat="signin"
-      data-still={String(!animate)}
-      viewBox="0 0 300 130"
-      className="sc-beat sc-beat-signin"
-    >
+    <BeatSvg beat="signin" animate={animate}>
       {/* person */}
       <circle className="sc-box" cx="40" cy="65" r="18" />
       <circle className="sc-line" cx="40" cy="60" r="6" />
@@ -61,18 +48,17 @@ export function SignInBeat({ still }: SignInBeatProps) {
       <Track animate={animate} seconds={SECS} stops={SHACKLE}>
         <path className="sc-shackle" d="M204 62 v-10 a11 11 0 0 1 22 0 v10" />
       </Track>
-      <Track animate={animate} seconds={SECS} stops={KEY} onlyWhenAnimating>
-        <circle className="sc-accent" cx="70" cy="65" r="6" />
+      <Track animate={animate} seconds={SECS} stops={KEY} ease="easeInOut" onlyWhenAnimating>
+        <circle data-layer="key" className="sc-accent" cx="70" cy="65" r="6" />
         <rect className="sc-accent" x="76" y="63" width="22" height="4" rx="2" />
       </Track>
       <Track animate={animate} seconds={SECS} stops={CHECK} className="sc-pop">
-        <circle className="sc-ok-bg" cx="215" cy="79" r="8" />
-        <path className="sc-ok" d="M211 79 l3 3 l6 -7" />
+        <CheckMark cx={215} cy={79} />
       </Track>
 
       <text className="sc-muted" x="215" y="115" textAnchor="middle">
         system keychain
       </text>
-    </svg>
+    </BeatSvg>
   );
 }

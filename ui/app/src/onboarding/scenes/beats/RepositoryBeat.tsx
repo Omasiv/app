@@ -1,6 +1,6 @@
 import { BEATS } from "../beats";
+import { BeatSvg, CheckMark, useBeatAnimate, type BeatProps } from "../BeatSvg";
 import { Track, type Stop } from "../Track";
-import { useSceneMotion } from "../useSceneMotion";
 
 const SECS = BEATS.repository.seconds;
 
@@ -31,26 +31,13 @@ const BRANCH: Stop[] = [
   [100, { x: 0, opacity: 0 }],
 ];
 
-interface RepositoryBeatProps {
-  // Forces the final frame (tests, reduced motion). Overrides the motion hook.
-  still?: boolean;
-}
-
 // A highlight moves to the second repository row; its check and the branch chip appear. Loops for
 // BEATS.repository.seconds; the still frame shows the selected row with its check and chip.
-export function RepositoryBeat({ still }: RepositoryBeatProps) {
-  const motionOk = useSceneMotion().animate;
-  const animate = still === undefined ? motionOk : !still;
+export function RepositoryBeat({ still }: BeatProps) {
+  const animate = useBeatAnimate(still);
 
   return (
-    <svg
-      role="img"
-      aria-label={BEATS.repository.caption}
-      data-beat="repository"
-      data-still={String(!animate)}
-      viewBox="0 0 300 130"
-      className="sc-beat sc-beat-repository"
-    >
+    <BeatSvg beat="repository" animate={animate}>
       <rect className="sc-box" x="20" y="14" width="200" height="26" rx="6" />
       <rect className="sc-box" x="20" y="44" width="200" height="26" rx="6" />
       <rect className="sc-box" x="20" y="74" width="200" height="26" rx="6" />
@@ -65,12 +52,11 @@ export function RepositoryBeat({ still }: RepositoryBeatProps) {
       </text>
 
       {/* highlight: drawn at its final row, shifted up for the start of the loop */}
-      <Track animate={animate} seconds={SECS} stops={HIGHLIGHT}>
+      <Track animate={animate} seconds={SECS} stops={HIGHLIGHT} ease="easeInOut">
         <rect className="sc-highlight" x="20" y="44" width="200" height="26" rx="6" />
       </Track>
       <Track animate={animate} seconds={SECS} stops={CHECK} className="sc-pop">
-        <circle className="sc-ok-bg" cx="200" cy="57" r="8" />
-        <path className="sc-ok" d="M196 57 l3 3 l6 -7" />
+        <CheckMark cx={200} cy={57} />
       </Track>
       <Track animate={animate} seconds={SECS} stops={BRANCH}>
         <rect className="sc-chip" x="232" y="46" width="56" height="22" rx="11" />
@@ -78,6 +64,6 @@ export function RepositoryBeat({ still }: RepositoryBeatProps) {
           main
         </text>
       </Track>
-    </svg>
+    </BeatSvg>
   );
 }

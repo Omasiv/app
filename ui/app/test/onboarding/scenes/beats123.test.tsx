@@ -31,3 +31,21 @@ describe.each(CASES)("$id beat", ({ id, Beat, texts }) => {
     for (const s of texts) expect(text).toContain(s);
   });
 });
+
+describe("moving layers", () => {
+  it("leaves the key out of the still signin frame and draws it while animating", () => {
+    const { unmount } = render(<SignInBeat still />);
+    expect(document.querySelector('[data-layer="key"]')).toBeNull();
+    unmount();
+    render(<SignInBeat still={false} />);
+    expect(document.querySelector('[data-layer="key"]')).not.toBeNull();
+  });
+
+  it("leaves the scan line out of the still setup frame and draws it while animating", () => {
+    const { unmount } = render(<SetupBeat still />);
+    expect(document.querySelector('[data-layer="scan"]')).toBeNull();
+    unmount();
+    render(<SetupBeat still={false} />);
+    expect(document.querySelector('[data-layer="scan"]')).not.toBeNull();
+  });
+});

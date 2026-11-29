@@ -1,6 +1,6 @@
 import { WELCOME } from "./beats";
+import { useBeatAnimate, type BeatProps } from "./BeatSvg";
 import { FlowPath, Track, packet, reveal, typed, type Stop } from "./Track";
-import { useSceneMotion } from "./useSceneMotion";
 
 const COMMIT: Stop[] = [
   [0, { opacity: 0, y: 8 }],
@@ -53,16 +53,10 @@ function blink(from: number): Stop[] {
 
 const CURSOR = blink(33);
 
-interface WelcomeSceneProps {
-  // Forces the final frame (tests, reduced motion). Overrides the motion hook.
-  still?: boolean;
-}
-
 // You write, it lands in your repository, your host builds the page. Loops for WELCOME.seconds;
 // the still frame shows the finished picture with no "no server" marker and no cursor.
-export function WelcomeScene({ still }: WelcomeSceneProps) {
-  const motionOk = useSceneMotion().animate;
-  const animate = still === undefined ? motionOk : !still;
+export function WelcomeScene({ still }: BeatProps) {
+  const animate = useBeatAnimate(still);
   const secs = WELCOME.seconds;
 
   return (

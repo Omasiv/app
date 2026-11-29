@@ -1,6 +1,6 @@
 import { BEATS } from "../beats";
+import { BeatSvg, useBeatAnimate, type BeatProps } from "../BeatSvg";
 import { Track, type Stop } from "../Track";
-import { useSceneMotion } from "../useSceneMotion";
 
 const SECS = BEATS.setup.seconds;
 
@@ -22,26 +22,13 @@ const BADGE: Stop[] = [
   [100, { opacity: 0, scale: 1 }],
 ];
 
-interface SetupBeatProps {
-  // Forces the final frame (tests, reduced motion). Overrides the motion hook.
-  still?: boolean;
-}
-
 // A scan line reads the site's folders and recognises the generator. Loops for BEATS.setup.seconds;
 // the still frame shows the file tree with the "Hugo found" badge and no scan line.
-export function SetupBeat({ still }: SetupBeatProps) {
-  const motionOk = useSceneMotion().animate;
-  const animate = still === undefined ? motionOk : !still;
+export function SetupBeat({ still }: BeatProps) {
+  const animate = useBeatAnimate(still);
 
   return (
-    <svg
-      role="img"
-      aria-label={BEATS.setup.caption}
-      data-beat="setup"
-      data-still={String(!animate)}
-      viewBox="0 0 300 130"
-      className="sc-beat sc-beat-setup"
-    >
+    <BeatSvg beat="setup" animate={animate}>
       <rect className="sc-box" x="40" y="12" width="150" height="108" rx="8" />
       <g className="sc-tree">
         <text x="54" y="34">
@@ -62,7 +49,15 @@ export function SetupBeat({ still }: SetupBeatProps) {
       </g>
 
       <Track animate={animate} seconds={SECS} stops={SCAN} ease="easeInOut" onlyWhenAnimating>
-        <rect className="sc-accent" x="44" y="14" width="142" height="3" rx="1.5" />
+        <rect
+          data-layer="scan"
+          className="sc-accent"
+          x="44"
+          y="14"
+          width="142"
+          height="3"
+          rx="1.5"
+        />
       </Track>
       <Track animate={animate} seconds={SECS} stops={BADGE} className="sc-pop">
         <rect className="sc-chip" x="206" y="48" width="74" height="26" rx="13" />
@@ -70,6 +65,6 @@ export function SetupBeat({ still }: SetupBeatProps) {
           Hugo found
         </text>
       </Track>
-    </svg>
+    </BeatSvg>
   );
 }
