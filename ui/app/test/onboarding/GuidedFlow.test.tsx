@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
 import { BEATS, WELCOME } from "../../src/onboarding/scenes/beats";
@@ -37,6 +37,26 @@ describe("Guided add-site flow", () => {
     );
     expect(screen.queryByText(/Your files stay yours\./)).toBeNull();
     expect(container.querySelector(".sc-map")).toBeNull();
+  });
+
+  it("welcome carries one supporting line, a labelled Works with list and the actions", () => {
+    setup("first-run");
+    expect(screen.queryByText(/There's no server in between\./)).toBeNull();
+    expect(screen.queryByText(/your sign-in stays in the system keychain/)).toBeNull();
+    expect(screen.getByText(/pick your repository/i)).toBeTruthy();
+    const works = screen.getByRole("list", { name: "Works with" });
+    expect(works.textContent).toContain("Works with");
+    const items = within(works)
+      .getAllByRole("listitem")
+      .map((i) => i.textContent);
+    expect(items).toEqual(["Hugo", "Zola", "Jekyll", "Astro", "Eleventy"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Write for your site, straight into its repository",
+    );
+    expect(screen.getByRole("button", { name: /Continue with GitHub/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Continue with GitLab/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Bitbucket or another host/ })).toBeTruthy();
+    expect(screen.getByText("Open a folder")).toBeTruthy();
   });
 
   it("the map follows the flow and Back returns to the welcome scene", async () => {

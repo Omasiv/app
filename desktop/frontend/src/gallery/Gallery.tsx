@@ -491,6 +491,9 @@ function Page() {
           <Badge state="new">New</Badge>
           <Badge state="warn">No copy</Badge>
           <Badge state="error">Conflict</Badge>
+          <Badge state="neutral" size="md">
+            Hugo
+          </Badge>
           <Badge state="neutral">Neutral</Badge>
         </Section>
         <Section title="Notices">

@@ -64,7 +64,7 @@ export function WelcomeScene({ still }: BeatProps) {
       role="img"
       aria-label={WELCOME.caption}
       data-still={String(!animate)}
-      viewBox="0 0 700 250"
+      viewBox="10 0 680 250"
       className="sc-welcome"
     >
       {/* file card */}
@@ -172,7 +172,7 @@ export function WelcomeScene({ still }: BeatProps) {
         <path className="sc-ok" d="M642 144 l4 4 l8 -9" />
       </Track>
 
-      <text className="sc-muted" x="630" y="200" textAnchor="middle">
+      <text className="sc-muted" x="690" y="200" textAnchor="end">
         Your host builds it, as always.
       </text>
       <text className="sc-muted" x="105" y="240" textAnchor="middle">

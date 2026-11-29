@@ -1,4 +1,4 @@
-import { Badge, Button, Kbd, RowButton, StepFlow } from "@omasiv/components";
+import { Badge, Button, Divider, Kbd, RowButton, StepFlow } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
@@ -184,19 +184,19 @@ export function AddSiteFlow({
                 <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">
                   Write for your site, straight into its repository
                 </h1>
-                <p>
-                  Connect your git host, pick the repository your site lives in, and start writing.
-                  Publishing pushes to it, and your host builds the site as it always has. There's
-                  no server in between.
+                <p className="as-lede">
+                  Connect your git host, pick your repository, and start writing.
                 </p>
-                <p className="as-works">
-                  Works with{" "}
+                <div className="as-works" role="list" aria-label="Works with">
+                  <span className="as-works-label">Works with</span>
                   {GENERATORS.map((g) => (
-                    <Badge key={g} state="neutral">
-                      {g}
-                    </Badge>
+                    <span key={g} role="listitem">
+                      <Badge state="neutral" size="md">
+                        {g}
+                      </Badge>
+                    </span>
                   ))}
-                </p>
+                </div>
                 <div className="as-actions">
                   <Button
                     variant="primary"
@@ -225,14 +225,13 @@ export function AddSiteFlow({
                     Bitbucket or another host
                   </Button>
                 </div>
+                <div className="as-hair">
+                  <Divider />
+                </div>
                 <RowButton appearance="onboarding" onPress={() => go("local")}>
                   <strong>{OPEN_FOLDER}</strong>
                   <small>{OPEN_FOLDER_SUB}</small>
                 </RowButton>
-                <p className="as-foot">
-                  No server in between. The app talks to your git host directly, and your sign-in
-                  stays in the system keychain.
-                </p>
               </section>
             )}
             {step === "signin" && (

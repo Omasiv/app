@@ -11,6 +11,8 @@
 .as-page {
   min-height: 100vh;
   box-sizing: border-box;
+  /* The title-bar room (desktop.css) is kept above and below alike, so the content is centred. */
+  padding-block: var(--onboarding-inset, 0px);
   display: flex;
   background: var(--panel);
 }
@@ -20,9 +22,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   padding: 20px;
   position: relative;
+}
+/* Centred when there is room, from the top (and scrollable) when there is not. */
+.as-stage > .as-guide {
+  margin-block: auto;
 }
 .as-card {
   width: 100%;
@@ -146,9 +151,37 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+}
+.as-works-label {
+  margin-right: 4px;
   color: var(--muted);
   font-size: 13px;
+}
+/* First-run welcome column (not the sheet): a fixed rhythm (28 / 8 / 20 / 28 / 28 / 12), left aligned. */
+.as-page .as-welcome {
+  gap: 0;
+}
+.as-page .as-welcome h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.as-page .as-welcome .as-lede {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.as-page .as-welcome .as-works {
+  margin-bottom: 28px;
+}
+.as-page .as-welcome .as-actions {
+  margin: 0 0 28px;
+}
+.as-page .as-welcome .as-hair {
+  margin-bottom: 12px;
 }
 .as-signin .as-code {
   align-self: flex-start;
