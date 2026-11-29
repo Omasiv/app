@@ -1,0 +1,60 @@
+---
+import Mark from "./Mark.astro";
+
+interface Props {
+  active?: "home" | "download" | "docs" | "blog" | "changelog";
+  wide?: boolean;
+  band?: boolean;
+}
+const { active = "home", wide = false, band = true } = Astro.props;
+const wrap = wide ? "wrap-wide" : "wrap";
+const links = [
+  ["download", "Download", "/download/"],
+  ["docs", "Docs", "/docs/"],
+  ["blog", "Blog", "/blog/"],
+  ["changelog", "Changelog", "/changelog/"],
+] as const;
+---
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="hdr">
+  <div class:list={[wrap, "hdr-in"]}>
+    <a class="brand" href="/" aria-label="omasiv, home">
+      <Mark />
+      <span class="wordmark">omasiv</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      {
+        links.map(([key, label, href]) => (
+          <a href={href} class={active === key ? "on" : ""} aria-current={active === key ? "page" : undefined}>
+            {label}
+          </a>
+        ))
+      }
+      <span class="sep" aria-hidden="true"></span>
+      <a href="https://github.com/Omasiv/app"
+        >GitHub <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 5 11"></path></svg></a
+      >
+    </nav>
+    <details class="menu">
+      <summary
+        >Menu <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"></path></svg></summary
+      >
+      <div class="menu-panel">
+        {links.map(([, label, href]) => <a href={href}>{label}</a>)}
+        <a href="https://github.com/Omasiv/app">Source on GitHub</a>
+      </div>
+    </details>
+  </div>
+</header>
+{
+  band && (
+    <div class="band">
+      <div class:list={[wrap, "band-in"]}>
+        <span class="tag tag-solid">Pre-alpha</span>
+        <p>Test builds only. Things will change, and some will break.</p>
+        <a href="/#status">What works today</a>
+      </div>
+    </div>
+  )
+}

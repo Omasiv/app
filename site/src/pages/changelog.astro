@@ -1,0 +1,58 @@
+---
+const releases = [
+  {
+    version: "0.0.1-beta.1",
+    iso: "2026-11-29",
+    date: "29 Nov 2026",
+    kind: "Test build",
+    tagClass: "tag-solid",
+    title: "First test build",
+    items: [
+      "macOS universal, Linux AppImage and Windows installer (unsigned)",
+      "Open a site from any git host and edit fields and Markdown",
+      "Drafts on branches, history and one-commit publish",
+    ],
+    notes: "/blog/omasiv-0-0-1-beta-1/",
+  },
+];
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Changelog" description="What changed in each omasiv release, newest first." active="changelog">
+  <main id="main" class="wrap" style="padding-bottom: 112px;">
+    <div class="page-head">
+      <p class="eyebrow">Every test build, in order</p>
+      <h1 class="h1">Changelog</h1>
+      <p class="lede" style="max-width: 38rem;">What changed in each release, newest first. Downloads and checksums are on GitHub Releases.</p>
+      <div class="btn-row" style="margin-top: 8px;">
+        <a class="btn btn-primary" href="/download/">Download latest</a>
+        <a class="btn btn-secondary" href="https://github.com/Omasiv/app/releases">All releases</a>
+        <a class="btn btn-secondary" href="/rss.xml">RSS</a>
+      </div>
+    </div>
+
+    <ol class="log" aria-label="Releases">
+      {
+        releases.map((r) => (
+          <li class="rel">
+            <div class="rel-meta">
+              <span class="rel-v">{r.version}</span>
+              <time datetime={r.iso}>{r.date}</time>
+              <span class={`tag ${r.tagClass}`}>{r.kind}</span>
+            </div>
+            <div class="rel-body">
+              <h2 class="rel-title">{r.title}</h2>
+              <ul class="rel-list">
+                {r.items.map((it) => <li>{it}</li>)}
+              </ul>
+              <div class="rel-links">
+                <a href={r.notes}>Release notes</a>
+                <a href="https://github.com/Omasiv/app/releases">Downloads</a>
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </main>
+</Base>

@@ -1,0 +1,58 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import DocNav from "../../components/DocNav.astro";
+
+const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+
+const groups: { title: string; items: typeof docs }[] = [];
+for (const doc of docs) {
+  let group = groups.find((g) => g.title === doc.data.group);
+  if (!group) {
+    group = { title: doc.data.group, items: [] };
+    groups.push(group);
+  }
+  group.items.push(doc);
+}
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+---
+
+<Base
+  title="Docs"
+  description="Documentation for omasiv: getting started, how it works and where things live in the repository."
+  active="docs"
+  wide={true}
+>
+  <div class="wrap-wide docs docs-2">
+    <DocNav docs={docs} />
+    <main id="main" style="min-width: 0;">
+      <div style="max-width: 52rem; display: flex; flex-direction: column; gap: 18px;">
+        <h1 class="h1">Documentation</h1>
+        <p class="lede">How to install omasiv, connect a site, and write, publish and share from it. The docs are Markdown in the same repository as the app, so you can fix them the way you fix code.</p>
+      </div>
+
+      <div class="notice" style="margin-top: 36px; max-width: 52rem;">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"></circle><path d="M10 9v5M10 6.5v.01"></path></svg>
+        <p><b>New here?</b> Start with <a href="/docs/get-started/">Get started</a>. Use a site you already have.</p>
+      </div>
+
+      <div class="doc-grid" style="max-width: 52rem;">
+        {
+          groups.map((g) => (
+            <section aria-labelledby={slugify(g.title)}>
+              <h2 id={slugify(g.title)} class="h3">{g.title}</h2>
+              <ul>
+                {g.items.map((doc) => (
+                  <li>
+                    <a href={`/docs/${doc.id}/`}>{doc.data.title}</a>
+                    {doc.data.description && <span class="small">{doc.data.description}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+    </main>
+  </div>
+</Base>

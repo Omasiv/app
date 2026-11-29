@@ -19,3 +19,6 @@ spec/
 examples/
 .handoff/
 .superpowers/
+site/package-lock.json
+site/dist/
+site/.astro/

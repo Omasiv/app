@@ -1,0 +1,376 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="omasiv"
+  description="omasiv is a desktop app for editing the Markdown of a static site over git. Pre-alpha, free software under the GNU AGPL v3 or later."
+  active="home"
+>
+<main id="main">
+
+<section class="hero" aria-labelledby="hero-title">
+<div class="wrap">
+<div class="hero-copy">
+<a class="pill" href="/changelog/"><span class="tag tag-solid">New</span>First test builds are out<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg></a>
+<h1 id="hero-title" class="display">Write it down,<br><em>keep it yours.</em></h1>
+<p class="lede">A desktop app for the Markdown behind your static site, working straight from git. Real fields, drafts on branches, one commit to publish. No server in between.</p>
+<div class="btn-row">
+<a class="btn btn-primary btn-lg" href="/download/"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 16.5h12"></path></svg>Download</a>
+<a class="btn btn-secondary btn-lg" href="https://github.com/Omasiv/app">Source on GitHub</a>
+</div>
+<div class="hero-meta">
+<span>macOS universal build for Apple silicon and Intel</span>
+<span aria-hidden="true">·</span>
+<a class="quiet" href="/download/#platforms" style="min-height: 0; font-size: 14px;">Also Linux and Windows</a>
+</div>
+</div>
+</div>
+<div class="stage"><div class="stage-plate">
+<figure class="shot hero-shot" role="img" aria-label="The omasiv entry editor: fields on the left, Markdown in the middle, a live preview from the site's generator on the right.">
+<div class="app" aria-hidden="true">
+<div class="app-top">
+<span class="dots"><i></i><i></i><i></i></span>
+<span class="crumb">field-notes › Posts › <b>Notes on slow software</b></span>
+<span class="chip chip-acc">Draft</span>
+<span class="grow"></span>
+<span class="mbtn hide-sm">Save draft</span>
+<span class="mbtn mbtn-p">Publish</span>
+</div>
+<div class="rail"><i></i><i></i><i class="on"></i><i></i></div>
+<div class="side">
+<div class="s-h">field-notes <span class="chip">Hugo</span></div>
+<div class="s-l">Overview</div>
+<div class="s-g">Content</div>
+<div class="s-l on">Posts <span>142</span></div>
+<div class="s-l">Pages <span>9</span></div>
+<div class="s-l">Notes <span>380</span></div>
+<div class="s-g">Site</div>
+<div class="s-l">Files</div>
+<div class="s-l">Media</div>
+<div class="s-l">Drafts <span>2</span></div>
+<div class="s-l">Settings</div>
+</div>
+<div class="fields">
+<label class="fld"><span>Title</span><span class="inp">Notes on slow software</span></label>
+<label class="fld"><span>Date</span><span class="inp">2026-11-27</span></label>
+<label class="fld"><span>Tags</span><span class="inp"><span class="chip">craft</span><span class="chip">tools</span></span></label>
+<label class="fld"><span>Summary</span><span class="inp" style="flex-direction: column; align-items: stretch; gap: 6px; padding: 8px;"><i class="ln"></i><i class="ln" style="width: 70%"></i></span></label>
+<label class="fld"><span>Cover image</span><span class="drop">Drop an image</span></label>
+</div>
+<div class="editor">
+<span class="md-h"># Notes on slow software</span>
+<i class="ln ln-d" style="width: 92%"></i><i class="ln ln-d" style="width: 86%"></i><i class="ln ln-d" style="width: 60%"></i>
+<span style="height: 6px"></span>
+<span class="md-h">## A slower loop</span>
+<i class="ln ln-d" style="width: 88%"></i><i class="ln ln-d" style="width: 94%"></i><i class="ln ln-d" style="width: 78%"></i><i class="ln ln-d" style="width: 40%"></i>
+<span style="height: 6px"></span>
+<span>&gt; Waiting is a feature.</span>
+<i class="ln ln-d" style="width: 84%"></i><i class="ln ln-d" style="width: 66%"></i>
+</div>
+<div class="preview">
+<div class="tabs"><span class="on">Preview</span><span>Outline</span><span class="hide-sm">History</span><span class="grow"></span></div>
+<div class="pv">
+<span class="pv-h">Notes on slow software</span>
+<span style="color: var(--muted); font-size: 10px;">27 November 2026 · craft, tools</span>
+<i class="ln" style="width: 96%"></i><i class="ln" style="width: 90%"></i><i class="ln" style="width: 58%"></i>
+<span class="pv-h2">A slower loop</span>
+<i class="ln" style="width: 94%"></i><i class="ln" style="width: 98%"></i><i class="ln" style="width: 80%"></i><i class="ln" style="width: 44%"></i>
+</div>
+</div>
+<div class="app-status"><span class="ok">Online</span><span>Synced 2 min ago</span><span class="hide-sm">Deployed 14:02</span><span class="hide-sm">Committing as you</span></div>
+</div>
+<span class="shot-tag">Screenshot · entry editor · 16:10</span>
+</figure>
+</div></div>
+<div class="wrap">
+<div class="owns">
+<div><h2>Your files stay yours.</h2><p>Your content stays Markdown in your repository. Close the app and nothing is locked away.</p></div>
+<div><h2>No server in between.</h2><p>The app talks to your git host directly. Credentials stay in your system keychain.</p></div>
+<div><h2>Free, for good.</h2><p>Open source under AGPL-3.0. No feature will ever sit behind a paywall.</p></div>
+</div>
+<p class="compat"><span><b>Hosts</b> GitHub, GitLab, Bitbucket, any git remote</span><span><b>Generators</b> Hugo, Jekyll, Astro, Eleventy, Zola</span></p>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="what-title">
+<div class="wrap">
+<div class="sec-head">
+<p class="kicker">What it does</p>
+<h2 id="what-title" class="h2">Five things, done in the app you already write in.</h2>
+</div>
+
+<article class="feat">
+<div class="feat-text">
+<p class="kicker"><span class="fi"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h3l8.5-8.5a2.1 2.1 0 0 0-3-3L4 13v3Z"></path></svg></span><span class="num">01</span>Write</p>
+<h3 class="h2">Fields that match your content.</h3>
+<p class="body">Every collection gets a form built from your front matter. The body is Markdown, previewed by your site's own generator.</p>
+<ul class="items">
+<li>Drafts and history</li>
+<li>Media library</li>
+<li>Image editor</li>
+</ul>
+<a class="more" href="/docs/config/">Read the docs <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg></a>
+</div>
+<figure class="shot" role="img" aria-label="An entry form with title, date and tags, next to its history of drafts and published versions.">
+<div class="mock" aria-hidden="true">
+<div class="mock-top"><b>Notes on slow software</b><span class="chip chip-acc">Draft</span></div>
+<div class="mock-body">
+<div class="fields" style="flex: 1; border-right: 1px solid var(--line);">
+<label class="fld"><span>Title</span><span class="inp">Notes on slow software</span></label>
+<label class="fld"><span>Date</span><span class="inp">2026-11-27</span></label>
+<label class="fld"><span>Tags</span><span class="inp"><span class="chip">craft</span><span class="chip">tools</span></span></label>
+<label class="fld"><span>Draft</span><span class="inp" style="justify-content: space-between;">Hidden from feeds <span class="chip chip-acc">On</span></span></label>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column;">
+<div class="tabs"><span>Preview</span><span class="on">History</span></div>
+<div class="row"><span class="dot dot-ring"></span><span class="grow">Draft saved<br><span style="color: var(--muted)">2 minutes ago</span></span></div>
+<div class="row"><span class="dot dot-acc"></span><span class="grow">Published<br><span style="color: var(--muted)">27 Nov · Fix the intro</span></span></div>
+<div class="row"><span class="dot"></span><span class="grow">Published<br><span style="color: var(--muted)">26 Nov · First version</span></span></div>
+<div class="row" style="border-bottom: 0; color: var(--accent);">Restore this version</div>
+</div>
+</div>
+</div>
+<span class="shot-tag">Screenshot · fields and history</span>
+</figure>
+</article>
+
+<article class="feat flip">
+<div class="feat-text">
+<p class="kicker"><span class="fi"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 14V4M6 8l4-4 4 4M4 16.5h12"></path></svg></span><span class="num">02</span>Publish</p>
+<h3 class="h2">One commit, then it's live.</h3>
+<p class="body">Publish shows exactly what will change, makes one commit, and follows the deploy until the link works.</p>
+<ul class="items">
+<li>Deploy status and live link</li>
+<li>SEO checks</li>
+<li>Feed checks</li>
+</ul>
+<a class="more" href="/docs/drafts-and-publishing/">Read the docs <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg></a>
+</div>
+<figure class="shot" role="img" aria-label="The publish review: two changed files, passing checks, and a deploy that went live.">
+<div class="mock" aria-hidden="true">
+<div class="mock-top"><b>Review and publish</b><span class="grow" style="flex: 1"></span><span>2 changes</span></div>
+<div class="row"><span class="dot dot-acc"></span><span class="grow mono">content/posts/notes-on-slow-software.md</span><span class="mono" style="color: var(--muted)">+42 −3</span></div>
+<div class="row"><span class="dot dot-acc"></span><span class="grow mono">static/img/loop.jpg</span><span class="mono" style="color: var(--muted)">added</span></div>
+<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line);">
+<span style="color: var(--muted)">Checks</span>
+<span>✓ Title is 22 characters</span>
+<span>✓ Description is set</span>
+<span>✓ Cover image has alt text</span>
+</div>
+<div style="padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex: 1;">
+<span class="grow" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;"><span class="chip">Committed 14:01</span><span class="chip">Built 14:02</span><span class="chip chip-acc">Live</span></span>
+<span class="mbtn mbtn-p">Open page</span>
+</div>
+</div>
+<span class="shot-tag">Screenshot · publish review</span>
+</figure>
+</article>
+
+<div class="feat-row">
+<article class="feat feat-sm">
+<div class="feat-text">
+<p class="kicker"><span class="fi"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="2"></circle><circle cx="15" cy="5" r="2"></circle><circle cx="15" cy="15" r="2"></circle><path d="M7 9l6-3M7 11l6 3"></path></svg></span><span class="num">03</span>Cross-post</p>
+<h3 class="h2">Share it where people read.</h3>
+<p class="body">Send a published entry to Bluesky, the fediverse, Micropub and dev.to. A paced queue sends each post once, never twice.</p>
+<ul class="items">
+<li>Bluesky</li>
+<li>Mastodon and the fediverse</li>
+<li>Micropub and dev.to</li>
+</ul>
+<a class="more" href="/docs/cross-posting/">Read the docs <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg></a>
+</div>
+<figure class="shot" role="img" aria-label="A cross-post queue: sent to Bluesky, Mastodon next, two more waiting.">
+<div class="mock" aria-hidden="true">
+<div class="mock-top"><b>Queue</b><span>Notes on slow software</span></div>
+<div class="row"><span class="dot dot-acc"></span><span class="grow">Bluesky</span><span style="color: var(--muted)">Sent 14:03</span></div>
+<div class="row"><span class="dot dot-ring"></span><span class="grow">Mastodon</span><span style="color: var(--muted)">Next, at 14:10</span></div>
+<div class="row"><span class="dot"></span><span class="grow">Micropub · field-notes.example</span><span style="color: var(--muted)">Waiting</span></div>
+<div class="row"><span class="dot"></span><span class="grow">dev.to</span><span style="color: var(--muted)">Waiting</span></div>
+<div style="padding: 14px; color: var(--muted); margin-top: auto; border-top: 1px solid var(--line);">One post every 7 minutes. Each target gets this entry once.</div>
+</div>
+<span class="shot-tag">Screenshot · cross-post queue</span>
+</figure>
+</article>
+
+<article class="feat feat-sm">
+<div class="feat-text">
+<p class="kicker"><span class="fi"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5h8v13l-4-3-4 3z"></path></svg></span><span class="num">04</span>Collect and read</p>
+<h3 class="h2">A library that lives on your machine.</h3>
+<p class="body">Save links and notes into a Library, and follow feeds in a reader that works offline. Anything you collect can start an entry.</p>
+<ul class="items">
+<li>Library of links and notes</li>
+<li>Feed reader, offline</li>
+</ul>
+<a class="more" href="/docs/library-and-reader/">Read the docs <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg></a>
+</div>
+<figure class="shot" role="img" aria-label="The Library: a list of saved links and notes, with one open for reading.">
+<div class="mock" aria-hidden="true">
+<div class="mock-top"><b>Library</b><span>Reader</span><span style="flex: 1"></span><span class="chip">Offline</span></div>
+<div class="mock-body">
+<div style="width: 42%; border-right: 1px solid var(--line); display: flex; flex-direction: column;">
+<div class="row" style="background: var(--accent-soft); flex-direction: column; align-items: flex-start; gap: 2px;"><span>A field guide to small sites</span><span style="color: var(--muted)">Link · example.org</span></div>
+<div class="row" style="flex-direction: column; align-items: flex-start; gap: 2px;"><span>Waiting is a feature</span><span style="color: var(--muted)">Note · today</span></div>
+<div class="row" style="flex-direction: column; align-items: flex-start; gap: 2px;"><span>On keeping a commonplace book</span><span style="color: var(--muted)">Link · example.net</span></div>
+<div class="row hide-sm" style="flex-direction: column; align-items: flex-start; gap: 2px;"><span>Plain text lasts</span><span style="color: var(--muted)">Feed · 3 unread</span></div>
+</div>
+<div class="pv" style="flex: 1;">
+<span class="pv-h">A field guide to small sites</span>
+<span style="color: var(--muted); font-size: 11px;">example.org · saved 12 Nov</span>
+<i class="ln" style="width: 96%"></i><i class="ln" style="width: 88%"></i><i class="ln" style="width: 92%"></i><i class="ln" style="width: 50%"></i>
+<span style="margin-top: auto; color: var(--accent);">Start an entry from this</span>
+</div>
+</div>
+</div>
+<span class="shot-tag">Screenshot · library</span>
+</figure>
+</article>
+
+<article class="feat feat-sm">
+<div class="feat-text">
+<p class="kicker"><span class="fi"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.2"></circle><circle cx="4" cy="5" r="1.6"></circle><circle cx="16" cy="5" r="1.6"></circle><circle cx="4.5" cy="15.5" r="1.6"></circle><circle cx="15.5" cy="15.5" r="1.6"></circle><path d="M8.3 8.6 5.2 6M11.7 8.6 14.8 6M8.4 11.5l-2.8 2.8M11.6 11.5l2.8 2.8"></path></svg></span><span class="num">05</span>Map</p>
+<h3 class="h2">See how your writing connects.</h3>
+<p class="body">Draw mind maps over entries, notes and tags. Maps are plain files in your repository, so they travel with everything else.</p>
+<ul class="items">
+<li>Entries, notes and tags as nodes</li>
+<li>Stored as plain files</li>
+</ul>
+<a class="more" href="/docs/maps/">Read the docs <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg></a>
+</div>
+<figure class="shot" role="img" aria-label="A mind map with one entry in the middle, linked to two tags, a note and another entry.">
+<div class="mock" aria-hidden="true">
+<div class="mock-top"><b>writing.map</b><span class="chip">Plain file</span></div>
+<div style="flex: 1; position: relative;">
+<svg viewBox="0 0 400 300" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%;"><path class="dg-branch" d="M200 150 L80 60 M200 150 L330 70 M200 150 L90 240 M200 150 L320 235" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"></path></svg>
+<span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: 8px; font-weight: 500; white-space: nowrap;">Notes on slow software</span>
+<span style="position: absolute; left: 20%; top: 20%; transform: translate(-50%, -50%); background: var(--surface); border: 1px solid var(--line-strong); padding: 6px 10px; border-radius: 999px;">#craft</span>
+<span style="position: absolute; left: 82%; top: 23%; transform: translate(-50%, -50%); background: var(--surface); border: 1px solid var(--line-strong); padding: 6px 10px; border-radius: 999px;">#tools</span>
+<span style="position: absolute; left: 24%; top: 80%; transform: translate(-50%, -50%); background: var(--surface); border: 1px dashed var(--line-strong); padding: 6px 10px; border-radius: 6px; white-space: nowrap;">Waiting is a feature</span>
+<span style="position: absolute; left: 78%; top: 78%; transform: translate(-50%, -50%); background: var(--surface); border: 1px solid var(--line-strong); padding: 6px 10px; border-radius: 6px; white-space: nowrap;">Drafts are branches</span>
+</div>
+</div>
+<span class="shot-tag">Screenshot · map</span>
+</figure>
+</article>
+</div>
+</div>
+</section>
+
+<section class="sec how" aria-labelledby="how-title">
+<div class="wrap">
+<div class="sec-head">
+<p class="kicker">How it works</p>
+<h2 id="how-title" class="h2">Your repository is the whole system.</h2>
+<p class="body">There is no omasiv server. The app talks to your git host directly, and your credentials stay in the system keychain.</p>
+</div>
+<svg viewBox="0 0 960 180" aria-hidden="true">
+<path class="dg-main" d="M24 140 H936" stroke-width="8" stroke-linecap="round" fill="none"></path>
+<path class="dg-branch" d="M200 140 C 250 140, 250 60, 300 60 H 640 C 690 60, 690 140, 740 140" stroke-width="8" stroke-linecap="round" fill="none"></path>
+<circle class="dg-node" cx="200" cy="140" r="14" stroke-width="7"></circle>
+<circle class="dg-node-b" cx="410" cy="60" r="11" stroke-width="6"></circle>
+<circle class="dg-node-b" cx="530" cy="60" r="11" stroke-width="6"></circle>
+<circle class="dg-node-acc" cx="740" cy="140" r="16" stroke-width="7"></circle>
+</svg>
+<ol class="steps">
+<li><span class="n">1 · main</span><h3 class="h3">Your repository</h3><p class="body">omasiv reads your content where it already lives, on the branch your host deploys from.</p></li>
+<li><span class="n">2 · omasiv/drafts/…</span><h3 class="h3">A draft branch</h3><p class="body">Each draft gets its own branch. Save as often as you like. Nothing reaches your site.</p></li>
+<li><span class="n">3 · one commit</span><h3 class="h3">Publish</h3><p class="body">Publish adds one commit to your main branch. Your host builds and deploys it as it always has.</p></li>
+</ol>
+</div>
+</section>
+
+<section class="sec" id="status" aria-labelledby="status-title">
+<div class="wrap">
+<div class="sec-head">
+<p class="kicker"><span class="tag tag-solid">Pre-alpha</span></p>
+<h2 id="status-title" class="h2">Early, and moving.</h2>
+<p class="body">Test builds ship from GitHub Releases. Your content stays in git, so you can always see and undo what the app did.</p>
+</div>
+<h3 class="h3" style="margin-bottom: 14px;">Recent updates</h3>
+<ol class="updates">
+<li><time datetime="2026-11-29">29 Nov 2026</time><span class="v">v0.0.1-beta.1</span><div><b>First test build</b><span class="d">macOS, Linux and Windows. Drafts, history and one-commit publish.</span></div></li>
+</ol>
+<ul class="nextup" aria-label="Coming next">
+<li style="border: 0; padding-left: 0; font-weight: 600;">Coming next</li>
+<li>Mobile app <span class="tag">Later</span></li>
+</ul>
+<div class="links">
+<a class="quiet" href="https://github.com/Omasiv/app/releases">Releases <svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3h7v7M13 3 5 11"></path></svg></a>
+<a class="quiet" href="/changelog/">Changelog</a>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="yours-title">
+<div class="wrap">
+<div class="sec-head">
+<p class="kicker">Open source</p>
+<h2 id="yours-title" class="h2">Built in the open.</h2>
+</div>
+<div class="cols3 cols2">
+<div>
+<span class="badge" aria-label="License: AGPL-3.0"><span>license</span><span>AGPL-3.0</span></span>
+<h3 class="h3">Free and open source</h3>
+<p class="body">Free forever, with the source on GitHub. A cosmetic supporter key may come later. It will never lock a feature.</p>
+</div>
+<div>
+<span class="tag">Privacy</span>
+<h3 class="h3">Where your data lives</h3>
+<p class="body">Your content stays in your repository and your credentials stay in the system keychain. There is no omasiv server to send them to.</p>
+</div>
+</div>
+<div class="madeby">
+<svg viewBox="0 0 526 451" aria-hidden="true"><path class="mk-ring" d="M420 195 A198 198 0 1 0 197 420" stroke-width="49"></path><path class="mk-line" d="M248.5 248.5 H505.5 M248.5 294 H469 M248.5 385 H394 M248.5 430.5 H486.5" stroke-width="41"></path><path class="mk-acc" d="M248.5 339.5 H497.5" stroke-width="41"></path></svg>
+<p>Made by one developer, in the open.</p>
+<span style="flex: 1"></span>
+<a class="quiet" href="https://github.com/Omasiv/app/issues">Report an issue</a>
+<a class="quiet" href="https://github.com/Omasiv/app/discussions">Discussions</a>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="faq-title">
+<div class="wrap">
+<div class="sec-head">
+<p class="kicker">Questions</p>
+<h2 id="faq-title" class="h2">Plain answers.</h2>
+</div>
+<div class="faq">
+<details open="">
+<summary>Do I need a server or an account with omasiv? <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"></path></svg></summary>
+<p>No. You need a static site in a git repository and an account on the host that keeps it. omasiv has no accounts and no server.</p>
+</details>
+<details>
+<summary>Which sites does it work with? <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10"></path></svg></summary>
+<p>Hugo, Jekyll, Astro, Eleventy and Zola, on GitHub, GitLab, Bitbucket or any git remote.</p>
+</details>
+<details>
+<summary>Is it free? <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10"></path></svg></summary>
+<p>Yes, and it stays free. An optional supporter key may come later. It changes how the app looks, nothing else.</p>
+</details>
+<details>
+<summary>Is there a mobile app? <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10"></path></svg></summary>
+<p>Not yet. A mobile app comes after the desktop app is stable.</p>
+</details>
+<details>
+<summary>What happens if the app breaks something? <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10"></path></svg></summary>
+<p>Everything omasiv does is a git commit you can see and revert. Drafts never touch your main branch until you publish.</p>
+</details>
+</div>
+</div><section class="sec" aria-labelledby="cta-title">
+<div class="wrap"><div class="cta cta-band">
+<h2 id="cta-title" class="h2">Try the test build.</h2>
+<p class="lede" style="max-width: 32rem;">Point it at a copy of your site, write something, and report what breaks.</p>
+<div class="btn-row">
+<a class="btn btn-primary btn-lg" href="/download/">Download</a>
+<a class="btn btn-secondary btn-lg" href="/docs/">Read the docs</a>
+</div>
+</div>
+</div>
+</section>
+</section>
+
+
+
+</main>
+</Base>
