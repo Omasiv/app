@@ -17,9 +17,9 @@ import {
   Segmented,
   ActionBar,
   SearchPill,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Preview } from "@pressroom/editor";
+import { Preview } from "@omasiv/editor";
 import {
   errorText,
   type Bridge,
@@ -28,8 +28,8 @@ import {
   type FeedItemDetail,
   type Subscription,
   type Highlight,
-} from "@pressroom/bridge";
-import { useCommands } from "@pressroom/commands";
+} from "@omasiv/bridge";
+import { useCommands } from "@omasiv/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";

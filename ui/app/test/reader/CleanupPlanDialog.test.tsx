@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { CleanupEntry, CleanupPlanView } from "@pressroom/bridge";
+import type { CleanupEntry, CleanupPlanView } from "@omasiv/bridge";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { CleanupPlanDialog } from "../../src/reader/cleanup";

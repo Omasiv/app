@@ -8,12 +8,12 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // A site's fediverse settings (ADR 0054): one committed file,
-// .pressroom/fediverse.yml. Writing it is a local commit on the publish
+// .omasiv/fediverse.yml. Writing it is a local commit on the publish
 // branch; nothing here talks to the server.
 
 // ErrFediverseOff: the site has no fediverse settings.
@@ -112,7 +112,7 @@ func (s *Service) noteFediverseAcct(siteID string, f *schema.Fediverse) {
 	_ = saveSites(s.dataDir, s.sites) // a hint; read again from the config next time
 }
 
-// SaveFediverseSettings writes .pressroom/fediverse.yml as one commit on the
+// SaveFediverseSettings writes .omasiv/fediverse.yml as one commit on the
 // publish branch. The frontmatter key is fixed once posting is on.
 func (s *Service) SaveFediverseSettings(
 	ctx context.Context,

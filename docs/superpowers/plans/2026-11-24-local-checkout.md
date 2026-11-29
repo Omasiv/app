@@ -20,7 +20,7 @@ interface the desktop shell implements with system `git` (`reset --keep`, `updat
 
 - `core/` stays cgo-free and OS-free: no `os/exec` in core; `CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/` must pass.
 - Core never uses a worktree: reads from the object DB, writes commits by building trees.
-- The app's refs in the user's `.git` live only under `refs/pressroom/<siteID>/`; never under `refs/heads/` except the publish branch move done by `Advance`.
+- The app's refs in the user's `.git` live only under `refs/omasiv/<siteID>/`; never under `refs/heads/` except the publish branch move done by `Advance`.
 - Never overwrite an uncommitted change in the user's folder; never leave the branch moved without the files (or the reverse).
 - No git hooks run; the user's git config is never written.
 - No network in unit tests; desktop tests needing `git` skip when `exec.LookPath("git")` fails.
@@ -51,10 +51,10 @@ for clones.
 - Test: `core/gitsync/gitsync_refs_internal_test.go` (new)
 
 **Interfaces:**
-- Produces (all on `*Repo`, unexported): `trackingRef(branch string) plumbing.ReferenceName` (clone: `refs/remotes/origin/<branch>`), `ownRef(suffix string) plumbing.ReferenceName` (clone: `refs/pressroom/<suffix>`; checkout: `refs/pressroom/<siteID>/<suffix>`). Every use of `localRefs`, `syncedRefs`, `mainRefs…`, `localHold`, `plumbing.NewRemoteReferenceName(remoteName, …)` goes through them.
+- Produces (all on `*Repo`, unexported): `trackingRef(branch string) plumbing.ReferenceName` (clone: `refs/remotes/origin/<branch>`), `ownRef(suffix string) plumbing.ReferenceName` (clone: `refs/omasiv/<suffix>`; checkout: `refs/omasiv/<siteID>/<suffix>`). Every use of `localRefs`, `syncedRefs`, `mainRefs…`, `localHold`, `plumbing.NewRemoteReferenceName(remoteName, …)` goes through them.
 - Produces: `Options.Checkout *Checkout` with `type Checkout struct { Namespace string; Advance Advancer }` (`Advancer` defined in Task 2; declare the field here with the type there).
 
-- [ ] **Step 1:** Write `TestRefNamesClone` (clone opts: `ownRef("local/x")` = `refs/pressroom/local/x`, `trackingRef("main")` = `refs/remotes/origin/main`) and `TestRefNamesCheckout` (Namespace `"s1"`: `ownRef("local/x")` = `refs/pressroom/s1/local/x`, `trackingRef("main")` = `refs/heads/main`, `trackingRef("pressroom/drafts/posts/a")` = `refs/pressroom/s1/drafts/pressroom/drafts/posts/a`).
+- [ ] **Step 1:** Write `TestRefNamesClone` (clone opts: `ownRef("local/x")` = `refs/omasiv/local/x`, `trackingRef("main")` = `refs/remotes/origin/main`) and `TestRefNamesCheckout` (Namespace `"s1"`: `ownRef("local/x")` = `refs/omasiv/s1/local/x`, `trackingRef("main")` = `refs/heads/main`, `trackingRef("omasiv/drafts/posts/a")` = `refs/omasiv/s1/drafts/omasiv/drafts/posts/a`).
 - [ ] **Step 2:** Run `go test ./core/gitsync -run TestRefNames` → FAIL (undefined).
 - [ ] **Step 3:** Add the helpers and route every ref constant/use through them.
 - [ ] **Step 4:** Run `go test ./core/gitsync/...` → all PASS (existing suite proves no change).
@@ -83,7 +83,7 @@ for clones.
 
 - [ ] **Step 1:** Write tests with a fake Advancer that applies `update-ref`-style CAS on `refs/heads/main` via go-git and records calls:
   - `TestCheckoutReadsBranchTip`: `MainRev()` == the checkout's `refs/heads/main`.
-  - `TestCheckoutDraftsStayInNamespace`: `SaveDraft` creates only `refs/pressroom/s1/…` refs; `refs/heads/` unchanged; Advance not called.
+  - `TestCheckoutDraftsStayInNamespace`: `SaveDraft` creates only `refs/omasiv/s1/…` refs; `refs/heads/` unchanged; Advance not called.
   - `TestCheckoutPublishAdvances`: `Publish` of a draft → Advance called once with `from` = old tip, `to` = new commit whose parent is old tip; `MainRev()` == returned rev.
   - `TestCheckoutRetriesWhenBranchMoved` (Review Focus 2): the fake returns `ErrBranchMoved` once after a "user commit" moved the branch; the second call's `from` is the user's commit and the published file is present while the user's file is kept.
   - `TestCheckoutUsesReturnedRev`: fake returns a different hash (signed copy written with go-git); `MainRev()` equals it.
@@ -132,7 +132,7 @@ for clones.
   func (s *Service) RelocateLocalSite(ctx context.Context, siteID, folder string) (SiteSummary, error)
   func (s *Service) SetLocalSiteBranch(siteID, branch string) error // the branch must exist
   ```
-  The adapter passed as `gitsync.Advancer` maps `ErrLocalBranchMoved` → `gitsync.ErrBranchMoved`. `gitOptions` for local: `URL ""`, `HoldMain false`, `Checkout{Namespace: siteID, Advance: adapter}`. Identity: the site's git identity, else `LocalFolder.Name/Email`. `RemoveSite` on a local site deletes `refs/pressroom/<siteID>/` refs (via a new `gitsync.(*Repo).DropNamespace() error`) and the site record; never the folder.
+  The adapter passed as `gitsync.Advancer` maps `ErrLocalBranchMoved` → `gitsync.ErrBranchMoved`. `gitOptions` for local: `URL ""`, `HoldMain false`, `Checkout{Namespace: siteID, Advance: adapter}`. Identity: the site's git identity, else `LocalFolder.Name/Email`. `RemoveSite` on a local site deletes `refs/omasiv/<siteID>/` refs (via a new `gitsync.(*Repo).DropNamespace() error`) and the site record; never the folder.
 
 - [ ] **Step 1:** Write tests:
   - `TestAddLocalSiteRefusals` (table): bare, detached, shallow, in-progress, `Unsupported` non-empty, `LocalGit` nil (`ErrLocalGitMissing`) → each an error naming the reason; nothing saved.

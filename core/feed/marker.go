@@ -12,7 +12,7 @@ import (
 // published, the site has been built and deployed. It works for any host, with no API.
 
 // MarkerName is the file name the live site serves, at its root.
-const MarkerName = "pressroom-build.json"
+const MarkerName = "omasiv-build.json"
 
 // Marker is where the build marker goes for a site.
 type Marker struct {
@@ -43,7 +43,7 @@ func DetectMarker(site fs.FS) Marker {
 	case "astro":
 		m.File = "public/" + MarkerName
 	case "eleventy":
-		m.File = path.Join(path.Dir(eleventySitemapFile(site)), "pressroom-build.11ty.cjs")
+		m.File = path.Join(path.Dir(eleventySitemapFile(site)), "omasiv-build.11ty.cjs")
 	default:
 		return m
 	}

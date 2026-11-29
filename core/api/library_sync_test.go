@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func TestLibrarySyncStateRejectsStaleChoices(t *testing.T) {

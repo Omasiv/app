@@ -85,7 +85,7 @@ func writeExport(path string, data []byte) error {
 		}
 		mode = st.Mode().Perm()
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".pressroom-export-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".omasiv-export-*")
 	if err != nil {
 		return fmt.Errorf("export: %w", err)
 	}

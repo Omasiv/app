@@ -1,6 +1,6 @@
-import { Button } from "@pressroom/components";
+import { Button } from "@omasiv/components";
 import { useState } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 import { destinationFor } from "../crosspost";
 import { BulkReview } from "./BulkReview";
 

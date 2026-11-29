@@ -16,8 +16,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/webxsid/pressroom/core/housekeeping"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/housekeeping"
+	"github.com/omasiv/app/core/reader"
 )
 
 var testNow = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)

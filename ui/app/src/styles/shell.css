@@ -1,4 +1,4 @@
-/* App shell and screens. Uses the variables from @pressroom/theme. */
+/* App shell and screens. Uses the variables from @omasiv/theme. */
 .pr-app {
   background: var(--panel);
   display: grid;

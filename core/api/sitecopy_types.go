@@ -1,8 +1,8 @@
 package api
 
 import (
-	"github.com/webxsid/pressroom/core/schema"
-	"github.com/webxsid/pressroom/core/sitecopy"
+	"github.com/omasiv/app/core/schema"
+	"github.com/omasiv/app/core/sitecopy"
 )
 
 func siteCopyStaleConflict(path, message string) error {

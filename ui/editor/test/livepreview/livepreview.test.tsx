@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { PreviewLimit, PreviewNeed, PreviewStatus } from "@pressroom/bridge";
+import type { PreviewLimit, PreviewNeed, PreviewStatus } from "@omasiv/bridge";
 import { LivePreview } from "../../src/livepreview/LivePreview";
 import { PreviewFrame } from "../../src/livepreview/PreviewFrame";
 import { PreviewLimits } from "../../src/livepreview/PreviewLimits";

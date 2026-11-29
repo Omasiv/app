@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { HealthReport } from "@pressroom/bridge";
+import type { HealthReport } from "@omasiv/bridge";
 import { Health } from "../../src/health";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";

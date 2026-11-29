@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 func TestSaveMediaConfig(t *testing.T) {
@@ -19,8 +19,8 @@ func TestSaveMediaConfig(t *testing.T) {
 	if _, err := s.SaveMediaConfig(ctx, site.ID, MediaConfigEdit{Seen: sc.Media, Media: sc.Media}); err != nil {
 		t.Fatal(err)
 	}
-	if onServer(t, srv, "main", "pressroom.yml") != contentConfig {
-		t.Fatal("an unchanged save rewrote pressroom.yml")
+	if onServer(t, srv, "main", "omasiv.yml") != contentConfig {
+		t.Fatal("an unchanged save rewrote omasiv.yml")
 	}
 	// Two targets: a repository folder and a bucket. The collections block is untouched.
 	two := []schema.Media{
@@ -50,10 +50,10 @@ func TestSaveMediaConfig(t *testing.T) {
 		t.Fatalf("media = %+v", got.Media)
 	}
 	pushHeld(t, s, site.ID)
-	file := onServer(t, srv, "main", "pressroom.yml")
+	file := onServer(t, srv, "main", "omasiv.yml")
 	if !strings.Contains(file, "collections:") || !strings.Contains(file, "bucket: photos") ||
 		!strings.Contains(file, "name: images") {
-		t.Fatalf("pressroom.yml:\n%s", file)
+		t.Fatalf("omasiv.yml:\n%s", file)
 	}
 	// An old view is stale.
 	if _, err := s.SaveMediaConfig(ctx, site.ID, MediaConfigEdit{Seen: sc.Media, Media: two}); err == nil {
@@ -73,7 +73,7 @@ func TestSaveMediaConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	pushHeld(t, s, site.ID)
-	if strings.Contains(onServer(t, srv, "main", "pressroom.yml"), "media:") {
+	if strings.Contains(onServer(t, srv, "main", "omasiv.yml"), "media:") {
 		t.Fatalf("media key left behind; schema media = %+v", none.Media)
 	}
 }

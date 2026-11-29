@@ -29,7 +29,7 @@ Bluesky and the fediverse are two copies of one shape. A third target would touc
 
 ### Micropub
 
-- Settings: `.pressroom/micropub.yml`: `endpoint` (https), `url` (deployed site, https), `key` (frontmatter key, default `micropub`, never `crosspost`), `collections: {name: {post: off|explicit|auto, url, template, title: bool, tags: bool}}`. Template tokens as ADR 0057; `{url}` optional.
+- Settings: `.omasiv/micropub.yml`: `endpoint` (https), `url` (deployed site, https), `key` (frontmatter key, default `micropub`, never `crosspost`), `collections: {name: {post: off|explicit|auto, url, template, title: bool, tags: bool}}`. Template tokens as ADR 0057; `{url}` optional.
 - Account: `core/micropub` client. Sign-in = endpoint + access token pasted in Settings › Services; the token is in the keychain (`micropub:<id>`), `micropub.json` holds id, endpoint, label (host) and created time. Checked with `GET endpoint?q=config` (a 401/403 refuses it). A refused token later reads as signed out.
 - Post: form-encoded `h=entry&content=<text>` plus `name=<title>` when the collection's `title` is on and `category[]=<tag>` per tag when `tags` is on, `Authorization: Bearer`. 201/202 with a `Location` header is success; the link is `{url: Location}` in the entry (`micropub:` key).
 - Duplicates: Micropub has no idempotency key. The `Location` goes into the pending file right after the response, before the link commit, so a retry only writes the link. Gap, documented: a crash between the server creating the post and the pending write posts twice.

@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
-import type { PreferenceStore } from "@pressroom/theme";
-import type { Account, Bridge, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
+import type { PreferenceStore } from "@omasiv/theme";
+import type { Account, Bridge, Collection, SchemaFile, SiteSummary } from "@omasiv/bridge";
 import type { SyncCadenceId } from "../sync";
 import type { Screen } from "./nav";
 import type { NavAction, NavState } from "./useNav";

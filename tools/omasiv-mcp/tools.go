@@ -11,7 +11,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/webxsid/pressroom/core/housekeeping"
+	"github.com/omasiv/app/core/housekeeping"
 )
 
 const readOnlyNote = "Nothing is changed. "

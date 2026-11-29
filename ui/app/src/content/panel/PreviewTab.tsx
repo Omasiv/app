@@ -1,7 +1,7 @@
-import { IconButton, Segmented } from "@pressroom/components";
+import { IconButton, Segmented } from "@omasiv/components";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useCommands } from "@pressroom/commands";
+import { useCommands } from "@omasiv/commands";
 
 export type PreviewMode = "site" | "clean";
 export type PreviewWidth = "desktop" | "tablet" | "phone";

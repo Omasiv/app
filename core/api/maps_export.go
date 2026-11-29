@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"path"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 // MapExport is the result of ExportMap: the two renders, where they are stored

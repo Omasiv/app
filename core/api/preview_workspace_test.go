@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // partialFS is a site as the clone shows it: some files are too large to be

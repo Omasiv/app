@@ -1,5 +1,5 @@
-import type { SiteSummary } from "@pressroom/bridge";
-import { FolderIcon, Tooltip } from "@pressroom/components";
+import type { SiteSummary } from "@omasiv/bridge";
+import { FolderIcon, Tooltip } from "@omasiv/components";
 import { folderGone, folderName, localStatusLine } from "./words";
 
 /**

@@ -8,12 +8,12 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // A site's Micropub settings (ADR 0058): one committed file,
-// .pressroom/micropub.yml. Writing it is a local commit on the publish branch;
+// .omasiv/micropub.yml. Writing it is a local commit on the publish branch;
 // nothing here talks to the server.
 
 var (
@@ -120,7 +120,7 @@ func (s *Service) noteMicropubEndpoint(siteID string, m *schema.Micropub) {
 	_ = saveSites(s.dataDir, s.sites) // a hint; read again from the config next time
 }
 
-// SaveMicropubSettings writes .pressroom/micropub.yml as one commit on the
+// SaveMicropubSettings writes .omasiv/micropub.yml as one commit on the
 // publish branch. The frontmatter key is fixed once posting is on.
 func (s *Service) SaveMicropubSettings(
 	ctx context.Context,

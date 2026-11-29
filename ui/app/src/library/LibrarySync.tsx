@@ -1,10 +1,10 @@
-import { Button, Dialog, Notice, RadioGroup } from "@pressroom/components";
+import { Button, Dialog, Notice, RadioGroup } from "@omasiv/components";
 import {
   errorText,
   type Bridge,
   type LibraryFileChoice,
   type LibrarySyncState,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { useState } from "react";
 
 function download(path: string, side: string, text: string) {

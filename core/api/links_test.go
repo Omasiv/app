@@ -9,7 +9,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 func linkTestSchema(rule string) schema.Schema {
@@ -317,7 +317,7 @@ func TestCheckLinksCapsPerStatus(t *testing.T) {
 }
 
 func TestCheckLinksEmptySite(t *testing.T) {
-	_, url := seedFiles(t, map[string]string{"pressroom.yml": contentConfig})
+	_, url := seedFiles(t, map[string]string{"omasiv.yml": contentConfig})
 	s := newService(t, t.TempDir())
 	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {

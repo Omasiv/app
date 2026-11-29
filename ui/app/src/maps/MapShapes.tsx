@@ -1,4 +1,4 @@
-import type { MapNodeType } from "@pressroom/bridge";
+import type { MapNodeType } from "@omasiv/bridge";
 import type { CSSProperties } from "react";
 
 /** Node box size in map units. A link is a circle of radius URL_R. */

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // normalizeAddress turns a link target into the form addresses are compared

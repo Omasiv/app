@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { errorText, type Bridge, type HeldChange } from "@pressroom/bridge";
+import { errorText, type Bridge, type HeldChange } from "@omasiv/bridge";
 
 /** How often the list is read again while a site is open; local, no network. */
 const POLL_MS = 4000;

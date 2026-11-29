@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/internal/fakemasto"
+	"github.com/omasiv/app/core/internal/fakemasto"
 )
 
 func TestSignInPKCE(t *testing.T) {

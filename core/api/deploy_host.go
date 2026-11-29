@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/hosts"
 )
 
 // Deploy host connection (ADR 0052): the hosting provider's own API as a source of build status and logs.

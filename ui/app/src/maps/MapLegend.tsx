@@ -1,5 +1,5 @@
-import { ExpandPill } from "@pressroom/components";
-import type { MapNodeType } from "@pressroom/bridge";
+import { ExpandPill } from "@omasiv/components";
+import type { MapNodeType } from "@omasiv/bridge";
 import { EDGE_KINDS } from "./mapFocus";
 import { NodeShape } from "./MapShapes";
 import { MAP_WORDS as W } from "./words";

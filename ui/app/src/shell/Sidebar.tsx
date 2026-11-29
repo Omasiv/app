@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RowButton } from "@pressroom/components";
+import { RowButton } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
@@ -12,7 +12,7 @@ import {
   SiteTile,
   SpacesRow,
   type NavIconName,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import type {
   Account,
   Bridge,
@@ -20,7 +20,7 @@ import type {
   NoteSummary,
   SchemaFile,
   SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
 import { identityCount } from "../settings/uses";
 import type { LibraryFilter, Screen } from "./nav";
@@ -31,7 +31,7 @@ import { LIBRARY_CHANGED } from "../library/changed";
 import { MapsNav } from "../maps/MapsNav";
 import { FeedTile, KindIcon } from "../reader/FeedTile";
 import { feedMenu, groupMenu, requestReader } from "../reader/feedActions";
-import type { Subscription } from "@pressroom/bridge";
+import type { Subscription } from "@omasiv/bridge";
 
 export interface SidebarProps {
   sites: SiteSummary[];

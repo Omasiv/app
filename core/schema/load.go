@@ -14,8 +14,8 @@ var configFiles = []struct {
 	path  string
 	parse func([]byte) (Schema, error)
 }{
-	{"pressroom.yml", ParsePressroom},
-	{"pressroom.yaml", ParsePressroom},
+	{"omasiv.yml", ParseOmasiv},
+	{"omasiv.yaml", ParseOmasiv},
 	{".pages.yml", ParsePagesCMS},
 	{".pages.yaml", ParsePagesCMS},
 	{"static/admin/config.yml", ParseDecap},

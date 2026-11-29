@@ -1,6 +1,6 @@
-import { Button, StatusBadge, Notice, TextField, toast } from "@pressroom/components";
+import { Button, StatusBadge, Notice, TextField, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
+import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@omasiv/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
 import { SkelRows } from "../loading";
 

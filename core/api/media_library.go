@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // MediaQuery filters and pages the site inventory.

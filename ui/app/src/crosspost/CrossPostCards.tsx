@@ -1,6 +1,6 @@
-import { Button } from "@pressroom/components";
+import { Button } from "@omasiv/components";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { errorText, type Bridge, type CrossDest, type EntryRef } from "@pressroom/bridge";
+import { errorText, type Bridge, type CrossDest, type EntryRef } from "@omasiv/bridge";
 import { useOnline } from "../sync";
 import { destinationFor } from "./destinations";
 import { statusOf, summaryOf, type Status, type StatusExtra } from "./words";

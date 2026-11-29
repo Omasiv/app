@@ -1,6 +1,6 @@
-import { Button, Notice, TitleInput } from "@pressroom/components";
-import { errorText, type Bridge } from "@pressroom/bridge";
-import { MarkdownEditor } from "@pressroom/editor";
+import { Button, Notice, TitleInput } from "@omasiv/components";
+import { errorText, type Bridge } from "@omasiv/bridge";
+import { MarkdownEditor } from "@omasiv/editor";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 export interface CaptureDraft {

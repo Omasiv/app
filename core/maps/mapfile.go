@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/webxsid/pressroom/core/datafile"
-	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/omasiv/app/core/datafile"
+	"github.com/omasiv/app/core/frontmatter"
 	"gopkg.in/yaml.v3"
 )
 

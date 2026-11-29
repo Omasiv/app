@@ -1,4 +1,4 @@
-module github.com/webxsid/pressroom/core
+module github.com/omasiv/app/core
 
 go 1.26.0
 

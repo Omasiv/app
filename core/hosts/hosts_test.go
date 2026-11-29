@@ -3,7 +3,7 @@ package hosts_test
 import (
 	"testing"
 
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/hosts"
 )
 
 func TestDetect(t *testing.T) {

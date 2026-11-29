@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { CrossPreview } from "@pressroom/bridge";
+import type { CrossPreview } from "@omasiv/bridge";
 import { CrossPublishRows } from "../../src/crosspost";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";

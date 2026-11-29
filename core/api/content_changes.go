@@ -7,7 +7,7 @@ import (
 	"io/fs"
 	"strconv"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // FileChange is one file a draft changes, for the review before publishing.

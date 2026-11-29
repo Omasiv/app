@@ -25,7 +25,7 @@ func NewPDFThumbnailRenderer() func(context.Context, []byte) ([]byte, error) {
 		}
 		ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
-		dir, err := os.MkdirTemp("", "pressroom-pdf-")
+		dir, err := os.MkdirTemp("", "omasiv-pdf-")
 		if err != nil {
 			return nil, err
 		}

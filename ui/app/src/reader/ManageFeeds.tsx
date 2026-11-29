@@ -14,7 +14,7 @@ import {
   TextField,
   toast,
   RowButton,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import {
   errorText,
@@ -22,7 +22,7 @@ import {
   type FeedOptions,
   type ReaderFilters,
   type Subscription,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { Icon } from "./icons";
 import { FeedTile, kindLabel } from "./FeedTile";
 import { CleanupPlanDialog } from "./cleanup";

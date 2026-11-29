@@ -1,6 +1,6 @@
-import { Button } from "@pressroom/components";
+import { Button } from "@omasiv/components";
 import { useState } from "react";
-import type { Bridge, ImageLocation, MediaItem, SaveResult } from "@pressroom/bridge";
+import type { Bridge, ImageLocation, MediaItem, SaveResult } from "@omasiv/bridge";
 import { PickFromMedia } from "./MediaGrid";
 
 export interface FixImageProps {

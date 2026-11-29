@@ -4,7 +4,7 @@
 
 **Goal:** Direct writes to a site's publish branch commit locally and go to the host only on Push changes or Publish, one push (one CI build) each.
 
-**Architecture:** `core/gitsync` gains a local tip for the publish branch (like draft tips, ADR 0032) under `refs/pressroom/main/`, enabled by `Options.HoldMain`. `CommitToMain` becomes local when held; `PushMain` and `Publish*` send the held chain in one leased push, replaying onto a moved host tip with path-overlap conflicts. `core/api` exposes `ListHeld`/`PushHeld`/`DiscardHeld`/`ResolveHeld`; `ui/app` adds a pill + dialog.
+**Architecture:** `core/gitsync` gains a local tip for the publish branch (like draft tips, ADR 0032) under `refs/omasiv/main/`, enabled by `Options.HoldMain`. `CommitToMain` becomes local when held; `PushMain` and `Publish*` send the held chain in one leased push, replaying onto a moved host tip with path-overlap conflicts. `core/api` exposes `ListHeld`/`PushHeld`/`DiscardHeld`/`ResolveHeld`; `ui/app` adds a pill + dialog.
 
 **Tech Stack:** Go 1.26, go-git v6, `core/internal/testgit`; React/TS, vitest, fake bridge.
 
@@ -40,12 +40,12 @@
 
 **Interfaces:**
 - Produces:
-  - `Options.HoldMain bool`; `Change.Quiet bool` (recorded as a `Pressroom-Quiet: 1` trailer in the commit message).
+  - `Options.HoldMain bool`; `Change.Quiet bool` (recorded as a `Omasiv-Quiet: 1` trailer in the commit message).
   - `func (r *Repo) MainRev() (string, error)` — effective tip (local if held work exists).
   - `func (r *Repo) RemoteMainRev() (string, error)` — tracking tip (old `MainRev`).
   - `type HeldCommit struct { Rev, Message string; Paths []string; Author Author; At time.Time; Quiet bool; Blocked []string }`
   - `func (r *Repo) HeldMain() ([]HeldCommit, error)` — oldest first.
-  - refs: `refs/pressroom/main/local`, `refs/pressroom/main/synced`.
+  - refs: `refs/omasiv/main/local`, `refs/omasiv/main/synced`.
   - `func (s *Server) Pushes() int` in testgit (count of receive-pack POSTs).
 
 - [ ] **Step 1: Write failing tests** in `gitsync_main_test.go` (use `seed`/`device` helpers; open the device with `HoldMain: true`):
@@ -72,8 +72,8 @@
   - `func (r *Repo) DiscardHeld(rev string) error` — `rev == ""` drops all.
   - `func (r *Repo) ResolveHeld(rev, choice string) error` — `"mine"`/`"theirs"`.
   - `func (r *Repo) replayHeld(onto plumbing.Hash, upto plumbing.Hash) (newTip plumbing.Hash, conflicts map[plumbing.Hash][]string, err error)` (internal, used by Task 3).
-  - Old→new hash map file `<repo dir>/pressroom-heldmap.json` (`map[string]string`), cleared when held work reaches the host; `func (r *Repo) resolveHeld(h plumbing.Hash) plumbing.Hash`.
-  - Blocked held commits recorded in `<repo dir>/pressroom-heldblocked.json` and surfaced in `HeldCommit.Blocked`.
+  - Old→new hash map file `<repo dir>/omasiv-heldmap.json` (`map[string]string`), cleared when held work reaches the host; `func (r *Repo) resolveHeld(h plumbing.Hash) plumbing.Hash`.
+  - Blocked held commits recorded in `<repo dir>/omasiv-heldblocked.json` and surfaced in `HeldCommit.Blocked`.
 
 - [ ] **Step 1: Failing tests:**
   - `TestPushMainIsOnePush`: three held commits → `s.Pushes()` +1; server tip == local tip; `HeldMain()` empty; server log has all three messages.
@@ -127,7 +127,7 @@
   - `func (s *Service) DiscardHeld(siteID, rev string) error` (`"all"` → all)
   - `func (s *Service) ResolveHeld(siteID, rev, choice string) error`
   - `SiteSummary.Held` = non-quiet held count. `QueueItem{Kind: "held", ID: "held", Title: "N changes waiting to push"}` counts all held (quiet included).
-  - Labels: entry path → entry title; `pressroom.yml` → "Collections"; SEO/feed/media/marker files → "SEO settings", "Feed settings", "Media settings", "Deploy check"; `.pressroom/<x>.yml` → "<X> settings"; else the path.
+  - Labels: entry path → entry title; `omasiv.yml` → "Collections"; SEO/feed/media/marker files → "SEO settings", "Feed settings", "Media settings", "Deploy check"; `.omasiv/<x>.yml` → "<X> settings"; else the path.
   - Bridge methods: `listHeld`, `pushHeld`, `discardHeld`, `resolveHeld`.
 
 - [ ] **Step 1: Failing tests** in `held_test.go`:

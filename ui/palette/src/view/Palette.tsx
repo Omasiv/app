@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
-import { Button, Dialog, Kbd } from "@pressroom/components";
+import { Button, Dialog, Kbd } from "@omasiv/components";
 import type { PaletteItem, PalettePanel } from "../search";
 import type { ResultGroup } from "../react/useResults";
 import { Row } from "./Row";

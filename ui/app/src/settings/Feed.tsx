@@ -9,9 +9,9 @@ import {
   StatusBadge,
   Switch,
   TextField,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { CodeBlock } from "@pressroom/editor";
+import { CodeBlock } from "@omasiv/editor";
 import { SaveContext, useHeaderSave } from "./headerSave";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -24,7 +24,7 @@ import {
   type FeedStatus,
   type LiveCheck,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { Busy, SkelSettings } from "../loading";
 
 /** A feed the site made its own way: what its files say, read-only. */

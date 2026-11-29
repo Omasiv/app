@@ -1,6 +1,6 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import type { Bridge, EntryRef, Field, Option } from "@pressroom/bridge";
+import type { Bridge, EntryRef, Field, Option } from "@omasiv/bridge";
 
 export interface RelationsPanelProps {
   bridge: Bridge;

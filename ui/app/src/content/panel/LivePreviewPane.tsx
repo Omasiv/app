@@ -1,7 +1,7 @@
-import { Notice } from "@pressroom/components";
+import { Notice } from "@omasiv/components";
 import { useCallback, useEffect, useState } from "react";
-import { LivePreview } from "@pressroom/editor";
-import type { Bridge, EntryRef, PreviewPage, PreviewStatus } from "@pressroom/bridge";
+import { LivePreview } from "@omasiv/editor";
+import type { Bridge, EntryRef, PreviewPage, PreviewStatus } from "@omasiv/bridge";
 
 export interface LivePreviewEdit {
   /** Entry.base as opened. */

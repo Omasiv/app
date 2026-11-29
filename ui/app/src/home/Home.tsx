@@ -1,9 +1,9 @@
-import { Button, GridIcon, ListIcon, Notice, Segmented } from "@pressroom/components";
+import { Button, GridIcon, ListIcon, Notice, Segmented } from "@omasiv/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
-import type { ActivityItem, Bridge, SiteStats } from "@pressroom/bridge";
-import { useCommands } from "@pressroom/commands";
+import type { ActivityItem, Bridge, SiteStats } from "@omasiv/bridge";
+import { useCommands } from "@omasiv/commands";
 import { useAddSite } from "../onboarding";
 import { SitesPane } from "./SitesPane";
 import { ActivityPane } from "./ActivityPane";

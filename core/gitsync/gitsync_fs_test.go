@@ -11,7 +11,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // viewOfMain returns a device clone and the view of its publish branch.

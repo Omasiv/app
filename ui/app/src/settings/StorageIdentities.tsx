@@ -1,4 +1,4 @@
-import { Badge, Button, Notice, StatusBadge, TextField } from "@pressroom/components";
+import { Badge, Button, Notice, StatusBadge, TextField } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -7,7 +7,7 @@ import {
   type SiteSummary,
   type StorageIdentity,
   type StorageUpdate,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { StorageForm } from "./StorageForm";
 import { AccountRowView, siteNames, type AccountRow } from "./AccountSection";
 

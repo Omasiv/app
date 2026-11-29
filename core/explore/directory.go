@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 // DefaultRelay lists the accounts that hold a given record type.

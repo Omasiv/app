@@ -7,7 +7,7 @@ Deploy status (ADR 0013 and `DeployStatus`) reads GitHub commit statuses and che
 
 ## Decision
 **Build marker.** A small file the built site serves, which every publish rewrites with a fresh random token:
-- Path: `/pressroom-build.json`, `{"build":"<token>"}`. Kept in the generator's static folder: `static/` (Hugo, Zola), the root (Jekyll), `public/` (Astro); for Eleventy a `pressroom-build.11ty.cjs` template with a fixed permalink, like the sitemap and robots.txt files (ADR 0021).
+- Path: `/omasiv-build.json`, `{"build":"<token>"}`. Kept in the generator's static folder: `static/` (Hugo, Zola), the root (Jekyll), `public/` (Astro); for Eleventy a `omasiv-build.11ty.cjs` template with a fixed permalink, like the sitemap and robots.txt files (ADR 0021).
 - The token can't be the commit hash (a commit can't contain its own hash), so the publish commit carries a new random token instead. `Repo.PublishWithExtra` adds the marker to the squash commit without requiring the draft to touch it; `SaveDirect` adds it too. Other commits that go to the publish branch (SEO, feed, media) leave it alone.
 - `DeployStatus` adds a "Live site" check when the commit at `rev` has a marker and the site's address is known: it fetches the live file with a cache-busting query and reports `success` when the token matches, `pending` otherwise. It never reports `failure`: a marker that does not match yet may only mean the deploy is still running. Host checks and the marker combine: the worst state wins. Sites with no host API and no marker still get `ErrNoHostAPI`.
 - Off by default. Settings > Deploy > Deploy check turns it on (commits the file) or off (removes it). `GetBuildMarker` / `SaveBuildMarker`.
@@ -17,5 +17,5 @@ Deploy status (ADR 0013 and `DeployStatus`) reads GitHub commit statuses and che
 
 ## Consequences
 - Every publish on a marker-enabled site changes one extra file, so its history shows a marker change per publish. That is what makes the check work; turning the marker off stops it.
-- Hosts that cache `/pressroom-build.json` aggressively can show "waiting" longer; the query string avoids most caches.
+- Hosts that cache `/omasiv-build.json` aggressively can show "waiting" longer; the query string avoids most caches.
 - A site whose generator the app doesn't recognise can't have a marker.

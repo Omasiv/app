@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { breakpoints } from "@pressroom/theme";
+import { breakpoints } from "@omasiv/theme";
 
 /** Whether the window is at or below a theme breakpoint; false where there is no window. */
 export function useBelow(bp: keyof typeof breakpoints): boolean {

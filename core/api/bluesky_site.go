@@ -8,12 +8,12 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // A site's Bluesky cross-posting settings (ADR 0055): one committed file,
-// .pressroom/bluesky.yml, independent of Standard.site. Writing it is a local
+// .omasiv/bluesky.yml, independent of Standard.site. Writing it is a local
 // commit on the publish branch; nothing here talks to the PDS.
 
 var (
@@ -121,7 +121,7 @@ func (s *Service) noteBlueskyDID(siteID string, b *schema.Bluesky) {
 	_ = saveSites(s.dataDir, s.sites) // a hint; read again from the config next time
 }
 
-// SaveBlueskySettings writes .pressroom/bluesky.yml as one commit on the
+// SaveBlueskySettings writes .omasiv/bluesky.yml as one commit on the
 // publish branch. The frontmatter key is fixed once posting is on.
 func (s *Service) SaveBlueskySettings(
 	ctx context.Context,

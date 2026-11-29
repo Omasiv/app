@@ -8,9 +8,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/media"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/media"
+	"github.com/omasiv/app/core/schema"
 )
 
 // MediaFileUpload is an asset added from the Media library without an entry.

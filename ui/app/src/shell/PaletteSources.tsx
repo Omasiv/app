@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { formatKeys, useCommands, usePlatform } from "@pressroom/commands";
-import type { Bridge, Collection, SiteSummary } from "@pressroom/bridge";
+import { formatKeys, useCommands, usePlatform } from "@omasiv/commands";
+import type { Bridge, Collection, SiteSummary } from "@omasiv/bridge";
 import {
   usePalette,
   usePaletteSource,
   type PaletteItem,
   type PaletteSource,
-} from "@pressroom/palette";
+} from "@omasiv/palette";
 import { globalSearchSources } from "../activity";
 import type { Screen } from "./nav";
 import { CapturePanel, type CaptureDraft, LibraryCaptureGate } from "../notes/CapturePanel";

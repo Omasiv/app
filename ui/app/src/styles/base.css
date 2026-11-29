@@ -1,5 +1,5 @@
 /* Page basics. The colour, space, type and radius variables come from
-   @pressroom/theme's ThemeProvider (by <html data-theme>). */
+   @omasiv/theme's ThemeProvider (by <html data-theme>). */
 /* The app is a fixed window: the page itself never scrolls (or rubber-bands) under it. Only the
    panes inside scroll, each in its own box. */
 html,

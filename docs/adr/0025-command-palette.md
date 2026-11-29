@@ -8,7 +8,7 @@ The redesign (canvas board "Palette") wants a Spotlight-style palette to find en
 
 ## Decision
 
-- `ui/palette` (`@pressroom/palette`): `PaletteProvider` (inside `CommandProvider` and `ThemeProvider`) registers **Open command palette** (`$mod+k`, allowed in text fields) and renders the palette on our Dialog (ADR 0023); no second overlay system.
+- `ui/palette` (`@omasiv/palette`): `PaletteProvider` (inside `CommandProvider` and `ThemeProvider`) registers **Open command palette** (`$mod+k`, allowed in text fields) and renders the palette on our Dialog (ADR 0023); no second overlay system.
 - A **source** is a result group: `{ id, title, prefix?, items, limit?, emptyQuery? }`, added with `usePaletteSource` while mounted, ranked like command contexts (a later-rendered context wins an id). `items` is a fixed list or an async search; async sources answer after 80 ms and only for the latest query, and a failing one shows nothing while the others still show.
 - **Actions** are the registered commands (minus the palette's own), with shortcut hints from `formatKeys`.
 - Group order: Entries, Actions, then the other sources by rank. Before typing, only sources with `emptyQuery`.

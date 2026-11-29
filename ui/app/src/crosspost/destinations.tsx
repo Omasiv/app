@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import type { Bridge, EntryRef } from "@pressroom/bridge";
+import type { Bridge, EntryRef } from "@omasiv/bridge";
 import { BlueskyDialog } from "../content/BlueskyDialog";
 import { DevtoPost } from "../content/DevtoPost";
 import { FediversePost } from "../content/FediversePost";

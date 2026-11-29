@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 // mapEdit is the author layer of one map, and its layout, as ops change them in

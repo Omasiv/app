@@ -22,7 +22,7 @@ export interface MicropubCollection {
   /** Also send the entry's tags as categories. */
   tags: boolean;
 }
-/** A site's committed Micropub settings (.pressroom/micropub.yml). */
+/** A site's committed Micropub settings (.omasiv/micropub.yml). */
 export interface MicropubSettings {
   endpoint: string;
   url: string;

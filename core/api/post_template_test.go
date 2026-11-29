@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // The Open web settings preview a template on the collection's latest entry

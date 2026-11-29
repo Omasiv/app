@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { conflictOf, errorText, isMapInvalid, isMapStale, isNoLibrary } from "@pressroom/bridge";
-import type { Link, LinkReport, MapEdge, MapNode, MapScope } from "@pressroom/bridge";
+import { conflictOf, errorText, isMapInvalid, isMapStale, isNoLibrary } from "@omasiv/bridge";
+import type { Link, LinkReport, MapEdge, MapNode, MapScope } from "@omasiv/bridge";
 import { createFakeBridge, sampleSeed } from "./fakeBridge";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -537,7 +537,7 @@ describe("fakeBridge offline and the queue", () => {
 
 describe("offline errors", () => {
   it("are recognised by the core's tag and shown without it", async () => {
-    const { isOffline, errorText } = await import("@pressroom/bridge");
+    const { isOffline, errorText } = await import("@omasiv/bridge");
     const err = new Error("api: sync x: dial tcp: connection refused [offline]");
     expect(isOffline(err)).toBe(true);
     expect(errorText(err)).toBe("api: sync x: dial tcp: connection refused");

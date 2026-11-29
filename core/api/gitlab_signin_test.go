@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // fakeGitLab answers the device flow, the user and the project list.

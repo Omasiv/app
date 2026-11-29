@@ -1,4 +1,4 @@
-import { ArrowUpIcon, RowButton } from "@pressroom/components";
+import { ArrowUpIcon, RowButton } from "@omasiv/components";
 
 /**
  * The sync chip while changes wait on this device (ADR 0062), git-style: ↑N changes to push, then

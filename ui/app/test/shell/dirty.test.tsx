@@ -244,7 +244,7 @@ describe("window close", () => {
     await vi.waitFor(() => expect(bridge.setUnsavedChanges).toHaveBeenCalledWith(true));
     ask();
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog.textContent).toMatch(/Close pressroom/);
+    expect(dialog.textContent).toMatch(/Close omasiv/);
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(bridge.confirmClose).not.toHaveBeenCalled();
     ask();

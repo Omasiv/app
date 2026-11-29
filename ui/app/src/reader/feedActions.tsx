@@ -1,7 +1,7 @@
-import { Button, Dialog, toast, type ContextMenuItem } from "@pressroom/components";
+import { Button, Dialog, toast, type ContextMenuItem } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import type { Bridge, Subscription } from "@pressroom/bridge";
-import { errorText } from "@pressroom/bridge";
+import type { Bridge, Subscription } from "@omasiv/bridge";
+import { errorText } from "@omasiv/bridge";
 
 /** The Reader's feed actions run from the sidebar (any screen) and are done by `FeedActionHost`. */
 export const FEED_ACTION = "pr-feed-action";

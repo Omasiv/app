@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, Chip, Dialog, Segmented, Select, TextField } from "@pressroom/components";
-import type { Bridge, Collection, EntrySummary, Field } from "@pressroom/bridge";
+import { Button, Chip, Dialog, Segmented, Select, TextField } from "@omasiv/components";
+import type { Bridge, Collection, EntrySummary, Field } from "@omasiv/bridge";
 import { runBulk, type BulkAction, type BulkOutcome } from "./bulk";
 import { fieldValues } from "./query";
 import { Spinner } from "../../loading";

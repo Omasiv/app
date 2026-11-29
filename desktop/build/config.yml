@@ -6,11 +6,11 @@ version: "3"
 # This information is used to generate the build assets.
 info:
   companyName: "Sid" # The name of the company
-  productName: "pressroom" # The name of the application
-  productIdentifier: "dev.pressroom.desktop" # The unique product identifier
-  description: "Git-backed Markdown CMS for static sites (codename)" # The application description
+  productName: "omasiv" # The name of the application
+  productIdentifier: "com.omasiv.app" # The unique product identifier
+  description: "Git-backed Markdown CMS for static sites" # The application description
   copyright: "(c) 2026 Sid. AGPL-3.0-or-later" # Copyright text
-  comments: "codename build" # Comments
+  comments: "development build" # Comments
   version: "0.0.1" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
@@ -28,7 +28,7 @@ info:
 #   # The company/organisation name for templates and project settings
 #   company: "My Company"
 #   # Additional comments to embed in Info.plist metadata
-#   comments: "codename build"
+#   comments: "development build"
 
 # Dev mode configuration
 dev_mode:

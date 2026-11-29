@@ -1,4 +1,4 @@
-import type { MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
+import type { MapGraphEdge, MapGraphNode } from "@omasiv/bridge";
 import {
   forwardRef,
   useEffect,

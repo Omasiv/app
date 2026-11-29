@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/housekeeping"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/housekeeping"
+	"github.com/omasiv/app/core/reader"
 )
 
 // cleanupFixture subscribes to a feed and returns its source ID.

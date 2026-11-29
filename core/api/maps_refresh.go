@@ -8,7 +8,7 @@ import (
 	"path"
 	"reflect"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 // readFSOptional reads p from root. ok is false when the file does not exist.

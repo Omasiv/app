@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // Rule names, as in Issue.Rule.

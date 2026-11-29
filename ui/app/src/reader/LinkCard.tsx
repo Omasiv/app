@@ -1,4 +1,4 @@
-import { Badge, Button } from "@pressroom/components";
+import { Badge, Button } from "@omasiv/components";
 import { Icon } from "./icons";
 
 const host = (url: string) => {

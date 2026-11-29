@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Collection, EntrySummary } from "@pressroom/bridge";
+import type { Collection, EntrySummary } from "@omasiv/bridge";
 import { EntryList } from "../../src/content/EntryList";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";

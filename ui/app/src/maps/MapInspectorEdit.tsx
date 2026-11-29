@@ -1,7 +1,7 @@
-import { Button, Divider, RowButton, TextArea, TextField } from "@pressroom/components";
+import { Button, Divider, RowButton, TextArea, TextField } from "@omasiv/components";
 import { KindGlyph } from "./KindGlyph";
 import { nodeLabel } from "./nodeLabel";
-import type { MapEdge, MapGraphEdge, MapGraphNode, MapOp } from "@pressroom/bridge";
+import type { MapEdge, MapGraphEdge, MapGraphNode, MapOp } from "@omasiv/bridge";
 import { useState } from "react";
 import { edgeId } from "./MapCanvas";
 import { toEdge, validColour } from "./mapOps";

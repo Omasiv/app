@@ -10,7 +10,7 @@ Instructions for any coding agent (Claude Code, Codex, Copilot, Gemini, etc.) wo
 
 ## 2. What this project is
 
-`pressroom` (temporary codename) is a git-backed Markdown CMS for static sites: a Wails desktop app now, an Expo mobile app later, both on one Go core. No backend server; the app talks git directly to GitHub, GitLab, Bitbucket or any git host.
+`omasiv` (Finnish *oma* + *sivu*, "my page") is a git-backed Markdown CMS for static sites: a Wails desktop app now, an Expo mobile app later, both on one Go core. No backend server; the app talks git directly to GitHub, GitLab, Bitbucket or any git host.
 
 For documentation orientation, start at `docs/README.md`. Read `docs/foundation.md` for the current product snapshot, `docs/plan.md` for the original repository plan, `docs/adr/` for durable decisions, and `docs/design/technical-feasibility.md` plus `docs/spikes/*.go.txt` for research and spike results.
 
@@ -18,19 +18,19 @@ For documentation orientation, start at `docs/README.md`. Read `docs/foundation.
 
 | Path | Rule |
 |---|---|
-| `core/` | All logic. Go module `github.com/webxsid/pressroom/core`. **No cgo, no OS-specific code, no UI.** |
+| `core/` | All logic. Go module `github.com/omasiv/app/core`. **No cgo, no OS-specific code, no UI.** |
 | `core/api/` | The only public surface. JSON-serialisable types. Shells bind this; nothing else from core is imported by shells except interfaces they implement (e.g. `core/secrets`) |
 | `desktop/` | Wails v3 shell. Thin: registers `api.Service`, implements OS pieces (keychain, dialogs, file watching, menus) |
-| `desktop/frontend/` | Vite + React app. Adapts generated bindings to `@pressroom/bridge` in `src/bridge/` |
+| `desktop/frontend/` | Vite + React app. Adapts generated bindings to `@omasiv/bridge` in `src/bridge/` |
 | `desktop/frontend/bindings/` | **Generated** by `pnpm bindings`. Committed. Never hand-edit |
-| `ui/theme` | Design tokens (plain data) and the Tamagui config at `@pressroom/theme`; `ThemeProvider`/`useThemeMode` at `@pressroom/theme/web` (ADR 0023). Only `src/web/` may touch the DOM |
+| `ui/theme` | Design tokens (plain data) and the Tamagui config at `@omasiv/theme`; `ThemeProvider`/`useThemeMode` at `@omasiv/theme/web` (ADR 0023). Only `src/web/` may touch the DOM |
 | `ui/components` | Design-language components on Tamagui: buttons (`Button`, `IconButton`, `RowButton`, `Chip`), form controls (`Segmented`, `Field`, …), `Section`/`Card`/`Notice`/`Badge`, `Tabs`, `Menu`, `Dialog` (and full-screen), `Sheet`, `Popover`, `ActionBar`, `Fab`, `Kbd`, nav, toasts. Screens build from these: a missing piece is added here (with a test and an entry at `/gallery.html` under `pnpm dev`), never hand-rolled in a screen, and screen CSS never restyles a library piece from outside. The page is flat: one background, regions separated by `Divider` or a 1px `--hair` line, never boxed; only floating layers (pills, overlays, toasts) have elevation; controls keep their shape |
 | `ui/commands` | Command registry: `useCommands` for a screen's actions and shortcuts, one tinykeys listener in `src/web/` (ADR 0024). Don't add `keydown` listeners elsewhere |
 | `ui/palette` | Command palette (`$mod+k`): `usePaletteSource` adds a result group while mounted; actions come from `ui/commands` (ADR 0025) |
 | `ui/app` routing | `react-router` memory router; every screen has an address in `src/shell/routes.ts`; navigate with `go`/`dispatch` from `useNav` (ADR 0038) |
-| `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@pressroom/bridge`. Code in `src/`, grouped by feature (one folder per feature, each with an `index.ts`); tests only in `test/`, mirroring `src/` (cross-screen tests in `ui/app/test/flows/`, the fake bridge in `ui/app/test/support/`) |
+| `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@omasiv/bridge`. Code in `src/`, grouped by feature (one folder per feature, each with an `index.ts`); tests only in `test/`, mirroring `src/` (cross-screen tests in `ui/app/test/flows/`, the fake bridge in `ui/app/test/support/`) |
 | `ui/app/src/styles/` | `app.css` is only an index of `@import`s in cascade order; put new rules in the file for their feature (or a new one, added to the index), never in `app.css` |
-| `spec/` | `pressroom.schema.json` and test fixture sites |
+| `spec/` | `omasiv.schema.json` and test fixture sites |
 | `mobile/` | Placeholder. Don't add code until asked |
 | `core/datafile/` | Edits YAML/TOML/JSON data and config files (or one section) without mangling them |
 | `core/fediverse/` | Fediverse accounts over the Mastodon API: `Provider`, sign-in (per-instance app registration, PKCE), post text (ADR 0054) |
@@ -44,7 +44,7 @@ For documentation orientation, start at `docs/README.md`. Read `docs/foundation.
 | `core/devto/` | dev.to (Forem API v1) client: key check, article creation |
 | `core/internal/fakedevto/` | In-process dev.to for tests |
 | `core/internal/fakemasto/` | In-process Mastodon-API server for tests (statuses, idempotency keys, OAuth with PKCE) |
-| `core/gitsync/gitsync_checkout.go` | Local sites: `OpenCheckout` on a user's folder, refs under `refs/pressroom/<siteID>/`, the publish branch moved through an `Advancer` (ADR 0063) |
+| `core/gitsync/gitsync_checkout.go` | Local sites: `OpenCheckout` on a user's folder, refs under `refs/omasiv/<siteID>/`, the publish branch moved through an `Advancer` (ADR 0063) |
 | `desktop/platform/localgit.go` | `api.LocalGit` on system git: probe a folder, move a branch with `reset --keep` or `update-ref`, sign with `commit-tree -S` |
 | `ui/app/src/local/` | Open a folder, local-site settings, dock line and words |
 | `core/maps/` | Mind map model, discovery and merge: pure, no UI, cgo or OS code (ADR 0068) |
@@ -73,14 +73,14 @@ go vet ./core/... ./desktop/...
 pnpm format                       # Prettier (ts, tsx, css, json; 100 columns) + golines + gofumpt (Go; 100 columns). CI runs `pnpm format:check`
 # one-time: go install mvdan.cc/gofumpt@v0.12.0 github.com/segmentio/golines@v0.13.0
 # opt-in, needs a browser: a real GitHub sign-in, clone and sync (ADR 0010)
-PRESSROOM_REAL_GITHUB=1 PRESSROOM_GITHUB_CLIENT_ID=... PRESSROOM_GITHUB_REPO=https://github.com/<you>/<repo>.git \
+OMASIV_REAL_GITHUB=1 OMASIV_GITHUB_CLIENT_ID=... OMASIV_GITHUB_REPO=https://github.com/<you>/<repo>.git \
   go test ./core/api/ -run RealGitHub -v -timeout 20m
 # opt-in, needs a browser: a real atproto sign-in (ADR 0016)
-PRESSROOM_REAL_ATPROTO=1 PRESSROOM_ATPROTO_HANDLE=<you>.bsky.social go test ./core/api/ -run RealAtproto -v -timeout 15m
-# opt-in, needs a browser: a real fediverse sign-in (ADR 0054); add PRESSROOM_FEDIVERSE_WRITE=1 to send one unlisted post (delete it by hand)
-PRESSROOM_REAL_FEDIVERSE=1 PRESSROOM_FEDIVERSE_INSTANCE=mastodon.social go test ./core/api/ -run RealFediverse -v -timeout 15m
+OMASIV_REAL_ATPROTO=1 OMASIV_ATPROTO_HANDLE=<you>.bsky.social go test ./core/api/ -run RealAtproto -v -timeout 15m
+# opt-in, needs a browser: a real fediverse sign-in (ADR 0054); add OMASIV_FEDIVERSE_WRITE=1 to send one unlisted post (delete it by hand)
+OMASIV_REAL_FEDIVERSE=1 OMASIV_FEDIVERSE_INSTANCE=mastodon.social go test ./core/api/ -run RealFediverse -v -timeout 15m
 # opt-in, needs Node: build examples/astro and examples/eleventy with the app's feed (npm install in each first)
-PRESSROOM_EXAMPLES=1 go test ./core/feed -run Examples -v
+OMASIV_EXAMPLES=1 go test ./core/feed -run Examples -v
 cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
 ```
 
@@ -97,7 +97,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 7. **No network in unit tests.** Use `core/internal/testgit` (in-process smart-HTTP git server). Real-host tests are opt-in and nightly.
 8. **API changes:** edit `core/api`, run `pnpm bindings`, update `ui/bridge` and `desktop/frontend/src/bridge/wails.ts` in the same change.
 9. **Dependencies:** pin versions. Licence must be compatible with AGPL-3.0-or-later (MIT, BSD, Apache-2.0, MPL-2.0, LGPL, GPL-3.0 are fine; no proprietary, SSPL or "non-commercial" licences). Ask before adding anything large.
-10. **Codename:** `pressroom` will be renamed. Don't scatter it in prose or user-facing strings beyond what's needed; keep identifiers consistent so one find-and-replace works.
+10. **Name:** the product is `omasiv` (renamed from the codename `pressroom` on 2026-11-29: module path `github.com/omasiv/app`, `@omasiv/*` packages, `OMASIV_*` env vars, `omasiv.schema.json`, app IDs `com.omasiv.app` and `com.omasiv.app.debug`). Don't scatter the name in prose or user-facing strings beyond what's needed; keep identifiers consistent.
 
 ## 6. Conventions
 

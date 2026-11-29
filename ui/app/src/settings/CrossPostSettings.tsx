@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RowButton } from "@pressroom/components";
+import { RowButton } from "@omasiv/components";
 import type { DestTone } from "./DestRow";
 
 /** One destination as the Open web list shows it (ADR 0060). */

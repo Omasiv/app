@@ -7,17 +7,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // TestExamplesBuild writes the app's feed into a copy of examples/astro and
 // examples/eleventy and builds them. Opt-in: it needs Node and the examples'
 // installs (npm install in each folder).
 //
-//	PRESSROOM_EXAMPLES=1 go test ./core/feed -run Examples -v
+//	OMASIV_EXAMPLES=1 go test ./core/feed -run Examples -v
 func TestExamplesBuild(t *testing.T) {
-	if os.Getenv("PRESSROOM_EXAMPLES") == "" {
-		t.Skip("set PRESSROOM_EXAMPLES=1 to build the example sites")
+	if os.Getenv("OMASIV_EXAMPLES") == "" {
+		t.Skip("set OMASIV_EXAMPLES=1 to build the example sites")
 	}
 	for _, tc := range []struct {
 		gen, coll, out string

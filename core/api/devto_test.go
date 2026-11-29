@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakedevto"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/internal/fakedevto"
+	"github.com/omasiv/app/core/schema"
 )
 
 // devtoSite is a site that posts its "posts" collection to the fake dev.to.

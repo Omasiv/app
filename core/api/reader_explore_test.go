@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/explore"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/explore"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func exploreService(t *testing.T) *Service {

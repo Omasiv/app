@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
-import { Button, Tabs } from "@pressroom/components";
+import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
+import { Button, Tabs } from "@omasiv/components";
 import { PageHeader } from "../shell/PageHeader";
 import { SiteSettings } from "./SiteSettings";
 import { Seo } from "./Seo";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ActivityItem, SiteStats } from "@pressroom/bridge";
+import type { ActivityItem, SiteStats } from "@omasiv/bridge";
 import { attention, groupActivity, groupSites, lastActive } from "../../src/home/homeModel";
 
 const site = (

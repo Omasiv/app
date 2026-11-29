@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakemicropub"
-	"github.com/webxsid/pressroom/core/micropub"
+	"github.com/omasiv/app/core/internal/fakemicropub"
+	"github.com/omasiv/app/core/micropub"
 )
 
 func newClient(fake *fakemicropub.Server, token string) *micropub.Client {

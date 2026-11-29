@@ -10,8 +10,8 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/hosts"
 )
 
 // Entry history and deploy status (ADR 0020). Clones are shallow, so both

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AtprotoSettings } from "@pressroom/bridge";
+import type { AtprotoSettings } from "@omasiv/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";

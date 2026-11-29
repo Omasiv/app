@@ -1,4 +1,4 @@
-import type { EntryRef } from "@pressroom/bridge";
+import type { EntryRef } from "@omasiv/bridge";
 
 /** Which saved items the Library lists: the sidebar sets it. */
 export type LibraryFilter = "highlights" | "discussion" | "nocopy" | "hn" | "other";

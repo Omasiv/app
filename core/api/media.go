@@ -11,15 +11,15 @@ import (
 	"path"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/media"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/media"
+	"github.com/omasiv/app/core/schema"
 )
 
 var (
 	// ErrNoMedia: the site has no media folder or storage configured.
 	ErrNoMedia = errors.New(
-		"this site has no media folder; add one to its config (media in .pages.yml or pressroom.yml, media_folder for Decap)",
+		"this site has no media folder; add one to its config (media in .pages.yml or omasiv.yml, media_folder for Decap)",
 	)
 	// ErrNoMediaTarget: a field names a media target the config does not have.
 	ErrNoMediaTarget = errors.New("no such media target")

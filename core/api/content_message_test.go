@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 func commitSubject(t *testing.T, srv *testgit.Server, rev string) string {

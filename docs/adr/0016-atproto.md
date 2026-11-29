@@ -15,7 +15,7 @@ Any site can be published to the atproto network: its entries become `site.stand
 - a pluggable DNS lookup;
 - an RFC 9207 `iss` check on the authorization response.
 
-Tests run against `core/internal/fakepds`, an in-process PDS and authorization server. `PRESSROOM_REAL_ATPROTO=1` runs an opt-in check against a real account.
+Tests run against `core/internal/fakepds`, an in-process PDS and authorization server. `OMASIV_REAL_ATPROTO=1` runs an opt-in check against a real account.
 
 **The OAuth client is the development localhost client** (`http://localhost?redirect_uri=…&scope=…`), with the callback on `127.0.0.1` and a random port. It needs no hosting. Its sessions are shorter-lived than a hosted client's. Once the app has its final name and a domain, a hosted `client-metadata.json` replaces it. Nothing else changes.
 
@@ -26,7 +26,7 @@ Tests run against `core/internal/fakepds`, an in-process PDS and authorization s
 - Signing in again as a known DID replaces that DID's session.
 - Removing an identity is refused while a site publishes as its DID.
 
-**Site settings are a committed file, `.pressroom/atproto.yml`,** separate from the content config so they work with any config source. It holds:
+**Site settings are a committed file, `.omasiv/atproto.yml`,** separate from the content config so they work with any config source. It holds:
 - the DID;
 - the publication record's URI;
 - the site's https address;

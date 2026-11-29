@@ -1,5 +1,5 @@
-import { Checkbox, Chip, Notice, TagInput } from "@pressroom/components";
-import type { Bridge, Collection, SiteSummary } from "@pressroom/bridge";
+import { Checkbox, Chip, Notice, TagInput } from "@omasiv/components";
+import type { Bridge, Collection, SiteSummary } from "@omasiv/bridge";
 import { useEffect, useState } from "react";
 import { scopeSummary, tagsOf, toggle, type ScopeDraft } from "./scopeDraft";
 import { MAP_WORDS as W } from "./words";

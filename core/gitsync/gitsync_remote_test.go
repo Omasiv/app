@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 func TestListRemote(t *testing.T) {
@@ -138,7 +138,7 @@ func TestMissingRepositoryIsErrRepoNotFound(t *testing.T) {
 	_, err = gitsync.Clone(
 		ctx,
 		t.TempDir(),
-		gitsync.Options{URL: srv.URL("nope"), Branch: "main", DraftPrefix: "pressroom"},
+		gitsync.Options{URL: srv.URL("nope"), Branch: "main", DraftPrefix: "omasiv"},
 	)
 	if !errors.Is(err, gitsync.ErrRepoNotFound) {
 		t.Errorf("Clone of a missing repository = %v, want ErrRepoNotFound", err)

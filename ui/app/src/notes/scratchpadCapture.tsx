@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 
 type Appender = (body: string) => Promise<void>;
 

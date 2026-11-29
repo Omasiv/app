@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/api"
+	"github.com/omasiv/app/core/api"
 )
 
 // NewLocalGit is the system git that local sites move their branch with (ADR 0063). When git

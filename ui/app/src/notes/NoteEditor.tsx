@@ -7,9 +7,9 @@ import {
   TextField,
   TitleInput,
   WritingFooter,
-} from "@pressroom/components";
-import { errorText, type Bridge, type LibraryNote } from "@pressroom/bridge";
-import { MarkdownEditor, Preview } from "@pressroom/editor";
+} from "@omasiv/components";
+import { errorText, type Bridge, type LibraryNote } from "@omasiv/bridge";
+import { MarkdownEditor, Preview } from "@omasiv/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDirtyGuard } from "../shell/dirty";
 import { libraryChanged } from "../library/changed";

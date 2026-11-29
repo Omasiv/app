@@ -10,9 +10,9 @@ import {
   SiteTile,
   StarIcon,
   useBelow,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
-import type { SiteStats } from "@pressroom/bridge";
+import type { SiteStats } from "@omasiv/bridge";
 import { attention, repoOf, type SiteGroup, type SortKey } from "./homeModel";
 import { timeAgo } from "../drafts";
 

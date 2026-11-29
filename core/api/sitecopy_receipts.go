@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"sync"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 type siteCopyReceipt struct {

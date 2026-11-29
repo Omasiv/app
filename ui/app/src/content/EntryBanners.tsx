@@ -1,5 +1,5 @@
-import { Button, Notice } from "@pressroom/components";
-import type { Entry } from "@pressroom/bridge";
+import { Button, Notice } from "@omasiv/components";
+import type { Entry } from "@omasiv/bridge";
 
 export interface EntryBannersProps {
   entry: Entry;

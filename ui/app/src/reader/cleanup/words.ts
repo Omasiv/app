@@ -1,4 +1,4 @@
-import type { CleanupEntry, CleanupEvidence, Subscription } from "@pressroom/bridge";
+import type { CleanupEntry, CleanupEvidence, Subscription } from "@omasiv/bridge";
 
 export const NO_EVIDENCE = "No evidence from the checks — proposed by your assistant.";
 export const NO_CARRY_OVER = "Read marks for this feed do not carry over.";

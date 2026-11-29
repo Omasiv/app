@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
-import type { PreferenceStore } from "@pressroom/theme";
-import { ThemeProvider } from "@pressroom/theme/web";
-import { ToastProvider } from "@pressroom/components";
-import { CommandProvider, useCommands } from "@pressroom/commands";
-import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pressroom/bridge";
+import type { PreferenceStore } from "@omasiv/theme";
+import { ThemeProvider } from "@omasiv/theme/web";
+import { ToastProvider } from "@omasiv/components";
+import { CommandProvider, useCommands } from "@omasiv/commands";
+import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@omasiv/bridge";
 import { AddSiteProvider } from "./onboarding";
 import { withSimulation } from "./dev/simulate";
 import {
@@ -22,7 +22,7 @@ import { NARROW, useWidth } from "./shell/useWidth";
 import { readCadence, useBackgroundSync, useFeedRefresh, type SyncCadenceId } from "./sync";
 import { CaptureSessionProvider } from "./notes/captureSession";
 
-const SIDEBAR_KEY = "pressroom.sidebar";
+const SIDEBAR_KEY = "omasiv.sidebar";
 const readSidebar = () => {
   try {
     return localStorage.getItem(SIDEBAR_KEY) !== "closed";

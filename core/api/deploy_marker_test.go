@@ -8,14 +8,14 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/feed"
+	"github.com/omasiv/app/core/feed"
 )
 
 func TestBuildMarkerShowsWhenTheLiveSiteCatchesUp(t *testing.T) {
 	var live atomic.Value // what the live site's marker says
 	live.Store(`{"build":"old"}`)
 	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/pressroom-build.json" {
+		if r.URL.Path != "/omasiv-build.json" {
 			http.NotFound(w, r)
 			return
 		}
@@ -37,7 +37,7 @@ func TestBuildMarkerShowsWhenTheLiveSiteCatchesUp(t *testing.T) {
 
 	// Off by default, and no host API: nothing to report.
 	m, err := s.GetBuildMarker(site.ID)
-	if err != nil || !m.Supported || m.On || m.File != "static/pressroom-build.json" ||
+	if err != nil || !m.Supported || m.On || m.File != "static/omasiv-build.json" ||
 		m.SiteURL != web.URL+"/" {
 		t.Fatalf("marker = %+v, %v", m, err)
 	}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing/fstest"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // SEO (ADR 0021): a sitemap, robots.txt and social sharing tags (Open

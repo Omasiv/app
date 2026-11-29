@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, RowButton, SearchPill, Select } from "@pressroom/components";
+import { Button, Dialog, Notice, RowButton, SearchPill, Select } from "@omasiv/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -6,8 +6,8 @@ import {
   type MediaItem,
   type MediaTarget,
   type MediaTargetStatus,
-} from "@pressroom/bridge";
-import type { ImageChoice } from "@pressroom/editor";
+} from "@omasiv/bridge";
+import type { ImageChoice } from "@omasiv/editor";
 import { FileGlyph, Thumb } from "./Thumb";
 import { formatSize, mediaName } from "./mediaFacts";
 import { relativeReference } from "./MediaGrid";
@@ -29,7 +29,7 @@ interface MediaPickerProps {
 }
 
 // The Media page remembers which buckets you agreed to list whole; the same answer applies here.
-const bucketKey = (siteId: string) => `pressroom.media.bucket.${siteId}`;
+const bucketKey = (siteId: string) => `omasiv.media.bucket.${siteId}`;
 const readWide = (siteId: string): string[] => {
   try {
     return JSON.parse(localStorage.getItem(bucketKey(siteId)) ?? "[]") as string[];

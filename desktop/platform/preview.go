@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/webxsid/pressroom/core/api"
+	"github.com/omasiv/app/core/api"
 )
 
 // PreviewOptions tunes the preview runner; the zero value is for real use.

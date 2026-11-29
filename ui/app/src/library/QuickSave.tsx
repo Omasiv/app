@@ -1,7 +1,7 @@
-import { Button, Dialog, Kbd, Notice, TextArea, TextField } from "@pressroom/components";
+import { Button, Dialog, Kbd, Notice, TextArea, TextField } from "@omasiv/components";
 import { useEffect, useId, useState } from "react";
-import { errorText, type Bridge, type SavedItem, type SavedItemSummary } from "@pressroom/bridge";
-import { useCommands } from "@pressroom/commands";
+import { errorText, type Bridge, type SavedItem, type SavedItemSummary } from "@omasiv/bridge";
+import { useCommands } from "@omasiv/commands";
 import { explain } from "../sync";
 import { Icon } from "../reader/icons";
 import { libraryChanged, OPEN_QUICK_SAVE } from "./changed";

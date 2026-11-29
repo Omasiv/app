@@ -1,11 +1,11 @@
-import { Dialog, Notice } from "@pressroom/components";
+import { Dialog, Notice } from "@omasiv/components";
 import {
   errorText,
   type Bridge,
   type MapGraph,
   type MapGraphNode,
   type MapScope,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { useEffect, useState } from "react";
 import { loadCandidates } from "./candidates";
 import { ItemSearch } from "./ItemSearch";

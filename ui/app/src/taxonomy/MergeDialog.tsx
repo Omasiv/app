@@ -1,6 +1,6 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice } from "@omasiv/components";
 import { useId } from "react";
-import type { TermCount } from "@pressroom/bridge";
+import type { TermCount } from "@omasiv/bridge";
 
 interface MergeDialogProps {
   terms: TermCount[];

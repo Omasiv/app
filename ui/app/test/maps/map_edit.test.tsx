@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bridge, MapEdge, MapNode, MapOp, MapView, SavedItem } from "@pressroom/bridge";
+import type { Bridge, MapEdge, MapNode, MapOp, MapView, SavedItem } from "@omasiv/bridge";
 import { DirtyProvider, useDirty } from "../../src/shell/dirty";
 import { MapScreen } from "../../src/maps/MapScreen";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";

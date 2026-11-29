@@ -1,4 +1,4 @@
-import type { CopyState, SavedItemSummary } from "@pressroom/bridge";
+import type { CopyState, SavedItemSummary } from "@omasiv/bridge";
 
 /** Every badge carries a word: colour is never the only signal. */
 export function CopyBadge({ copy }: { copy: CopyState }) {

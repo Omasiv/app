@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 
-vi.mock("@pressroom/editor", () => ({
+vi.mock("@omasiv/editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { LibraryStatus, Subscription } from "@pressroom/bridge";
+import type { LibraryStatus, Subscription } from "@omasiv/bridge";
 
 interface Ctx {
   sources: Subscription[] | null;

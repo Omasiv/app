@@ -7,8 +7,8 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/webxsid/pressroom/core/secrets"
-	"github.com/webxsid/pressroom/desktop/platform"
+	"github.com/omasiv/app/core/secrets"
+	"github.com/omasiv/app/desktop/platform"
 )
 
 // The tests use go-keyring's in-memory mock, so they never touch the real

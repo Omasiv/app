@@ -1,5 +1,5 @@
 import { createContext, useContext, useId } from "react";
-import type { Field, Option } from "@pressroom/bridge";
+import type { Field, Option } from "@omasiv/bridge";
 
 /** The choices relation and ref fields offer: relations by target collection, refs by choiceKey(file, key). */
 export interface Choices {

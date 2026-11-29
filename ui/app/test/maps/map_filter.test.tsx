@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bridge, MapEdge, MapGraphEdge, MapGraphNode, MapNode } from "@pressroom/bridge";
+import type { Bridge, MapEdge, MapGraphEdge, MapGraphNode, MapNode } from "@omasiv/bridge";
 import { MapScreen } from "../../src/maps/MapScreen";
 import { applyFilter, NO_FILTER, toggleKind } from "../../src/maps/mapFilter";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

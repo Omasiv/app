@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // The queue is what has not reached the host yet (ADR 0032). Saves are not

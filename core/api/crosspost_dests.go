@@ -6,8 +6,8 @@ import (
 	"io/fs"
 	"unicode/utf8"
 
-	"github.com/webxsid/pressroom/core/fediverse"
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/fediverse"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 type blueskyDest struct{}

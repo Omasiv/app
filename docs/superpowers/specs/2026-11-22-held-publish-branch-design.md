@@ -39,14 +39,14 @@ A "local checkout mode" (system git on a folder the user already has) was consid
 
 ### Which writes are held
 
-Every `CommitToMain` on a **site** repository: `SaveDirect`, collections, feed, SEO, media config, media upload/replace/edit commits, deploy marker on/off, destination config files (`.pressroom/*.yml`: atproto, bluesky, fediverse, micropub, devto), and the URI/record writes after a cross-post or Standard.site document (`bluesky_post`, `fediverse_post`, `micropub_post`, `devto_post`, `atproto_documents`). The network side effects of those calls (posting to Bluesky, uploading to object storage) still happen at once; only the git commit waits.
+Every `CommitToMain` on a **site** repository: `SaveDirect`, collections, feed, SEO, media config, media upload/replace/edit commits, deploy marker on/off, destination config files (`.omasiv/*.yml`: atproto, bluesky, fediverse, micropub, devto), and the URI/record writes after a cross-post or Standard.site document (`bluesky_post`, `fediverse_post`, `micropub_post`, `devto_post`, `atproto_documents`). The network side effects of those calls (posting to Bluesky, uploading to object storage) still happen at once; only the git commit waits.
 
 Library and Reader repos keep today's behaviour. Decided by an option on the repo (below), not per call.
 
 ### gitsync
 
 - `Options.HoldMain bool`. Set for site repos, off for Library/Reader.
-- **Local tip for the publish branch**, same scheme as draft tips (ADR 0032, `gitsync_local.go`): `refs/pressroom/local/<branch>` plus the remote tip it was built on in `refs/pressroom/synced/<branch>`. The local tip is always a descendant of that synced tip.
+- **Local tip for the publish branch**, same scheme as draft tips (ADR 0032, `gitsync_local.go`): `refs/omasiv/local/<branch>` plus the remote tip it was built on in `refs/omasiv/synced/<branch>`. The local tip is always a descendant of that synced tip.
 - `CommitToMain` with `HoldMain`: no network. Commits on the effective tip (local if present, else tracking), checking `Change.Base` against it with `checkUnchanged` as now. Without `HoldMain`: unchanged.
 - `MainRev` returns the **effective** tip, so every reader (entries, schema, settings screens, `GetPublished`) sees held changes. Add `RemoteMainRev` for the few places that need what's on the host (deploy status, history).
 - New drafts start from the effective tip. A draft whose base is a held commit is fine: publishing it pushes the held chain too.
@@ -105,7 +105,7 @@ Publish with a blocked held change fails with the same tagged conflict and the r
 
 ### Rewritten held commits and drafts
 
-Replay, the deploy-marker amend and discarding one held commit all give held commits new hashes. gitsync keeps a map of old → new hashes (`refs/pressroom/heldmap` note, or a small file in the repo dir; builder's choice) until those commits reach the host, and `draftMeta` resolves a draft's base through it. A draft whose base held commit was discarded resolves to the commit before it; its own files are unchanged, so it still publishes.
+Replay, the deploy-marker amend and discarding one held commit all give held commits new hashes. gitsync keeps a map of old → new hashes (`refs/omasiv/heldmap` note, or a small file in the repo dir; builder's choice) until those commits reach the host, and `draftMeta` resolves a draft's base through it. A draft whose base held commit was discarded resolves to the commit before it; its own files are unchanged, so it still publishes.
 
 ### Offline publish requests
 
@@ -113,7 +113,7 @@ A publish request recorded offline stores the held tip at request time. When it 
 
 ### Namespaces
 
-The publish branch's local and synced refs live under `refs/pressroom/main/` (not `refs/pressroom/local/`), so `localDrafts`/`PushDrafts` and background Sync can never pick them up. Every `MainRev` call site (~50) is audited: ones that need the host tip (deploy status, history, `CheckFeedLive`) switch to `RemoteMainRev`.
+The publish branch's local and synced refs live under `refs/omasiv/main/` (not `refs/omasiv/local/`), so `localDrafts`/`PushDrafts` and background Sync can never pick them up. Every `MainRev` call site (~50) is audited: ones that need the host tip (deploy status, history, `CheckFeedLive`) switch to `RemoteMainRev`.
 
 ## Decided by the user
 
@@ -131,7 +131,7 @@ The publish branch's local and synced refs live under `refs/pressroom/main/` (no
 - Publish fails on a blocked held change rather than publishing partially.
 - Old → new hash map so drafts survive rewritten held commits.
 - Offline publish requests carry only what was held when they were made.
-- Separate `refs/pressroom/main/` namespace; audit `MainRev` callers.
+- Separate `refs/omasiv/main/` namespace; audit `MainRev` callers.
 
 ## Left to the builder
 

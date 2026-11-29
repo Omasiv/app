@@ -11,7 +11,7 @@ export interface BlueskyCollection {
   /** Attach a card linking the entry. */
   linkCard: boolean;
 }
-/** A site's committed Bluesky settings (.pressroom/bluesky.yml). Independent of Standard.site. */
+/** A site's committed Bluesky settings (.omasiv/bluesky.yml). Independent of Standard.site. */
 export interface BlueskySettings {
   did: string;
   url: string;

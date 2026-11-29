@@ -6,9 +6,9 @@ import (
 	"math"
 	"time"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // BulkPost is one post a bulk send would make, shown in the review before anything is sent.

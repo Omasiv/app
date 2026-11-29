@@ -1,6 +1,6 @@
-import { Button, Checkbox, Dialog, Notice, RowButton, toast } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, RowButton, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
+import { errorText, type Account, type Bridge, type LibraryStatus } from "@omasiv/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
 import { timeAgo } from "../drafts";
 import { SkelRows } from "../loading";

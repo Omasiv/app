@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/internal/fakepds"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/internal/fakepds"
+	"github.com/omasiv/app/core/reader"
 )
 
 // reactService is signed in to the fake PDS, which also answers as the AppView.

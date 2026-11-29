@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, TextArea, toast } from "@pressroom/components";
+import { Button, Dialog, Notice, TextArea, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type DevtoPost as Post,
   type DevtoPreview,
   type EntryRef,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { Busy, SkelForm } from "../loading";
 
 /** Review and send the one dev.to article for a published entry. */

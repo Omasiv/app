@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakepds"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/internal/fakepds"
+	"github.com/omasiv/app/core/schema"
 )
 
 func enabled(

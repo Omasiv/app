@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { SiteStats } from "@pressroom/bridge";
+import type { SiteStats } from "@omasiv/bridge";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { Home } from "../../src/home";
@@ -71,7 +71,7 @@ describe("Home at scale", () => {
     await screen.findByPlaceholderText("Filter 14 sites");
     expect(screen.getByRole("radio", { name: "Rows" }).getAttribute("aria-checked")).toBe("true");
     await user.click(screen.getByRole("radio", { name: "Cards" }));
-    expect(localStorage.getItem("pressroom.home.view")).toBe('"grid"');
+    expect(localStorage.getItem("omasiv.home.view")).toBe('"grid"');
   });
 
   it("filters by name and clears", async () => {
@@ -93,7 +93,7 @@ describe("Home at scale", () => {
         name: /Pinned/,
       }),
     ).toBeTruthy();
-    expect(localStorage.getItem("pressroom.home.pins")).toBe('["s3"]');
+    expect(localStorage.getItem("omasiv.home.pins")).toBe('["s3"]');
     expect(screen.getByRole("button", { name: "Unpin Site 03" }).getAttribute("aria-pressed")).toBe(
       "true",
     );

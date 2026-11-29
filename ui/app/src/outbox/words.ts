@@ -1,4 +1,4 @@
-import type { OutboxJob, OutboxJobState, OutboxState } from "@pressroom/bridge";
+import type { OutboxJob, OutboxJobState, OutboxState } from "@omasiv/bridge";
 
 export interface JobWord {
   word: string;

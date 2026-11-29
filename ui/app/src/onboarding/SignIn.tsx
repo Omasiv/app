@@ -1,6 +1,6 @@
-import { Button, Kbd, Notice, toast } from "@pressroom/components";
+import { Button, Kbd, Notice, toast } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
-import type { Account, Bridge, SignIn as Pending } from "@pressroom/bridge";
+import type { Account, Bridge, SignIn as Pending } from "@omasiv/bridge";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 

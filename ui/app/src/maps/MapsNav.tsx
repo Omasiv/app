@@ -1,5 +1,5 @@
-import { NavIcon, NavItem, NavSection } from "@pressroom/components";
-import type { Bridge, MapSummary } from "@pressroom/bridge";
+import { NavIcon, NavItem, NavSection } from "@omasiv/components";
+import type { Bridge, MapSummary } from "@omasiv/bridge";
 import { useEffect, useState } from "react";
 import type { Screen } from "../shell/nav";
 import { MAP_WORDS as W } from "./words";

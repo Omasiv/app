@@ -1,5 +1,5 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
-import type { OutboxJob, OutboxState } from "@pressroom/bridge";
+import { Button, Dialog, Notice } from "@omasiv/components";
+import type { OutboxJob, OutboxState } from "@omasiv/bridge";
 import { jobWord, outboxSummary } from "./words";
 import type { UseOutbox } from "./useOutbox";
 import { destinationFor } from "../crosspost";

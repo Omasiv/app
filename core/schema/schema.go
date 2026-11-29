@@ -1,4 +1,4 @@
-// Package schema loads pressroom.yml, .pages.yml and Decap/Sveltia config.yml into one Schema, and infers a schema for unconfigured sites.
+// Package schema loads omasiv.yml, .pages.yml and Decap/Sveltia config.yml into one Schema, and infers a schema for unconfigured sites.
 package schema
 
 import (
@@ -82,10 +82,10 @@ type Collection struct {
 type Source string
 
 const (
-	SourcePressroom Source = "pressroom.yml"
-	SourcePagesCMS  Source = ".pages.yml"
-	SourceDecap     Source = "decap"
-	SourceInferred  Source = "inferred"
+	SourceOmasiv   Source = "omasiv.yml"
+	SourcePagesCMS Source = ".pages.yml"
+	SourceDecap    Source = "decap"
+	SourceInferred Source = "inferred"
 )
 
 // Schema describes a site's content.
@@ -95,20 +95,20 @@ type Schema struct {
 	Generator   string       `json:"generator,omitempty"`  // adapter name, when inferred
 	Collections []Collection `json:"collections"`
 	Files       []File       `json:"files"`             // single files: pages and data files
-	Atproto     *Atproto     `json:"atproto,omitempty"` // .pressroom/atproto.yml; nil = atproto is off
+	Atproto     *Atproto     `json:"atproto,omitempty"` // .omasiv/atproto.yml; nil = atproto is off
 	// AtprotoError: the atproto file exists but is invalid (Atproto is nil).
 	// Content keeps working; Settings shows this and can turn atproto off.
 	AtprotoError string     `json:"atprotoError,omitempty"`
-	Fediverse    *Fediverse `json:"fediverse,omitempty"` // .pressroom/fediverse.yml; nil = fediverse posting is off
+	Fediverse    *Fediverse `json:"fediverse,omitempty"` // .omasiv/fediverse.yml; nil = fediverse posting is off
 	// FediverseError: the fediverse file exists but is invalid (Fediverse is nil).
 	FediverseError string   `json:"fediverseError,omitempty"`
-	Bluesky        *Bluesky `json:"bluesky,omitempty"` // .pressroom/bluesky.yml; nil = Bluesky cross-posting is off
+	Bluesky        *Bluesky `json:"bluesky,omitempty"` // .omasiv/bluesky.yml; nil = Bluesky cross-posting is off
 	// BlueskyError: the Bluesky file exists but is invalid (Bluesky is nil).
 	BlueskyError string    `json:"blueskyError,omitempty"`
-	Micropub     *Micropub `json:"micropub,omitempty"` // .pressroom/micropub.yml; nil = Micropub cross-posting is off
+	Micropub     *Micropub `json:"micropub,omitempty"` // .omasiv/micropub.yml; nil = Micropub cross-posting is off
 	// MicropubError: the Micropub file exists but is invalid (Micropub is nil).
 	MicropubError string `json:"micropubError,omitempty"`
-	// Devto: .pressroom/devto.yml; nil = dev.to cross-posting is off.
+	// Devto: .omasiv/devto.yml; nil = dev.to cross-posting is off.
 	Devto *Devto `json:"devto,omitempty"`
 	// DevtoError: the dev.to file exists but is invalid (Devto is nil).
 	DevtoError string   `json:"devtoError,omitempty"`

@@ -7,8 +7,8 @@ import {
   Popover,
   SearchPill,
   RowButton,
-} from "@pressroom/components";
-import type { MapGraphNode } from "@pressroom/bridge";
+} from "@omasiv/components";
+import type { MapGraphNode } from "@omasiv/bridge";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { nodeLabel } from "./nodeLabel";
 import type { AddStart } from "./AddNodeDialog";

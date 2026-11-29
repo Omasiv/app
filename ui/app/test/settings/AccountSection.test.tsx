@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AtprotoIdentity, FediverseIdentity, SiteSummary } from "@pressroom/bridge";
+import type { AtprotoIdentity, FediverseIdentity, SiteSummary } from "@omasiv/bridge";
 import { AtprotoIdentities } from "../../src/settings/AtprotoIdentities";
 import { FediverseIdentities } from "../../src/settings/FediverseIdentities";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";

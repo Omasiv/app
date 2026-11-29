@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { errorText, type Bridge, type SyncResult } from "@pressroom/bridge";
+import { errorText, type Bridge, type SyncResult } from "@omasiv/bridge";
 import { CADENCES, MIN_GAP_MS, type SyncCadenceId } from "./cadence";
 
 export interface BackgroundSyncOptions {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EntrySummary } from "@pressroom/bridge";
+import type { EntrySummary } from "@omasiv/bridge";
 import {
   applyQuery,
   entryState,

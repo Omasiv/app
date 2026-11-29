@@ -1,4 +1,4 @@
-import type { LibraryNote } from "@pressroom/bridge";
+import type { LibraryNote } from "@omasiv/bridge";
 
 export interface DocumentSnapshot {
   body: string;

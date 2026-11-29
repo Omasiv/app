@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/fediverse"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/fediverse"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // TestRealFediverseSignIn signs in to a real fediverse account (a
@@ -15,22 +15,22 @@ import (
 // is opt-in (hard rule 7) because it needs the network and a person at a
 // browser:
 //
-//	PRESSROOM_REAL_FEDIVERSE=1 PRESSROOM_FEDIVERSE_INSTANCE=mastodon.social \
-//	[PRESSROOM_FEDIVERSE_WRITE=1] \
+//	OMASIV_REAL_FEDIVERSE=1 OMASIV_FEDIVERSE_INSTANCE=mastodon.social \
+//	[OMASIV_FEDIVERSE_WRITE=1] \
 //	go test ./core/api/ -run RealFediverse -v -timeout 15m
 //
-// With PRESSROOM_FEDIVERSE_WRITE=1 it also sends one unlisted post and reads
+// With OMASIV_FEDIVERSE_WRITE=1 it also sends one unlisted post and reads
 // its replies. The app has no way to delete a post, so the post's address is
 // logged: delete it by hand. The session stays in memory; only the
 // authorization URL is printed, which is not a secret. The log says whether
 // the server took the loopback redirect or needed the pasted code (ADR 0054).
 func TestRealFediverseSignIn(t *testing.T) {
-	if os.Getenv("PRESSROOM_REAL_FEDIVERSE") != "1" {
-		t.Skip("set PRESSROOM_REAL_FEDIVERSE=1 to sign in to a real fediverse account")
+	if os.Getenv("OMASIV_REAL_FEDIVERSE") != "1" {
+		t.Skip("set OMASIV_REAL_FEDIVERSE=1 to sign in to a real fediverse account")
 	}
-	instance := os.Getenv("PRESSROOM_FEDIVERSE_INSTANCE")
+	instance := os.Getenv("OMASIV_FEDIVERSE_INSTANCE")
 	if instance == "" {
-		t.Fatal("set PRESSROOM_FEDIVERSE_INSTANCE, e.g. mastodon.social")
+		t.Fatal("set OMASIV_FEDIVERSE_INSTANCE, e.g. mastodon.social")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 14*time.Minute)
 	defer cancel()
@@ -65,7 +65,7 @@ func TestRealFediverseSignIn(t *testing.T) {
 		t.Fatalf("instance limits = %+v, %v", info, err)
 	}
 	t.Logf("limit %d characters, links count as %d", info.MaxChars, info.URLChars)
-	if os.Getenv("PRESSROOM_FEDIVERSE_WRITE") != "1" {
+	if os.Getenv("OMASIV_FEDIVERSE_WRITE") != "1" {
 		return
 	}
 	post, err := p.Post(
@@ -73,7 +73,7 @@ func TestRealFediverseSignIn(t *testing.T) {
 		fediverse.PostInput{
 			Text:           "Scratch check from a test (delete me)",
 			Visibility:     "unlisted",
-			IdempotencyKey: "pressroom-real-check-" + time.Now().Format("20060102150405"),
+			IdempotencyKey: "omasiv-real-check-" + time.Now().Format("20060102150405"),
 		},
 	)
 	if err != nil {

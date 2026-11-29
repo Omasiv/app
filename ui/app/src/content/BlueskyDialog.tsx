@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Segmented, TextArea } from "@pressroom/components";
+import { Button, Dialog, Notice, Segmented, TextArea } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type BlueskyPreview,
   type Bridge,
   type EntryRef,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { LinkCardPreview, PostImages } from "./PostImages";
 import { Busy, SkelForm } from "../loading";
 

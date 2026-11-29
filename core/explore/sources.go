@@ -6,7 +6,7 @@ package explore
 import (
 	"strings"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 // Source is one curated list of feeds.

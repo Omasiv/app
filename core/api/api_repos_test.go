@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/internal/fakegithub"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/internal/fakegithub"
 )
 
 // installedOn installs the fake app with the world's site repository (and

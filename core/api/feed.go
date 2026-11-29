@@ -11,9 +11,9 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/feed"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/feed"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // RSS feeds (ADR 0019).

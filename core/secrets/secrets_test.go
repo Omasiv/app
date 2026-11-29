@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func TestMemoryStore(t *testing.T) {

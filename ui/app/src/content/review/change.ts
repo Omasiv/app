@@ -5,7 +5,7 @@ import type {
   Entry,
   FileChange,
   SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import type { CardKind } from "../ReviewCards";
 import { diffFields, type FieldDiff } from "./fields";
 import { diffLines, type LineOp } from "./lines";

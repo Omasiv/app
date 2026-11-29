@@ -10,8 +10,8 @@ import {
   StepBars,
   TextArea,
   TextField,
-} from "@pressroom/components";
-import { EntryForm, MediaContext } from "@pressroom/forms";
+} from "@omasiv/components";
+import { EntryForm, MediaContext } from "@omasiv/forms";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   Bridge,
@@ -21,7 +21,7 @@ import type {
   SiteCopyResult,
   SiteCopyChoices,
   SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { useSiteCopy } from "./useSiteCopy";
 import { ChooseStorage } from "../settings/ChooseStorage";
 import { useOnline } from "../sync";

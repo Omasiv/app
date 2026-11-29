@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { TermCount } from "@pressroom/bridge";
-import { Button, Checkbox } from "@pressroom/components";
+import type { TermCount } from "@omasiv/bridge";
+import { Button, Checkbox } from "@omasiv/components";
 
 interface TermTableProps {
   terms: TermCount[];

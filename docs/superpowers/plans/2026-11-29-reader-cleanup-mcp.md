@@ -17,7 +17,7 @@
 - Defaults: failing = failing for at least 14 days; stale = no post for 12 months; both are parameters.
 - Stale-only entries are never pre-checked; failing, moved and duplicate entries are.
 - `replace_address` = subscribe to the new address with the old title, folder and options, then remove the old source; the UI says read marks do not carry over.
-- New names use `omasiv` (binary `omasiv-mcp`); keep the product name in one constant in the binary. Existing `pressroom` identifiers stay.
+- New names use `omasiv` (binary `omasiv-mcp`); keep the product name in one constant in the binary. (The wider `pressroom` identifiers were renamed to `omasiv` afterwards, on 2026-11-29.)
 - No backward-compat or migration code: absent new state fields mean "unknown".
 - API changes: edit `core/api`, run `pnpm bindings`, update `ui/bridge`, `desktop/frontend/src/bridge/wails.ts` and the fake bridge in the same task.
 - Dependency pinned and AGPL-compatible (check the SDK's licence when adding it). Tests make no network calls. UI uses `ui/components` only; tests live in `test/`.
@@ -160,7 +160,7 @@
 - Test: `ui/app/test/reader/CleanupPlanDialog.test.tsx`, extend `ui/app/test/reader/ManageFeeds.test.tsx`
 
 **Interfaces:**
-- Consumes: the four bridge methods (Task 6), `Dialog`, `Checkbox`, `Notice`, `Button`, `Section`, `Badge` from `@pressroom/components`.
+- Consumes: the four bridge methods (Task 6), `Dialog`, `Checkbox`, `Notice`, `Button`, `Section`, `Badge` from `@omasiv/components`.
 - Produces: `CleanupPlanDialog({ bridge, planId, onClose, onApplied })`; Manage feeds shows a `Notice` "Cleanup plan ready" with a "Review" button whenever `listCleanupPlans` is non-empty (checked on mount and when the window regains focus).
 
 - [ ] **Step 1: Write failing tests** against the fake bridge: `shows evidence for each entry` (failing since, moved address, duplicate group with keeper, stale date), `pre-checks failing, moved and duplicate but not stale entries`, `applies only the checked entries and reports skips`, `entries with a problem are shown but cannot be checked`, `replace address entries warn that read marks do not carry over`, `discard removes the plan and the notice`, and in `ManageFeeds.test.tsx`: `shows a notice when a plan is waiting`.

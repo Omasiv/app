@@ -46,7 +46,7 @@ jobs:
           cd desktop && wails3 generate bindings -clean=true -ts
           git diff --exit-code -- frontend/bindings
       - name: desktop builds
-        run: go build -o /tmp/pressroom ./desktop
+        run: go build -o /tmp/omasiv ./desktop
 
   format:
     runs-on: ubuntu-latest

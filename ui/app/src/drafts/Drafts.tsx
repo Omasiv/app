@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, Notice, RowButton } from "@pressroom/components";
+import { Badge, Button, Dialog, Notice, RowButton } from "@omasiv/components";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "../content/ConflictDialog";
@@ -11,7 +11,7 @@ import {
   type DraftRef,
   type DraftSummary,
   type EntryRef,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 const message = errorText;
 

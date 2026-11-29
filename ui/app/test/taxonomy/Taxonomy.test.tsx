@@ -55,7 +55,7 @@ test("confirms a valid merge with the scope the user reviewed", async () => {
 import { Taxonomies, termFields } from "../../src/taxonomy";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
-import type { Collection } from "@pressroom/bridge";
+import type { Collection } from "@omasiv/bridge";
 
 function tagged() {
   const seed = sampleSeed();

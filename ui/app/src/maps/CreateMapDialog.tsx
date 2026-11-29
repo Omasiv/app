@@ -1,5 +1,5 @@
-import { Button, Dialog, Notice, TextArea, TextField } from "@pressroom/components";
-import { errorText, type Bridge, type MapCreate, type SiteSummary } from "@pressroom/bridge";
+import { Button, Dialog, Notice, TextArea, TextField } from "@omasiv/components";
+import { errorText, type Bridge, type MapCreate, type SiteSummary } from "@omasiv/bridge";
 import { useEffect, useState } from "react";
 import { ScopePicker } from "./ScopePicker";
 import { EMPTY_DRAFT, scopeOf, type ScopeDraft } from "./scopeDraft";

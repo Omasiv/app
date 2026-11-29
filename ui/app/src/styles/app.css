@@ -1,4 +1,4 @@
-/* The app's styles, in cascade order: each file continues the one before. Uses the variables from @pressroom/theme. */
+/* The app's styles, in cascade order: each file continues the one before. Uses the variables from @omasiv/theme. */
 @import "./shell.css";
 @import "./entry-editor.css";
 @import "./preview.css";

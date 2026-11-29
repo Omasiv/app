@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Bridge, EntryRef, PostImage } from "@pressroom/bridge";
+import type { Bridge, EntryRef, PostImage } from "@omasiv/bridge";
 
 const web = (s: string) => /^https?:\/\//.test(s);
 

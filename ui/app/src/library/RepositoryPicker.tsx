@@ -1,6 +1,6 @@
-import { Button, Notice, RowButton, TextField } from "@pressroom/components";
+import { Button, Notice, RowButton, TextField } from "@omasiv/components";
 import { useEffect, useMemo, useState } from "react";
-import { errorText, type Account, type Bridge, type RepositoryList } from "@pressroom/bridge";
+import { errorText, type Account, type Bridge, type RepositoryList } from "@omasiv/bridge";
 import { SkelRows } from "../loading";
 
 export interface RepoChoice {
@@ -22,7 +22,7 @@ export interface RepositoryPickerProps {
 
 /** GitHub's new-repository page with the name and visibility filled in. */
 const NEW_REPO =
-  "https://github.com/new?name=library&visibility=private&description=Saved+links+for+pressroom";
+  "https://github.com/new?name=library&visibility=private&description=Saved+links+for+omasiv";
 
 /** Picks a git repository: from the signed-in GitHub account's, or by URL. */
 export function RepositoryPicker({

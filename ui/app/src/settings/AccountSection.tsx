@@ -1,7 +1,7 @@
-import { Button, StatusBadge, Notice, TextField } from "@pressroom/components";
+import { Button, StatusBadge, Notice, TextField } from "@omasiv/components";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import { errorText } from "@pressroom/bridge";
+import { errorText } from "@omasiv/bridge";
 import { Spinner } from "../loading";
 
 /** One account as the section shows it. */

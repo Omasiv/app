@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 func TestFeedsFrom(t *testing.T) {

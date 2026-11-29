@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Field, Option } from "@pressroom/bridge";
+import type { Field, Option } from "@omasiv/bridge";
 import { EntryForm } from "../../src/form/EntryForm";
 import { ChoicesContext, choiceKey } from "../../src/fields/choices";
 

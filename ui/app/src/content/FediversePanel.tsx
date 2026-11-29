@@ -1,6 +1,6 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice } from "@omasiv/components";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { errorText, type Bridge, type EntryFediverse, type EntryRef } from "@pressroom/bridge";
+import { errorText, type Bridge, type EntryFediverse, type EntryRef } from "@omasiv/bridge";
 import { useOnline } from "../sync";
 import { htmlToText, isWebUrl } from "./fediverseText";
 

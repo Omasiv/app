@@ -5,7 +5,7 @@
 
 ## Context
 
-`.pressroom/bluesky.yml` and `fediverse.yml` already held one `template` per collection, but the Open web panel showed one text and wrote it into every collection, so a notes collection and a long-form blog had to post the same way. A template could only use `{title} {url} {summary} {tags}`, so an entry could not post its own text. And a body that fit in one post skipped the template altogether and was posted whole, a rule the person could not see.
+`.omasiv/bluesky.yml` and `fediverse.yml` already held one `template` per collection, but the Open web panel showed one text and wrote it into every collection, so a notes collection and a long-form blog had to post the same way. A template could only use `{title} {url} {summary} {tags}`, so an entry could not post its own text. And a body that fit in one post skipped the template altogether and was posted whole, a rule the person could not see.
 
 ## Decision
 

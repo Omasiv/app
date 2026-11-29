@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/devto"
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/longform"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/devto"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/longform"
+	"github.com/omasiv/app/core/schema"
 )
 
 // ErrDevtoAlreadyPosted: the entry already has its dev.to article.

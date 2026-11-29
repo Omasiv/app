@@ -1,5 +1,5 @@
-import { Button, Cover, IconButton, Notice, Slider } from "@pressroom/components";
-import type { FeedEnclosure } from "@pressroom/bridge";
+import { Button, Cover, IconButton, Notice, Slider } from "@omasiv/components";
+import type { FeedEnclosure } from "@omasiv/bridge";
 import { useEffect } from "react";
 import { Icon } from "./icons";
 import { SpeedMenu } from "./SpeedMenu";

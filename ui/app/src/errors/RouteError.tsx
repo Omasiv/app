@@ -1,4 +1,4 @@
-import { Button, Disclosure, toast } from "@pressroom/components";
+import { Button, Disclosure, toast } from "@omasiv/components";
 import { useContext, useEffect } from "react";
 import {
   isRouteErrorResponse,

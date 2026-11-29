@@ -2,11 +2,11 @@
 
 _This prompt records an earlier Add Site design exercise. Its instructions describe the target at that time; use the current app and `AGENTS.md` for present behavior._
 
-Paste everything below the line into the "Pressroom app UI" canvas.
+Paste everything below the line into the "Omasiv app UI" canvas.
 
 ---
 
-Redesign the **Add site** flow for Pressroom (codename), a desktop app (macOS and Linux first, mobile later) for writing and publishing static sites that live in git. There is no server: the app talks to GitHub directly. Match the existing "Pressroom app UI" canvas: the floating-pill header, the icon rail / full sidebar, rounded panels with hairline borders, the indigo accent, and both light and dark themes. Keep branding neutral.
+Redesign the **Add site** flow for Omasiv (codename), a desktop app (macOS and Linux first, mobile later) for writing and publishing static sites that live in git. There is no server: the app talks to GitHub directly. Match the existing "Omasiv app UI" canvas: the floating-pill header, the icon rail / full sidebar, rounded panels with hairline borders, the indigo accent, and both light and dark themes. Keep branding neutral.
 
 ## Who and when
 

@@ -16,9 +16,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 const (

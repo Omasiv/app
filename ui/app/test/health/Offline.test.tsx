@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
-import type { HealthReport, Link, LinkReport } from "@pressroom/bridge";
+import type { HealthReport, Link, LinkReport } from "@omasiv/bridge";
 import { Health } from "../../src/health";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { setOnline } from "../support/online";

@@ -1,5 +1,5 @@
-import { Badge, Button, IconButton, Notice } from "@pressroom/components";
-import type { MapEdge, MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
+import { Badge, Button, IconButton, Notice } from "@omasiv/components";
+import type { MapEdge, MapGraphEdge, MapGraphNode, MapNodeType } from "@omasiv/bridge";
 import { useState } from "react";
 import { KindGlyph } from "./KindGlyph";
 import type { MapFilter } from "./mapFilter";

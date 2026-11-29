@@ -1,4 +1,4 @@
-import { Button, Kbd, TextArea } from "@pressroom/components";
+import { Button, Kbd, TextArea } from "@omasiv/components";
 import {
   forwardRef,
   useEffect,

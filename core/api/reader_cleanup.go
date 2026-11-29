@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/webxsid/pressroom/core/housekeeping"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/housekeeping"
+	"github.com/omasiv/app/core/reader"
 )
 
 // Cleanup plans (M7): a plan is a reviewed set of changes to subscriptions, written by the

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakemasto"
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/internal/fakemasto"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/schema"
 )
 
 // fediverseSite is the content site on a Service signed in to the fake server.
@@ -139,7 +139,7 @@ func TestFediverseKeyFixedOnce(t *testing.T) {
 
 func TestFediverseInvalidFileReportsProblemAndOffersDisable(t *testing.T) {
 	srv, url := seedFiles(t, map[string]string{
-		"pressroom.yml":      contentConfig,
+		"omasiv.yml":         contentConfig,
 		"content/posts/a.md": "---\ntitle: A\n---\n",
 		schema.FediverseFile: "acct: alice@masto.example.com\ninstance: http://nope\n",
 	})

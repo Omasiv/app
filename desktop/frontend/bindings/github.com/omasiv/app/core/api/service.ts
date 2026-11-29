@@ -38,7 +38,7 @@ import * as $models from "./models.js";
  * here; RemoteInfo does that for a repository.
  */
 export function AddAccount(req: $models.AddAccountRequest): $CancellablePromise<$models.Account> {
-    return $Call.ByID(3974580523, req).then(($result: any) => {
+    return $Call.ByID(3424754373, req).then(($result: any) => {
         return $$createType0($result);
     });
 }
@@ -49,7 +49,7 @@ export function AddAccount(req: $models.AddAccountRequest): $CancellablePromise<
  * for the account; empty keeps the one it had, or "@username" for a new one.
  */
 export function AddDevto(key: string, name: string): $CancellablePromise<$models.DevtoIdentity> {
-    return $Call.ByID(1524663750, key, name).then(($result: any) => {
+    return $Call.ByID(3042901168, key, name).then(($result: any) => {
         return $$createType1($result);
     });
 }
@@ -58,7 +58,7 @@ export function AddDevto(key: string, name: string): $CancellablePromise<$models
  * AddLocalSite adds the folder as a local site publishing to branch ("" = the checked-out one).
  */
 export function AddLocalSite(folder: string, branch: string, signCommits: boolean): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(320761892, folder, branch, signCommits).then(($result: any) => {
+    return $Call.ByID(1012846330, folder, branch, signCommits).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -70,7 +70,7 @@ export function AddLocalSite(folder: string, branch: string, signCommits: boolea
  * With S3 storage it is uploaded at once and the draft is not touched.
  */
 export function AddMedia(siteID: string, m: $models.MediaUpload): $CancellablePromise<$models.MediaRef> {
-    return $Call.ByID(250896136, siteID, m).then(($result: any) => {
+    return $Call.ByID(3639702074, siteID, m).then(($result: any) => {
         return $$createType3($result);
     });
 }
@@ -81,7 +81,7 @@ export function AddMedia(siteID: string, m: $models.MediaUpload): $CancellablePr
  * replaces its token.
  */
 export function AddMicropub(endpoint: string, token: string): $CancellablePromise<$models.MicropubIdentity> {
-    return $Call.ByID(1482435903, endpoint, token).then(($result: any) => {
+    return $Call.ByID(277399213, endpoint, token).then(($result: any) => {
         return $$createType4($result);
     });
 }
@@ -95,7 +95,7 @@ export function AddMicropub(endpoint: string, token: string): $CancellablePromis
  * it. It can't change later; remove and add the site again.
  */
 export function AddSite(repoURL: string, branch: string, accountID: string, root: string): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(1641972447, repoURL, branch, accountID, root).then(($result: any) => {
+    return $Call.ByID(30075961, repoURL, branch, accountID, root).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -104,7 +104,7 @@ export function AddSite(repoURL: string, branch: string, accountID: string, root
  * AddSiteTracked adds a site and reports progress through the configured reporter.
  */
 export function AddSiteTracked(request: $models.AddSiteRequest): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(2344123471, request).then(($result: any) => {
+    return $Call.ByID(2711551057, request).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -113,7 +113,7 @@ export function AddSiteTracked(request: $models.AddSiteRequest): $CancellablePro
  * AddStorage adds a storage identity; its keys go to the secrets store.
  */
 export function AddStorage(req: $models.AddStorageRequest): $CancellablePromise<$models.StorageIdentity> {
-    return $Call.ByID(3542622909, req).then(($result: any) => {
+    return $Call.ByID(1971544079, req).then(($result: any) => {
         return $$createType5($result);
     });
 }
@@ -125,7 +125,7 @@ export function AddStorage(req: $models.AddStorageRequest): $CancellablePromise<
  * unchecked keep it in the inbox.
  */
 export function ApplyCleanupPlan(id: string, sourceIDs: string[]): $CancellablePromise<$models.CleanupResult> {
-    return $Call.ByID(2336188410, id, sourceIDs).then(($result: any) => {
+    return $Call.ByID(3117317088, id, sourceIDs).then(($result: any) => {
         return $$createType6($result);
     });
 }
@@ -135,7 +135,7 @@ export function ApplyCleanupPlan(id: string, sourceIDs: string[]): $CancellableP
  * name and description from the PDS (best effort) for the settings form.
  */
 export function AtprotoStatus(siteID: string): $CancellablePromise<$models.AtprotoSiteStatus> {
-    return $Call.ByID(617732784, siteID).then(($result: any) => {
+    return $Call.ByID(3839014834, siteID).then(($result: any) => {
         return $$createType7($result);
     });
 }
@@ -148,7 +148,7 @@ export function AtprotoStatus(siteID: string): $CancellablePromise<$models.Atpro
  * branch, or "main" for an empty one. accountID's token is used; "" = anonymous.
  */
 export function AttachLibrary(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.LibraryStatus> {
-    return $Call.ByID(1607196927, repoURL, branch, accountID).then(($result: any) => {
+    return $Call.ByID(1670863037, repoURL, branch, accountID).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -157,7 +157,7 @@ export function AttachLibrary(repoURL: string, branch: string, accountID: string
  * AttachReaderRepo connects a device-only Reader repository to repoURL, like AttachLibrary.
  */
 export function AttachReaderRepo(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.ReaderRepoStatus> {
-    return $Call.ByID(3772131271, repoURL, branch, accountID).then(($result: any) => {
+    return $Call.ByID(1167502669, repoURL, branch, accountID).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -168,28 +168,28 @@ export function AttachReaderRepo(repoURL: string, branch: string, accountID: str
  * one the config names is refused.
  */
 export function BindStorage(siteID: string, target: string, storageID: string): $CancellablePromise<void> {
-    return $Call.ByID(3607987307, siteID, target, storageID);
+    return $Call.ByID(1740871561, siteID, target, storageID);
 }
 
 /**
  * CancelAtprotoSignIn stops a sign-in in progress.
  */
 export function CancelAtprotoSignIn(signInID: string): $CancellablePromise<void> {
-    return $Call.ByID(2441302590, signInID);
+    return $Call.ByID(1333064812, signInID);
 }
 
 /**
  * CancelExternalCheck stops the site's running pass; what finished is kept.
  */
 export function CancelExternalCheck(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(3211459136, siteID);
+    return $Call.ByID(88707078, siteID);
 }
 
 /**
  * CancelFediverseSignIn stops a sign-in in progress.
  */
 export function CancelFediverseSignIn(signInID: string): $CancellablePromise<void> {
-    return $Call.ByID(3042765916, signInID);
+    return $Call.ByID(642568846, signInID);
 }
 
 /**
@@ -198,7 +198,7 @@ export function CancelFediverseSignIn(signInID: string): $CancellablePromise<voi
  * finished sign-in is ErrNotFound.
  */
 export function CancelSignIn(signInID: string): $CancellablePromise<void> {
-    return $Call.ByID(1024142105, signInID);
+    return $Call.ByID(1418144791, signInID);
 }
 
 /**
@@ -206,7 +206,7 @@ export function CancelSignIn(signInID: string): $CancellablePromise<void> {
  * it with the publication URI.
  */
 export function CheckAtprotoLive(siteID: string): $CancellablePromise<$models.LiveCheck> {
-    return $Call.ByID(497699210, siteID).then(($result: any) => {
+    return $Call.ByID(34759912, siteID).then(($result: any) => {
         return $$createType9($result);
     });
 }
@@ -220,7 +220,7 @@ export function CheckAtprotoLive(siteID: string): $CancellablePromise<$models.Li
  * published or discarded elsewhere is a stale ConflictError.
  */
 export function CheckDraft(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.DraftCheck> {
-    return $Call.ByID(2156201138, siteID, d).then(($result: any) => {
+    return $Call.ByID(3918656552, siteID, d).then(($result: any) => {
         return $$createType10($result);
     });
 }
@@ -229,7 +229,7 @@ export function CheckDraft(siteID: string, d: $models.DraftRef): $CancellablePro
  * CheckFeedLive fetches the feed from the deployed site.
  */
 export function CheckFeedLive(siteID: string): $CancellablePromise<$models.LiveCheck> {
-    return $Call.ByID(3286646465, siteID).then(($result: any) => {
+    return $Call.ByID(85351059, siteID).then(($result: any) => {
         return $$createType9($result);
     });
 }
@@ -242,7 +242,7 @@ export function CheckFeedLive(siteID: string): $CancellablePromise<$models.LiveC
  * no network.
  */
 export function CheckHealth(siteID: string): $CancellablePromise<$models.HealthReport> {
-    return $Call.ByID(4047300033, siteID).then(($result: any) => {
+    return $Call.ByID(1510459123, siteID).then(($result: any) => {
         return $$createType11($result);
     });
 }
@@ -253,7 +253,7 @@ export function CheckHealth(siteID: string): $CancellablePromise<$models.HealthR
  * never touches the network.
  */
 export function CheckLinks(siteID: string): $CancellablePromise<$models.LinkReport> {
-    return $Call.ByID(2855911688, siteID).then(($result: any) => {
+    return $Call.ByID(3288609874, siteID).then(($result: any) => {
         return $$createType12($result);
     });
 }
@@ -265,7 +265,7 @@ export function CheckLinks(siteID: string): $CancellablePromise<$models.LinkRepo
  * in the result.
  */
 export function CheckStorage(id: string, bucket: string): $CancellablePromise<$models.LiveCheck> {
-    return $Call.ByID(1667032972, id, bucket).then(($result: any) => {
+    return $Call.ByID(702650474, id, bucket).then(($result: any) => {
         return $$createType9($result);
     });
 }
@@ -274,7 +274,7 @@ export function CheckStorage(id: string, bucket: string): $CancellablePromise<$m
  * ClearOutbox drops the finished jobs (posted, left out), keeping what still needs attention.
  */
 export function ClearOutbox(siteID: string): $CancellablePromise<$models.OutboxState> {
-    return $Call.ByID(355155795, siteID).then(($result: any) => {
+    return $Call.ByID(3714377517, siteID).then(($result: any) => {
         return $$createType13($result);
     });
 }
@@ -287,7 +287,7 @@ export function ClearOutbox(siteID: string): $CancellablePromise<$models.OutboxS
  * uses it.
  */
 export function ConvertImage(siteID: string, e: $models.ImageEdit): $CancellablePromise<$models.ConvertResult> {
-    return $Call.ByID(2586365269, siteID, e).then(($result: any) => {
+    return $Call.ByID(2911420607, siteID, e).then(($result: any) => {
         return $$createType14($result);
     });
 }
@@ -297,7 +297,7 @@ export function ConvertImage(siteID: string, e: $models.ImageEdit): $Cancellable
  * checked as it is typed. It needs no site and makes no network call.
  */
 export function CountCrosspostText(dest: string, text: string): $CancellablePromise<$models.CrossCount> {
-    return $Call.ByID(3156490533, dest, text).then(($result: any) => {
+    return $Call.ByID(4250933999, dest, text).then(($result: any) => {
         return $$createType15($result);
     });
 }
@@ -308,7 +308,7 @@ export function CountCrosspostText(dest: string, text: string): $CancellableProm
  * connects a repository later.
  */
 export function CreateLibrary(): $CancellablePromise<$models.LibraryStatus> {
-    return $Call.ByID(1813918616).then(($result: any) => {
+    return $Call.ByID(3240419898).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -318,7 +318,7 @@ export function CreateLibrary(): $CancellablePromise<$models.LibraryStatus> {
  * discovered.yml. It then refreshes discovery so the map arrives populated.
  */
 export function CreateMap($in: $models.MapCreate): $CancellablePromise<$models.MapView> {
-    return $Call.ByID(936035065, $in).then(($result: any) => {
+    return $Call.ByID(1569047127, $in).then(($result: any) => {
         return $$createType16($result);
     });
 }
@@ -327,7 +327,7 @@ export function CreateMap($in: $models.MapCreate): $CancellablePromise<$models.M
  * CreateNote commits a new version 1 note locally.
  */
 export function CreateNote(input: $models.NoteCreate): $CancellablePromise<$models.LibraryNote> {
-    return $Call.ByID(2223654853, input).then(($result: any) => {
+    return $Call.ByID(2433707367, input).then(($result: any) => {
         return $$createType17($result);
     });
 }
@@ -336,13 +336,13 @@ export function CreateNote(input: $models.NoteCreate): $CancellablePromise<$mode
  * CreateReaderRepo starts the Reader repository on this device with no host behind it.
  */
 export function CreateReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
-    return $Call.ByID(2818167874).then(($result: any) => {
+    return $Call.ByID(2585024388).then(($result: any) => {
         return $$createType8($result);
     });
 }
 
 export function CreateSiteCopy(req: $models.SiteCopyCreateRequest): $CancellablePromise<$models.SiteCopyResult> {
-    return $Call.ByID(2776007739, req).then(($result: any) => {
+    return $Call.ByID(970568289, req).then(($result: any) => {
         return $$createType18($result);
     });
 }
@@ -357,7 +357,7 @@ export function CreateSiteCopy(req: $models.SiteCopyCreateRequest): $Cancellable
  * labelled with it. Anything else yields no options.
  */
 export function DataRefOptions(siteID: string, file: string, key: string): $CancellablePromise<$models.Option[]> {
-    return $Call.ByID(2969407868, siteID, file, key).then(($result: any) => {
+    return $Call.ByID(229640582, siteID, file, key).then(($result: any) => {
         return $$createType20($result);
     });
 }
@@ -368,7 +368,7 @@ export function DataRefOptions(siteID: string, file: string, key: string): $Canc
  * the entry has an atproto document, the record is deleted then too.
  */
 export function DeleteEntry(siteID: string, ref: $models.EntryRef, base: string): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(4272804658, siteID, ref, base).then(($result: any) => {
+    return $Call.ByID(2540255584, siteID, ref, base).then(($result: any) => {
         return $$createType21($result);
     });
 }
@@ -378,7 +378,7 @@ export function DeleteEntry(siteID: string, ref: $models.EntryRef, base: string)
  * this build cannot read, because it needs only their raw bytes. Notes are not touched.
  */
 export function DeleteMap(id: string, expectedRevision: string): $CancellablePromise<void> {
-    return $Call.ByID(534575332, id, expectedRevision);
+    return $Call.ByID(2932053906, id, expectedRevision);
 }
 
 /**
@@ -388,21 +388,21 @@ export function DeleteMap(id: string, expectedRevision: string): $CancellablePro
  * deleted from here.
  */
 export function DeleteMedia(siteID: string, paths: string[]): $CancellablePromise<void> {
-    return $Call.ByID(3690146026, siteID, paths);
+    return $Call.ByID(829571232, siteID, paths);
 }
 
 /**
  * DeleteNote deletes one note only when its document revision still matches.
  */
 export function DeleteNote(id: string, expectedRevision: string): $CancellablePromise<void> {
-    return $Call.ByID(2366695718, id, expectedRevision);
+    return $Call.ByID(895118360, id, expectedRevision);
 }
 
 /**
  * DeleteSaved removes a saved item from the library.
  */
 export function DeleteSaved(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2693786201, id);
+    return $Call.ByID(3569303895, id);
 }
 
 /**
@@ -414,14 +414,14 @@ export function DeleteSaved(id: string): $CancellablePromise<void> {
  * the repository, a bucket has no history to restore from.
  */
 export function DeleteStorageMedia(siteID: string, target: string, keys: string[]): $CancellablePromise<void> {
-    return $Call.ByID(733528865, siteID, target, keys);
+    return $Call.ByID(4265719747, siteID, target, keys);
 }
 
 /**
  * DeployLog reads the tail of a build's log from the linked hosting project.
  */
 export function DeployLog(siteID: string, deploymentID: string): $CancellablePromise<$models.DeployLog> {
-    return $Call.ByID(801043716, siteID, deploymentID).then(($result: any) => {
+    return $Call.ByID(293199830, siteID, deploymentID).then(($result: any) => {
         return $$createType22($result);
     });
 }
@@ -431,7 +431,7 @@ export function DeployLog(siteID: string, deploymentID: string): $CancellablePro
  * the newest synced): deploys, builds and checks the host knows about.
  */
 export function DeployStatus(siteID: string, rev: string): $CancellablePromise<$models.DeployStatus> {
-    return $Call.ByID(255117584, siteID, rev).then(($result: any) => {
+    return $Call.ByID(2664651918, siteID, rev).then(($result: any) => {
         return $$createType23($result);
     });
 }
@@ -441,7 +441,7 @@ export function DeployStatus(siteID: string, rev: string): $CancellablePromise<$
  * publication record. Document records stay; entries keep their references.
  */
 export function DisableAtproto(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(247320604, siteID);
+    return $Call.ByID(3115843714, siteID);
 }
 
 /**
@@ -449,7 +449,7 @@ export function DisableAtproto(siteID: string): $CancellablePromise<void> {
  * posts already made. It works on an invalid file too: that is how a user gets out of one.
  */
 export function DisableBluesky(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(1595813700, siteID);
+    return $Call.ByID(237086026, siteID);
 }
 
 /**
@@ -457,7 +457,7 @@ export function DisableBluesky(siteID: string): $CancellablePromise<void> {
  * already made. It works on an invalid file too: that is how a user gets out of one.
  */
 export function DisableDevto(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(2346326119, siteID);
+    return $Call.ByID(2055581473, siteID);
 }
 
 /**
@@ -465,7 +465,7 @@ export function DisableDevto(siteID: string): $CancellablePromise<void> {
  * posts already made. It works on an invalid file too: that is how a user gets out of one.
  */
 export function DisableFediverse(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(2932020050, siteID);
+    return $Call.ByID(863598572, siteID);
 }
 
 /**
@@ -473,21 +473,21 @@ export function DisableFediverse(siteID: string): $CancellablePromise<void> {
  * already made. It works on an invalid file too: that is how a user gets out of one.
  */
 export function DisableMicropub(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(3621672944, siteID);
+    return $Call.ByID(4001849838, siteID);
 }
 
 /**
  * DiscardCleanupPlan deletes a plan without applying it.
  */
 export function DiscardCleanupPlan(id: string): $CancellablePromise<void> {
-    return $Call.ByID(177432784, id);
+    return $Call.ByID(1452138754, id);
 }
 
 /**
  * DiscardDraft deletes the draft, if it is still at d.Rev.
  */
 export function DiscardDraft(siteID: string, d: $models.DraftRef): $CancellablePromise<void> {
-    return $Call.ByID(93281144, siteID, d);
+    return $Call.ByID(3280735054, siteID, d);
 }
 
 /**
@@ -495,14 +495,14 @@ export function DiscardDraft(siteID: string, d: $models.DraftRef): $CancellableP
  * "all". It uses no network.
  */
 export function DiscardHeld(siteID: string, rev: string): $CancellablePromise<void> {
-    return $Call.ByID(2983963858, siteID, rev);
+    return $Call.ByID(2752247324, siteID, rev);
 }
 
 /**
  * DiscardOutboxJob removes one job that is not being sent.
  */
 export function DiscardOutboxJob(siteID: string, id: string): $CancellablePromise<$models.OutboxState> {
-    return $Call.ByID(136537455, siteID, id).then(($result: any) => {
+    return $Call.ByID(844757205, siteID, id).then(($result: any) => {
         return $$createType13($result);
     });
 }
@@ -513,7 +513,7 @@ export function DiscardOutboxJob(siteID: string, id: string): $CancellablePromis
  * has it (or gone, if the host never had it): ask the user first.
  */
 export function DiscardQueued(siteID: string, id: string): $CancellablePromise<void> {
-    return $Call.ByID(2721096616, siteID, id);
+    return $Call.ByID(1651241490, siteID, id);
 }
 
 /**
@@ -521,7 +521,7 @@ export function DiscardQueued(siteID: string, id: string): $CancellablePromise<v
  * ("@x.bsky.social") or a Standard.site publication. Nothing is subscribed.
  */
 export function DiscoverFeeds(input: string): $CancellablePromise<$models.FeedCandidate[]> {
-    return $Call.ByID(4123854975, input).then(($result: any) => {
+    return $Call.ByID(869140033, input).then(($result: any) => {
         return $$createType25($result);
     });
 }
@@ -532,7 +532,7 @@ export function DiscoverFeeds(input: string): $CancellablePromise<$models.FeedCa
  * document and posts, so it becomes a document of its own, and posts of its own, when published.
  */
 export function DuplicateEntry(siteID: string, ref: $models.EntryRef, slug: string): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(2303021246, siteID, ref, slug).then(($result: any) => {
+    return $Call.ByID(23108452, siteID, ref, slug).then(($result: any) => {
         return $$createType21($result);
     });
 }
@@ -545,7 +545,7 @@ export function DuplicateEntry(siteID: string, ref: $models.EntryRef, slug: stri
  * ErrMapReadOnly.
  */
 export function EditMap(id: string, expectedRevision: string, ops: $models.MapOp[]): $CancellablePromise<$models.MapView> {
-    return $Call.ByID(24449885, id, expectedRevision, ops).then(($result: any) => {
+    return $Call.ByID(2514037811, id, expectedRevision, ops).then(($result: any) => {
         return $$createType16($result);
     });
 }
@@ -555,7 +555,7 @@ export function EditMap(id: string, expectedRevision: string, ops: $models.MapOp
  * commits the settings. If the commit fails the record is deleted again.
  */
 export function EnableAtproto(siteID: string, $in: $models.AtprotoSettingsInput): $CancellablePromise<$models.AtprotoSiteStatus> {
-    return $Call.ByID(2733290743, siteID, $in).then(($result: any) => {
+    return $Call.ByID(1181937561, siteID, $in).then(($result: any) => {
         return $$createType7($result);
     });
 }
@@ -565,7 +565,7 @@ export function EnableAtproto(siteID: string, $in: $models.AtprotoSettingsInput)
  * starts sending. It returns at once; the scheduler does the work.
  */
 export function EnqueueCrosspost(siteID: string, items: $models.OutboxItem[]): $CancellablePromise<$models.OutboxState> {
-    return $Call.ByID(1951060901, siteID, items).then(($result: any) => {
+    return $Call.ByID(194581647, siteID, items).then(($result: any) => {
         return $$createType13($result);
     });
 }
@@ -575,7 +575,7 @@ export function EnqueueCrosspost(siteID: string, items: $models.OutboxItem[]): $
  * an entry answers to, in order of appearance.
  */
 export function EntryHeadings(siteID: string, ref: $models.EntryRef): $CancellablePromise<string[]> {
-    return $Call.ByID(540566684, siteID, ref).then(($result: any) => {
+    return $Call.ByID(2495239702, siteID, ref).then(($result: any) => {
         return $$createType26($result);
     });
 }
@@ -585,7 +585,7 @@ export function EntryHeadings(siteID: string, ref: $models.EntryRef): $Cancellab
  * entry's file, newest first. It asks the host, so it needs the network.
  */
 export function EntryHistory(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.EntryHistory> {
-    return $Call.ByID(869664285, siteID, ref).then(($result: any) => {
+    return $Call.ByID(1803028491, siteID, ref).then(($result: any) => {
         return $$createType27($result);
     });
 }
@@ -594,7 +594,7 @@ export function EntryHistory(siteID: string, ref: $models.EntryRef): $Cancellabl
  * EntryImages lists editable Markdown and HTML image references in body order.
  */
 export function EntryImages(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.ImageLocation[]> {
-    return $Call.ByID(365121329, siteID, ref).then(($result: any) => {
+    return $Call.ByID(3899326295, siteID, ref).then(($result: any) => {
         return $$createType29($result);
     });
 }
@@ -604,7 +604,7 @@ export function EntryImages(siteID: string, ref: $models.EntryRef): $Cancellable
  * revision (edits in a draft are not seen until published). No network.
  */
 export function EntryLinks(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.EntryLinks> {
-    return $Call.ByID(2529470268, siteID, ref).then(($result: any) => {
+    return $Call.ByID(1902627930, siteID, ref).then(($result: any) => {
         return $$createType30($result);
     });
 }
@@ -613,7 +613,7 @@ export function EntryLinks(siteID: string, ref: $models.EntryRef): $CancellableP
  * ExploreDirectory returns a page of Standard.site publications that opted in to discovery.
  */
 export function ExploreDirectory(cursor: string): $CancellablePromise<$models.ExplorePage> {
-    return $Call.ByID(2535863159, cursor).then(($result: any) => {
+    return $Call.ByID(4042018097, cursor).then(($result: any) => {
         return $$createType31($result);
     });
 }
@@ -628,7 +628,7 @@ export function ExploreDirectory(cursor: string): $CancellablePromise<$models.Ex
  * cannot read is ErrMapReadOnly and is not written.
  */
 export function ExportMap(id: string): $CancellablePromise<$models.MapExport> {
-    return $Call.ByID(3858688179, id).then(($result: any) => {
+    return $Call.ByID(903388713, id).then(($result: any) => {
         return $$createType32($result);
     });
 }
@@ -637,14 +637,14 @@ export function ExportMap(id: string): $CancellablePromise<$models.MapExport> {
  * ExportSubscriptions returns the subscriptions as OPML, for any other feed reader.
  */
 export function ExportSubscriptions(): $CancellablePromise<string> {
-    return $Call.ByID(3036447055);
+    return $Call.ByID(1645825997);
 }
 
 /**
  * ExternalCheckStatus reports the site's external pass: all zero when none ran.
  */
 export function ExternalCheckStatus(siteID: string): $CancellablePromise<$models.ExternalCheckStatus> {
-    return $Call.ByID(3729471604, siteID).then(($result: any) => {
+    return $Call.ByID(16043686, siteID).then(($result: any) => {
         return $$createType33($result);
     });
 }
@@ -655,7 +655,7 @@ export function ExternalCheckStatus(siteID: string): $CancellablePromise<$models
  * after a lost response returns the original note.
  */
 export function ExtractScratchpad($in: $models.ScratchpadExtract): $CancellablePromise<$models.ScratchpadExtraction> {
-    return $Call.ByID(2729688985, $in).then(($result: any) => {
+    return $Call.ByID(3041318343, $in).then(($result: any) => {
         return $$createType34($result);
     });
 }
@@ -666,7 +666,7 @@ export function ExtractScratchpad($in: $models.ScratchpadExtract): $CancellableP
  * can choose.
  */
 export function FindSiteIcons(siteID: string): $CancellablePromise<$models.IconCandidate[]> {
-    return $Call.ByID(3098676741, siteID).then(($result: any) => {
+    return $Call.ByID(3157023191, siteID).then(($result: any) => {
         return $$createType36($result);
     });
 }
@@ -675,7 +675,7 @@ export function FindSiteIcons(siteID: string): $CancellablePromise<$models.IconC
  * FixImage replaces a single image source in a local draft.
  */
 export function FixImage(siteID: string, fix: $models.ImageFix): $CancellablePromise<$models.SaveResult> {
-    return $Call.ByID(3032175253, siteID, fix).then(($result: any) => {
+    return $Call.ByID(3778480463, siteID, fix).then(($result: any) => {
         return $$createType37($result);
     });
 }
@@ -687,7 +687,7 @@ export function FixImage(siteID: string, fix: $models.ImageFix): $CancellablePro
  * written: run the check again.
  */
 export function FixLink(siteID: string, fix: $models.LinkFix): $CancellablePromise<$models.SaveResult> {
-    return $Call.ByID(1497720088, siteID, fix).then(($result: any) => {
+    return $Call.ByID(2669092498, siteID, fix).then(($result: any) => {
         return $$createType37($result);
     });
 }
@@ -697,14 +697,14 @@ export function FixLink(siteID: string, fix: $models.LinkFix): $CancellablePromi
  * added without fetching (RefreshFeeds does); ones already followed are skipped. It returns how many were added.
  */
 export function FollowFeeds(items: $models.SubscribeInput[], folder: string): $CancellablePromise<number> {
-    return $Call.ByID(1997877597, items, folder);
+    return $Call.ByID(2569634251, items, folder);
 }
 
 /**
  * GetBlueskySettings reads the site's Bluesky settings.
  */
 export function GetBlueskySettings(siteID: string): $CancellablePromise<$models.BlueskySiteStatus> {
-    return $Call.ByID(2641076661, siteID).then(($result: any) => {
+    return $Call.ByID(2339878871, siteID).then(($result: any) => {
         return $$createType38($result);
     });
 }
@@ -713,7 +713,7 @@ export function GetBlueskySettings(siteID: string): $CancellablePromise<$models.
  * GetBuildMarker reports the site's build marker.
  */
 export function GetBuildMarker(siteID: string): $CancellablePromise<$models.BuildMarker> {
-    return $Call.ByID(3372791583, siteID).then(($result: any) => {
+    return $Call.ByID(949952021, siteID).then(($result: any) => {
         return $$createType39($result);
     });
 }
@@ -722,7 +722,7 @@ export function GetBuildMarker(siteID: string): $CancellablePromise<$models.Buil
  * GetCleanupPlan returns a plan with each entry revalidated against the current feeds.
  */
 export function GetCleanupPlan(id: string): $CancellablePromise<$models.CleanupPlanView> {
-    return $Call.ByID(989076910, id).then(($result: any) => {
+    return $Call.ByID(1780499864, id).then(($result: any) => {
         return $$createType40($result);
     });
 }
@@ -732,7 +732,7 @@ export function GetCleanupPlan(id: string): $CancellablePromise<$models.CleanupP
  * and rebuilds the workspace with them. Submodules are not fetched.
  */
 export function GetCompleteSite(siteID: string): $CancellablePromise<$models.PreviewStatus> {
-    return $Call.ByID(1609726975, siteID).then(($result: any) => {
+    return $Call.ByID(3908805029, siteID).then(($result: any) => {
         return $$createType41($result);
     });
 }
@@ -741,7 +741,7 @@ export function GetCompleteSite(siteID: string): $CancellablePromise<$models.Pre
  * GetDeployHistory lists the newest builds of the site's linked hosting project. Read one's log with DeployLog.
  */
 export function GetDeployHistory(siteID: string): $CancellablePromise<$models.DeployHistory> {
-    return $Call.ByID(3310166268, siteID).then(($result: any) => {
+    return $Call.ByID(661038434, siteID).then(($result: any) => {
         return $$createType42($result);
     });
 }
@@ -751,7 +751,7 @@ export function GetDeployHistory(siteID: string): $CancellablePromise<$models.De
  * project the site is linked to. siteID "" lists the hosts only.
  */
 export function GetDeployHost(siteID: string): $CancellablePromise<$models.DeployHostInfo> {
-    return $Call.ByID(4084829662, siteID).then(($result: any) => {
+    return $Call.ByID(3767696524, siteID).then(($result: any) => {
         return $$createType43($result);
     });
 }
@@ -760,7 +760,7 @@ export function GetDeployHost(siteID: string): $CancellablePromise<$models.Deplo
  * GetDevtoSettings reads the site's dev.to settings.
  */
 export function GetDevtoSettings(siteID: string): $CancellablePromise<$models.DevtoSiteStatus> {
-    return $Call.ByID(1503011174, siteID).then(($result: any) => {
+    return $Call.ByID(1518500756, siteID).then(($result: any) => {
         return $$createType44($result);
     });
 }
@@ -770,7 +770,7 @@ export function GetDevtoSettings(siteID: string): $CancellablePromise<$models.De
  * and says whether it is behind it. No network: it reads the last synced state.
  */
 export function GetDraftChanges(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.DraftChanges> {
-    return $Call.ByID(494143615, siteID, d).then(($result: any) => {
+    return $Call.ByID(1256925777, siteID, d).then(($result: any) => {
         return $$createType45($result);
     });
 }
@@ -780,7 +780,7 @@ export function GetDraftChanges(siteID: string, d: $models.DraftRef): $Cancellab
  * publish branch, at the last synced revisions. No network.
  */
 export function GetEntry(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
-    return $Call.ByID(622133345, siteID, ref).then(($result: any) => {
+    return $Call.ByID(3007034919, siteID, ref).then(($result: any) => {
         return $$createType46($result);
     });
 }
@@ -790,7 +790,7 @@ export function GetEntry(siteID: string, ref: $models.EntryRef): $CancellablePro
  * fetched if this device never had it.
  */
 export function GetEntryAt(siteID: string, ref: $models.EntryRef, rev: string): $CancellablePromise<$models.Entry> {
-    return $Call.ByID(2884359548, siteID, ref, rev).then(($result: any) => {
+    return $Call.ByID(3711365138, siteID, ref, rev).then(($result: any) => {
         return $$createType46($result);
     });
 }
@@ -800,7 +800,7 @@ export function GetEntryAt(siteID: string, ref: $models.EntryRef, rev: string): 
  * its record exists. source is "main" or "draft" (the draft's tip in rev).
  */
 export function GetEntryAtproto(siteID: string, ref: $models.EntryRef, rev: string): $CancellablePromise<$models.EntryAtproto> {
-    return $Call.ByID(670016418, siteID, ref, rev).then(($result: any) => {
+    return $Call.ByID(1011220024, siteID, ref, rev).then(($result: any) => {
         return $$createType47($result);
     });
 }
@@ -809,7 +809,7 @@ export function GetEntryAtproto(siteID: string, ref: $models.EntryRef, rev: stri
  * GetEntryBluesky reports whether an entry can be posted to Bluesky, or has been. It makes no network call.
  */
 export function GetEntryBluesky(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.EntryBluesky> {
-    return $Call.ByID(3104083050, siteID, ref).then(($result: any) => {
+    return $Call.ByID(2763863976, siteID, ref).then(($result: any) => {
         return $$createType48($result);
     });
 }
@@ -818,7 +818,7 @@ export function GetEntryBluesky(siteID: string, ref: $models.EntryRef): $Cancell
  * GetEntryCrosspost reports where an entry goes and where it has gone. It makes no network call.
  */
 export function GetEntryCrosspost(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.EntryCrosspost> {
-    return $Call.ByID(2168482761, siteID, ref).then(($result: any) => {
+    return $Call.ByID(2732667655, siteID, ref).then(($result: any) => {
         return $$createType49($result);
     });
 }
@@ -828,7 +828,7 @@ export function GetEntryCrosspost(siteID: string, ref: $models.EntryRef): $Cance
  * the post's replies and counts once it has one.
  */
 export function GetEntryFediverse(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.EntryFediverse> {
-    return $Call.ByID(3049264652, siteID, ref).then(($result: any) => {
+    return $Call.ByID(547017790, siteID, ref).then(($result: any) => {
         return $$createType50($result);
     });
 }
@@ -837,7 +837,7 @@ export function GetEntryFediverse(siteID: string, ref: $models.EntryRef): $Cance
  * GetExploreSource opens a list. refresh skips the cache. Offline with a cached copy gives Stale.
  */
 export function GetExploreSource(id: string, refresh: boolean): $CancellablePromise<$models.ExploreList> {
-    return $Call.ByID(621964695, id, refresh).then(($result: any) => {
+    return $Call.ByID(4122729181, id, refresh).then(($result: any) => {
         return $$createType51($result);
     });
 }
@@ -846,7 +846,7 @@ export function GetExploreSource(id: string, refresh: boolean): $CancellableProm
  * GetFediverseSettings reads the site's fediverse settings.
  */
 export function GetFediverseSettings(siteID: string): $CancellablePromise<$models.FediverseSiteStatus> {
-    return $Call.ByID(700386571, siteID).then(($result: any) => {
+    return $Call.ByID(3353021593, siteID).then(($result: any) => {
         return $$createType52($result);
     });
 }
@@ -855,7 +855,7 @@ export function GetFediverseSettings(siteID: string): $CancellablePromise<$model
  * GetFeed reports the site's feed and what the app can change about it.
  */
 export function GetFeed(siteID: string): $CancellablePromise<$models.FeedStatus> {
-    return $Call.ByID(813555539, siteID).then(($result: any) => {
+    return $Call.ByID(2700082409, siteID).then(($result: any) => {
         return $$createType53($result);
     });
 }
@@ -864,7 +864,7 @@ export function GetFeed(siteID: string): $CancellablePromise<$models.FeedStatus>
  * GetFeedItem returns one post with its body. It does not mark it read.
  */
 export function GetFeedItem(sourceID: string, itemID: string): $CancellablePromise<$models.FeedItemDetail> {
-    return $Call.ByID(1058204276, sourceID, itemID).then(($result: any) => {
+    return $Call.ByID(2787662722, sourceID, itemID).then(($result: any) => {
         return $$createType54($result);
     });
 }
@@ -874,7 +874,7 @@ export function GetFeedItem(sourceID: string, itemID: string): $CancellablePromi
  * branch. No network.
  */
 export function GetFile(siteID: string, name: string): $CancellablePromise<$models.SiteFile> {
-    return $Call.ByID(3853630809, siteID, name).then(($result: any) => {
+    return $Call.ByID(3926347887, siteID, name).then(($result: any) => {
         return $$createType55($result);
     });
 }
@@ -884,7 +884,7 @@ export function GetFile(siteID: string, name: string): $CancellablePromise<$mode
  * ErrOffline.
  */
 export function GetHNThread(id: number): $CancellablePromise<$models.HNThread> {
-    return $Call.ByID(2415178525, id).then(($result: any) => {
+    return $Call.ByID(3686753735, id).then(($result: any) => {
         return $$createType56($result);
     });
 }
@@ -893,7 +893,7 @@ export function GetHNThread(id: number): $CancellablePromise<$models.HNThread> {
  * GetLibrary returns the library setting; Set is false when there is none.
  */
 export function GetLibrary(): $CancellablePromise<$models.LibraryStatus> {
-    return $Call.ByID(4058696106).then(($result: any) => {
+    return $Call.ByID(882496148).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -902,7 +902,7 @@ export function GetLibrary(): $CancellablePromise<$models.LibraryStatus> {
  * GetLibrarySyncState returns held Library work and path-level conflicts.
  */
 export function GetLibrarySyncState(): $CancellablePromise<$models.LibrarySyncState> {
-    return $Call.ByID(4173272050).then(($result: any) => {
+    return $Call.ByID(4156114136).then(($result: any) => {
         return $$createType57($result);
     });
 }
@@ -911,7 +911,7 @@ export function GetLibrarySyncState(): $CancellablePromise<$models.LibrarySyncSt
  * GetMap returns one map as drawn. An unsupported map is ErrMapReadOnly.
  */
 export function GetMap(id: string): $CancellablePromise<$models.MapView> {
-    return $Call.ByID(93604231, id).then(($result: any) => {
+    return $Call.ByID(3848290021, id).then(($result: any) => {
         return $$createType16($result);
     });
 }
@@ -925,7 +925,7 @@ export function GetMap(id: string): $CancellablePromise<$models.MapView> {
  * only images are returned.
  */
 export function GetMedia(siteID: string, ref: $models.EntryRef, src: string): $CancellablePromise<$models.MediaData> {
-    return $Call.ByID(1539227385, siteID, ref, src).then(($result: any) => {
+    return $Call.ByID(371510375, siteID, ref, src).then(($result: any) => {
         return $$createType58($result);
     });
 }
@@ -934,7 +934,7 @@ export function GetMedia(siteID: string, ref: $models.EntryRef, src: string): $C
  * GetMicropubSettings reads the site's Micropub settings.
  */
 export function GetMicropubSettings(siteID: string): $CancellablePromise<$models.MicropubSiteStatus> {
-    return $Call.ByID(1197887329, siteID).then(($result: any) => {
+    return $Call.ByID(904297715, siteID).then(($result: any) => {
         return $$createType59($result);
     });
 }
@@ -943,7 +943,7 @@ export function GetMicropubSettings(siteID: string): $CancellablePromise<$models
  * GetNote loads one note by its generated stable ID.
  */
 export function GetNote(id: string): $CancellablePromise<$models.LibraryNote> {
-    return $Call.ByID(2500081335, id).then(($result: any) => {
+    return $Call.ByID(536009505, id).then(($result: any) => {
         return $$createType17($result);
     });
 }
@@ -952,7 +952,7 @@ export function GetNote(id: string): $CancellablePromise<$models.LibraryNote> {
  * GetOutbox reports the queue.
  */
 export function GetOutbox(siteID: string): $CancellablePromise<$models.OutboxState> {
-    return $Call.ByID(3640309302, siteID).then(($result: any) => {
+    return $Call.ByID(3952563364, siteID).then(($result: any) => {
         return $$createType13($result);
     });
 }
@@ -963,7 +963,7 @@ export function GetOutbox(siteID: string): $CancellablePromise<$models.OutboxSta
  * is not published.
  */
 export function GetPublished(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
-    return $Call.ByID(285260111, siteID, ref).then(($result: any) => {
+    return $Call.ByID(1317759845, siteID, ref).then(($result: any) => {
         return $$createType46($result);
     });
 }
@@ -973,7 +973,7 @@ export function GetPublished(siteID: string, ref: $models.EntryRef): $Cancellabl
  * A lookup that fails is reported as unavailable with the reason, not as an error.
  */
 export function GetReactions(sourceID: string, itemID: string): $CancellablePromise<$models.ReactionState> {
-    return $Call.ByID(1547949957, sourceID, itemID).then(($result: any) => {
+    return $Call.ByID(2864010679, sourceID, itemID).then(($result: any) => {
         return $$createType60($result);
     });
 }
@@ -982,7 +982,7 @@ export function GetReactions(sourceID: string, itemID: string): $CancellableProm
  * GetReaderFilters reads the mute filters; none set is the zero value.
  */
 export function GetReaderFilters(): $CancellablePromise<$models.ReaderFilters> {
-    return $Call.ByID(1119131275).then(($result: any) => {
+    return $Call.ByID(2330892285).then(($result: any) => {
         return $$createType61($result);
     });
 }
@@ -991,7 +991,7 @@ export function GetReaderFilters(): $CancellablePromise<$models.ReaderFilters> {
  * GetReaderRepo returns the Reader repository setting; Set is false when there is none.
  */
 export function GetReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
-    return $Call.ByID(2407233076).then(($result: any) => {
+    return $Call.ByID(3021544966).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -1000,7 +1000,7 @@ export function GetReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
  * GetSEO reports the site's sitemap, robots.txt and sharing tags.
  */
 export function GetSEO(siteID: string): $CancellablePromise<$models.SEOStatus> {
-    return $Call.ByID(1830390748, siteID).then(($result: any) => {
+    return $Call.ByID(1910191450, siteID).then(($result: any) => {
         return $$createType62($result);
     });
 }
@@ -1009,7 +1009,7 @@ export function GetSEO(siteID: string): $CancellablePromise<$models.SEOStatus> {
  * GetSaved returns one saved item with its copy.
  */
 export function GetSaved(id: string): $CancellablePromise<$models.SavedItem> {
-    return $Call.ByID(3442852866, id).then(($result: any) => {
+    return $Call.ByID(942833096, id).then(($result: any) => {
         return $$createType63($result);
     });
 }
@@ -1022,7 +1022,7 @@ export function GetSaved(id: string): $CancellablePromise<$models.SavedItem> {
  * ProposeSchema to get an inferred schema instead.
  */
 export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
-    return $Call.ByID(3428776328, siteID).then(($result: any) => {
+    return $Call.ByID(4244034986, siteID).then(($result: any) => {
         return $$createType64($result);
     });
 }
@@ -1031,13 +1031,13 @@ export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
  * GetScratchpad reads the persistent scratchpad without creating it.
  */
 export function GetScratchpad(): $CancellablePromise<$models.LibraryNote> {
-    return $Call.ByID(3765810532).then(($result: any) => {
+    return $Call.ByID(2194047790).then(($result: any) => {
         return $$createType17($result);
     });
 }
 
 export function GetSiteCopyOperation(id: string): $CancellablePromise<$models.SiteCopyResult> {
-    return $Call.ByID(4186872594, id).then(($result: any) => {
+    return $Call.ByID(1000315548, id).then(($result: any) => {
         return $$createType18($result);
     });
 }
@@ -1047,7 +1047,7 @@ export function GetSiteCopyOperation(id: string): $CancellablePromise<$models.Si
  * choice is kept on this device only.
  */
 export function IgnoreLink(siteID: string, url: string, ignore: boolean): $CancellablePromise<void> {
-    return $Call.ByID(2308607927, siteID, url, ignore);
+    return $Call.ByID(2792393625, siteID, url, ignore);
 }
 
 /**
@@ -1055,7 +1055,7 @@ export function IgnoreLink(siteID: string, url: string, ignore: boolean): $Cance
  * them (RefreshFeeds does). It returns how many were added.
  */
 export function ImportSubscriptions(opml: string): $CancellablePromise<number> {
-    return $Call.ByID(3121826490, opml);
+    return $Call.ByID(2540482816, opml);
 }
 
 /**
@@ -1063,7 +1063,7 @@ export function ImportSubscriptions(opml: string): $CancellablePromise<number> {
  * Liking a post already liked on this device, or unliking one that is not, changes nothing.
  */
 export function LikeFeedItem(sourceID: string, itemID: string, identityID: string, like: boolean): $CancellablePromise<$models.ReactionState> {
-    return $Call.ByID(2328642621, sourceID, itemID, identityID, like).then(($result: any) => {
+    return $Call.ByID(103196711, sourceID, itemID, identityID, like).then(($result: any) => {
         return $$createType60($result);
     });
 }
@@ -1072,7 +1072,7 @@ export function LikeFeedItem(sourceID: string, itemID: string, identityID: strin
  * LinkDeployHost links the site to a hosting project, on this device.
  */
 export function LinkDeployHost(siteID: string, link: $models.DeployHostLink): $CancellablePromise<void> {
-    return $Call.ByID(3063291996, siteID, link);
+    return $Call.ByID(3692275738, siteID, link);
 }
 
 /**
@@ -1080,7 +1080,7 @@ export function LinkDeployHost(siteID: string, link: $models.DeployHostLink): $C
  * returned by any call.
  */
 export function ListAccounts(): $CancellablePromise<$models.Account[]> {
-    return $Call.ByID(3338574073).then(($result: any) => {
+    return $Call.ByID(1461792531).then(($result: any) => {
         return $$createType65($result);
     });
 }
@@ -1089,7 +1089,7 @@ export function ListAccounts(): $CancellablePromise<$models.Account[]> {
  * ListActivity returns newest local events first.
  */
 export function ListActivity(query: $models.ActivityQuery): $CancellablePromise<$models.ActivityPage> {
-    return $Call.ByID(3806588432, query).then(($result: any) => {
+    return $Call.ByID(435973222, query).then(($result: any) => {
         return $$createType66($result);
     });
 }
@@ -1098,7 +1098,7 @@ export function ListActivity(query: $models.ActivityQuery): $CancellablePromise<
  * ListAtproto returns this device's atproto identities, ordered by ID.
  */
 export function ListAtproto(): $CancellablePromise<$models.AtprotoIdentity[]> {
-    return $Call.ByID(3303078738).then(($result: any) => {
+    return $Call.ByID(682295912).then(($result: any) => {
         return $$createType68($result);
     });
 }
@@ -1107,7 +1107,7 @@ export function ListAtproto(): $CancellablePromise<$models.AtprotoIdentity[]> {
  * ListCleanupPlans lists the plans in the inbox, oldest first. Unreadable files are skipped.
  */
 export function ListCleanupPlans(): $CancellablePromise<$models.CleanupPlanSummary[]> {
-    return $Call.ByID(2531988537).then(($result: any) => {
+    return $Call.ByID(1949018071).then(($result: any) => {
         return $$createType70($result);
     });
 }
@@ -1117,7 +1117,7 @@ export function ListCleanupPlans(): $CancellablePromise<$models.CleanupPlanSumma
  * column and filters. A destination also carries the Outbox's word when it has one. No network.
  */
 export function ListCrosspostStatus(siteID: string, collection: string): $CancellablePromise<{ [_ in string]?: $models.CrossDest[] }> {
-    return $Call.ByID(742811739, siteID, collection).then(($result: any) => {
+    return $Call.ByID(3846972001, siteID, collection).then(($result: any) => {
         return $$createType73($result);
     });
 }
@@ -1126,7 +1126,7 @@ export function ListCrosspostStatus(siteID: string, collection: string): $Cancel
  * ListDeployHostProjects lists the projects the host's saved token can see.
  */
 export function ListDeployHostProjects(host: string): $CancellablePromise<$models.DeployHostProject[]> {
-    return $Call.ByID(981671438, host).then(($result: any) => {
+    return $Call.ByID(796207668, host).then(($result: any) => {
         return $$createType75($result);
     });
 }
@@ -1135,7 +1135,7 @@ export function ListDeployHostProjects(host: string): $CancellablePromise<$model
  * ListDevto returns the dev.to accounts on this device, oldest first.
  */
 export function ListDevto(): $CancellablePromise<$models.DevtoIdentity[]> {
-    return $Call.ByID(228864049).then(($result: any) => {
+    return $Call.ByID(4243206251).then(($result: any) => {
         return $$createType76($result);
     });
 }
@@ -1144,7 +1144,7 @@ export function ListDevto(): $CancellablePromise<$models.DevtoIdentity[]> {
  * ListDrafts lists the site's drafts at the last sync, newest first. No network.
  */
 export function ListDrafts(siteID: string): $CancellablePromise<$models.DraftSummary[]> {
-    return $Call.ByID(4163463217, siteID).then(($result: any) => {
+    return $Call.ByID(656862067, siteID).then(($result: any) => {
         return $$createType78($result);
     });
 }
@@ -1154,7 +1154,7 @@ export function ListDrafts(siteID: string): $CancellablePromise<$models.DraftSum
  * including new entries that exist only in drafts. No network.
  */
 export function ListEntries(siteID: string, collection: string): $CancellablePromise<$models.EntryList> {
-    return $Call.ByID(1065332695, siteID, collection).then(($result: any) => {
+    return $Call.ByID(3391503693, siteID, collection).then(($result: any) => {
         return $$createType79($result);
     });
 }
@@ -1163,7 +1163,7 @@ export function ListEntries(siteID: string, collection: string): $CancellablePro
  * ListExploreSources lists the curated lists. Nothing is fetched.
  */
 export function ListExploreSources(): $CancellablePromise<$models.ExploreSource[]> {
-    return $Call.ByID(3559316498).then(($result: any) => {
+    return $Call.ByID(3460039100).then(($result: any) => {
         return $$createType81($result);
     });
 }
@@ -1172,7 +1172,7 @@ export function ListExploreSources(): $CancellablePromise<$models.ExploreSource[
  * ListFediverse returns this device's fediverse identities, ordered by ID.
  */
 export function ListFediverse(): $CancellablePromise<$models.FediverseIdentity[]> {
-    return $Call.ByID(3513072540).then(($result: any) => {
+    return $Call.ByID(103171854).then(($result: any) => {
         return $$createType83($result);
     });
 }
@@ -1181,7 +1181,7 @@ export function ListFediverse(): $CancellablePromise<$models.FediverseIdentity[]
  * ListFeedItems returns items newest first.
  */
 export function ListFeedItems(q: $models.FeedItemQuery): $CancellablePromise<$models.FeedItem[]> {
-    return $Call.ByID(389783771, q).then(($result: any) => {
+    return $Call.ByID(1308614805, q).then(($result: any) => {
         return $$createType85($result);
     });
 }
@@ -1190,7 +1190,7 @@ export function ListFeedItems(q: $models.FeedItemQuery): $CancellablePromise<$mo
  * ListFeedSources returns the subscriptions with their unread counts and last fetch errors.
  */
 export function ListFeedSources(): $CancellablePromise<$models.FeedSource[]> {
-    return $Call.ByID(2108197293).then(($result: any) => {
+    return $Call.ByID(409527295).then(($result: any) => {
         return $$createType87($result);
     });
 }
@@ -1199,7 +1199,7 @@ export function ListFeedSources(): $CancellablePromise<$models.FeedSource[]> {
  * ListHeld lists the site's waiting changes, oldest first. Never null.
  */
 export function ListHeld(siteID: string): $CancellablePromise<$models.HeldChange[]> {
-    return $Call.ByID(138564274, siteID).then(($result: any) => {
+    return $Call.ByID(3230092008, siteID).then(($result: any) => {
         return $$createType89($result);
     });
 }
@@ -1209,7 +1209,7 @@ export function ListHeld(siteID: string): $CancellablePromise<$models.HeldChange
  * Folders that cannot be read are listed as diagnostics.
  */
 export function ListMaps(): $CancellablePromise<$models.MapList> {
-    return $Call.ByID(246197690).then(($result: any) => {
+    return $Call.ByID(1046210572).then(($result: any) => {
         return $$createType90($result);
     });
 }
@@ -1218,7 +1218,7 @@ export function ListMaps(): $CancellablePromise<$models.MapList> {
  * ListMedia lists assets found in the site's local Git trees.
  */
 export function ListMedia(siteID: string, query: $models.MediaQuery): $CancellablePromise<$models.MediaPage> {
-    return $Call.ByID(1373705439, siteID, query).then(($result: any) => {
+    return $Call.ByID(3395397129, siteID, query).then(($result: any) => {
         return $$createType91($result);
     });
 }
@@ -1227,7 +1227,7 @@ export function ListMedia(siteID: string, query: $models.MediaQuery): $Cancellab
  * ListMicropub returns this device's Micropub accounts, ordered by ID.
  */
 export function ListMicropub(): $CancellablePromise<$models.MicropubIdentity[]> {
-    return $Call.ByID(1348989310).then(($result: any) => {
+    return $Call.ByID(2968965260).then(($result: any) => {
         return $$createType92($result);
     });
 }
@@ -1237,7 +1237,7 @@ export function ListMicropub(): $CancellablePromise<$models.MicropubIdentity[]> 
  * Malformed and unsupported files are listed as diagnostics.
  */
 export function ListNotes(): $CancellablePromise<$models.NoteList> {
-    return $Call.ByID(1285788622).then(($result: any) => {
+    return $Call.ByID(3696968028).then(($result: any) => {
         return $$createType93($result);
     });
 }
@@ -1248,7 +1248,7 @@ export function ListNotes(): $CancellablePromise<$models.NoteList> {
  * reads this device only; no network.
  */
 export function ListQueue(siteID: string): $CancellablePromise<$models.QueueStatus> {
-    return $Call.ByID(2136438076, siteID).then(($result: any) => {
+    return $Call.ByID(2922862142, siteID).then(($result: any) => {
         return $$createType94($result);
     });
 }
@@ -1259,7 +1259,7 @@ export function ListQueue(siteID: string): $CancellablePromise<$models.QueueStat
  * ErrNotImplemented: their repository URL is typed in.
  */
 export function ListRepositories(accountID: string): $CancellablePromise<$models.RepositoryList> {
-    return $Call.ByID(3531246829, accountID).then(($result: any) => {
+    return $Call.ByID(2337826843, accountID).then(($result: any) => {
         return $$createType95($result);
     });
 }
@@ -1268,7 +1268,7 @@ export function ListRepositories(accountID: string): $CancellablePromise<$models
  * ListSaved returns the saved items, newest first.
  */
 export function ListSaved(): $CancellablePromise<$models.SavedItemSummary[]> {
-    return $Call.ByID(2577921088).then(($result: any) => {
+    return $Call.ByID(3207720274).then(($result: any) => {
         return $$createType97($result);
     });
 }
@@ -1277,7 +1277,7 @@ export function ListSaved(): $CancellablePromise<$models.SavedItemSummary[]> {
  * ListSites returns the saved sites, ordered by ID.
  */
 export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
-    return $Call.ByID(304704251).then(($result: any) => {
+    return $Call.ByID(598466013).then(($result: any) => {
         return $$createType98($result);
     });
 }
@@ -1286,7 +1286,7 @@ export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
  * ListSitesWithStats returns local counts for registered sites.
  */
 export function ListSitesWithStats(): $CancellablePromise<$models.SiteStatsPage> {
-    return $Call.ByID(3986526206).then(($result: any) => {
+    return $Call.ByID(491299824).then(($result: any) => {
         return $$createType99($result);
     });
 }
@@ -1295,7 +1295,7 @@ export function ListSitesWithStats(): $CancellablePromise<$models.SiteStatsPage>
  * ListStorage returns this device's storage identities, ordered by ID.
  */
 export function ListStorage(): $CancellablePromise<$models.StorageIdentity[]> {
-    return $Call.ByID(1878778106).then(($result: any) => {
+    return $Call.ByID(408175276).then(($result: any) => {
         return $$createType100($result);
     });
 }
@@ -1304,7 +1304,7 @@ export function ListStorage(): $CancellablePromise<$models.StorageIdentity[]> {
  * ListTerms lists terms from the locally synced published revision.
  */
 export function ListTerms(siteID: string, collection: string, field: string): $CancellablePromise<$models.TermList> {
-    return $Call.ByID(1038798808, siteID, collection, field).then(($result: any) => {
+    return $Call.ByID(577081370, siteID, collection, field).then(($result: any) => {
         return $$createType101($result);
     });
 }
@@ -1313,7 +1313,7 @@ export function ListTerms(siteID: string, collection: string, field: string): $C
  * MarkFeedItem marks one post read or unread.
  */
 export function MarkFeedItem(sourceID: string, itemID: string, read: boolean): $CancellablePromise<void> {
-    return $Call.ByID(2840666083, sourceID, itemID, read);
+    return $Call.ByID(3665501849, sourceID, itemID, read);
 }
 
 /**
@@ -1321,14 +1321,14 @@ export function MarkFeedItem(sourceID: string, itemID: string, read: boolean): $
  * no longer stored is skipped.
  */
 export function MarkFeedItems(refs: $models.FeedItemRef[], read: boolean): $CancellablePromise<void> {
-    return $Call.ByID(448049072, refs, read);
+    return $Call.ByID(3654396510, refs, read);
 }
 
 /**
  * MarkFeedsRead marks everything read in one subscription, one folder, or (both empty) everywhere.
  */
 export function MarkFeedsRead(sourceID: string, folder: string): $CancellablePromise<void> {
-    return $Call.ByID(1534442541, sourceID, folder);
+    return $Call.ByID(870613527, sourceID, folder);
 }
 
 /**
@@ -1336,14 +1336,14 @@ export function MarkFeedsRead(sourceID: string, folder: string): $CancellablePro
  * folder, or (both empty) everywhere. Later posts keep their marks.
  */
 export function MarkFeedsReadBefore(sourceID: string, folder: string, before: string): $CancellablePromise<void> {
-    return $Call.ByID(1519048566, sourceID, folder, before);
+    return $Call.ByID(3511479696, sourceID, folder, before);
 }
 
 /**
  * MediaStatus lists the site's media targets, the default first.
  */
 export function MediaStatus(siteID: string): $CancellablePromise<$models.MediaTarget[]> {
-    return $Call.ByID(3030428997, siteID).then(($result: any) => {
+    return $Call.ByID(1474916915, siteID).then(($result: any) => {
         return $$createType103($result);
     });
 }
@@ -1352,7 +1352,7 @@ export function MediaStatus(siteID: string): $CancellablePromise<$models.MediaTa
  * MergeTerms stages a merge into an existing term as one local draft.
  */
 export function MergeTerms(siteID: string, edit: $models.TermEdit): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(34278714, siteID, edit).then(($result: any) => {
+    return $Call.ByID(1257640556, siteID, edit).then(($result: any) => {
         return $$createType21($result);
     });
 }
@@ -1362,7 +1362,7 @@ export function MergeTerms(siteID: string, edit: $models.TermEdit): $Cancellable
  * An empty target selects a repository path. Otherwise name is a storage key.
  */
 export function PDFThumbnail(siteID: string, target: string, name: string, revision: string): $CancellablePromise<$models.MediaData> {
-    return $Call.ByID(2671838567, siteID, target, name, revision).then(($result: any) => {
+    return $Call.ByID(972190253, siteID, target, name, revision).then(($result: any) => {
         return $$createType58($result);
     });
 }
@@ -1372,7 +1372,7 @@ export function PDFThumbnail(siteID: string, target: string, name: string, revis
  * published entry of the collections it posts for. It sends nothing.
  */
 export function PlanCatchUp(siteID: string, dest: string): $CancellablePromise<$models.BulkPlan> {
-    return $Call.ByID(3190298800, siteID, dest).then(($result: any) => {
+    return $Call.ByID(3567174842, siteID, dest).then(($result: any) => {
         return $$createType104($result);
     });
 }
@@ -1382,7 +1382,7 @@ export function PlanCatchUp(siteID: string, dest: string): $CancellablePromise<$
  * destination that posts for them). It sends nothing.
  */
 export function PlanCrosspost(siteID: string, refs: $models.EntryRef[], dests: string[]): $CancellablePromise<$models.BulkPlan> {
-    return $Call.ByID(34376228, siteID, refs, dests).then(($result: any) => {
+    return $Call.ByID(1741758650, siteID, refs, dests).then(($result: any) => {
         return $$createType104($result);
     });
 }
@@ -1394,7 +1394,7 @@ export function PlanCrosspost(siteID: string, refs: $models.EntryRef[], dests: s
  * a retry after a failed write posts nothing.
  */
 export function PostEntryToDevto(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.DevtoPost> {
-    return $Call.ByID(2425217378, siteID, ref).then(($result: any) => {
+    return $Call.ByID(1176492528, siteID, ref).then(($result: any) => {
         return $$createType105($result);
     });
 }
@@ -1405,7 +1405,7 @@ export function PostEntryToDevto(siteID: string, ref: $models.EntryRef): $Cancel
  * returns the same post. If the commit fails the error names the post.
  */
 export function PostEntryToFediverse(siteID: string, ref: $models.EntryRef, $in: $models.FediversePostInput): $CancellablePromise<$models.FediversePost> {
-    return $Call.ByID(1323597043, siteID, ref, $in).then(($result: any) => {
+    return $Call.ByID(330586905, siteID, ref, $in).then(($result: any) => {
         return $$createType106($result);
     });
 }
@@ -1417,7 +1417,7 @@ export function PostEntryToFediverse(siteID: string, ref: $models.EntryRef, $in:
  * failed write posts nothing.
  */
 export function PostEntryToMicropub(siteID: string, ref: $models.EntryRef, $in: $models.MicropubPostInput): $CancellablePromise<$models.MicropubPost> {
-    return $Call.ByID(3070582547, siteID, ref, $in).then(($result: any) => {
+    return $Call.ByID(2371523309, siteID, ref, $in).then(($result: any) => {
         return $$createType107($result);
     });
 }
@@ -1430,13 +1430,13 @@ export function PostEntryToMicropub(siteID: string, ref: $models.EntryRef, $in: 
  * the reference is added to that record too.
  */
 export function PostToBluesky(siteID: string, ref: $models.EntryRef, $in: $models.BlueskyPostInput): $CancellablePromise<$models.BlueskyPost> {
-    return $Call.ByID(126728739, siteID, ref, $in).then(($result: any) => {
+    return $Call.ByID(3224146913, siteID, ref, $in).then(($result: any) => {
         return $$createType108($result);
     });
 }
 
 export function PrepareSiteCopy(req: $models.SiteCopyPrepareRequest): $CancellablePromise<$models.SiteCopyPlan> {
-    return $Call.ByID(3580475046, req).then(($result: any) => {
+    return $Call.ByID(207546208, req).then(($result: any) => {
         return $$createType109($result);
     });
 }
@@ -1445,7 +1445,7 @@ export function PrepareSiteCopy(req: $models.SiteCopyPrepareRequest): $Cancellab
  * PreviewBlueskyPost suggests a post for a published entry.
  */
 export function PreviewBlueskyPost(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.BlueskyPreview> {
-    return $Call.ByID(3300279362, siteID, ref).then(($result: any) => {
+    return $Call.ByID(4254279076, siteID, ref).then(($result: any) => {
         return $$createType110($result);
     });
 }
@@ -1456,7 +1456,7 @@ export function PreviewBlueskyPost(siteID: string, ref: $models.EntryRef): $Canc
  * saved, so a new title or date shows. It makes no network call.
  */
 export function PreviewCrosspost(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.CrossPreview[]> {
-    return $Call.ByID(689124039, siteID, d).then(($result: any) => {
+    return $Call.ByID(4128422513, siteID, d).then(($result: any) => {
         return $$createType112($result);
     });
 }
@@ -1465,7 +1465,7 @@ export function PreviewCrosspost(siteID: string, d: $models.DraftRef): $Cancella
  * PreviewDevtoArticle prepares the article a published entry would post.
  */
 export function PreviewDevtoArticle(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.DevtoPreview> {
-    return $Call.ByID(3949689371, siteID, ref).then(($result: any) => {
+    return $Call.ByID(3327208397, siteID, ref).then(($result: any) => {
         return $$createType113($result);
     });
 }
@@ -1475,7 +1475,7 @@ export function PreviewDevtoArticle(siteID: string, ref: $models.EntryRef): $Can
  * server's when the account is signed in on this device, else Mastodon's usual.
  */
 export function PreviewFediversePost(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.FediversePreview> {
-    return $Call.ByID(53889424, siteID, ref).then(($result: any) => {
+    return $Call.ByID(3658259246, siteID, ref).then(($result: any) => {
         return $$createType114($result);
     });
 }
@@ -1485,7 +1485,7 @@ export function PreviewFediversePost(siteID: string, ref: $models.EntryRef): $Ca
  * returns the result. Nothing is saved and no site is involved; the UI uploads the result like any file.
  */
 export function PreviewImageData(data: string, edit: media$0.Edit): $CancellablePromise<$models.ImagePreview> {
-    return $Call.ByID(2435510884, data, edit).then(($result: any) => {
+    return $Call.ByID(1349027806, data, edit).then(($result: any) => {
         return $$createType115($result);
     });
 }
@@ -1495,7 +1495,7 @@ export function PreviewImageData(data: string, edit: media$0.Edit): $Cancellable
  * size next to the original's. Nothing is saved.
  */
 export function PreviewImageEdit(siteID: string, e: $models.ImageEdit): $CancellablePromise<$models.ImagePreview> {
-    return $Call.ByID(2619741672, siteID, e).then(($result: any) => {
+    return $Call.ByID(458546594, siteID, e).then(($result: any) => {
         return $$createType115($result);
     });
 }
@@ -1504,7 +1504,7 @@ export function PreviewImageEdit(siteID: string, e: $models.ImageEdit): $Cancell
  * PreviewMicropubPost suggests a post for a published entry.
  */
 export function PreviewMicropubPost(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.MicropubPreview> {
-    return $Call.ByID(1561144694, siteID, ref).then(($result: any) => {
+    return $Call.ByID(3572584920, siteID, ref).then(($result: any) => {
         return $$createType116($result);
     });
 }
@@ -1515,7 +1515,7 @@ export function PreviewMicropubPost(siteID: string, ref: $models.EntryRef): $Can
  * collection has no page address rule, opens the front page and says why.
  */
 export function PreviewPage(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.PreviewPage> {
-    return $Call.ByID(48246284, siteID, ref).then(($result: any) => {
+    return $Call.ByID(598600410, siteID, ref).then(($result: any) => {
         return $$createType117($result);
     });
 }
@@ -1525,7 +1525,7 @@ export function PreviewPage(siteID: string, ref: $models.EntryRef): $Cancellable
  * latest published entry. It makes no network call and changes nothing.
  */
 export function PreviewPostTemplate(siteID: string, $in: $models.PostTemplateInput): $CancellablePromise<$models.PostTemplatePreview> {
-    return $Call.ByID(2976750895, siteID, $in).then(($result: any) => {
+    return $Call.ByID(3213083305, siteID, $in).then(($result: any) => {
         return $$createType118($result);
     });
 }
@@ -1534,7 +1534,7 @@ export function PreviewPostTemplate(siteID: string, $in: $models.PostTemplateInp
  * PreviewStatus reports where the site's preview is; a site never started is "stopped".
  */
 export function PreviewStatus(siteID: string): $CancellablePromise<$models.PreviewStatus> {
-    return $Call.ByID(2864901105, siteID).then(($result: any) => {
+    return $Call.ByID(3405329403, siteID).then(($result: any) => {
         return $$createType41($result);
     });
 }
@@ -1543,7 +1543,7 @@ export function PreviewStatus(siteID: string): $CancellablePromise<$models.Previ
  * ProbeLocalFolder describes the repository that holds folder, for the add-site flow.
  */
 export function ProbeLocalFolder(folder: string): $CancellablePromise<$models.LocalFolder> {
-    return $Call.ByID(4113404640, folder).then(($result: any) => {
+    return $Call.ByID(3706587170, folder).then(($result: any) => {
         return $$createType119($result);
     });
 }
@@ -1553,7 +1553,7 @@ export function ProbeLocalFolder(folder: string): $CancellablePromise<$models.Lo
  * file, so a proposal can be shown next to a broken or foreign config.
  */
 export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schema> {
-    return $Call.ByID(2159052054, siteID).then(($result: any) => {
+    return $Call.ByID(2486955420, siteID).then(($result: any) => {
         return $$createType64($result);
     });
 }
@@ -1571,7 +1571,7 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
  * record write is a pending outcome, not an error.
  */
 export function Publish(siteID: string, d: $models.DraftRef, opts: $models.PublishOptions): $CancellablePromise<$models.PublishResult> {
-    return $Call.ByID(3775873272, siteID, d, opts).then(($result: any) => {
+    return $Call.ByID(350687318, siteID, d, opts).then(($result: any) => {
         return $$createType120($result);
     });
 }
@@ -1583,7 +1583,7 @@ export function Publish(siteID: string, d: $models.DraftRef, opts: $models.Publi
  * Blocked); offline it is ErrOffline and nothing changes.
  */
 export function PushHeld(siteID: string): $CancellablePromise<$models.PushHeldResult> {
-    return $Call.ByID(1738497958, siteID).then(($result: any) => {
+    return $Call.ByID(4127242340, siteID).then(($result: any) => {
         return $$createType121($result);
     });
 }
@@ -1592,7 +1592,7 @@ export function PushHeld(siteID: string): $CancellablePromise<$models.PushHeldRe
  * QueueCount is how many things are waiting for the host, for a badge.
  */
 export function QueueCount(siteID: string): $CancellablePromise<number> {
-    return $Call.ByID(1902021703, siteID);
+    return $Call.ByID(636355765, siteID);
 }
 
 /**
@@ -1600,7 +1600,7 @@ export function QueueCount(siteID: string): $CancellablePromise<number> {
  * saved. Offline it is ErrOffline.
  */
 export function ReadArticle(rawURL: string): $CancellablePromise<$models.ReadableArticle> {
-    return $Call.ByID(3873991209, rawURL).then(($result: any) => {
+    return $Call.ByID(1665632643, rawURL).then(($result: any) => {
         return $$createType122($result);
     });
 }
@@ -1610,7 +1610,7 @@ export function ReadArticle(rawURL: string): $CancellablePromise<$models.Readabl
  * Internal addresses are ErrNotFound: the screen re-runs CheckLinks for those.
  */
 export function RecheckLink(siteID: string, raw: string): $CancellablePromise<$models.Link> {
-    return $Call.ByID(1352803848, siteID, raw).then(($result: any) => {
+    return $Call.ByID(1735480734, siteID, raw).then(($result: any) => {
         return $$createType123($result);
     });
 }
@@ -1620,7 +1620,7 @@ export function RecheckLink(siteID: string, raw: string): $CancellablePromise<$m
  * fetch keeps the old copy and records why.
  */
 export function RefetchCopy(id: string): $CancellablePromise<$models.SavedItem> {
-    return $Call.ByID(2135287557, id).then(($result: any) => {
+    return $Call.ByID(2344277735, id).then(($result: any) => {
         return $$createType63($result);
     });
 }
@@ -1631,7 +1631,7 @@ export function RefetchCopy(id: string): $CancellablePromise<$models.SavedItem> 
  * project. It reports whether any site was checked; one site's failure doesn't stop the others.
  */
 export function RefreshDeployStatus(siteID: string): $CancellablePromise<boolean> {
-    return $Call.ByID(406146577, siteID);
+    return $Call.ByID(2583914755, siteID);
 }
 
 /**
@@ -1639,7 +1639,7 @@ export function RefreshDeployStatus(siteID: string): $CancellablePromise<boolean
  * each result says what was added or why it failed, and the error is also kept for ListFeedSources.
  */
 export function RefreshFeeds(sourceIDs: string[]): $CancellablePromise<$models.FeedRefresh[]> {
-    return $Call.ByID(107709881, sourceIDs).then(($result: any) => {
+    return $Call.ByID(2788275819, sourceIDs).then(($result: any) => {
         return $$createType125($result);
     });
 }
@@ -1654,7 +1654,7 @@ export function RefreshFeeds(sourceIDs: string[]): $CancellablePromise<$models.F
  * ErrMapReadOnly and is not written.
  */
 export function RefreshMap(id: string): $CancellablePromise<$models.MapView> {
-    return $Call.ByID(2550602410, id).then(($result: any) => {
+    return $Call.ByID(2305858236, id).then(($result: any) => {
         return $$createType16($result);
     });
 }
@@ -1664,7 +1664,7 @@ export function RefreshMap(id: string): $CancellablePromise<$models.MapView> {
  * /favicon.ico) and keeps it with the site.
  */
 export function RefreshSiteIcon(siteID: string): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(2319713614, siteID).then(($result: any) => {
+    return $Call.ByID(2857710204, siteID).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -1676,7 +1676,7 @@ export function RefreshSiteIcon(siteID: string): $CancellablePromise<$models.Sit
  * in a draft are not offered.
  */
 export function RelationOptions(siteID: string, collection: string): $CancellablePromise<$models.Option[]> {
-    return $Call.ByID(2171874057, siteID, collection).then(($result: any) => {
+    return $Call.ByID(2949337547, siteID, collection).then(($result: any) => {
         return $$createType20($result);
     });
 }
@@ -1685,7 +1685,7 @@ export function RelationOptions(siteID: string, collection: string): $Cancellabl
  * RelocateLocalSite points a local site at its folder's new place (it was moved).
  */
 export function RelocateLocalSite(siteID: string, folder: string): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(3080050402, siteID, folder).then(($result: any) => {
+    return $Call.ByID(68544816, siteID, folder).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -1696,7 +1696,7 @@ export function RelocateLocalSite(siteID: string, folder: string): $CancellableP
  * what a branch picker shows. accountID "" asks anonymously.
  */
 export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
-    return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
+    return $Call.ByID(4087852269, repoURL, accountID).then(($result: any) => {
         return $$createType126($result);
     });
 }
@@ -1706,7 +1706,7 @@ export function RemoteInfo(repoURL: string, accountID: string): $CancellableProm
  * ErrAccountInUse while a site uses the account.
  */
 export function RemoveAccount(accountID: string): $CancellablePromise<void> {
-    return $Call.ByID(2314475604, accountID);
+    return $Call.ByID(1202178294, accountID);
 }
 
 /**
@@ -1714,7 +1714,7 @@ export function RemoveAccount(accountID: string): $CancellablePromise<void> {
  * publishes as its DID.
  */
 export function RemoveAtproto(id: string): $CancellablePromise<void> {
-    return $Call.ByID(4178892726, id);
+    return $Call.ByID(4176273404, id);
 }
 
 /**
@@ -1722,14 +1722,14 @@ export function RemoveAtproto(id: string): $CancellablePromise<void> {
  * it and no other token covers that site's account.
  */
 export function RemoveDeployConnection(id: string): $CancellablePromise<void> {
-    return $Call.ByID(869608434, id);
+    return $Call.ByID(1453839568, id);
 }
 
 /**
  * RemoveDevto deletes an account and its key. Refused while a site posts as it.
  */
 export function RemoveDevto(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1742441949, id);
+    return $Call.ByID(2930039623, id);
 }
 
 /**
@@ -1737,7 +1737,7 @@ export function RemoveDevto(id: string): $CancellablePromise<void> {
  * posts as the account.
  */
 export function RemoveFediverse(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1149033248, id);
+    return $Call.ByID(1018545714, id);
 }
 
 /**
@@ -1745,21 +1745,21 @@ export function RemoveFediverse(id: string): $CancellablePromise<void> {
  * Nothing on the host changes.
  */
 export function RemoveLibrary(): $CancellablePromise<void> {
-    return $Call.ByID(1373046584);
+    return $Call.ByID(28744358);
 }
 
 /**
  * RemoveMicropub deletes an account and its token. Refused while a site posts as it.
  */
 export function RemoveMicropub(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1471457794, id);
+    return $Call.ByID(3093337680, id);
 }
 
 /**
  * RemoveReaderRepo forgets the Reader repository on this device (setting and clone); the host is untouched.
  */
 export function RemoveReaderRepo(): $CancellablePromise<void> {
-    return $Call.ByID(3444754210);
+    return $Call.ByID(1298230440);
 }
 
 /**
@@ -1769,7 +1769,7 @@ export function RemoveReaderRepo(): $CancellablePromise<void> {
  * branches, but its drafts live only in its own refs, which are deleted.
  */
 export function RemoveSite(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(1636526790, siteID);
+    return $Call.ByID(1242718456, siteID);
 }
 
 /**
@@ -1777,7 +1777,7 @@ export function RemoveSite(siteID: string): $CancellablePromise<void> {
  * ErrStorageInUse, naming the sites, while any site is bound to it.
  */
 export function RemoveStorage(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2103954926, id);
+    return $Call.ByID(768773024, id);
 }
 
 /**
@@ -1786,7 +1786,7 @@ export function RemoveStorage(id: string): $CancellablePromise<void> {
  * the returned draft's entry is the new path. Publishing it is the move.
  */
 export function RenameEntry(siteID: string, ref: $models.EntryRef, base: string, to: $models.MoveEntry): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(3644759645, siteID, ref, base, to).then(($result: any) => {
+    return $Call.ByID(1449794099, siteID, ref, base, to).then(($result: any) => {
         return $$createType21($result);
     });
 }
@@ -1795,7 +1795,7 @@ export function RenameEntry(siteID: string, ref: $models.EntryRef, base: string,
  * RenameTerm stages a rename to a new term as one local draft.
  */
 export function RenameTerm(siteID: string, edit: $models.TermEdit): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(1952842673, siteID, edit).then(($result: any) => {
+    return $Call.ByID(754428407, siteID, edit).then(($result: any) => {
         return $$createType21($result);
     });
 }
@@ -1806,7 +1806,7 @@ export function RenameTerm(siteID: string, edit: $models.TermEdit): $Cancellable
  * Changed false. A map this build cannot read is ErrMapReadOnly.
  */
 export function RenderMap(id: string): $CancellablePromise<$models.MapExport> {
-    return $Call.ByID(3147298601, id).then(($result: any) => {
+    return $Call.ByID(1638242931, id).then(($result: any) => {
         return $$createType32($result);
     });
 }
@@ -1817,7 +1817,7 @@ export function RenderMap(id: string): $CancellablePromise<$models.MapExport> {
  * must be the same kind of image as the old one (a PNG cannot take a .jpg's place).
  */
 export function ReplaceMedia(siteID: string, m: $models.MediaReplace): $CancellablePromise<$models.MediaRef> {
-    return $Call.ByID(218182949, siteID, m).then(($result: any) => {
+    return $Call.ByID(2912848039, siteID, m).then(($result: any) => {
         return $$createType3($result);
     });
 }
@@ -1827,7 +1827,7 @@ export function ReplaceMedia(siteID: string, m: $models.MediaReplace): $Cancella
  * characters. In a thread it points at the thread's root and at this post as the parent.
  */
 export function ReplyToFeedItem(sourceID: string, itemID: string, identityID: string, text: string): $CancellablePromise<$models.ReplyResult> {
-    return $Call.ByID(3818666753, sourceID, itemID, identityID, text).then(($result: any) => {
+    return $Call.ByID(2055368555, sourceID, itemID, identityID, text).then(($result: any) => {
         return $$createType127($result);
     });
 }
@@ -1839,7 +1839,7 @@ export function ReplyToFeedItem(sourceID: string, itemID: string, identityID: st
  * the next sync sends them.
  */
 export function ResolveDraft(siteID: string, name: string, keep: string): $CancellablePromise<void> {
-    return $Call.ByID(705067134, siteID, name, keep);
+    return $Call.ByID(759379200, siteID, name, keep);
 }
 
 /**
@@ -1848,7 +1848,7 @@ export function ResolveDraft(siteID: string, name: string, keep: string): $Cance
  * throws it away.
  */
 export function ResolveHeld(siteID: string, rev: string, choice: string): $CancellablePromise<void> {
-    return $Call.ByID(4155159724, siteID, rev, choice);
+    return $Call.ByID(1796383818, siteID, rev, choice);
 }
 
 /**
@@ -1856,7 +1856,7 @@ export function ResolveHeld(siteID: string, rev: string, choice: string): $Cance
  * fetched remote tips still match the revision shown to the user.
  */
 export function ResolveLibraryFiles(expectedRevision: string, choices: $models.LibraryFileChoice[]): $CancellablePromise<$models.LibrarySyncState> {
-    return $Call.ByID(2053581321, expectedRevision, choices).then(($result: any) => {
+    return $Call.ByID(230718307, expectedRevision, choices).then(($result: any) => {
         return $$createType57($result);
     });
 }
@@ -1869,7 +1869,7 @@ export function ResolveLibraryFiles(expectedRevision: string, choices: $models.L
  * show the versions again. Publish the returned draft to finish.
  */
 export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: string): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(743677295, siteID, d, seenMain).then(($result: any) => {
+    return $Call.ByID(3023806469, siteID, d, seenMain).then(($result: any) => {
         return $$createType21($result);
     });
 }
@@ -1879,7 +1879,7 @@ export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: stri
  * it only reads at start (Astro's image pipeline, a changed config).
  */
 export function RestartPreview(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(2017499832, siteID);
+    return $Call.ByID(599969786, siteID);
 }
 
 /**
@@ -1888,7 +1888,7 @@ export function RestartPreview(siteID: string): $CancellablePromise<void> {
  * Base as opened. A page bundle's other files are not restored.
  */
 export function RestoreEntry(siteID: string, ref: $models.EntryRef, rev: string, base: string): $CancellablePromise<$models.SaveResult> {
-    return $Call.ByID(3353477455, siteID, ref, rev, base).then(($result: any) => {
+    return $Call.ByID(1483485905, siteID, ref, rev, base).then(($result: any) => {
         return $$createType37($result);
     });
 }
@@ -1897,7 +1897,7 @@ export function RestoreEntry(siteID: string, ref: $models.EntryRef, rev: string,
  * ResumeOutbox sends what a stop held back.
  */
 export function ResumeOutbox(siteID: string): $CancellablePromise<$models.OutboxState> {
-    return $Call.ByID(4150245643, siteID).then(($result: any) => {
+    return $Call.ByID(2826097425, siteID).then(($result: any) => {
         return $$createType13($result);
     });
 }
@@ -1908,7 +1908,7 @@ export function ResumeOutbox(siteID: string): $CancellablePromise<$models.Outbox
  * out. An entry without a record URI gets one, committed to the publish branch.
  */
 export function RetryAtproto(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.AtprotoOutcome> {
-    return $Call.ByID(1069433402, siteID, ref).then(($result: any) => {
+    return $Call.ByID(2897940752, siteID, ref).then(($result: any) => {
         return $$createType128($result);
     });
 }
@@ -1918,7 +1918,7 @@ export function RetryAtproto(siteID: string, ref: $models.EntryRef): $Cancellabl
  * one. Signed-out jobs are retried by ID, once the user has signed in.
  */
 export function RetryOutbox(siteID: string, ids: string[]): $CancellablePromise<$models.OutboxState> {
-    return $Call.ByID(3045127204, siteID, ids).then(($result: any) => {
+    return $Call.ByID(2751080654, siteID, ids).then(($result: any) => {
         return $$createType13($result);
     });
 }
@@ -1928,23 +1928,23 @@ export function RetryOutbox(siteID: string, ids: string[]): $CancellablePromise<
  * waiting again, then the site syncs.
  */
 export function RetryQueued(siteID: string, id: string): $CancellablePromise<$models.SyncResult> {
-    return $Call.ByID(3879468896, siteID, id).then(($result: any) => {
+    return $Call.ByID(339603686, siteID, id).then(($result: any) => {
         return $$createType129($result);
     });
 }
 
 export function ReviewSiteCopy(req: $models.SiteCopyReviewRequest): $CancellablePromise<$models.SiteCopyReview> {
-    return $Call.ByID(3278056759, req).then(($result: any) => {
+    return $Call.ByID(4040020257, req).then(($result: any) => {
         return $$createType130($result);
     });
 }
 
 /**
- * SaveBlueskySettings writes .pressroom/bluesky.yml as one commit on the
+ * SaveBlueskySettings writes .omasiv/bluesky.yml as one commit on the
  * publish branch. The frontmatter key is fixed once posting is on.
  */
 export function SaveBlueskySettings(siteID: string, $in: $models.BlueskySettingsInput): $CancellablePromise<$models.BlueskySiteStatus> {
-    return $Call.ByID(1265692996, siteID, $in).then(($result: any) => {
+    return $Call.ByID(741060966, siteID, $in).then(($result: any) => {
         return $$createType38($result);
     });
 }
@@ -1953,19 +1953,19 @@ export function SaveBlueskySettings(siteID: string, $in: $models.BlueskySettings
  * SaveBuildMarker turns the marker on (committing the file, with a fresh token) or off (removing it).
  */
 export function SaveBuildMarker(siteID: string, on: boolean): $CancellablePromise<$models.BuildMarker> {
-    return $Call.ByID(1426699842, siteID, on).then(($result: any) => {
+    return $Call.ByID(377503192, siteID, on).then(($result: any) => {
         return $$createType39($result);
     });
 }
 
 /**
- * SaveCollections writes the site's collections to pressroom.yml on the
+ * SaveCollections writes the site's collections to omasiv.yml on the
  * publish branch and returns the schema as it now loads. Collections named
  * in the atproto settings follow a rename and are dropped with a removal,
  * in the same commit.
  */
 export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $CancellablePromise<$models.Schema> {
-    return $Call.ByID(2484283077, siteID, e).then(($result: any) => {
+    return $Call.ByID(1333182331, siteID, e).then(($result: any) => {
         return $$createType64($result);
     });
 }
@@ -1977,17 +1977,17 @@ export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $Ca
  * already saved replaces it; otherwise it is added. A token is never returned by any call.
  */
 export function SaveDeployHostToken(host: string, token: string, account: string, name: string): $CancellablePromise<$models.DeployConnection> {
-    return $Call.ByID(3514547586, host, token, account, name).then(($result: any) => {
+    return $Call.ByID(3397462128, host, token, account, name).then(($result: any) => {
         return $$createType131($result);
     });
 }
 
 /**
- * SaveDevtoSettings writes .pressroom/devto.yml as one commit on the publish
+ * SaveDevtoSettings writes .omasiv/devto.yml as one commit on the publish
  * branch. The frontmatter key is fixed once posting is on.
  */
 export function SaveDevtoSettings(siteID: string, $in: $models.DevtoSettingsInput): $CancellablePromise<$models.DevtoSiteStatus> {
-    return $Call.ByID(2086799631, siteID, $in).then(($result: any) => {
+    return $Call.ByID(1901902957, siteID, $in).then(($result: any) => {
         return $$createType44($result);
     });
 }
@@ -1999,7 +1999,7 @@ export function SaveDevtoSettings(siteID: string, $in: $models.DevtoSettingsInpu
  * changed on the publish branch since e.Base, it is a path ConflictError.
  */
 export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.DirectResult> {
-    return $Call.ByID(458939465, siteID, e).then(($result: any) => {
+    return $Call.ByID(3155902859, siteID, e).then(($result: any) => {
         return $$createType132($result);
     });
 }
@@ -2012,17 +2012,17 @@ export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePr
  * nothing is written: reload and edit again.
  */
 export function SaveDraft(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.SaveResult> {
-    return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
+    return $Call.ByID(1683197801, siteID, e).then(($result: any) => {
         return $$createType37($result);
     });
 }
 
 /**
- * SaveFediverseSettings writes .pressroom/fediverse.yml as one commit on the
+ * SaveFediverseSettings writes .omasiv/fediverse.yml as one commit on the
  * publish branch. The frontmatter key is fixed once posting is on.
  */
 export function SaveFediverseSettings(siteID: string, $in: $models.FediverseSettingsInput): $CancellablePromise<$models.FediverseSiteStatus> {
-    return $Call.ByID(857308934, siteID, $in).then(($result: any) => {
+    return $Call.ByID(514184468, siteID, $in).then(($result: any) => {
         return $$createType52($result);
     });
 }
@@ -2031,7 +2031,7 @@ export function SaveFediverseSettings(siteID: string, $in: $models.FediverseSett
  * SaveFeed changes the site's feed and commits it to the publish branch.
  */
 export function SaveFeed(siteID: string, e: $models.FeedEdit): $CancellablePromise<$models.FeedStatus> {
-    return $Call.ByID(3614206260, siteID, e).then(($result: any) => {
+    return $Call.ByID(669655842, siteID, e).then(($result: any) => {
         return $$createType53($result);
     });
 }
@@ -2043,7 +2043,7 @@ export function SaveFeed(siteID: string, e: $models.FeedEdit): $CancellablePromi
  * was opened is a ConflictError.
  */
 export function SaveFile(siteID: string, e: $models.FileEdit): $CancellablePromise<$models.SaveResult> {
-    return $Call.ByID(3279490670, siteID, e).then(($result: any) => {
+    return $Call.ByID(1079797564, siteID, e).then(($result: any) => {
         return $$createType37($result);
     });
 }
@@ -2055,7 +2055,7 @@ export function SaveFile(siteID: string, e: $models.FileEdit): $CancellablePromi
  * name is taken. It goes straight to the publish branch, like an upload.
  */
 export function SaveImageEdit(siteID: string, e: $models.ImageEdit): $CancellablePromise<$models.MediaRef> {
-    return $Call.ByID(3705303409, siteID, e).then(($result: any) => {
+    return $Call.ByID(3972310211, siteID, e).then(($result: any) => {
         return $$createType3($result);
     });
 }
@@ -2066,7 +2066,7 @@ export function SaveImageEdit(siteID: string, e: $models.ImageEdit): $Cancellabl
  * replaces the old one and the highlights are added.
  */
 export function SaveItem($in: $models.SaveItemInput): $CancellablePromise<$models.SavedItem> {
-    return $Call.ByID(2214890855, $in).then(($result: any) => {
+    return $Call.ByID(2721640913, $in).then(($result: any) => {
         return $$createType63($result);
     });
 }
@@ -2080,19 +2080,19 @@ export function SaveItem($in: $models.SaveItemInput): $CancellablePromise<$model
  * map.yml is not touched. A merged layout equal to the stored one makes no commit.
  */
 export function SaveMapLayout(id: string, expectedRevision: string, l: maps$0.Layout): $CancellablePromise<$models.MapView> {
-    return $Call.ByID(1463388024, id, expectedRevision, l).then(($result: any) => {
+    return $Call.ByID(1730681578, id, expectedRevision, l).then(($result: any) => {
         return $$createType16($result);
     });
 }
 
 /**
- * SaveMediaConfig writes the site's media targets to pressroom.yml on the
- * publish branch (a site without one gets a pressroom.yml holding its
+ * SaveMediaConfig writes the site's media targets to omasiv.yml on the
+ * publish branch (a site without one gets a omasiv.yml holding its
  * collections too, as when saving collections) and returns the schema as it
  * now loads.
  */
 export function SaveMediaConfig(siteID: string, e: $models.MediaConfigEdit): $CancellablePromise<$models.Schema> {
-    return $Call.ByID(3843336090, siteID, e).then(($result: any) => {
+    return $Call.ByID(2959087044, siteID, e).then(($result: any) => {
         return $$createType64($result);
     });
 }
@@ -2101,17 +2101,17 @@ export function SaveMediaConfig(siteID: string, e: $models.MediaConfigEdit): $Ca
  * SaveMediaMetadata commits an asset's defaults to a local draft.
  */
 export function SaveMediaMetadata(siteID: string, edit: $models.MediaMetadataEdit): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(3556949929, siteID, edit).then(($result: any) => {
+    return $Call.ByID(1191025135, siteID, edit).then(($result: any) => {
         return $$createType21($result);
     });
 }
 
 /**
- * SaveMicropubSettings writes .pressroom/micropub.yml as one commit on the
+ * SaveMicropubSettings writes .omasiv/micropub.yml as one commit on the
  * publish branch. The frontmatter key is fixed once posting is on.
  */
 export function SaveMicropubSettings(siteID: string, $in: $models.MicropubSettingsInput): $CancellablePromise<$models.MicropubSiteStatus> {
-    return $Call.ByID(1099096950, siteID, $in).then(($result: any) => {
+    return $Call.ByID(3579279584, siteID, $in).then(($result: any) => {
         return $$createType59($result);
     });
 }
@@ -2120,14 +2120,14 @@ export function SaveMicropubSettings(siteID: string, $in: $models.MicropubSettin
  * SaveReaderFilters writes the mute filters as one commit in the Reader repository.
  */
 export function SaveReaderFilters(f: $models.ReaderFilters): $CancellablePromise<void> {
-    return $Call.ByID(2140912738, f);
+    return $Call.ByID(353246108, f);
 }
 
 /**
  * SaveSEO sets up what the edit asks for and commits it to the publish branch.
  */
 export function SaveSEO(siteID: string, e: $models.SEOEdit): $CancellablePromise<$models.SEOStatus> {
-    return $Call.ByID(4275234601, siteID, e).then(($result: any) => {
+    return $Call.ByID(3748757503, siteID, e).then(($result: any) => {
         return $$createType62($result);
     });
 }
@@ -2136,7 +2136,7 @@ export function SaveSEO(siteID: string, e: $models.SEOEdit): $CancellablePromise
  * SaveScratchpad writes the editor buffer locally using its last acknowledged revision.
  */
 export function SaveScratchpad(expectedRevision: string, body: string): $CancellablePromise<$models.LibraryNote> {
-    return $Call.ByID(3173183795, expectedRevision, body).then(($result: any) => {
+    return $Call.ByID(3961851397, expectedRevision, body).then(($result: any) => {
         return $$createType17($result);
     });
 }
@@ -2145,7 +2145,7 @@ export function SaveScratchpad(expectedRevision: string, body: string): $Cancell
  * SearchAll searches locally available sites and their effective draft entries.
  */
 export function SearchAll(query: $models.SearchQuery): $CancellablePromise<$models.SearchPage> {
-    return $Call.ByID(98672448, query).then(($result: any) => {
+    return $Call.ByID(762473706, query).then(($result: any) => {
         return $$createType133($result);
     });
 }
@@ -2155,14 +2155,14 @@ export function SearchAll(query: $models.SearchQuery): $CancellablePromise<$mode
  * revoked. Open sites pick it up at their next network operation.
  */
 export function SetAccountToken(accountID: string, token: string): $CancellablePromise<void> {
-    return $Call.ByID(873405507, accountID, token);
+    return $Call.ByID(1919821993, accountID, token);
 }
 
 /**
  * SetFeedOptions changes a subscription's options.
  */
 export function SetFeedOptions(sourceID: string, o: $models.FeedOptions): $CancellablePromise<void> {
-    return $Call.ByID(2891673755, sourceID, o);
+    return $Call.ByID(4207076853, sourceID, o);
 }
 
 /**
@@ -2171,7 +2171,7 @@ export function SetFeedOptions(sourceID: string, o: $models.FeedOptions): $Cance
  * for it; "" = anonymous.
  */
 export function SetLibrary(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.LibraryStatus> {
-    return $Call.ByID(3371440774, repoURL, branch, accountID).then(($result: any) => {
+    return $Call.ByID(1581000736, repoURL, branch, accountID).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -2181,14 +2181,14 @@ export function SetLibrary(repoURL: string, branch: string, accountID: string): 
  * the site's config. It must be an http or https address.
  */
 export function SetLiveURL(siteID: string, address: string): $CancellablePromise<void> {
-    return $Call.ByID(2344222978, siteID, address);
+    return $Call.ByID(3695866072, siteID, address);
 }
 
 /**
  * SetLocalSiteBranch makes a local site publish to another branch of its repository.
  */
 export function SetLocalSiteBranch(siteID: string, branch: string): $CancellablePromise<void> {
-    return $Call.ByID(1102015977, siteID, branch);
+    return $Call.ByID(4048517115, siteID, branch);
 }
 
 /**
@@ -2196,7 +2196,7 @@ export function SetLocalSiteBranch(siteID: string, branch: string): $Cancellable
  * replacing any set up before.
  */
 export function SetReaderRepo(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.ReaderRepoStatus> {
-    return $Call.ByID(4059803720, repoURL, branch, accountID).then(($result: any) => {
+    return $Call.ByID(122227994, repoURL, branch, accountID).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -2208,14 +2208,14 @@ export function SetReaderRepo(repoURL: string, branch: string, accountID: string
  * choice is kept on this device.
  */
 export function SetSaveHistory(siteID: string, mode: string): $CancellablePromise<void> {
-    return $Call.ByID(3717146438, siteID, mode);
+    return $Call.ByID(4012671392, siteID, mode);
 }
 
 /**
  * SetSiteIcon keeps a chosen icon (a data URI from FindSiteIcons) with the site.
  */
 export function SetSiteIcon(siteID: string, icon: string): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(1011198729, siteID, icon).then(($result: any) => {
+    return $Call.ByID(1125787419, siteID, icon).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -2224,21 +2224,21 @@ export function SetSiteIcon(siteID: string, icon: string): $CancellablePromise<$
  * SetSiteName sets what the site is called on this device.
  */
 export function SetSiteName(siteID: string, name: string): $CancellablePromise<void> {
-    return $Call.ByID(3510096603, siteID, name);
+    return $Call.ByID(340070045, siteID, name);
 }
 
 /**
  * SetSiteSignCommits turns signing of the app's commits on or off for a local site.
  */
 export function SetSiteSignCommits(siteID: string, on: boolean): $CancellablePromise<void> {
-    return $Call.ByID(1659547609, siteID, on);
+    return $Call.ByID(1661933379, siteID, on);
 }
 
 /**
  * SiteOverview returns site status without contacting the host.
  */
 export function SiteOverview(siteID: string): $CancellablePromise<$models.SiteOverview> {
-    return $Call.ByID(1621102237, siteID).then(($result: any) => {
+    return $Call.ByID(2115081511, siteID).then(($result: any) => {
         return $$createType134($result);
     });
 }
@@ -2249,7 +2249,7 @@ export function SiteOverview(siteID: string): $CancellablePromise<$models.SiteOv
  * identifies itself with the development localhost client for now (ADR 0016).
  */
 export function StartAtprotoSignIn(handle: string): $CancellablePromise<$models.AtprotoSignIn> {
-    return $Call.ByID(3514611874, handle).then(($result: any) => {
+    return $Call.ByID(147576184, handle).then(($result: any) => {
         return $$createType135($result);
     });
 }
@@ -2260,7 +2260,7 @@ export function StartAtprotoSignIn(handle: string): $CancellablePromise<$models.
  * nothing when a pass is already running for the site.
  */
 export function StartExternalCheck(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(1600751996, siteID);
+    return $Call.ByID(1252754426, siteID);
 }
 
 /**
@@ -2268,7 +2268,7 @@ export function StartExternalCheck(siteID: string): $CancellablePromise<void> {
  * address to open in the browser; follow it with WaitFediverseSignIn.
  */
 export function StartFediverseSignIn(instance: string): $CancellablePromise<$models.FediverseSignIn> {
-    return $Call.ByID(435648128, instance).then(($result: any) => {
+    return $Call.ByID(141424842, instance).then(($result: any) => {
         return $$createType136($result);
     });
 }
@@ -2280,7 +2280,7 @@ export function StartFediverseSignIn(instance: string): $CancellablePromise<$mod
  * "missing" with what to get, and calling it again checks again.
  */
 export function StartPreview(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(4164717241, siteID);
+    return $Call.ByID(2990720439, siteID);
 }
 
 /**
@@ -2288,7 +2288,7 @@ export function StartPreview(siteID: string): $CancellablePromise<void> {
  * types at the host's page. Follow it with WaitSignIn.
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
-    return $Call.ByID(3152889365, req).then(($result: any) => {
+    return $Call.ByID(945553563, req).then(($result: any) => {
         return $$createType137($result);
     });
 }
@@ -2298,7 +2298,7 @@ export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromis
  * stopped so ResumeOutbox can pick it up again.
  */
 export function StopOutbox(siteID: string): $CancellablePromise<$models.OutboxState> {
-    return $Call.ByID(2341673904, siteID).then(($result: any) => {
+    return $Call.ByID(4157805542, siteID).then(($result: any) => {
         return $$createType13($result);
     });
 }
@@ -2307,21 +2307,21 @@ export function StopOutbox(siteID: string): $CancellablePromise<$models.OutboxSt
  * StopPreview stops the site's preview; it does nothing when none runs.
  */
 export function StopPreview(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(3237934919, siteID);
+    return $Call.ByID(2675172257, siteID);
 }
 
 /**
  * StopPreviews stops every site's preview; shells call it when the app quits.
  */
 export function StopPreviews(): $CancellablePromise<void> {
-    return $Call.ByID(90121948);
+    return $Call.ByID(3580863382);
 }
 
 /**
  * SubmitFediverseCode finishes a sign-in that needs the code the server showed.
  */
 export function SubmitFediverseCode(signInID: string, code: string): $CancellablePromise<void> {
-    return $Call.ByID(219475405, signInID, code);
+    return $Call.ByID(4081231347, signInID, code);
 }
 
 /**
@@ -2330,7 +2330,7 @@ export function SubmitFediverseCode(signInID: string, code: string): $Cancellabl
  * again updates its title and folder.
  */
 export function Subscribe($in: $models.SubscribeInput): $CancellablePromise<$models.FeedSource> {
-    return $Call.ByID(140252755, $in).then(($result: any) => {
+    return $Call.ByID(987320689, $in).then(($result: any) => {
         return $$createType86($result);
     });
 }
@@ -2341,7 +2341,7 @@ export function Subscribe($in: $models.SubscribeInput): $CancellablePromise<$mod
  * entries share. Read from the publish branch; no network.
  */
 export function SuggestValues(siteID: string, collection: string): $CancellablePromise<$models.FieldValues[]> {
-    return $Call.ByID(1180425803, siteID, collection).then(($result: any) => {
+    return $Call.ByID(2514829585, siteID, collection).then(($result: any) => {
         return $$createType139($result);
     });
 }
@@ -2352,7 +2352,7 @@ export function SuggestValues(siteID: string, collection: string): $CancellableP
  * push however many saves there are. With nothing to send it is one fetch.
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
-    return $Call.ByID(990865354, siteID).then(($result: any) => {
+    return $Call.ByID(525654344, siteID).then(($result: any) => {
         return $$createType129($result);
     });
 }
@@ -2361,7 +2361,7 @@ export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
  * SyncLibrary fetches and compares the host, then pushes pending Library changes.
  */
 export function SyncLibrary(): $CancellablePromise<$models.LibraryStatus> {
-    return $Call.ByID(1837825293).then(($result: any) => {
+    return $Call.ByID(3521565283).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -2370,7 +2370,7 @@ export function SyncLibrary(): $CancellablePromise<$models.LibraryStatus> {
  * SyncReaderRepo fetches the Reader repository from its host.
  */
 export function SyncReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
-    return $Call.ByID(786094365).then(($result: any) => {
+    return $Call.ByID(1853365315).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -2379,7 +2379,7 @@ export function SyncReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> 
  * TestPattern is the service method behind the Settings pattern tester.
  */
 export function TestPattern(pattern: string, sample: string): $CancellablePromise<$models.PatternTest> {
-    return $Call.ByID(838965337, pattern, sample).then(($result: any) => {
+    return $Call.ByID(2921990051, pattern, sample).then(($result: any) => {
         return $$createType140($result);
     });
 }
@@ -2390,7 +2390,7 @@ export function TestPattern(pattern: string, sample: string): $CancellablePromis
  * retried with the same operation ID to preserve idempotency.
  */
 export function TryExtractScratchpad($in: $models.ScratchpadExtract): $CancellablePromise<$models.ScratchpadExtractionAttempt> {
-    return $Call.ByID(1337504832, $in).then(($result: any) => {
+    return $Call.ByID(2637215606, $in).then(($result: any) => {
         return $$createType141($result);
     });
 }
@@ -2402,14 +2402,14 @@ export function TryExtractScratchpad($in: $models.ScratchpadExtract): $Cancellab
  * touched; use it after deleting the post, to post the entry again or leave it unannounced.
  */
 export function UnlinkCrosspost(siteID: string, ref: $models.EntryRef, dest: string): $CancellablePromise<void> {
-    return $Call.ByID(4152887204, siteID, ref, dest);
+    return $Call.ByID(170839346, siteID, ref, dest);
 }
 
 /**
  * UnlinkDeployHost removes the site's link; the saved token stays for other sites.
  */
 export function UnlinkDeployHost(siteID: string): $CancellablePromise<void> {
-    return $Call.ByID(242006763, siteID);
+    return $Call.ByID(1161547837, siteID);
 }
 
 /**
@@ -2417,7 +2417,7 @@ export function UnlinkDeployHost(siteID: string): $CancellablePromise<void> {
  * this device; the library is device-only again and can be attached to a repository later.
  */
 export function UnlinkLibrary(): $CancellablePromise<$models.LibraryStatus> {
-    return $Call.ByID(1563438853).then(($result: any) => {
+    return $Call.ByID(2053764491).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -2426,7 +2426,7 @@ export function UnlinkLibrary(): $CancellablePromise<$models.LibraryStatus> {
  * UnlinkReaderRepo disconnects the Reader repository from its host and keeps the subscriptions on this device.
  */
 export function UnlinkReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
-    return $Call.ByID(1536370245).then(($result: any) => {
+    return $Call.ByID(2164528187).then(($result: any) => {
         return $$createType8($result);
     });
 }
@@ -2435,14 +2435,14 @@ export function UnlinkReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus
  * Unsubscribe stops following a feed and forgets its items and read marks on this device.
  */
 export function Unsubscribe(sourceID: string): $CancellablePromise<void> {
-    return $Call.ByID(814529350, sourceID);
+    return $Call.ByID(3890546728, sourceID);
 }
 
 /**
  * UpdateAccount changes a git identity's label or commit author.
  */
 export function UpdateAccount(accountID: string, u: $models.AccountUpdate): $CancellablePromise<$models.Account> {
-    return $Call.ByID(1435389163, accountID, u).then(($result: any) => {
+    return $Call.ByID(756797185, accountID, u).then(($result: any) => {
         return $$createType0($result);
     });
 }
@@ -2451,7 +2451,7 @@ export function UpdateAccount(accountID: string, u: $models.AccountUpdate): $Can
  * UpdateAtproto changes the settings and rewrites the publication record.
  */
 export function UpdateAtproto(siteID: string, $in: $models.AtprotoSettingsInput): $CancellablePromise<$models.AtprotoSiteStatus> {
-    return $Call.ByID(4230812189, siteID, $in).then(($result: any) => {
+    return $Call.ByID(1104161463, siteID, $in).then(($result: any) => {
         return $$createType7($result);
     });
 }
@@ -2461,7 +2461,7 @@ export function UpdateAtproto(siteID: string, $in: $models.AtprotoSettingsInput)
  * then refreshes its discovery, which is its own commit ("Refresh map").
  */
 export function UpdateMapScope(id: string, expectedRevision: string, sc: maps$0.Scope): $CancellablePromise<$models.MapView> {
-    return $Call.ByID(655518526, id, expectedRevision, sc).then(($result: any) => {
+    return $Call.ByID(549291068, id, expectedRevision, sc).then(($result: any) => {
         return $$createType16($result);
     });
 }
@@ -2470,7 +2470,7 @@ export function UpdateMapScope(id: string, expectedRevision: string, sc: maps$0.
  * UpdateNote patches known frontmatter fields and body with a document-scoped revision.
  */
 export function UpdateNote(id: string, expectedRevision: string, edit: $models.NoteEdit): $CancellablePromise<$models.LibraryNote> {
-    return $Call.ByID(1085247440, id, expectedRevision, edit).then(($result: any) => {
+    return $Call.ByID(4078073882, id, expectedRevision, edit).then(($result: any) => {
         return $$createType17($result);
     });
 }
@@ -2482,14 +2482,14 @@ export function UpdateNote(id: string, expectedRevision: string, edit: $models.N
  * published file; a new entry gets the file it would have.
  */
 export function UpdatePreview(siteID: string, e: $models.EntryEdit): $CancellablePromise<void> {
-    return $Call.ByID(2406596672, siteID, e);
+    return $Call.ByID(3641152338, siteID, e);
 }
 
 /**
  * UpdateSaved changes a saved item's note, highlights or copy.
  */
 export function UpdateSaved(id: string, e: $models.SavedItemEdit): $CancellablePromise<$models.SavedItem> {
-    return $Call.ByID(2624306367, id, e).then(($result: any) => {
+    return $Call.ByID(987115853, id, e).then(($result: any) => {
         return $$createType63($result);
     });
 }
@@ -2498,7 +2498,7 @@ export function UpdateSaved(id: string, e: $models.SavedItemEdit): $CancellableP
  * UpdateStorage changes a storage identity's label, endpoint, region or keys.
  */
 export function UpdateStorage(id: string, u: $models.StorageUpdate): $CancellablePromise<$models.StorageIdentity> {
-    return $Call.ByID(4173854333, id, u).then(($result: any) => {
+    return $Call.ByID(4010803723, id, u).then(($result: any) => {
         return $$createType5($result);
     });
 }
@@ -2507,7 +2507,7 @@ export function UpdateStorage(id: string, u: $models.StorageUpdate): $Cancellabl
  * UpdateSubscription renames a subscription and moves it to a folder ("" = none).
  */
 export function UpdateSubscription(sourceID: string, title: string, folder: string): $CancellablePromise<void> {
-    return $Call.ByID(421338125, sourceID, title, folder);
+    return $Call.ByID(4022421171, sourceID, title, folder);
 }
 
 /**
@@ -2515,7 +2515,7 @@ export function UpdateSubscription(sourceID: string, title: string, folder: stri
  * or directly to object storage.
  */
 export function UploadMedia(siteID: string, m: $models.MediaFileUpload): $CancellablePromise<$models.MediaRef> {
-    return $Call.ByID(3655427136, siteID, m).then(($result: any) => {
+    return $Call.ByID(1270616690, siteID, m).then(($result: any) => {
         return $$createType3($result);
     });
 }
@@ -2528,13 +2528,13 @@ export function UploadMedia(siteID: string, m: $models.MediaFileUpload): $Cancel
  * checked as the file it would be.
  */
 export function ValidateEntry(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.FieldIssue[]> {
-    return $Call.ByID(2476391429, siteID, e).then(($result: any) => {
+    return $Call.ByID(1087796319, siteID, e).then(($result: any) => {
         return $$createType143($result);
     });
 }
 
 export function Version(): $CancellablePromise<string> {
-    return $Call.ByID(2620350919);
+    return $Call.ByID(4178474225);
 }
 
 /**
@@ -2542,7 +2542,7 @@ export function Version(): $CancellablePromise<string> {
  * Signing in again as a known DID replaces its session.
  */
 export function WaitAtprotoSignIn(signInID: string): $CancellablePromise<$models.AtprotoIdentity> {
-    return $Call.ByID(1227232271, signInID).then(($result: any) => {
+    return $Call.ByID(1826358117, signInID).then(($result: any) => {
         return $$createType67($result);
     });
 }
@@ -2552,7 +2552,7 @@ export function WaitAtprotoSignIn(signInID: string): $CancellablePromise<$models
  * Signing in again as a known account replaces its session.
  */
 export function WaitFediverseSignIn(signInID: string): $CancellablePromise<$models.FediverseIdentity> {
-    return $Call.ByID(716940353, signInID).then(($result: any) => {
+    return $Call.ByID(4032386371, signInID).then(($result: any) => {
         return $$createType82($result);
     });
 }
@@ -2564,7 +2564,7 @@ export function WaitFediverseSignIn(signInID: string): $CancellablePromise<$mode
  * It may be called once per sign-in; the sign-in is forgotten when it returns.
  */
 export function WaitSignIn(signInID: string): $CancellablePromise<$models.Account> {
-    return $Call.ByID(1396297474, signInID).then(($result: any) => {
+    return $Call.ByID(3549717200, signInID).then(($result: any) => {
         return $$createType0($result);
     });
 }
@@ -2575,7 +2575,7 @@ export function WaitSignIn(signInID: string): $CancellablePromise<$models.Accoun
  * ErrNotFound when there is none.
  */
 export function WaybackCopy(rawURL: string): $CancellablePromise<string> {
-    return $Call.ByID(1078344974, rawURL);
+    return $Call.ByID(3365856516, rawURL);
 }
 
 // Private type creation functions

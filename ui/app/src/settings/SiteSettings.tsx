@@ -1,6 +1,6 @@
-import { Badge, Button, Panel, Dialog, Field, Section, toast } from "@pressroom/components";
+import { Badge, Button, Panel, Dialog, Field, Section, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
+import { errorText, type Account, type Bridge, type SiteSummary } from "@omasiv/bridge";
 import { SaveHistory } from "./SaveHistory";
 import { LocalSiteSection } from "../local";
 import { SiteIdentity } from "./SiteIdentity";

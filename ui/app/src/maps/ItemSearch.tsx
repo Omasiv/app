@@ -1,4 +1,4 @@
-import { RowButton, TextField } from "@pressroom/components";
+import { RowButton, TextField } from "@omasiv/components";
 import { useState } from "react";
 import { filterCandidates, type MapCandidate } from "./mapOps";
 import { MAP_WORDS as W } from "./words";

@@ -10,7 +10,7 @@ The redesign will be built from a small set of base components that follow the d
 
 ## Goals
 
-- A new package `ui/components` (`@pressroom/components`) on Tamagui and `@pressroom/theme`.
+- A new package `ui/components` (`@omasiv/components`) on Tamagui and `@omasiv/theme`.
 - Components:
   - **Panel / Card:** panel background, 14 px radius, hairline border, `shadow`; `floating` variant uses `float`.
   - **Button:** 30 px default and 26 px `small`, fully rounded; variants `default`, `primary` (accent), `danger` (red fill), `ghost`; disabled state; optional icon.
@@ -37,7 +37,7 @@ The redesign will be built from a small set of base components that follow the d
 ## Anti-goals
 
 - Hand-written focus traps, portals or toast queues: those come from Tamagui.
-- Hardcoded colours or sizes: everything from `@pressroom/theme` tokens.
+- Hardcoded colours or sizes: everything from `@omasiv/theme` tokens.
 - DOM-only code outside a `web/` folder.
 
 ## Constraints

@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Notice, TextArea } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, TextArea } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type EntryRef,
   type MicropubPost as Post,
   type MicropubPreview,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { PostImages } from "./PostImages";
 import { Busy, SkelForm } from "../loading";
 

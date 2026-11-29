@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v6/plumbing"
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 // These call push directly with a stale view, the race the public API's

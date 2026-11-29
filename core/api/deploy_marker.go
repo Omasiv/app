@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/feed"
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/feed"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // The build marker (ADR 0050): deploy status for sites whose host has no API the app can ask.

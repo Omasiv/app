@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // Entry files are Markdown files directly in a collection's folder, or the

@@ -19,7 +19,7 @@ const (
 	linkWorkers      = 8
 	linkMaxRedirects = 5
 	linkFlushEvery   = 25
-	linkUserAgent    = "pressroom-link-check"
+	linkUserAgent    = "omasiv-link-check"
 )
 
 // ExternalCheckStatus is the progress of the external link pass.

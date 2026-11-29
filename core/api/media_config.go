@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // MediaConfigEdit is the site's media targets as the user left them, in order
@@ -20,8 +20,8 @@ type MediaConfigEdit struct {
 	Media []schema.Media `json:"media"`
 }
 
-// SaveMediaConfig writes the site's media targets to pressroom.yml on the
-// publish branch (a site without one gets a pressroom.yml holding its
+// SaveMediaConfig writes the site's media targets to omasiv.yml on the
+// publish branch (a site without one gets a omasiv.yml holding its
 // collections too, as when saving collections) and returns the schema as it
 // now loads.
 func (s *Service) SaveMediaConfig(
@@ -67,13 +67,13 @@ func (s *Service) SaveMediaConfig(
 			if !sameMedia(cur.Media, e.Seen) {
 				return &ConflictError{
 					Kind: ConflictStale,
-					Path: "pressroom.yml",
+					Path: "omasiv.yml",
 					Msg:  "the site's media settings changed since they were opened; reload them",
 				}
 			}
-			target := "pressroom.yml"
+			target := "omasiv.yml"
 			var existing []byte
-			for _, name := range []string{"pressroom.yml", "pressroom.yaml"} {
+			for _, name := range []string{"omasiv.yml", "omasiv.yaml"} {
 				if b, err := fs.ReadFile(site, name); err == nil {
 					target, existing = name, b
 					break
@@ -84,7 +84,7 @@ func (s *Service) SaveMediaConfig(
 				return err
 			}
 			if existing == nil && cur.Source != schema.SourceInferred &&
-				cur.Source != schema.SourcePressroom &&
+				cur.Source != schema.SourceOmasiv &&
 				len(cur.Files) > 0 {
 				fb, err := schema.FilesBlock(cur.Files)
 				if err != nil {
@@ -97,7 +97,7 @@ func (s *Service) SaveMediaConfig(
 			}
 			msg := "Update media settings"
 			if existing == nil {
-				msg = "Add pressroom.yml with this site's media settings"
+				msg = "Add omasiv.yml with this site's media settings"
 			}
 			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{target: data}, Message: msg, Author: author}); err != nil {
 				if errors.Is(err, gitsync.ErrConflict) {

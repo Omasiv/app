@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Button, Checkbox, Dialog, Kbd, MessageField, Notice } from "@pressroom/components";
-import { useCommands } from "@pressroom/commands";
+import { Button, Checkbox, Dialog, Kbd, MessageField, Notice } from "@omasiv/components";
+import { useCommands } from "@omasiv/commands";
 import {
   conflictOf,
   errorText,
@@ -12,7 +12,7 @@ import {
   type DraftRef,
   type EntryRef,
   type PublishResult,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { CrossPublishRows } from "../crosspost";
 import { useOnline } from "../sync";
 import { useDeployStatus } from "./DeployStatus";

@@ -1,5 +1,5 @@
-import type { Bridge, EntryRef } from "@pressroom/bridge";
-import type { PaletteSource } from "@pressroom/palette";
+import type { Bridge, EntryRef } from "@omasiv/bridge";
+import type { PaletteSource } from "@omasiv/palette";
 
 export interface SearchNavigation {
   openEntry(siteId: string, ref: EntryRef): void;

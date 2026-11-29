@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, useState } from "react";
-import type { Field, FieldIssue } from "@pressroom/bridge";
+import type { Field, FieldIssue } from "@omasiv/bridge";
 import { FieldError } from "./FieldError";
 import { ImageField } from "../media/media";
 import { DataRefField, RelationField } from "./choices";

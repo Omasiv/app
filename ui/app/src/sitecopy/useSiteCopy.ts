@@ -6,7 +6,7 @@ import type {
   SiteCopyReview,
   SiteCopyResult,
   SiteCopySource,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 export const SITE_COPY_PENDING_KEY = "site-copy-pending-v1";
 export const SITE_COPY_HISTORY_KEY = "site-copy-history-v1";

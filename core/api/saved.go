@@ -15,8 +15,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/webxsid/pressroom/core/clip"
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/clip"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // savedDir holds one folder per saved item in the library: item.yml and copy.md.

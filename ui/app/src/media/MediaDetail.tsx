@@ -1,5 +1,5 @@
-import { Button, Notice, RowButton } from "@pressroom/components";
-import type { EntryRef, MediaItem, MediaTargetStatus, MediaVersion } from "@pressroom/bridge";
+import { Button, Notice, RowButton } from "@omasiv/components";
+import type { EntryRef, MediaItem, MediaTargetStatus, MediaVersion } from "@omasiv/bridge";
 import { formatOf, formatSize, mediaName } from "./mediaFacts";
 
 interface MediaDetailProps {

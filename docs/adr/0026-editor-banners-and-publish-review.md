@@ -24,5 +24,5 @@ The redesign (canvas boards S3 "Entry editor" and G3 "Publish review") shows the
 
 ## Consequences
 
-- `ui/app` depends on `@pressroom/components` and `@tamagui/core` 3.3.1 (the same pin).
+- `ui/app` depends on `@omasiv/components` and `@tamagui/core` 3.3.1 (the same pin).
 - Tests that publish go through the review (`test/support/review.ts`).

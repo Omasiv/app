@@ -1,4 +1,4 @@
-module github.com/webxsid/pressroom/desktop
+module github.com/omasiv/app/desktop
 
 go 1.26.0
 
@@ -43,9 +43,9 @@ require (
 	github.com/ebitengine/purego v0.11.1 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
-	github.com/webxsid/pressroom/core v0.0.0-00010101000000-000000000000
+	github.com/omasiv/app/core v0.0.0-00010101000000-000000000000
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/term v0.46.0 // indirect
 )
 
-replace github.com/webxsid/pressroom/core => ../core
+replace github.com/omasiv/app/core => ../core

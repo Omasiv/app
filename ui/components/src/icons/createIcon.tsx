@@ -10,7 +10,7 @@ export interface IconProps extends SVGProps<SVGSVGElement> {
 const iconComponents = new WeakSet<object>();
 
 /** True when `type` is an icon component created with `createIcon`. */
-export function isPressroomIcon(type: unknown): boolean {
+export function isOmasivIcon(type: unknown): boolean {
   return typeof type === "function" && iconComponents.has(type);
 }
 

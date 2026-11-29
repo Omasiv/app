@@ -16,7 +16,7 @@ Collections cover posts and pages that share fields. Real sites also have one-of
   - `section` edits one top-level key of a data file: a TOML `[table]` or a YAML mapping.
   - Fields left out are inferred from the file's values.
 - **Where files come from.**
-  - pressroom.yml has `files:`. Pages CMS's `type: file` and Decap's file collections are read too; they used to be skipped.
+  - omasiv.yml has `files:`. Pages CMS's `type: file` and Decap's file collections are read too; they used to be skipped.
   - A config that lists no files, and a site with no config, gets proposals from its generator:
     - Hugo: the site title and `[params]`, plus `data/*`.
     - Zola: the title, description and `[extra]`.
@@ -36,7 +36,7 @@ Collections cover posts and pages that share fields. Real sites also have one-of
 - **API.** `GetFile` and `SaveFile` work like entries. A save goes to a draft named `_files/<name>`, which is published, discarded and restarted with the existing calls. `DraftSummary.File` says which file a draft changes, matched by draft name first.
   - Files that share a path (Hugo's `site` and `params`) share its draft, and the screen says so.
   - When the file changed on the publish branch since the draft began, the file's screen offers to keep the draft (`RestartDraft`) or discard it.
-  - The collections editor writes a Decap or Pages CMS site's single files into the new pressroom.yml, so their names and drafts stay.
+  - The collections editor writes a Decap or Pages CMS site's single files into the new omasiv.yml, so their names and drafts stay.
 
 ### Suggestions
 
@@ -67,6 +67,6 @@ Package `feed` reports three parts of a site's search and sharing setup per gene
 
 ## Consequences
 
-- Moving a collection to pressroom.yml (the collections editor) keeps the inferred single files, because a config without `files:` still gets proposals.
+- Moving a collection to omasiv.yml (the collections editor) keeps the inferred single files, because a config without `files:` still gets proposals.
 - Hugo's `_internal/...` templates are the long-standing names. Newer Hugo versions also accept them.
 - Astro, Eleventy and Zola sharing tags depend on each site's own layout props, so they are reported with guidance rather than written.

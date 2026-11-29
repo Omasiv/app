@@ -1,5 +1,5 @@
-import { toast } from "@pressroom/components";
-import { errorText, type Bridge } from "@pressroom/bridge";
+import { toast } from "@omasiv/components";
+import { errorText, type Bridge } from "@omasiv/bridge";
 import { useState } from "react";
 import { MAP_WORDS as W } from "./words";
 

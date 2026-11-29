@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
-import { colors } from "@pressroom/theme";
+import { colors } from "@omasiv/theme";
 import userEvent from "@testing-library/user-event";
 import { Badge, StatusBadge } from "../../src";
 import { css, renderThemed } from "../support/render";

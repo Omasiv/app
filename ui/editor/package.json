@@ -1,5 +1,5 @@
 {
-  "name": "@pressroom/editor",
+  "name": "@omasiv/editor",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -27,8 +27,8 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
     "@lezer/highlight": "1.2.5",
-    "@pressroom/bridge": "workspace:*",
-    "@pressroom/components": "workspace:*",
+    "@omasiv/bridge": "workspace:*",
+    "@omasiv/components": "workspace:*",
     "dompurify": "3.4.17",
     "marked": "18.1.2"
   }

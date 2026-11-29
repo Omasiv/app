@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@omasiv/components";
 import {
   createContext,
   useCallback,
@@ -101,7 +101,7 @@ export function WindowCloseGuard({
           const close = () => bridge.confirmClose?.();
           if (beforeClose) beforeClose(close);
           else close();
-        }, "Close pressroom"),
+        }, "Close omasiv"),
       ),
     [bridge, confirmIfDirty, beforeClose],
   );

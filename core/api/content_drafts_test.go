@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 func TestListDrafts(t *testing.T) {
@@ -71,8 +71,8 @@ func TestListDraftsWithBrokenConfig(t *testing.T) {
 	_, url := seedFiles(
 		t,
 		map[string]string{
-			"pressroom.yml": "version: 1\ncollections: [{name: x, path: x, filename: [bad]}]\n",
-			"x/a.md":        "---\ntitle: A\n---\n",
+			"omasiv.yml": "version: 1\ncollections: [{name: x, path: x, filename: [bad]}]\n",
+			"x/a.md":     "---\ntitle: A\n---\n",
 		},
 	)
 	s := newService(t, t.TempDir())

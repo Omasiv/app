@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { EntryLinks, Link } from "@pressroom/bridge";
+import type { EntryLinks, Link } from "@omasiv/bridge";
 import { LinksPanel } from "../../../src/content/panel/LinksPanel";
 
 const ref = (p: string) => ({ collection: "posts", path: `content/posts/${p}.md` });

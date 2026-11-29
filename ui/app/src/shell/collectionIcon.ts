@@ -1,5 +1,5 @@
-import type { Collection } from "@pressroom/bridge";
-import type { NavIconName } from "@pressroom/components";
+import type { Collection } from "@omasiv/bridge";
+import type { NavIconName } from "@omasiv/components";
 
 // Words in a collection's name or label that say what it holds. The first icon whose words match wins.
 const BY_WORD: Array<[NavIconName, string[]]> = [
@@ -73,7 +73,7 @@ const words = (s: string) =>
     .filter(Boolean)
     .map(stem);
 
-/** The icons a collection can be given in pressroom.yml, in the order the editor shows them. */
+/** The icons a collection can be given in omasiv.yml, in the order the editor shows them. */
 export const COLLECTION_ICONS: NavIconName[] = [
   "doc",
   "pen",

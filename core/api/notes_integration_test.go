@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func integrationLibrary(t *testing.T, dir string, url string) *Service {

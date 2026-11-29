@@ -1,4 +1,4 @@
-import { Button, Slider, Switch } from "@pressroom/components";
+import { Button, Slider, Switch } from "@omasiv/components";
 import { MAP_DISPLAY_RANGE, type MapDisplay } from "./mapDisplay";
 import { MAP_WORDS as W } from "./words";
 

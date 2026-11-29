@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice } from "@omasiv/components";
 import {
   errorText,
   type Bridge,
@@ -7,7 +7,7 @@ import {
   type MapNode,
   type MapOp,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
 import { AddNodeDialog, type AddStart } from "./AddNodeDialog";

@@ -13,9 +13,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/schema"
 )
 
 const contentConfig = `version: 1
@@ -38,7 +38,7 @@ collections:
 
 // contentFiles is a small site with the shapes ListEntries must handle.
 var contentFiles = map[string]string{
-	"pressroom.yml":                     contentConfig,
+	"omasiv.yml":                        contentConfig,
 	"content/posts/2026-01-05-hello.md": "---\ntitle: Hello\ndate: 2026-01-05\n# a comment\ntags: [a, b]\n---\n\nHello body.\n",
 	"content/posts/crlf.md":             "---\r\ntitle: Windows\r\ndate: 2026-02-01\r\n---\r\n\r\nCRLF body.\r\n",
 	"content/posts/trip/index.md":       "---\ntitle: A Trip\ndate: 2025-12-24\n---\nTrip.\n",
@@ -303,7 +303,7 @@ func TestGetEntryFormats(t *testing.T) {
 	}
 	for _, bad := range []EntryRef{
 		{Collection: "posts", Path: "content/posts/missing.md"},
-		{Collection: "posts", Path: "content/posts/../../pressroom.yml"},
+		{Collection: "posts", Path: "content/posts/../../omasiv.yml"},
 		{Collection: "posts", Path: "content/pages/about.md"},
 		{Collection: "nope", Path: "content/posts/plain.md"},
 	} {

@@ -1,6 +1,6 @@
-import { Button, Checkbox, Notice, Select, TextField } from "@pressroom/components";
+import { Button, Checkbox, Notice, Select, TextField } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@pressroom/bridge";
+import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@omasiv/bridge";
 import { LoadingLine } from "../loading";
 import { SIGN_HELP, SIGN_LABEL, refusal } from "./words";
 

@@ -15,9 +15,9 @@ collections:
 
 func blueskySite(cfg string) fstest.MapFS {
 	return fstest.MapFS{
-		"content/posts/a.md":     {Data: []byte("---\ntitle: A\n---\n")},
-		"content/notes/b.md":     {Data: []byte("---\ntitle: B\n---\n")},
-		".pressroom/bluesky.yml": {Data: []byte(cfg)},
+		"content/posts/a.md":  {Data: []byte("---\ntitle: A\n---\n")},
+		"content/notes/b.md":  {Data: []byte("---\ntitle: B\n---\n")},
+		".omasiv/bluesky.yml": {Data: []byte(cfg)},
 	}
 }
 
@@ -73,7 +73,7 @@ func TestInvalidBlueskyNeverBlocksLoad(t *testing.T) {
 
 func TestBlueskyKeyCannotBeAnotherServicesKey(t *testing.T) {
 	fs := blueskySite(blueskyOK + "key: shared\n")
-	fs[".pressroom/fediverse.yml"] = &fstest.MapFile{Data: []byte(fediverseOK + "key: shared\n")}
+	fs[".omasiv/fediverse.yml"] = &fstest.MapFile{Data: []byte(fediverseOK + "key: shared\n")}
 	s, _ := Load(fs)
 	if s.Bluesky != nil || !strings.Contains(s.BlueskyError, "already") {
 		t.Errorf("bluesky = %+v, error %q", s.Bluesky, s.BlueskyError)

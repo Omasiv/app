@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button } from "@omasiv/components";
 import { useId, type ReactNode } from "react";
 
 export type DestTone = "ok" | "off" | "warn";

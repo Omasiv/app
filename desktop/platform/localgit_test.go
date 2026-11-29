@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/api"
-	"github.com/webxsid/pressroom/desktop/platform"
+	"github.com/omasiv/app/core/api"
+	"github.com/omasiv/app/desktop/platform"
 )
 
 func needGit(t *testing.T) {
@@ -365,15 +365,15 @@ func TestProbe(t *testing.T) {
 func TestDropRefsUnderGitsLock(t *testing.T) {
 	dir := newRepo(t, map[string]string{"a.md": "a\n"})
 	h := head(t, dir)
-	for _, r := range []string{"refs/pressroom/s1/a", "refs/pressroom/s1/b/c", "refs/pressroom/s2/a"} {
+	for _, r := range []string{"refs/omasiv/s1/a", "refs/omasiv/s1/b/c", "refs/omasiv/s2/a"} {
 		run(t, dir, nil, "update-ref", r, h)
 	}
 	run(t, dir, nil, "pack-refs", "--all")
-	if err := platform.NewLocalGit().DropRefs(context.Background(), dir, "refs/pressroom/s1/"); err != nil {
+	if err := platform.NewLocalGit().DropRefs(context.Background(), dir, "refs/omasiv/s1/"); err != nil {
 		t.Fatal(err)
 	}
-	got := run(t, dir, nil, "for-each-ref", "--format=%(refname)", "refs/pressroom/")
-	if got != "refs/pressroom/s2/a" || run(t, dir, nil, "rev-parse", "main") != h {
+	got := run(t, dir, nil, "for-each-ref", "--format=%(refname)", "refs/omasiv/")
+	if got != "refs/omasiv/s2/a" || run(t, dir, nil, "rev-parse", "main") != h {
 		t.Fatalf("refs left: %q", got)
 	}
 }

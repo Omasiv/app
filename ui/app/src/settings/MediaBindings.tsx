@@ -1,4 +1,4 @@
-import { Badge, Panel, Field, Notice, Section, Select, toast } from "@pressroom/components";
+import { Badge, Panel, Field, Notice, Section, Select, toast } from "@omasiv/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type MediaTarget,
   type SiteSummary,
   type StorageIdentity,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { StorageForm } from "./StorageForm";
 import { Skeleton } from "../loading";
 

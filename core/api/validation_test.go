@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 const validationConfig = `version: 1
@@ -26,7 +26,7 @@ collections:
 func validationSite(t *testing.T, extra map[string]string) (*Service, SiteSummary) {
 	t.Helper()
 	files := map[string]string{
-		"pressroom.yml":      validationConfig,
+		"omasiv.yml":         validationConfig,
 		"content/posts/a.md": "---\ntitle: Alpha\nslug: alpha\n---\nA\n",
 		"content/posts/b.md": "---\ntitle: Beta\nslug: beta\n---\nB\n",
 		"content/notes/n.md": "---\ntitle: A note\n---\nN\n",

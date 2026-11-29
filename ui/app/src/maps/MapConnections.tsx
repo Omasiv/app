@@ -1,6 +1,6 @@
-import { Divider, Menu, RowButton } from "@pressroom/components";
+import { Divider, Menu, RowButton } from "@omasiv/components";
 import { useMemo } from "react";
-import type { MapEdgeKind, MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
+import type { MapEdgeKind, MapGraphEdge, MapGraphNode } from "@omasiv/bridge";
 import { KindGlyph } from "./KindGlyph";
 import { edgeId } from "./MapCanvas";
 import type { InspectorEdits } from "./MapInspectorEdit";

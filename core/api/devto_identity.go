@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/devto"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/devto"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // dev.to accounts (ADR 0059): one API key each, on this device. A site's
-// .pressroom/devto.yml names the account it posts as, by username. Keys live
+// .omasiv/devto.yml names the account it posts as, by username. Keys live
 // only in the secrets store; devto.json lists the accounts.
 
 const (

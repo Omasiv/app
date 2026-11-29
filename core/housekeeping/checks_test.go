@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 var now = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)

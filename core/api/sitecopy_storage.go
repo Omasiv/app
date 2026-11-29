@@ -5,8 +5,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/media"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/media"
+	"github.com/omasiv/app/core/schema"
 )
 
 // siteCopyS3 resolves a configured media target using existing bindings without

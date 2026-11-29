@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakepds"
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/internal/fakepds"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/schema"
 )
 
 // atprotoSite is the content site on a Service signed in to the fake PDS.

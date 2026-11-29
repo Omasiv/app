@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/micropub"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/micropub"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // Micropub accounts (ADR 0058): a Micropub endpoint and an access token the

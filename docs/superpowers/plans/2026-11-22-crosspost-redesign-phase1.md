@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Stored values `off` / `explicit` / `auto` and the `.pressroom/*.yml` files do not change; only the words do. No migration (project rule).
+- Stored values `off` / `explicit` / `auto` and the `.omasiv/*.yml` files do not change; only the words do. No migration (project rule).
 - State is a word plus a mark (✓ ✕ !), never colour alone. No accent edge on Auto cards.
 - Statuses come from the core; do not re-implement rules in the interface (limit counts, shortcode detection, signed-out).
 - After any `core/api` change: `pnpm bindings`, then update `ui/bridge`, `desktop/frontend/src/bridge/wails.ts` and the fake bridge in the same change.

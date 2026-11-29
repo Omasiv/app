@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/schema"
 )
 
 // onServer is the file at rev ("" = missing) on the remote.
@@ -349,7 +349,7 @@ func TestSaveDraftBadPath(t *testing.T) { // Review Focus 2
 	srv, _, s, site := contentSite(t)
 	main := open(t, s, site.ID, "posts", "content/posts/crlf.md").Base
 	before := srv.Requests()
-	for _, p := range []string{"content/posts/../../pressroom.yml", "/etc/passwd", "content/pages/about.md", ".git/config"} {
+	for _, p := range []string{"content/posts/../../omasiv.yml", "/etc/passwd", "content/pages/about.md", ".git/config"} {
 		_, err := s.SaveDraft(
 			context.Background(),
 			site.ID,
@@ -560,7 +560,7 @@ func TestSaveDraftFullFormOverJSON(t *testing.T) {
 // Filename tokens naming a field are filled from the new entry's values.
 func TestSaveDraftNewFieldTokens(t *testing.T) {
 	files := map[string]string{
-		"pressroom.yml": `version: 1
+		"omasiv.yml": `version: 1
 collections:
   - name: now
     path: now

@@ -1,5 +1,5 @@
-import { useCommands } from "@pressroom/commands";
-import type { MapGraphNode } from "@pressroom/bridge";
+import { useCommands } from "@omasiv/commands";
+import type { MapGraphNode } from "@omasiv/bridge";
 
 export interface MapCommandActions {
   refreshing: boolean;

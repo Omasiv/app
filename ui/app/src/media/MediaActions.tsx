@@ -1,7 +1,7 @@
-import { useCommands } from "@pressroom/commands";
-import { ActionBar, Button, CloseIcon, Dialog, IconButton, Notice } from "@pressroom/components";
+import { useCommands } from "@omasiv/commands";
+import { ActionBar, Button, CloseIcon, Dialog, IconButton, Notice } from "@omasiv/components";
 import { useState } from "react";
-import { errorText, type Bridge, type MediaItem } from "@pressroom/bridge";
+import { errorText, type Bridge, type MediaItem } from "@omasiv/bridge";
 import { mediaName } from "./mediaFacts";
 
 /** The address to paste into a page: the public path when there is one, else the repository path. */

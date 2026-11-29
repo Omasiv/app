@@ -6,7 +6,7 @@
 
 `core/schema` turns a site's files into one `Schema` (collections and their fields). It reads the site through `io/fs.FS`, so it knows nothing about git or the OS.
 
-**Loading.** `Load` uses the first config file found, in the order of ADR 0004: `pressroom.yml` or `.yaml`; `.pages.yml` or `.yaml`; a Decap or Sveltia config at `static/admin/config.yml`, `public/admin/config.yml`, `admin/config.yml` or `src/admin/config.yml`. With no config file the schema is inferred. A config file that exists but is invalid is an error that names the file and, where the parser knows it, the line. `Load` does not fall through to the next source: a silent fallback would show a different schema with no explanation. A config that is valid but defines nothing this app can edit (an empty file, media settings only, single-file entries only) gives an inferred schema with a warning that names the file, so the app is not empty.
+**Loading.** `Load` uses the first config file found, in the order of ADR 0004: `omasiv.yml` or `.yaml`; `.pages.yml` or `.yaml`; a Decap or Sveltia config at `static/admin/config.yml`, `public/admin/config.yml`, `admin/config.yml` or `src/admin/config.yml`. With no config file the schema is inferred. A config file that exists but is invalid is an error that names the file and, where the parser knows it, the line. `Load` does not fall through to the next source: a silent fallback would show a different schema with no explanation. A config that is valid but defines nothing this app can edit (an empty file, media settings only, single-file entries only) gives an inferred schema with a warning that names the file, so the app is not empty.
 
 **Config files are untrusted input.** They come from whatever repository the user opens. Fields may nest five levels and one file may define 10,000 fields; both are checked while walking, because YAML aliases let a small file describe a huge or endless tree. Merge keys (`<<`) are followed. A collection's `path` and `filename` must be valid slash-separated paths with no `.`, `..` or empty parts and no backslashes; they are refused, not cleaned.
 
@@ -54,10 +54,10 @@ Every adapter still takes its fields from sampled files. The generator's own sou
 
 ## Consequences
 
-- An inferred schema is a guess from at most 20 files. It is meant to be shown as a proposal the user can save as `pressroom.yml`, not treated as the truth.
+- An inferred schema is a guess from at most 20 files. It is meant to be shown as a proposal the user can save as `omasiv.yml`, not treated as the truth.
 - Nested keys come out in first-seen order across files but alphabetical within one map, because decoded frontmatter maps have no order.
 - Lists of numbers, mixed lists and objects nested more than three deep are `raw`.
 - Single-file entries (`files:` in Decap, `type: file` in Pages CMS) are skipped with a warning.
 - `Collection` does not say whether entries may live in sub-folders. Jekyll collections are proposed as one collection per root, but whoever lists entries (`core/content`) has to decide how sub-folders are read; a Markdown file inside a Hugo page bundle still shows up as its own collection.
 - Not checked against the tools' current docs: Pages CMS's default filename, its `options.multiple`, and that it picks a data format from the file extension.
-- The wiring into `core/api` (`GetSchema`, `ProposeSchema`) over a git revision is ADR 0008. Not done: writing `pressroom.yml` (`SaveSchema`).
+- The wiring into `core/api` (`GetSchema`, `ProposeSchema`) over a git revision is ADR 0008. Not done: writing `omasiv.yml` (`SaveSchema`).

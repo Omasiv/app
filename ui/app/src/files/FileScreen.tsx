@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, Notice } from "@pressroom/components";
+import { Badge, Button, Dialog, Notice } from "@omasiv/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain } from "../sync/offline";
 import {
@@ -9,10 +9,10 @@ import {
   type DraftRef,
   type SchemaFile,
   type SiteFile,
-} from "@pressroom/bridge";
-import { EntryForm, formDiff } from "@pressroom/forms";
-import { MarkdownEditor, Preview } from "@pressroom/editor";
-import { useCommands } from "@pressroom/commands";
+} from "@omasiv/bridge";
+import { EntryForm, formDiff } from "@omasiv/forms";
+import { MarkdownEditor, Preview } from "@omasiv/editor";
+import { useCommands } from "@omasiv/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { useDirtyGuard } from "../shell/dirty";
 import { DeployStatus } from "../content/DeployStatus";

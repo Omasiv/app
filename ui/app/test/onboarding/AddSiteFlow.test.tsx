@@ -2,7 +2,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Account, Repository, SiteSummary } from "@pressroom/bridge";
+import type { Account, Repository, SiteSummary } from "@omasiv/bridge";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { setOnline } from "../support/online";

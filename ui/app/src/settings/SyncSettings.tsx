@@ -1,4 +1,4 @@
-import { Badge, Field, RadioGroup } from "@pressroom/components";
+import { Badge, Field, RadioGroup } from "@omasiv/components";
 import type { ReactNode } from "react";
 
 /** One of the page's three cards, its title and description inside it. */

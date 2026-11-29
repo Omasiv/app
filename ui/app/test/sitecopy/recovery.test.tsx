@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { SiteCopyPlan } from "@pressroom/bridge";
+import type { SiteCopyPlan } from "@omasiv/bridge";
 import { useSiteCopy } from "../../src/sitecopy";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 

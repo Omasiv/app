@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // writeLibraryFiles commits raw files to the local Library, for tests that

@@ -1,6 +1,6 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice } from "@omasiv/components";
 import { useEffect, useRef } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 import type { AddJob } from "./addJob";
 
 export const ADD_STEPS = [

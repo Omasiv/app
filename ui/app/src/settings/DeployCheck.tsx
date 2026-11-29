@@ -8,10 +8,10 @@ import {
   Switch,
   TextField,
   toast,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { errorText, type Bridge, type BuildMarker, type SiteSummary } from "@pressroom/bridge";
+import { errorText, type Bridge, type BuildMarker, type SiteSummary } from "@omasiv/bridge";
 
 function useMarker(bridge: Bridge, siteId: string) {
   const [m, setM] = useState<BuildMarker | null>(null);

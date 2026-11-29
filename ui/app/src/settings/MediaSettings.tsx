@@ -9,7 +9,7 @@ import {
   Segmented,
   Select,
   TextField,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { SaveContext, useHeaderSave } from "./headerSave";
@@ -21,17 +21,17 @@ import {
   type Schema,
   type SiteSummary,
   type StorageIdentity,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { Busy, SkelSettings } from "../loading";
 
 const SOURCE_NOTE: Record<string, string> = {
-  "pressroom.yml": "",
+  "omasiv.yml": "",
   ".pages.yml":
-    "These media sources come from .pages.yml. Saving writes them to pressroom.yml, which then takes precedence; .pages.yml is left as it is.",
+    "These media sources come from .pages.yml. Saving writes them to omasiv.yml, which then takes precedence; .pages.yml is left as it is.",
   decap:
-    "These media sources come from the site's Decap config. Saving writes them to pressroom.yml, which then takes precedence; the Decap config is left as it is.",
+    "These media sources come from the site's Decap config. Saving writes them to omasiv.yml, which then takes precedence; the Decap config is left as it is.",
   inferred:
-    "These were worked out from the site's folders. Saving writes them to a new pressroom.yml.",
+    "These were worked out from the site's folders. Saving writes them to a new omasiv.yml.",
 };
 
 /** What a saved storage tells us about a source: its endpoint, and a bucket when the endpoint is written path-style. */
@@ -138,7 +138,7 @@ export function MediaSettings({
       setSchema(s);
       setList(s.media ?? []);
       setOpen(null);
-      setStatus("Media settings saved to pressroom.yml");
+      setStatus("Media settings saved to omasiv.yml");
       onChanged();
     } catch (e) {
       setError(explain(e, "Saving the media settings"));
@@ -454,8 +454,8 @@ export function MediaSettings({
       </div>
       <OfflineNote online={online} needs="Saving the media settings" />
       <p className="ss-hint">
-        Saving commits pressroom.yml straight to {site.branch}. Removing a source keeps its files.
-        Keys and endpoints for object storage are set per device in Settings &gt; Object storage.
+        Saving commits omasiv.yml straight to {site.branch}. Removing a source keeps its files. Keys
+        and endpoints for object storage are set per device in Settings &gt; Object storage.
       </p>
     </Section>
   );

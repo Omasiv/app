@@ -19,7 +19,7 @@ Desktop is where a site is set up and tuned. The phone is for **capture and ligh
 - `core/` is cgo-free; no `os/exec` outside the test git server. CI builds `tools/gomobile-smoke` (binds `api.New`) so this stays true.
 - OS pieces are already interfaces or options: `core/secrets` (keychain), `Options.PreviewRunner`, `Options.RenderPDF`, `HTTPClient`, `CloneProgress`. Desktop implements them in `desktop/platform/`.
 - Worktree-less git (ADR 0003) is the same path mobile needs: shallow, partial clone, no checkout, saves local, one fetch + one push to sync (ADR 0032).
-- `ui/*` is shell-agnostic: `@pressroom/bridge` is the only way screens reach the core; the fake bridge runs the whole UI in tests. Tamagui (ADR 0023) and a memory router (ADR 0038) are used.
+- `ui/*` is shell-agnostic: `@omasiv/bridge` is the only way screens reach the core; the fake bridge runs the whole UI in tests. Tamagui (ADR 0023) and a memory router (ADR 0038) are used.
 - Not done and not designed: phone layouts (plan item 23), a native bridge, any Expo code.
 
 ## 3. Architecture
@@ -73,7 +73,7 @@ Desktop is where a site is set up and tuned. The phone is for **capture and ligh
 1. **iOS first, Android first, or both at once?** Recommendation: iOS first (the spike covers both, shipping starts with one). - build both ship iOS
 2. **Apple Developer and Google Play accounts:** needed for device builds, TestFlight and the share extension; is there one? - Apple Developer account
 3. **Minimum OS:** iOS 17+, Android 10+ unless you say otherwise. - sounds good
-4. **Rename:** `pressroom` is a codename and the app id and store listing need the final name; when will it be decided? - pending
+4. **Rename:** `omasiv` is a codename and the app id and store listing need the final name; when will it be decided? - pending
 5. **A domain** for atproto client metadata and universal links (can wait until MB4+). - pending
 
 ## 7. First steps

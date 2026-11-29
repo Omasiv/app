@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakepds"
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/internal/fakepds"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/schema"
 )
 
 // localCrossSite is the content fixture as a local site, signed in to the fake PDS, with

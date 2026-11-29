@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 const sample = `<opml version="1.0"><body>

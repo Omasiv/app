@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 // Kind names a check.

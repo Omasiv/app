@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/hosts"
 )
 
 // ErrAppNotInstalled: the GitHub App cannot reach the repository. Either it

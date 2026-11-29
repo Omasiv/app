@@ -1,4 +1,4 @@
-import type { MediaItem } from "@pressroom/bridge";
+import type { MediaItem } from "@omasiv/bridge";
 
 /** The file's name as written ("harbour.jpg"). */
 export function mediaName(item: MediaItem): string {

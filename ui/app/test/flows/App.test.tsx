@@ -350,7 +350,7 @@ describe("App", () => {
 
   it("shows a schema error instead of a blank screen", async () => {
     const b = createFakeBridge(sampleSeed());
-    b.fail("getSchema", new Error("pressroom.yml: line 3: bad indentation"), 10);
+    b.fail("getSchema", new Error("omasiv.yml: line 3: bad indentation"), 10);
     await renderApp(<App bridge={b} />);
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",

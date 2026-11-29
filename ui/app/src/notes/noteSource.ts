@@ -1,5 +1,5 @@
-import type { Bridge, LibraryNote } from "@pressroom/bridge";
-import type { ReferenceSource } from "@pressroom/editor";
+import type { Bridge, LibraryNote } from "@omasiv/bridge";
+import type { ReferenceSource } from "@omasiv/editor";
 
 export type NoteLink = { kind: "note"; id: string } | { kind: "saved"; id: string };
 

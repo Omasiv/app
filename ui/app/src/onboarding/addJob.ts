@@ -6,7 +6,7 @@ import {
   type AddSiteRequest,
   type Bridge,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 /** Why adding a site failed, in the terms the person can act on. */
 export type FailureKind = "not-installed" | "no-access" | "offline" | "token" | "folder" | "other";

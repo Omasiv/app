@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderScreen as render } from "../../support/render";
 import userEvent from "@testing-library/user-event";
-import type { EntrySummary } from "@pressroom/bridge";
+import type { EntrySummary } from "@omasiv/bridge";
 import { EntryCard, ViewToggle } from "../../../src/content/list";
 
 const entry = (over: Partial<EntrySummary> = {}): EntrySummary => ({

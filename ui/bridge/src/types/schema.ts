@@ -138,7 +138,7 @@ export interface CollectionEdit {
   was?: string;
   collection: Collection;
 }
-export type SchemaSource = "pressroom.yml" | ".pages.yml" | "decap" | "inferred";
+export type SchemaSource = "omasiv.yml" | ".pages.yml" | "decap" | "inferred";
 export interface Schema {
   source: SchemaSource;
   /** The config file read; absent when inferred. */

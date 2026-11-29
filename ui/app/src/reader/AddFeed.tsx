@@ -1,6 +1,6 @@
-import { Badge, Button, Kbd, Notice, Select, TextField } from "@pressroom/components";
+import { Badge, Button, Kbd, Notice, Select, TextField } from "@omasiv/components";
 import { useState } from "react";
-import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
+import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@omasiv/bridge";
 import { FeedTile } from "./FeedTile";
 import { Icon } from "./icons";
 import { Spinner } from "../loading";

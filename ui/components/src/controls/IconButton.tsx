@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, type ReactNode, type SVGProps } from "react";
 import { styled, View } from "@tamagui/core";
-import { isPressroomIcon } from "../icons";
+import { isOmasivIcon } from "../icons";
 
 const Square = styled(View, {
   name: "IconButton",
@@ -56,7 +56,7 @@ function sized(icon: ReactNode, px: number): ReactNode {
     if (p.width !== undefined || p.height !== undefined) return icon;
     return cloneElement(icon, { width: px, height: px });
   }
-  if (isPressroomIcon(icon.type)) {
+  if (isOmasivIcon(icon.type)) {
     if (p.size !== undefined || p.width !== undefined || p.height !== undefined) return icon;
     return cloneElement(icon, { size: px });
   }

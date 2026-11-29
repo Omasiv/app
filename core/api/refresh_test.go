@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/internal/fakegithub"
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/internal/fakegithub"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 const testClientID = "test-client"

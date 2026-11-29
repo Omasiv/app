@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/hosts"
 )
 
 // A deploy provider is one hosting company's API for build status and logs (ADR 0052). Everything the app does

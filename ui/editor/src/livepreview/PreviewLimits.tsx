@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button } from "@pressroom/components";
-import type { PreviewLimit } from "@pressroom/bridge";
+import { Button } from "@omasiv/components";
+import type { PreviewLimit } from "@omasiv/bridge";
 
 export interface PreviewLimitsProps {
   limits: PreviewLimit[];

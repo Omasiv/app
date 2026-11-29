@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 func saveDraft(t *testing.T, r *gitsync.Repo, name string, files map[string]string) string {

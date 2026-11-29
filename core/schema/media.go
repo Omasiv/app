@@ -173,9 +173,9 @@ func decapMedia(root *yaml.Node) ([]Media, error) {
 	return []Media{*m}, nil
 }
 
-// pressroomMedia reads pressroom.yml "media": one mapping, or a list of
+// omasivMedia reads omasiv.yml "media": one mapping, or a list of
 // named mappings (the first is the default).
-func pressroomMedia(root *yaml.Node) ([]Media, error) {
+func omasivMedia(root *yaml.Node) ([]Media, error) {
 	n := get(root, "media")
 	if n == nil {
 		return nil, nil
@@ -191,7 +191,7 @@ func pressroomMedia(root *yaml.Node) ([]Media, error) {
 		if !isMap(n) {
 			return nil, at(n, "media must be a mapping or a list of mappings")
 		}
-		m, err := pressroomTarget(n)
+		m, err := omasivTarget(n)
 		if err != nil {
 			return nil, err
 		}
@@ -200,7 +200,7 @@ func pressroomMedia(root *yaml.Node) ([]Media, error) {
 	return out, nil
 }
 
-func pressroomTarget(n *yaml.Node) (*Media, error) {
+func omasivTarget(n *yaml.Node) (*Media, error) {
 	name, err := str(n, "name")
 	if err != nil {
 		return nil, err

@@ -1,4 +1,4 @@
-import { Button, Popover } from "@pressroom/components";
+import { Button, Popover } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
 import { LogView } from "../deploys/LogView";
@@ -8,7 +8,7 @@ import {
   type Bridge,
   type DeployLog,
   type DeployStatus as Status,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 const LABEL: Record<Status["state"], string> = {
   none: "No deploy reported yet",

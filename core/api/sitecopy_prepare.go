@@ -11,10 +11,10 @@ import (
 	"path"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/feed"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
-	"github.com/webxsid/pressroom/core/sitecopy"
+	"github.com/omasiv/app/core/feed"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
+	"github.com/omasiv/app/core/sitecopy"
 )
 
 type siteCopySnapshot struct {

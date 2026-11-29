@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // plainClient has no keep-alives, so finished checks leave no goroutines behind.
@@ -134,7 +134,7 @@ func TestCheckURLSkipsLocal(t *testing.T) {
 	if r := checkURL(context.Background(), plainClient(time.Second), withUser, true); r.Status != "ok" {
 		t.Fatalf("%+v", r)
 	}
-	if got, _ := auth.Load().(string); got != "|pressroom-link-check" {
+	if got, _ := auth.Load().(string); got != "|omasiv-link-check" {
 		t.Errorf("Authorization and User-Agent = %q", got)
 	}
 }
@@ -147,7 +147,7 @@ func linkSite(t *testing.T, opts Options, urls []string) (*Service, SiteSummary)
 		body = append(body, "[l]("+u+")")
 	}
 	_, url := seedFiles(t, map[string]string{
-		"pressroom.yml":         contentConfig,
+		"omasiv.yml":            contentConfig,
 		"content/posts/post.md": "---\ntitle: Post\n---\n" + strings.Join(body, "\n") + "\n",
 	})
 	s, err := New(t.TempDir(), secrets.NewMemory(), opts)

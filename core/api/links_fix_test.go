@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 const fixLine = "[a](/old/) and [b](/old/)"
@@ -21,7 +21,7 @@ func fixSite(t *testing.T, helloBody string) (*Service, SiteSummary) {
 	for k, v := range contentFiles {
 		files[k] = v
 	}
-	files["pressroom.yml"] = contentConfig + "  - name: notes\n    path: notes\n    fields:\n      - {name: title, type: string}\n"
+	files["omasiv.yml"] = contentConfig + "  - name: notes\n    path: notes\n    fields:\n      - {name: title, type: string}\n"
 	files[helloPath] = "---\ntitle: Hello\ndate: 2026-01-05\n---\n" + helloBody
 	files["content/posts/target.md"] = "---\ntitle: Target\n---\nTarget.\n"
 	files["notes/n.md"] = "---\ntitle: N\n---\nN.\n"

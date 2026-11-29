@@ -15,7 +15,7 @@ import {
   TextField,
   Tooltip,
 } from "../../src";
-import { size } from "@pressroom/theme";
+import { size } from "@omasiv/theme";
 import { renderThemed } from "../support/render";
 
 describe("Checkbox", () => {

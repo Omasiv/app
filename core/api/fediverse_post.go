@@ -9,10 +9,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/webxsid/pressroom/core/fediverse"
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/fediverse"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // Posting a published entry to the fediverse and reading its replies (ADR

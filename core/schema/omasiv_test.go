@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestParsePressroom(t *testing.T) {
-	s, err := ParsePressroom([]byte(`version: 1
+func TestParseOmasiv(t *testing.T) {
+	s, err := ParseOmasiv([]byte(`version: 1
 site: {name: Blog}            # sections we do not read are ignored
 collections:
   - name: posts
@@ -31,7 +31,7 @@ collections:
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Schema{Source: SourcePressroom, Collections: []Collection{
+	want := Schema{Source: SourceOmasiv, Collections: []Collection{
 		{
 			Name: "posts", Label: "Posts", Path: "content/posts", Filename: "{year}-{month}-{day}-{slug}.md", Format: TOMLFrontmatter,
 			Fields: []Field{
@@ -59,13 +59,13 @@ collections:
 		t.Errorf("got  %+v\nwant %+v", s, want)
 	}
 
-	empty, err := ParsePressroom([]byte("version: 1\n"))
+	empty, err := ParseOmasiv([]byte("version: 1\n"))
 	if err != nil || empty.Collections == nil || len(empty.Collections) != 0 {
 		t.Errorf("no collections: %+v, %v (want an empty, non-nil list)", empty, err)
 	}
 }
 
-func TestParsePressroomErrors(t *testing.T) {
+func TestParseOmasivErrors(t *testing.T) {
 	col := func(fields string) string {
 		return "version: 1\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n" + fields
 	}
@@ -117,15 +117,15 @@ func TestParsePressroomErrors(t *testing.T) {
 		{"empty file", "", "version"},
 	}
 	for _, tt := range tests {
-		_, err := ParsePressroom([]byte(tt.in))
+		_, err := ParseOmasiv([]byte(tt.in))
 		if !errors.Is(err, ErrConfig) || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: err = %v, want ErrConfig containing %q", tt.name, err, tt.want)
 		}
 	}
 }
 
-func TestPressroomReadsACollectionIcon(t *testing.T) {
-	s, err := ParsePressroom(
+func TestOmasivReadsACollectionIcon(t *testing.T) {
+	s, err := ParseOmasiv(
 		[]byte(
 			"version: 1\ncollections:\n  - name: notes\n    icon: note\n    path: content/notes\n    fields:\n      - {name: title, type: string}\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
 		),

@@ -15,9 +15,9 @@ collections:
 
 func micropubSite(cfg string) fstest.MapFS {
 	return fstest.MapFS{
-		"content/posts/a.md":      {Data: []byte("---\ntitle: A\nauthor: Ana\n---\n")},
-		"content/notes/b.md":      {Data: []byte("---\ntitle: B\n---\n")},
-		".pressroom/micropub.yml": {Data: []byte(cfg)},
+		"content/posts/a.md":   {Data: []byte("---\ntitle: A\nauthor: Ana\n---\n")},
+		"content/notes/b.md":   {Data: []byte("---\ntitle: B\n---\n")},
+		".omasiv/micropub.yml": {Data: []byte(cfg)},
 	}
 }
 
@@ -96,7 +96,7 @@ func TestMicropubRefusals(t *testing.T) {
 
 func TestMicropubKeyClash(t *testing.T) {
 	fs := micropubSite(micropubOK + "key: shared\n")
-	fs[".pressroom/bluesky.yml"] = &fstest.MapFile{Data: []byte(blueskyOK + "key: shared\n")}
+	fs[".omasiv/bluesky.yml"] = &fstest.MapFile{Data: []byte(blueskyOK + "key: shared\n")}
 	s, _ := Load(fs)
 	// Whichever loads second is refused; both can't own the key.
 	if (s.Bluesky == nil) == (s.Micropub == nil) {

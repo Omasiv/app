@@ -23,9 +23,9 @@ func TestMediaFromConfigs(t *testing.T) {
 		{"pages none", ParsePagesCMS, pagesContent, nil},
 		{"decap", ParseDecap, "media_folder: static/uploads\npublic_folder: /uploads\ncollections:\n  - name: posts\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n", []Media{{Name: "default", Input: "static/uploads", Output: "/uploads", Storage: StorageRepo}}},
 		{"decap no public", ParseDecap, "media_folder: assets/img\ncollections:\n  - name: posts\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n", []Media{{Name: "default", Input: "assets/img", Output: "/assets/img", Storage: StorageRepo}}},
-		{"pressroom repo", ParsePressroom, "version: 1\nmedia:\n  input: static/images\n  output: /images\n  maxWidth: 1600\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n", []Media{{Name: "default", Input: "static/images", Output: "/images", Storage: StorageRepo, MaxWidth: 1600}}},
+		{"omasiv repo", ParseOmasiv, "version: 1\nmedia:\n  input: static/images\n  output: /images\n  maxWidth: 1600\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n", []Media{{Name: "default", Input: "static/images", Output: "/images", Storage: StorageRepo, MaxWidth: 1600}}},
 		{
-			"pressroom s3", ParsePressroom, "version: 1\nmedia:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com/\n    bucket: site\n    region: auto\n    publicUrl: https://img.example.com/\n    prefix: /{year}/{month}/\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
+			"omasiv s3", ParseOmasiv, "version: 1\nmedia:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com/\n    bucket: site\n    region: auto\n    publicUrl: https://img.example.com/\n    prefix: /{year}/{month}/\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
 			[]Media{{Name: "default", Storage: StorageS3, S3: &S3Config{Endpoint: "https://acc.r2.cloudflarestorage.com", Bucket: "site", PublicURL: "https://img.example.com", Prefix: "{year}/{month}"}}},
 		},
 	} {
@@ -48,7 +48,7 @@ func TestMediaInvalid(t *testing.T) {
 		"version: 1\nmedia:\n  storage: ftp\n" + coll,
 		"version: 1\nmedia:\n  storage: s3\n  s3: {endpoint: ftp://x, bucket: b, publicUrl: https://p}\n" + coll,
 	} {
-		if _, err := ParsePressroom([]byte(in)); !errors.Is(err, ErrConfig) {
+		if _, err := ParseOmasiv([]byte(in)); !errors.Is(err, ErrConfig) {
 			t.Errorf("%q: err = %v, want ErrConfig", in, err)
 		}
 	}
@@ -79,7 +79,7 @@ func TestMediaGuessed(t *testing.T) {
 
 func TestMediaTargets(t *testing.T) {
 	cfg := "version: 1\nmedia:\n  - name: images\n    input: static/images\n  - name: covers\n    storage: s3\n    s3: {bucket: b, publicUrl: https://cdn.example.com}\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: cover, type: image, media: covers}\n      - {name: body, type: markdown}\n"
-	s, err := ParsePressroom([]byte(cfg))
+	s, err := ParseOmasiv([]byte(cfg))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestMediaTargets(t *testing.T) {
 		"duplicate":      strings.Replace(cfg, "name: covers", "name: images", 1),
 		"s3 no bucket":   strings.Replace(cfg, "bucket: b, ", "", 1),
 	} {
-		if _, err := ParsePressroom([]byte(bad)); !errors.Is(err, ErrConfig) {
+		if _, err := ParseOmasiv([]byte(bad)); !errors.Is(err, ErrConfig) {
 			t.Errorf("%s: err = %v, want ErrConfig", name, err)
 		}
 	}
@@ -111,7 +111,7 @@ func TestMediaTargets(t *testing.T) {
 
 func TestWriteMediaChangesOnlyTheMediaKey(t *testing.T) {
 	src := "# my site\nversion: 1\nmedia:\n  input: static/img\ncollections:\n  - name: posts   # keep me\n    path: content/posts\n    fields: [{name: title, type: string}]\nfiles: []\n"
-	old, err := ParsePressroom([]byte(src))
+	old, err := ParseOmasiv([]byte(src))
 	if err != nil {
 		t.Fatal(err)
 	}

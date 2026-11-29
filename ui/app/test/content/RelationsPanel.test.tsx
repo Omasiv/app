@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import type { Field } from "@pressroom/bridge";
+import type { Field } from "@omasiv/bridge";
 import { RelationsPanel } from "../../src/content/panel";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { EntryScreen } from "../../src/content/EntryScreen";

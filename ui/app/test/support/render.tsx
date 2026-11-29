@@ -1,10 +1,10 @@
 import type { ReactElement } from "react";
 import { render } from "@testing-library/react";
-import { CommandProvider } from "@pressroom/commands";
-import { PaletteProvider } from "@pressroom/palette";
-import type { PreferenceStore } from "@pressroom/theme";
-import { ThemeProvider } from "@pressroom/theme/web";
-import { ToastProvider } from "@pressroom/components";
+import { CommandProvider } from "@omasiv/commands";
+import { PaletteProvider } from "@omasiv/palette";
+import type { PreferenceStore } from "@omasiv/theme";
+import { ThemeProvider } from "@omasiv/theme/web";
+import { ToastProvider } from "@omasiv/components";
 
 const store: PreferenceStore = { get: () => "light", set: () => {} };
 

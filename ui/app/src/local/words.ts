@@ -1,4 +1,4 @@
-import type { LocalFolder, SiteSummary } from "@pressroom/bridge";
+import type { LocalFolder, SiteSummary } from "@omasiv/bridge";
 
 export const OPEN_FOLDER = "Open a folder";
 export const OPEN_FOLDER_SUB = "A site you already have on this computer. No account needed.";

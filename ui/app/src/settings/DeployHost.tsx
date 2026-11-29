@@ -9,7 +9,7 @@ import {
   Select,
   StatusBadge,
   TextField,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -19,7 +19,7 @@ import {
   type DeployHostLink,
   type DeployHostProject,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 function useInfo(bridge: Bridge, siteId: string) {
   const [info, setInfo] = useState<DeployHostInfo | null>(null);

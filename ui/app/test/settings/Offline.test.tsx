@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { FeedStatus, SiteSummary } from "@pressroom/bridge";
+import type { FeedStatus, SiteSummary } from "@omasiv/bridge";
 import { Collections } from "../../src/settings/Collections";
 import { Feed } from "../../src/settings/Feed";
 import { Seo } from "../../src/settings/Seo";

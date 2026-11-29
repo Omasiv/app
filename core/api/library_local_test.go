@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func localLibService(t *testing.T) (*Service, string) {

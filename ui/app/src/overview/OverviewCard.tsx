@@ -1,5 +1,5 @@
 import { timeAgo } from "../drafts/Drafts";
-import type { CloneProgress, SiteOverview } from "@pressroom/bridge";
+import type { CloneProgress, SiteOverview } from "@omasiv/bridge";
 import { StatTile } from "./StatTile";
 import { SkelLines } from "../loading";
 

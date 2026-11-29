@@ -317,7 +317,7 @@ export interface Bridge {
   cancelFediverseSignIn(signInId: string): Promise<void>;
   /** Refused while a site posts as the account. */
   removeFediverse(id: string): Promise<void>;
-  /** The site's fediverse settings (.pressroom/fediverse.yml) and a suggestion for turning them on. */
+  /** The site's fediverse settings (.omasiv/fediverse.yml) and a suggestion for turning them on. */
   getFediverseSettings(siteId: string): Promise<FediverseSiteStatus>;
   /** Writes the settings file as one local commit; the key is fixed once on. */
   saveFediverseSettings(
@@ -385,7 +385,7 @@ export interface Bridge {
   /** A schema inferred from the site's files, ignoring any config file. */
   proposeSchema(siteId: string): Promise<Schema>;
   /**
-   * Writes the site's collections to pressroom.yml (created if the site used another config or
+   * Writes the site's collections to omasiv.yml (created if the site used another config or
    * none) and returns the schema as it now loads. seen is the collections the editor opened with:
    * if they changed since, it rejects with a "stale" conflict. Entry files are never moved.
    */
@@ -394,7 +394,7 @@ export interface Bridge {
     seen: Collection[],
     collections: CollectionEdit[],
   ): Promise<Schema>;
-  /** Writes the site's media targets (the first is the default) to pressroom.yml; `seen` is what the editor opened with. */
+  /** Writes the site's media targets (the first is the default) to omasiv.yml; `seen` is what the editor opened with. */
   saveMediaConfig(siteId: string, seen: Media[], media: Media[]): Promise<Schema>;
   /** A collection's entries at the last sync, with new entries that exist only in drafts. No network. */
   listEntries(siteId: string, collection: string): Promise<EntryList>;

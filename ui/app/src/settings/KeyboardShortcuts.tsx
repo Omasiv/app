@@ -1,5 +1,5 @@
-import { Kbd } from "@pressroom/components";
-import { formatKeys, useCommandList, usePlatform } from "@pressroom/commands";
+import { Kbd } from "@omasiv/components";
+import { formatKeys, useCommandList, usePlatform } from "@omasiv/commands";
 
 /** A shortcut as separate keycaps: "⌘⇧S" reads as ⌘ ⇧ S, "Ctrl+Shift+S" as Ctrl Shift S. */
 function Keys({ text }: { text: string }) {

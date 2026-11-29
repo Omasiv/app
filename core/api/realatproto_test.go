@@ -7,28 +7,28 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/atproto"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/atproto"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // TestRealAtprotoSignIn signs in to a real atproto account through the
 // development localhost client and reads from its repo. It is opt-in (hard
 // rule 7) because it needs the network and a person at a browser:
 //
-//	PRESSROOM_REAL_ATPROTO=1 PRESSROOM_ATPROTO_HANDLE=<you>.bsky.social \
-//	[PRESSROOM_ATPROTO_WRITE=1] \
+//	OMASIV_REAL_ATPROTO=1 OMASIV_ATPROTO_HANDLE=<you>.bsky.social \
+//	[OMASIV_ATPROTO_WRITE=1] \
 //	go test ./core/api/ -run RealAtproto -v -timeout 15m
 //
-// With PRESSROOM_ATPROTO_WRITE=1 it also writes a scratch
+// With OMASIV_ATPROTO_WRITE=1 it also writes a scratch
 // site.standard.publication record and deletes it again. The session stays
 // in memory; only the authorization URL is printed, which is not a secret.
 func TestRealAtprotoSignIn(t *testing.T) {
-	if os.Getenv("PRESSROOM_REAL_ATPROTO") != "1" {
-		t.Skip("set PRESSROOM_REAL_ATPROTO=1 to sign in to a real atproto account")
+	if os.Getenv("OMASIV_REAL_ATPROTO") != "1" {
+		t.Skip("set OMASIV_REAL_ATPROTO=1 to sign in to a real atproto account")
 	}
-	handle := os.Getenv("PRESSROOM_ATPROTO_HANDLE")
+	handle := os.Getenv("OMASIV_ATPROTO_HANDLE")
 	if handle == "" {
-		t.Fatal("set PRESSROOM_ATPROTO_HANDLE")
+		t.Fatal("set OMASIV_ATPROTO_HANDLE")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 14*time.Minute)
 	defer cancel()
@@ -56,7 +56,7 @@ func TestRealAtprotoSignIn(t *testing.T) {
 	) {
 		t.Fatalf("missing record: %v", err)
 	}
-	if os.Getenv("PRESSROOM_ATPROTO_WRITE") != "1" {
+	if os.Getenv("OMASIV_ATPROTO_WRITE") != "1" {
 		return
 	}
 	rkey := s.tids.Next(time.Now())

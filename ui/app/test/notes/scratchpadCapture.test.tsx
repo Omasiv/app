@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 import { Scratchpad } from "../../src/notes/Scratchpad";
 import { ScratchpadCaptureProvider, useScratchpadCapture } from "../../src/notes/scratchpadCapture";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

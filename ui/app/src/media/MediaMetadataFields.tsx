@@ -1,5 +1,5 @@
-import type { MediaFocalPoint } from "@pressroom/bridge";
-import { Button, Checkbox, Slider, TextArea } from "@pressroom/components";
+import type { MediaFocalPoint } from "@omasiv/bridge";
+import { Button, Checkbox, Slider, TextArea } from "@omasiv/components";
 
 interface AltTextEditorProps {
   value: string | null;

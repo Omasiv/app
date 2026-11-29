@@ -86,7 +86,7 @@ func TestOPMLOptionsRoundTrip(t *testing.T) {
 	if err := WriteOPML(&buf, "S", []Source{src, plain}); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(buf.String(), "pressroom") != 3 {
+	if strings.Count(buf.String(), "omasiv") != 3 {
 		t.Fatalf("only the options that are set are written:\n%s", buf.String())
 	}
 	got, err := ReadOPML(&buf)

@@ -7,10 +7,10 @@ import (
 
 func TestSuggestValues(t *testing.T) {
 	_, url := seedFiles(t, map[string]string{
-		"pressroom.yml": "version: 1\ncollections:\n  - name: posts\n    path: posts\n    fields:\n      - {name: title, type: string}\n      - {name: author, type: string}\n      - {name: tags, type: list}\n",
-		"posts/a.md":    "---\ntitle: A\nauthor: Sid\ntags: [go, Git]\n---\n",
-		"posts/b.md":    "---\ntitle: B\nauthor: Sid\ntags: [git]\n---\n",
-		"posts/c.md":    "---\ntitle: C\nauthor: Sam\ntags: rust\n---\n",
+		"omasiv.yml": "version: 1\ncollections:\n  - name: posts\n    path: posts\n    fields:\n      - {name: title, type: string}\n      - {name: author, type: string}\n      - {name: tags, type: list}\n",
+		"posts/a.md": "---\ntitle: A\nauthor: Sid\ntags: [go, Git]\n---\n",
+		"posts/b.md": "---\ntitle: B\nauthor: Sid\ntags: [git]\n---\n",
+		"posts/c.md": "---\ntitle: C\nauthor: Sam\ntags: rust\n---\n",
 	})
 	s, site := siteOn(t, url)
 	got, err := s.SuggestValues(site.ID, "posts")

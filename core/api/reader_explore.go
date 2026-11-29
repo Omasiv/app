@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/explore"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/explore"
+	"github.com/omasiv/app/core/reader"
 )
 
 // Explore (ADR 0043): curated lists and the Standard.site directory, fetched when asked for.

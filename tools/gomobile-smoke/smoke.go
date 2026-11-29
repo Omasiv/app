@@ -3,8 +3,8 @@
 package smoke
 
 import (
-	"github.com/webxsid/pressroom/core/api"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/api"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // Version returns the core version string.

@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func TestSiteOverviewPersistsHealth(t *testing.T) {

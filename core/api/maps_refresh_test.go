@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 // mainRevOf returns the Library's main revision.

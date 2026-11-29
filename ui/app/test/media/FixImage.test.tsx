@@ -3,7 +3,7 @@ import { pick } from "../support/menu";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import type { MediaItem } from "@pressroom/bridge";
+import type { MediaItem } from "@omasiv/bridge";
 import { FixImage } from "../../src/media";
 import { canKeepOriginalFormat } from "../../src/media/ImageEditor";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

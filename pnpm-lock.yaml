@@ -51,28 +51,28 @@ importers:
 
   desktop/frontend:
     dependencies:
-      '@pressroom/app':
+      '@omasiv/app':
         specifier: workspace:*
         version: link:../../ui/app
-      '@pressroom/bridge':
+      '@omasiv/bridge':
         specifier: workspace:*
         version: link:../../ui/bridge
-      '@pressroom/commands':
+      '@omasiv/commands':
         specifier: workspace:*
         version: link:../../ui/commands
-      '@pressroom/components':
+      '@omasiv/components':
         specifier: workspace:*
         version: link:../../ui/components
-      '@pressroom/editor':
+      '@omasiv/editor':
         specifier: workspace:*
         version: link:../../ui/editor
-      '@pressroom/forms':
+      '@omasiv/forms':
         specifier: workspace:*
         version: link:../../ui/forms
-      '@pressroom/palette':
+      '@omasiv/palette':
         specifier: workspace:*
         version: link:../../ui/palette
-      '@pressroom/theme':
+      '@omasiv/theme':
         specifier: workspace:*
         version: link:../../ui/theme
       '@wailsio/runtime':
@@ -103,25 +103,25 @@ importers:
 
   ui/app:
     dependencies:
-      '@pressroom/bridge':
+      '@omasiv/bridge':
         specifier: workspace:*
         version: link:../bridge
-      '@pressroom/commands':
+      '@omasiv/commands':
         specifier: workspace:*
         version: link:../commands
-      '@pressroom/components':
+      '@omasiv/components':
         specifier: workspace:*
         version: link:../components
-      '@pressroom/editor':
+      '@omasiv/editor':
         specifier: workspace:*
         version: link:../editor
-      '@pressroom/forms':
+      '@omasiv/forms':
         specifier: workspace:*
         version: link:../forms
-      '@pressroom/palette':
+      '@omasiv/palette':
         specifier: workspace:*
         version: link:../palette
-      '@pressroom/theme':
+      '@omasiv/theme':
         specifier: workspace:*
         version: link:../theme
       '@tamagui/core':
@@ -147,7 +147,7 @@ importers:
 
   ui/components:
     dependencies:
-      '@pressroom/theme':
+      '@omasiv/theme':
         specifier: workspace:*
         version: link:../theme
       '@tamagui/core':
@@ -225,10 +225,10 @@ importers:
       '@lezer/highlight':
         specifier: 1.2.5
         version: 1.2.5
-      '@pressroom/bridge':
+      '@omasiv/bridge':
         specifier: workspace:*
         version: link:../bridge
-      '@pressroom/components':
+      '@omasiv/components':
         specifier: workspace:*
         version: link:../components
       dompurify:
@@ -243,7 +243,7 @@ importers:
 
   ui/forms:
     dependencies:
-      '@pressroom/bridge':
+      '@omasiv/bridge':
         specifier: workspace:*
         version: link:../bridge
       react:
@@ -252,13 +252,13 @@ importers:
 
   ui/palette:
     dependencies:
-      '@pressroom/commands':
+      '@omasiv/commands':
         specifier: workspace:*
         version: link:../commands
-      '@pressroom/components':
+      '@omasiv/components':
         specifier: workspace:*
         version: link:../components
-      '@pressroom/theme':
+      '@omasiv/theme':
         specifier: workspace:*
         version: link:../theme
       '@tamagui/core':

@@ -1,4 +1,4 @@
-import type { MapEdge, MapGraph, MapNode, MapPosition } from "@pressroom/bridge";
+import type { MapEdge, MapGraph, MapNode, MapPosition } from "@omasiv/bridge";
 
 /** The identity of an entry: the site, then the path (core EntryKey). */
 export const entryKeyOf = (siteId: string, path: string) => `entry:${siteId}:${path}`;

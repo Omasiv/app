@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
-import { CodeBlock } from "@pressroom/editor";
-import type { ThemeMode } from "@pressroom/theme";
-import { ThemeProvider, useThemeMode } from "@pressroom/theme/web";
+import { CodeBlock } from "@omasiv/editor";
+import type { ThemeMode } from "@omasiv/theme";
+import { ThemeProvider, useThemeMode } from "@omasiv/theme/web";
 import {
   Badge,
   StatusBadge,
@@ -84,14 +84,9 @@ import {
   SidebarIcon,
   StarIcon,
   WarnIcon,
-} from "@pressroom/components";
-import { CommandProvider, useCommands } from "@pressroom/commands";
-import {
-  PaletteProvider,
-  usePalette,
-  usePaletteSource,
-  type PaletteSource,
-} from "@pressroom/palette";
+} from "@omasiv/components";
+import { CommandProvider, useCommands } from "@omasiv/commands";
+import { PaletteProvider, usePalette, usePaletteSource, type PaletteSource } from "@omasiv/palette";
 
 /** Dev-only page showing every component (open /gallery.html under `pnpm dev`). */
 export function Gallery() {
@@ -634,7 +629,7 @@ function MediaSamples() {
       <div style={{ width: 260 }}>
         <Progress value={pos / 100} label="Listened" />
       </div>
-      <Cover src="https://picsum.photos/seed/pressroom/88" size={44} />
+      <Cover src="https://picsum.photos/seed/omasiv/88" size={44} />
       <Cover src={undefined} size={44} fallback={<span>♪</span>} />
       <div style={{ width: 200 }}>
         <PosterButton
@@ -645,7 +640,7 @@ function MediaSamples() {
         />
       </div>
       <Button onPress={() => setPanel((v) => !v)}>{panel ? "Hide" : "Show"} floating panel</Button>
-      <Button onPress={() => setZoom("https://picsum.photos/seed/pressroom/1200/700")}>
+      <Button onPress={() => setZoom("https://picsum.photos/seed/omasiv/1200/700")}>
         Lightbox
       </Button>
       <Lightbox

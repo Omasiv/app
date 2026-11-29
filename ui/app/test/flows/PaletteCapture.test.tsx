@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CommandProvider } from "@pressroom/commands";
-import { PaletteProvider } from "@pressroom/palette";
-import { ThemeProvider } from "@pressroom/theme/web";
-import { ToastProvider } from "@pressroom/components";
-import type { PreferenceStore } from "@pressroom/theme";
+import { CommandProvider } from "@omasiv/commands";
+import { PaletteProvider } from "@omasiv/palette";
+import { ThemeProvider } from "@omasiv/theme/web";
+import { ToastProvider } from "@omasiv/components";
+import type { PreferenceStore } from "@omasiv/theme";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { PaletteSources } from "../../src/shell/PaletteSources";
 import { ScratchpadCaptureProvider } from "../../src/notes/scratchpadCapture";

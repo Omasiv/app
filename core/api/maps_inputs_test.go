@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 const mapConfig = `version: 1
@@ -30,7 +30,7 @@ collections:
 // mapSiteFiles is a fresh site: two posts, one series and one page.
 func mapSiteFiles() map[string]string {
 	return map[string]string{
-		"pressroom.yml": mapConfig,
+		"omasiv.yml": mapConfig,
 		"content/posts/hello.md": "---\ntitle: Hello\ntags: [Go, notes]\nseries: content/series/go.md\n---\n\n" +
 			"See [the series](../series/go.md) and [about](../pages/about.md).\n" +
 			"Read [the post](https://ext.test/a).\n",

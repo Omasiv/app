@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { Button, Notice } from "@pressroom/components";
-import type { EntryRef, Link, LinkReport, LinkStatus } from "@pressroom/bridge";
+import { Button, Notice } from "@omasiv/components";
+import type { EntryRef, Link, LinkReport, LinkStatus } from "@omasiv/bridge";
 import { timeAgo } from "../drafts";
 
 const BAD: LinkStatus[] = ["broken", "anchor"];

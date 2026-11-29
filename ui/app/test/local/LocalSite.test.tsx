@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { errorText, type SiteSummary } from "@pressroom/bridge";
+import { errorText, type SiteSummary } from "@omasiv/bridge";
 import { SiteSettings } from "../../src/settings/SiteSettings";
 import { LIVE_ON_PUSH, LocalDock } from "../../src/local";
 import { statusOf } from "../../src/crosspost/words";

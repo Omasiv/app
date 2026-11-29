@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import type { EntrySummary } from "@pressroom/bridge";
+import type { EntrySummary } from "@omasiv/bridge";
 
 export interface Selection {
   selected: Set<string>;

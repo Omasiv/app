@@ -10,11 +10,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/webxsid/pressroom/core/atproto"
-	"github.com/webxsid/pressroom/core/fediverse"
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/atproto"
+	"github.com/omasiv/app/core/fediverse"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // postsOn: a collection's mode posts (explicit: when asked; auto: on publish).

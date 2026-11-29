@@ -6,14 +6,8 @@ import {
   Segmented,
   TextArea,
   TextField,
-} from "@pressroom/components";
-import {
-  errorText,
-  type Bridge,
-  type MapGraph,
-  type MapNode,
-  type MapScope,
-} from "@pressroom/bridge";
+} from "@omasiv/components";
+import { errorText, type Bridge, type MapGraph, type MapNode, type MapScope } from "@omasiv/bridge";
 import { useEffect, useState } from "react";
 import { loadCandidates } from "./candidates";
 import { ItemSearch } from "./ItemSearch";

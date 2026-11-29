@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 func deviceOnly(t *testing.T) *gitsync.Repo {

@@ -1,4 +1,4 @@
-import { ActionBar, Button, Kbd } from "@pressroom/components";
+import { ActionBar, Button, Kbd } from "@omasiv/components";
 export interface SelectionBarProps {
   count: number;
   busy: boolean;

@@ -1,15 +1,6 @@
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type SiteIcon, type SiteSummary } from "@pressroom/bridge";
-import {
-  Badge,
-  Button,
-  Panel,
-  Dialog,
-  Field,
-  Section,
-  TextField,
-  toast,
-} from "@pressroom/components";
+import { errorText, type Bridge, type SiteIcon, type SiteSummary } from "@omasiv/bridge";
+import { Badge, Button, Panel, Dialog, Field, Section, TextField, toast } from "@omasiv/components";
 import { formatSize } from "../media/mediaFacts";
 import { LiveAddress } from "./DeployCheck";
 

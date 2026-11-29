@@ -1,4 +1,4 @@
-import type { MapNodeType } from "@pressroom/bridge";
+import type { MapNodeType } from "@omasiv/bridge";
 import { NodeShape } from "./MapShapes";
 
 /** A node kind's outline in its colour, small enough to sit before a label. Decorative. */

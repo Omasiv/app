@@ -19,7 +19,7 @@
 
 **The API.** `GetSchema(siteID)` runs `schema.Load` and `ProposeSchema(siteID)` runs `schema.Infer`, both over the last synced revision of the publish branch. Neither takes a context or touches the network; the UI calls `Sync` first when it wants the remote's latest. `ProposeSchema` ignores config files, so a proposal can be offered next to a broken or foreign config.
 
-**One set of schema types.** `api.Schema`, `Collection`, `Field`, `FieldType`, `Format` and `SchemaSource` are aliases of the `core/schema` types. The Wails generator follows the aliases and emits the models under `bindings/.../core/schema`. `@pressroom/bridge` declares its own plain TypeScript types, and the desktop bridge copies the generated classes into them.
+**One set of schema types.** `api.Schema`, `Collection`, `Field`, `FieldType`, `Format` and `SchemaSource` are aliases of the `core/schema` types. The Wails generator follows the aliases and emits the models under `bindings/.../core/schema`. `@omasiv/bridge` declares its own plain TypeScript types, and the desktop bridge copies the generated classes into them.
 
 ## Consequences
 
@@ -29,4 +29,4 @@
 - A schema is recomputed on every call; there is no cache per revision yet.
 - Errors reach the UI as messages. A broken config's message names the file and line, but the UI cannot yet tell error kinds apart; error codes across the bridge are a separate piece of work.
 - Schemas of draft branches are not served; `GetSchema` reads the publish branch only.
-- `SaveSchema` (writing `pressroom.yml`) is not built.
+- `SaveSchema` (writing `omasiv.yml`) is not built.

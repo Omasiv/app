@@ -1,4 +1,4 @@
-import { Tabs } from "@pressroom/components";
+import { Tabs } from "@omasiv/components";
 import type { Screen } from "../shell/nav";
 
 export type LibraryTab = "saved" | "notes" | "maps";

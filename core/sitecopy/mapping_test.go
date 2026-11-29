@@ -3,7 +3,7 @@ package sitecopy
 import (
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 func TestMappingsPreserveFalseZeroEmpty(t *testing.T) {

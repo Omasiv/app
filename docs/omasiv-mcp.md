@@ -12,7 +12,7 @@ From the repository root:
 go build -o omasiv-mcp ./tools/omasiv-mcp
 ```
 
-The app does not bundle or launch it. Flag: `--data-dir`, the app's data directory. It defaults to the desktop app's own, `os.UserConfigDir()/pressroom` (for example `~/Library/Application Support/pressroom` on macOS).
+The app does not bundle or launch it. Flag: `--data-dir`, the app's data directory. It defaults to the desktop app's own, `os.UserConfigDir()/omasiv` (for example `~/Library/Application Support/omasiv` on macOS).
 
 ## Tools
 

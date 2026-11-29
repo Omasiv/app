@@ -82,7 +82,7 @@ func TestTemplateTokens(t *testing.T) {
 	site := func(file, tmpl string) fstest.MapFS {
 		return fstest.MapFS{
 			"content/posts/a.md": {Data: []byte("---\ntitle: A\nauthor: Ana\n---\n")},
-			".pressroom/" + file: {
+			".omasiv/" + file: {
 				Data: []byte(
 					"did: did:plc:abcdefghijklmnopqrstuvwx\nacct: me@masto.example.com\ninstance: https://masto.example.com\nurl: https://example.com\ncollections:\n  posts: {post: explicit, url: \"/{slug}/\", template: \"" + tmpl + "\"}\n",
 				),

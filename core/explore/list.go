@@ -11,14 +11,14 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 const (
 	maxOPML      = 12 << 20
 	listTTL      = 24 * time.Hour
 	fetchTimeout = 20 * time.Second
-	userAgent    = "pressroom"
+	userAgent    = "omasiv"
 )
 
 // ErrTooLarge: the list is bigger than we are willing to read.

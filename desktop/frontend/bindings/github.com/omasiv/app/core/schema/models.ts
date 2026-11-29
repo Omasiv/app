@@ -973,7 +973,7 @@ export class Schema {
     "files": File[];
 
     /**
-     * .pressroom/atproto.yml; nil = atproto is off
+     * .omasiv/atproto.yml; nil = atproto is off
      */
     "atproto"?: Atproto | null;
 
@@ -984,7 +984,7 @@ export class Schema {
     "atprotoError"?: string;
 
     /**
-     * .pressroom/fediverse.yml; nil = fediverse posting is off
+     * .omasiv/fediverse.yml; nil = fediverse posting is off
      */
     "fediverse"?: Fediverse | null;
 
@@ -994,7 +994,7 @@ export class Schema {
     "fediverseError"?: string;
 
     /**
-     * .pressroom/bluesky.yml; nil = Bluesky cross-posting is off
+     * .omasiv/bluesky.yml; nil = Bluesky cross-posting is off
      */
     "bluesky"?: Bluesky | null;
 
@@ -1004,7 +1004,7 @@ export class Schema {
     "blueskyError"?: string;
 
     /**
-     * .pressroom/micropub.yml; nil = Micropub cross-posting is off
+     * .omasiv/micropub.yml; nil = Micropub cross-posting is off
      */
     "micropub"?: Micropub | null;
 
@@ -1014,7 +1014,7 @@ export class Schema {
     "micropubError"?: string;
 
     /**
-     * Devto: .pressroom/devto.yml; nil = dev.to cross-posting is off.
+     * Devto: .omasiv/devto.yml; nil = dev.to cross-posting is off.
      */
     "devto"?: Devto | null;
 
@@ -1102,7 +1102,7 @@ export enum Source {
      */
     $zero = "",
 
-    SourcePressroom = "pressroom.yml",
+    SourceOmasiv = "omasiv.yml",
     SourcePagesCMS = ".pages.yml",
     SourceDecap = "decap",
     SourceInferred = "inferred",

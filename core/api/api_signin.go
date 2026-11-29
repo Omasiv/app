@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/hosts"
 )
 
 var (

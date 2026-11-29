@@ -1,4 +1,4 @@
-import type { EntrySummary } from "@pressroom/bridge";
+import type { EntrySummary } from "@omasiv/bridge";
 
 export type EntryState = "published" | "draft" | "new";
 

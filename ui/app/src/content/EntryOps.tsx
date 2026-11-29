@@ -1,12 +1,6 @@
-import { Button, Dialog, Notice, Select, TextField } from "@pressroom/components";
+import { Button, Dialog, Notice, Select, TextField } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import {
-  errorText,
-  type Bridge,
-  type Collection,
-  type DraftRef,
-  type Entry,
-} from "@pressroom/bridge";
+import { errorText, type Bridge, type Collection, type DraftRef, type Entry } from "@omasiv/bridge";
 
 type Op = "" | "duplicate" | "move" | "delete";
 

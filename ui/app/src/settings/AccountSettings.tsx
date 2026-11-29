@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
+import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
 import { Icon } from "../reader/icons";
 import { PageHeader } from "../shell/PageHeader";
 import type { SyncCadenceId } from "../sync/cadence";

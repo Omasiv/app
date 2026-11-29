@@ -4,7 +4,7 @@
 
 **Goal:** Copy a published entry (title, Markdown body, tags, cover) to dev.to, then Hashnode, as a create-only draft with a canonical link to the site.
 
-**Architecture:** One `core/longform` package prepares an `Article` from an entry; a small client per platform sends it; each platform is a `crossDest` in the existing registry (ADR 0058) with its own `.pressroom/<name>.yml`, account type and Open web row. The pending-remember pattern from Micropub prevents double posts.
+**Architecture:** One `core/longform` package prepares an `Article` from an entry; a small client per platform sends it; each platform is a `crossDest` in the existing registry (ADR 0058) with its own `.omasiv/<name>.yml`, account type and Open web row. The pending-remember pattern from Micropub prevents double posts.
 
 **Tech Stack:** Go (core, no cgo), React/TS (ui), Wails bindings, vitest, in-process fakes.
 
@@ -62,14 +62,14 @@
 - [ ] **Step 1: Failing tests** against the fake: check accepts the key and refuses another (`ErrUnauthorized`); create sends title, body, `canonical_url`, cleaned tags, `published` false by default; `CleanTags` table (5 tags to 4, `C#`, spaces); a 401 maps to `ErrUnauthorized`.
 - [ ] **Step 2:** Fails (no package). **Step 3:** Implement client and fake per the Task 0 notes. **Step 4:** Pass. Commit `dev.to client and fake. M6`.
 
-### Task 3: Schema `.pressroom/devto.yml`
+### Task 3: Schema `.omasiv/devto.yml`
 
 **Files:** Create `core/schema/devto.go`, `core/schema/devto_test.go`; Modify `schema.go`, `load.go`, `crosskeys.go` (add `Devto`, `DevtoError`, `devto` key).
 
 **Interfaces:** Produces `schema.Devto{URL, Key string; Collections map[string]DevtoCollection}`, `DevtoCollection{Post, URL string; Publish, Tags, Cover bool}`, `ParseDevto`, `MarshalDevto`, `CheckDevto`, `DevtoFile`, `DefaultDevtoKey = "devto"`.
 
 - [ ] **Step 1:** Tests mirroring `micropub_test.go`: parse with defaults, round trip (quote `"off"`), refusals (http site, bad mode, unknown collection, no URL pattern, reserved key, key clash with another destination).
-- [ ] **Step 2-4:** Fail, implement (copy the Micropub loader shape), pass. Commit `Schema: .pressroom/devto.yml. M6`.
+- [ ] **Step 2-4:** Fail, implement (copy the Micropub loader shape), pass. Commit `Schema: .omasiv/devto.yml. M6`.
 
 ### Task 4: dev.to API
 

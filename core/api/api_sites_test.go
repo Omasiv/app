@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // seed creates a remote "site" with one post on main and returns its server and URL.

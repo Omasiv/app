@@ -1,5 +1,5 @@
 {
-  "name": "@pressroom/components",
+  "name": "@omasiv/components",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "react": "*"
   },
   "dependencies": {
-    "@pressroom/theme": "workspace:*",
+    "@omasiv/theme": "workspace:*",
     "@tamagui/core": "3.3.1",
     "@tamagui/dialog": "3.3.1",
     "@tamagui/popover": "3.3.1",

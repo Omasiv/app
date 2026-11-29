@@ -1,6 +1,6 @@
 # 0054: Fediverse: post an entry and see its replies
 
-- Status: accepted (2026-11-21); built, not yet checked against a real server (`PRESSROOM_REAL_FEDIVERSE=1`)
+- Status: accepted (2026-11-21); built, not yet checked against a real server (`OMASIV_REAL_FEDIVERSE=1`)
 - Design: `docs/superpowers/specs/2026-11-21-fediverse-posting-design.md`
 - Same shape as ADR 0016 (atproto) and ADR 0015 (identities).
 
@@ -14,7 +14,7 @@ Users have existing fediverse accounts and want to post entries there and see re
 
 **Sign-in** is OAuth 2 with PKCE after registering the app on the user's instance (`POST /api/v1/apps`), so no client ID or domain is configured by us. The callback is the localhost one from ADR 0016. Scopes: `profile read:accounts read:statuses write:statuses`. Client secret and token live in the keychain under `fediverse:<id>`; the list of identities (instance, account ID, handle, avatar) is `fediverse.json`, per device.
 
-**Site settings** are a committed `.pressroom/fediverse.yml`: account, owned frontmatter key, and per collection `post: explicit | off` (default `off`), a text template and a visibility. There is no "post everything" mode, so nothing is posted unasked.
+**Site settings** are a committed `.omasiv/fediverse.yml`: account, owned frontmatter key, and per collection `post: explicit | off` (default `off`), a text template and a visibility. There is no "post everything" mode, so nothing is posted unasked.
 
 **Entries** hold `{url, id, instance}` of their post under the owned key, which the form never shows.
 
@@ -22,7 +22,7 @@ Users have existing fediverse accounts and want to post entries there and see re
 
 **Replies** come from `GET /api/v1/statuses/:id/context` on the user's instance, plus reply, favourite and boost counts, refreshed on open and by hand. Replies not yet federated to that instance are missing, and the UI says so.
 
-**Tests** use an in-process fake (`core/internal/fakemasto`). A real-instance test is opt-in (`PRESSROOM_REAL_FEDIVERSE=1`).
+**Tests** use an in-process fake (`core/internal/fakemasto`). A real-instance test is opt-in (`OMASIV_REAL_FEDIVERSE=1`).
 
 ## Consequences
 
@@ -33,7 +33,7 @@ Users have existing fediverse accounts and want to post entries there and see re
 
 ## Decided while building
 
-- **The site file also holds the entry address.** `.pressroom/fediverse.yml` has `url` (the site's https address) and, per collection, `url` (a path pattern with `{slug}`, as atproto's), because a post needs the entry's link. Settings suggest atproto's values when it is on.
+- **The site file also holds the entry address.** `.omasiv/fediverse.yml` has `url` (the site's https address) and, per collection, `url` (a path pattern with `{slug}`, as atproto's), because a post needs the entry's link. Settings suggest atproto's values when it is on.
 - **(Superseded by ADR 0056: a collection posts automatically, and the checkbox is gone.) The Publish checkbox posts the suggested text.** The preview is read after the publish (the entry must be on the publish branch). Editing the text and the visibility is in the entry panel's "Post to the fediverse…" dialog, which also posts later or after a failure. A new entry reports "ready" before its first publish so the checkbox can be offered; preview and post still refuse it until it is published.
 - **Replies are shown as plain text**, never markup (`htmlToText`), so nothing a remote server sends can run in the app.
 - **An invalid or revoked token** shows as "sign in again" (`ErrFediverseNoSession`); the account stays listed.

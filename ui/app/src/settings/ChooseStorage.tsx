@@ -1,6 +1,6 @@
-import { Button, Dialog, Notice, Select } from "@pressroom/components";
+import { Button, Dialog, Notice, Select } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type MediaTarget, type StorageIdentity } from "@pressroom/bridge";
+import { errorText, type Bridge, type MediaTarget, type StorageIdentity } from "@omasiv/bridge";
 import { StorageForm } from "./StorageForm";
 
 /** Asks which storage identity an S3 media target uses on this device, or adds one, then binds it. */

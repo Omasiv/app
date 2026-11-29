@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
+import type { MapGraphEdge, MapGraphNode } from "@omasiv/bridge";
 import { searchNodes } from "../../src/maps/mapSearch";
 
 const node = (key: string, title: string, type = "note", note = ""): MapGraphNode =>

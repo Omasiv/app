@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 
 /**
  * Asks the hosting project for the site's deploy status (siteId "" = every linked site) when a screen opens

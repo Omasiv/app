@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 // exportFixture is a map over two notes, one of them placed on the canvas.

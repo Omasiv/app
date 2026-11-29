@@ -1,4 +1,4 @@
-import { Badge, Button, Notice, RowButton, TextField } from "@pressroom/components";
+import { Badge, Button, Notice, RowButton, TextField } from "@omasiv/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type Bridge,
   type Repository,
   type RepositoryList,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import { Busy } from "../loading";
 

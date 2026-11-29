@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import type { MediaItem } from "@pressroom/bridge";
+import type { MediaItem } from "@omasiv/bridge";
 import { ImageEditor } from "../../src/media/ImageEditor";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 

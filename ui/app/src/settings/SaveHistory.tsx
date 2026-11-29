@@ -1,11 +1,6 @@
-import { Panel, Notice, RadioGroup, Section, toast } from "@pressroom/components";
+import { Panel, Notice, RadioGroup, Section, toast } from "@omasiv/components";
 import { useState } from "react";
-import {
-  errorText,
-  type Bridge,
-  type SaveHistory as Mode,
-  type SiteSummary,
-} from "@pressroom/bridge";
+import { errorText, type Bridge, type SaveHistory as Mode, type SiteSummary } from "@omasiv/bridge";
 
 const HISTORY: { id: Mode; label: string; description: string }[] = [
   {

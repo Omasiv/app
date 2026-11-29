@@ -17,7 +17,7 @@ import (
 // lives at r.ownRef(mainLocalSuffix), and r.ownRef(mainSyncedSuffix) is the host tip it was built on.
 // Nothing reaches the host until PushMain or a Publish, so a site with CI
 // builds once per push the user asks for. The refs live outside
-// refs/pressroom/local/, so PushDrafts never sees them.
+// refs/omasiv/local/, so PushDrafts never sees them.
 const (
 	mainRefs         = "main/"
 	mainLocalSuffix  = mainRefs + "local"

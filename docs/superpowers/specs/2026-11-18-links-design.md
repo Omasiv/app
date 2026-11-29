@@ -32,7 +32,7 @@ An editor wants to know which links in their writing no longer work, and to fix 
 
 ### Schema: a URL rule per collection
 
-`schema.Collection` gains `URL string` (`json:"url,omitempty"`), written to `pressroom.yml` by `schema.WritePressroom` (ADR 0018) and edited in Settings > Collections as "Page address", e.g. `/posts/{slug}/`. Tokens: `{slug}` only (entry slug, bundle folder name for `index.md`), plus `{year}` `{month}` `{day}` taken from the entry's date for sites that put them in the address.
+`schema.Collection` gains `URL string` (`json:"url,omitempty"`), written to `omasiv.yml` by `schema.WriteOmasiv` (ADR 0018) and edited in Settings > Collections as "Page address", e.g. `/posts/{slug}/`. Tokens: `{slug}` only (entry slug, bundle folder name for `index.md`), plus `{year}` `{month}` `{day}` taken from the entry's date for sites that put them in the address.
 
 Inference when `URL` is empty (marked "guessed" in Settings): a collection path `content/<section>` gives `/<section>/{slug}/`; anything else has no rule. Hugo and Zola section pages (`_index.md`) make `/<section>/` valid.
 

@@ -1,9 +1,9 @@
-import { App as Pressroom } from "@pressroom/app";
-import "@pressroom/app/src/styles/base.css";
-import "@pressroom/app/src/styles/app.css";
-import "@pressroom/components/src/styles/components.css";
-import "@pressroom/forms/src/styles/forms.css";
-import "@pressroom/editor/src/styles/editor.css";
+import { App as Omasiv } from "@omasiv/app";
+import "@omasiv/app/src/styles/base.css";
+import "@omasiv/app/src/styles/app.css";
+import "@omasiv/components/src/styles/components.css";
+import "@omasiv/forms/src/styles/forms.css";
+import "@omasiv/editor/src/styles/editor.css";
 import "./desktop.css";
 import { System } from "@wailsio/runtime";
 import { wailsBridge } from "./bridge/wails";
@@ -21,20 +21,20 @@ if (System.IsMac()) {
   sync();
 }
 
-import type { PreferenceStore } from "@pressroom/theme";
+import type { PreferenceStore } from "@omasiv/theme";
 
 // Per-device preferences. Storage can be blocked or full: then a choice lasts until reload.
 const preferences: PreferenceStore = {
   get: (k) => {
     try {
-      return localStorage.getItem(`pressroom.${k}`);
+      return localStorage.getItem(`omasiv.${k}`);
     } catch {
       return null;
     }
   },
   set: (k, v) => {
     try {
-      localStorage.setItem(`pressroom.${k}`, v);
+      localStorage.setItem(`omasiv.${k}`, v);
     } catch {
       // not kept
     }
@@ -42,5 +42,5 @@ const preferences: PreferenceStore = {
 };
 
 export default function App() {
-  return <Pressroom bridge={wailsBridge} preferences={preferences} dev={import.meta.env.DEV} />;
+  return <Omasiv bridge={wailsBridge} preferences={preferences} dev={import.meta.env.DEV} />;
 }

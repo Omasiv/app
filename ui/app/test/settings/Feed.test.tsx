@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bridge, FeedStatus, SiteSummary } from "@pressroom/bridge";
+import type { Bridge, FeedStatus, SiteSummary } from "@omasiv/bridge";
 import { Feed } from "../../src/settings/Feed";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 

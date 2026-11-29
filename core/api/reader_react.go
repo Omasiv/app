@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 // Reactions (ADR 0044): like and comment on atproto posts from the Reader. RSS items have none.
@@ -46,7 +46,7 @@ func (s *Service) publicJSON(ctx context.Context, rawURL string, out any) error 
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "pressroom")
+	req.Header.Set("User-Agent", "omasiv")
 	resp, err := s.httpc.Do(req)
 	if err != nil {
 		return err

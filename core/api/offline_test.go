@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 func TestIsNetworkError(t *testing.T) {

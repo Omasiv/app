@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 func TestNormalizeAddress(t *testing.T) {

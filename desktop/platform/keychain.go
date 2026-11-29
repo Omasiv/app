@@ -8,11 +8,11 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // KeychainService is the service name entries are stored under.
-const KeychainService = "pressroom"
+const KeychainService = "omasiv"
 
 type keychain struct{}
 

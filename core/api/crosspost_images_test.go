@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/webxsid/pressroom/core/internal/fakemasto"
+	"github.com/omasiv/app/core/internal/fakemasto"
 )
 
 func TestPostImages(t *testing.T) {

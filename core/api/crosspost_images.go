@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // The images in an entry's body go with its cross-posts as attachments (Bluesky and the

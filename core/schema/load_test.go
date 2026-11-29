@@ -11,12 +11,12 @@ import (
 func TestLoadPrecedence(t *testing.T) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	const (
-		pressroom = "version: 1\ncollections:\n  - name: pressroom\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"
-		pages     = "content:\n  - name: pages\n    type: collection\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"
-		decap     = "backend: {name: git-gateway}\ncollections:\n  - name: decap\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n"
+		omasiv = "version: 1\ncollections:\n  - name: omasiv\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"
+		pages  = "content:\n  - name: pages\n    type: collection\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"
+		decap  = "backend: {name: git-gateway}\ncollections:\n  - name: decap\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n"
 	)
 	site := fstest.MapFS{
-		"pressroom.yml":           file(pressroom),
+		"omasiv.yml":              file(omasiv),
 		".pages.yml":              file(pages),
 		"static/admin/config.yml": file(decap),
 		"content/posts/a.md":      yamlFile("title: A"),
@@ -38,12 +38,12 @@ func TestLoadPrecedence(t *testing.T) {
 			)
 		}
 	}
-	check("all three", SourcePressroom, "pressroom.yml", "pressroom")
-	site["pressroom.yaml"] = site["pressroom.yml"]
-	delete(site, "pressroom.yml")
-	check("pressroom.yaml", SourcePressroom, "pressroom.yaml", "pressroom")
-	delete(site, "pressroom.yaml")
-	check("no pressroom.yml", SourcePagesCMS, ".pages.yml", "pages")
+	check("all three", SourceOmasiv, "omasiv.yml", "omasiv")
+	site["omasiv.yaml"] = site["omasiv.yml"]
+	delete(site, "omasiv.yml")
+	check("omasiv.yaml", SourceOmasiv, "omasiv.yaml", "omasiv")
+	delete(site, "omasiv.yaml")
+	check("no omasiv.yml", SourcePagesCMS, ".pages.yml", "pages")
 	site[".pages.yaml"] = site[".pages.yml"]
 	delete(site, ".pages.yml")
 	check(".pages.yaml", SourcePagesCMS, ".pages.yaml", "pages")
@@ -58,8 +58,8 @@ func TestLoadPrecedence(t *testing.T) {
 	check("no config", SourceInferred, "", "posts")
 
 	// A folder with a config file's name is not a config.
-	site["pressroom.yml/x"] = file("")
-	check("pressroom.yml is a folder", SourceInferred, "", "posts")
+	site["omasiv.yml/x"] = file("")
+	check("omasiv.yml is a folder", SourceInferred, "", "posts")
 
 	for _, tt := range []struct {
 		fixture   string
@@ -102,12 +102,12 @@ func TestLoadBrokenConfigIsAnError(t *testing.T) { // Review Focus 1 and 2
 		has    string
 	}{
 		{
-			"pressroom.yml of the wrong shape",
+			"omasiv.yml of the wrong shape",
 			fstest.MapFS{
-				"pressroom.yml": file("version: 1\ncollections: {a: 1}\n"),
-				".pages.yml":    file(pages),
+				"omasiv.yml": file("version: 1\ncollections: {a: 1}\n"),
+				".pages.yml": file(pages),
 			},
-			"pressroom.yml:", "line 2",
+			"omasiv.yml:", "line 2",
 		},
 		{
 			".pages.yml of the wrong shape",
@@ -128,18 +128,18 @@ func TestLoadBrokenConfigIsAnError(t *testing.T) { // Review Focus 1 and 2
 		{
 			"a field with no name",
 			fstest.MapFS{
-				"pressroom.yml": file(
+				"omasiv.yml": file(
 					"version: 1\ncollections:\n  - name: a\n    path: a\n    fields:\n      - {type: string}\n",
 				),
 			},
-			"pressroom.yml:", "line 6",
+			"omasiv.yml:", "line 6",
 		},
 		{
 			"a path that leaves the site",
 			fstest.MapFS{
-				"pressroom.yml": file("version: 1\ncollections:\n  - name: a\n    path: ../a\n"),
+				"omasiv.yml": file("version: 1\ncollections:\n  - name: a\n    path: ../a\n"),
 			},
-			"pressroom.yml:", "",
+			"omasiv.yml:", "",
 		},
 	}
 	for _, tt := range tests {
@@ -167,19 +167,19 @@ func TestLoadEmptySite(t *testing.T) {
 
 	// An empty config file is a broken config, not a reason to infer.
 	_, err = Load(
-		fstest.MapFS{"pressroom.yml": {Data: nil}, "content/posts/a.md": yamlFile("title: A")},
+		fstest.MapFS{"omasiv.yml": {Data: nil}, "content/posts/a.md": yamlFile("title: A")},
 	)
-	if !errors.Is(err, ErrConfig) || !strings.HasPrefix(err.Error(), "pressroom.yml:") {
-		t.Errorf("empty pressroom.yml: %v", err)
+	if !errors.Is(err, ErrConfig) || !strings.HasPrefix(err.Error(), "omasiv.yml:") {
+		t.Errorf("empty omasiv.yml: %v", err)
 	}
 
 	// A config too large to be one is refused, not read.
 	huge := &fstest.MapFile{
 		Data: []byte("version: 1\n# " + strings.Repeat("x", MaxConfigBytes) + "\n"),
 	}
-	if _, err = Load(fstest.MapFS{"pressroom.yml": huge}); !errors.Is(err, ErrConfig) ||
-		!strings.Contains(err.Error(), "pressroom.yml") {
-		t.Errorf("huge pressroom.yml: %v", err)
+	if _, err = Load(fstest.MapFS{"omasiv.yml": huge}); !errors.Is(err, ErrConfig) ||
+		!strings.Contains(err.Error(), "omasiv.yml") {
+		t.Errorf("huge omasiv.yml: %v", err)
 	}
 }
 

@@ -39,4 +39,4 @@ Signed out / first run; a site still cloning; offline (edits queued, pushed late
 
 - Desktop first (macOS and Linux), then mobile: layouts should adapt to a phone later.
 - Keyboard friendly and accessible (WCAG AA).
-- The product name is still open ("pressroom" is a codename); keep branding neutral.
+- The product name is still open ("omasiv" is a codename); keep branding neutral.

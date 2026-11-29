@@ -1,6 +1,6 @@
-import { Button, IconButton, RowButton } from "@pressroom/components";
+import { Button, IconButton, RowButton } from "@omasiv/components";
 import { useState } from "react";
-import type { Highlight } from "@pressroom/bridge";
+import type { Highlight } from "@omasiv/bridge";
 import { whenText } from "../library/badges";
 import { Icon } from "./icons";
 

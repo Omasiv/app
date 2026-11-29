@@ -10,7 +10,7 @@ A Spotlight-style palette (canvas board `Palette.dc.html`) to find and do anythi
 
 ## Goals
 
-- New package `ui/palette` (`@pressroom/palette`), on `@pressroom/commands` and `@pressroom/components`.
+- New package `ui/palette` (`@omasiv/palette`), on `@omasiv/commands` and `@omasiv/components`.
 - **`PaletteProvider`** (inside `CommandProvider`): holds the palette's sources, renders the palette, and registers the command **Open command palette** (`$mod+k`, allowInInputs).
 - **Sources**: `usePaletteSource(source)` registers a result group while mounted (same lifetime and ranking rules as `useCommands`).
   - `PaletteSource = { id, title, prefix?: "@" | ">", items: PaletteItem[] | ((query: string) => Promise<PaletteItem[]>), limit?: number (default 5), emptyQuery?: boolean }`. `emptyQuery`: shown before anything is typed.

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/webxsid/pressroom/core/clip"
+	"github.com/omasiv/app/core/clip"
 )
 
 // A Hacker News discussion, read from Algolia's API in one request, so the

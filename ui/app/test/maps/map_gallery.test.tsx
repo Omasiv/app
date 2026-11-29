@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bridge, MapEdge, MapGraphEdge, MapGraphNode, MapNode } from "@pressroom/bridge";
+import type { Bridge, MapEdge, MapGraphEdge, MapGraphNode, MapNode } from "@omasiv/bridge";
 import { MapsScreen } from "../../src/maps";
 import { sortMaps } from "../../src/maps/MapsScreen";
 import { thumbnail } from "../../src/maps/thumbnail";

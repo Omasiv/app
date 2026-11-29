@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { styled, Text, Theme } from "@tamagui/core";
-import type { StateName } from "@pressroom/theme";
+import type { StateName } from "@omasiv/theme";
 
 const Chip = styled(Text, {
   name: "Badge",

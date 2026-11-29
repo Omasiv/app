@@ -1,4 +1,4 @@
-import type { Bridge, MapGraph, MapScope } from "@pressroom/bridge";
+import type { Bridge, MapGraph, MapScope } from "@omasiv/bridge";
 import { entryKeyOf, type MapCandidate } from "./mapOps";
 import { MAP_WORDS as W } from "./words";
 

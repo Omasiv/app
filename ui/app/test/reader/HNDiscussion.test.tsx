@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { HNThread } from "@pressroom/bridge";
+import type { HNThread } from "@omasiv/bridge";
 import { HNDiscussion } from "../../src/reader/HNDiscussion";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 

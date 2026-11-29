@@ -1,4 +1,4 @@
-import { GridIcon, ListIcon, Segmented } from "@pressroom/components";
+import { GridIcon, ListIcon, Segmented } from "@omasiv/components";
 export type EntryView = "list" | "cards";
 
 export interface ViewToggleProps {

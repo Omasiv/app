@@ -9,7 +9,7 @@ import {
   Segmented,
   TextField,
   RowButton,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   Bridge,
@@ -18,7 +18,7 @@ import type {
   ExploreSource,
   Subscription,
   SubscriptionKind,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";

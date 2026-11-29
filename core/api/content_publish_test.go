@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 func gitChange(p, content string) gitsync.Change {

@@ -47,7 +47,7 @@ Copy a whole published entry (title, Markdown body, tags, cover image) to a long
 
 **Accounts**: API key (dev.to) or token plus publication (Hashnode) pasted in Settings > Services, checked against the platform before it is kept, stored as `devto:<id>` / `hashnode:<id>` in the keychain; a refused token marks the account signed out (same as Micropub).
 
-**Site settings**: `.pressroom/devto.yml` and `.pressroom/hashnode.yml`: account endpoint or publication, site `url`, `key`, and per collection `post`, `url`, `publish: bool`, `tags: bool`, `cover: bool`. No template: the body is the product.
+**Site settings**: `.omasiv/devto.yml` and `.omasiv/hashnode.yml`: account endpoint or publication, site `url`, `key`, and per collection `post`, `url`, `publish: bool`, `tags: bool`, `cover: bool`. No template: the body is the product.
 
 **No double post**: the platform's returned URL and ID are written to the pending file straight after the response, before the link commit; a retry writes only the link. Known gap: a crash between the platform creating the article and that write posts twice (to be checked: whether dev.to rejects a repeated canonical URL, which would close it).
 

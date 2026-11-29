@@ -13,11 +13,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // draftPrefix namespaces draft branches: <draftPrefix>/drafts/<collection>/<slug>.
-const draftPrefix = "pressroom"
+const draftPrefix = "omasiv"
 
 // blobLimit: blobs larger than this stay on the server until FetchFile asks for them.
 const blobLimit = 1 << 20 // 1 MiB

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // Deploy host tokens (ADR 0052): a host can have several, one per set of

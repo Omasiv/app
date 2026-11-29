@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import type { Bridge, MapNode } from "@pressroom/bridge";
+import type { Bridge, MapNode } from "@omasiv/bridge";
 import { MapScreen } from "../../src/maps/MapScreen";
 import { PaletteSources } from "../../src/shell/PaletteSources";
 import { ScratchpadCaptureProvider } from "../../src/notes/scratchpadCapture";

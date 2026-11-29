@@ -1,4 +1,4 @@
-import { Button, Fab, Popover, Segmented } from "@pressroom/components";
+import { Button, Fab, Popover, Segmented } from "@omasiv/components";
 import { useState } from "react";
 import { READING_DEFAULTS, type ReadingPrefs } from "./readingPrefs";
 

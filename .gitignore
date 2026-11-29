@@ -20,8 +20,8 @@ coverage.out
 .env.*
 
 # Mobile: gomobile artifacts (mobile/scripts/build-core.sh) and Expo prebuild output
-mobile/modules/pressroom-core/ios/Pressroom.xcframework/
-mobile/modules/pressroom-core/android/libs/
+mobile/modules/omasiv-core/ios/Omasiv.xcframework/
+mobile/modules/omasiv-core/android/libs/
 mobile/ios/
 mobile/android/
 mobile/.expo/

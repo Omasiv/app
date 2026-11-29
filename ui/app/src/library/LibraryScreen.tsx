@@ -1,4 +1,4 @@
-import { Button, Dialog, Divider, Kbd, Notice, RowButton, SearchPill } from "@pressroom/components";
+import { Button, Dialog, Divider, Kbd, Notice, RowButton, SearchPill } from "@omasiv/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OfflineNote, useOnline } from "../sync";
 import {
@@ -8,8 +8,8 @@ import {
   type LibraryStatus,
   type SavedItem,
   type SavedItemSummary,
-} from "@pressroom/bridge";
-import { useCommands } from "@pressroom/commands";
+} from "@omasiv/bridge";
+import { useCommands } from "@omasiv/commands";
 import type { LibraryFilter } from "../shell/nav";
 import { PageHeader } from "../shell/PageHeader";
 import { usePublishLibraryCounts, type LibraryCounts } from "./counts";

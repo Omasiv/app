@@ -1,6 +1,6 @@
-import { Button, Divider, RowButton, Segmented, Select } from "@pressroom/components";
+import { Button, Divider, RowButton, Segmented, Select } from "@omasiv/components";
 import { useState } from "react";
-import type { ActivityItem } from "@pressroom/bridge";
+import type { ActivityItem } from "@omasiv/bridge";
 import { groupActivity, type ActivityType } from "./homeModel";
 
 const TYPES: { key: ActivityType; label: string }[] = [

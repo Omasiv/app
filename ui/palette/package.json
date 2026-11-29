@@ -1,5 +1,5 @@
 {
-  "name": "@pressroom/palette",
+  "name": "@omasiv/palette",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,9 +9,9 @@
     "react": "*"
   },
   "dependencies": {
-    "@pressroom/commands": "workspace:*",
-    "@pressroom/components": "workspace:*",
-    "@pressroom/theme": "workspace:*",
+    "@omasiv/commands": "workspace:*",
+    "@omasiv/components": "workspace:*",
+    "@omasiv/theme": "workspace:*",
     "@tamagui/core": "3.3.1",
     "fuzzysort": "4.0.2"
   }

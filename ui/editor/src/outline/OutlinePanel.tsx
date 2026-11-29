@@ -1,5 +1,5 @@
 import type { OutlineItem } from "./outline";
-import { RowButton } from "@pressroom/components";
+import { RowButton } from "@omasiv/components";
 
 export interface OutlinePanelProps {
   items: OutlineItem[];

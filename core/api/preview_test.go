@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // fakeRunner is a PreviewRunner that starts nothing.
@@ -85,7 +85,7 @@ collections:
 func previewSite(t *testing.T, r PreviewRunner, extra map[string]string) (*Service, SiteSummary) {
 	t.Helper()
 	files := map[string]string{
-		"pressroom.yml":      hugoConfig,
+		"omasiv.yml":         hugoConfig,
 		"hugo.toml":          "title = 'x'\n",
 		"content/posts/a.md": "---\ntitle: Alpha\n---\nBody A\n",
 	}
@@ -138,7 +138,7 @@ func TestPreviewUnavailableForAnUnknownGenerator(t *testing.T) {
 	_, url := seedFiles(
 		t,
 		map[string]string{
-			"pressroom.yml":      contentConfig,
+			"omasiv.yml":         contentConfig,
 			"content/posts/a.md": "---\ntitle: A\n---\n",
 		},
 	)

@@ -10,7 +10,7 @@ test("the deploy check can be turned on and off, and says where the marker lives
   const site = (await b.listSites())[0]!;
   const user = userEvent.setup();
   renderScreen(<BuildMarkerCard bridge={b} site={site} />);
-  expect(await screen.findByText("static/pressroom-build.json")).toBeTruthy();
+  expect(await screen.findByText("static/omasiv-build.json")).toBeTruthy();
   expect(screen.getByText("Off")).toBeTruthy();
   await user.click(screen.getByRole("switch", { name: "Build marker", checked: false }));
   expect(await screen.findByText("On")).toBeTruthy();

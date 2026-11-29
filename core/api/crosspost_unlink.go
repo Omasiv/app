@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // UnlinkCrosspost forgets an entry's post on one destination: the link the app wrote to the

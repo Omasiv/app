@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // LinkFix replaces one link in an entry's body. BodyLine and Col say where the

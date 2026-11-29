@@ -13,14 +13,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/atproto"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/atproto"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // Turning atproto on for a site (ADR 0016): a site.standard.publication
 // record in the user's repo, and two committed files: the settings in
-// .pressroom/atproto.yml and the well-known file the deployed site serves.
+// .omasiv/atproto.yml and the well-known file the deployed site serves.
 
 const (
 	collPublication = "site.standard.publication"

@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Notice } from "@omasiv/components";
 import { APP_NAME } from "../shell/brand";
 import { useShell } from "../shell/ShellContext";
 import { SignIn, AddSiteFlow, useAddSite } from "../onboarding";

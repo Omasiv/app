@@ -7,7 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { styled, Text, Theme, View } from "@tamagui/core";
-import { useThemeMode } from "@pressroom/theme/web";
+import { useThemeMode } from "@omasiv/theme/web";
 import type { MenuItem } from "./Menu";
 
 export interface ContextMenuItem extends MenuItem {

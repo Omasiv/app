@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Notice, Section } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, Section } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type CleanupPlanView,
   type CleanupResult,
   type Subscription,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { evidenceLine, keepLine, NO_CARRY_OVER, NO_EVIDENCE, startsChecked } from "./words";
 
 export interface CleanupPlanDialogProps {

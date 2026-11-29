@@ -9,8 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/reader"
 )
 
 // The Reader's layout under the data dir. These restate core/api/reader_repo.go (core/api

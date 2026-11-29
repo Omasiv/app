@@ -1,6 +1,6 @@
-import { Button, CommandPaletteButton, IconButton, SidebarIcon } from "@pressroom/components";
+import { Button, CommandPaletteButton, IconButton, SidebarIcon } from "@omasiv/components";
 import type { Ref } from "react";
-import { usePalette } from "@pressroom/palette";
+import { usePalette } from "@omasiv/palette";
 
 export interface Crumb {
   label: string;

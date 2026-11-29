@@ -7,7 +7,7 @@ import (
 )
 
 // Checkout makes a Repo work in a user's own checkout (a local site): its refs live under
-// refs/pressroom/<Namespace>/, the publish branch is the user's refs/heads/<Branch>, and
+// refs/omasiv/<Namespace>/, the publish branch is the user's refs/heads/<Branch>, and
 // moving that branch (with the working folder) is Advance's job.
 type Checkout struct {
 	Namespace string
@@ -20,9 +20,9 @@ type Advancer interface {
 	Advance(ctx context.Context, branch, from, to string) (string, error)
 }
 
-const ownRoot = "refs/pressroom/"
+const ownRoot = "refs/omasiv/"
 
-// ownPrefix is where this repo's own refs live: refs/pressroom/, or refs/pressroom/<ns>/ in a checkout.
+// ownPrefix is where this repo's own refs live: refs/omasiv/, or refs/omasiv/<ns>/ in a checkout.
 func (r *Repo) ownPrefix() string {
 	if c := r.opts.Checkout; c != nil {
 		return ownRoot + c.Namespace + "/"

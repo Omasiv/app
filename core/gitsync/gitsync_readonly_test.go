@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // snapshotTree lists every path under dir with its size and modification time.

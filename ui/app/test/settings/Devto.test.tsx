@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { DevtoIdentity, DevtoSettings } from "@pressroom/bridge";
+import type { DevtoIdentity, DevtoSettings } from "@omasiv/bridge";
 import { DevtoIdentities } from "../../src/settings/DevtoIdentities";
 import { OpenWeb } from "../../src/settings/OpenWeb";
 import { DevtoPost } from "../../src/content/DevtoPost";

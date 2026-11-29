@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Chip, Dialog, Notice, RowButton, Tabs } from "@pressroom/components";
+import { Button, Chip, Dialog, Notice, RowButton, Tabs } from "@omasiv/components";
 import {
   errorText,
   type Bridge,
@@ -10,7 +10,7 @@ import {
   type HealthReport,
   type Link,
   type LinkReport,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { useOnline } from "../sync";

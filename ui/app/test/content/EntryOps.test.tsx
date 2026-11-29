@@ -6,7 +6,7 @@ import { EntryScreen } from "../../src/content/EntryScreen";
 import { DeployStatus } from "../../src/content/DeployStatus";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
-import type { EntryRef } from "@pressroom/bridge";
+import type { EntryRef } from "@omasiv/bridge";
 import { closeReview, publishThroughReview } from "../support/review";
 
 const hello: EntryRef = { collection: "posts", path: "content/posts/hello.md" };

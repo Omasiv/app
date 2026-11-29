@@ -1,6 +1,6 @@
-import { Badge, Button, Kbd, RowButton, StepFlow } from "@pressroom/components";
+import { Badge, Button, Kbd, RowButton, StepFlow } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
+import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
 import { RepositoryStep, type RepoChoice } from "./RepositoryStep";
 import { SetupStep, type SetupValues } from "./SetupStep";

@@ -8,7 +8,7 @@ import {
   Select,
   Tooltip,
   WarnIcon,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -22,8 +22,8 @@ import {
   type EntryRef,
   type CrossDest,
   type EntrySummary,
-} from "@pressroom/bridge";
-import { useCommands } from "@pressroom/commands";
+} from "@omasiv/bridge";
+import { useCommands } from "@omasiv/commands";
 import {
   applyQuery,
   EntryCard,

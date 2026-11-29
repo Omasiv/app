@@ -1,6 +1,6 @@
 import { Fragment, useEffect } from "react";
 import { styled, Text, View } from "@tamagui/core";
-import { Badge, Kbd } from "@pressroom/components";
+import { Badge, Kbd } from "@omasiv/components";
 import type { Ranked } from "../search";
 
 const Frame = styled(View, {

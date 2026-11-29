@@ -7,7 +7,7 @@ import {
   type MapScope,
   type MapView,
   type MapViewport,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { useEffect, useRef, useState } from "react";
 import { useDirtyGuard } from "../shell/dirty";
 import { positionsOf } from "./mapOps";

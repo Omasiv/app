@@ -1,8 +1,8 @@
-module github.com/webxsid/pressroom/tools/gomobile-smoke
+module github.com/omasiv/app/tools/gomobile-smoke
 
 go 1.26.0
 
-require github.com/webxsid/pressroom/core v0.0.0-00010101000000-000000000000
+require github.com/omasiv/app/core v0.0.0-00010101000000-000000000000
 
 require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
@@ -24,7 +24,7 @@ require (
 	golang.org/x/tools v0.52.0 // indirect
 )
 
-replace github.com/webxsid/pressroom/core => ../../core
+replace github.com/omasiv/app/core => ../../core
 
 tool (
 	golang.org/x/mobile/cmd/gobind

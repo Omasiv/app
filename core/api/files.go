@@ -9,10 +9,10 @@ import (
 	"path"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/datafile"
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/datafile"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // Single files (ADR 0021): a page such as About, or a data or config file

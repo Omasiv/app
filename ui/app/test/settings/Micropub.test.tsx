@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { MicropubIdentity } from "@pressroom/bridge";
+import type { MicropubIdentity } from "@omasiv/bridge";
 import { MicropubIdentities } from "../../src/settings/MicropubIdentities";
 import { OpenWeb } from "../../src/settings/OpenWeb";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

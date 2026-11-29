@@ -7,12 +7,12 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // A site's dev.to settings (ADR 0059): one committed file,
-// .pressroom/devto.yml. Writing it is a local commit on the publish branch;
+// .omasiv/devto.yml. Writing it is a local commit on the publish branch;
 // nothing here talks to dev.to.
 
 var (
@@ -123,7 +123,7 @@ func (s *Service) noteDevtoOn(siteID string, on bool, account string) {
 	_ = saveSites(s.dataDir, s.sites) // a hint; read again from the config next time
 }
 
-// SaveDevtoSettings writes .pressroom/devto.yml as one commit on the publish
+// SaveDevtoSettings writes .omasiv/devto.yml as one commit on the publish
 // branch. The frontmatter key is fixed once posting is on.
 func (s *Service) SaveDevtoSettings(
 	ctx context.Context,

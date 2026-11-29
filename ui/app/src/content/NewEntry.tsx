@@ -1,6 +1,6 @@
-import { DrawerPills } from "@pressroom/components";
+import { DrawerPills } from "@omasiv/components";
 import { useTempDrawer } from "./useTempDrawer";
-import { Badge, Button, Notice, TextField, TitleInput, Tooltip } from "@pressroom/components";
+import { Badge, Button, Notice, TextField, TitleInput, Tooltip } from "@omasiv/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -9,8 +9,8 @@ import {
   type Collection,
   type DraftRef,
   type EntryRef,
-} from "@pressroom/bridge";
-import { EntryForm, SuggestionsContext } from "@pressroom/forms";
+} from "@omasiv/bridge";
+import { EntryForm, SuggestionsContext } from "@omasiv/forms";
 import {
   MarkdownEditor,
   OutlineRail,
@@ -18,7 +18,7 @@ import {
   Preview,
   StatusLine,
   type MediaPickerApi,
-} from "@pressroom/editor";
+} from "@omasiv/editor";
 import { PageHeader } from "../shell/PageHeader";
 import { useDirtyGuard } from "../shell/dirty";
 import { explain } from "../sync";

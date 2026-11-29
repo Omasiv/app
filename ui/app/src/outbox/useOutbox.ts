@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { errorText, type Bridge, type OutboxState } from "@pressroom/bridge";
+import { errorText, type Bridge, type OutboxState } from "@omasiv/bridge";
 
 const POLL_MS = 1500;
 

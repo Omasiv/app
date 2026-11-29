@@ -1,5 +1,5 @@
-import type { MapGraphNode } from "@pressroom/bridge";
-import { IconButton } from "@pressroom/components";
+import type { MapGraphNode } from "@omasiv/bridge";
+import { IconButton } from "@omasiv/components";
 import { useEffect, useMemo, useRef, type PointerEvent } from "react";
 import { miniFrame, miniToWorld, viewRect, worldToMini } from "./minimap";
 import { boundsOf, type CanvasView } from "./viewport";

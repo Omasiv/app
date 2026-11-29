@@ -1,4 +1,4 @@
-import type { FieldIssue } from "@pressroom/bridge";
+import type { FieldIssue } from "@omasiv/bridge";
 
 export interface ValidationListProps {
   issues: FieldIssue[];

@@ -19,8 +19,8 @@ func TestGuessURL(t *testing.T) {
 	}
 }
 
-func TestPressroomURLRoundTrip(t *testing.T) {
-	s, err := ParsePressroom([]byte(`version: 1
+func TestOmasivURLRoundTrip(t *testing.T) {
+	s, err := ParseOmasiv([]byte(`version: 1
 collections:
   - name: notes
     path: content/notes
@@ -52,20 +52,20 @@ collections:
 	}
 }
 
-func TestWritePressroomURL(t *testing.T) {
-	s, err := ParsePressroom([]byte(writeBase))
+func TestWriteOmasivURL(t *testing.T) {
+	s, err := ParseOmasiv([]byte(writeBase))
 	if err != nil {
 		t.Fatal(err)
 	}
 	// A guess is never written, and leaves the file byte-identical.
 	cs := s.Collections
 	cs[0].URLGuess = "/posts/{slug}/"
-	out, err := WritePressroom([]byte(writeBase), cs, s.Media)
+	out, err := WriteOmasiv([]byte(writeBase), cs, s.Media)
 	if err != nil || string(out) != writeBase {
 		t.Fatalf("guess written:\n%s\n%v", out, err)
 	}
 	cs[0].URL = "/blog/{slug}/"
-	out, err = WritePressroom([]byte(writeBase), cs, s.Media)
+	out, err = WriteOmasiv([]byte(writeBase), cs, s.Media)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestWritePressroomURL(t *testing.T) {
 		t.Fatalf("url not after path:\n%s", out)
 	}
 	_ = want
-	back, err := ParsePressroom(out)
+	back, err := ParseOmasiv(out)
 	if err != nil || back.Collections[0].URL != "/blog/{slug}/" {
 		t.Fatalf("read back: %+v %v", back.Collections, err)
 	}

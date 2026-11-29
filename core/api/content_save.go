@@ -15,16 +15,16 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // The commit author when a site has no account. One place, so a rename of
 // the codename finds it.
 const (
-	defaultAuthorName  = "Pressroom"
-	defaultAuthorEmail = "pressroom@localhost"
+	defaultAuthorName  = "Omasiv"
+	defaultAuthorEmail = "omasiv@localhost"
 )
 
 // EntryEdit is a save from the editor.

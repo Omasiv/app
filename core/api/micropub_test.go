@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakemicropub"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/internal/fakemicropub"
+	"github.com/omasiv/app/core/schema"
 )
 
 // micropubSite is a site that posts its "posts" collection to the fake Micropub endpoint.

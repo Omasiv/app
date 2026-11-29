@@ -17,11 +17,11 @@ const write = (key: string, value: unknown) => {
   }
 };
 
-export const loadPins = (): string[] => read<string[]>("pressroom.home.pins", []);
-export const savePins = (ids: string[]) => write("pressroom.home.pins", ids);
+export const loadPins = (): string[] => read<string[]>("omasiv.home.pins", []);
+export const savePins = (ids: string[]) => write("omasiv.home.pins", ids);
 /** null = never chosen: the count decides. */
 export const loadView = (): "grid" | "list" | null =>
-  read<"grid" | "list" | null>("pressroom.home.view", null);
-export const saveView = (v: "grid" | "list") => write("pressroom.home.view", v);
-export const loadSort = (): SortKey => read<SortKey>("pressroom.home.sort", "attention");
-export const saveSort = (s: SortKey) => write("pressroom.home.sort", s);
+  read<"grid" | "list" | null>("omasiv.home.view", null);
+export const saveView = (v: "grid" | "list") => write("omasiv.home.view", v);
+export const loadSort = (): SortKey => read<SortKey>("omasiv.home.sort", "attention");
+export const saveSort = (s: SortKey) => write("omasiv.home.sort", s);

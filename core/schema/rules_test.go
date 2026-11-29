@@ -23,7 +23,7 @@ collections:
 `
 
 func TestParseRules(t *testing.T) {
-	s, err := ParsePressroom([]byte(rulesConfig))
+	s, err := ParseOmasiv([]byte(rulesConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,15 +49,15 @@ func TestParseRules(t *testing.T) {
 }
 
 func TestRulesSurviveWriting(t *testing.T) {
-	s, err := ParsePressroom([]byte(rulesConfig))
+	s, err := ParseOmasiv([]byte(rulesConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := WritePressroom(nil, s.Collections, nil)
+	out, err := WriteOmasiv(nil, s.Collections, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := ParsePressroom(out)
+	back, err := ParseOmasiv(out)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -135,7 +135,7 @@ func TestParseRejectsARuleThatIsNotANumber(t *testing.T) {
 		"collections:\n  - name: a\n    path: a\n    fields: [{name: t, type: string, min: lots}]\n",
 		"collections:\n  - name: a\n    path: a\n    fields: [{name: t, type: string, unique: maybe}]\n",
 	} {
-		if _, err := ParsePressroom([]byte(y)); err == nil {
+		if _, err := ParseOmasiv([]byte(y)); err == nil {
 			t.Errorf("accepted:\n%s", y)
 		}
 	}

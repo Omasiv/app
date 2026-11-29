@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { Field, FieldIssue } from "@pressroom/bridge";
+import type { Field, FieldIssue } from "@omasiv/bridge";
 import { FieldControl, IssuesContext, issuesByField } from "../fields/fields";
 
 export interface EntryFormProps {

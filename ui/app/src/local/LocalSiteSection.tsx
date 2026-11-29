@@ -1,15 +1,6 @@
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import {
-  Button,
-  Checkbox,
-  Panel,
-  Field,
-  Notice,
-  Section,
-  Select,
-  toast,
-} from "@pressroom/components";
+import { errorText, type Bridge, type SiteSummary } from "@omasiv/bridge";
+import { Button, Checkbox, Panel, Field, Notice, Section, Select, toast } from "@omasiv/components";
 import { SIGN_HELP, SIGN_LABEL, folderGone } from "./words";
 
 /** Settings > General for a local site: its folder, branch and signing; relocating a moved folder. */

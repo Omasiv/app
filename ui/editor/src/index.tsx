@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 
 export { MarkdownEditor } from "./editor/MarkdownEditor";
 export type { MarkdownEditorProps, EditorCommand } from "./editor/MarkdownEditor";

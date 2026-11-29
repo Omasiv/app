@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 var iconPNG = []byte("\x89PNG\r\n\x1a\nfake")

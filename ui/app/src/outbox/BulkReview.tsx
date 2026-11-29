@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Checkbox, Dialog, Notice } from "@pressroom/components";
-import { errorText, type Bridge, type BulkPlan, type EntryRef } from "@pressroom/bridge";
+import { Button, Checkbox, Dialog, Notice } from "@omasiv/components";
+import { errorText, type Bridge, type BulkPlan, type EntryRef } from "@omasiv/bridge";
 import { destinationFor } from "../crosspost";
 import { duration } from "./words";
 

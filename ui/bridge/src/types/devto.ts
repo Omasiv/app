@@ -21,7 +21,7 @@ export interface DevtoCollection {
   /** Also send the entry's image as the cover. */
   cover: boolean;
 }
-/** A site's committed dev.to settings (.pressroom/devto.yml). */
+/** A site's committed dev.to settings (.omasiv/devto.yml). */
 export interface DevtoSettings {
   /** The dev.to username it posts as; "" = this device's only account. */
   account?: string;

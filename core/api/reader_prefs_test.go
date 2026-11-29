@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 func subscribed(t *testing.T) (*Service, FeedSource) {

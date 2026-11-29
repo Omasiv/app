@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Section } from "@pressroom/components";
+import { Button, Dialog, Notice, Section } from "@omasiv/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -17,7 +17,7 @@ import {
   type MicropubIdentity,
   type MicropubSiteStatus,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { CrossPostPanel, type CrossColl } from "./CrossPostPanel";
 import { CrossPostSettings, type CrossItem } from "./CrossPostSettings";
 import { CatchUp } from "../outbox/CatchUp";

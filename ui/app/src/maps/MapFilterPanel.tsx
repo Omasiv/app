@@ -1,4 +1,4 @@
-import { Button, Checkbox, Switch } from "@pressroom/components";
+import { Button, Checkbox, Switch } from "@omasiv/components";
 import type { ReactNode } from "react";
 import { EDGE_KINDS } from "./mapFocus";
 import { isFiltering, NODE_KINDS, toggleKind, type MapFilter } from "./mapFilter";

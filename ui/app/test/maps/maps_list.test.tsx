@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useEffect, useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 import { LibraryWorkspace } from "../../src/library/LibraryWorkspace";
 import { MapsScreen } from "../../src/maps";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

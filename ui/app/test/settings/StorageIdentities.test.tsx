@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { StorageIdentity } from "@pressroom/bridge";
+import type { StorageIdentity } from "@omasiv/bridge";
 import { StorageIdentities } from "../../src/settings/StorageIdentities";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen as render } from "../support/render";

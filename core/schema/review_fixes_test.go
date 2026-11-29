@@ -18,8 +18,8 @@ var parsers = []struct {
 	object string // a field that nests, less its fields
 }{
 	{
-		"pressroom",
-		ParsePressroom,
+		"omasiv",
+		ParseOmasiv,
 		"version: 1\ncollections:\n  - name: a\n    path: x\n",
 		"type: object",
 	},
@@ -82,7 +82,7 @@ func TestAliasBombIsAnError(t *testing.T) {
 		)
 	}
 	b.WriteString("version: 1\ncollections:\n  - {name: a, path: x, fields: *f40}\n")
-	if _, err := ParsePressroom([]byte(b.String())); !errors.Is(err, ErrConfig) {
+	if _, err := ParseOmasiv([]byte(b.String())); !errors.Is(err, ErrConfig) {
 		t.Errorf("deep bomb: %v", err)
 	}
 }
@@ -166,14 +166,14 @@ func TestMergeKeys(t *testing.T) {
 		s.Collections[0].Fields[0].Type != Boolean {
 		t.Errorf("pages: %+v, %v", s, err)
 	}
-	pressroom := "f: &f {type: number}\nversion: 1\ncollections:\n  - name: a\n    path: x\n    fields:\n      - {<<: *f, name: t}\n"
-	if s, err = ParsePressroom([]byte(pressroom)); err != nil ||
+	omasiv := "f: &f {type: number}\nversion: 1\ncollections:\n  - name: a\n    path: x\n    fields:\n      - {<<: *f, name: t}\n"
+	if s, err = ParseOmasiv([]byte(omasiv)); err != nil ||
 		s.Collections[0].Fields[0].Type != Number {
-		t.Errorf("pressroom: %+v, %v", s, err)
+		t.Errorf("omasiv: %+v, %v", s, err)
 	}
 	// A merge key that includes itself ends.
 	loop := "version: 1\ncollections:\n  - name: a\n    path: x\n    fields:\n      - &m {<<: *m, name: t, type: string}\n"
-	if _, err = ParsePressroom([]byte(loop)); err != nil && !errors.Is(err, ErrConfig) {
+	if _, err = ParseOmasiv([]byte(loop)); err != nil && !errors.Is(err, ErrConfig) {
 		t.Errorf("self merge: %v", err)
 	}
 }
@@ -372,7 +372,7 @@ func TestLoadConfigWithoutCollections(t *testing.T) {
 			"collections:\n  - name: pages\n    files:\n      - {name: about, file: about.md, fields: []}\n",
 			2,
 		}, // + about.md doesn't exist yet
-		{"pressroom.yml with no collections", "pressroom.yml", "version: 1\ncollections: []\n", 1},
+		{"omasiv.yml with no collections", "omasiv.yml", "version: 1\ncollections: []\n", 1},
 	}
 	for _, tt := range tests {
 		s, err := Load(fstest.MapFS{tt.path: file(tt.config), "content/posts/a.md": post})

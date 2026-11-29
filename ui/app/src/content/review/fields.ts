@@ -1,4 +1,4 @@
-import { sameValue } from "@pressroom/forms";
+import { sameValue } from "@omasiv/forms";
 
 export interface FieldDiff {
   key: string;

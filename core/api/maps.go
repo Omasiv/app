@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/maps"
-	"github.com/webxsid/pressroom/core/notes"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/maps"
+	"github.com/omasiv/app/core/notes"
 )
 
 var (

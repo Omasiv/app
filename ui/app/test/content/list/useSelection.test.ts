@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import type { EntrySummary } from "@pressroom/bridge";
+import type { EntrySummary } from "@omasiv/bridge";
 import { useSelection } from "../../../src/content/list/useSelection";
 
 const rows = ["a", "b", "c", "d", "e"].map((s): EntrySummary => ({

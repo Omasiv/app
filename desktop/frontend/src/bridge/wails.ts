@@ -1,27 +1,27 @@
-import { ExportSaver } from "../../bindings/github.com/webxsid/pressroom/desktop/platform";
-import { ImageFix as BoundImageFix } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { MapOp as BoundMapOp } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { ExportSaver } from "../../bindings/github.com/omasiv/app/desktop/platform";
+import { ImageFix as BoundImageFix } from "../../bindings/github.com/omasiv/app/core/api";
+import { MapOp as BoundMapOp } from "../../bindings/github.com/omasiv/app/core/api";
 import {
   EdgeKind as BoundEdgeKind,
   NodeType as BoundNodeType,
-} from "../../bindings/github.com/webxsid/pressroom/core/maps";
-import type { MapEdgeKind, MapNodeType, MapOp, MapView } from "@pressroom/bridge";
-import type { MapView as BoundMapView } from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/maps";
+import type { MapEdgeKind, MapNodeType, MapOp, MapView } from "@omasiv/bridge";
+import type { MapView as BoundMapView } from "../../bindings/github.com/omasiv/app/core/api";
 import {
   ActivityQuery as BoundActivityQuery,
   SearchQuery as BoundSearchQuery,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { SearchHit } from "@pressroom/bridge";
-import { AddSiteRequest as BoundAddSiteRequest } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { CloneProgress } from "@pressroom/bridge";
-import { TermEdit as BoundTermEdit } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { BulkPlan, CrossDest, OutboxJobState, OutboxState } from "@pressroom/bridge";
-import { OutboxItem as BoundOutboxItem } from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
+import type { SearchHit } from "@omasiv/bridge";
+import { AddSiteRequest as BoundAddSiteRequest } from "../../bindings/github.com/omasiv/app/core/api";
+import type { CloneProgress } from "@omasiv/bridge";
+import { TermEdit as BoundTermEdit } from "../../bindings/github.com/omasiv/app/core/api";
+import type { BulkPlan, CrossDest, OutboxJobState, OutboxState } from "@omasiv/bridge";
+import { OutboxItem as BoundOutboxItem } from "../../bindings/github.com/omasiv/app/core/api";
 import {
   SiteCopyCreateRequest as BoundSiteCopyCreateRequest,
   SiteCopyPrepareRequest as BoundSiteCopyPrepareRequest,
   SiteCopyReviewRequest as BoundSiteCopyReviewRequest,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import type {
   SiteCopyCreateRequest,
   SiteCopyPlan,
@@ -29,7 +29,7 @@ import type {
   SiteCopyResult,
   SiteCopyReview,
   SiteCopyReviewRequest,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import type {
   DraftRef,
   DraftSummary,
@@ -97,21 +97,21 @@ import type {
   SaveHistory,
   QueueItem,
   ScratchpadExtractionAttempt,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import {
   FileEdit as BoundFileEdit,
   SEOEdit as BoundSEOEdit,
   type SEOStatus as BoundSEOStatus,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
+} from "../../bindings/github.com/omasiv/app/core/api";
+import type { Part as BoundSEOPart } from "../../bindings/github.com/omasiv/app/core/feed";
 import { Browser, Dialogs, Events, Window } from "@wailsio/runtime";
-import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { Service } from "../../bindings/github.com/omasiv/app/core/api";
+import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/omasiv/app/core/api";
 import {
   FeedEdit as BoundFeedEdit,
   type FeedStatus as BoundFeedStatus,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { Edit as BoundMediaEdit } from "../../bindings/github.com/webxsid/pressroom/core/media";
+} from "../../bindings/github.com/omasiv/app/core/api";
+import { Edit as BoundMediaEdit } from "../../bindings/github.com/omasiv/app/core/media";
 import {
   CollectionsEdit as BoundCollectionsEdit,
   MediaConfigEdit as BoundMediaConfigEdit,
@@ -122,12 +122,12 @@ import {
   MediaQuery as BoundMediaQuery,
   MediaMetadataEdit as BoundMediaMetadataEdit,
   MediaMetadata as BoundMediaMetadata,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
+import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/omasiv/app/core/api";
 import {
   LinkFix as BoundLinkFix,
   type Link as BoundLink,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import {
   DeployHostLink as BoundDeployHostLink,
   DeployConnection as BoundDeployConn,
@@ -135,22 +135,22 @@ import {
   EntryEdit as BoundEntryEdit,
   EntryRef as BoundEntryRef,
   PostTemplateInput as BoundPostTemplateInput,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import type {
   DraftRef as BoundDraftRef,
   DraftSummary as BoundDraftSummary,
   Entry as BoundEntry,
   EntrySummary as BoundEntrySummary,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import {
   AddStorageRequest as BoundAddStorage,
   StorageUpdate as BoundStorageUpdate,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import type {
   AtprotoIdentity as BoundAtproto,
   AtprotoSiteStatus as BoundAtprotoStatus,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
+} from "../../bindings/github.com/omasiv/app/core/api";
+import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/omasiv/app/core/schema";
 import {
   BlueskySettingsInput as BoundBlueskyInput,
   FediverseSettingsInput as BoundFediverseInput,
@@ -162,25 +162,25 @@ import {
   MicropubIdentity as BoundMicropub,
   MicropubSiteStatus as BoundMicropubStatus,
   FediversePostInput as BoundFediversePostInput,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import type {
   BlueskySiteStatus as BoundBlueskyStatus,
   EntryFediverse as BoundEntryFediverse,
   FediverseIdentity as BoundFediverse,
   FediverseSiteStatus as BoundFediverseStatus,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import type {
   Bluesky as BoundBlueskySettings,
   Fediverse as BoundFediverseSettings,
   Devto as BoundDevtoSettings,
   Micropub as BoundMicropubSettings,
-} from "../../bindings/github.com/webxsid/pressroom/core/schema";
-import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/schema";
+import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/omasiv/app/core/api";
 import {
   AccountUpdate as BoundAccountUpdate,
   AddAccountRequest as BoundAddAccount,
   StartSignInRequest as BoundStartSignIn,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import {
   FeedItemQuery as BoundFeedItemQuery,
   FeedItemRef as BoundFeedItemRef,
@@ -195,24 +195,24 @@ import {
   QuoteInput as BoundQuoteInput,
   FeedOptions as BoundFeedOptions,
   ReaderFilters as BoundReaderFilters,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import type {
   FeedItem as BoundFeedItem,
   FeedSource as BoundFeedSource,
   LibraryStatus as BoundLibrary,
   SavedItem as BoundSavedItem,
   SavedItemSummary as BoundSavedSummary,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
+} from "../../bindings/github.com/omasiv/app/core/api";
 import type {
   Account as BoundAccount,
   SiteSummary as BoundSite,
-} from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
+} from "../../bindings/github.com/omasiv/app/core/api";
+import type { Kind as BoundKind } from "../../bindings/github.com/omasiv/app/core/hosts";
 import type {
   Collection as BoundCollection,
   Field as BoundField,
   Schema as BoundSchema,
-} from "../../bindings/github.com/webxsid/pressroom/core/schema";
+} from "../../bindings/github.com/omasiv/app/core/schema";
 
 // Copy to plain objects so ui/* never sees Wails-generated classes. Optional
 // properties that are empty are left out, as the bridge types describe.

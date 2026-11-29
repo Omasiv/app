@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Badge, Button, Divider } from "@pressroom/components";
+import { Badge, Button, Divider } from "@omasiv/components";
 import type { FieldDiff, LineOp } from "./review";
 import type { ChangeView } from "./review/change";
 

@@ -3,8 +3,8 @@ package api
 import (
 	"time"
 
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/schema"
 )
 
 type SiteSummary struct {
@@ -23,18 +23,18 @@ type SiteSummary struct {
 	// on this device (ADR 0015). Never committed to the site.
 	StorageBindings map[string]string `json:"storageBindings,omitempty"`
 	// AtprotoDID is the DID the site publishes as (from its
-	// .pressroom/atproto.yml as last read); "" = atproto is off.
+	// .omasiv/atproto.yml as last read); "" = atproto is off.
 	AtprotoDID string `json:"atprotoDid,omitempty"`
 	// FediverseAcct is the account the site posts as (from its
-	// .pressroom/fediverse.yml as last read); "" = fediverse posting is off.
+	// .omasiv/fediverse.yml as last read); "" = fediverse posting is off.
 	FediverseAcct string `json:"fediverseAcct,omitempty"`
 	// BlueskyDID is the account the site cross-posts to Bluesky as (from its
-	// .pressroom/bluesky.yml as last read); "" = Bluesky posting is off.
+	// .omasiv/bluesky.yml as last read); "" = Bluesky posting is off.
 	BlueskyDID string `json:"blueskyDid,omitempty"`
 	// MicropubEndpoint is the endpoint the site cross-posts to (from its
-	// .pressroom/micropub.yml as last read); "" = Micropub posting is off.
+	// .omasiv/micropub.yml as last read); "" = Micropub posting is off.
 	MicropubEndpoint string `json:"micropubEndpoint,omitempty"`
-	// DevtoOn: the site posts to dev.to (from its .pressroom/devto.yml as last read).
+	// DevtoOn: the site posts to dev.to (from its .omasiv/devto.yml as last read).
 	DevtoOn bool `json:"devtoOn,omitempty"`
 	// DevtoAccount: the dev.to username its settings post as ("" = the device's only account).
 	DevtoAccount string `json:"devtoAccount,omitempty"`

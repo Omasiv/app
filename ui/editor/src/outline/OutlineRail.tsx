@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RowButton } from "@pressroom/components";
+import { RowButton } from "@omasiv/components";
 import type { OutlineItem } from "./outline";
 
 export interface OutlineRailProps {

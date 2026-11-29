@@ -7,11 +7,11 @@ import {
   Notice,
   TextArea,
   toast,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
-import { MarkdownEditor, Preview } from "@pressroom/editor";
-import { useCommands } from "@pressroom/commands";
-import { errorText, type Bridge, type SavedItem } from "@pressroom/bridge";
+import { MarkdownEditor, Preview } from "@omasiv/editor";
+import { useCommands } from "@omasiv/commands";
+import { errorText, type Bridge, type SavedItem } from "@omasiv/bridge";
 import { CopyBadge, HnMarker, whenText } from "./badges";
 import { asQuote, markText } from "./copyText";
 import { libraryChanged } from "./changed";

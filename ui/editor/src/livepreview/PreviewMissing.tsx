@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button } from "@pressroom/components";
-import type { PreviewNeed } from "@pressroom/bridge";
+import { Button } from "@omasiv/components";
+import type { PreviewNeed } from "@omasiv/bridge";
 
 export interface PreviewMissingProps {
   needs: PreviewNeed[];

@@ -1,6 +1,6 @@
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import type { Bridge, EntryRef, ImageLocation, MediaItem, SaveResult } from "@pressroom/bridge";
+import type { Bridge, EntryRef, ImageLocation, MediaItem, SaveResult } from "@omasiv/bridge";
 import { FixImage } from "./FixImage";
 
 interface RepairImagesProps {

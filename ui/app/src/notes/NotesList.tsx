@@ -11,15 +11,15 @@ import {
   SearchPill,
   Segmented,
   Select,
-} from "@pressroom/components";
-import { useCommands } from "@pressroom/commands";
+} from "@omasiv/components";
+import { useCommands } from "@omasiv/commands";
 import {
   errorText,
   type Bridge,
   type LibraryNote,
   type NoteDiagnostic,
   type NoteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { whenText } from "../library/badges";
 import { libraryChanged } from "../library/changed";

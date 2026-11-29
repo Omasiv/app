@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // monorepo has two sites in folders and a repository-wide LFS rule.
@@ -102,7 +102,7 @@ func TestNearestGitattributesWins(t *testing.T) {
 		".gitattributes":                  "*.png filter=lfs diff=lfs merge=lfs -text\n",
 		"apps/blog/.gitattributes":        "*.png -filter\n",
 		"apps/blog/static/.gitattributes": "big/*.png filter=lfs\n",
-		"apps/blog/pressroom.yml":         contentConfig,
+		"apps/blog/omasiv.yml":            contentConfig,
 		"apps/blog/static/x.txt":          "x",
 	})
 	_ = srv

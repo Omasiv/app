@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // InventoryReferences finds supported Markdown references and media-valued

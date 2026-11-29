@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDocumentSaver } from "../../src/notes/saveCoordinator";
-import type { LibraryNote } from "@pressroom/bridge";
+import type { LibraryNote } from "@omasiv/bridge";
 
 const note = (body: string, revision: string): LibraryNote => ({
   id: "abc",

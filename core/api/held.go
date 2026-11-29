@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // Held changes (ADR 0062): every write to a site's publish branch commits on
@@ -75,9 +75,9 @@ func heldLabel(site fs.FS, cols []schema.Collection, p string) string {
 		}
 	}
 	switch {
-	case path.Base(p) == "pressroom.yml":
+	case path.Base(p) == "omasiv.yml":
 		return "Collections"
-	case strings.HasPrefix(p, ".pressroom/") && strings.HasSuffix(p, ".yml"):
+	case strings.HasPrefix(p, ".omasiv/") && strings.HasSuffix(p, ".yml"):
 		name := strings.TrimSuffix(path.Base(p), ".yml")
 		return strings.ToUpper(name[:1]) + name[1:] + " settings"
 	case strings.Contains(p, "robots.txt") || strings.Contains(p, "sitemap"):

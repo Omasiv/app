@@ -11,8 +11,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // MediaFocalPoint is a normalized position measured from the top left.
@@ -42,7 +42,7 @@ type mediaSidecar struct {
 
 func mediaSidecarNames(id string) (file, draft string) {
 	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(id)))
-	return ".pressroom/media/" + hash + ".json", "_media/" + hash
+	return ".omasiv/media/" + hash + ".json", "_media/" + hash
 }
 
 func metadataView(

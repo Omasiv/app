@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 func rootDevice(t *testing.T, url, root string) *gitsync.Repo {

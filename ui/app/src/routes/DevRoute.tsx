@@ -1,4 +1,4 @@
-import { Button, Divider, Notice, Select, Switch } from "@pressroom/components";
+import { Button, Divider, Notice, Select, Switch } from "@omasiv/components";
 import { useState, type ReactNode } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { useShell } from "../shell/ShellContext";

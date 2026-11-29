@@ -1,4 +1,4 @@
-import { PosterButton } from "@pressroom/components";
+import { PosterButton } from "@omasiv/components";
 import { Icon } from "./icons";
 
 /** The video id of a YouTube watch or share link, or "". */

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Entry } from "@pressroom/bridge";
+import type { Entry } from "@omasiv/bridge";
 import { EntryBanners, type EntryBannersProps } from "../../src/content/EntryBanners";
 import { renderScreen } from "../support/render";
 

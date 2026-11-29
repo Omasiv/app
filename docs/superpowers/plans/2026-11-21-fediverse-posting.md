@@ -4,7 +4,7 @@
 
 **Goal:** Connect an existing Mastodon-API account, post a published entry to it, and show that post's replies and counts on the entry. No server.
 
-**Architecture:** New `core/fediverse` (Provider interface, Mastodon implementation, OAuth with PKCE after per-instance app registration). `core/api` adds device-local identities (`fediverse.json` + keychain, mirroring `atproto_identity.go`), committed site settings (`.pressroom/fediverse.yml`, mirroring `schema/atproto.go`), and a post step that runs after Publish (mirroring `PostToBluesky`). The UI adds a Services section, site settings, a Publish checkbox and an entry panel.
+**Architecture:** New `core/fediverse` (Provider interface, Mastodon implementation, OAuth with PKCE after per-instance app registration). `core/api` adds device-local identities (`fediverse.json` + keychain, mirroring `atproto_identity.go`), committed site settings (`.omasiv/fediverse.yml`, mirroring `schema/atproto.go`), and a post step that runs after Publish (mirroring `PostToBluesky`). The UI adds a Services section, site settings, a Publish checkbox and an entry panel.
 
 **Tech Stack:** Go 1.26 (stdlib `net/http`, no new dependencies), the existing `core/secrets`, `core/frontmatter`, `core/gitsync`; React/TS in `ui/*`; in-process fake server for tests.
 
@@ -14,9 +14,9 @@
 
 - `core/` is cgo-free and OS-free; `CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/` must stay green.
 - Tokens and client secrets only through `core/secrets` (key `fediverse:<id>`); never in git, logs, fixtures, test output or the frontmatter.
-- No network in unit tests: `core/internal/fakemasto` only. Real-instance test is opt-in via `PRESSROOM_REAL_FEDIVERSE=1`.
+- No network in unit tests: `core/internal/fakemasto` only. Real-instance test is opt-in via `OMASIV_REAL_FEDIVERSE=1`.
 - Scopes: `profile read:accounts read:statuses write:statuses`.
-- Settings file `.pressroom/fediverse.yml`; frontmatter key default `fediverse`, fixed once on; per collection `post: explicit | off` (default `off`); template default `{title}\n\n{url}` (also `{summary}`, `{tags}`); visibility `public | unlisted`, default `public`.
+- Settings file `.omasiv/fediverse.yml`; frontmatter key default `fediverse`, fixed once on; per collection `post: explicit | off` (default `off`); template default `{title}\n\n{url}` (also `{summary}`, `{tags}`); visibility `public | unlisted`, default `public`.
 - Entry link value: `{ url, id, instance }`. The form never shows or sends this key.
 - Unchanged files stay byte-identical; every frontmatter change gets a golden test (AGENTS.md rule 5).
 - API change = edit `core/api`, `pnpm bindings` (restore the reordered enum in `core/schema/models.ts` with `git checkout`), update `ui/bridge`, `desktop/frontend/src/bridge/wails.ts` and `ui/app/test/support/fakeBridge.ts` in the same commit (rule 8).
@@ -92,7 +92,7 @@
 - [ ] **Step 2: Run** `go test ./core/schema/ -run Fediverse`; expect FAIL.
 - [ ] **Step 3: Implement** as above.
 - [ ] **Step 4: Run** same; expect PASS, then `go test ./core/schema/`.
-- [ ] **Step 5: Commit** `Add .pressroom/fediverse.yml settings to schema. M6`
+- [ ] **Step 5: Commit** `Add .omasiv/fediverse.yml settings to schema. M6`
 
 ### Task 4: Identities in `core/api`
 
@@ -209,7 +209,7 @@
 ### Task 10: Real-instance check, docs and final verification
 
 **Files:**
-- Create: `core/api/realfediverse_test.go` (skipped unless `PRESSROOM_REAL_FEDIVERSE=1`; env `PRESSROOM_FEDIVERSE_INSTANCE`; runs sign-in, one unlisted post, reads replies; deletes the post)
+- Create: `core/api/realfediverse_test.go` (skipped unless `OMASIV_REAL_FEDIVERSE=1`; env `OMASIV_FEDIVERSE_INSTANCE`; runs sign-in, one unlisted post, reads replies; deletes the post)
 - Modify: `AGENTS.md` (section 4 opt-in command; section 7 one sentence; section 3 table row for `core/fediverse`), `docs/adr/0054-fediverse-posting.md` (status accepted, with what the PKCE and loopback check found)
 
 - [ ] **Step 1:** Add the skipped test and run `go test ./core/api/ -run RealFediverse`; expect SKIP.

@@ -1,6 +1,6 @@
-import { Badge, Button, Checkbox, Kbd, Notice, Select, TextField } from "@pressroom/components";
+import { Badge, Button, Checkbox, Kbd, Notice, Select, TextField } from "@omasiv/components";
 import { useState } from "react";
-import type { SiteSummary } from "@pressroom/bridge";
+import type { SiteSummary } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import type { RepoChoice } from "./RepositoryStep";
 

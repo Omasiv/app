@@ -1,11 +1,11 @@
-import { Button, Notice, TextField } from "@pressroom/components";
+import { Button, Notice, TextField } from "@omasiv/components";
 import { useState } from "react";
 import {
   errorText,
   type AddStorageRequest,
   type Bridge,
   type StorageIdentity,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 /** Fields for a new storage identity; the keys go to the keychain. */
 export function StorageForm({

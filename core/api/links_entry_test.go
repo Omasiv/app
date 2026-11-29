@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func entryLinksSite(t *testing.T) (*Service, SiteSummary) {
 	t.Helper()
 	_, url := seedFiles(t, map[string]string{
-		"pressroom.yml":      contentConfig,
+		"omasiv.yml":         contentConfig,
 		"content/posts/a.md": "---\ntitle: Alpha\n---\n# Intro\n[to b](/posts/b/)\n[to b setup](/posts/b/#setup)\n[missing](/posts/gone/)\n[ext](https://ext.test/x)\n[fine](https://ok.test/)\n[new](https://new.test/)\n[self](#intro)\n",
 		"content/posts/b.md": "---\ntitle: Beta\n---\n# Setup\n[back to a](a.md)\n[again](/posts/a/#intro)\n",
 		"content/posts/c.md": "---\ntitle: Gamma\n---\nno links, [to b](/posts/b/)\n",

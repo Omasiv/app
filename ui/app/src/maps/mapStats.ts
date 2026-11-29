@@ -1,4 +1,4 @@
-import type { MapEdgeKind, MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
+import type { MapEdgeKind, MapGraphEdge, MapGraphNode, MapNodeType } from "@omasiv/bridge";
 
 /** How many hubs the overview lists. */
 export const HUB_COUNT = 5;

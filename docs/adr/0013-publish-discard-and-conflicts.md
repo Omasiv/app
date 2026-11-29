@@ -14,7 +14,7 @@
 
 A stale conflict is not a choice: the user reloads, as with a stale save (ADR 0011). A draft that vanished (published or discarded elsewhere) is also stale for Publish and Restart; Discard reports it as not found.
 
-**Conflict kinds cross the bridge as a tag.** Errors reach the interface only as text, so `api.ConflictError` (which wraps `ErrConflict`) ends its message with `[conflict:<kind>:<path>]`, kind `stale`, `path` or `has-draft`. `@pressroom/bridge` reads it with `conflictOf` and strips it for display with `errorText`. The interface never matches prose.
+**Conflict kinds cross the bridge as a tag.** Errors reach the interface only as text, so `api.ConflictError` (which wraps `ErrConflict`) ends its message with `[conflict:<kind>:<path>]`, kind `stale`, `path` or `has-draft`. `@omasiv/bridge` reads it with `conflictOf` and strips it for display with `errorText`. The interface never matches prose.
 
 **Direct edits.** `SaveDirect` commits an edit straight to the publish branch (`CommitToMain` with the base the user opened), patching only changed lines as `SaveDraft` does. It is refused for new entries (they start as drafts), for read-only entries, and with a `has-draft` conflict while any draft touches the entry, so a direct edit can never silently diverge from a pending draft. The interface asks once per session before the first direct save.
 

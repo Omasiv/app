@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 // editMap applies ops to map id at rev and fails the test on error.

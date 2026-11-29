@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Bridge, MapNode } from "@pressroom/bridge";
+import type { Bridge, MapNode } from "@omasiv/bridge";
 import { MapScreen } from "../../src/maps/MapScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";

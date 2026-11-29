@@ -8,10 +8,10 @@ import {
   TextArea,
   TextField,
   Chip,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
+import type { PostTemplateInput, PostTemplatePreview } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
 
 export type CrossKind = "bluesky" | "fediverse" | "micropub" | "devto";

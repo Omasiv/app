@@ -1,4 +1,4 @@
-import type { MapEdgeKind, MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
+import type { MapEdgeKind, MapGraphEdge, MapGraphNode, MapNodeType } from "@omasiv/bridge";
 import { useCallback, useEffect, useState } from "react";
 
 /** The node kinds the filter lists, in legend order. */

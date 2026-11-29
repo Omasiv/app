@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/hosts"
 )
 
 // listGitLabProjects lists the projects a GitLab sign-in account can push to (Developer access or more).

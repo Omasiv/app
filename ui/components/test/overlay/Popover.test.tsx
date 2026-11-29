@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { colors } from "@pressroom/theme";
+import { colors } from "@omasiv/theme";
 import { Button, Popover } from "../../src";
 import { css, renderThemed } from "../support/render";
 

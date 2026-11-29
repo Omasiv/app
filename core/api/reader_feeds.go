@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/reader"
 )
 
 // The Reader (ADR 0042): subscriptions are an OPML file in the Reader repository; items and

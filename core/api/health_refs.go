@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/frontmatter"
+	"github.com/omasiv/app/core/schema"
 )
 
 var (

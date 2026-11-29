@@ -19,8 +19,8 @@ import {
   RowButton,
   Select,
   toast,
-} from "@pressroom/components";
-import { useCommands } from "@pressroom/commands";
+} from "@omasiv/components";
+import { useCommands } from "@omasiv/commands";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -31,7 +31,7 @@ import {
   type MediaItem,
   type MediaMetadata,
   type MediaPage,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { useOnline } from "../sync";
 import { ImageEditor } from "./ImageEditor";
@@ -109,7 +109,7 @@ export function MediaLibrary({
   const offTip = online ? undefined : "You're offline. This comes back when you reconnect.";
   const anchor = useRef<string | null>(null);
   // Object-storage sources with no fixed folder are only listed once you say so (the whole bucket is read).
-  const bucketKey = `pressroom.media.bucket.${siteId}`;
+  const bucketKey = `omasiv.media.bucket.${siteId}`;
   const [bucketWide, setBucketWide] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(bucketKey) ?? "[]") as string[];

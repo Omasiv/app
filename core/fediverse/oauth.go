@@ -22,7 +22,7 @@ import (
 const Scopes = "profile read:accounts read:statuses write:statuses write:media"
 
 // ClientName is the app's name on the user's server.
-const ClientName = "pressroom"
+const ClientName = "omasiv"
 
 const (
 	outOfBand   = "urn:ietf:wg:oauth:2.0:oob"

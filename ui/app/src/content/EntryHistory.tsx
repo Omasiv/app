@@ -6,11 +6,11 @@ import {
   Notice,
   RowButton,
   Segmented,
-} from "@pressroom/components";
-import { Preview } from "@pressroom/editor";
+} from "@omasiv/components";
+import { Preview } from "@omasiv/editor";
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
-import { type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
+import { type Bridge, type Entry, type EntryCommit } from "@omasiv/bridge";
 import { Busy, SkelRows } from "../loading";
 import { hunks, lineDiff } from "./lineDiff";
 

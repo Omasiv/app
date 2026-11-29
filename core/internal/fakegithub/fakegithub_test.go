@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakegithub"
+	"github.com/omasiv/app/core/internal/fakegithub"
 )
 
 func post(t *testing.T, u string, form url.Values) map[string]any {

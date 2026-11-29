@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Field, FieldIssue } from "@pressroom/bridge";
+import type { Field, FieldIssue } from "@omasiv/bridge";
 import { EntryForm } from "../../src/form/EntryForm";
 import { FieldError } from "../../src/fields/FieldError";
 import { ValidationList } from "../../src/fields/ValidationList";

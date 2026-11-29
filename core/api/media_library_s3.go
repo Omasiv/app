@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/media"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/media"
+	"github.com/omasiv/app/core/schema"
 )
 
 // MediaTargetStatus describes the completeness of a storage inventory.

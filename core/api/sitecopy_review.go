@@ -6,10 +6,10 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/datafile"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
-	"github.com/webxsid/pressroom/core/sitecopy"
+	"github.com/omasiv/app/core/datafile"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
+	"github.com/omasiv/app/core/sitecopy"
 )
 
 func (s *Service) ReviewSiteCopy(

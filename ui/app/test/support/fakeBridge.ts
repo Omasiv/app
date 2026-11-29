@@ -102,7 +102,7 @@ import type {
   MediaItem,
   TermCount,
   TermEdit,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 /** The default commit message, as core/api builds it. */
 const publishMessage = (path: string, files: number) =>
@@ -358,8 +358,8 @@ export function sampleSeed(): FakeSeed {
     },
     schemas: {
       site1: {
-        source: "pressroom.yml",
-        sourcePath: "pressroom.yml",
+        source: "omasiv.yml",
+        sourcePath: "omasiv.yml",
         media: [{ name: "default", input: "static/images", output: "/images", storage: "repo" }],
         files: [
           {
@@ -757,10 +757,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const feeds = clone(seed.siteFeeds ?? {});
   const seo = clone(seed.seo ?? {});
   const liveUrls: Record<string, string> = {};
-  const deployLinks: Record<string, import("@pressroom/bridge").DeployHostLink> = {};
+  const deployLinks: Record<string, import("@omasiv/bridge").DeployHostLink> = {};
   // Deploy tokens: "good-token" reads acc1, "good-token-2" reads acc2.
   let deployConns: DeployConnection[] = [];
-  const buildMarkers: Record<string, import("@pressroom/bridge").BuildMarker> = {};
+  const buildMarkers: Record<string, import("@omasiv/bridge").BuildMarker> = {};
   const defaultSeo = (): SEOStatus => ({
     generator: "hugo",
     siteUrl: "https://blog.example.com/",
@@ -793,7 +793,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   });
   const overviewCache: Record<string, Pick<SiteOverview, "health" | "deploy">> = {};
   const cloneListeners = new Map<string, Set<(progress: CloneProgress) => void>>();
-  const activity: import("@pressroom/bridge").ActivityItem[] = [];
+  const activity: import("@omasiv/bridge").ActivityItem[] = [];
   const main = clone(seed.entries ?? {});
   let library: LibraryStatus | null = seed.library
     ? {
@@ -1445,7 +1445,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
 
   const siteCopyOperations = new Map<
     string,
-    { payload: string; result: import("@pressroom/bridge").SiteCopyResult }
+    { payload: string; result: import("@omasiv/bridge").SiteCopyResult }
   >();
   const impl: Bridge = {
     version: async () => "fake",
@@ -1734,7 +1734,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!input.name.trim()) throw new Error("the site needs a name (up to 300 characters)");
       if (!/^https:\/\/[^/]+/.test(input.url))
         throw new Error(
-          `schema: invalid config: .pressroom/atproto.yml: url must be the site's https address, got "${input.url}"`,
+          `schema: invalid config: .omasiv/atproto.yml: url must be the site's https address, got "${input.url}"`,
         );
       atprotoSites.set(siteId, {
         did: x.did,
@@ -1803,7 +1803,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         );
       if (!/^https:\/\/[^/]+/.test(url))
         throw new Error(
-          `schema: invalid config: .pressroom/devto.yml: url must be the site's https address, got "${url}"`,
+          `schema: invalid config: .omasiv/devto.yml: url must be the site's https address, got "${url}"`,
         );
       const account =
         (input.account ?? "").replace(/^@/, "") ||
@@ -2011,7 +2011,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         throw new Error("enter the site's address (https://…), so posts can link to entries");
       if (!/^https:\/\/[^/]+/.test(url))
         throw new Error(
-          `schema: invalid config: .pressroom/fediverse.yml: url must be the site's https address, got "${url}"`,
+          `schema: invalid config: .omasiv/fediverse.yml: url must be the site's https address, got "${url}"`,
         );
       if (cur && input.key && input.key !== cur.key)
         throw new Error(
@@ -2354,8 +2354,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const m = (buildMarkers[siteId] ??= {
         generator: "hugo",
         supported: true,
-        file: "static/pressroom-build.json",
-        path: "/pressroom-build.json",
+        file: "static/omasiv-build.json",
+        path: "/omasiv-build.json",
         on: false,
         siteUrl: "",
         configUrl: "https://example.org/",
@@ -2367,8 +2367,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const m = (buildMarkers[siteId] ??= {
         generator: "hugo",
         supported: true,
-        file: "static/pressroom-build.json",
-        path: "/pressroom-build.json",
+        file: "static/omasiv-build.json",
+        path: "/omasiv-build.json",
         on: false,
         siteUrl: "",
         configUrl: "https://example.org/",
@@ -2662,7 +2662,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (JSON.stringify(cur.collections) !== JSON.stringify(seen))
         throw conflict(
           "stale",
-          "pressroom.yml",
+          "omasiv.yml",
           "the site's collections changed since they were opened; reload them",
         );
       const names = new Set<string>();
@@ -2687,8 +2687,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       schemas[siteId] = {
         ...cur,
-        source: "pressroom.yml",
-        sourcePath: "pressroom.yml",
+        source: "omasiv.yml",
+        sourcePath: "omasiv.yml",
         collections: clone(
           edits.map((e) => ({
             ...e.collection,
@@ -2707,7 +2707,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (JSON.stringify(cur.media ?? []) !== JSON.stringify(seen))
         throw conflict(
           "stale",
-          "pressroom.yml",
+          "omasiv.yml",
           "the site's media settings changed since they were opened; reload them",
         );
       const names = new Set<string>();
@@ -2722,8 +2722,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       schemas[siteId] = {
         ...cur,
-        source: "pressroom.yml",
-        sourcePath: "pressroom.yml",
+        source: "omasiv.yml",
+        sourcePath: "omasiv.yml",
         media: clone(media.map((m) => ({ ...m, inferred: undefined }))),
       };
       return clone(schemas[siteId]);
@@ -2909,7 +2909,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     entryImages: async (siteId, ref) => {
       const entry = await bridge.getEntry(siteId, ref);
-      const result: import("@pressroom/bridge").ImageLocation[] = [];
+      const result: import("@omasiv/bridge").ImageLocation[] = [];
       let fenced = false;
       for (const [index, line] of entry.body.split("\n").entries()) {
         if (/^\s{0,3}(```|~~~)/.test(line)) {
@@ -4290,7 +4290,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         throw new Error("enter the site's address (https://…), so posts can link to entries");
       if (!/^https:\/\/[^/]+/.test(url))
         throw new Error(
-          `schema: invalid config: .pressroom/bluesky.yml: url must be the site's https address, got "${url}"`,
+          `schema: invalid config: .omasiv/bluesky.yml: url must be the site's https address, got "${url}"`,
         );
       if (cur && input.key && input.key !== cur.key)
         throw new Error(
@@ -4471,7 +4471,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         fields: review.fields,
         body: review.body,
       });
-      const result: import("@pressroom/bridge").SiteCopyResult = {
+      const result: import("@omasiv/bridge").SiteCopyResult = {
         operationId: request.operationId,
         state: "draft",
         draft: saved.draft,
@@ -5306,7 +5306,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       const result = await (impl[m] as (...a: unknown[]) => Promise<unknown>)(...args);
       const siteId = String(args[0] ?? "");
-      let event: import("@pressroom/bridge").ActivityItem | undefined;
+      let event: import("@omasiv/bridge").ActivityItem | undefined;
       if (m === "addSite") {
         const added = result as SiteSummary;
         event = { id: nextRev(), siteId: added.id, at: now(), kind: "site-added" };

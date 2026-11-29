@@ -14,23 +14,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/api"
-	"github.com/webxsid/pressroom/desktop/platform"
+	"github.com/omasiv/app/core/api"
+	"github.com/omasiv/app/desktop/platform"
 )
 
-// The test binary doubles as the generator: with PRESSROOM_PREVIEW_HELPER set
+// The test binary doubles as the generator: with OMASIV_PREVIEW_HELPER set
 // it behaves as a development server would.
 func TestMain(m *testing.M) {
-	switch os.Getenv("PRESSROOM_PREVIEW_HELPER") {
+	switch os.Getenv("OMASIV_PREVIEW_HELPER") {
 	case "":
 		os.Exit(m.Run())
 	case "serve", "serve-child":
 		port := os.Args[len(os.Args)-1]
-		if os.Getenv("PRESSROOM_PREVIEW_HELPER") == "serve-child" {
+		if os.Getenv("OMASIV_PREVIEW_HELPER") == "serve-child" {
 			child := exec.Command("sleep", "60")
 			_ = child.Start()
 			_ = os.WriteFile(
-				os.Getenv("PRESSROOM_PREVIEW_CHILD_PID"),
+				os.Getenv("OMASIV_PREVIEW_CHILD_PID"),
 				[]byte(strconv.Itoa(child.Process.Pid)),
 				0o644,
 			)
@@ -57,7 +57,7 @@ func helper(mode string) []string {
 
 func runner(t *testing.T, mode string) api.PreviewRunner {
 	t.Helper()
-	t.Setenv("PRESSROOM_PREVIEW_HELPER", mode)
+	t.Setenv("OMASIV_PREVIEW_HELPER", mode)
 	return platform.NewPreviewRunner(platform.PreviewOptions{StartTimeout: 3 * time.Second})
 }
 
@@ -138,7 +138,7 @@ func TestPreviewStartReportsAProcessThatExits(t *testing.T) {
 }
 
 func TestPreviewStartTimesOutAndKills(t *testing.T) {
-	t.Setenv("PRESSROOM_PREVIEW_HELPER", "hang")
+	t.Setenv("OMASIV_PREVIEW_HELPER", "hang")
 	r := platform.NewPreviewRunner(platform.PreviewOptions{StartTimeout: 500 * time.Millisecond})
 	started := time.Now()
 	_, err := r.Start(context.Background(), t.TempDir(), helper("hang"))
@@ -176,7 +176,7 @@ func TestPreviewStopEndsChildren(t *testing.T) {
 		t.Skip("process groups")
 	}
 	pidFile := filepath.Join(t.TempDir(), "child.pid")
-	t.Setenv("PRESSROOM_PREVIEW_CHILD_PID", pidFile)
+	t.Setenv("OMASIV_PREVIEW_CHILD_PID", pidFile)
 	r := runner(t, "serve-child")
 	p, err := r.Start(context.Background(), t.TempDir(), helper("serve-child"))
 	if err != nil {

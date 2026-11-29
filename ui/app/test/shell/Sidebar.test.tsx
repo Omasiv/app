@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import type { Collection, SiteSummary } from "@pressroom/bridge";
+import type { Collection, SiteSummary } from "@omasiv/bridge";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { Sidebar } from "../../src/shell";
 import type { Screen } from "../../src/shell";

@@ -7,7 +7,7 @@ import {
   StatusBadge,
   Switch,
   TextField,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -18,7 +18,7 @@ import {
   type SEOPart,
   type SEOStatus,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { SkelSettings } from "../loading";
 
 const TONE: Record<SEOPart["state"], "published" | "warn" | "neutral"> = {
@@ -108,8 +108,8 @@ export function Seo({
       await load();
       setSaved(
         only
-          ? `Added the fields to ${only}, in pressroom.yml.`
-          : `Added the fields to ${todo.length} collections, in pressroom.yml.`,
+          ? `Added the fields to ${only}, in omasiv.yml.`
+          : `Added the fields to ${todo.length} collections, in omasiv.yml.`,
       );
     } catch (e) {
       setError(explain(e, "Changing the SEO setup"));

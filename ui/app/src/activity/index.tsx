@@ -1,5 +1,5 @@
-import { Button } from "@pressroom/components";
-import type { ActivityItem, CloneProgress as CloneStatus } from "@pressroom/bridge";
+import { Button } from "@omasiv/components";
+import type { ActivityItem, CloneProgress as CloneStatus } from "@omasiv/bridge";
 
 const activityLabels: Record<string, string> = {
   "site-added": "Added site",

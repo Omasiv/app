@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/omasiv/app/core/hosts"
 )
 
 // pacer replaces the Service's sleep: it records each wait, advances the

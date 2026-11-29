@@ -1,4 +1,4 @@
-import { Button, Chip, ColorField, Segmented, TextField } from "@pressroom/components";
+import { Button, Chip, ColorField, Segmented, TextField } from "@omasiv/components";
 import {
   FILL_MODES,
   MESH_WHERE,

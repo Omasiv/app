@@ -4,7 +4,7 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // HealthSnapshot describes the last successful local health scan.

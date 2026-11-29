@@ -44,14 +44,14 @@ Ruled out: ActivityPub client-to-server. Mastodon doesn't implement it.
 - **Instance facts** from `GET /api/v2/instance`: character limit, so the editor can warn before posting.
 - **Post:** `POST /api/v1/statuses` with an `Idempotency-Key` (derived from site, entry path and publish commit), so a retry after a timeout can't double-post.
 - **Replies and counts:** `GET /api/v1/statuses/:id/context` plus the status's reply, favourite and boost counts. Replies come from the user's own instance, so replies that haven't federated to it are missing; the UI says so.
-- Tests run against `core/internal/fakemasto`. An opt-in real-instance test (`PRESSROOM_REAL_FEDIVERSE=1`, instance and token from env) is not part of CI.
+- Tests run against `core/internal/fakemasto`. An opt-in real-instance test (`OMASIV_REAL_FEDIVERSE=1`, instance and token from env) is not part of CI.
 
 ### Identities (device-local, like ADR 0015)
 - A fediverse identity: instance, account ID, `acct` handle, avatar. Listed in `fediverse.json`; session in one keychain value `fediverse:<id>`.
 - Settings > Services gets a Fediverse section next to atproto: sign in, sign out. Removal is refused while a site posts as that identity.
 - An expired or revoked token shows as "sign in again"; it never blocks publishing.
 
-### Per-site settings: `.pressroom/fediverse.yml` (committed)
+### Per-site settings: `.omasiv/fediverse.yml` (committed)
 - The account (`acct`, instance URL), the frontmatter key the app owns (`fediverse` by default; fixed once on), and per collection `post: explicit | off` (default `off`), a text template (default `{title}\n\n{url}`; also `{summary}`, `{tags}` as hashtags), and visibility (`public | unlisted`, default `public`).
 - Needs the site's https address (same field atproto uses). Invalid file: the feature is off and Settings shows why; never blocks the site.
 

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/webxsid/pressroom/core/media"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/media"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // Object storage identities (ADR 0015): a provider account (endpoint,
@@ -323,7 +323,7 @@ func (s *Service) CheckStorage(ctx context.Context, id, bucket string) (LiveChec
 	if _, err := up.ListObjects(ctx, "", ""); err != nil {
 		return LiveCheck{URL: x.Endpoint, Detail: "could not list the bucket: " + err.Error()}, nil
 	}
-	if _, err := up.Put(ctx, ".pressroom-connection-check", []byte("pressroom connection check\n"), "text/plain"); err != nil {
+	if _, err := up.Put(ctx, ".omasiv-connection-check", []byte("omasiv connection check\n"), "text/plain"); err != nil {
 		return LiveCheck{
 			URL:    x.Endpoint,
 			Detail: "listed the bucket but could not write a test file: " + err.Error(),

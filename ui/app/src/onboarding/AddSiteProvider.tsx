@@ -1,4 +1,4 @@
-import { Button, Dialog, IconButton } from "@pressroom/components";
+import { Button, Dialog, IconButton } from "@omasiv/components";
 import {
   createContext,
   useCallback,
@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Bridge, SiteSummary } from "@pressroom/bridge";
+import type { Bridge, SiteSummary } from "@omasiv/bridge";
 import { useShell } from "../shell/ShellContext";
 import { AddSiteFlow } from "./AddSiteFlow";
 import { ADD_STEPS } from "./AddingStep";

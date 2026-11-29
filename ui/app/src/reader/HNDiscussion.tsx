@@ -1,13 +1,7 @@
-import { Button, IconButton, Notice } from "@pressroom/components";
+import { Button, IconButton, Notice } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import {
-  errorText,
-  isOffline,
-  type Bridge,
-  type HNComment,
-  type HNThread,
-} from "@pressroom/bridge";
-import { Preview } from "@pressroom/editor";
+import { errorText, isOffline, type Bridge, type HNComment, type HNThread } from "@omasiv/bridge";
+import { Preview } from "@omasiv/editor";
 import { whenText } from "../library/badges";
 import { Spinner } from "../loading";
 

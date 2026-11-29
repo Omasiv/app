@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/fakemasto"
+	"github.com/omasiv/app/core/internal/fakemasto"
 )
 
 func newTest(t *testing.T) (*fakemasto.Server, Provider) {

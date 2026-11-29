@@ -1,5 +1,5 @@
-import type { OutboxState } from "@pressroom/bridge";
-import { Button } from "@pressroom/components";
+import type { OutboxState } from "@omasiv/bridge";
+import { Button } from "@omasiv/components";
 import { needsYou } from "./words";
 
 /** The list page's pill for the site's queue; it shows only while the queue has something. */

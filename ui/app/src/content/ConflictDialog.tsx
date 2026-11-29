@@ -1,7 +1,7 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { conflictOf, errorText, type Bridge, type DraftRef, type Entry } from "@pressroom/bridge";
+import { conflictOf, errorText, type Bridge, type DraftRef, type Entry } from "@omasiv/bridge";
 import { SkelLines } from "../loading";
 
 export interface ConflictDialogProps {

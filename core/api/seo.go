@@ -6,8 +6,8 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/feed"
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/feed"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // Sitemap, robots.txt and social sharing tags (ADR 0021).

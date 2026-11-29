@@ -13,7 +13,7 @@ import (
 // BlueskyFile is a site's Bluesky cross-posting settings (ADR 0055). Like the
 // fediverse file it is the app's own and works with any config source. It is
 // independent of Standard.site: a site can cross-post with no documents.
-const BlueskyFile = ".pressroom/bluesky.yml"
+const BlueskyFile = ".omasiv/bluesky.yml"
 
 // DefaultBlueskyKey is the frontmatter key the app owns for a post's link.
 const DefaultBlueskyKey = "bluesky"
@@ -44,7 +44,7 @@ type BlueskyCollection struct {
 	LinkCard bool   `json:"linkCard"` // attach a card linking the entry
 }
 
-// ParseBluesky reads .pressroom/bluesky.yml.
+// ParseBluesky reads .omasiv/bluesky.yml.
 func ParseBluesky(data []byte) (*Bluesky, error) {
 	root, err := parseYAMLMap(data)
 	if err != nil {

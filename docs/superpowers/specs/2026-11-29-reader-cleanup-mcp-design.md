@@ -95,4 +95,4 @@ Redirect capture details in the fetcher; exact URL normalisation rules; the plan
 
 1. Use the official Go MCP SDK (`github.com/modelcontextprotocol/go-sdk`), pinned. Check its licence is AGPL-compatible when adding it.
 2. `replace_address` for moved feeds is accepted, including the loss of read marks for that feed.
-3. New names use the working name **omasiv** (Finnish *oma* + *sivu*, "my page"), so the binary is `omasiv-mcp`. Existing `pressroom` identifiers, including the Go module path, stay as they are until the app-wide rename; the new code must keep the product name in one place (a constant, the binary name) so that rename is a find-and-replace.
+3. New names use the working name **omasiv** (Finnish *oma* + *sivu*, "my page"), so the binary is `omasiv-mcp`. Existing `pressroom` identifiers, including the Go module path, stayed as they were until the app-wide rename (done on 2026-11-29); the new code keeps the product name in one place (a constant, the binary name).

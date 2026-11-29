@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func noteService(t *testing.T) (*Service, func(time.Time)) {

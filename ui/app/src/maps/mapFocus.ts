@@ -1,4 +1,4 @@
-import type { MapGraphEdge } from "@pressroom/bridge";
+import type { MapGraphEdge } from "@omasiv/bridge";
 
 /** What the author has selected: a node by key, or an edge by its id. */
 export type MapSelection = { kind: "node"; key: string } | { kind: "edge"; id: string };

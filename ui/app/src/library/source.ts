@@ -1,5 +1,5 @@
-import { isNoLibrary, type Bridge } from "@pressroom/bridge";
-import type { ReferenceSource } from "@pressroom/editor";
+import { isNoLibrary, type Bridge } from "@omasiv/bridge";
+import type { ReferenceSource } from "@omasiv/editor";
 
 /** Saved items in the library, for the editor's Reference picker. */
 export function librarySource(bridge: Bridge): ReferenceSource {

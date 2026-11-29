@@ -3,7 +3,7 @@ import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button, Dialog } from "../../src";
-import { colors } from "@pressroom/theme";
+import { colors } from "@omasiv/theme";
 import { css, renderThemed } from "../support/render";
 
 function Harness({

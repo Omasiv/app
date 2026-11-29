@@ -1,5 +1,5 @@
-import { Button, Chip, Notice } from "@pressroom/components";
-import type { EntryLinks, EntryRef, Link } from "@pressroom/bridge";
+import { Button, Chip, Notice } from "@omasiv/components";
+import type { EntryLinks, EntryRef, Link } from "@omasiv/bridge";
 
 export interface LinksPanelProps {
   /** null while loading (or after an error). */

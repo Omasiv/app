@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Select, TextField } from "@pressroom/components";
+import { Button, Dialog, Notice, Select, TextField } from "@omasiv/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -7,7 +7,7 @@ import {
   type Media,
   type MediaItem,
   type MediaRef,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { formatSize } from "./mediaFacts";
 import { ImageEditor } from "./ImageEditor";
 

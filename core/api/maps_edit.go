@@ -8,7 +8,7 @@ import (
 	"path"
 	"reflect"
 
-	"github.com/webxsid/pressroom/core/maps"
+	"github.com/omasiv/app/core/maps"
 )
 
 // MapOp is one author edit to a map. Op names the change (addNode, removeNode,

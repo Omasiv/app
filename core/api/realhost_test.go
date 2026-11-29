@@ -8,25 +8,25 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // TestRealGitHubSignIn runs a real device-flow sign-in against github.com and
 // then lists, clones and syncs a repository with the token. It is opt-in
 // (hard rule 7) because it needs the network and a person at a browser:
 //
-//	PRESSROOM_REAL_GITHUB=1 \
-//	PRESSROOM_GITHUB_CLIENT_ID=<client ID> \
-//	PRESSROOM_GITHUB_REPO=https://github.com/<you>/<repo>.git \
-//	[PRESSROOM_GITHUB_APP_SLUG=<app slug>] \
-//	[PRESSROOM_GITHUB_UNINSTALLED_REPO=https://github.com/<you>/<repo the app is not on>.git] \
-//	[PRESSROOM_GITHUB_WRITE=1] \
+//	OMASIV_REAL_GITHUB=1 \
+//	OMASIV_GITHUB_CLIENT_ID=<client ID> \
+//	OMASIV_GITHUB_REPO=https://github.com/<you>/<repo>.git \
+//	[OMASIV_GITHUB_APP_SLUG=<app slug>] \
+//	[OMASIV_GITHUB_UNINSTALLED_REPO=https://github.com/<you>/<repo the app is not on>.git] \
+//	[OMASIV_GITHUB_WRITE=1] \
 //	go test ./core/api/ -run RealGitHub -v -timeout 20m
 //
-// With PRESSROOM_GITHUB_WRITE=1 it also writes: it publishes a scratch file
-// under .pressroom-check/ to the default branch, publishes its removal, and
+// With OMASIV_GITHUB_WRITE=1 it also writes: it publishes a scratch file
+// under .omasiv-check/ to the default branch, publishes its removal, and
 // discards a second draft, leaving two commits on the default branch. Use a
 // test repository.
 //
@@ -34,12 +34,12 @@ import (
 // the test uses an in-memory store and a temp folder, never the keychain.
 // Only the user code is printed, which is not a secret.
 func TestRealGitHubSignIn(t *testing.T) {
-	if os.Getenv("PRESSROOM_REAL_GITHUB") != "1" {
-		t.Skip("set PRESSROOM_REAL_GITHUB=1 to sign in to the real GitHub")
+	if os.Getenv("OMASIV_REAL_GITHUB") != "1" {
+		t.Skip("set OMASIV_REAL_GITHUB=1 to sign in to the real GitHub")
 	}
-	clientID, repo := os.Getenv("PRESSROOM_GITHUB_CLIENT_ID"), os.Getenv("PRESSROOM_GITHUB_REPO")
+	clientID, repo := os.Getenv("OMASIV_GITHUB_CLIENT_ID"), os.Getenv("OMASIV_GITHUB_REPO")
 	if clientID == "" || repo == "" {
-		t.Fatal("PRESSROOM_GITHUB_CLIENT_ID and PRESSROOM_GITHUB_REPO are required")
+		t.Fatal("OMASIV_GITHUB_CLIENT_ID and OMASIV_GITHUB_REPO are required")
 	}
 	s, err := New(
 		t.TempDir(),
@@ -47,7 +47,7 @@ func TestRealGitHubSignIn(t *testing.T) {
 		Options{
 			GitHub: hosts.GitHubConfig{
 				ClientID: clientID,
-				AppSlug:  os.Getenv("PRESSROOM_GITHUB_APP_SLUG"),
+				AppSlug:  os.Getenv("OMASIV_GITHUB_APP_SLUG"),
 			},
 		},
 	)
@@ -94,7 +94,7 @@ func TestRealGitHubSignIn(t *testing.T) {
 			repo,
 		)
 	}
-	if other := os.Getenv("PRESSROOM_GITHUB_UNINSTALLED_REPO"); other != "" {
+	if other := os.Getenv("OMASIV_GITHUB_UNINSTALLED_REPO"); other != "" {
 		// Records what git really answers for a repository the app is not on.
 		_, err := s.RemoteInfo(ctx, other, a.ID)
 		if !errors.Is(err, ErrAppNotInstalled) {
@@ -131,7 +131,7 @@ func TestRealGitHubSignIn(t *testing.T) {
 	}
 	t.Logf("cloned and synced at %s", res.MainRev)
 
-	if os.Getenv("PRESSROOM_GITHUB_WRITE") == "1" {
+	if os.Getenv("OMASIV_GITHUB_WRITE") == "1" {
 		realPublishCheck(ctx, t, s, site.ID, a)
 	}
 }
@@ -147,7 +147,7 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 	repo := sr.repo
 	author := commitAuthor(&a, time.Now())
 	stamp := time.Now().UTC().Format("20060102-150405")
-	file := ".pressroom-check/" + stamp + ".md"
+	file := ".omasiv-check/" + stamp + ".md"
 	draft := func(name string, content []byte) string {
 		t.Helper()
 		rev, err := savePushed(
@@ -185,7 +185,7 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 	t.Log("discarded a draft; a stale publish was refused")
 
 	// An image-only draft that claims the scratch file, discarded again.
-	img := ".pressroom-check/" + stamp + ".png"
+	img := ".omasiv-check/" + stamp + ".png"
 	rev, err = savePushed(repo, ctx, "check/"+stamp+"-image", gitsync.Change{
 		Message: "check image", Author: author, From: mustMain(t, repo),
 		Files: map[string][]byte{img: []byte("\x89PNG\r\n\x1a\nnot really")}, Touch: []string{file},

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Account, Bridge } from "@pressroom/bridge";
+import type { Account, Bridge } from "@omasiv/bridge";
 import { Settings, isAccountTab, type SettingsTab } from "../../src/settings/Settings";
 import { AccountSettings } from "../../src/settings/AccountSettings";
 import { renderScreen } from "../support/render";
@@ -197,7 +197,7 @@ describe("Settings", () => {
 });
 
 describe("Settings validation", () => {
-  it("adds a field and a collection, renames one, and saves to pressroom.yml", async () => {
+  it("adds a field and a collection, renames one, and saves to omasiv.yml", async () => {
     const { b, user } = await show("collections");
     await screen.findByRole("region", { name: "Collections" });
     const sec = screen;
@@ -227,7 +227,7 @@ describe("Settings validation", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
     const saved = await b.getSchema("site1");
-    expect(saved.source).toBe("pressroom.yml");
+    expect(saved.source).toBe("omasiv.yml");
     expect(saved.collections.map((c) => c.name)).toContain("articles");
     expect(saved.collections.map((c) => c.name)).toContain("notes");
     const mood = saved.collections

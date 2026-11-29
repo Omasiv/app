@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { DraftRef } from "@pressroom/bridge";
+import type { DraftRef } from "@omasiv/bridge";
 import { PublishMany, type PublishManyProps } from "../../src/content/PublishMany";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";

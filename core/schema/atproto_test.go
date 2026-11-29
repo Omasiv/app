@@ -15,9 +15,9 @@ collections:
 
 func atprotoSite(cfg string) fstest.MapFS {
 	return fstest.MapFS{
-		"content/posts/a.md":     {Data: []byte("---\ntitle: A\n---\n")},
-		"static/robots.txt":      {Data: []byte("")},
-		".pressroom/atproto.yml": {Data: []byte(cfg)},
+		"content/posts/a.md":  {Data: []byte("---\ntitle: A\n---\n")},
+		"static/robots.txt":   {Data: []byte("")},
+		".omasiv/atproto.yml": {Data: []byte(cfg)},
 	}
 }
 
@@ -71,7 +71,7 @@ func TestAtprotoSettingsInvalid(t *testing.T) {
 
 func TestSuggestAtproto(t *testing.T) {
 	site := atprotoSite("")
-	delete(site, ".pressroom/atproto.yml")
+	delete(site, ".omasiv/atproto.yml")
 	s, err := Load(site)
 	if err != nil {
 		t.Fatal(err)

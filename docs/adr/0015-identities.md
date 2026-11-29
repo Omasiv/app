@@ -24,7 +24,7 @@ Each site uses one git identity. Removing one a site uses is refused, naming the
 - The bucket, public URL and prefix stay in the site's config, so one identity serves many buckets and sites, and each person brings their own keys.
 - The records are kept in `storage.json`.
 
-**A site can have several media targets.** The config's media is a list of named targets, each a repository folder or an S3 bucket; the first is the default. Image and markdown fields name a target with `options.media` (`.pages.yml`) or `media` (`pressroom.yml`). The body uses the body field's target, else the default. An unknown name is a config error.
+**A site can have several media targets.** The config's media is a list of named targets, each a repository folder or an S3 bucket; the first is the default. Image and markdown fields name a target with `options.media` (`.pages.yml`) or `media` (`omasiv.yml`). The body uses the body field's target, else the default. An unknown name is a config error.
 
 **Bindings are per device.** `SiteSummary.StorageBindings` maps a site's S3 target names to storage identities. It lives in `sites.json` and is never committed.
 - An upload to an unbound target binds the only identity that fits: the one whose endpoint matches the config's, or the only identity when the config names no endpoint. The upload says it did so.

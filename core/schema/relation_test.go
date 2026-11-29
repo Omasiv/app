@@ -22,7 +22,7 @@ collections:
 `
 
 func TestParseRelationAndRefFields(t *testing.T) {
-	s, err := ParsePressroom([]byte(relationConfig))
+	s, err := ParseOmasiv([]byte(relationConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,15 +42,15 @@ func TestParseRelationAndRefFields(t *testing.T) {
 }
 
 func TestRelationFieldsSurviveWriting(t *testing.T) {
-	s, err := ParsePressroom([]byte(relationConfig))
+	s, err := ParseOmasiv([]byte(relationConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := WritePressroom(nil, s.Collections, nil)
+	out, err := WriteOmasiv(nil, s.Collections, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := ParsePressroom(out)
+	back, err := ParseOmasiv(out)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}

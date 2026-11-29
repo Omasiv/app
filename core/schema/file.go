@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/datafile"
+	"github.com/omasiv/app/core/datafile"
 	"gopkg.in/yaml.v3"
 )
 
@@ -158,8 +158,8 @@ func fileFields(site fs.FS, f File) ([]Field, []string) {
 	return fields, s.warnings
 }
 
-// pressroomFile reads one entry of pressroom.yml's "files".
-func pressroomFile(n *yaml.Node, w *walk) (File, error) {
+// omasivFile reads one entry of omasiv.yml's "files".
+func omasivFile(n *yaml.Node, w *walk) (File, error) {
 	f := File{}
 	var err error
 	if !isMap(n) {
@@ -174,7 +174,7 @@ func pressroomFile(n *yaml.Node, w *walk) (File, error) {
 		return f, at(n, "a file needs a name and a path")
 	}
 	if get(n, "fields") != nil {
-		if f.Fields, err = pressroomFields(n, 1, w); err != nil {
+		if f.Fields, err = omasivFields(n, 1, w); err != nil {
 			return f, err
 		}
 	}

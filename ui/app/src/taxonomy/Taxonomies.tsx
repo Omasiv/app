@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  errorText,
-  type Bridge,
-  type Collection,
-  type Field,
-  type TermList,
-} from "@pressroom/bridge";
-import { Button, Notice, Select, TextField } from "@pressroom/components";
+import { errorText, type Bridge, type Collection, type Field, type TermList } from "@omasiv/bridge";
+import { Button, Notice, Select, TextField } from "@omasiv/components";
 import { PageHeader } from "../shell/PageHeader";
 import { TermTable } from "./TermTable";
 import { MergeDialog } from "./MergeDialog";

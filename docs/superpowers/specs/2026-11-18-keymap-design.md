@@ -10,7 +10,7 @@ One place where every keyboard shortcut is registered and handled. Screens and c
 
 ## Goals
 
-- New package `ui/commands` (`@pressroom/commands`).
+- New package `ui/commands` (`@omasiv/commands`).
 - A **command**: `{ id, title, keys?, run, group?, enabled?, allowInInputs? }`. `keys` uses tinykeys syntax (`"$mod+s"`, `"$mod+Shift+k"`; `$mod` = ⌘ on macOS, Ctrl elsewhere).
 - **`CommandProvider`**: holds the registry and attaches one `keydown` listener (in `src/web/`).
 - **`useCommands(commands, deps?)`**: registers a context's commands for as long as the calling component is mounted. Each call is a context; later-mounted contexts win when two claim the same keys (a dialog over a screen).

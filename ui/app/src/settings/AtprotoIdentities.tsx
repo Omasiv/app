@@ -1,4 +1,4 @@
-import type { AtprotoIdentity, Bridge, SiteSummary } from "@pressroom/bridge";
+import type { AtprotoIdentity, Bridge, SiteSummary } from "@omasiv/bridge";
 import { AccountSection, type AccountRow } from "./AccountSection";
 
 /** Bluesky and Standard.site accounts (atproto) on this device. */

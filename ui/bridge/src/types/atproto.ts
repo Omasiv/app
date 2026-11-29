@@ -15,7 +15,7 @@ export interface AtprotoCollection {
   /** Path on the site, with {slug} and optionally {year} {month} {day}. */
   url: string;
 }
-/** A site's committed atproto settings (.pressroom/atproto.yml). */
+/** A site's committed atproto settings (.omasiv/atproto.yml). */
 export interface AtprotoSettings {
   did: string;
   publication: string;

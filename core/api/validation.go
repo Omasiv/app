@@ -5,11 +5,11 @@ import (
 	"io/fs"
 	"regexp"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/omasiv/app/core/frontmatter"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
-	"github.com/webxsid/pressroom/core/validate"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
+	"github.com/omasiv/app/core/validate"
 )
 
 // FieldIssue is a rule a field's value breaks (ADR 0033).

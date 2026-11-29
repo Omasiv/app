@@ -24,13 +24,13 @@ collections:
 extra: yes
 `
 
-func TestWritePressroomKeepsOtherLines(t *testing.T) {
-	s, err := ParsePressroom([]byte(writeBase))
+func TestWriteOmasivKeepsOtherLines(t *testing.T) {
+	s, err := ParseOmasiv([]byte(writeBase))
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Unchanged collections: byte-identical.
-	out, err := WritePressroom([]byte(writeBase), s.Collections, s.Media)
+	out, err := WriteOmasiv([]byte(writeBase), s.Collections, s.Media)
 	if err != nil || string(out) != writeBase {
 		t.Fatalf("unchanged:\n%s\n%v", out, err)
 	}
@@ -61,7 +61,7 @@ func TestWritePressroomKeepsOtherLines(t *testing.T) {
 			},
 		},
 	)
-	out, err = WritePressroom([]byte(writeBase), cs, s.Media)
+	out, err = WriteOmasiv([]byte(writeBase), cs, s.Media)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ extra: yes
 	}
 }
 
-func TestWritePressroomNewFileAndCRLF(t *testing.T) {
+func TestWriteOmasivNewFileAndCRLF(t *testing.T) {
 	cs := []Collection{
 		{Name: "posts", Path: "content/posts", Fields: []Field{{Name: "title", Type: String}}},
 	}
@@ -117,35 +117,35 @@ func TestWritePressroomNewFileAndCRLF(t *testing.T) {
 		{Name: DefaultMediaName, Input: "static/images", Output: "/images", Storage: StorageRepo},
 		{Name: "guess", Input: "x", Storage: StorageRepo, Inferred: true},
 	}
-	out, err := WritePressroom(nil, cs, media)
+	out, err := WriteOmasiv(nil, cs, media)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := ParsePressroom(out)
+	s, err := ParseOmasiv(out)
 	if err != nil || len(s.Media) != 1 || s.Media[0].Input != "static/images" ||
 		s.Collections[0].Name != "posts" {
 		t.Fatalf("new file:\n%s\n%+v %v", out, s, err)
 	}
 	crlf := strings.ReplaceAll(writeBase, "\n", "\r\n")
-	out, err = WritePressroom([]byte(crlf), cs, nil)
+	out, err = WriteOmasiv([]byte(crlf), cs, nil)
 	if err != nil || strings.Count(string(out), "\n") != strings.Count(string(out), "\r\n") ||
 		!strings.HasSuffix(string(out), "extra: yes\r\n") {
 		t.Fatalf("crlf:\n%q\n%v", out, err)
 	}
 }
 
-func TestWritePressroomRefusesInvalid(t *testing.T) {
+func TestWriteOmasivRefusesInvalid(t *testing.T) {
 	for name, cs := range map[string][]Collection{
 		"duplicate": {{Name: "a", Path: "x", Fields: []Field{}}, {Name: "a", Path: "y", Fields: []Field{}}},
 		"media":     {{Name: "a", Path: "x", Fields: []Field{{Name: "i", Type: Image, Media: "nope"}}}},
 	} {
-		if _, err := WritePressroom(nil, cs, nil); err == nil {
+		if _, err := WriteOmasiv(nil, cs, nil); err == nil {
 			t.Errorf("%s accepted", name)
 		}
 	}
 }
 
-func TestWritePressroomLeavesSurroundingLinesAlone(t *testing.T) {
+func TestWriteOmasivLeavesSurroundingLinesAlone(t *testing.T) {
 	cs := []Collection{{Name: "posts", Path: "content/posts", Fields: []Field{
 		{Name: "meta", Type: Object, Fields: []Field{}},
 		{Name: "items", Type: List, Of: Object, Fields: []Field{}},
@@ -162,7 +162,7 @@ func TestWritePressroomLeavesSurroundingLinesAlone(t *testing.T) {
 			block = "collections:\n  - name: old\n    path: x\n    fields: []\n# between\n  - name: old2\n    path: y\n    fields: []\n"
 		}
 		src := tc.before + block + tc.after
-		out, err := WritePressroom([]byte(src), cs, nil)
+		out, err := WriteOmasiv([]byte(src), cs, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -172,20 +172,20 @@ func TestWritePressroomLeavesSurroundingLinesAlone(t *testing.T) {
 			t.Errorf("%s:\n%s", name, out)
 		}
 		// Saving again changes nothing.
-		again, err := WritePressroom(out, cs, nil)
+		again, err := WriteOmasiv(out, cs, nil)
 		if err != nil || string(again) != string(out) {
 			t.Errorf("%s: second save changed the file: %v\n%s", name, err, again)
 		}
 	}
 }
 
-func TestWritePressroomRefusesAnchorsAndMixedEndings(t *testing.T) {
+func TestWriteOmasivRefusesAnchorsAndMixedEndings(t *testing.T) {
 	cs := []Collection{{Name: "posts", Path: "p", Fields: []Field{}}}
-	if _, err := WritePressroom([]byte("version: 1\ncollections:\n  - &p {name: a, path: x, fields: []}\nother: *p\n"), cs, nil); err == nil ||
+	if _, err := WriteOmasiv([]byte("version: 1\ncollections:\n  - &p {name: a, path: x, fields: []}\nother: *p\n"), cs, nil); err == nil ||
 		!strings.Contains(err.Error(), "anchor") {
 		t.Errorf("anchor: %v", err)
 	}
-	if _, err := WritePressroom([]byte("version: 1\r\nextra: 1\ncollections:\r\n  - {name: a, path: x, fields: []}\r\n"), cs, nil); err == nil ||
+	if _, err := WriteOmasiv([]byte("version: 1\r\nextra: 1\ncollections:\r\n  - {name: a, path: x, fields: []}\r\n"), cs, nil); err == nil ||
 		!strings.Contains(err.Error(), "line endings") {
 		t.Errorf("mixed endings: %v", err)
 	}

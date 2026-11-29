@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // historySite is the content site at acme/site with a second commit to

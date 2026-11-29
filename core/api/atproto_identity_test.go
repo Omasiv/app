@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/internal/fakepds"
+	"github.com/omasiv/app/core/internal/fakepds"
 )
 
 func atprotoService(t *testing.T, pds *fakepds.Server, dir string, store *fakeStore) *Service {

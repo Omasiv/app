@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Select, TextField } from "@pressroom/components";
+import { Button, Dialog, Notice, Select, TextField } from "@omasiv/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AtprotoCollection,
@@ -7,7 +7,7 @@ import {
   type Bridge,
   type LiveCheck,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { explain, OfflineNote, useOnline } from "../sync";
 
 /** Open web > Publish > Standard.site documents: turn publishing on, change it, or turn it off. */

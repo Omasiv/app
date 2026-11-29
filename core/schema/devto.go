@@ -12,7 +12,7 @@ import (
 
 // DevtoFile is a site's dev.to cross-posting settings (ADR 0059): the app's
 // own file, like the other destinations'.
-const DevtoFile = ".pressroom/devto.yml"
+const DevtoFile = ".omasiv/devto.yml"
 
 // DefaultDevtoKey is the frontmatter key the app owns for an article's link.
 const DefaultDevtoKey = "devto"
@@ -43,7 +43,7 @@ type DevtoCollection struct {
 	Cover   bool   `json:"cover"`   // send the entry's image as the cover
 }
 
-// ParseDevto reads .pressroom/devto.yml.
+// ParseDevto reads .omasiv/devto.yml.
 func ParseDevto(data []byte) (*Devto, error) {
 	root, err := parseYAMLMap(data)
 	if err != nil {

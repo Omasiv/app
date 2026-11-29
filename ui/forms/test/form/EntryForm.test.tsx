@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Field } from "@pressroom/bridge";
+import type { Field } from "@omasiv/bridge";
 import { EntryForm } from "../../src/form/EntryForm";
 
 const fields: Field[] = [

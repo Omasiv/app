@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/omasiv/app/core/frontmatter"
 )
 
 // Limits on what inference reads from one collection.

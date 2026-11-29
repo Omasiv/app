@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import type { LibrarySyncState } from "@pressroom/bridge";
+import type { LibrarySyncState } from "@omasiv/bridge";
 import { LibrarySync } from "../../src/library/LibrarySync";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 const articleHTML = `<!doctype html><html><head><meta charset="utf-8"><title>Fixture Article</title></head><body><article><h1>Fixture Article</h1>

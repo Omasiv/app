@@ -27,7 +27,7 @@ Scan Markdown and supported HTML references using the existing extractor and res
 
 ### Metadata and drafts
 
-- Store default alt text and an optional focal point in small per-asset files under `.pressroom/media/`. Name each file with a hash of its canonical asset identity and record the identity inside. Store the focal point as normalized horizontal and vertical coordinates in the range 0–1, measured from the top left. Distinguish an unset alt default from an explicitly empty one.
+- Store default alt text and an optional focal point in small per-asset files under `.omasiv/media/`. Name each file with a hash of its canonical asset identity and record the identity inside. Store the focal point as normalized horizontal and vertical coordinates in the range 0–1, measured from the top left. Distinguish an unset alt default from an explicitly empty one.
 - Save metadata through a local draft. For a draft-only repository asset, add metadata to that asset's owning draft so the two publish or discard together. For a published repository asset or S3 object, use an asset-scoped metadata draft. Apply the existing stale-base and publish conflict rules. Per-asset files allow independent edits to different assets.
 - Use the default alt text when inserting new references. Existing Markdown and frontmatter keep their per-use wording. The focal point is available to library previews and callers. Generators can adopt it through site-specific integration.
 

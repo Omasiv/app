@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMemo, useState, type ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { PreferenceStore } from "@pressroom/theme";
-import { ThemeProvider } from "@pressroom/theme/web";
-import { CommandProvider, useCommands } from "@pressroom/commands";
+import type { PreferenceStore } from "@omasiv/theme";
+import { ThemeProvider } from "@omasiv/theme/web";
+import { CommandProvider, useCommands } from "@omasiv/commands";
 import { PaletteProvider, usePaletteSource, type PaletteItem, type PaletteSource } from "../../src";
 
 const store: PreferenceStore = { get: () => "light", set: () => {} };

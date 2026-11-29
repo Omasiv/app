@@ -13,7 +13,7 @@ Before the UI redesign, make `ui/*` easy to find your way around: code grouped b
 - `fakeBridge` moves to `ui/app/test/support/` and leaves the app's public exports.
 
 ## Non-goals / anti-goals
-- No behaviour, markup or style change; no renames of components or exports (except dropping fakeBridge from `@pressroom/app`).
+- No behaviour, markup or style change; no renames of components or exports (except dropping fakeBridge from `@omasiv/app`).
 - No history loss: files move with `git mv`.
 
 ## Approaches

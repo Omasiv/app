@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FileIcon } from "@pressroom/components";
-import type { Bridge, MediaItem } from "@pressroom/bridge";
+import { FileIcon } from "@omasiv/components";
+import type { Bridge, MediaItem } from "@omasiv/bridge";
 import { splitName, mediaName } from "./mediaFacts";
 
 const cache = new Map<string, string>();

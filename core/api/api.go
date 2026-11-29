@@ -12,12 +12,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/webxsid/pressroom/core/explore"
+	"github.com/omasiv/app/core/explore"
 
-	"github.com/webxsid/pressroom/core/atproto"
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/atproto"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/secrets"
 )
 
 var (

@@ -2,10 +2,10 @@ package schema
 
 import "gopkg.in/yaml.v3"
 
-// ParsePressroom reads our own config format (spec/pressroom.schema.json).
+// ParseOmasiv reads our own config format (spec/omasiv.schema.json).
 // Keys it does not know are ignored, so newer files still load.
-func ParsePressroom(data []byte) (Schema, error) {
-	s := Schema{Source: SourcePressroom, Collections: []Collection{}}
+func ParseOmasiv(data []byte) (Schema, error) {
+	s := Schema{Source: SourceOmasiv, Collections: []Collection{}}
 	w := &walk{}
 	root, err := parseYAMLMap(data)
 	if err != nil {
@@ -21,7 +21,7 @@ func ParsePressroom(data []byte) (Schema, error) {
 			"\"version: 1\" is required; this app reads version 1 only",
 		)
 	}
-	if s.Media, err = pressroomMedia(root); err != nil {
+	if s.Media, err = omasivMedia(root); err != nil {
 		return Schema{}, err
 	}
 	items, err := seq(root, "collections")
@@ -66,7 +66,7 @@ func ParsePressroom(data []byte) (Schema, error) {
 		if get(n, "fields") == nil {
 			return Schema{}, at(n, "collection %q needs fields", c.Name)
 		}
-		if c.Fields, err = pressroomFields(n, 1, w); err != nil {
+		if c.Fields, err = omasivFields(n, 1, w); err != nil {
 			return Schema{}, err
 		}
 		finishCollection(&c)
@@ -77,7 +77,7 @@ func ParsePressroom(data []byte) (Schema, error) {
 		return Schema{}, err
 	}
 	for _, n := range files {
-		f, err := pressroomFile(n, w)
+		f, err := omasivFile(n, w)
 		if err != nil {
 			return Schema{}, err
 		}
@@ -90,7 +90,7 @@ func ParsePressroom(data []byte) (Schema, error) {
 	return s, nil
 }
 
-func pressroomFields(parent *yaml.Node, depth int, w *walk) ([]Field, error) {
+func omasivFields(parent *yaml.Node, depth int, w *walk) ([]Field, error) {
 	if err := w.enter(parent, depth); err != nil {
 		return nil, err
 	}
@@ -172,7 +172,7 @@ func pressroomFields(parent *yaml.Node, depth int, w *walk) ([]Field, error) {
 		}
 		f.Of = FieldType(of)
 		if get(n, "fields") != nil {
-			if f.Fields, err = pressroomFields(n, depth+1, w); err != nil {
+			if f.Fields, err = omasivFields(n, depth+1, w); err != nil {
 				return nil, err
 			}
 		}

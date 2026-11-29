@@ -1,4 +1,4 @@
-import type { StateName } from "@pressroom/theme";
+import type { StateName } from "@omasiv/theme";
 import type { ReactNode } from "react";
 
 /** Content shown inside the palette without closing it (e.g. an inline capture form). */

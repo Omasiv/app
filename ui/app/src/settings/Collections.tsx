@@ -15,7 +15,7 @@ import {
   TextField,
   Chip,
   RowButton,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { FieldRules } from "./FieldRules";
 import { SaveContext, useHeaderSave } from "./headerSave";
@@ -31,7 +31,7 @@ import {
   type Format,
   type Schema,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { Busy, SkelSettings } from "../loading";
 
 const TYPES: FieldType[] = [
@@ -66,13 +66,13 @@ const FORMATS: { id: Format; label: string }[] = [
 ];
 
 const SOURCE_NOTE: Record<string, string> = {
-  "pressroom.yml": "",
+  "omasiv.yml": "",
   ".pages.yml":
-    "This site's collections come from .pages.yml. Saving writes them to pressroom.yml, which then takes precedence; .pages.yml is left as it is.",
+    "This site's collections come from .pages.yml. Saving writes them to omasiv.yml, which then takes precedence; .pages.yml is left as it is.",
   decap:
-    "This site's collections come from its Decap config. Saving writes them to pressroom.yml, which then takes precedence; the Decap config is left as it is.",
+    "This site's collections come from its Decap config. Saving writes them to omasiv.yml, which then takes precedence; the Decap config is left as it is.",
   inferred:
-    "These collections were worked out from the site's files. Saving writes them to a new pressroom.yml.",
+    "These collections were worked out from the site's files. Saving writes them to a new omasiv.yml.",
 };
 
 /** A file name pattern needs at least one {token} ({slug}, {year}, or a field like {date}) so entries get different files. */
@@ -390,7 +390,7 @@ function FieldsEditor({
   );
 }
 
-/** Settings > Collections: the site's content model, written to pressroom.yml. */
+/** Settings > Collections: the site's content model, written to omasiv.yml. */
 export function Collections({
   bridge,
   site,
@@ -466,7 +466,7 @@ export function Collections({
       const s = await bridge.saveCollections(site.id, schema.collections, list);
       setSchema(s);
       setList(s.collections.map((c) => ({ was: c.name, collection: c })));
-      setStatus("Collections saved to pressroom.yml");
+      setStatus("Collections saved to omasiv.yml");
       onChanged();
     } catch (e) {
       setError(explain(e, "Saving the collections"));
@@ -515,7 +515,7 @@ export function Collections({
             )
           }
           hint={
-            <span className="ss-hint">Saving commits pressroom.yml straight to {site.branch}.</span>
+            <span className="ss-hint">Saving commits omasiv.yml straight to {site.branch}.</span>
           }
           actions={
             <>
@@ -816,8 +816,7 @@ export function Collections({
       </div>
       <OfflineNote online={online} needs="Saving the collections" />
       <p className="ss-hint">
-        Saving commits pressroom.yml straight to {site.branch}. Removing a collection keeps its
-        files.
+        Saving commits omasiv.yml straight to {site.branch}. Removing a collection keeps its files.
       </p>
       {panel}
     </Section>

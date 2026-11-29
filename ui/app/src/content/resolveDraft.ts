@@ -1,4 +1,4 @@
-import type { Bridge, DraftRef } from "@pressroom/bridge";
+import type { Bridge, DraftRef } from "@omasiv/bridge";
 
 /**
  * Resolves a draft whose published file changed by keeping the draft's version:

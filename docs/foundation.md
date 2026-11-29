@@ -1,6 +1,6 @@
 # Foundation
 
-_Updated 2026-11-27. Product and architecture snapshot. See the [documentation index](README.md) for current and historical documents. The code determines behavior; accepted ADRs record architecture decisions. `pressroom` remains a codename._
+_Updated 2026-11-27. Product and architecture snapshot. See the [documentation index](README.md) for current and historical documents. The code determines behavior; accepted ADRs record architecture decisions. `omasiv` remains a codename._
 
 ---
 
@@ -55,7 +55,7 @@ Today it is a macOS and Linux desktop app (Wails v3). A mobile app (Expo) follow
 ### Architecture
 
 ```
- React UI (ui/*)  ── @pressroom/bridge (the only way UI reaches the core) ──┐
+ React UI (ui/*)  ── @omasiv/bridge (the only way UI reaches the core) ──┐
  Wails v3 shell (desktop/)   Expo shell (mobile/, later)                    │
                                                                              ▼
                          Go core (core/api): all logic, no cgo, no OS code
@@ -66,7 +66,7 @@ Today it is a macOS and Linux desktop app (Wails v3). A mobile app (Expo) follow
 - **One Go core, two shells.** The shell implements OS pieces (keychain, dialogs, file watching, menus) behind interfaces the core defines. `tools/gomobile-smoke` must keep building, which proves the core is mobile-safe.
 - **Worktree-less git** (ADR 0003): read from the object database, write commits by building trees. Same path on every platform.
 - **Shared UI.** `ui/*` is shell-agnostic and tested against a fake bridge; Tamagui components and a design language shared with the mobile app later.
-- **Schema.** `pressroom.yml`, `.pages.yml` or a Decap config is read; with none, a schema is inferred and the user can accept it. Settings write to `pressroom.yml`.
+- **Schema.** `omasiv.yml`, `.pages.yml` or a Decap config is read; with none, a schema is inferred and the user can accept it. Settings write to `omasiv.yml`.
 
 ### Git model
 

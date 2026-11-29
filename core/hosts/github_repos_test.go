@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/internal/fakegithub"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/core/internal/fakegithub"
 )
 
 func addRepos(gh *fakegithub.Server, inst int64, owner string, n int) {
@@ -186,7 +186,7 @@ func TestListErrorsQuoteNothing(t *testing.T) {
 }
 
 func TestInstallURL(t *testing.T) {
-	if got := hosts.NewGitHub(hosts.GitHubConfig{AppSlug: "pressroom-dev"}, nil).InstallURL(); got != "https://github.com/apps/pressroom-dev/installations/new" {
+	if got := hosts.NewGitHub(hosts.GitHubConfig{AppSlug: "omasiv-dev"}, nil).InstallURL(); got != "https://github.com/apps/omasiv-dev/installations/new" {
 		t.Errorf("InstallURL = %q", got)
 	}
 	if got := hosts.NewGitHub(hosts.GitHubConfig{}, nil).InstallURL(); got != "" {

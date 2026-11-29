@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Tabs } from "@pressroom/components";
-import type { EntryLinks, EntryRef } from "@pressroom/bridge";
+import { Tabs } from "@omasiv/components";
+import type { EntryLinks, EntryRef } from "@omasiv/bridge";
 import { LinksPanel } from "./LinksPanel";
 
 export type InspectorTab = "preview" | "links" | "relations" | "history";

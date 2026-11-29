@@ -1,4 +1,4 @@
-import type { ActivityItem, SiteStats } from "@pressroom/bridge";
+import type { ActivityItem, SiteStats } from "@omasiv/bridge";
 
 export type Attention = "red" | "amber" | "none";
 export type SortKey = "attention" | "recent" | "name";

@@ -26,9 +26,9 @@ type opmlOutline struct {
 	XMLURL  string `xml:"xmlUrl,attr,omitempty"`
 	HTMLURL string `xml:"htmlUrl,attr,omitempty"`
 	// The app's own per-subscription options; other readers ignore them.
-	Paused   string        `xml:"pressroomPaused,attr,omitempty"`
-	Every    string        `xml:"pressroomEvery,attr,omitempty"`
-	Readable string        `xml:"pressroomReadable,attr,omitempty"`
+	Paused   string        `xml:"omasivPaused,attr,omitempty"`
+	Every    string        `xml:"omasivEvery,attr,omitempty"`
+	Readable string        `xml:"omasivReadable,attr,omitempty"`
 	Children []opmlOutline `xml:"outline"`
 }
 

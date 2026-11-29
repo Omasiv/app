@@ -2,7 +2,7 @@
 
 _Original planning snapshot, started 2026-11-13 and extended through 2026-11-21. The milestone table, API sketch, open questions and backlog record earlier plans; several are now implemented or superseded. For current product status, read [the foundation](foundation.md), [the ADR index](README.md#architecture-decisions), and `AGENTS.md` section 7._
 
-**Codename: `pressroom` (temporary).** It appears only in the repo name, Go module path, config filename, branch prefix and app ID. Once the real name is picked, it's one find-and-replace plus renaming `pressroom.yml`. Nothing user-facing ships before then.
+**Codename: `omasiv` (temporary).** It appears only in the repo name, Go module path, config filename, branch prefix and app ID. Once the real name is picked, it's one find-and-replace plus renaming `omasiv.yml`. Nothing user-facing ships before then.
 
 **Decided:** Go core, Wails v3 desktop (macOS + Linux first, Windows later), Expo mobile later, git as the sync layer with draft branches, multi-host (GitHub, GitLab, Bitbucket, generic git), own config plus `.pages.yml` / Decap, S3-compatible media option, audience = anyone with a Markdown site.
 
@@ -11,11 +11,11 @@ _Original planning snapshot, started 2026-11-13 and extended through 2026-11-21.
 ## 1. Repository layout (one monorepo)
 
 ```
-pressroom/
+omasiv/
 ├── core/                    # Go module: all logic, no UI, no OS-specific code
 │   ├── api/                 # the one public API (JSON-friendly types + Service interface)
 │   ├── site/                # open/add/remove sites, site registry, settings
-│   ├── schema/              # pressroom.yml, .pages.yml, Decap config.yml → one Schema; inference
+│   ├── schema/              # omasiv.yml, .pages.yml, Decap config.yml → one Schema; inference
 │   ├── content/             # entries: list, read, create, update, delete; slugs, filenames
 │   ├── frontmatter/         # YAML/TOML parse + line-patch writer (byte-stable round trip)
 │   ├── gitsync/             # go-git v6: partial+shallow clone, worktree-less read/write,
@@ -35,7 +35,7 @@ pressroom/
 │   ├── app/                 # screens: site picker, collections, entry, drafts, settings
 │   └── bridge/              # typed client for core/api (Wails bindings now, Expo module later)
 ├── spec/
-│   ├── pressroom.schema.json  # JSON Schema for pressroom.yml (editor autocomplete)
+│   ├── omasiv.schema.json  # JSON Schema for omasiv.yml (editor autocomplete)
 │   └── fixtures/            # real-world sample sites: Hugo, Jekyll, Astro, 11ty, Zola
 ├── mobile/                  # empty placeholder until desktop v0 ships
 ├── tools/
@@ -57,8 +57,8 @@ Scaffolded with the Wails CLI (**v3.1.0**) inside the monorepo and built on Linu
 | `wails3 init -t react -d desktop` inside a monorepo subfolder | ok (note: it nests one level, `desktop/desktop/`; move it up) |
 | `go.work` with `./core` and `./desktop`, core as a separate Go module | ok, no `replace` or `require` needed |
 | Bind the core's `api.Service` (from the other module) directly: `application.NewService(api.New())` | ok, no wrapper struct needed |
-| `wails3 generate bindings -ts` | ok: typed TS for `Service` methods, models and the `FieldType` enum, under `desktop/frontend/bindings/example.com/pressroom/core/api/`. `context.Context` params are hidden from JS automatically |
-| Frontend imports shared `@pressroom/editor` / `@pressroom/bridge` from `ui/*` via a pnpm workspace | ok: `tsc` clean, `vite build` ok |
+| `wails3 generate bindings -ts` | ok: typed TS for `Service` methods, models and the `FieldType` enum, under `desktop/frontend/bindings/example.com/omasiv/core/api/`. `context.Context` params are hidden from JS automatically |
+| Frontend imports shared `@omasiv/editor` / `@omasiv/bridge` from `ui/*` via a pnpm workspace | ok: `tsc` clean, `vite build` ok |
 | `go build ./desktop` with the frontend embedded | ok (~17 MB unstripped, Linux) |
 | `CGO_ENABLED=0 go build ./core/...` | ok (core stays mobile-safe) |
 | Generated Taskfile | already has a `pnpm install` path; point it at the workspace root |
@@ -68,7 +68,7 @@ Not tested: actually opening the window (no display here) and macOS signing. Bot
 **Conventions this implies:**
 - Wails project root is `desktop/` (its `Taskfile.yml`, `build/` with per-OS packaging config, `frontend/`). Run `wails3 dev` / `wails3 build` from there.
 - Generated bindings are build output: gitignore `desktop/frontend/bindings/` and generate in CI, or commit them for review; pick one (recommend: commit, so API changes show up in PRs).
-- `ui/bridge` defines a shell-agnostic `Bridge` interface; `desktop/frontend/src/bridge/wails.ts` implements it with the generated bindings; the Expo app will implement the same interface with its native module. Shared `ui/*` packages only ever import `@pressroom/bridge`, never Wails.
+- `ui/bridge` defines a shell-agnostic `Bridge` interface; `desktop/frontend/src/bridge/wails.ts` implements it with the generated bindings; the Expo app will implement the same interface with its native module. Shared `ui/*` packages only ever import `@omasiv/bridge`, never Wails.
 - Wails v3.1 also generated `build/ios` and `build/android` folders (its experimental mobile). Ignore or delete them; mobile is Expo.
 
 ## 2. Core rules (keep mobile cheap)
@@ -104,12 +104,12 @@ type Service interface {
     // Schema
     GetSchema(siteID string) (Schema, error)           // built: config or inferred, at the last synced revision; no network (ADR 0008)
     ProposeSchema(siteID string) (Schema, error)       // built: inference only, ignores config files
-    SaveSchema(siteID string, s Schema) error          // to come: writes pressroom.yml (commit)
+    SaveSchema(siteID string, s Schema) error          // to come: writes omasiv.yml (commit)
 
     // Content
     ListEntries(siteID, collection string) (EntryList, error) // built: newest first, capped, with draft-only entries; no network (ADR 0011)
     GetEntry(siteID string, ref EntryRef) (Entry, error) // built: fields + body + source (main or draft) + base revision
-    SaveDraft(ctx, siteID string, e EntryEdit) (SaveResult, error) // built: patch + commit to pressroom/drafts/<collection>/<slug>; ErrConflict
+    SaveDraft(ctx, siteID string, e EntryEdit) (SaveResult, error) // built: patch + commit to omasiv/drafts/<collection>/<slug>; ErrConflict
     ListDrafts(siteID string) ([]DraftSummary, error)  // built: newest first; no network
     Publish(siteID string, d DraftRef) (PublishResult, error) // squash onto main, delete branch
     DiscardDraft(siteID string, d DraftRef) error
@@ -140,7 +140,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 |---|---|---|---|
 | M0 | **Repo skeleton + CI** | Monorepo, Go workspace, pnpm workspace, Wails v3 hello window calling one core function; CI green on macOS + Linux; gomobile smoke job builds | 1 wknd |
 | M1 | **gitsync** | Port the spike into `core/gitsync` with tests against `internal/testgit`: partial clone, read file, worktree-less commit, draft branch, squash publish, fetch-before-push retry, stale-push detection | 2 wknds |
-| M2 | **schema + frontmatter** | Parse `pressroom.yml`, `.pages.yml`, Decap `config.yml`; inference; byte-stable YAML/TOML line patching; golden tests over `spec/fixtures` | 2 wknds |
+| M2 | **schema + frontmatter** | Parse `omasiv.yml`, `.pages.yml`, Decap `config.yml`; inference; byte-stable YAML/TOML line patching; golden tests over `spec/fixtures` | 2 wknds |
 | M3 | **hosts + auth** | **Done:** token entry for every host, tokens in keychain, private repos over HTTPS, `RemoteInfo` (ADR 0009). GitHub device-flow sign-in with token refresh (ADR 0010; real-host check is manual). Repository listing through the GitHub App's installations, with an "install the app" answer for repositories it cannot reach, and the add-site flow end to end (ADR 0010, "Repositories"); checked against real GitHub on 2026-11-16 (sign-in, listing, install link, refusal of a public repository without the app, clone and sync). **Parked until after the first launch:** browser sign-in for GitLab, Bitbucket and others (launch is GitHub-first; token entry keeps other hosts usable; plan draft in `docs/superpowers/plans/2026-11-16-gitlab-device-flow.md`, untracked) | 1-2 wknds |
 | M4 | **UI: browse + edit** (done 2026-11-16, ADRs 0011, 0012) | Site picker, collections, entry list, schema-driven form, CodeMirror editor + preview, save draft, drafts list | 2-3 wknds |
 | M5 | **publish + sync + media** | Done. M5a (ADR 0013): publish, discard, direct edits, background sync, conflict prompt. M5b (ADR 0014): images into the entry's draft (resize, EXIF strip), S3-compatible adapter, previews. M5c (ADR 0015): git and object storage identities, named media targets, Settings. M5d (ADR 0016): atproto identities, Standard.site publication and documents on publish, Bluesky posts | 2 wknds |
@@ -170,7 +170,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 
 ## 7. First week's tasks (M0 + start of M1)
 
-1. Sid creates the GitHub repo (any name; e.g. `pressroom` until renamed) and tells this thread, so it can be attached.
+1. Sid creates the GitHub repo (any name; e.g. `omasiv` until renamed) and tells this thread, so it can be attached.
 2. Scaffold monorepo: `go.work` with `core` and `desktop`, `pnpm-workspace.yaml` with `ui/*` and `desktop/frontend`.
 3. Wails v3 app with one bound call `core/api.Version()`, rendered by a React screen.
 4. CI workflow (macOS + Ubuntu) and the gomobile smoke job.
@@ -181,7 +181,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 
 - **Name** (codename until then).
 - **Licence:** open-source the core (MIT/Apache-2.0) and sell the app, or keep it all closed for now? Doesn't block M0; pick before the repo goes public.
-- **Draft branch prefix:** `pressroom/drafts/` vs something neutral like `cms/drafts/` that survives a rename. Recommendation: make it configurable, default to the product name once chosen.
+- **Draft branch prefix:** `omasiv/drafts/` vs something neutral like `cms/drafts/` that survives a rename. Recommendation: make it configurable, default to the product name once chosen.
 - **Edits to published entries:** straight to `main` by default (proposed), draft optional.
 
 ## 9. Deferred
@@ -219,7 +219,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 
 ## 11. Build list: reconcile the code with the design (2026-11-19)
 
-Source: the "Pressroom app UI" design canvas compared with `main` after link checking (ADR 0029). Scope of this list is **services** (core, `core/api`, bridge, fake bridge) and **presentational components** (`ui/components`, per-feature pieces). Wiring them into screens (Home, Reader, the editor panel, the redesigned sidebar) is a later phase, after the components exist. Once the code matches the design as far as it can, the design is updated for what it lacks (entry operations, Site files, Settings screens, deploy failure, Validation, link-fix states).
+Source: the "Omasiv app UI" design canvas compared with `main` after link checking (ADR 0029). Scope of this list is **services** (core, `core/api`, bridge, fake bridge) and **presentational components** (`ui/components`, per-feature pieces). Wiring them into screens (Home, Reader, the editor panel, the redesigned sidebar) is a later phase, after the components exist. Once the code matches the design as far as it can, the design is updated for what it lacks (entry operations, Site files, Settings screens, deploy failure, Validation, link-fix states).
 
 Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision record first.
 
@@ -236,7 +236,7 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 |---|---|---|---|---|
 | 1 | Commit message on publish (built, in the publish review) | `PublishOptions.Message`; default message built from the changed entries | `MessageField` | S |
 | 2 | Local-first saves and sync (ADR 0032, built) | Saves commit locally (local draft refs, unsynced saves squashed); `Sync` = one fetch + one push for all drafts that are ahead; `Publish` stays the one immediate remote action and becomes a request when offline; `ErrOffline`; `ResolveDraft`; derived `ListQueue`, `QueueCount`, `RetryQueued`, `DiscardQueued`. Retry of a publish runs item 4 first | `QueueList`, `QueueRow`, `QueueCount` | L |
-| 3 | Validation rules (ADR 0033, built) | `min`/`max`, `pattern`, `unique` on schema fields, written to `pressroom.yml`; `ValidateEntry`; a Validation check in `CheckHealth` | `FieldError`, `ValidationList`, rule row for Settings | M |
+| 3 | Validation rules (ADR 0033, built) | `min`/`max`, `pattern`, `unique` on schema fields, written to `omasiv.yml`; `ValidateEntry`; a Validation check in `CheckHealth` | `FieldError`, `ValidationList`, rule row for Settings | M |
 | 4 | Draft check for Publish review (built, in the publish review) | `CheckDraft(draft)`: links, description length, validation, relations, scoped to the changed entries (reuses the link scan and Health) | `FixFirstList` | M |
 | 5 | Image fix (built) | Generalise `FixLink` to images (`FixImage`); needs item 14 for the picker | `PickFromMedia` | S |
 | 6 | Open at line | None (link rows carry `line`); editor API to scroll to a line | `MarkdownEditor.revealLine` | S |

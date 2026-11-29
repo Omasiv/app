@@ -1,5 +1,5 @@
-import type { PreviewPage, PreviewStatus } from "@pressroom/bridge";
-import { Button } from "@pressroom/components";
+import type { PreviewPage, PreviewStatus } from "@omasiv/bridge";
+import { Button } from "@omasiv/components";
 import { PreviewFrame } from "./PreviewFrame";
 import { PreviewLimits } from "./PreviewLimits";
 import { PreviewMissing } from "./PreviewMissing";

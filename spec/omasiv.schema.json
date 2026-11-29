@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pressroom.dev/schema/v1/pressroom.schema.json",
-  "title": "pressroom.yml",
-  "description": "Site configuration for pressroom (codename). Draft v1: expect changes until desktop v0.",
+  "$id": "https://omasiv.dev/schema/v1/omasiv.schema.json",
+  "title": "omasiv.yml",
+  "description": "Site configuration for omasiv (codename). Draft v1: expect changes until desktop v0.",
   "type": "object",
   "required": ["version"],
   "properties": {
@@ -17,7 +17,7 @@
     },
     "drafts": {
       "type": "object",
-      "properties": { "branch_prefix": { "type": "string", "default": "pressroom/drafts/" } }
+      "properties": { "branch_prefix": { "type": "string", "default": "omasiv/drafts/" } }
     },
     "media": {
       "type": "object",

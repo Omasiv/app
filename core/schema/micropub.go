@@ -13,7 +13,7 @@ import (
 // MicropubFile is a site's Micropub cross-posting settings (ADR 0058): the
 // app's own file, like the Bluesky and fediverse ones, working with any config
 // source.
-const MicropubFile = ".pressroom/micropub.yml"
+const MicropubFile = ".omasiv/micropub.yml"
 
 // DefaultMicropubKey is the frontmatter key the app owns for a post's link.
 const DefaultMicropubKey = "micropub"
@@ -45,7 +45,7 @@ type MicropubCollection struct {
 	Tags     bool   `json:"tags"`     // also send the entry's tags as categories
 }
 
-// ParseMicropub reads .pressroom/micropub.yml.
+// ParseMicropub reads .omasiv/micropub.yml.
 func ParseMicropub(data []byte) (*Micropub, error) {
 	root, err := parseYAMLMap(data)
 	if err != nil {

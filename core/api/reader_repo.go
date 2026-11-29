@@ -5,7 +5,7 @@ import (
 	"context"
 	"path/filepath"
 
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/reader"
 )
 
 // readerRepoFile holds the Reader repository setting inside <dataDir>/reader.
@@ -25,7 +25,7 @@ func (s *Service) readerSlot() repoSlot {
 				return nil, "", err
 			}
 			readme := []byte(
-				"# Reader\n\nThe feeds followed with pressroom, as `" + SubscriptionsPath + "`. Any feed reader can import it.\n",
+				"# Reader\n\nThe feeds followed with omasiv, as `" + SubscriptionsPath + "`. Any feed reader can import it.\n",
 			)
 			return map[string][]byte{
 				"README.md":       readme,

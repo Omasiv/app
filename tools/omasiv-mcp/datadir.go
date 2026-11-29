@@ -7,7 +7,7 @@ import (
 
 // appDataDirName is the folder the desktop app keeps its data in (desktop/main.go joins it onto
 // os.UserConfigDir). It still carries the old working name, so it is not appName.
-const appDataDirName = "pressroom"
+const appDataDirName = "omasiv"
 
 // resolveDataDir is the --data-dir value when given, else the app's default data directory.
 func resolveDataDir(flagValue string) string {

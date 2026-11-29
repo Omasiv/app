@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/datafile"
+	"github.com/omasiv/app/core/datafile"
 )
 
 // fileProposer is an adapter that also proposes single files: the site's

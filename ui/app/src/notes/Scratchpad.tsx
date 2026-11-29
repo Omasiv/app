@@ -1,13 +1,6 @@
-import {
-  Button,
-  Dialog,
-  DrawerPills,
-  Notice,
-  TextField,
-  WritingFooter,
-} from "@pressroom/components";
-import { errorText, type Bridge, type ScratchpadExtract } from "@pressroom/bridge";
-import { MarkdownEditor, Preview } from "@pressroom/editor";
+import { Button, Dialog, DrawerPills, Notice, TextField, WritingFooter } from "@omasiv/components";
+import { errorText, type Bridge, type ScratchpadExtract } from "@omasiv/bridge";
+import { MarkdownEditor, Preview } from "@omasiv/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDirtyGuard } from "../shell/dirty";
 import { noteReferences, resolveNoteLink } from "./noteSource";

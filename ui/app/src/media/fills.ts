@@ -1,4 +1,4 @@
-import type { ImageGradient } from "@pressroom/bridge";
+import type { ImageGradient } from "@omasiv/bridge";
 
 /** What goes behind the picture: nothing (transparent), one colour, or a gradient. */
 export type Fill =

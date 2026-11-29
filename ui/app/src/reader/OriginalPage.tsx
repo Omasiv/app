@@ -1,7 +1,7 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import { errorText, isOffline, type Bridge, type ReadableArticle } from "@pressroom/bridge";
-import { Preview } from "@pressroom/editor";
+import { errorText, isOffline, type Bridge, type ReadableArticle } from "@omasiv/bridge";
+import { Preview } from "@omasiv/editor";
 import { Icon } from "./icons";
 import { Spinner } from "../loading";
 

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/devto"
-	"github.com/webxsid/pressroom/core/internal/fakedevto"
-	"github.com/webxsid/pressroom/core/longform"
+	"github.com/omasiv/app/core/devto"
+	"github.com/omasiv/app/core/internal/fakedevto"
+	"github.com/omasiv/app/core/longform"
 )
 
 func client(fake *fakedevto.Server, key string) *devto.Client {

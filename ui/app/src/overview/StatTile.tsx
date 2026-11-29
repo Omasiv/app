@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "@pressroom/components";
+import { Button } from "@omasiv/components";
 
 interface StatTileProps {
   label: string;

@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/webxsid/pressroom/core/longform"
+	"github.com/omasiv/app/core/longform"
 )
 
 const base = "https://dev.to"

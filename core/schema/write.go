@@ -11,15 +11,15 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// WritePressroom returns pressroom.yml with collections replaced by cs.
+// WriteOmasiv returns omasiv.yml with collections replaced by cs.
 // existing is the current file, or nil to write a new one (then media, if
 // configured rather than guessed, is written too, so the new file stands on
-// its own: pressroom.yml takes precedence over every other config).
+// its own: omasiv.yml takes precedence over every other config).
 //
 // Only the collections block changes: every other line of an existing file
 // stays byte-identical (hard rule 5), and if cs equals what the file already
 // says, existing is returned as is. The result is checked by parsing it back.
-func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, error) {
+func WriteOmasiv(existing []byte, cs []Collection, media []Media) ([]byte, error) {
 	want := make([]Collection, len(cs))
 	for i, c := range cs {
 		c.Fields = cloneFields(c.Fields)
@@ -39,7 +39,7 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 	if existing == nil {
 		var b bytes.Buffer
 		b.WriteString(
-			"# Content model for this site (see spec/pressroom.schema.json)\nversion: 1\n",
+			"# Content model for this site (see spec/omasiv.schema.json)\nversion: 1\n",
 		)
 		if m := configuredMedia(media); len(m) > 0 {
 			mb, err := mediaBlock(m)
@@ -51,7 +51,7 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 		b.Write(block)
 		out = b.Bytes()
 	} else {
-		old, err := ParsePressroom(existing)
+		old, err := ParseOmasiv(existing)
 		if err == nil && reflect.DeepEqual(canon(old.Collections), want) {
 			return existing, nil
 		}
@@ -60,7 +60,7 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 		}
 	}
 
-	got, err := ParsePressroom(out)
+	got, err := ParseOmasiv(out)
 	if err != nil {
 		return nil, fmt.Errorf("schema: the written config does not read back: %w", err)
 	}
@@ -70,7 +70,7 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 	return out, nil
 }
 
-// canon makes parsed collections comparable with what WritePressroom builds.
+// canon makes parsed collections comparable with what WriteOmasiv builds.
 func canon(cs []Collection) []Collection {
 	out := make([]Collection, len(cs))
 	for i, c := range cs {
@@ -123,7 +123,7 @@ func spliceKey(src []byte, key string, block []byte) ([]byte, error) {
 		return nil, fmt.Errorf("%w: %v", ErrConfig, err)
 	}
 	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
-		return nil, fmt.Errorf("%w: pressroom.yml must be a mapping", ErrConfig)
+		return nil, fmt.Errorf("%w: omasiv.yml must be a mapping", ErrConfig)
 	}
 	// Only an all-CRLF file is written back as CRLF; a mixed one keeps LF
 	// in the new block and every other line as it was.
@@ -145,14 +145,14 @@ func spliceKey(src []byte, key string, block []byte) ([]byte, error) {
 		}
 		if k.Column != 1 {
 			return nil, fmt.Errorf(
-				"%w: pressroom.yml: %s must be a top-level key on its own line",
+				"%w: omasiv.yml: %s must be a top-level key on its own line",
 				ErrConfig,
 				key,
 			)
 		}
 		if v := root.Content[i+1]; v.Anchor != "" || hasAnchor(v) {
 			return nil, fmt.Errorf(
-				"%w: pressroom.yml: the %s block defines a YAML anchor; remove it to edit it here",
+				"%w: omasiv.yml: the %s block defines a YAML anchor; remove it to edit it here",
 				ErrConfig,
 				key,
 			)
@@ -180,7 +180,7 @@ func spliceKey(src []byte, key string, block []byte) ([]byte, error) {
 	if crlf {
 		out = strings.ReplaceAll(out, "\n", "\r\n")
 	} else if bytes.Contains(src, []byte("\r\n")) {
-		return nil, fmt.Errorf("%w: pressroom.yml mixes line endings; save it with one kind to edit collections here", ErrConfig)
+		return nil, fmt.Errorf("%w: omasiv.yml mixes line endings; save it with one kind to edit collections here", ErrConfig)
 	}
 	return []byte(out), nil
 }
@@ -401,7 +401,7 @@ func encodeNode(n *yaml.Node) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// FilesBlock is a pressroom.yml "files:" block for files, to append to a
+// FilesBlock is a omasiv.yml "files:" block for files, to append to a
 // new file.
 func FilesBlock(files []File) ([]byte, error) {
 	type fieldOut struct {
@@ -461,7 +461,7 @@ func FilesBlock(files []File) ([]byte, error) {
 	return yaml.Marshal(map[string]any{"files": list})
 }
 
-// WriteMedia writes a site's media targets to pressroom.yml. With no existing
+// WriteMedia writes a site's media targets to omasiv.yml. With no existing
 // file it writes a new one holding collections and media; otherwise only the
 // media key changes and every other line stays byte-identical. An empty list
 // removes the key.
@@ -482,9 +482,9 @@ func WriteMedia(existing []byte, collections []Collection, media []Media) ([]byt
 		return nil, err
 	}
 	if existing == nil {
-		return WritePressroom(nil, collections, media)
+		return WriteOmasiv(nil, collections, media)
 	}
-	if old, err := ParsePressroom(existing); err == nil &&
+	if old, err := ParseOmasiv(existing); err == nil &&
 		reflect.DeepEqual(configuredMedia(old.Media), configuredMedia(media)) {
 		return existing, nil
 	}
@@ -499,7 +499,7 @@ func WriteMedia(existing []byte, collections []Collection, media []Media) ([]byt
 	if err != nil {
 		return nil, err
 	}
-	got, err := ParsePressroom(out)
+	got, err := ParseOmasiv(out)
 	if err != nil {
 		return nil, fmt.Errorf("schema: the written config does not read back: %w", err)
 	}

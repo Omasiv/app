@@ -1,6 +1,6 @@
-import { Button, Switch, TextArea } from "@pressroom/components";
+import { Button, Switch, TextArea } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import type { Bridge, CrossCount, CrossPreview } from "@pressroom/bridge";
+import type { Bridge, CrossCount, CrossPreview } from "@omasiv/bridge";
 import { destinationFor } from "./destinations";
 import { ruleWord } from "./words";
 

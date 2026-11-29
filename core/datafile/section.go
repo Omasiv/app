@@ -175,7 +175,7 @@ func (f *File) dedent(lines []string) (string, error) {
 
 // wsMarker stands in for a line of only spaces while a YAML section is
 // de-indented.
-const wsMarker = "#pressroom-blank:"
+const wsMarker = "#omasiv-blank:"
 
 // reindent puts the indent back on every line that isn't empty, and lines
 // of only spaces back as they were.

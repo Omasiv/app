@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, RowButton, TextField } from "@pressroom/components";
+import { Button, Dialog, Notice, RowButton, TextField } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type EntryRef,
   type EntrySummary,
   type Link,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 export type PointChoice = { to: EntryRef } | { heading: string };
 

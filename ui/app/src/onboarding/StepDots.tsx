@@ -1,4 +1,4 @@
-import { StepBars } from "@pressroom/components";
+import { StepBars } from "@omasiv/components";
 
 export const STEP_NAMES = ["Sign in", "Repository", "Set up", "Add"] as const;
 

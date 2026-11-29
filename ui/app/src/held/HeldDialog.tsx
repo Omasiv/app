@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Dialog, Notice } from "@pressroom/components";
-import type { HeldChange } from "@pressroom/bridge";
+import { Button, Dialog, Notice } from "@omasiv/components";
+import type { HeldChange } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import type { UseHeld } from "./useHeld";
 

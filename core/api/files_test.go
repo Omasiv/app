@@ -75,7 +75,7 @@ func TestSingleFileDraftAndPublish(t *testing.T) {
 
 func TestSingleFileSectionFromConfig(t *testing.T) {
 	srv, url := seedFiles(t, map[string]string{
-		"pressroom.yml":      "version: 1\ncollections:\n  - name: posts\n    path: content/posts\n    fields: [{name: title, type: string}]\nfiles:\n  - name: params\n    label: Params\n    path: hugo.toml\n    section: params\n  - name: about\n    path: content/about.md\n",
+		"omasiv.yml":         "version: 1\ncollections:\n  - name: posts\n    path: content/posts\n    fields: [{name: title, type: string}]\nfiles:\n  - name: params\n    label: Params\n    path: hugo.toml\n    section: params\n  - name: about\n    path: content/about.md\n",
 		"hugo.toml":          "title = 'x'\n\n[params]\n  author = 'Sid'\n",
 		"content/posts/a.md": "---\ntitle: A\n---\n",
 	})
@@ -151,9 +151,9 @@ func TestCollectionsEditorKeepsDecapFiles(t *testing.T) {
 
 func TestSharedPathDraftIsNamedByItsFile(t *testing.T) {
 	_, url := seedFiles(t, map[string]string{
-		"pressroom.yml": "version: 1\ncollections:\n  - name: posts\n    path: posts\n    fields: [{name: title, type: string}]\nfiles:\n  - {name: site, label: Site, path: hugo.toml}\n  - {name: params, label: Params, path: hugo.toml, section: params}\n",
-		"hugo.toml":     "title = 'x'\n\n[params]\n  author = 'Sid'\n",
-		"posts/a.md":    "---\ntitle: A\n---\n",
+		"omasiv.yml": "version: 1\ncollections:\n  - name: posts\n    path: posts\n    fields: [{name: title, type: string}]\nfiles:\n  - {name: site, label: Site, path: hugo.toml}\n  - {name: params, label: Params, path: hugo.toml, section: params}\n",
+		"hugo.toml":  "title = 'x'\n\n[params]\n  author = 'Sid'\n",
+		"posts/a.md": "---\ntitle: A\n---\n",
 	})
 	s, site := siteOn(t, url)
 	f, _ := s.GetFile(site.ID, "params")

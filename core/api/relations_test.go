@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 const relationsConfig = `version: 1
@@ -25,7 +25,7 @@ collections:
 
 func relationsSite(t *testing.T, files map[string]string) (*Service, SiteSummary) {
 	t.Helper()
-	files["pressroom.yml"] = relationsConfig
+	files["omasiv.yml"] = relationsConfig
 	_, url := seedFiles(t, files)
 	s, err := New(t.TempDir(), secrets.NewMemory(), Options{})
 	if err != nil {

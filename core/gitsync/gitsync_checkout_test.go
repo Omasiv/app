@@ -8,8 +8,8 @@ import (
 	git "github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 // fakeAdvancer moves refs/heads/<branch> with a compare-and-swap, the way the shell's
@@ -115,7 +115,7 @@ func TestCheckoutDraftsStayInNamespace(t *testing.T) {
 		if strings.HasPrefix(n, "refs/heads/") && n != "refs/heads/main" {
 			t.Fatalf("a draft made branch %s", n)
 		}
-		if strings.HasPrefix(n, "refs/pressroom/") && !strings.HasPrefix(n, "refs/pressroom/s1/") {
+		if strings.HasPrefix(n, "refs/omasiv/") && !strings.HasPrefix(n, "refs/omasiv/s1/") {
 			t.Fatalf("ref %s is outside the site's namespace", n)
 		}
 	}

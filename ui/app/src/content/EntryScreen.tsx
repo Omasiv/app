@@ -1,4 +1,4 @@
-import { DrawerPills } from "@pressroom/components";
+import { DrawerPills } from "@omasiv/components";
 import { useTempDrawer } from "./useTempDrawer";
 import {
   Badge,
@@ -13,7 +13,7 @@ import {
   TitleInput,
   Tooltip,
   toast,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -35,7 +35,7 @@ import {
   type SaveResult,
   type SiteSummary,
   type SiteCopyChoices,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import {
   EntryForm,
   formDiff,
@@ -43,7 +43,7 @@ import {
   SuggestionsContext,
   ValidationList,
   type MediaHooks,
-} from "@pressroom/forms";
+} from "@omasiv/forms";
 import { fileToBase64 } from "./media";
 import {
   MarkdownEditor,
@@ -53,10 +53,10 @@ import {
   StatusLine,
   type EditorCommand,
   type MediaPickerApi,
-} from "@pressroom/editor";
+} from "@omasiv/editor";
 import { Inspector, LivePreviewPane, PreviewTab, RelationsPanel, type InspectorTab } from "./panel";
-import { useCommands } from "@pressroom/commands";
-import { usePaletteSource } from "@pressroom/palette";
+import { useCommands } from "@omasiv/commands";
+import { usePaletteSource } from "@omasiv/palette";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { MediaPicker } from "../media/MediaPicker";
@@ -77,7 +77,7 @@ import { notifyHeld } from "../held";
 import { Busy, SkelEditor } from "../loading";
 import { SiteCopyDialog } from "../sitecopy";
 import { SITE_COPY_RESUME_KEY } from "../sitecopy/useSiteCopy";
-import type { PreferenceStore } from "@pressroom/theme";
+import type { PreferenceStore } from "@omasiv/theme";
 
 const message = errorText;
 const offlineText = (e: unknown, needs: string) =>

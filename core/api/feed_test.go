@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 type feedSiteRT map[string]string // URL -> body; others 404

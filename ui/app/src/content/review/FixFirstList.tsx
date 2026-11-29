@@ -1,5 +1,5 @@
-import { Button, Notice } from "@pressroom/components";
-import type { DraftCheck, DraftIssue, EntryRef } from "@pressroom/bridge";
+import { Button, Notice } from "@omasiv/components";
+import type { DraftCheck, DraftIssue, EntryRef } from "@omasiv/bridge";
 import { Spinner } from "../../loading";
 
 export interface FixFirstListProps {

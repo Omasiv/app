@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/reader"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/reader"
 )
 
 // Reader quality of life: per-subscription options (kept in the OPML), mute filters (a file in

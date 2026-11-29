@@ -94,7 +94,7 @@ A site record gains a kind: `clone` (today) or `local`. A local site stores the 
 the folder the user picked, the repository root it belongs to, `Root` (the site's folder inside the
 repository, for monorepos; ADR 0017), and the publish branch. It has no URL, no account, and no
 clone in the data folder. Removing a local site from the device deletes only the app's own state
-(its `refs/pressroom/*` refs and data-folder files), never the user's folder or branches.
+(its `refs/omasiv/*` refs and data-folder files), never the user's folder or branches.
 
 ### Adding a local site
 
@@ -115,7 +115,7 @@ shell shows a folder picker. Core then:
 - runs the same schema detection and site checks as a cloned site.
 
 **Several sites in one repository** (two folders of a monorepo) are allowed. Every ref the app
-keeps in the user's `.git` lives under a per-site namespace, `refs/pressroom/<siteID>/…`, so draft
+keeps in the user's `.git` lives under a per-site namespace, `refs/omasiv/<siteID>/…`, so draft
 names can't collide and "Remove from device" deletes only that site's refs. A local site and an
 app-made clone of the same repository don't share a `.git`, so they don't interact.
 *(Builder-check call.)* go-git writes only loose objects and refs under that namespace; it never
@@ -131,7 +131,7 @@ nothing caches it across calls.
 
 ### Drafts
 
-Draft tips live under the site's `refs/pressroom/<siteID>/…` namespace in the user's repository
+Draft tips live under the site's `refs/omasiv/<siteID>/…` namespace in the user's repository
 (the same local-tip model as ADR 0032), never under `refs/heads/`, so `git branch` and the user's tools don't show them. There
 is no synced/remote tip; `Sync` is a no-op for a local site. Saving a draft never touches the
 working folder or the user's branch.

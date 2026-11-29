@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { formatKeys, useCommandList, useCommands, usePlatform } from "@pressroom/commands";
+import { formatKeys, useCommandList, useCommands, usePlatform } from "@omasiv/commands";
 import type { PaletteItem, PalettePanel, PaletteSource } from "../search";
 import { Palette } from "../view";
 import { createSourceStore, type SourceStore } from "./sources";

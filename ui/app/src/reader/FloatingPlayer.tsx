@@ -7,7 +7,7 @@ import {
   Progress,
   RowButton,
   Slider,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useState } from "react";
 import { Icon } from "./icons";
 import { SpeedMenu } from "./SpeedMenu";

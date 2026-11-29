@@ -9,7 +9,7 @@ The Publish dialog had a checkbox for the fediverse, and one for Bluesky was nex
 
 ## Decision
 
-**Three modes per collection and destination.** `post: off | explicit | auto` in `.pressroom/bluesky.yml` and `.pressroom/fediverse.yml`. `explicit` is the old behaviour (posted by hand, labelled "Ask on each publish" in Settings > Open web); `auto` posts on publish. A collection that posts needs its address pattern, as before.
+**Three modes per collection and destination.** `post: off | explicit | auto` in `.omasiv/bluesky.yml` and `.omasiv/fediverse.yml`. `explicit` is the old behaviour (posted by hand, labelled "Ask on each publish" in Settings > Open web); `auto` posts on publish. A collection that posts needs its address pattern, as before.
 
 **After the push, outside the site lock.** `Publish` (and a queued publish replayed by a sync) calls `publishAndCross`: `publishNow`, then for each destination set to `auto` that the entry has not skipped and is not already posted to, the existing preview and post calls with the collection's template, link card and visibility. Each result is a `CrossOutcome` (`posted | failed | signedout`) on `PublishResult.Crosspost`. **A failed or refused post never fails the publish**; the entry stays "ready" and Cross-post… retries it. Because the post goes through the same calls as a manual one, the link in the entry (and the pending file for the fediverse) still stops a second post.
 

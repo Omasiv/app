@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 const draftCheckConfig = `version: 1
@@ -36,7 +36,7 @@ func draftCheckSite(t *testing.T) (*Service, SiteSummary) {
 func draftCheckServer(t *testing.T) (*testgit.Server, *Service, SiteSummary) {
 	t.Helper()
 	srv, url := seedFiles(t, map[string]string{
-		"pressroom.yml":        draftCheckConfig,
+		"omasiv.yml":           draftCheckConfig,
 		"content/posts/a.md":   "---\ntitle: Alpha\ndescription: Fine\n---\nBody\n",
 		"content/posts/b.md":   "---\ntitle: Beta\n---\nA [broken](/posts/gone/) link in an entry nobody is publishing.\n",
 		"content/series/go.md": "---\ntitle: Go\n---\n",

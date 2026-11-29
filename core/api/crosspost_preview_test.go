@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // draftOf saves a draft of the hello entry with the given title and fields.

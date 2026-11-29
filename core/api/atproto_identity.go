@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/webxsid/pressroom/core/atproto"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/atproto"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // Atproto identities (ADR 0016): an atproto account signed in on this device

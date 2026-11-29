@@ -1,4 +1,4 @@
-import type { Account, SiteSummary } from "@pressroom/bridge";
+import type { Account, SiteSummary } from "@omasiv/bridge";
 
 /** Names of the sites that sign in with an account. */
 export const sitesOf = (a: Account, sites: SiteSummary[]) =>

@@ -14,9 +14,9 @@ collections:
 
 func devtoSite(cfg string) fstest.MapFS {
 	return fstest.MapFS{
-		"content/posts/a.md":   {Data: []byte("---\ntitle: A\n---\n")},
-		"content/notes/b.md":   {Data: []byte("---\ntitle: B\n---\n")},
-		".pressroom/devto.yml": {Data: []byte(cfg)},
+		"content/posts/a.md": {Data: []byte("---\ntitle: A\n---\n")},
+		"content/notes/b.md": {Data: []byte("---\ntitle: B\n---\n")},
+		".omasiv/devto.yml":  {Data: []byte(cfg)},
 	}
 }
 
@@ -87,7 +87,7 @@ func TestDevtoRefusals(t *testing.T) {
 
 func TestDevtoKeyClash(t *testing.T) {
 	fs := devtoSite(devtoOK + "key: shared\n")
-	fs[".pressroom/micropub.yml"] = &fstest.MapFile{Data: []byte(micropubOK + "key: shared\n")}
+	fs[".omasiv/micropub.yml"] = &fstest.MapFile{Data: []byte(micropubOK + "key: shared\n")}
 	s, _ := Load(fs)
 	if (s.Devto == nil) == (s.Micropub == nil) {
 		t.Fatalf("devto %v, micropub %v: exactly one should have lost", s.Devto, s.Micropub)

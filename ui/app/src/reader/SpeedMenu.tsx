@@ -1,4 +1,4 @@
-import { Menu } from "@pressroom/components";
+import { Menu } from "@omasiv/components";
 import { SPEEDS } from "./audioMemory";
 import { setSpeed, useAudioSession } from "./audioSession";
 

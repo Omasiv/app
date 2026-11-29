@@ -4,7 +4,7 @@
 
 ## Decision
 
-**Where images go comes from the site's config.** `schema.Media` is read from `.pages.yml` `media` (a folder, `{input, output}`, or the first of a list), Decap/Sveltia `media_folder`/`public_folder`, or `pressroom.yml` `media` (repo or S3, `maxWidth`). With none, an existing `static|public|assets/images` (or `img`) folder is guessed, and the interface says the folder was guessed.
+**Where images go comes from the site's config.** `schema.Media` is read from `.pages.yml` `media` (a folder, `{input, output}`, or the first of a list), Decap/Sveltia `media_folder`/`public_folder`, or `omasiv.yml` `media` (repo or S3, `maxWidth`). With none, an existing `static|public|assets/images` (or `img`) folder is guessed, and the interface says the folder was guessed.
 
 **Repository images ride in the entry's draft.** `AddMedia` commits the image to the entry's draft, starting one if needed, under the same base rules as `SaveDraft` (stale and path conflicts). Publish ships the entry and its images together; Discard removes both, so no orphan files reach the publish branch.
 

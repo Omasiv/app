@@ -14,7 +14,7 @@ import (
 
 // AtprotoFile is a site's atproto settings (ADR 0016). It is separate from
 // the content config so it works with any config source.
-const AtprotoFile = ".pressroom/atproto.yml"
+const AtprotoFile = ".omasiv/atproto.yml"
 
 // DefaultAtprotoKey is the frontmatter key the app owns for record references.
 const DefaultAtprotoKey = "atproto"
@@ -50,7 +50,7 @@ var (
 	urlToken   = regexp.MustCompile(`\{([a-z]+)\}`)
 )
 
-// ParseAtproto reads .pressroom/atproto.yml.
+// ParseAtproto reads .omasiv/atproto.yml.
 func ParseAtproto(data []byte) (*Atproto, error) {
 	root, err := parseYAMLMap(data)
 	if err != nil {

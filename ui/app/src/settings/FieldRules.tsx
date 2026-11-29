@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Bridge, Field, PatternTest } from "@pressroom/bridge";
-import { TextField } from "@pressroom/components";
+import type { Bridge, Field, PatternTest } from "@omasiv/bridge";
+import { TextField } from "@omasiv/components";
 
 const LABELS: Record<string, [string, string]> = {
   string: ["Min length", "Max length"],

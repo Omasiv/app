@@ -1,11 +1,11 @@
-import { Button, Select, TextArea } from "@pressroom/components";
+import { Button, Select, TextArea } from "@omasiv/components";
 import { useCallback, useEffect, useState } from "react";
-import type { AtprotoIdentity, Bridge, ReactionState, ReplyResult } from "@pressroom/bridge";
+import type { AtprotoIdentity, Bridge, ReactionState, ReplyResult } from "@omasiv/bridge";
 import { Icon } from "./icons";
 import { Busy } from "../loading";
 
 const MAX = 300;
-const AS_KEY = "pressroom.reactAs";
+const AS_KEY = "omasiv.reactAs";
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const count = (s: string): number => {

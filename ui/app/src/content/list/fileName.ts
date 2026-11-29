@@ -1,4 +1,4 @@
-import type { EntrySummary } from "@pressroom/bridge";
+import type { EntrySummary } from "@omasiv/bridge";
 
 /** The name an entry's file has, as written (a bundle's index file is named by its folder). */
 export function fileName(e: EntrySummary): string {

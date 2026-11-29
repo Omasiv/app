@@ -4,7 +4,7 @@
 
 **Architecture:** Extend the palette with a typed inline-panel state and keep-open actions. The app owns a shared capture panel and its resumable draft; an active scratchpad context appends through its `DocumentSaver`, while an unmounted scratchpad uses revision-checked bridge reads and writes. The editor gains an explicit end-focus request that places the cursor at `doc.length`, focuses, and scrolls.
 
-**Tech Stack:** Existing React/TypeScript palette, app shell, `@pressroom/editor` MarkdownEditor, and `@pressroom/bridge` API. No dependencies or backend API changes.
+**Tech Stack:** Existing React/TypeScript palette, app shell, `@omasiv/editor` MarkdownEditor, and `@omasiv/bridge` API. No dependencies or backend API changes.
 
 **Spec:** `docs/superpowers/specs/2026-11-27-library-notes-design.md`; follow-up requirements approved by the parent on 2026-11-27.
 

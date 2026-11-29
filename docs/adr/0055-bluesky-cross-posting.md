@@ -5,11 +5,11 @@
 
 ## Context
 
-ADR 0016 let a user post an entry to Bluesky, but only through the Standard.site configuration: the account, address and collections came from `.pressroom/atproto.yml`, the post could only be made once the entry had a Standard.site document, and its link was stored inside the atproto key. So Bluesky had no setting of its own, could not be used without Standard.site, and sat in the same section as publishing documents. Publishing an entry as a document and announcing it on a social network are different things; the fediverse (ADR 0054) already treats the second as its own.
+ADR 0016 let a user post an entry to Bluesky, but only through the Standard.site configuration: the account, address and collections came from `.omasiv/atproto.yml`, the post could only be made once the entry had a Standard.site document, and its link was stored inside the atproto key. So Bluesky had no setting of its own, could not be used without Standard.site, and sat in the same section as publishing documents. Publishing an entry as a document and announcing it on a social network are different things; the fediverse (ADR 0054) already treats the second as its own.
 
 ## Decision
 
-**`.pressroom/bluesky.yml`**, committed like `fediverse.yml`: `did`, `url` (the deployed site, https), `key` (frontmatter key, default `bluesky`), and per collection `post: explicit | off` (default `off`), `url` (path pattern), `template` (`{title} {url} {summary} {tags}`, default `{title} {url}`) and `linkCard`. Nothing is posted unasked; there is no "post everything".
+**`.omasiv/bluesky.yml`**, committed like `fediverse.yml`: `did`, `url` (the deployed site, https), `key` (frontmatter key, default `bluesky`), and per collection `post: explicit | off` (default `off`), `url` (path pattern), `template` (`{title} {url} {summary} {tags}`, default `{title} {url}`) and `linkCard`. Nothing is posted unasked; there is no "post everything".
 
 **Posting needs only these settings.** `PostToBluesky` no longer reads Standard.site and no longer requires a document. The entry's link is `{uri, cid}` under the Bluesky key, never nested in the atproto key. `GetEntryBluesky` reports `off | ready | posted | signedout` with no network call (`signedout` = this device has no account for the DID).
 

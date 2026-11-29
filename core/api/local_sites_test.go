@@ -12,8 +12,8 @@ import (
 	git "github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // fakeLocalGit stands in for the shell's system git: Probe answers from folder, Advance moves
@@ -270,7 +270,7 @@ func TestRemoveLocalSiteDropsOnlyItsRefs(t *testing.T) {
 	if err := s.RemoveSite(a.ID); err != nil {
 		t.Fatalf("RemoveSite: %v", err)
 	}
-	if len(lg.dropped) != 1 || lg.dropped[0] != "refs/pressroom/"+a.ID+"/" {
+	if len(lg.dropped) != 1 || lg.dropped[0] != "refs/omasiv/"+a.ID+"/" {
 		t.Fatalf("DropRefs calls = %v", lg.dropped)
 	}
 	g, _ := git.PlainOpen(dir)
@@ -278,8 +278,8 @@ func TestRemoveLocalSiteDropsOnlyItsRefs(t *testing.T) {
 	var hasA, hasB, hasMain bool
 	_ = it.ForEach(func(r *plumbing.Reference) error {
 		n := r.Name().String()
-		hasA = hasA || strings.HasPrefix(n, "refs/pressroom/"+a.ID+"/")
-		hasB = hasB || strings.HasPrefix(n, "refs/pressroom/"+b.ID+"/")
+		hasA = hasA || strings.HasPrefix(n, "refs/omasiv/"+a.ID+"/")
+		hasB = hasB || strings.HasPrefix(n, "refs/omasiv/"+b.ID+"/")
 		hasMain = hasMain || n == "refs/heads/main"
 		return nil
 	})

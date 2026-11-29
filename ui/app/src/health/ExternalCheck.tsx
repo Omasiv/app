@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, IconButton, Notice, RefreshIcon } from "@pressroom/components";
-import { errorText, type Bridge, type ExternalCheckStatus } from "@pressroom/bridge";
+import { Button, IconButton, Notice, RefreshIcon } from "@omasiv/components";
+import { errorText, type Bridge, type ExternalCheckStatus } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
 
 const IDLE: ExternalCheckStatus = { running: false, done: 0, total: 0, cancelled: false };

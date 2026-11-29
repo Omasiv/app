@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { MediaItem, MediaVersion } from "@pressroom/bridge";
-import { RowButton } from "@pressroom/components";
+import type { MediaItem, MediaVersion } from "@omasiv/bridge";
+import { RowButton } from "@omasiv/components";
 
 interface MediaGridProps {
   items: MediaItem[];

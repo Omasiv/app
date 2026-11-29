@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { CrossDest } from "@pressroom/bridge";
+import type { CrossDest } from "@omasiv/bridge";
 import { ruleSummary, ruleWord, statusOf, summaryOf } from "../../src/crosspost";
 
 const dest = (o: Partial<CrossDest> = {}): CrossDest => ({

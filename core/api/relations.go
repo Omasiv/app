@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/datafile"
+	"github.com/omasiv/app/core/datafile"
 )
 
 // Option is one choice for a relation or ref field.

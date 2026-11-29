@@ -8,7 +8,7 @@ Shortcuts were three separate `keydown` listeners (App: back, forward, sidebar; 
 
 ## Decision
 
-- `ui/commands` (`@pressroom/commands`) holds a **command registry**: a command is `{ id, title, keys?, run, group?, enabled?, allowInInputs? }`. Shortcuts and the palette read the same list, so a shortcut is declared once.
+- `ui/commands` (`@omasiv/commands`) holds a **command registry**: a command is `{ id, title, keys?, run, group?, enabled?, allowInInputs? }`. Shortcuts and the palette read the same list, so a shortcut is declared once.
 - Components register commands with `useCommands` while mounted; each call is a **context**. A context ranks by when its component first rendered: React renders parents before children, so an inner component wins a shared shortcut or id over its parent even when they mount together, and a dialog opened later wins over the screen. A disabled command steps aside for a lower-ranked one.
 - One `keydown` listener, through **tinykeys** 4.0.1 (MIT), in `src/web/`. `$mod` is resolved by us (⌘ on macOS, Ctrl elsewhere) so matching and `formatKeys` hints agree.
 - A shortcut does nothing while focus is in a text field (input, textarea, select, contenteditable, so CodeMirror too) unless the command sets `allowInInputs`; events already handled (`defaultPrevented`, e.g. CodeMirror's own keys) are left alone; matched shortcuts prevent the browser default.

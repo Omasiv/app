@@ -13,7 +13,7 @@ import (
 
 // FediverseFile is a site's fediverse settings (ADR 0054). Like atproto's it
 // is separate from the content config so it works with any config source.
-const FediverseFile = ".pressroom/fediverse.yml"
+const FediverseFile = ".omasiv/fediverse.yml"
 
 // DefaultFediverseKey is the frontmatter key the app owns for a post's link.
 const DefaultFediverseKey = "fediverse"
@@ -71,7 +71,7 @@ func CheckTemplateTokens(template string, col Collection) error {
 	return nil
 }
 
-// ParseFediverse reads .pressroom/fediverse.yml.
+// ParseFediverse reads .omasiv/fediverse.yml.
 func ParseFediverse(data []byte) (*Fediverse, error) {
 	root, err := parseYAMLMap(data)
 	if err != nil {

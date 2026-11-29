@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 func edits(cs []schema.Collection) []CollectionEdit {
@@ -27,8 +27,8 @@ func TestSaveCollections(t *testing.T) {
 	if _, err := s.SaveCollections(ctx, site.ID, CollectionsEdit{Seen: sc.Collections, Collections: edits(sc.Collections)}); err != nil {
 		t.Fatal(err)
 	}
-	if onServer(t, srv, "main", "pressroom.yml") != contentConfig {
-		t.Fatal("an unchanged save rewrote pressroom.yml")
+	if onServer(t, srv, "main", "omasiv.yml") != contentConfig {
+		t.Fatal("an unchanged save rewrote omasiv.yml")
 	}
 	e := edits(sc.Collections)
 	e[0].Collection.Name = "articles"
@@ -60,11 +60,11 @@ func TestSaveCollections(t *testing.T) {
 		t.Fatalf("schema = %+v", got.Collections)
 	}
 	pushHeld(t, s, site.ID)
-	file := onServer(t, srv, "main", "pressroom.yml")
+	file := onServer(t, srv, "main", "omasiv.yml")
 	if !strings.HasPrefix(file, "version: 1\ncollections:\n  - name: articles\n") ||
 		!strings.Contains(file, "{name: summary, type: text}") ||
 		strings.Contains(file, "name: pages") {
-		t.Fatalf("pressroom.yml:\n%s", file)
+		t.Fatalf("omasiv.yml:\n%s", file)
 	}
 	// Entries were not touched.
 	if onServer(t, srv, "main", helloPath) != contentFiles[helloPath] {
@@ -88,7 +88,7 @@ func TestSaveCollections(t *testing.T) {
 	}
 }
 
-func TestSaveCollectionsWritesPressroomForInferredSites(t *testing.T) {
+func TestSaveCollectionsWritesOmasivForInferredSites(t *testing.T) {
 	files := map[string]string{"content/posts/a.md": "---\ntitle: A\n---\nBody\n"}
 	srv, url := seedFiles(t, files)
 	s := newService(t, t.TempDir())
@@ -109,7 +109,7 @@ func TestSaveCollectionsWritesPressroomForInferredSites(t *testing.T) {
 		t.Fatal(err)
 	}
 	pushHeld(t, s, site.ID)
-	if got.Source != schema.SourcePressroom || onServer(t, srv, "main", "pressroom.yml") == "" {
+	if got.Source != schema.SourceOmasiv || onServer(t, srv, "main", "omasiv.yml") == "" {
 		t.Fatalf("source = %s", got.Source)
 	}
 }

@@ -9,7 +9,7 @@ import {
   Segmented,
   Slider,
   TextField,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -20,7 +20,7 @@ import {
   type ImagePreview,
   type MediaItem,
   type MediaRef,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { LARGE_BYTES, formatSize, mediaName } from "./mediaFacts";
 import { useThumb } from "./Thumb";
 import { fileToBase64 as toBase64 } from "../content/media";

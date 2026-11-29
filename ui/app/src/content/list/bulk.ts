@@ -1,4 +1,4 @@
-import { errorText, type Bridge, type EntrySummary } from "@pressroom/bridge";
+import { errorText, type Bridge, type EntrySummary } from "@omasiv/bridge";
 
 export type BulkAction =
   | { kind: "tag"; field: string; value: string }

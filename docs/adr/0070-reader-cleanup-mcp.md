@@ -20,8 +20,8 @@ A person who follows many feeds cannot easily tell which are dead, moved, duplic
 - `replace_address` is for a moved feed and needs a moved finding and a `newAddress`. At apply time it is only valid while `newAddress` still equals the stored `MovedTo`. It subscribes to the new address with the old title, folder and options, then removes the old source. Source IDs are hashes of the address, so read marks do not carry over; the dialog says so beside each such entry.
 - Plans are validated when created and again when read and applied. Each entry is revalidated against the current subscriptions and report; a gone source, a recovered feed or a missing keeper is skipped with a note, so a hand-edited or stale file cannot remove anything the current state does not support.
 - The MCP server uses the official Go SDK, `github.com/modelcontextprotocol/go-sdk` pinned at v1.8.0 in `tools/omasiv-mcp/go.mod`.
-- Naming: the new binary uses the working name `omasiv` (Finnish *oma* + *sivu*, "my page"), kept in one constant. Existing `pressroom` identifiers, including the Go module path and the app's data folder name, stay until the app-wide rename.
-- The data directory is a `--data-dir` flag, defaulting to the desktop app's `os.UserConfigDir()/pressroom`.
+- Naming: the new binary uses the working name `omasiv` (Finnish *oma* + *sivu*, "my page"), kept in one constant. The app-wide rename from `pressroom` to `omasiv` followed on 2026-11-29, so the Go module path and the app's data folder name now match it.
+- The data directory is a `--data-dir` flag, defaulting to the desktop app's `os.UserConfigDir()/omasiv`.
 
 ## Consequences
 

@@ -5,13 +5,13 @@
 
 ## Context
 
-A site's collections come from `pressroom.yml`, `.pages.yml`, a Decap config, or are inferred from its files. Until now they could only be changed by editing those files by hand.
+A site's collections come from `omasiv.yml`, `.pages.yml`, a Decap config, or are inferred from its files. Until now they could only be changed by editing those files by hand.
 
 ## Decision
 
-**The app always writes `pressroom.yml`.**
-- On a site already using `pressroom.yml`, only its `collections:` block is replaced. Every other line stays byte-identical, including comments, media and keys the app doesn't know, and comments above the next key. CRLF files stay CRLF.
-- On a site whose collections come from `.pages.yml`, Decap or inference, the first save creates `pressroom.yml` with the current collections and any configured media. Media the app guessed is left out. The new file then takes precedence (ADR 0004). The other config is left untouched, so tools that read it keep working.
+**The app always writes `omasiv.yml`.**
+- On a site already using `omasiv.yml`, only its `collections:` block is replaced. Every other line stays byte-identical, including comments, media and keys the app doesn't know, and comments above the next key. CRLF files stay CRLF.
+- On a site whose collections come from `.pages.yml`, Decap or inference, the first save creates `omasiv.yml` with the current collections and any configured media. Media the app guessed is left out. The new file then takes precedence (ADR 0004). The other config is left untouched, so tools that read it keep working.
 - If the collections are unchanged, nothing is written.
 - The block's end is found from its own lines (indented lines and `- ` items), so comments, blank lines, `...`/`---` markers and later documents after it are kept even when `collections:` is the last key.
 - The app refuses to edit a file whose collections block defines a YAML anchor, or that mixes LF and CRLF line endings, rather than risk changing other lines.
@@ -24,7 +24,7 @@ A site's collections come from `pressroom.yml`, `.pages.yml`, a Decap config, or
 
 **`SaveCollections` commits straight to the publish branch**, like a direct save.
 - The editor sends the collections it opened with. If the site's collections changed since, the save is a stale conflict.
-- Each collection carries the name it had when the editor opened, so a rename can be followed. In the same commit, `.pressroom/atproto.yml` renames that collection's settings, and drops the settings of a removed collection.
+- Each collection carries the name it had when the editor opened, so a rename can be followed. In the same commit, `.omasiv/atproto.yml` renames that collection's settings, and drops the settings of a removed collection.
 
 Removing a collection and adding a new one with the same name counts as a new collection: its atproto settings are dropped.
 
@@ -32,5 +32,5 @@ Removing a collection and adding a new one with the same name counts as a new co
 
 ## Consequences
 
-- Sites adopt `pressroom.yml` the first time they edit collections in the app. Precedence makes that switch explicit, and it can be undone by deleting the file.
-- A `.pages.yml` or Decap config stops being read once `pressroom.yml` exists, even though it stays in the repository.
+- Sites adopt `omasiv.yml` the first time they edit collections in the app. Precedence makes that switch explicit, and it can be undone by deleting the file.
+- A `.pages.yml` or Decap config stops being read once `omasiv.yml` exists, even though it stays in the repository.

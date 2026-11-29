@@ -1,7 +1,7 @@
-import { IconButton, RefreshIcon } from "@pressroom/components";
+import { IconButton, RefreshIcon } from "@omasiv/components";
 import { useDeployRefresh } from "../deploys";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ActivityItem, Bridge, SiteOverview, SiteSummary } from "@pressroom/bridge";
+import type { ActivityItem, Bridge, SiteOverview, SiteSummary } from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { ActivityCard } from "../home/ActivityCard";
 import { OverviewCard } from "./OverviewCard";

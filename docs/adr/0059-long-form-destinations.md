@@ -12,7 +12,7 @@ The first three destinations post a short text with a link. Long-form platforms 
 
 **One preparation step.** `core/longform.Prepare` turns an entry into an `Article`: trimmed title and tags, a body whose relative links and images are made absolute (fenced and inline code untouched), a canonical URL, an absolute cover, and warnings for site shortcodes (`{{< >}}`, `{% %}`), which are reported and never converted. An empty title or body is refused.
 
-**dev.to.** `core/devto` is a client for the Forem API v1 (`api-key` header, body wrapped in `article`). Articles are **drafts by default**; a per-collection `publish` switch publishes at once. Tags are cleaned (lower case, letters and digits, first four) and sent only when asked, as is the cover. `.pressroom/devto.yml` holds the site URL, key (default `devto`) and per collection `post`, `url`, `publish`, `tags`, `cover`. There is no template: the body is the product.
+**dev.to.** `core/devto` is a client for the Forem API v1 (`api-key` header, body wrapped in `article`). Articles are **drafts by default**; a per-collection `publish` switch publishes at once. Tags are cleaned (lower case, letters and digits, first four) and sent only when asked, as is the cover. `.omasiv/devto.yml` holds the site URL, key (default `devto`) and per collection `post`, `url`, `publish`, `tags`, `cover`. There is no template: the body is the product.
 
 **Create-only.** The article is posted once and its link saved as `devto: {url, id}` in frontmatter. Editing the entry later does not touch the copy on dev.to; the saved ID leaves room for updates.
 
@@ -41,7 +41,7 @@ The Accept header value, tags as an array versus a comma string, `GET /api/users
 ## Amendment (2026-11-23): several dev.to accounts
 
 A device can hold several dev.to accounts, one API key each (keychain key `devto:key:<id>`;
-`devto.json` lists them). `.pressroom/devto.yml` names the account a site posts as with
+`devto.json` lists them). `.omasiv/devto.yml` names the account a site posts as with
 `account: <username>`, written on save, so every device posts as the same one; a file without it
 uses the device's only account. Adding a key for an account already on the device replaces its
 key. An account a site posts as can't be removed.

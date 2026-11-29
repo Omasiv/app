@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 // git runs the git CLI in dir with a fixed identity and no user/system config.

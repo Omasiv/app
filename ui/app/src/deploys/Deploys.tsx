@@ -11,7 +11,7 @@ import {
   RowButton,
   toast,
   useBelow,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -20,7 +20,7 @@ import {
   type DeployHistory,
   type DeployLog,
   type DeployRun,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { LogView } from "./LogView";

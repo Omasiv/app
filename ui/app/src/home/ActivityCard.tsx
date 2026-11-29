@@ -1,5 +1,5 @@
-import { ChevronRightIcon, Divider, RowButton } from "@pressroom/components";
-import type { ActivityItem } from "@pressroom/bridge";
+import { ChevronRightIcon, Divider, RowButton } from "@omasiv/components";
+import type { ActivityItem } from "@omasiv/bridge";
 import { timeAgo } from "../drafts";
 
 const labels: Record<string, string> = {

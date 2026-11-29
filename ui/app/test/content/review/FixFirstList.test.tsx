@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { DraftCheck, DraftIssue } from "@pressroom/bridge";
+import type { DraftCheck, DraftIssue } from "@omasiv/bridge";
 import { FixFirstList } from "../../../src/content/review/FixFirstList";
 
 const ref = (n: string) => ({ collection: "posts", path: `content/posts/${n}.md` });

@@ -1,6 +1,6 @@
-import { Button, Chip, CloseIcon, IconButton, Select, TextField } from "@pressroom/components";
+import { Button, Chip, CloseIcon, IconButton, Select, TextField } from "@omasiv/components";
 import { useEffect, useMemo, useState } from "react";
-import type { Collection, EntrySummary } from "@pressroom/bridge";
+import type { Collection, EntrySummary } from "@omasiv/bridge";
 import { fieldValues, type EntryState, type Filters } from "./query";
 
 const STATES: Array<{ state: EntryState; label: string }> = [

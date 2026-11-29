@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { ActivityRow, CloneProgress, globalSearchSources } from "../../src/activity";
-import { parseQuery, wanted } from "@pressroom/palette";
+import { parseQuery, wanted } from "@omasiv/palette";
 import { createFakeBridge } from "../support/fakeBridge";
 
 test("renders clone progress and activity rows", () => {

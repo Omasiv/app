@@ -1,4 +1,4 @@
-import type { CrossDest } from "@pressroom/bridge";
+import type { CrossDest } from "@omasiv/bridge";
 
 /** A collection's rule for a destination, as stored (`off`, `explicit`, `auto`). */
 export type Rule = CrossDest["mode"];

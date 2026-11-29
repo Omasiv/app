@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { HeldChange } from "@pressroom/bridge";
+import type { HeldChange } from "@omasiv/bridge";
 import { App } from "../../src/App";
 import { CloseNudge } from "../../src/held";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

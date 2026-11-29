@@ -7,7 +7,7 @@ import type {
   BlueskySettings,
   FediverseIdentity,
   FediverseSettings,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { OpenWeb } from "../../src/settings/OpenWeb";
 import {
   createFakeBridge,
@@ -334,7 +334,7 @@ describe("Open web", () => {
           void vi.spyOn(bridge, "getFediverseSettings").mockResolvedValue({
             on: false,
             problem:
-              "schema: invalid config: .pressroom/fediverse.yml: url must be the site's https address",
+              "schema: invalid config: .omasiv/fediverse.yml: url must be the site's https address",
             suggestion: { acct: "", instance: "", url: "", key: "fediverse", collections: {} },
           }),
       },

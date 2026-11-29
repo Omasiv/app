@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
-import type { Field } from "@pressroom/bridge";
+import type { Field } from "@omasiv/bridge";
 
 /** How the form adds and shows images. Without it, image fields are plain text. */
 export interface MediaHooks {

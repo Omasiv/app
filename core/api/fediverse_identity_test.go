@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/fediverse"
-	"github.com/webxsid/pressroom/core/internal/fakemasto"
+	"github.com/omasiv/app/core/fediverse"
+	"github.com/omasiv/app/core/internal/fakemasto"
 )
 
 func fediverseService(t *testing.T, f *fakemasto.Server, dir string, store *fakeStore) *Service {

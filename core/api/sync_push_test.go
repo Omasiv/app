@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func TestSavesMakeNoRequestsAndOneSyncSendsThemAll(t *testing.T) {

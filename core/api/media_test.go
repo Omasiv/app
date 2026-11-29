@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/media"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/media"
+	"github.com/omasiv/app/core/secrets"
 )
 
 func jpegBytes(t *testing.T, w, h int) []byte {
@@ -65,7 +65,7 @@ func mediaSiteServer(
 	for k, v := range contentFiles {
 		files[k] = v
 	}
-	files["pressroom.yml"] = strings.Replace(
+	files["omasiv.yml"] = strings.Replace(
 		contentConfig,
 		"version: 1\n",
 		"version: 1\n"+mediaYAML,

@@ -1,4 +1,4 @@
-// Command desktop is the Wails shell for pressroom (codename). All logic lives in core/;
+// Command desktop is the Wails shell for omasiv (codename). All logic lives in core/;
 // this package only wires the core API into Wails and implements OS-specific pieces.
 package main
 
@@ -13,9 +13,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
-	"github.com/webxsid/pressroom/core/api"
-	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/desktop/platform"
+	"github.com/omasiv/app/core/api"
+	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/desktop/platform"
 )
 
 // githubClientID is the client ID of the GitHub App users sign in to. It is
@@ -28,7 +28,7 @@ var githubClientID = "Iv23li3chUIOeoWqDV2u"
 // githubAppSlug is that app's URL name, for the "install the app" link
 // (https://github.com/apps/<slug>/installations/new). Replace it with the
 // client ID, together with it: -ldflags "-X main.githubAppSlug=<stable app's slug>".
-var githubAppSlug = "pressroom-dev"
+var githubAppSlug = "omasiv-dev"
 
 // gitlabClientID is the client ID of the OAuth application users sign in to on gitlab.com (ADR 0051).
 // It is not a secret (the device flow uses none). Register one at gitlab.com > Preferences >
@@ -62,7 +62,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain(), api.Options{
+	svc, err := api.New(filepath.Join(base, "omasiv"), platform.NewKeychain(), api.Options{
 		CloneProgress: func(progress api.CloneProgress) {
 			if app := application.Get(); app != nil {
 				app.Event.Emit("clone-progress", progress)
@@ -93,7 +93,7 @@ func main() {
 	}
 
 	app := application.New(application.Options{
-		Name:        "pressroom",
+		Name:        "omasiv",
 		Description: "Git-backed Markdown CMS for static sites",
 		Services: []application.Service{
 			application.NewService(svc),
@@ -113,7 +113,7 @@ func main() {
 	})
 
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:           "pressroom",
+		Title:           "omasiv",
 		Width:           1100,
 		Height:          720,
 		MinWidth:        760,

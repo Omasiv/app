@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // LibrarySyncState describes pending local writes and whole-file conflicts.

@@ -13,7 +13,7 @@ import (
 	git "github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 // localAdvancer is the gitsync.Advancer of one local site: it asks the shell to move the branch,
@@ -321,10 +321,10 @@ func branchExists(repoDir, branch string) bool {
 	return err == nil
 }
 
-// dropLocalRefs deletes a local site's own refs, refs/pressroom/<siteID>/.
+// dropLocalRefs deletes a local site's own refs, refs/omasiv/<siteID>/.
 func (s *Service) dropLocalRefs(site SiteSummary) error {
 	if s.localGit == nil {
 		return ErrLocalGitMissing
 	}
-	return s.localGit.DropRefs(context.Background(), site.RepoDir, "refs/pressroom/"+site.ID+"/")
+	return s.localGit.DropRefs(context.Background(), site.RepoDir, "refs/omasiv/"+site.ID+"/")
 }

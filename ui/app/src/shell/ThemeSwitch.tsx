@@ -1,6 +1,6 @@
-import { Segmented } from "@pressroom/components";
-import type { ThemeMode } from "@pressroom/theme";
-import { useThemeMode } from "@pressroom/theme/web";
+import { Segmented } from "@omasiv/components";
+import type { ThemeMode } from "@omasiv/theme";
+import { useThemeMode } from "@omasiv/theme/web";
 
 const MODES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "System" },

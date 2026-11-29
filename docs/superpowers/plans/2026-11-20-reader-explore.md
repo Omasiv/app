@@ -14,7 +14,7 @@
 - `core/` is cgo-free and OS-free; no network in unit tests (httptest only).
 - Fetched OPML capped at 12 MB, timeout 20 s; cache TTL 24 h; stale cache served when the network fails.
 - Only publications with `preferences.showInDiscover == true` are listed; empty names dropped.
-- Plain User-Agent `pressroom`, no personal details. Nothing fetches until Explore opens.
+- Plain User-Agent `omasiv`, no personal details. Nothing fetches until Explore opens.
 - API change = edit `core/api`, `pnpm bindings`, update `ui/bridge`, `desktop/frontend/src/bridge/wails.ts`, fake bridge in one change.
 
 ## Review Focus

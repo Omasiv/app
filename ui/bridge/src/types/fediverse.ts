@@ -30,7 +30,7 @@ export interface FediverseCollection {
   template: string;
   visibility: "public" | "unlisted";
 }
-/** A site's committed fediverse settings (.pressroom/fediverse.yml). */
+/** A site's committed fediverse settings (.omasiv/fediverse.yml). */
 export interface FediverseSettings {
   acct: string;
   instance: string;

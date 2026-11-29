@@ -1,8 +1,8 @@
-import { Notice, RefreshIcon } from "@pressroom/components";
+import { Notice, RefreshIcon } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { Outlet } from "react-router";
-import { PaletteProvider } from "@pressroom/palette";
+import { PaletteProvider } from "@omasiv/palette";
 import {
   Header,
   HeaderSlotsContext,
@@ -19,7 +19,7 @@ import { FloatingPlayer } from "../reader/FloatingPlayer";
 import { FeedActionHost } from "../reader/feedActions";
 import { FEED_READ, onPlayed } from "../reader/audioSession";
 import { useShell } from "../shell/ShellContext";
-import { useCommands } from "@pressroom/commands";
+import { useCommands } from "@omasiv/commands";
 import { HeldDialog, HeldPill, useHeld } from "../held";
 import { LocalDock } from "../local";
 import { useOnline } from "../sync/useOnline";

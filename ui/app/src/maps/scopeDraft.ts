@@ -1,4 +1,4 @@
-import type { MapScope } from "@pressroom/bridge";
+import type { MapScope } from "@omasiv/bridge";
 
 /** A map's scope as the scope form holds it: sites picked, tags as typed. */
 export interface ScopeDraft {

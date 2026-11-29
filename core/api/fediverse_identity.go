@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/webxsid/pressroom/core/fediverse"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/fediverse"
+	"github.com/omasiv/app/core/secrets"
 )
 
 // Fediverse identities (ADR 0054): an account on a Mastodon-API server signed

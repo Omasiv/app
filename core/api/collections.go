@@ -8,13 +8,13 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/schema"
 )
 
 // Editing collections from the app (ADR 0018). The app always writes
-// pressroom.yml: a site whose collections come from .pages.yml, Decap or
-// inference gets a pressroom.yml holding them, which then takes precedence.
+// omasiv.yml: a site whose collections come from .pages.yml, Decap or
+// inference gets a omasiv.yml holding them, which then takes precedence.
 // Entry files are never moved or changed.
 
 // CollectionEdit is one collection as the user left it. Was is the name it
@@ -32,7 +32,7 @@ type CollectionsEdit struct {
 	Collections []CollectionEdit    `json:"collections"`
 }
 
-// SaveCollections writes the site's collections to pressroom.yml on the
+// SaveCollections writes the site's collections to omasiv.yml on the
 // publish branch and returns the schema as it now loads. Collections named
 // in the atproto settings follow a rename and are dropped with a removal,
 // in the same commit.
@@ -77,24 +77,24 @@ func (s *Service) SaveCollections(
 			if !sameCollections(cur.Collections, e.Seen) {
 				return &ConflictError{
 					Kind: ConflictStale,
-					Path: "pressroom.yml",
+					Path: "omasiv.yml",
 					Msg:  "the site's collections changed since they were opened; reload them",
 				}
 			}
-			target := "pressroom.yml"
+			target := "omasiv.yml"
 			var existing []byte
-			for _, name := range []string{"pressroom.yml", "pressroom.yaml"} {
+			for _, name := range []string{"omasiv.yml", "omasiv.yaml"} {
 				if b, err := fs.ReadFile(site, name); err == nil {
 					target, existing = name, b
 					break
 				}
 			}
-			data, err := schema.WritePressroom(existing, cs, cur.Media)
+			data, err := schema.WriteOmasiv(existing, cs, cur.Media)
 			if err != nil {
 				return err
 			}
 			if existing == nil && cur.Source != schema.SourceInferred &&
-				cur.Source != schema.SourcePressroom &&
+				cur.Source != schema.SourceOmasiv &&
 				len(cur.Files) > 0 {
 				// The old config's single files move with its collections, so
 				// their names (and drafts) stay.
@@ -118,7 +118,7 @@ func (s *Service) SaveCollections(
 			if len(files) > 0 {
 				msg := "Update collections"
 				if existing == nil {
-					msg = "Add pressroom.yml with this site's collections"
+					msg = "Add omasiv.yml with this site's collections"
 				}
 				if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author}); err != nil {
 					if errors.Is(err, gitsync.ErrConflict) {

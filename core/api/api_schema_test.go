@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/schema"
 )
 
 // pushFiles commits the files to the remote's main from a separate CLI clone
@@ -67,10 +67,10 @@ func describeSchema(s Schema) string {
 }
 
 const (
-	inferredPosts   = `inferred "" "generic" posts@content/posts[title:string body:markdown]`
-	pressroomConfig = "version: 1\ncollections:\n  - name: blog\n    path: content/posts\n    fields:\n      - {name: title, type: string, required: true}\n"
-	pagesConfig     = "content:\n  - name: pages\n    type: collection\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"
-	decapConfig     = "collections:\n  - name: decap\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n"
+	inferredPosts = `inferred "" "generic" posts@content/posts[title:string body:markdown]`
+	omasivConfig  = "version: 1\ncollections:\n  - name: blog\n    path: content/posts\n    fields:\n      - {name: title, type: string, required: true}\n"
+	pagesConfig   = "content:\n  - name: pages\n    type: collection\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"
+	decapConfig   = "collections:\n  - name: decap\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n"
 )
 
 func TestGetSchemaInfersWithoutConfig(t *testing.T) {
@@ -109,7 +109,7 @@ func TestGetSchemaReadsConfigAfterSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pushFiles(t, url, map[string]string{"pressroom.yml": pressroomConfig})
+	pushFiles(t, url, map[string]string{"omasiv.yml": omasivConfig})
 
 	// GetSchema does not use the network: it still sees the revision it has.
 	got, err := s.GetSchema(site.ID)
@@ -120,7 +120,7 @@ func TestGetSchemaReadsConfigAfterSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err = s.GetSchema(site.ID)
-	if want := `pressroom.yml "pressroom.yml" "" blog@content/posts[title:string]`; err != nil ||
+	if want := `omasiv.yml "omasiv.yml" "" blog@content/posts[title:string]`; err != nil ||
 		describeSchema(got) != want {
 		t.Fatalf("after Sync: %s, %v", describeSchema(got), err)
 	}
@@ -156,12 +156,12 @@ func TestGetSchemaBrokenConfig(t *testing.T) {
 	s, site := siteWith(
 		t,
 		map[string]string{
-			"pressroom.yml": "version: 1\ncollections: {a: 1}\n",
-			".pages.yml":    pagesConfig,
+			"omasiv.yml": "version: 1\ncollections: {a: 1}\n",
+			".pages.yml": pagesConfig,
 		},
 	)
 	got, err := s.GetSchema(site.ID)
-	if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") ||
+	if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "omasiv.yml") ||
 		!strings.Contains(err.Error(), "line 2") {
 		t.Errorf("GetSchema err = %v", err)
 	}
@@ -180,9 +180,9 @@ func TestGetSchemaConfigNotInClone(t *testing.T) {
 	const head = "version: 1\ncollections: []\n# "
 	for _, size := range []int{1 << 20, 1<<20 + 1} { // the clone's limit leaves out blobs of exactly 1 MiB too
 		huge := head + strings.Repeat("x", size-len(head)-1) + "\n"
-		s, site := siteWith(t, map[string]string{"pressroom.yml": huge})
+		s, site := siteWith(t, map[string]string{"omasiv.yml": huge})
 		got, err := s.GetSchema(site.ID)
-		if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") {
+		if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "omasiv.yml") {
 			t.Errorf("%d bytes: GetSchema = %s, %v", len(huge), describeSchema(got), err)
 		}
 		// The message says why in plain words, not only in git's.
@@ -194,8 +194,8 @@ func TestGetSchemaConfigNotInClone(t *testing.T) {
 	// One byte under the limit is local and loads.
 	ok := "version: 1\ncollections:\n  - {name: blog, path: content/posts, fields: []}\n# "
 	ok += strings.Repeat("x", 1<<20-1-len(ok)-1) + "\n"
-	s, site := siteWith(t, map[string]string{"pressroom.yml": ok})
-	if got, err := s.GetSchema(site.ID); err != nil || got.Source != schema.SourcePressroom {
+	s, site := siteWith(t, map[string]string{"omasiv.yml": ok})
+	if got, err := s.GetSchema(site.ID); err != nil || got.Source != schema.SourceOmasiv {
 		t.Errorf("%d bytes: GetSchema = %s, %v", len(ok), describeSchema(got), err)
 	}
 }
@@ -210,8 +210,8 @@ func TestGetSchemaSymlinkedConfigIsNotRead(t *testing.T) {
 	}
 	w := t.TempDir()
 	cli(t, w, "clone", url, ".")
-	os.WriteFile(filepath.Join(w, "real.yml"), []byte(pressroomConfig), 0o644)
-	if err := os.Symlink("real.yml", filepath.Join(w, "pressroom.yml")); err != nil {
+	os.WriteFile(filepath.Join(w, "real.yml"), []byte(omasivConfig), 0o644)
+	if err := os.Symlink("real.yml", filepath.Join(w, "omasiv.yml")); err != nil {
 		t.Fatal(err)
 	}
 	cli(t, w, "add", "-A")

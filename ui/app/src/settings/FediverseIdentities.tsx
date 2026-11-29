@@ -1,4 +1,4 @@
-import type { Bridge, FediverseIdentity, SiteSummary } from "@pressroom/bridge";
+import type { Bridge, FediverseIdentity, SiteSummary } from "@omasiv/bridge";
 import { AccountSection, type AccountRow } from "./AccountSection";
 
 /** Fediverse accounts on this device (Mastodon and compatible servers). */

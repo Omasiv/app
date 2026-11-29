@@ -16,7 +16,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/omasiv/app/core/frontmatter"
 )
 
 // Kind is a data file's syntax, from its extension.

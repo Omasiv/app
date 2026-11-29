@@ -1,6 +1,6 @@
 import { isOnlineNow } from "./useOnline";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type { Bridge } from "@omasiv/bridge";
 import { CADENCES, type SyncCadenceId } from "./cadence";
 
 /** Feeds change slowly and cost one request each: never check more often than this. */

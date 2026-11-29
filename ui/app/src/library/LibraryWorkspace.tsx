@@ -1,5 +1,5 @@
-import { Button, Notice } from "@pressroom/components";
-import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
+import { Button, Notice } from "@omasiv/components";
+import { errorText, type Account, type Bridge, type LibraryStatus } from "@omasiv/bridge";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { LibrarySetup } from "./LibrarySetup";

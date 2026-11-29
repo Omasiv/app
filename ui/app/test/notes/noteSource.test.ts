@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { noteReferencePath, resolveNoteLink } from "../../src/notes/noteSource";
-import type { LibraryNote } from "@pressroom/bridge";
+import type { LibraryNote } from "@omasiv/bridge";
 
 const current: LibraryNote = {
   id: "abc123",

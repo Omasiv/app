@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
-	"github.com/webxsid/pressroom/core/maps"
-	"github.com/webxsid/pressroom/core/notes"
-	"github.com/webxsid/pressroom/core/schema"
+	"github.com/omasiv/app/core/gitsync"
+	"github.com/omasiv/app/core/maps"
+	"github.com/omasiv/app/core/notes"
+	"github.com/omasiv/app/core/schema"
 )
 
 // noteLinkRef matches a relative link whose target ends in a note's file name.

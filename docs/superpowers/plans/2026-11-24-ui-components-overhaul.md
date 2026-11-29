@@ -4,7 +4,7 @@ Branch `m6/ui-components`. Goal: every screen in `ui/app` uses the Tamagui compo
 
 ## Where it stands (2026-11-24 audit)
 
-- About 36 app files import `@pressroom/components`.
+- About 36 app files import `@omasiv/components`.
 - 586 raw `<button>`s in 112 files, plus `ctl-btn` in 15.
 - Home-made dialogs (`alertdialog`, `pr-dialog`) in 26 files.
 - Note styles (`as-note`, `pr-error`, `rd-note`, `ctl-notice`, `pr-status`) in 57 files.

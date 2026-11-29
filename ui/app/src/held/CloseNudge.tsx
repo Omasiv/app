@@ -1,5 +1,5 @@
-import { Button, Dialog } from "@pressroom/components";
-import type { Bridge } from "@pressroom/bridge";
+import { Button, Dialog } from "@omasiv/components";
+import type { Bridge } from "@omasiv/bridge";
 
 /** Counts the changes waiting on every site, for the nudge before quitting. */
 export async function heldEverywhere(bridge: Bridge): Promise<{ siteId: string; n: number }[]> {

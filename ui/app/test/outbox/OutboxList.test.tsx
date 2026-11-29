@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { BulkPlan, Collection } from "@pressroom/bridge";
-import { useCommandList } from "@pressroom/commands";
+import type { BulkPlan, Collection } from "@omasiv/bridge";
+import { useCommandList } from "@omasiv/commands";
 import { EntryList } from "../../src/content/EntryList";
 import { resetListMemory } from "../../src/content/list";
 import { createFakeBridge, sampleSeed, type FakeBridge } from "../support/fakeBridge";

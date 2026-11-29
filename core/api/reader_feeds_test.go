@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
-	"github.com/webxsid/pressroom/core/secrets"
+	"github.com/omasiv/app/core/internal/testgit"
+	"github.com/omasiv/app/core/secrets"
 )
 
 const feedXML = `<?xml version="1.0"?><rss version="2.0"><channel><title>Field Notes</title><link>https://fn.example/</link>

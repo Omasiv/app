@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 func TestFetchFileDownloadsMissingBlob(t *testing.T) {

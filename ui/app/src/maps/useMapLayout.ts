@@ -1,4 +1,4 @@
-import type { MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
+import type { MapGraphEdge, MapGraphNode } from "@omasiv/bridge";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LayoutParams, LayoutPositions } from "./forceLayout";
 import { createForceSim } from "./forceSim";

@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { SiteCopyPlan } from "@pressroom/bridge";
+import type { SiteCopyPlan } from "@omasiv/bridge";
 import { SiteCopyDialog } from "../../src/sitecopy";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
@@ -68,7 +68,7 @@ describe("site copy media review", () => {
         output: "https://cdn.example",
         storage: "s3",
         s3: {
-          bucket: "pressroom",
+          bucket: "omasiv",
           publicUrl: "https://cdn.example",
           endpoint: "https://objects.example",
         },

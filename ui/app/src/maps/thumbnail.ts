@@ -1,4 +1,4 @@
-import type { MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
+import type { MapGraphEdge, MapGraphNode, MapNodeType } from "@omasiv/bridge";
 import { miniFrame, worldToMini } from "./minimap";
 import { packedLayout } from "./packLayout";
 import { boundsOf } from "./viewport";

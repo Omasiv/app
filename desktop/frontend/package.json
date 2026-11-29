@@ -1,5 +1,5 @@
 {
-  "name": "@pressroom/desktop-frontend",
+  "name": "@omasiv/app-frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,14 +10,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@pressroom/app": "workspace:*",
-    "@pressroom/bridge": "workspace:*",
-    "@pressroom/commands": "workspace:*",
-    "@pressroom/components": "workspace:*",
-    "@pressroom/editor": "workspace:*",
-    "@pressroom/forms": "workspace:*",
-    "@pressroom/palette": "workspace:*",
-    "@pressroom/theme": "workspace:*",
+    "@omasiv/app": "workspace:*",
+    "@omasiv/bridge": "workspace:*",
+    "@omasiv/commands": "workspace:*",
+    "@omasiv/components": "workspace:*",
+    "@omasiv/editor": "workspace:*",
+    "@omasiv/forms": "workspace:*",
+    "@omasiv/palette": "workspace:*",
+    "@omasiv/theme": "workspace:*",
     "@wailsio/runtime": "3.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

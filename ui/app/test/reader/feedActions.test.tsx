@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ContextMenu } from "@pressroom/components";
+import { ContextMenu } from "@omasiv/components";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { feedMenu, FeedActionHost, READER_CHANGED } from "../../src/reader/feedActions";

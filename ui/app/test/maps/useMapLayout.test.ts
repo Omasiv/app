@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import type { MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
+import type { MapGraphEdge, MapGraphNode } from "@omasiv/bridge";
 import { MAP_DISPLAY_DEFAULTS, type MapDisplay } from "../../src/maps/mapDisplay";
 import { useMapLayout } from "../../src/maps/useMapLayout";
 

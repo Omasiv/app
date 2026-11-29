@@ -1,4 +1,4 @@
-import type { PreferenceStore } from "@pressroom/theme";
+import type { PreferenceStore } from "@omasiv/theme";
 
 export type SyncCadenceId = "frequent" | "balanced" | "relaxed" | "manual";
 

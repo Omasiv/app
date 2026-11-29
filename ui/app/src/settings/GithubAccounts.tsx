@@ -1,13 +1,7 @@
-import { Button, StatusBadge, Notice, toast } from "@pressroom/components";
+import { Button, StatusBadge, Notice, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { SignIn } from "../onboarding/SignIn";
-import {
-  errorText,
-  isOffline,
-  type Account,
-  type Bridge,
-  type SiteSummary,
-} from "@pressroom/bridge";
+import { errorText, isOffline, type Account, type Bridge, type SiteSummary } from "@omasiv/bridge";
 import { sitesOf } from "./uses";
 
 const initials = (s: string) => s.replace(/@.*/, "").slice(0, 2).toUpperCase();

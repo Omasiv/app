@@ -1,4 +1,4 @@
-import { Button, CardGrid, Dialog, Notice, SearchPill, Select } from "@pressroom/components";
+import { Button, CardGrid, Dialog, Notice, SearchPill, Select } from "@omasiv/components";
 import {
   errorText,
   type Bridge,
@@ -7,7 +7,7 @@ import {
   type MapSummary,
   type MapView,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreateMapDialog } from "./CreateMapDialog";
 import { MapCard } from "./MapCard";

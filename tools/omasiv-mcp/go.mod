@@ -1,8 +1,8 @@
-module github.com/webxsid/pressroom/tools/omasiv-mcp
+module github.com/omasiv/app/tools/omasiv-mcp
 
 go 1.26.0
 
-require github.com/webxsid/pressroom/core v0.0.0-00010101000000-000000000000
+require github.com/omasiv/app/core v0.0.0-00010101000000-000000000000
 
 require (
 	github.com/JohannesKaufmann/dom v0.3.1 // indirect
@@ -31,4 +31,4 @@ require (
 	golang.org/x/time v0.15.0 // indirect
 )
 
-replace github.com/webxsid/pressroom/core => ../../core
+replace github.com/omasiv/app/core => ../../core

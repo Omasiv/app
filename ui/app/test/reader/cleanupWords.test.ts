@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CleanupEntry } from "@pressroom/bridge";
+import type { CleanupEntry } from "@omasiv/bridge";
 import { keepLine } from "../../src/reader/cleanup/words";
 
 const entry = (o: Partial<CleanupEntry>): CleanupEntry => ({

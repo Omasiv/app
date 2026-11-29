@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Button, Dialog, Kbd, Notice } from "@pressroom/components";
-import { useCommands } from "@pressroom/commands";
-import { conflictOf, errorText, type Bridge, type DraftRef } from "@pressroom/bridge";
+import { Button, Dialog, Kbd, Notice } from "@omasiv/components";
+import { useCommands } from "@omasiv/commands";
+import { conflictOf, errorText, type Bridge, type DraftRef } from "@omasiv/bridge";
 import { useOnline } from "../sync";
 import { EntryChangeCard } from "./ReviewCards";
 import { describeChange, loadChange, plural, repoOf, type Loaded } from "./review/change";

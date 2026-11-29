@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { errorText } from "@pressroom/bridge";
+import { errorText } from "@omasiv/bridge";
 import type { CaptureDraft } from "./CapturePanel";
 
 interface CaptureSession {

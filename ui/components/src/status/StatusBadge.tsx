@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { View, Theme } from "@tamagui/core";
-import type { StateName } from "@pressroom/theme";
+import type { StateName } from "@omasiv/theme";
 import { Badge } from "./Badge";
 import { Tooltip } from "../form/Tooltip";
 

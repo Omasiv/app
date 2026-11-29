@@ -1,4 +1,4 @@
-import { Button, Kbd, Notice } from "@pressroom/components";
+import { Button, Kbd, Notice } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import {
   errorText,
@@ -6,7 +6,7 @@ import {
   type Collection,
   type Schema,
   type SiteSummary,
-} from "@pressroom/bridge";
+} from "@omasiv/bridge";
 
 const GENERATORS: Record<string, string> = {
   hugo: "Hugo",

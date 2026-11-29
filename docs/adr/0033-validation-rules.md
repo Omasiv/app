@@ -15,13 +15,13 @@ Facts that shape it:
 
 ## Decision
 
-- **Five rules on a field**, written to `pressroom.yml` beside `required` (which already exists) and read by the same parser: `min`, `max`, `pattern`, `unique`, and an optional `message` that replaces the default wording of the field's rules.
+- **Five rules on a field**, written to `omasiv.yml` beside `required` (which already exists) and read by the same parser: `min`, `max`, `pattern`, `unique`, and an optional `message` that replaces the default wording of the field's rules.
   - `min` and `max` mean what the type suggests: the **length in characters** of a `string` or `text`, the **value** of a `number`, the **count of items** of a `list`. Any other type with `min` or `max` is a config error.
   - `pattern` is a Go (RE2) regular expression a `string` value must match as a whole. Invalid patterns and patterns on other types are config errors, found when the schema loads or saves.
   - `unique` says no other entry of the collection has the same value for the field (compared after trimming white space, case-sensitive). An empty value is never a duplicate.
   - Rules apply to top-level fields and to the fields of an `object`. Fields inside lists of objects are not checked yet.
   - An empty or missing value passes every rule except `required`: a rule describes what a value looks like, not whether there must be one.
-- **`schema.Field` gains** `Min *float64`, `Max *float64`, `Pattern string`, `Unique bool`, `Message string` (JSON `min`, `max`, `pattern`, `unique`, `message`, all omitted when unset). `Validate` checks them; `WritePressroom` writes them; `spec/pressroom.schema.json` lists them.
+- **`schema.Field` gains** `Min *float64`, `Max *float64`, `Pattern string`, `Unique bool`, `Message string` (JSON `min`, `max`, `pattern`, `unique`, `message`, all omitted when unset). `Validate` checks them; `WriteOmasiv` writes them; `spec/omasiv.schema.json` lists them.
 - **One evaluator, in core.** `core/validate` (pure, no OS) takes a schema's fields, one entry's values and the values other entries have for `unique` fields, and returns `Issue{Field, Rule, Message}` where `Rule` is `required`, `min`, `max`, `pattern` or `unique`. Default wording is plain ("Title is required", "Summary is 214 characters; 160 at most", "Slug is already used by posts/hello"). The UI never evaluates a rule itself, so the two engines cannot disagree.
 - **Where it runs.**
   - `ValidateEntry(siteID, EntryEdit) []Issue`: the entry as it would be after the edit (the same patching as a save), against the collection's published entries and drafts. Local, no network. The form calls it after a short pause in typing and when it opens, and shows each issue under its field (`FieldError`).

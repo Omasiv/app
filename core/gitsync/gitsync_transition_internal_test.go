@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/omasiv/app/core/internal/testgit"
 )
 
 func transitionAuthor() Author {

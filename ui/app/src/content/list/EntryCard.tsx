@@ -1,7 +1,7 @@
 import { fileName } from "./fileName";
 import type { ReactNode } from "react";
-import type { EntrySummary } from "@pressroom/bridge";
-import { Badge, RowButton, WarnIcon } from "@pressroom/components";
+import type { EntrySummary } from "@omasiv/bridge";
+import { Badge, RowButton, WarnIcon } from "@omasiv/components";
 import { timeAgo } from "../../drafts/Drafts";
 import { entryTags, entryWarning } from "./query";
 

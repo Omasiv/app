@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { pick } from "../support/menu";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { EntryEdit } from "@pressroom/bridge";
+import type { EntryEdit } from "@omasiv/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { NewEntry, newEntryMediaPath } from "../../src/content/NewEntry";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

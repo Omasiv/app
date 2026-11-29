@@ -1,4 +1,4 @@
-export { createIcon, isPressroomIcon, type IconProps } from "./createIcon";
+export { createIcon, isOmasivIcon, type IconProps } from "./createIcon";
 export {
   ArrowDownIcon,
   ArrowUpIcon,

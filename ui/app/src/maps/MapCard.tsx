@@ -1,5 +1,5 @@
-import { Badge, Card, Menu } from "@pressroom/components";
-import type { MapSummary, MapView } from "@pressroom/bridge";
+import { Badge, Card, Menu } from "@omasiv/components";
+import type { MapSummary, MapView } from "@omasiv/bridge";
 import { useEffect, useMemo, useRef } from "react";
 import { whenText } from "../library/badges";
 import { draftOf, scopeLine } from "./scopeDraft";

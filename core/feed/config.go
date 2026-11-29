@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/omasiv/app/core/frontmatter"
 )
 
 // config is a generator's config file, edited through the frontmatter line

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { IconButton } from "@pressroom/components";
+import { IconButton } from "@omasiv/components";
 
 export interface PreviewFrameProps {
   url: string;

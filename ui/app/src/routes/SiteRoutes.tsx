@@ -1,7 +1,7 @@
-import { Notice } from "@pressroom/components";
+import { Notice } from "@omasiv/components";
 import { useMemo } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router";
-import type { EntryRef } from "@pressroom/bridge";
+import type { EntryRef } from "@omasiv/bridge";
 import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../settings";
 import type { SyncCadenceId } from "../sync";
 import { LibraryScreen, LibraryWorkspace } from "../library";

@@ -17,9 +17,9 @@ collections:
 
 func fediverseSite(cfg string) fstest.MapFS {
 	return fstest.MapFS{
-		"content/posts/a.md":       {Data: []byte("---\ntitle: A\n---\n")},
-		"content/notes/b.md":       {Data: []byte("---\ntitle: B\n---\n")},
-		".pressroom/fediverse.yml": {Data: []byte(cfg)},
+		"content/posts/a.md":    {Data: []byte("---\ntitle: A\n---\n")},
+		"content/notes/b.md":    {Data: []byte("---\ntitle: B\n---\n")},
+		".omasiv/fediverse.yml": {Data: []byte(cfg)},
 	}
 }
 
@@ -71,7 +71,7 @@ func TestInvalidFediverseNeverBlocksLoad(t *testing.T) {
 	} {
 		site := fediverseSite(cfg)
 		if name == "key clashes" {
-			site[".pressroom/atproto.yml"] = &fstest.MapFile{Data: []byte(atproto)}
+			site[".omasiv/atproto.yml"] = &fstest.MapFile{Data: []byte(atproto)}
 		}
 		s, err := Load(site)
 		if err != nil || s.Fediverse != nil ||

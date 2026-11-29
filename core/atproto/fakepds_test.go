@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/atproto"
-	"github.com/webxsid/pressroom/core/internal/fakepds"
+	"github.com/omasiv/app/core/atproto"
+	"github.com/omasiv/app/core/internal/fakepds"
 )
 
 // memSessions is the smallest SessionStore: one session, refreshed in place.

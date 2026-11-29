@@ -11,10 +11,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
-const workspaceManifest = ".pressroom-preview.json"
+const workspaceManifest = ".omasiv-preview.json"
 
 // workspaceResult is what syncWorkspace did.
 type workspaceResult struct {

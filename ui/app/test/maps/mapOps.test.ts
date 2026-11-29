@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MapEdge } from "@pressroom/bridge";
+import type { MapEdge } from "@omasiv/bridge";
 import {
   filterCandidates,
   planNode,

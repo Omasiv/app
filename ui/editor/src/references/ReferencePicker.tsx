@@ -8,7 +8,7 @@ import {
   RowButton,
   SearchPill,
   TextArea,
-} from "@pressroom/components";
+} from "@omasiv/components";
 import { formatLink, formatQuote, type Reference, type ReferenceSource } from "./references";
 
 export interface ReferencePickerProps {

@@ -1,6 +1,6 @@
-import { Badge, Button, Notice, TextField, toast } from "@pressroom/components";
+import { Badge, Button, Notice, TextField, toast } from "@omasiv/components";
 import { useState } from "react";
-import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
+import { errorText, type Account, type Bridge, type SiteSummary } from "@omasiv/bridge";
 import { defaultAccountId, usesText } from "./uses";
 
 const initials = (s: string) => s.replace(/@.*/, "").slice(0, 2).toUpperCase();

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/omasiv/app/core/gitsync"
 )
 
 func TestPrepareSiteCopyNoWritesAndUsesPinnedDraft(t *testing.T) {
@@ -405,9 +405,9 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 	entry := "---\ntitle: Original\ncover: https://cdn.test/assets/cats/photo.jpg?width=640#crop\n---\nBody\n"
 	_, sourceURL := seedFiles(
 		t,
-		map[string]string{"pressroom.yml": sourceConfig, "content/posts/source.md": entry},
+		map[string]string{"omasiv.yml": sourceConfig, "content/posts/source.md": entry},
 	)
-	_, destURL := seedFiles(t, map[string]string{"pressroom.yml": destConfig})
+	_, destURL := seedFiles(t, map[string]string{"omasiv.yml": destConfig})
 	s := newService(t, t.TempDir())
 	source, err := s.AddSite(context.Background(), sourceURL, "main", "", "")
 	if err != nil {
@@ -585,7 +585,7 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 	_, sameBucketURL := seedFiles(
 		t,
 		map[string]string{
-			"pressroom.yml": strings.Replace(destConfig, "destination-bucket", "source-bucket", 1),
+			"omasiv.yml": strings.Replace(destConfig, "destination-bucket", "source-bucket", 1),
 		},
 	)
 	sameBucket, err := s.AddSite(context.Background(), sameBucketURL, "main", "", "")
@@ -648,7 +648,7 @@ func TestReviewSiteCopyResolvesDestinationRelationAndRef(t *testing.T) {
 	sourceConfig := "version: 1\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - {name: related, type: relation, to: posts}\n      - {name: record, type: ref, file: data/items.yml, key: items}\n"
 	destConfig := strings.Replace(sourceConfig, "file: data/items.yml", "file: data/items.yml", 1)
 	files := map[string]string{
-		"pressroom.yml":           sourceConfig,
+		"omasiv.yml":              sourceConfig,
 		"content/posts/source.md": "---\ntitle: Source\nrelated: content/posts/valid.md\nrecord: published-key\n---\nBody\n",
 		"content/posts/valid.md":  "---\ntitle: Valid\n---\n",
 		"data/items.yml":          "items:\n  published-key:\n    title: Valid\n",
@@ -657,7 +657,7 @@ func TestReviewSiteCopyResolvesDestinationRelationAndRef(t *testing.T) {
 	_, destURL := seedFiles(
 		t,
 		map[string]string{
-			"pressroom.yml":              destConfig,
+			"omasiv.yml":                 destConfig,
 			"content/posts/valid.md":     files["content/posts/valid.md"],
 			"content/posts/alternate.md": "---\ntitle: Alternate\n---\n",
 			"data/items.yml":             files["data/items.yml"],
@@ -761,7 +761,7 @@ func TestCreateSiteCopyRepositoryMediaAndCanonicalContentLinks(t *testing.T) {
 	}
 	body := "![cover](/images/photo.jpg?width=2#crop)\n\n[more](../other.md?view=1#section)\n"
 	files := map[string]string{
-		"pressroom.yml":           config("origin", "cover", "origin"),
+		"omasiv.yml":              config("origin", "cover", "origin"),
 		"content/posts/source.md": "---\ntitle: Original\ncover: /images/photo.jpg\n---\n" + body,
 		"static/images/photo.jpg": "original repo bytes",
 	}
@@ -774,7 +774,7 @@ func TestCreateSiteCopyRepositoryMediaAndCanonicalContentLinks(t *testing.T) {
 	)
 	_, destURL := seedFiles(
 		t,
-		map[string]string{"pressroom.yml": destinationConfig},
+		map[string]string{"omasiv.yml": destinationConfig},
 	)
 	s := newService(t, t.TempDir())
 	source, err := s.AddSite(context.Background(), sourceURL, "main", "", "")
@@ -1046,11 +1046,11 @@ func TestCreateSiteCopyMappedMarkdownFieldPreservesText(t *testing.T) {
 	const destinationConfig = "version: 1\nmedia:\n  - {name: destination, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - {name: description, type: markdown}\n"
 	const summary = "Before ![photo](/images/photo.png?width=400#crop) after text."
 	_, sourceURL := seedFiles(t, map[string]string{
-		"pressroom.yml":           sourceConfig,
+		"omasiv.yml":              sourceConfig,
 		"content/posts/source.md": "---\ntitle: Original\nseo:\n  summary: \"" + summary + "\"\n---\nBody\n",
 		"static/images/photo.png": "original bytes",
 	})
-	_, destinationURL := seedFiles(t, map[string]string{"pressroom.yml": destinationConfig})
+	_, destinationURL := seedFiles(t, map[string]string{"omasiv.yml": destinationConfig})
 	s := newService(t, t.TempDir())
 	source, err := s.AddSite(context.Background(), sourceURL, "main", "", "")
 	if err != nil {
@@ -1123,7 +1123,7 @@ func siteCopySizeFixture(
 	t.Helper()
 	config := "version: 1\nmedia:\n  - {name: images, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n"
 	files := map[string]string{
-		"pressroom.yml": config,
+		"omasiv.yml": config,
 	}
 	var body strings.Builder
 	assetFiles := map[string][]byte{}
@@ -1135,7 +1135,7 @@ func siteCopySizeFixture(
 	entryData := []byte("---\ntitle: Sized\n---\n" + body.String())
 	files["content/posts/source.md"] = string(entryData)
 	_, sourceURL := seedFiles(t, files)
-	_, destinationURL := seedFiles(t, map[string]string{"pressroom.yml": config})
+	_, destinationURL := seedFiles(t, map[string]string{"omasiv.yml": config})
 	s := newService(t, t.TempDir())
 	source, err := s.AddSite(context.Background(), sourceURL, "main", "", "")
 	if err != nil {
