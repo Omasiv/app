@@ -10,6 +10,7 @@ import { withSimulation } from "./dev/simulate";
 import {
   useNav,
   DirtyProvider,
+  MenuBridge,
   WindowCloseGuard,
   ShellContext,
   type ShellValue,
@@ -140,6 +141,13 @@ function Shell({
           },
         ]
       : []),
+    {
+      id: "go-home",
+      title: "Sites",
+      keys: "$mod+Shift+h",
+      group: "Navigation",
+      run: () => go({ kind: "home" }),
+    },
     {
       id: "back",
       title: "Back",
@@ -449,6 +457,7 @@ function Shell({
     <DirtyProvider onChange={setDirty}>
       <ShellContext.Provider value={value}>
         <WindowCloseGuard bridge={bridge} beforeClose={beforeClose} />
+        <MenuBridge bridge={bridge} />
         {closing && (
           <CloseNudge
             count={closing.count}

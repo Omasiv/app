@@ -212,6 +212,10 @@ export interface Bridge {
   onCloseRequested?(callback: () => void): () => void;
   /** Desktop: the person chose to leave; close the window now. */
   confirmClose?(): void;
+  /** Desktop: a native menu item was chosen; `id` is a registered command's id. */
+  onMenuCommand?(callback: (id: string) => void): () => void;
+  /** Desktop: the commands available now, so the menu bar greys out the rest. */
+  setMenuEnabled?(ids: string[]): void;
   onCloneProgress(operationId: string, callback: (progress: CloneProgress) => void): () => void;
   listActivity(query: ActivityQuery): Promise<ActivityPage>;
   listSitesWithStats(): Promise<SiteStatsPage>;

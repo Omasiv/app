@@ -10,3 +10,4 @@ export * from "./ThemeSwitch";
 export * from "./ShellContext";
 export * from "./useWidth";
 export * from "./dirty";
+export * from "./MenuBridge";

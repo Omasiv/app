@@ -129,6 +129,21 @@ func main() {
 		URL: "/",
 	})
 
+	menu, menuItems := buildMenu(func(command string) { app.Event.Emit(eventMenuCommand, command) })
+	app.Menu.Set(menu)
+	app.Event.On(eventMenuEnabled, func(e *application.CustomEvent) {
+		ids, _ := e.Data.([]any)
+		enabled := map[string]bool{}
+		for _, id := range ids {
+			if s, ok := id.(string); ok {
+				enabled[s] = true
+			}
+		}
+		for command, item := range menuItems {
+			item.SetEnabled(enabled[command])
+		}
+		menu.Update()
+	})
 	app.Event.On("unsaved-changes", func(e *application.CustomEvent) {
 		dirty, _ := e.Data.(bool)
 		unsaved.Store(dirty)
