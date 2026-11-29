@@ -1,0 +1,9 @@
+{
+  "seo": {
+    "summary": "Before ![photo](/a.png?width=400#crop) after [keep](../entry.md).",
+    "cards": [
+      "First ![a](/a.png) end.",
+      "Second [page](./page) then ![b](/b.png#large) tail."
+    ]
+  }
+}

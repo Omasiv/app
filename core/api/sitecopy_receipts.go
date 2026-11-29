@@ -30,6 +30,7 @@ type siteCopyReceipt struct {
 }
 
 type siteCopyObjectReceipt struct {
+	AssetID   string `json:"assetId"`
 	Target    string `json:"target"`
 	Key       string `json:"key"`
 	Digest    string `json:"digest"`
@@ -114,6 +115,13 @@ func (s *Service) GetSiteCopyOperation(ctx context.Context, id string) (SiteCopy
 	lock := s.siteCopyOperationLock(id)
 	lock.Lock()
 	defer lock.Unlock()
+	return s.getSiteCopyOperationLocked(ctx, id)
+}
+
+func (s *Service) getSiteCopyOperationLocked(
+	ctx context.Context,
+	id string,
+) (SiteCopyResult, error) {
 	r, err := s.loadSiteCopyReceipt(id)
 	if err != nil {
 		return SiteCopyResult{}, err

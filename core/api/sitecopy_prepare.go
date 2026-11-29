@@ -79,12 +79,7 @@ func (s *Service) PrepareSiteCopy(
 			copyableSourceValues[key] = value
 		}
 	}
-	for _, f := range copyableSourceFields {
-		plan.SourceFields = append(
-			plan.SourceFields,
-			SiteCopySourceField{Path: []string{f.Name}, Field: f, Value: src.fields[f.Name]},
-		)
-	}
+	appendSiteCopySourceFields(&plan.SourceFields, copyableSourceFields, copyableSourceValues, nil)
 	plan.SuggestedMappings = sitecopy.SuggestMappingsWithReserved(
 		copyableSourceFields,
 		dst.collection.Fields,
@@ -289,6 +284,26 @@ func siteCopyFieldsWithoutReserved(fields []schema.Field, reserved [][]string) [
 		}
 	}
 	return out
+}
+
+func appendSiteCopySourceFields(
+	out *[]SiteCopySourceField,
+	fields []schema.Field,
+	values map[string]any,
+	prefix []string,
+) {
+	for _, field := range fields {
+		fieldPath := append(append([]string(nil), prefix...), field.Name)
+		if field.Type == schema.Object {
+			nestedValues, ok := values[field.Name].(map[string]any)
+			if ok {
+				appendSiteCopySourceFields(out, field.Fields, nestedValues, fieldPath)
+			}
+			continue
+		}
+		value, _ := copyValueAt(values, fieldPath)
+		*out = append(*out, SiteCopySourceField{Path: fieldPath, Field: field, Value: value})
+	}
 }
 
 func siteCopyReservedPath(path []string, reserved [][]string) bool {

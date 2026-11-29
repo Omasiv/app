@@ -3,6 +3,7 @@ package sitecopy
 import (
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/webxsid/pressroom/core/schema"
@@ -420,14 +421,19 @@ func cloneValue(v any) any {
 func valueAt(m map[string]any, path []string) (any, bool) {
 	var current any = m
 	for _, key := range path {
-		values, ok := stringMap(current)
-		if !ok {
+		if values, ok := stringMap(current); ok {
+			current, ok = values[key]
+			if !ok {
+				return nil, false
+			}
+			continue
+		}
+		items, ok := sequence(current)
+		index, err := strconv.Atoi(key)
+		if !ok || err != nil || index < 0 || index >= len(items) {
 			return nil, false
 		}
-		current, ok = values[key]
-		if !ok {
-			return nil, false
-		}
+		current = items[index]
 	}
 	return current, true
 }

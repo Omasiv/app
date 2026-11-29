@@ -61,18 +61,20 @@ func InventoryReferences(
 				}
 			case schema.Markdown:
 				if s, ok := v.(string); ok {
-					for _, span := range markdownSpans([]byte(s), markdownMask([]byte(s))) {
-						span.start, span.end = -1, -1
-						span.fieldPath = p
-						addReference(&out, span)
-					}
+					addMarkdownFieldReferences(&out, s, p)
 				}
 			case schema.List:
-				if f.Of == schema.Image {
-					if items, ok := sequence(v); ok {
-						for i, item := range items {
+				if items, ok := sequence(v); ok {
+					for i, item := range items {
+						itemPath := appendPath(p, strconv.Itoa(i))
+						switch f.Of {
+						case schema.Image:
 							if s, ok := item.(string); ok {
-								addFieldReference(&out, s, "image", appendPath(p, fmt.Sprint(i)))
+								addFieldReference(&out, s, "image", itemPath)
+							}
+						case schema.Markdown:
+							if s, ok := item.(string); ok {
+								addMarkdownFieldReferences(&out, s, itemPath)
 							}
 						}
 					}
@@ -97,7 +99,9 @@ func Rewrite(
 	replacements map[string]string,
 ) ([]byte, map[string]any, error) {
 	data := append([]byte(nil), body...)
-	var edits []textEdit
+	bodyEdits := []textEdit{}
+	fieldEdits := map[string][]textEdit{}
+	fieldPaths := map[string][]string{}
 	updatedFields := cloneValue(fields).(map[string]any)
 	for _, occurrence := range inventory.Occurrences {
 		replacement, ok := replacements[occurrence.ID]
@@ -116,24 +120,57 @@ func Rewrite(
 		}
 		value := replacement + occurrence.Suffix
 		if len(occurrence.FieldPath) > 0 {
-			if err := setExistingPath(updatedFields, occurrence.FieldPath, value); err != nil {
-				return nil, nil, err
+			if occurrence.Start < 0 && occurrence.End < 0 {
+				if err := setExistingPath(updatedFields, occurrence.FieldPath, value); err != nil {
+					return nil, nil, err
+				}
+				continue
 			}
+			original, ok := valueAt(updatedFields, occurrence.FieldPath)
+			fieldText, isText := original.(string)
+			if !ok || !isText || occurrence.Start < 0 || occurrence.End < occurrence.Start ||
+				occurrence.End > len(fieldText) {
+				return nil, nil, fmt.Errorf(
+					"invalid Markdown field reference span at %s [%d:%d]",
+					pathString(occurrence.FieldPath),
+					occurrence.Start,
+					occurrence.End,
+				)
+			}
+			key := pathString(occurrence.FieldPath)
+			fieldPaths[key] = append([]string(nil), occurrence.FieldPath...)
+			fieldEdits[key] = append(
+				fieldEdits[key],
+				textEdit{start: occurrence.Start, end: occurrence.End, value: value},
+			)
 			continue
 		}
 		if occurrence.Start < 0 || occurrence.End < occurrence.Start || occurrence.End > len(data) {
 			return nil, nil, fmt.Errorf("invalid reference span")
 		}
-		edits = append(edits, textEdit{start: occurrence.Start, end: occurrence.End, value: value})
+		bodyEdits = append(
+			bodyEdits,
+			textEdit{start: occurrence.Start, end: occurrence.End, value: value},
+		)
 	}
-	sort.Slice(edits, func(i, j int) bool { return edits[i].start > edits[j].start })
-	last := len(data) + 1
-	for _, edit := range edits {
-		if edit.end > last {
-			return nil, nil, fmt.Errorf("overlapping reference spans")
+	for key, edits := range fieldEdits {
+		original, ok := valueAt(updatedFields, fieldPaths[key])
+		fieldText, isText := original.(string)
+		if !ok || !isText {
+			return nil, nil, fmt.Errorf("markdown field path does not contain text")
 		}
-		data = append(data[:edit.start], append([]byte(edit.value), data[edit.end:]...)...)
-		last = edit.start
+		updated, err := applyTextEdits([]byte(fieldText), edits)
+		if err != nil {
+			return nil, nil, err
+		}
+		if err := setExistingPath(updatedFields, fieldPaths[key], string(updated)); err != nil {
+			return nil, nil, err
+		}
+	}
+	var err error
+	data, err = applyTextEdits(data, bodyEdits)
+	if err != nil {
+		return nil, nil, err
 	}
 	return data, updatedFields, nil
 }
@@ -147,6 +184,38 @@ type referenceSpan struct {
 type textEdit struct {
 	start, end int
 	value      string
+}
+
+func addMarkdownFieldReferences(out *Inventory, value string, fieldPath []string) {
+	body := []byte(value)
+	mask := markdownMask(body)
+	imageUses := map[string]bool{}
+	for _, use := range referenceUses(body, mask) {
+		if use.kind == "image" {
+			imageUses[normalizeReferenceID(use.id)] = true
+		}
+	}
+	for _, span := range markdownSpans(body, mask) {
+		if span.isDefinition && imageUses[normalizeReferenceID(span.referenceID)] {
+			span.kind = referenceKind(span.raw, true)
+		}
+		span.fieldPath = append([]string(nil), fieldPath...)
+		addReference(out, span)
+	}
+}
+
+func applyTextEdits(data []byte, edits []textEdit) ([]byte, error) {
+	result := append([]byte(nil), data...)
+	sort.Slice(edits, func(i, j int) bool { return edits[i].start > edits[j].start })
+	last := len(result) + 1
+	for _, edit := range edits {
+		if edit.start < 0 || edit.end < edit.start || edit.end > len(result) || edit.end > last {
+			return nil, fmt.Errorf("invalid or overlapping reference spans")
+		}
+		result = append(result[:edit.start], append([]byte(edit.value), result[edit.end:]...)...)
+		last = edit.start
+	}
+	return result, nil
 }
 
 func markdownSpans(body, mask []byte) []referenceSpan {

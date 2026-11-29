@@ -73,11 +73,14 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
   const [schemas, setSchemas] = useState<Record<string, Collection[]>>({});
   const [schemaErrors, setSchemaErrors] = useState<Record<string, string>>({});
   const [bindingTarget, setBindingTarget] = useState("");
+  const [sourceSnapshot, setSourceSnapshot] = useState(sourceEntry);
+  const [refreshError, setRefreshError] = useState("");
   const online = useOnline();
   const resumed = useRef(false);
+  const displayedFields = useRef<Record<string, unknown>>({});
   const source = useMemo(
-    () => ({ siteId: sourceSiteId, entry: sourceEntry.ref, base: sourceEntry.base }),
-    [sourceSiteId, sourceEntry],
+    () => ({ siteId: sourceSiteId, entry: sourceSnapshot.ref, base: sourceSnapshot.base }),
+    [sourceSiteId, sourceSnapshot],
   );
   useEffect(() => {
     let live = true;
@@ -110,31 +113,54 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
       if (ready) onPrepared?.();
     });
   }, [initialChoices, initialDestination, schemas, source, state.prepare]);
+  useEffect(() => {
+    if (state.review) displayedFields.current = state.review.fields;
+  }, [state.review]);
   const plan = state.plan;
   const choices = state.choices;
   const change = (fn: (c: SiteCopyChoices) => SiteCopyChoices) => {
     if (choices) void state.update(fn(structuredClone(choices)));
   };
   const fieldOverrides = (fields: Record<string, unknown>) => {
-    const baseline = state.review?.fields ?? {};
+    const baseline = displayedFields.current;
     const overrides = { ...(choices?.fields ?? {}) };
     for (const { path } of plan ? leaves(plan.destinationFields) : []) {
       const next = readPath(fields, path);
       const previous = readPath(baseline, path);
-      if (JSON.stringify(next) === JSON.stringify(previous)) delete overrides[path.join(".")];
-      else overrides[path.join(".")] = next;
+      if (JSON.stringify(next) !== JSON.stringify(previous)) overrides[path.join(".")] = next;
     }
+    displayedFields.current = fields;
     return overrides;
   };
   const availableCollections = schemas[destination] ?? [];
   const handleDestination = (siteId: string) => {
     setDestination(siteId);
     setCollection("");
+    displayedFields.current = {};
     state.reset();
   };
   const create = async () => {
     const r = await state.create();
     if (r?.draft) onCreated(plan!.destination.siteId, r.draft, r);
+  };
+  const refreshPreparation = async () => {
+    if (!plan) return;
+    setRefreshError("");
+    try {
+      const latest = await bridge.getEntry(sourceSiteId, sourceSnapshot.ref);
+      setSourceSnapshot(latest);
+      const ready = await state.prepare(
+        { siteId: sourceSiteId, entry: latest.ref, base: latest.base },
+        plan.destination,
+        true,
+      );
+      if (!ready)
+        setRefreshError(
+          "The saved source changed again while refreshing. Refresh the preparation once more.",
+        );
+    } catch (error) {
+      setRefreshError(String(error));
+    }
   };
 
   return (
@@ -262,6 +288,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
         {plan && choices && (
           <>
             <Section title="Fields">
+              <p className="pr-path">Copying saved source revision {plan.sourceRev}</p>
               <TextField
                 label="Destination slug"
                 value={choices.slug}
@@ -291,7 +318,6 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                         change((c) => {
                           const fields = { ...c.fields };
                           if (mapped) delete fields[mapped.destinationPath.join(".")];
-                          if (path.length) delete fields[path.join(".")];
                           if (path.length) delete fields[path.join(".")];
                           return {
                             ...c,
@@ -330,14 +356,19 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
               <MediaContext.Provider value={null}>
                 <EntryForm
                   fields={plan.destinationFields}
-                  values={state.review?.fields ?? {}}
+                  values={state.review?.fields ?? displayedFields.current}
                   keys={Object.keys(choices.fields)}
                   readOnly={state.busy}
                   onChange={(fields) => change((c) => ({ ...c, fields: fieldOverrides(fields) }))}
                 />
               </MediaContext.Provider>
               {plan.destinationFields.some((f) => f.name === "body") && (
-                <TextArea label="Source body preview" value={sourceEntry.body} readOnly rows={5} />
+                <TextArea
+                  label="Source body preview"
+                  value={sourceSnapshot.body}
+                  readOnly
+                  rows={5}
+                />
               )}
               {plan.canonicalUrl && (
                 <Select
@@ -499,6 +530,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
                         media: choices.media,
                         canonicalField: choices.canonicalField,
                         acknowledge: choices.acknowledge,
+                        fields: choices.fields,
                       })
                     }
                   >
@@ -532,16 +564,18 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
             kind="error"
             actions={
               plan && /stale|changed|conflict/i.test(state.error) ? (
-                <Button
-                  disabled={state.busy}
-                  onPress={() => void state.prepare(source, plan.destination, true)}
-                >
-                  Refresh preparation
+                <Button disabled={state.busy} onPress={() => void refreshPreparation()}>
+                  Refresh from saved source
                 </Button>
               ) : undefined
             }
           >
             <p>{state.error}</p>
+          </Notice>
+        )}
+        {refreshError && (
+          <Notice kind="error">
+            <p>{refreshError}</p>
           </Notice>
         )}
         <div className="pr-sitecopy-actions">
@@ -565,7 +599,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
           onDone={(bound) => {
             setBindingTarget("");
             if (bound && collection)
-              void state.prepare(source, { siteId: destination, collection });
+              void state.prepare(source, { siteId: destination, collection }, true);
           }}
         />
       )}

@@ -52,7 +52,7 @@ func (s *Service) CreateSiteCopy(
 				"operation ID is already bound to a different reviewed copy",
 			)
 		}
-		return prior.Result, nil
+		return s.getSiteCopyOperationLocked(ctx, req.OperationID)
 	}
 	if priorErr != nil && !errors.Is(priorErr, fs.ErrNotExist) {
 		return SiteCopyResult{}, priorErr
@@ -84,7 +84,7 @@ func (s *Service) CreateSiteCopy(
 			)
 		}
 		if receipt.Phase == "complete" {
-			return receipt.Result, nil
+			return s.getSiteCopyOperationLocked(ctx, req.OperationID)
 		}
 		if receipt.Name != "" {
 			if result, ok := s.recoverSiteCopyDraft(receipt); ok {
@@ -580,28 +580,34 @@ func (s *Service) uploadSiteCopyObject(
 	if err != nil {
 		return "", err
 	}
-	key := media.Key(
-		cfg.S3.Prefix,
-		operationID+"/"+asset.ID+"-"+siteCopyMediaFilename(asset),
-		s.now(),
-	)
 	digest := digestBytes(data)
 	idx := -1
 	for i, obj := range receipt.Objects {
-		if obj.Target == target.Name && obj.Key == key {
+		if obj.Target == target.Name && obj.AssetID == asset.ID {
+			if obj.Digest != digest {
+				return "", fmt.Errorf("operation-owned storage object payload changed")
+			}
 			idx = i
 			break
 		}
 	}
+	key := ""
 	if idx < 0 {
+		key = media.Key(
+			cfg.S3.Prefix,
+			operationID+"/"+asset.ID+"-"+siteCopyMediaFilename(asset),
+			s.now(),
+		)
 		receipt.Objects = append(
 			receipt.Objects,
-			siteCopyObjectReceipt{Target: target.Name, Key: key, Digest: digest},
+			siteCopyObjectReceipt{AssetID: asset.ID, Target: target.Name, Key: key, Digest: digest},
 		)
 		idx = len(receipt.Objects) - 1
 		if err = s.saveSiteCopyReceipt(*receipt); err != nil {
 			return "", err
 		}
+	} else {
+		key = receipt.Objects[idx].Key
 	}
 	public, err := client.PutIfAbsent(
 		ctx,

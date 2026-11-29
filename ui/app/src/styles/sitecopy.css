@@ -20,7 +20,7 @@
   position: sticky;
   bottom: 0;
   padding: 0.75rem 0;
-  background: var(--background);
+  background: var(--panel);
 }
 .pr-sitecopy-media {
   display: grid;

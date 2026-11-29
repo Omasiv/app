@@ -207,6 +207,7 @@ func TestCreateSiteCopyRetryAndRestart(t *testing.T) {
 	if err != nil || status.State != "published" {
 		t.Fatalf("published copy status = %+v, %v", status, err)
 	}
+	var lastCreateRequest SiteCopyCreateRequest
 	createAnother := func(operationID, slug string) SiteCopyResult {
 		t.Helper()
 		plan, err := s.PrepareSiteCopy(context.Background(), SiteCopyPrepareRequest{
@@ -224,9 +225,10 @@ func TestCreateSiteCopyRetryAndRestart(t *testing.T) {
 		if err != nil || !review.CanCreate {
 			t.Fatalf("review %s: %+v, %v", slug, review, err)
 		}
-		result, err := s.CreateSiteCopy(context.Background(), SiteCopyCreateRequest{
+		lastCreateRequest = SiteCopyCreateRequest{
 			OperationID: operationID, Plan: plan, Choices: choices, ReviewToken: review.Token,
-		})
+		}
+		result, err := s.CreateSiteCopy(context.Background(), lastCreateRequest)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -249,6 +251,14 @@ func TestCreateSiteCopyRetryAndRestart(t *testing.T) {
 	unavailableStatus, err := s.GetSiteCopyOperation(context.Background(), unavailable.OperationID)
 	if err != nil || unavailableStatus.State != "unavailable" {
 		t.Fatalf("externally removed copy status = %+v, %v", unavailableStatus, err)
+	}
+	retriedUnavailable, err := s.CreateSiteCopy(context.Background(), lastCreateRequest)
+	if err != nil || retriedUnavailable.State != "unavailable" {
+		t.Fatalf(
+			"direct retry after external deletion = %+v, %v; want unavailable",
+			retriedUnavailable,
+			err,
+		)
 	}
 	restarted, err := New(s.dataDir, s.store, Options{})
 	if err != nil {
@@ -389,7 +399,7 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 		httpServer.URL,
 	)
 	destConfig := fmt.Sprintf(
-		"version: 1\nmedia:\n  - name: destination\n    storage: s3\n    output: https://cdn.test/assets\n    s3: {bucket: destination-bucket, endpoint: %q, publicUrl: https://cdn.test/assets, prefix: new}\n  - {name: local, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - {name: hero, type: image, media: destination}\n",
+		"version: 1\nmedia:\n  - name: destination\n    storage: s3\n    output: https://cdn.test/assets\n    s3: {bucket: destination-bucket, endpoint: %q, publicUrl: https://cdn.test/assets, prefix: '{year}/{month}'}\n  - {name: local, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - {name: hero, type: image, media: destination}\n",
 		httpServer.URL,
 	)
 	entry := "---\ntitle: Original\ncover: https://cdn.test/assets/cats/photo.jpg?width=640#crop\n---\nBody\n"
@@ -478,6 +488,8 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 		Choices:     choices,
 		ReviewToken: review.Token,
 	}
+	copyTime := time.Date(2026, time.January, 31, 23, 59, 0, 0, time.UTC)
+	s.now = func() time.Time { return copyTime }
 	s.siteCopyTransitionHook = func(stage string) error {
 		if stage == "after-put" {
 			return errors.New("injected lost PUT response")
@@ -487,6 +499,7 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 	if _, err = s.CreateSiteCopy(context.Background(), createRequest); err == nil {
 		t.Fatal("after-PUT failure hook did not interrupt")
 	}
+	copyTime = time.Date(2026, time.February, 1, 0, 1, 0, 0, time.UTC)
 	s.siteCopyTransitionHook = func(stage string) error {
 		if stage == "after-save-draft" {
 			return errors.New("injected lost git response")
@@ -505,7 +518,7 @@ func TestCreateSiteCopyManagedS3FieldMapping(t *testing.T) {
 	if copied.Fields["cover"] != nil {
 		t.Fatalf("source field reintroduced: %v", copied.Fields)
 	}
-	if got, want := copied.Fields["hero"], "https://cdn.test/assets/new/018f47d2-3c71-7a1d-8a01-b20d0d8ee9fb/"+asset.ID+"-photo.jpg?width=640#crop"; got != want {
+	if got, want := copied.Fields["hero"], "https://cdn.test/assets/2026/01/018f47d2-3c71-7a1d-8a01-b20d0d8ee9fb/"+asset.ID+"-photo.jpg?width=640#crop"; got != want {
 		t.Fatalf("mapped field = %v, want %s", got, want)
 	}
 	// A destination path claimed while an object is uploading must remain untouched.
@@ -1025,6 +1038,78 @@ func TestCreateSiteCopyMediaSizeLimits(t *testing.T) {
 				)
 			}
 		})
+	}
+}
+
+func TestCreateSiteCopyMappedMarkdownFieldPreservesText(t *testing.T) {
+	const sourceConfig = "version: 1\nmedia:\n  - {name: origin, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - name: seo\n        type: object\n        fields:\n          - {name: summary, type: markdown}\n"
+	const destinationConfig = "version: 1\nmedia:\n  - {name: destination, input: static/images, output: /images}\ncollections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    fields:\n      - {name: title, type: string}\n      - {name: description, type: markdown}\n"
+	const summary = "Before ![photo](/images/photo.png?width=400#crop) after text."
+	_, sourceURL := seedFiles(t, map[string]string{
+		"pressroom.yml":           sourceConfig,
+		"content/posts/source.md": "---\ntitle: Original\nseo:\n  summary: \"" + summary + "\"\n---\nBody\n",
+		"static/images/photo.png": "original bytes",
+	})
+	_, destinationURL := seedFiles(t, map[string]string{"pressroom.yml": destinationConfig})
+	s := newService(t, t.TempDir())
+	source, err := s.AddSite(context.Background(), sourceURL, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	destination, err := s.AddSite(context.Background(), destinationURL, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := open(t, s, source.ID, "posts", "content/posts/source.md")
+	plan, err := s.PrepareSiteCopy(context.Background(), SiteCopyPrepareRequest{
+		Source:      SiteCopySource{SiteID: source.ID, Entry: entry.Ref, Base: entry.Base},
+		Destination: SiteCopyDestination{SiteID: destination.ID, Collection: "posts"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.SourceFields) != 2 ||
+		strings.Join(plan.SourceFields[1].Path, ".") != "seo.summary" {
+		t.Fatalf(
+			"PrepareSiteCopy nested source fields = %+v, want leaf path seo.summary",
+			plan.SourceFields,
+		)
+	}
+	if len(plan.Assets) != 1 || len(plan.Assets[0].Occurrences) != 1 ||
+		strings.Join(plan.Assets[0].Occurrences[0].FieldPath, ".") != "seo.summary" {
+		t.Fatalf(
+			"PrepareSiteCopy markdown field asset = %+v, want one nested Markdown occurrence",
+			plan.Assets,
+		)
+	}
+	choices := SiteCopyChoices{
+		Slug: "mapped-markdown",
+		Mappings: []SiteCopyMapping{
+			{SourcePath: []string{"title"}, DestinationPath: []string{"title"}},
+			{SourcePath: []string{"seo", "summary"}, DestinationPath: []string{"description"}},
+		},
+		Media: []SiteCopyMediaChoice{
+			{GroupID: plan.Assets[0].ID, Action: "copy", Target: "destination"},
+		},
+	}
+	review, err := s.ReviewSiteCopy(
+		context.Background(),
+		SiteCopyReviewRequest{Plan: plan, Choices: choices},
+	)
+	if err != nil || !review.CanCreate {
+		t.Fatalf("ReviewSiteCopy mapped Markdown = %+v, %v", review, err)
+	}
+	result, err := s.CreateSiteCopy(context.Background(), SiteCopyCreateRequest{
+		OperationID: "018f47d2-3c71-7a1d-8a01-b20d0d8eea01",
+		Plan:        plan, Choices: choices, ReviewToken: review.Token,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	created := open(t, s, destination.ID, "posts", result.Draft.Entry.Path)
+	want := "Before ![photo](/images/photo.png?width=400#crop) after text."
+	if created.Fields["description"] != want {
+		t.Fatalf("CreateSiteCopy description = %q, want %q", created.Fields["description"], want)
 	}
 }
 

@@ -1,0 +1,9 @@
+{
+  "seo": {
+    "cards": [
+      "First ![a](/copied/a.png) end.",
+      "Second [page](./page) then ![b](/copied/b.png#large) tail."
+    ],
+    "summary": "Before ![photo](/copied/a.png?width=400#crop) after [keep](../entry.md)."
+  }
+}

@@ -181,9 +181,12 @@ export function useSiteCopy(
           initial.canonicalField = destinationPaths.has(JSON.stringify(oldChoices.canonicalField))
             ? oldChoices.canonicalField
             : [];
-          initial.acknowledge = oldChoices.acknowledge.filter((id) =>
-            p.diagnostics.some((d) => d.id === id && d.severity === "warning"),
-          );
+          initial.acknowledge =
+            oldPlan && oldPlan.sourceRev === p.sourceRev
+              ? oldChoices.acknowledge.filter((id) =>
+                  p.diagnostics.some((d) => d.id === id && d.severity === "warning"),
+                )
+              : [];
         }
         currentPlan.current = p;
         currentChoices.current = initial;

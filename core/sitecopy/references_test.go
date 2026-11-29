@@ -1,6 +1,7 @@
 package sitecopy
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -130,6 +131,48 @@ func TestReferenceFieldPathsRewrite(t *testing.T) {
 	gallery := seo["gallery"].([]any)
 	if gallery[0] != "/copy/a.png" || gallery[1] != "/copy/b.png" {
 		t.Errorf("Rewrite gallery = %#v, want paths rewritten", gallery)
+	}
+}
+
+func TestMarkdownFieldRewriteGolden(t *testing.T) {
+	input, err := os.ReadFile("testdata/references/markdown-fields.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile("testdata/references/markdown-fields.want.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := map[string]any{}
+	if err := json.Unmarshal(input, &fields); err != nil {
+		t.Fatal(err)
+	}
+	fieldsSchema := []schema.Field{{
+		Name: "seo", Type: schema.Object, Fields: []schema.Field{
+			{Name: "summary", Type: schema.Markdown},
+			{Name: "cards", Type: schema.List, Of: schema.Markdown},
+		},
+	}}
+	inventory := InventoryReferences(nil, fields, fieldsSchema)
+	replacements := map[string]string{}
+	for _, asset := range inventory.Assets {
+		if asset.Kind != "image" {
+			continue
+		}
+		base, _ := splitSuffix(asset.Reference)
+		replacements[asset.ID] = "/copied/" + filepath.Base(base)
+	}
+	_, got, err := Rewrite(nil, fields, inventory, replacements)
+	if err != nil {
+		t.Fatalf("Rewrite Markdown fields: %v", err)
+	}
+	encoded, err := json.MarshalIndent(got, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded = append(encoded, '\n')
+	if string(encoded) != string(want) {
+		t.Errorf("Rewrite Markdown fields = %s, want %s", encoded, want)
 	}
 }
 
