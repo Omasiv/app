@@ -186,7 +186,7 @@ func TestListErrorsQuoteNothing(t *testing.T) {
 }
 
 func TestInstallURL(t *testing.T) {
-	if got := hosts.NewGitHub(hosts.GitHubConfig{AppSlug: "omasiv-dev"}, nil).InstallURL(); got != "https://github.com/apps/omasiv-dev/installations/new" {
+	if got := hosts.NewGitHub(hosts.GitHubConfig{AppSlug: "omasiv"}, nil).InstallURL(); got != "https://github.com/apps/omasiv/installations/new" {
 		t.Errorf("InstallURL = %q", got)
 	}
 	if got := hosts.NewGitHub(hosts.GitHubConfig{}, nil).InstallURL(); got != "" {

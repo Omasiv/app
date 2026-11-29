@@ -104,7 +104,7 @@ const NETWORK = new Set([
 const FAILURES: Record<Exclude<Simulation["failAdd"], "">, string> = {
   offline: "no connection [offline]",
   "not-installed":
-    "the app is not installed [add:not-installed:https://github.com/apps/omasiv-dev/installations/new]",
+    "the app is not installed [add:not-installed:https://github.com/apps/omasiv/installations/new]",
   auth: "authentication required [add:auth]",
   folder: "no such folder [add:folder]",
   other: "something unexpected went wrong while cloning",

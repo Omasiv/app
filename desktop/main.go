@@ -28,7 +28,7 @@ var githubClientID = "Iv23li3chUIOeoWqDV2u"
 // githubAppSlug is that app's URL name, for the "install the app" link
 // (https://github.com/apps/<slug>/installations/new). Replace it with the
 // client ID, together with it: -ldflags "-X main.githubAppSlug=<stable app's slug>".
-var githubAppSlug = "omasiv-dev"
+var githubAppSlug = "omasiv"
 
 // gitlabClientID is the client ID of the OAuth application users sign in to on gitlab.com (ADR 0051).
 // It is not a secret (the device flow uses none). Register one at gitlab.com > Preferences >
