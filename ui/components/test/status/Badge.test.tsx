@@ -13,6 +13,18 @@ describe("Badge", () => {
     renderThemed(<Badge state="draft">Draft</Badge>, { scheme: "dark" });
     expect(css(screen.getByText("Draft"), "color")).toBe(colors.dark.blue);
   });
+  it("size md is a taller bordered chip in the main text colour", () => {
+    renderThemed(
+      <Badge state="neutral" size="md">
+        Hugo
+      </Badge>,
+    );
+    const el = screen.getByText("Hugo");
+    expect(css(el, "height")).toBe("28px");
+    expect(css(el, "font-size")).toBe("13px");
+    expect(css(el, "color")).toBe(colors.light.text);
+    expect(css(el, "border-width")).toBe("1px");
+  });
   it("cuts long text with an ellipsis at maxWidth", () => {
     renderThemed(
       <Badge state="neutral" maxWidth={72}>

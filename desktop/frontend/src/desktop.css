@@ -2,8 +2,13 @@
    the left of the header, which runs across the top of the window, so the header keeps room for
    them and the sidebar toggle sits just after them; only the full-width onboarding page (no
    header) clears them on its own. */
-:root[data-platform="mac"] .pr-onboarding {
+:root[data-platform="mac"] .pr-onboarding:not(:has(> .as-flow)) {
   padding-top: 52px;
+}
+/* The add-site page takes the same room as space above and below its content (.as-page), so the
+   column stays centred and never taller than the window. */
+:root[data-platform="mac"] {
+  --onboarding-inset: 52px;
 }
 :root[data-platform="mac"] .pr-header {
   padding-left: 80px;
@@ -40,8 +45,11 @@
 :root[data-platform="mac"][data-fullscreen] .pr-header {
   padding-left: 12px;
 }
-:root[data-platform="mac"][data-fullscreen] .pr-onboarding {
+:root[data-platform="mac"][data-fullscreen] .pr-onboarding:not(:has(> .as-flow)) {
   padding-top: 12px;
+}
+:root[data-platform="mac"][data-fullscreen] {
+  --onboarding-inset: 12px;
 }
 /* What drags the window is chrome, not text: no selecting into what is nearby. Set on the bars
    only (user-select carries to what is inside), so buttons keep their own cursor and hover; the

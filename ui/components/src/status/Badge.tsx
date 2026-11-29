@@ -17,22 +17,46 @@ const Chip = styled(Text, {
   whiteSpace: "nowrap",
   variants: {
     neutral: { true: { color: "$muted", backgroundColor: "$sunk" } },
+    // A readable, outlined chip for a row that is content, not a tag (e.g. what a site works with).
+    md: {
+      true: {
+        height: 28,
+        lineHeight: "26px" as unknown as number,
+        paddingHorizontal: 12,
+        borderRadius: 14,
+        fontSize: 13,
+        fontWeight: "500",
+        color: "$color",
+        backgroundColor: "transparent",
+        borderWidth: 1,
+        borderStyle: "solid",
+        borderColor: "$borderColor",
+      },
+    },
   } as const,
 });
 
 export interface BadgeProps {
   state: StateName | "neutral";
   children: ReactNode;
+  /** "md" is a larger outlined chip in the main text colour (neutral only). */
+  size?: "sm" | "md";
   /** Cuts longer text with an ellipsis (e.g. tags in a narrow row). */
   maxWidth?: number;
 }
 
 /** A small chip in a state colour. */
-export function Badge({ state, children, maxWidth }: BadgeProps) {
+export function Badge({ state, children, maxWidth, size = "sm" }: BadgeProps) {
   const cut =
     maxWidth != null
       ? { maxWidth, overflow: "hidden" as const, textOverflow: "ellipsis" as const }
       : {};
+  if (size === "md" && state === "neutral")
+    return (
+      <Chip md {...cut}>
+        {children}
+      </Chip>
+    );
   if (state === "neutral")
     return (
       <Chip neutral {...cut}>

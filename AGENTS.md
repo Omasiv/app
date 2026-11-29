@@ -50,6 +50,7 @@ For documentation orientation, start at `docs/README.md`. Read `docs/foundation.
 | `core/maps/` | Mind map model, discovery and merge: pure, no UI, cgo or OS code (ADR 0068) |
 | `core/api/maps*.go` | Map storage in the Library repo (`maps/<id>/`), refresh and the edit API (ADR 0068) |
 | `ui/app/src/maps/` | Maps list, canvas, inspector, editing, scope dialog and commands (ADR 0068) |
+| `ui/app/src/onboarding/scenes/` | Add-site onboarding: inline SVG scenes, beats data, `StepMap`, animated with `motion` (ADR 0071) |
 | `core/housekeeping/` | Reader cleanup checks (failing, moved, duplicate, stale), plans, the plan inbox and the read-only feed snapshot: pure, no UI, cgo or OS code (ADR 0070) |
 | `core/gitsync/gitsync_readonly.go` | `ReadFileAtMain`: a read that writes nothing and runs no recovery, for a second process beside the app (ADR 0070) |
 | `tools/omasiv-mcp/` | Separate module: the `omasiv-mcp` stdio MCP server. Read-only except the plan inbox; never opens `api.Service` or `gitsync.Open` (ADR 0070, `docs/omasiv-mcp.md`) |
