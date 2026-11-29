@@ -46,7 +46,9 @@ export function StepMap({ step, variant, still }: StepMapProps) {
     <aside className="sc-map" data-variant={variant} data-beat={id}>
       {motionOk && !still ? (
         <div className="sc-map-stage">
-          <AnimatePresence initial={false} mode="popLayout">
+          {/* No `initial={false}` here: Motion hands it down to every motion element below, which
+              would block each beat's own loop from ever starting. */}
+          <AnimatePresence mode="popLayout">
             <motion.div
               key={id}
               className="sc-map-frame"
