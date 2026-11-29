@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { BEATS } from "../../../src/onboarding/scenes/beats";
+import { BEATS, FOUND_LOCAL_CAPTION } from "../../../src/onboarding/scenes/beats";
 import { StepMap } from "../../../src/onboarding/scenes/StepMap";
 
 describe("StepMap", () => {
@@ -56,6 +56,22 @@ describe("StepMap", () => {
       const first = key?.style.transform;
       await waitFor(() => expect(key?.style.transform).not.toBe(first), { timeout: 4000 });
     }, 8000);
+  });
+
+  it("says nothing syncs on the found beat of a local site", () => {
+    const { container, rerender } = render(<StepMap step="found" variant="side" still />);
+    expect(screen.getByText(BEATS.found.caption)).toBeTruthy();
+    rerender(<StepMap step="found" variant="side" still local />);
+    expect(screen.getByText(FOUND_LOCAL_CAPTION).tagName).toBe("P");
+    expect(screen.queryByText(BEATS.found.caption)).toBeNull();
+    expect(container.querySelector("svg[data-beat]")?.getAttribute("aria-label")).toBe(
+      FOUND_LOCAL_CAPTION,
+    );
+  });
+
+  it("keeps the other beats' captions for a local site", () => {
+    render(<StepMap step="setup" variant="side" still local />);
+    expect(screen.getByText(BEATS.setup.caption)).toBeTruthy();
   });
 
   it("sets data-variant to strip", () => {

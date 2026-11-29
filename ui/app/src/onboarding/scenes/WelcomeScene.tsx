@@ -64,7 +64,7 @@ export function WelcomeScene({ still }: BeatProps) {
       role="img"
       aria-label={WELCOME.caption}
       data-still={String(!animate)}
-      viewBox="10 0 680 250"
+      viewBox="9 0 682 250"
       className="sc-welcome"
     >
       {/* file card */}

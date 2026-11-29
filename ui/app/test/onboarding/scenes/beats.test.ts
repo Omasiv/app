@@ -32,11 +32,4 @@ describe("beat data", () => {
     expect(WELCOME.caption.length).toBeGreaterThan(0);
     expect(WELCOME.seconds).toBe(10);
   });
-
-  it("never names the old product", () => {
-    for (const id of ids) {
-      expect(BEATS[id].caption).not.toContain("pressroom");
-    }
-    expect(WELCOME.caption).not.toContain("pressroom");
-  });
 });

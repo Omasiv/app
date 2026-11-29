@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
-import { BEATS, WELCOME } from "../../src/onboarding/scenes/beats";
+import { BEATS, FOUND_LOCAL_CAPTION, WELCOME } from "../../src/onboarding/scenes/beats";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 function setup(entry: "first-run" | "app", { signedIn = false } = {}) {
@@ -45,7 +45,7 @@ describe("Guided add-site flow", () => {
     expect(screen.queryByText(/your sign-in stays in the system keychain/)).toBeNull();
     expect(screen.getByText(/pick your repository/i)).toBeTruthy();
     const works = screen.getByRole("list", { name: "Works with" });
-    expect(works.textContent).toContain("Works with");
+    expect(works.parentElement?.textContent).toContain("Works with");
     const items = within(works)
       .getAllByRole("listitem")
       .map((i) => i.textContent);
@@ -104,5 +104,8 @@ describe("Guided add-site flow", () => {
     await vi.waitFor(() =>
       expect(container.querySelector(".sc-map")?.getAttribute("data-beat")).toBe("found"),
     );
+    // A local folder has no sync, so the found beat must not say drafts sync.
+    expect(screen.getByText(FOUND_LOCAL_CAPTION)).toBeTruthy();
+    expect(screen.queryByText(BEATS.found.caption)).toBeNull();
   });
 });

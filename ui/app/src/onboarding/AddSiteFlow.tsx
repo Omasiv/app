@@ -1,5 +1,5 @@
 import { Badge, Button, Kbd, RowButton, StepFlow } from "@omasiv/components";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
 import { RepositoryStep, type RepoChoice } from "./RepositoryStep";
@@ -93,6 +93,12 @@ export function AddSiteFlow({
   const [added, setAdded] = useState<SiteSummary | null>(job.site ?? null);
 
   const go = (s: Step) => setStep(s);
+  // Each step starts at the top of its scroll box (the full page or the sheet's flow).
+  const stageRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const box = stageRef.current?.closest<HTMLElement>(".as-flow");
+    if (box) box.scrollTop = 0;
+  }, [step]);
   // A copy that finishes while this is open on another screen of the flow (reopened from the capsule).
   useEffect(() => {
     if (step === "adding" && job.status === "done" && job.site) {
@@ -162,10 +168,14 @@ export function AddSiteFlow({
       backEnabled={step !== "found"}
       className={`as-flow${entry === "first-run" ? " as-page" : ""}`}
     >
-      <main className="as-stage">
+      <main className="as-stage" ref={stageRef}>
         <div className="as-guide" data-entry={entry} data-map={step === "welcome" ? "off" : "on"}>
           {step !== "welcome" && (
-            <StepMap step={step} variant={entry === "first-run" ? "side" : "strip"} />
+            <StepMap
+              step={step}
+              variant={entry === "first-run" ? "side" : "strip"}
+              local={added?.kind === "local"}
+            />
           )}
           <div className="as-card" key={step} data-step={step}>
             {DOT[step] >= 0 && step !== "found" && (
@@ -187,15 +197,17 @@ export function AddSiteFlow({
                 <p className="as-lede">
                   Connect your git host, pick your repository, and start writing.
                 </p>
-                <div className="as-works" role="list" aria-label="Works with">
+                <div className="as-works">
                   <span className="as-works-label">Works with</span>
-                  {GENERATORS.map((g) => (
-                    <span key={g} role="listitem">
-                      <Badge state="neutral" size="md">
-                        {g}
-                      </Badge>
-                    </span>
-                  ))}
+                  <div className="as-works-list" role="list" aria-label="Works with">
+                    {GENERATORS.map((g) => (
+                      <span key={g} role="listitem">
+                        <Badge state="neutral" size="md">
+                          {g}
+                        </Badge>
+                      </span>
+                    ))}
+                  </div>
                 </div>
                 <div className="as-actions">
                   <Button

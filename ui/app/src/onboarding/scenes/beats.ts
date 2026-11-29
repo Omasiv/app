@@ -39,6 +39,9 @@ export const BEATS: Record<BeatId, Beat> = {
   },
 };
 
+// The found beat on a local site: a folder has no sync (ADR 0063), so the sync caption would be false.
+export const FOUND_LOCAL_CAPTION = "Your folder stays where it is. Nothing syncs.";
+
 export const WELCOME: { caption: string; seconds: number } = {
   caption:
     "You write a post, it goes into your repository, and your host builds the page. No server in between.",

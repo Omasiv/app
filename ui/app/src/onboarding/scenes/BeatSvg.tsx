@@ -5,6 +5,8 @@ import { useSceneMotion } from "./useSceneMotion";
 // Every step beat takes the same prop: `still` forces the final frame (tests, reduced motion).
 export interface BeatProps {
   still?: boolean;
+  /** The add-site choice was a local folder (only the found beat changes with it). */
+  local?: boolean;
 }
 
 // Whether a beat animates: an explicit `still` wins, otherwise the motion hook decides.
@@ -16,6 +18,8 @@ export function useBeatAnimate(still?: boolean): boolean {
 interface BeatSvgProps {
   beat: BeatId;
   animate: boolean;
+  /** Overrides the beat's caption when the beat's text depends on the choice (found, local). */
+  caption?: string;
   children: ReactNode;
 }
 
@@ -31,11 +35,11 @@ export const BEAT_VIEWBOX: Record<BeatId, string> = {
 };
 
 // The picture frame shared by every step beat: its caption is the accessible name.
-export function BeatSvg({ beat, animate, children }: BeatSvgProps) {
+export function BeatSvg({ beat, animate, caption, children }: BeatSvgProps) {
   return (
     <svg
       role="img"
-      aria-label={BEATS[beat].caption}
+      aria-label={caption ?? BEATS[beat].caption}
       data-beat={beat}
       data-still={String(!animate)}
       viewBox={BEAT_VIEWBOX[beat]}

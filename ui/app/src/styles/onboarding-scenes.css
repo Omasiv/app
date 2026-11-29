@@ -239,17 +239,6 @@
   gap: 8px;
 }
 
-/* In the sheet the strip sits on its own panel, matching the card below it, never on the scrim. */
-.as-sheet .as-guide[data-entry="app"] > .sc-map {
-  max-width: none;
-  box-sizing: border-box;
-  padding: 12px 26px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  box-shadow: var(--float);
-}
-
 @media (min-width: 901px) {
   .as-guide[data-entry="first-run"][data-map="on"] {
     display: grid;
@@ -269,6 +258,17 @@
     justify-self: start;
     border-left: 1px solid var(--hair);
     padding-left: 40px;
+  }
+}
+
+/* First run, stacked above the card: the picture is shorter and the caption reserves one line, so
+   the map and the form's actions fit a short window (760 x 720) without scrolling far. */
+@media (max-width: 900px) {
+  .as-guide[data-entry="first-run"] .sc-beat {
+    max-height: 110px;
+  }
+  .as-guide[data-entry="first-run"] .sc-map .sc-caption {
+    min-height: 1.45em;
   }
 }
 

@@ -28,7 +28,7 @@ describe("WelcomeScene", () => {
   it("crops its viewBox to the art so it lines up with the column", () => {
     render(<WelcomeScene still />);
     expect(screen.getByRole("img", { name: WELCOME.caption }).getAttribute("viewBox")).toBe(
-      "10 0 680 250",
+      "9 0 682 250",
     );
   });
 

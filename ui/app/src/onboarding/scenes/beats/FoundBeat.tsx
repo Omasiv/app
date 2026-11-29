@@ -1,4 +1,4 @@
-import { BEATS } from "../beats";
+import { BEATS, FOUND_LOCAL_CAPTION } from "../beats";
 import { BeatSvg, useBeatAnimate, type BeatProps } from "../BeatSvg";
 import { Track, type Stop } from "../Track";
 
@@ -31,11 +31,11 @@ const PILL: Stop[] = [
 
 // Three collections appear one after another, then a single Start writing pill. Loops for
 // BEATS.found.seconds; the still frame shows all three chips and the pill.
-export function FoundBeat({ still }: BeatProps) {
+export function FoundBeat({ still, local }: BeatProps) {
   const animate = useBeatAnimate(still);
 
   return (
-    <BeatSvg beat="found" animate={animate}>
+    <BeatSvg beat="found" animate={animate} caption={local ? FOUND_LOCAL_CAPTION : undefined}>
       <Track animate={animate} seconds={SECS} stops={chip(0)} className="sc-pop">
         <rect className="sc-box" x="20" y="14" width="150" height="26" rx="13" />
         <text className="sc-text" x="36" y="31">
