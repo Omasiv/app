@@ -122,14 +122,14 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
         </Notice>
       )}
       <OfflineNote online={online} needs="Adding a site" />
-      <div className="as-actions as-split">
-        <small>Adding downloads a copy. Nothing in the repository changes.</small>
-        <span>
-          <Button onPress={onBack}>Back</Button>
+      <p className="as-foot as-note">Adding downloads a copy. Nothing in the repository changes.</p>
+      <div className="as-actions as-footer">
+        <Button onPress={onBack}>Back</Button>
+        <span className="as-end">
+          <CancelAction />
           <Button type="submit" variant="primary" disabled={!can}>
             Add site <Kbd>↵</Kbd>
           </Button>
-          <CancelAction />
         </span>
       </div>
     </form>

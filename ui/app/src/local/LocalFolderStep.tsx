@@ -95,18 +95,20 @@ export function LocalFolderStep({
           </p>
         </>
       )}
-      <div className="as-actions">
-        {probe && !why && (
-          <Button
-            variant="primary"
-            disabled={busy || liveBad || !name.trim()}
-            onPress={() => void add()}
-          >
-            Add site
-          </Button>
-        )}
+      <div className="as-actions as-footer">
         <Button onPress={onBack}>Back</Button>
-        <CancelAction />
+        <span className="as-end">
+          <CancelAction />
+          {probe && !why && (
+            <Button
+              variant="primary"
+              disabled={busy || liveBad || !name.trim()}
+              onPress={() => void add()}
+            >
+              Add site
+            </Button>
+          )}
+        </span>
       </div>
     </section>
   );

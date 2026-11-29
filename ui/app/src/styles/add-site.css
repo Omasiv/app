@@ -52,8 +52,20 @@
 .as-cancel {
   margin-left: auto;
 }
-.as-split > span > .as-cancel {
+/* A step's footer: Back on the left, Cancel then the main action on the right. */
+.as-footer {
+  justify-content: space-between;
+}
+.as-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.as-end > .as-cancel {
   margin-left: 0;
+}
+.as-note {
+  margin: 8px 0 0;
 }
 .as-shtop {
   display: flex;

@@ -119,12 +119,14 @@ export function SignIn({
             <li>It reaches only the repositories you choose.</li>
             <li>You stay signed in; no tokens to paste.</li>
           </ul>
-          <div className="as-actions">
-            {onBack && <Button onPress={onBack}>Back</Button>}
-            <Button variant="primary" disabled={starting} onPress={start}>
-              {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
-            </Button>
-            <CancelAction />
+          <div className="as-actions as-footer">
+            {onBack ? <Button onPress={onBack}>Back</Button> : <span />}
+            <span className="as-end">
+              <CancelAction />
+              <Button variant="primary" disabled={starting} onPress={start}>
+                {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
+              </Button>
+            </span>
           </div>
         </>
       ) : (
