@@ -50,6 +50,9 @@ For documentation orientation, start at `docs/README.md`. Read `docs/foundation.
 | `core/maps/` | Mind map model, discovery and merge: pure, no UI, cgo or OS code (ADR 0068) |
 | `core/api/maps*.go` | Map storage in the Library repo (`maps/<id>/`), refresh and the edit API (ADR 0068) |
 | `ui/app/src/maps/` | Maps list, canvas, inspector, editing, scope dialog and commands (ADR 0068) |
+| `core/housekeeping/` | Reader cleanup checks (failing, moved, duplicate, stale), plans, the plan inbox and the read-only feed snapshot: pure, no UI, cgo or OS code (ADR 0070) |
+| `core/gitsync/gitsync_readonly.go` | `ReadFileAtMain`: a read that writes nothing and runs no recovery, for a second process beside the app (ADR 0070) |
+| `tools/omasiv-mcp/` | Separate module: the `omasiv-mcp` stdio MCP server. Read-only except the plan inbox; never opens `api.Service` or `gitsync.Open` (ADR 0070, `docs/omasiv-mcp.md`) |
 | `tools/gomobile-smoke/` | Must keep building; proves core is mobile-safe |
 | `docs/` | Plan, ADRs, design docs, spikes |
 | `examples/` | One small buildable site per generator (Hugo, Zola, Jekyll, Astro, Eleventy) for manual testing; see `examples/README.md`. Not in the pnpm workspace |
@@ -106,7 +109,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-M0–M6 are complete. M6 includes the Library and Reader (ADRs 0041–0044), image editing and local checkout (ADRs 0039, 0048–0049, 0063, 0065), deploy integrations (ADRs 0050–0053), cross-posting and its Outbox (ADRs 0054–0062), podcast playback (ADR 0064), and pattern-driven entry filenames (ADR 0066). The current product snapshot is in `docs/foundation.md`; durable decisions are in `docs/adr/`. M7 starts with mind maps: phases 1–4 (model, read-only viewer, editing with scope, SVG and Mermaid export) are implemented (ADR 0068); phase 5 (Planned node to draft) is open. M7's agreed feature scope is recorded in `docs/m7.md`. The newest `.handoff/` file records the current session state.
+M0–M6 are complete. M6 includes the Library and Reader (ADRs 0041–0044), image editing and local checkout (ADRs 0039, 0048–0049, 0063, 0065), deploy integrations (ADRs 0050–0053), cross-posting and its Outbox (ADRs 0054–0062), podcast playback (ADR 0064), and pattern-driven entry filenames (ADR 0066). The current product snapshot is in `docs/foundation.md`; durable decisions are in `docs/adr/`. M7 starts with mind maps: phases 1–4 (model, read-only viewer, editing with scope, SVG and Mermaid export) are implemented (ADR 0068); phase 5 (Planned node to draft) is open. The Reader cleanup MCP tools (`omasiv-mcp`, ADR 0070) are implemented on `m7/reader-cleanup-mcp`. M7's agreed feature scope is recorded in `docs/m7.md`. The newest `.handoff/` file records the current session state.
 
 ## 8. Ending a session
 
