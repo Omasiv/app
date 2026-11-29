@@ -209,3 +209,7 @@
 .pr-header-where:not(:has(.pr-crumb)):has(.pr-crumb-title:empty):has(.pr-header-info:empty) {
   visibility: hidden;
 }
+
+.pr-app-mark {
+  flex: none;
+}

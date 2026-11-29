@@ -1,6 +1,7 @@
 import { Button, CommandPaletteButton, IconButton, SidebarIcon } from "@omasiv/components";
 import type { Ref } from "react";
 import { usePalette } from "@omasiv/palette";
+import { AppMark } from "./AppMark";
 
 export interface Crumb {
   label: string;
@@ -37,6 +38,7 @@ export function Header(p: HeaderProps) {
         </IconButton>
       </span>
       <div className="pr-header-where">
+        <AppMark />
         <nav className="pr-crumbs" aria-label="Breadcrumb">
           {p.crumbs.map((c, i) => (
             <span key={i} className="pr-crumb">
