@@ -292,3 +292,79 @@ func TestRefreshKeepsGoingAndRecordsErrors(t *testing.T) {
 		t.Errorf("items after 304 = %d", len(items))
 	}
 }
+
+// redirectSite serves /feed.xml and redirects /old* with the given hops, each a status code.
+func redirectSite(t *testing.T, hops map[string]struct {
+	code int
+	to   string
+},
+) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/feed.xml", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/rss+xml")
+		fmt.Fprint(w, rssFixture)
+	})
+	for from, hop := range hops {
+		mux.HandleFunc(from, func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, hop.to, hop.code)
+		})
+	}
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestFetch_permanentRedirectSetsMovedTo(t *testing.T) {
+	srv := redirectSite(t, map[string]struct {
+		code int
+		to   string
+	}{
+		"/old": {http.StatusMovedPermanently, "/mid"},
+		"/mid": {http.StatusPermanentRedirect, "/feed.xml"},
+	})
+	f := &Fetcher{Client: srv.Client()}
+	s := NewSource(KindFeed, srv.URL+"/old", "")
+	res, err := f.Fetch(context.Background(), s, Validators{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := srv.URL + "/feed.xml"; res.MovedTo != want {
+		t.Errorf("MovedTo = %q, want %q", res.MovedTo, want)
+	}
+}
+
+func TestFetch_temporaryRedirectLeavesMovedToEmpty(t *testing.T) {
+	srv := redirectSite(t, map[string]struct {
+		code int
+		to   string
+	}{
+		"/old": {http.StatusFound, "/feed.xml"},
+	})
+	f := &Fetcher{Client: srv.Client()}
+	res, err := f.Fetch(context.Background(), NewSource(KindFeed, srv.URL+"/old", ""), Validators{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.MovedTo != "" {
+		t.Errorf("MovedTo = %q, want empty", res.MovedTo)
+	}
+}
+
+func TestFetch_mixedChainIsNotMoved(t *testing.T) {
+	srv := redirectSite(t, map[string]struct {
+		code int
+		to   string
+	}{
+		"/old": {http.StatusMovedPermanently, "/mid"},
+		"/mid": {http.StatusFound, "/feed.xml"},
+	})
+	f := &Fetcher{Client: srv.Client()}
+	res, err := f.Fetch(context.Background(), NewSource(KindFeed, srv.URL+"/old", ""), Validators{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.MovedTo != "" {
+		t.Errorf("MovedTo = %q, want empty", res.MovedTo)
+	}
+}

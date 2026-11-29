@@ -70,3 +70,48 @@ func TestRefreshAppliesFirstPostLimitAfterFailureAndOnLaterChanges(t *testing.T)
 		}
 	}
 }
+
+func TestRefresh_recordsFailingSince(t *testing.T) {
+	fail := true
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if fail {
+			http.Error(w, "down", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/rss+xml")
+		fmt.Fprint(w, `<rss version="2.0"><channel><title>Notes</title>`+
+			`<item><title>One</title><guid>one</guid><link>https://example.test/1</link>`+
+			`<pubDate>Mon, 02 Nov 2026 12:00:00 +0000</pubDate></item></channel></rss>`)
+	}))
+	defer srv.Close()
+
+	st := NewStore(t.TempDir())
+	source := NewSource(KindFeed, srv.URL, "Notes")
+	fetcher := &Fetcher{Client: srv.Client()}
+	t1 := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)
+	t2 := t1.Add(time.Hour)
+
+	Refresh(context.Background(), st, fetcher, []Source{source}, 1, t1)
+	Refresh(context.Background(), st, fetcher, []Source{source}, 1, t2)
+	state, err := st.State(source.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !state.FailingSince.Equal(t1) || state.Failures != 2 {
+		t.Fatalf(
+			"after two failures: FailingSince = %v, Failures = %d",
+			state.FailingSince,
+			state.Failures,
+		)
+	}
+
+	fail = false
+	recovered := Refresh(context.Background(), st, fetcher, []Source{source}, 1, t2.Add(time.Hour))
+	if out := recovered; out[0].Err != nil {
+		t.Fatalf("refresh after recovery = %v", out[0].Err)
+	}
+	state, _ = st.State(source.ID)
+	if !state.FailingSince.IsZero() || state.Failures != 0 || state.LastError != "" {
+		t.Fatalf("after success: %+v", state)
+	}
+}

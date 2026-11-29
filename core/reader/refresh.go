@@ -56,6 +56,10 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 	res, err := f.Fetch(ctx, s, prev.Validators)
 	if err != nil {
 		prev.LastError, prev.ErrorStatus = err.Error(), 0
+		if prev.FailingSince.IsZero() {
+			prev.FailingSince = now
+		}
+		prev.Failures++
 		var se *StatusError
 		if errors.As(err, &se) {
 			prev.ErrorStatus = se.Code
@@ -90,6 +94,7 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 		}
 	}
 	prev.Validators, prev.LastFetch, prev.LastError, prev.ErrorStatus = res.Validators, now, "", 0
+	prev.FailingSince, prev.Failures, prev.MovedTo = time.Time{}, 0, res.MovedTo
 	if err := st.SetState(s.ID, prev); err != nil {
 		o.Err = err
 	}

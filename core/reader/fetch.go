@@ -56,6 +56,8 @@ type Result struct {
 	// Title and SiteURL are what the feed calls itself; used when the subscription has none.
 	Title, SiteURL string
 	Validators     Validators
+	// MovedTo is where a permanent redirect chain (every hop 301 or 308) led; "" otherwise.
+	MovedTo string
 }
 
 // StatusError is a non-2xx answer.
@@ -148,8 +150,9 @@ func (f *Fetcher) feed(ctx context.Context, s Source, v Validators) (Result, err
 		return Result{}, err
 	}
 	defer resp.Body.Close()
+	movedTo := permanentMove(resp, s.URL)
 	if resp.StatusCode == http.StatusNotModified {
-		return Result{NotModified: true, Validators: v}, nil
+		return Result{NotModified: true, Validators: v, MovedTo: movedTo}, nil
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return Result{}, &StatusError{Code: resp.StatusCode}
@@ -169,7 +172,29 @@ func (f *Fetcher) feed(ctx context.Context, s Source, v Validators) (Result, err
 			LastModified: resp.Header.Get("Last-Modified"),
 			Parser:       ParserVersion,
 		},
+		MovedTo: movedTo,
 	}, nil
+}
+
+// permanentMove returns the final address when every redirect hop that led to resp was permanent
+// (301 or 308) and the address differs from the source's; "" otherwise. http.Client links each
+// redirected request back to the response that caused it, so the chain is walked from resp.Request.
+func permanentMove(resp *http.Response, sourceURL string) string {
+	if resp.Request == nil || resp.Request.Response == nil {
+		return ""
+	}
+	for r := resp.Request; r.Response != nil; r = r.Response.Request {
+		switch r.Response.StatusCode {
+		case http.StatusMovedPermanently, http.StatusPermanentRedirect:
+		default:
+			return ""
+		}
+	}
+	final := resp.Request.URL.String()
+	if final == sourceURL {
+		return ""
+	}
+	return final
 }
 
 func capItems(items []Item) []Item {

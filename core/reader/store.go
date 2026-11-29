@@ -21,6 +21,11 @@ type SourceState struct {
 	// LastError is why the last fetch failed; "" = it worked. ErrorStatus is the HTTP status when there was one.
 	LastError   string `json:"lastError,omitempty"`
 	ErrorStatus int    `json:"errorStatus,omitempty"`
+	// FailingSince is when the run of failed fetches began; zero = not failing. Failures counts them.
+	FailingSince time.Time `json:"failingSince,omitempty"`
+	Failures     int       `json:"failures,omitempty"`
+	// MovedTo is the address a permanent (301/308) redirect led to; "" = not moved.
+	MovedTo string `json:"movedTo,omitempty"`
 }
 
 // ReadState is a source's read marks (ADR 0042): published at or before UpTo = read unless in Unread;
