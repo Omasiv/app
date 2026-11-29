@@ -28,6 +28,7 @@
 @import "./notes.css";
 @import "./reader.css";
 @import "./reader-flat.css";
+@import "./reader-cleanup.css";
 @import "./explore.css";
 @import "./explore-flat.css";
 @import "./repo-settings.css";

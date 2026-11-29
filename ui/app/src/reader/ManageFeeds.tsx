@@ -25,6 +25,7 @@ import {
 } from "@pressroom/bridge";
 import { Icon } from "./icons";
 import { FeedTile, kindLabel } from "./FeedTile";
+import { CleanupPlanDialog } from "./cleanup";
 
 const DAY = 86_400_000;
 /** Why a feed needs a look: it's failing, or it hasn't posted in three months. "" = it's fine. */
@@ -285,6 +286,23 @@ export function ManageFeeds({
   const [pane, setPane] = useState<Pane>("feeds");
   const [sel, setSel] = useState("");
   const [q, setQ] = useState("");
+  const [planId, setPlanId] = useState("");
+  const [reviewing, setReviewing] = useState(false);
+  const checkPlans = () =>
+    bridge.listCleanupPlans().then(
+      (plans) => setPlanId(plans[0]?.id ?? ""),
+      () => setPlanId(""),
+    );
+  useEffect(() => {
+    void checkPlans();
+    const again = () => document.visibilityState === "visible" && void checkPlans();
+    window.addEventListener("focus", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("focus", again);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [bridge]); // eslint-disable-line react-hooks/exhaustive-deps
   const needs = sources.filter((s) => healthOf(s));
   const term = q.trim().toLowerCase();
   const shown = (attention && needs.length > 0 ? needs : sources).filter(
@@ -337,6 +355,29 @@ export function ManageFeeds({
       </div>
       {error && <Notice kind="error">{error}</Notice>}
       {message && <Notice kind="success">{message}</Notice>}
+      {planId && (
+        <Notice
+          kind="info"
+          title="A cleanup plan from your assistant is ready"
+          actions={<Button onPress={() => setReviewing(true)}>Review</Button>}
+        >
+          Nothing changes until you review and apply it.
+        </Notice>
+      )}
+      {reviewing && planId && (
+        <CleanupPlanDialog
+          bridge={bridge}
+          planId={planId}
+          onClose={() => {
+            setReviewing(false);
+            void checkPlans();
+          }}
+          onApplied={() => {
+            onChanged();
+            void checkPlans();
+          }}
+        />
+      )}
 
       {pane === "feeds" && (
         <div className="mf">

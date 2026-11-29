@@ -1,0 +1,13 @@
+.rcp-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+}
+.rcp-lines {
+  padding-left: 28px;
+  font-size: 12px;
+}
+.rcp-lines p {
+  margin: 0;
+}
