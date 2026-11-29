@@ -23,8 +23,8 @@ interface BeatSvgProps {
   children: ReactNode;
 }
 
-// Each beat's viewBox crops the shared 130-unit-tall frame horizontally to its art, so the art's
-// left edge is the frame's left edge (preserveAspectRatio xMinYMid keeps it there).
+// Each beat's viewBox crops the shared 130-unit-tall frame horizontally to its art, so the art has
+// no stray margin (preserveAspectRatio xMidYMid centres the art in its column).
 export const BEAT_VIEWBOX: Record<BeatId, string> = {
   signin: "21 0 235 130",
   repository: "19 0 270 130",
@@ -43,7 +43,7 @@ export function BeatSvg({ beat, animate, caption, children }: BeatSvgProps) {
       data-beat={beat}
       data-still={String(!animate)}
       viewBox={BEAT_VIEWBOX[beat]}
-      preserveAspectRatio="xMinYMid meet"
+      preserveAspectRatio="xMidYMid meet"
       className="sc-beat"
     >
       {children}
