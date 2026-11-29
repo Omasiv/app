@@ -301,7 +301,7 @@ func appendSiteCopySourceFields(
 			}
 			continue
 		}
-		value, _ := copyValueAt(values, fieldPath)
+		value := values[field.Name]
 		*out = append(*out, SiteCopySourceField{Path: fieldPath, Field: field, Value: value})
 	}
 }

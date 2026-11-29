@@ -1075,6 +1075,9 @@ func TestCreateSiteCopyMappedMarkdownFieldPreservesText(t *testing.T) {
 			plan.SourceFields,
 		)
 	}
+	if got := plan.SourceFields[1].Value; got != summary {
+		t.Fatalf("PrepareSiteCopy nested source value = %#v, want %#v", got, summary)
+	}
 	if len(plan.Assets) != 1 || len(plan.Assets[0].Occurrences) != 1 ||
 		strings.Join(plan.Assets[0].Occurrences[0].FieldPath, ".") != "seo.summary" {
 		t.Fatalf(

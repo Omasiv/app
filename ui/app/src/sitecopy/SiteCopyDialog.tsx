@@ -70,6 +70,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
   const state = useSiteCopy(bridge, preferences);
   const [destination, setDestination] = useState(initialDestination?.siteId ?? "");
   const [collection, setCollection] = useState(initialDestination?.collection ?? "");
+  const [lastDestination, setLastDestination] = useState(initialDestination ?? null);
   const [schemas, setSchemas] = useState<Record<string, Collection[]>>({});
   const [schemaErrors, setSchemaErrors] = useState<Record<string, string>>({});
   const [bindingTarget, setBindingTarget] = useState("");
@@ -136,6 +137,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
   const handleDestination = (siteId: string) => {
     setDestination(siteId);
     setCollection("");
+    setLastDestination(null);
     displayedFields.current = {};
     state.reset();
   };
@@ -144,14 +146,14 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
     if (r?.draft) onCreated(plan!.destination.siteId, r.draft, r);
   };
   const refreshPreparation = async () => {
-    if (!plan) return;
+    if (!lastDestination) return;
     setRefreshError("");
     try {
       const latest = await bridge.getEntry(sourceSiteId, sourceSnapshot.ref);
       setSourceSnapshot(latest);
       const ready = await state.prepare(
         { siteId: sourceSiteId, entry: latest.ref, base: latest.base },
-        plan.destination,
+        lastDestination,
         true,
       );
       if (!ready)
@@ -268,7 +270,14 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
               fill
               onChange={(c) => {
                 setCollection(c);
-                if (c) void state.prepare(source, { siteId: destination, collection: c });
+                if (c) {
+                  const next = { siteId: destination, collection: c };
+                  setLastDestination(next);
+                  void state.prepare(source, next);
+                } else {
+                  setLastDestination(null);
+                  state.reset();
+                }
               }}
             >
               <option value="">Choose a writable collection</option>
@@ -563,7 +572,7 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
           <Notice
             kind="error"
             actions={
-              plan && /stale|changed|conflict/i.test(state.error) ? (
+              lastDestination && /stale|changed|conflict/i.test(state.error) ? (
                 <Button disabled={state.busy} onPress={() => void refreshPreparation()}>
                   Refresh from saved source
                 </Button>
@@ -574,7 +583,16 @@ export function SiteCopyDialog(props: SiteCopyDialogProps) {
           </Notice>
         )}
         {refreshError && (
-          <Notice kind="error">
+          <Notice
+            kind="error"
+            actions={
+              lastDestination ? (
+                <Button disabled={state.busy} onPress={() => void refreshPreparation()}>
+                  Retry refresh
+                </Button>
+              ) : undefined
+            }
+          >
             <p>{refreshError}</p>
           </Notice>
         )}
