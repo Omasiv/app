@@ -12,6 +12,7 @@ import {
   ResizeSeparator,
   TitleInput,
   Tooltip,
+  toast,
 } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -32,6 +33,8 @@ import {
   type FieldIssue,
   type PublishResult,
   type SaveResult,
+  type SiteSummary,
+  type SiteCopyChoices,
 } from "@pressroom/bridge";
 import {
   EntryForm,
@@ -72,6 +75,9 @@ import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
 import { notifyHeld } from "../held";
 import { Busy, SkelEditor } from "../loading";
+import { SiteCopyDialog } from "../sitecopy";
+import { SITE_COPY_RESUME_KEY } from "../sitecopy/useSiteCopy";
+import type { PreferenceStore } from "@pressroom/theme";
 
 const message = errorText;
 const offlineText = (e: unknown, needs: string) =>
@@ -108,6 +114,11 @@ export interface EntryScreenProps {
   initialLine?: number;
   /** Opens Settings > Services, to sign in to a cross-post destination again. */
   onOpenServices?(): void;
+  sites?: SiteSummary[];
+  preferences?: PreferenceStore;
+  onAddSite?(): void;
+  onConfigureMedia?(siteId: string, collection: string, choices: Partial<SiteCopyChoices>): void;
+  onOpenSiteEntry?(siteId: string, ref: DraftRef["entry"]): void;
 }
 
 /** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
@@ -134,6 +145,11 @@ export function EntryScreen({
   onOpen,
   initialLine,
   onOpenServices,
+  sites = [],
+  preferences,
+  onAddSite,
+  onConfigureMedia,
+  onOpenSiteEntry,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
@@ -214,6 +230,13 @@ export function EntryScreen({
   const [loadedBody, setLoadedBody] = useState("");
   const [draftName, setDraftName] = useState("");
   const [confirm, setConfirm] = useState<"" | "discard" | "direct" | "overwrite">("");
+  const [copyPrompt, setCopyPrompt] = useState(false);
+  const [copySource, setCopySource] = useState<Entry | null>(null);
+  const [copyResume, setCopyResume] = useState<{
+    siteId: string;
+    collection: string;
+    choices?: Partial<SiteCopyChoices>;
+  } | null>(null);
   // The published file changed since this draft began (core: DraftChanges.behind).
   const [behind, setBehind] = useState(false);
   // The draft the publish review is open on (its tip when it opened), and whether the screen leaves when it closes.
@@ -288,6 +311,29 @@ export function EntryScreen({
     setStatus("");
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!entry || !preferences || copySource) return;
+    try {
+      const resume = JSON.parse(preferences.get(SITE_COPY_RESUME_KEY) ?? "null") as {
+        sourceSiteId: string;
+        sourcePath: string;
+        destinationSiteId: string;
+        collection: string;
+        choices?: Partial<SiteCopyChoices>;
+      } | null;
+      if (resume?.sourceSiteId === siteId && resume.sourcePath === entry.ref.path) {
+        setCopyResume({
+          siteId: resume.destinationSiteId,
+          collection: resume.collection,
+          choices: resume.choices,
+        });
+        setCopySource(entry);
+      }
+    } catch {
+      /* a malformed local resume hint is ignored */
+    }
+  }, [entry, preferences, copySource, siteId]);
 
   // The body's images go to the body field's media target, if it names one.
   const bodyMedia = collection.fields.find(
@@ -430,8 +476,8 @@ export function EntryScreen({
     }
   }, [dirty, onDirty]);
 
-  const save = useCallback(async () => {
-    if (!entry || !dirty || saving || entry.readOnly) return;
+  const save = useCallback(async (): Promise<SaveResult | null> => {
+    if (!entry || !dirty || saving || entry.readOnly) return null;
     setSaving(true);
     setError("");
     setStatus("");
@@ -475,13 +521,39 @@ export function EntryScreen({
       );
       onSaved(r);
       saved.current = true;
+      return r;
     } catch (e) {
       setError(message(e));
       setConflict(!!conflictOf(e));
+      return null;
     } finally {
       setSaving(false);
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
+  const beginSiteCopy = async () => {
+    if (!entry || entry.readOnly || entry.pending || (!onOpen && !onOpenSiteEntry)) return;
+    if (dirty) {
+      setCopyPrompt(true);
+      return;
+    }
+    setCopySource(entry);
+    setCopyPrompt(false);
+  };
+  const saveAndContinueCopy = async () => {
+    const current = entry;
+    if (!current) return;
+    const out = await save();
+    if (!out) return;
+    setCopyPrompt(false);
+    setCopySource({
+      ...current,
+      fields: structuredClone(values),
+      body: bodyChanged ? body : current.body,
+      base: out.draft.rev,
+      source: "draft",
+      readOnly: false,
+    });
+  };
   // Records or clears a skip on the entry from the publish review. The review only opens on a saved
   // draft, so this saves just that field, then points the review at the new draft revision.
   const setCrossSkip = async (id: string, skipped: boolean, review = true) => {
@@ -754,6 +826,13 @@ export function EntryScreen({
       run: () => void save(),
     },
     {
+      id: "copy-to-site",
+      title: "Copy to another site",
+      group: "Entry",
+      enabled: !!entry && !entry.readOnly && !entry.pending,
+      run: () => void beginSiteCopy(),
+    },
+    {
       id: "focus",
       title: focusMode ? "Leave focus mode" : "Focus mode",
       keys: "$mod+Shift+f",
@@ -953,6 +1032,15 @@ export function EntryScreen({
                               label: crossNeeds > 0 ? `Cross-post… (${crossNeeds})` : "Cross-post…",
                               title: "Where this entry is cross-posted",
                               onSelect: () => setCrossOpen(true),
+                            },
+                          ]
+                        : []),
+                      ...(!entry.pending
+                        ? [
+                            {
+                              label: "Copy to another site…",
+                              disabled: busy,
+                              onSelect: () => void beginSiteCopy(),
                             },
                           ]
                         : []),
@@ -1227,6 +1315,80 @@ export function EntryScreen({
               </Button>
             </>
           }
+        />
+      )}
+      {copyPrompt && (
+        <Dialog
+          alert
+          open
+          onOpenChange={(open) => !open && setCopyPrompt(false)}
+          title="Save changes before copying?"
+          description="The copy starts from the saved version of this entry."
+          actions={
+            <>
+              <Button onPress={() => setCopyPrompt(false)}>Cancel</Button>
+              <Button
+                variant="primary"
+                disabled={saving}
+                onPress={() => void saveAndContinueCopy()}
+              >
+                <Busy busy={!!saving} busyLabel="Saving…" label="Save and continue" />
+              </Button>
+            </>
+          }
+        />
+      )}
+      {copySource && onOpenSiteEntry && onAddSite && onConfigureMedia && (
+        <SiteCopyDialog
+          bridge={bridge}
+          sourceSiteId={siteId}
+          sourceEntry={copySource}
+          collections={collections}
+          sites={sites}
+          preferences={preferences}
+          onClose={() => {
+            setCopySource(null);
+            setCopyResume(null);
+          }}
+          onAddSite={onAddSite}
+          initialDestination={copyResume ?? undefined}
+          initialChoices={copyResume?.choices}
+          onPrepared={() => {
+            try {
+              preferences?.set(SITE_COPY_RESUME_KEY, "null");
+            } catch {}
+            setCopyResume(null);
+          }}
+          onConfigureMedia={(id, copyCollection, choices) => {
+            try {
+              preferences?.set(
+                SITE_COPY_RESUME_KEY,
+                JSON.stringify({
+                  sourceSiteId: siteId,
+                  sourcePath: copySource.ref.path,
+                  destinationSiteId: id,
+                  collection: copyCollection,
+                  choices,
+                }),
+              );
+            } catch {}
+            onConfigureMedia(id, copyCollection, choices);
+          }}
+          onCreated={(destinationSiteId, draft, result) => {
+            onChanged?.();
+            if (result)
+              toast({
+                title: "Destination draft ready",
+                body: `Copied ${result.copied} media item(s), reused ${result.reused}.`,
+                kind: "success",
+              });
+            try {
+              preferences?.set(SITE_COPY_RESUME_KEY, "null");
+            } catch {}
+            setCopySource(null);
+            setCopyResume(null);
+            onOpenSiteEntry(destinationSiteId, draft.entry);
+          }}
         />
       )}
       {resolving && (

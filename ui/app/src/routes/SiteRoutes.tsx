@@ -175,6 +175,11 @@ export function EntryRoute() {
       collections={c.collections}
       onOpen={(ref) => c.go({ kind: "entry", siteId: s.siteId, ref })}
       onOpenServices={() => c.go({ kind: "settings", siteId: "", tab: "services" })}
+      sites={c.sites}
+      preferences={c.preferences}
+      onAddSite={() => c.go({ kind: "onboarding", step: "add-site" })}
+      onConfigureMedia={(id) => c.go({ kind: "settings", siteId: id, tab: "media" })}
+      onOpenSiteEntry={(id, ref) => c.go({ kind: "entry", siteId: id, ref })}
     />
   );
 }
