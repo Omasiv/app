@@ -63,7 +63,7 @@ export function LivePreview({
       );
     case "ready":
       return (
-        <div>
+        <div className="pe-live-wrap">
           {page ? (
             <PreviewFrame
               url={page.url}

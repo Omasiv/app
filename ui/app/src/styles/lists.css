@@ -156,6 +156,36 @@
   transform-origin: 0 0;
 }
 
+/* Full window: the page fills the stage at the chosen width, like the inspector's, not the
+   prose column's centring (which shrank the frame to its content). */
+.pr-preview-tab.full.site .pr-preview-stage {
+  align-items: stretch;
+  overflow: hidden;
+}
+
+/* What the preview lacks: a small floating pill over the page's corner that expands. */
+.pe-live-wrap {
+  position: relative;
+}
+.pe-live-pill {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  max-width: min(26rem, calc(100% - 24px));
+}
+.pe-live-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.pe-live-pill .pe-live-limits {
+  max-height: 50vh;
+  overflow: auto;
+  font-size: 12.5px;
+}
+
 /* Segmented switches: view, preview mode. */
 .pr-tabs {
   display: inline-flex;
