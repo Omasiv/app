@@ -58,6 +58,18 @@ export function RepositoryStep({
   const [token, setToken] = useState("");
   const [badUrl, setBadUrl] = useState(false);
   const [tries, setTries] = useState(0);
+  // The install page was opened: coming back to the window is when the list has gone stale.
+  const [installing, setInstalling] = useState(false);
+
+  useEffect(() => {
+    if (!installing) return;
+    const back = () => {
+      setInstalling(false);
+      setTries((n) => n + 1);
+    };
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
+  }, [installing]);
 
   useEffect(() => {
     if (!github || other) return;
@@ -237,11 +249,24 @@ export function RepositoryStep({
               .
             </p>
           )}
-          {repos?.installUrl && repos.repositories.length > 0 && (
+          {repos && repos.repositories.length > 0 && (
             <p className="as-foot">
-              Repository missing?{" "}
-              <Button variant="link" onPress={() => void bridge.openUrl(repos.installUrl)}>
-                Install the app on it ↗
+              {repos.installUrl && (
+                <>
+                  Repository missing?{" "}
+                  <Button
+                    variant="link"
+                    onPress={() => {
+                      setInstalling(true);
+                      void bridge.openUrl(repos.installUrl);
+                    }}
+                  >
+                    Install the app on it ↗
+                  </Button>{" "}
+                </>
+              )}
+              <Button variant="link" onPress={() => setTries((n) => n + 1)}>
+                Reload list
               </Button>
             </p>
           )}

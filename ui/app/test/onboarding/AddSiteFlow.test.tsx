@@ -170,6 +170,30 @@ describe("Add site: repository", () => {
     expect(screen.getByText(/no repository matches/i)).toBeTruthy();
   });
 
+  const listCalls = (b: ReturnType<typeof createFakeBridge>) =>
+    b.calls.filter((c) => c.method === "listRepositories").length;
+
+  it("Reload list asks the host for the repositories again", async () => {
+    const { b, user } = setup();
+    await user.click(await screen.findByRole("button", { name: /reload list/i }));
+    await vi.waitFor(() => expect(listCalls(b)).toBe(2));
+    expect(await screen.findByRole("button", { name: /reload list/i })).toBeTruthy();
+  });
+
+  it("coming back from the install page reloads the list once", async () => {
+    const { b, user } = setup();
+    await user.click(await screen.findByRole("button", { name: /install the app on it/i }));
+    expect(listCalls(b)).toBe(1);
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await vi.waitFor(() => expect(listCalls(b)).toBe(2));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(listCalls(b)).toBe(2);
+  });
+
   it("links to installing the app and says the list is cut short", async () => {
     const { b, user } = setup({ truncated: true });
     await user.click(await screen.findByRole("button", { name: /install the app on it/i }));
