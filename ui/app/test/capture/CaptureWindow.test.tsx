@@ -61,4 +61,10 @@ describe("CaptureWindow", () => {
     setup({ library: false });
     expect(await screen.findByRole("button", { name: /Start a library/ })).toBeTruthy();
   });
+
+  it("shows the save shortcut on the Add to Scratchpad button", async () => {
+    setup();
+    const add = await screen.findByRole("button", { name: /Add to Scratchpad/ });
+    expect(add.textContent).toMatch(/Enter/);
+  });
 });

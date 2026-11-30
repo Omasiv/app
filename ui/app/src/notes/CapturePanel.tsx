@@ -1,3 +1,4 @@
+import { formatKeys, usePlatform } from "@omasiv/commands";
 import { Button, Kbd, Notice, TitleInput } from "@omasiv/components";
 import { errorText, type Bridge } from "@omasiv/bridge";
 import { MarkdownEditor } from "@omasiv/editor";
@@ -70,6 +71,7 @@ export function CapturePanel({
   saving = false,
   errorMessage = "",
   onError,
+  saveKeys,
 }: {
   initial: CaptureDraft;
   onChange(draft: CaptureDraft): void;
@@ -79,7 +81,10 @@ export function CapturePanel({
   saving?: boolean;
   errorMessage?: string;
   onError?(message: string): void;
+  /** The key that saves, in command syntax ("$mod+Enter"); shown as a hint on the save button. */
+  saveKeys?: string;
 }) {
+  const platform = usePlatform();
   const [title, setTitle] = useState(initial.title);
   const [body, setBody] = useState(initial.body);
   const [busy, setBusy] = useState(false);
@@ -140,6 +145,12 @@ export function CapturePanel({
         </Button>
         <Button variant="primary" disabled={pending || !body.trim()} onPress={() => void save()}>
           {pending ? "Saving…" : mode === "note" ? "Save note" : "Add to Scratchpad"}
+          {saveKeys && !pending && (
+            <>
+              {" "}
+              <Kbd aria-hidden>{formatKeys(saveKeys, platform)}</Kbd>
+            </>
+          )}
         </Button>
       </div>
     </section>

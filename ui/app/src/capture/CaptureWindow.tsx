@@ -128,6 +128,7 @@ function CaptureBody({ bridge }: { bridge: Bridge }) {
       saving={saving}
       errorMessage={error}
       onError={setError}
+      saveKeys="$mod+Enter"
     />
   );
 }
