@@ -80,11 +80,11 @@ export function IntroStep({ onStart }: IntroStepProps) {
           </div>
         </div>
         <p className="as-intro-lede as-lift" style={beat(2100, 420)}>
-          Write your site straight into its git repository.
+          Your site is a set of Markdown files in a git repository.
         </p>
         <p className="as-intro-note as-lift" style={beat(2250, 420)}>
-          No server in between. You write the file, and your host builds the page from the
-          repository.
+          Write here and your changes go straight into that repository. Your host builds the page,
+          with no server in between.
         </p>
         <div className="as-intro-actions as-lift" style={beat(2500, 380)}>
           <Button variant="primary" onPress={onStart}>
