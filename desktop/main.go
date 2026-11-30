@@ -267,8 +267,6 @@ func main() {
 	// The capture hotkey and its window (ADR 0076). The key is registered once the app exists;
 	// the window opens on the /capture page. A saved capture refreshes the Scratchpad.
 	captureWindow := capture.NewWindow(capture.WailsOpener(app))
-	// Created hidden now, so the first press of the shortcut doesn't wait for the page to load.
-	captureWindow.Warm()
 	hotkey := capture.NewHotkey(app.GlobalShortcut, filepath.Join(base, "omasiv"), captureWindow.Show)
 	if err := hotkey.Start(); err != nil {
 		log.Printf("capture shortcut: %v", err)
