@@ -6,16 +6,19 @@ import (
 	"embed"
 	"errors"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"github.com/omasiv/app/core/api"
 	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/desktop/notify"
 	"github.com/omasiv/app/desktop/platform"
 	"github.com/omasiv/app/desktop/updates"
 )
@@ -87,7 +90,56 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// The main window, for the notifier to ask whether it is in front. Set once the app runs.
+	var mainWindow atomic.Pointer[application.WebviewWindow]
+	inFront := func() bool {
+		w := mainWindow.Load()
+		return w != nil && w.IsVisible() && w.IsFocused()
+	}
+	ns := notifications.New()
+	notifier := notify.New(notify.WailsSender{NS: ns}, filepath.Join(base, "omasiv"), inFront)
+	// The core reports a finished cross-post run and a failing sync; the notifier decides whether
+	// the person hears about it. The core is not in hand until api.New returns, so names are read
+	// through it once it is.
+	var core atomic.Pointer[api.Service]
+	notice := func(k notify.Kind, m notify.Message) {
+		if _, err := notifier.Notify(k, m); err != nil {
+			log.Printf("notification: %v", err)
+		}
+	}
+	// siteAddress is the app address of a site's screen, where a notification about it leads.
+	siteAddress := func(id string) string { return "/sites/" + url.PathEscape(id) + "/overview" }
+	siteName := func(id string) string {
+		if s := core.Load(); s != nil {
+			if sites, err := s.ListSites(); err == nil {
+				for _, site := range sites {
+					if site.ID == id {
+						return site.Name
+					}
+				}
+			}
+		}
+		return id
+	}
 	svc, err := api.New(filepath.Join(base, "omasiv"), platform.NewKeychain(), api.Options{
+		OnOutboxFinished: func(sum api.OutboxRunSummary) {
+			notice(notify.KindCrosspost, notify.Message{
+				Title:  siteName(sum.SiteID) + ": cross-post finished",
+				Body:   notify.CrosspostBody(sum.Posted, sum.Failed),
+				Target: siteAddress(sum.SiteID),
+			})
+		},
+		OnSyncFailed: func(f api.SyncFailure) {
+			body := f.Message
+			if f.SignIn {
+				body = "Sign in again to keep syncing."
+			}
+			notice(notify.KindSync, notify.Message{
+				Title:  siteName(f.SiteID) + ": sync failed",
+				Body:   body,
+				Target: siteAddress(f.SiteID),
+			})
+		},
 		CloneProgress: func(progress api.CloneProgress) {
 			if app := application.Get(); app != nil {
 				app.Event.Emit("clone-progress", progress)
@@ -102,6 +154,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	core.Store(svc)
 
 	// The window asks the page before it closes while something is unsaved: the page tells us
 	// (unsaved-changes), we hold the close and ask it (close-requested), and it answers once the
@@ -128,6 +181,13 @@ func main() {
 		ConfigDir:     filepath.Join(base, "omasiv"),
 		Disabled:      isDevBuild(),
 		PublicKeyText: updates.EmbeddedPublicKey,
+		OnReady: func(version string) {
+			notice(notify.KindUpdate, notify.Message{
+				Title:  "omasiv " + version + " is ready",
+				Body:   "Restart to finish updating.",
+				Target: "/settings/about",
+			})
+		},
 	})
 
 	app := application.New(application.Options{
@@ -138,6 +198,10 @@ func main() {
 			// The shell owns the save dialog and the path; the page supplies only the bytes.
 			application.NewService(platform.NewExportSaver(pickExportPath)),
 			application.NewService(updates.NewPage(updateSvc)),
+			application.NewService(ns),
+			application.NewService(
+				notify.NewPage(notifier, filepath.Join(base, "omasiv"), notify.WailsSender{NS: ns}),
+			),
 		},
 		// Quitting (⌘Q) is held the same way.
 		ShouldQuit: func() bool { return !askToClose() },
@@ -159,9 +223,8 @@ func main() {
 	// The main window. Closing it does not quit the app: on macOS the app stays open without a
 	// window, and clicking its Dock icon opens one again (see the reopen handler below). Quitting
 	// is ⌘Q, or the menu.
-	var mainWindow *application.WebviewWindow
 	openMain := func() {
-		mainWindow = app.Window.NewWithOptions(application.WebviewWindowOptions{
+		w := app.Window.NewWithOptions(application.WebviewWindowOptions{
 			Title:           "omasiv",
 			Width:           1100,
 			Height:          720,
@@ -178,13 +241,30 @@ func main() {
 			},
 			URL: "/",
 		})
-		mainWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 			if askToClose() {
 				e.Cancel()
 			}
 		})
+		mainWindow.Store(w)
 	}
 	openMain()
+	// A click on a notification brings the window forward and says where it leads: the page takes
+	// the target once, and the event tells it to come and take it.
+	ns.OnNotificationResponse(func(r notifications.NotificationResult) {
+		if r.Error != nil {
+			log.Printf("notification response: %v", r.Error)
+			return
+		}
+		target, _ := r.Response.UserInfo["target"].(string)
+		notifier.Clicked(target)
+		if w := mainWindow.Load(); w == nil || !w.IsVisible() {
+			openMain()
+		} else {
+			w.Focus()
+		}
+		app.Event.Emit("notification-opened", target)
+	})
 
 	host.app = app
 	updateSvc.Start()
@@ -211,8 +291,8 @@ func main() {
 	})
 	app.Event.On("close-confirmed", func(*application.CustomEvent) {
 		unsaved.Store(false)
-		if mainWindow != nil {
-			mainWindow.Close()
+		if w := mainWindow.Load(); w != nil {
+			w.Close()
 		}
 	})
 	// Clicking the Dock icon with no window showing opens the main window again (macOS).
