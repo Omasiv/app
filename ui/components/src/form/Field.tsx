@@ -20,15 +20,22 @@ export interface FieldProps {
   help?: ReactNode;
   /** Buttons at the row's end. */
   action?: ReactNode;
+  /**
+   * Where the label sits against a tall control: "center" (the default) in the middle of the row,
+   * "start" on the control's first line. Use "start" for a row whose control is several lines, such
+   * as a RadioGroup, and that has no action.
+   */
+  align?: "center" | "start";
   children?: ReactNode;
 }
 
 /** A settings row: label | control and help | action. Put rows in a Panel. */
-export function Field({ label, help, action, children }: FieldProps) {
+export function Field({ label, help, action, align = "center", children }: FieldProps) {
+  const top = align === "start";
   return (
-    <Row>
+    <Row alignItems={top ? "flex-start" : "center"}>
       {label != null && (
-        <View width={140} flexShrink={0}>
+        <View width={140} flexShrink={0} minHeight={top ? 20 : undefined} justifyContent="center">
           <Label color="$muted">{label}</Label>
         </View>
       )}

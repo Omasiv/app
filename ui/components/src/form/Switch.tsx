@@ -6,8 +6,13 @@ const Track = styled(View, {
   name: "Switch",
   width: 30,
   height: 18,
+  minWidth: 30,
+  minHeight: 18,
+  maxHeight: 18,
   borderRadius: 9,
-  padding: 2,
+  overflow: "hidden",
+  // The thumb is placed, not flowed: its position does not depend on the button's own box model.
+  position: "relative",
   backgroundColor: "$line",
   cursor: "pointer",
   borderWidth: 0,
@@ -19,11 +24,14 @@ const Track = styled(View, {
 
 const Thumb = styled(View, {
   name: "SwitchThumb",
+  position: "absolute",
+  top: 2,
+  left: 2,
   width: 14,
   height: 14,
   borderRadius: 7,
   backgroundColor: "$panel",
-  variants: { on: { true: { transform: [{ translateX: 12 }] } } } as const,
+  variants: { on: { true: { left: 14 } } } as const,
 });
 
 export interface SwitchProps {

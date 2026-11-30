@@ -7,7 +7,6 @@ const Option = styled(View, {
   flexDirection: "row",
   alignItems: "flex-start",
   gap: "2",
-  paddingVertical: "1",
   cursor: "pointer",
   variants: { disabled: { true: { opacity: 0.5, cursor: "default" } } } as const,
 });
@@ -67,9 +66,12 @@ export function RadioGroup<T extends string>({
               }}
             />
             <View gap="1" flex={1} minWidth={0}>
-              <Label fontWeight="400" render={<label htmlFor={id} />}>
-                {o.label}
-              </Label>
+              {/* A 20px line, so the circle (2px down, 16px tall) sits on the middle of it. */}
+              <View minHeight={20} justifyContent="center">
+                <Label fontWeight="400" render={<label htmlFor={id} />}>
+                  {o.label}
+                </Label>
+              </View>
               {o.description && <Help id={`${id}-d`}>{o.description}</Help>}
             </View>
           </Option>
