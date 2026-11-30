@@ -1,4 +1,5 @@
-import { App as Omasiv, CaptureWindow } from "@omasiv/app";
+import { CaptureWindow } from "@omasiv/app/src/capture";
+import { lazy, Suspense } from "react";
 import "@omasiv/app/src/styles/base.css";
 import "@omasiv/app/src/styles/app.css";
 import "@omasiv/components/src/styles/components.css";
@@ -41,11 +42,17 @@ const preferences: PreferenceStore = {
   },
 };
 
+// The main shell is its own chunk, loaded only for the main window: the capture window (ADR 0076)
+// runs this same entry at /capture and needs only the small capture editor.
+const Omasiv = lazy(() => import("@omasiv/app").then((m) => ({ default: m.App })));
+
 export default function App() {
-  // The capture hotkey's window loads this same bundle at /capture (ADR 0076): only the small
-  // capture editor, with no shell around it.
   if (window.location.pathname === "/capture") {
     return <CaptureWindow bridge={wailsBridge} preferences={preferences} />;
   }
-  return <Omasiv bridge={wailsBridge} preferences={preferences} dev={import.meta.env.DEV} />;
+  return (
+    <Suspense fallback={null}>
+      <Omasiv bridge={wailsBridge} preferences={preferences} dev={import.meta.env.DEV} />
+    </Suspense>
+  );
 }
