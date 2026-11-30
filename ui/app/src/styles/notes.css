@@ -105,12 +105,9 @@
   height: 0;
 }
 :root[data-platform="mac"] .pr-capture-bar {
-  height: 38px;
+  height: 14px;
   margin: 0 -16px;
   --wails-draggable: drag;
-}
-:root[data-platform="mac"][data-fullscreen] .pr-capture-bar {
-  height: 14px;
 }
 .pr-capture-window .pr-capture-panel {
   flex: 1;

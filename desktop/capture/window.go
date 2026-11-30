@@ -62,14 +62,19 @@ func (w *Window) Hide() {
 // over a full-screen app on macOS (the design's decision; the manual check is in the plan).
 func WindowOptions() application.WebviewWindowOptions {
 	return application.WebviewWindowOptions{
-		Title:       "Capture",
-		Width:       420,
-		Height:      340,
-		MinWidth:    320,
-		MinHeight:   280,
-		URL:         "/capture",
-		Hidden:      true,
-		AlwaysOnTop: true,
+		Title:     "Capture",
+		Width:     420,
+		Height:    340,
+		MinWidth:  320,
+		MinHeight: 280,
+		URL:       "/capture",
+		Hidden:    true,
+		// No traffic lights: the capture window is closed with Escape or Dismiss, not a button.
+		MinimiseButtonState:   application.ButtonHidden,
+		MaximiseButtonState:   application.ButtonHidden,
+		FullscreenButtonState: application.ButtonHidden,
+		CloseButtonState:      application.ButtonHidden,
+		AlwaysOnTop:           true,
 		Mac: application.MacWindow{
 			// A non-activating panel: showing it does not activate omasiv, so macOS does not move
 			// the user out of a full-screen app to omasiv's Space.

@@ -1,4 +1,4 @@
-import { Button, Notice, TitleInput } from "@omasiv/components";
+import { Button, Kbd, Notice, TitleInput } from "@omasiv/components";
 import { errorText, type Bridge } from "@omasiv/bridge";
 import { MarkdownEditor } from "@omasiv/editor";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -136,7 +136,7 @@ export function CapturePanel({
           Discard draft
         </Button>
         <Button disabled={pending} onPress={onDismiss}>
-          Dismiss
+          Dismiss <Kbd>esc</Kbd>
         </Button>
         <Button variant="primary" disabled={pending || !body.trim()} onPress={() => void save()}>
           {pending ? "Saving…" : mode === "note" ? "Save note" : "Add to Scratchpad"}
