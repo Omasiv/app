@@ -13,6 +13,7 @@ import { DevtoIdentities } from "./DevtoIdentities";
 import { DeployHostAccounts } from "./DeployHost";
 import { SyncSettings } from "./SyncSettings";
 import { RepositorySettings } from "./RepositorySettings";
+import { CaptureShortcut } from "./CaptureShortcut";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { settingsLabel, type SettingsTab } from "./settingsTabs";
 import { AboutApp, AboutUpdates } from "../updates";
@@ -38,6 +39,7 @@ export interface AccountSettingsProps {
 }
 
 type Part =
+  | "capture"
   | "git"
   | "identities"
   | "storage"
@@ -136,6 +138,11 @@ const PAGES: Record<
     },
     { part: "keyboard", title: "Keyboard", help: "The shortcuts in effect on this screen." },
     {
+      part: "capture",
+      title: "Capture",
+      help: "A shortcut that opens a quick-note window from any app. Kept on this device.",
+    },
+    {
       part: "sync",
       title: "Sync & offline",
       help: "How drafts and changes to your live site reach your host. Kept on this device.",
@@ -191,6 +198,8 @@ export function AccountSettings(p: AccountSettingsProps) {
         return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="reader" />;
       case "keyboard":
         return <KeyboardShortcuts />;
+      case "capture":
+        return <CaptureShortcut bridge={p.bridge} />;
       case "about":
         return <AboutApp bridge={p.bridge} />;
       case "updates":
