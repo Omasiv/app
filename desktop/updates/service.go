@@ -77,6 +77,8 @@ type Options struct {
 	StartDelay time.Duration
 	// Interval is how often checks run after the first.
 	Interval time.Duration
+	// OnReady is told once for each version that is downloaded and ready to restart into. nil = not told.
+	OnReady func(version string)
 }
 
 // Service checks for updates on a schedule, on demand, and on the page's request.
@@ -89,6 +91,9 @@ type Service struct {
 
 	startDelay time.Duration
 	interval   time.Duration
+	// onReady is told once per ready version; announced is the last one told. Guarded by flow.
+	onReady   func(version string)
+	announced string
 	// install downloads, verifies and stages a release Check found. It is DownloadAndInstall in
 	// production; tests replace it, since the real one swaps the running binary.
 	install func(context.Context) error
@@ -118,6 +123,7 @@ func New(u *updater.Updater, emit func(name string, data any), opts Options) *Se
 		dir:        opts.ConfigDir,
 		startDelay: opts.StartDelay,
 		interval:   opts.Interval,
+		onReady:    opts.OnReady,
 		ctx:        ctx,
 		cancel:     cancel,
 		status: Status{
@@ -347,6 +353,10 @@ func (s *Service) checkNow(ctx context.Context) {
 			st.Phase = PhaseReady
 			st.LastChecked = checked
 		})
+		if v := rel.Version; s.onReady != nil && v != s.announced {
+			s.announced = v
+			s.onReady(v)
+		}
 	}
 }
 

@@ -322,3 +322,20 @@ func drain(ch chan struct{}) {
 		}
 	}
 }
+
+func TestReadyVersionIsAnnouncedOnce(t *testing.T) {
+	priv, pub := newTestKey(t)
+	f := signedFixture(t, priv)
+	var told []string
+	s, _ := newTestService(t, f, pub, func(o *Options) {
+		o.OnReady = func(v string) { told = append(told, v) }
+	})
+	stubInstall(s, nil)
+
+	s.checkNow(context.Background())
+	s.checkNow(context.Background()) // ready again: same version, nothing new to say
+
+	if len(told) != 1 {
+		t.Fatalf("announced %v, want the ready version once", told)
+	}
+}
