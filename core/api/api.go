@@ -46,6 +46,8 @@ type Service struct {
 	overviewMu             sync.Mutex
 	timesMu                sync.Mutex // media-times.json
 	cloneProgress          func(CloneProgress)
+	onOutboxFinished       func(OutboxRunSummary)
+	onSyncFailed           func(SyncFailure)
 	repoTransitionHook     func(string) error    // deterministic interruption point for durable repo transitions
 	siteCopyTransitionHook func(string) error    // deterministic site-copy crash-window tests
 	cleanupApplyHook       func(sourceID string) // test seam: runs between an entry's two checks
@@ -126,6 +128,12 @@ type Service struct {
 type Options struct {
 	// CloneProgress receives transient lifecycle events for AddSiteTracked.
 	CloneProgress func(CloneProgress)
+	// OnOutboxFinished is told when a cross-post run drains its queue, with what it sent (not
+	// when Stop ends a run). OnSyncFailed is told when a site's sync starts failing, once per
+	// failure, not while it is offline. Both are called from the goroutine that found the change,
+	// and may not call back into Service while holding a lock. nil = not told.
+	OnOutboxFinished func(OutboxRunSummary)
+	OnSyncFailed     func(SyncFailure)
 
 	GitHub hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
 	GitLab hosts.GitLabConfig // ClientID "" = GitLab sign-in is off
@@ -240,7 +248,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		cloneProgress: opts.CloneProgress, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
+		cloneProgress: opts.CloneProgress, onOutboxFinished: opts.OnOutboxFinished, onSyncFailed: opts.OnSyncFailed, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
 		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, localGit: opts.LocalGit, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv, deployConns: conns,
@@ -444,8 +452,8 @@ type SyncBlock struct {
 func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err error) {
 	changed := false
 	defer func() {
-		if !errors.Is(err, ErrNotFound) {
-			s.noteSync(siteID, err)
+		if !errors.Is(err, ErrNotFound) && s.noteSync(siteID, err) && s.onSyncFailed != nil {
+			s.onSyncFailed(SyncFailure{SiteID: siteID, Message: errorMessage(err), SignIn: errors.Is(err, ErrAuth)})
 		}
 		if err == nil && (changed || len(res.Published) > 0 || len(res.Pushed) > 0) {
 			s.recordActivity(siteID, "sync", nil, "", len(res.Published)+len(res.Pushed))

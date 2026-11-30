@@ -71,6 +71,25 @@ type outboxRun struct {
 	recovered bool
 	nextAt    map[string]time.Time // per destination: no post before this
 	wake      chan struct{}
+	// posted and failed count this run's results; finished is the summary to report once the run
+	// drains. All three are guarded by outboxMu.
+	posted, failed int
+	finished       *OutboxRunSummary
+}
+
+// OutboxRunSummary is what a cross-post run sent: the posts that went up and the ones that failed.
+type OutboxRunSummary struct {
+	SiteID string `json:"siteID"`
+	Posted int    `json:"posted"`
+	Failed int    `json:"failed"`
+}
+
+// closeCounts ends the run's counts, keeping a summary when anything was sent. Caller holds outboxMu.
+func (r *outboxRun) closeCounts(siteID string) {
+	if r.posted+r.failed > 0 {
+		r.finished = &OutboxRunSummary{SiteID: siteID, Posted: r.posted, Failed: r.failed}
+	}
+	r.posted, r.failed = 0, 0
 }
 
 type outboxFile struct {
@@ -428,6 +447,13 @@ func (s *Service) runOutbox(siteID string, r *outboxRun) {
 	for {
 		job, wait := s.nextOutboxJob(siteID, r)
 		if job == nil && wait == 0 {
+			s.outboxMu.Lock()
+			fin := r.finished
+			r.finished = nil
+			s.outboxMu.Unlock()
+			if fin != nil && s.onOutboxFinished != nil {
+				s.onOutboxFinished(*fin)
+			}
 			return
 		}
 		if job == nil {
@@ -452,6 +478,7 @@ func (s *Service) nextOutboxJob(siteID string, r *outboxRun) (*OutboxJob, time.D
 	now := time.Now()
 	if r.stop {
 		r.running = false
+		r.posted, r.failed = 0, 0
 		return nil, 0
 	}
 	var soonest time.Time
@@ -488,6 +515,7 @@ func (s *Service) nextOutboxJob(siteID string, r *outboxRun) (*OutboxJob, time.D
 	}
 	if soonest.IsZero() {
 		r.running = false
+		r.closeCounts(siteID)
 		return nil, 0
 	}
 	return nil, time.Until(soonest) + time.Millisecond
@@ -566,9 +594,19 @@ func (s *Service) sendOutboxJob(siteID string, r *outboxRun, j OutboxJob) {
 		set(JobWaiting, "", "")
 		return
 	}
+	countResult := func(posted bool) {
+		s.outboxMu.Lock()
+		defer s.outboxMu.Unlock()
+		if posted {
+			r.posted++
+		} else {
+			r.failed++
+		}
+	}
 	switch out.State {
 	case "posted":
 		set(JobPosted, "", out.URL)
+		countResult(true)
 	case "signedout":
 		set(JobSignedOut, "Sign in to "+d.Name+" to continue.", "")
 	default:
@@ -588,6 +626,7 @@ func (s *Service) sendOutboxJob(siteID string, r *outboxRun, j OutboxJob) {
 			})
 		default:
 			set(JobFailed, out.Detail, "")
+			countResult(false)
 		}
 	}
 }

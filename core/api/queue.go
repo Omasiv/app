@@ -254,18 +254,31 @@ func errorMessage(err error) string {
 }
 
 // noteSync remembers how the last sync of a site went, for ListQueue.
-func (s *Service) noteSync(siteID string, err error) {
+// SyncFailure says a site's sync has started failing: what the person should know, and whether
+// they need to sign in again. Offline is not a failure to report.
+type SyncFailure struct {
+	SiteID  string `json:"siteID"`
+	Message string `json:"message"`
+	SignIn  bool   `json:"signIn"`
+}
+
+// noteSync records a sync's outcome. It reports true when this failure is news: the site was not
+// already failing for a reason worth telling the person about.
+func (s *Service) noteSync(siteID string, err error) (news bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err == nil {
 		delete(s.syncErrs, siteID)
-		return
+		return false
 	}
+	prev, was := s.syncErrs[siteID]
+	offline := errors.Is(err, ErrOffline)
 	s.syncErrs[siteID] = syncFailure{
 		msg:     errorMessage(err),
-		offline: errors.Is(err, ErrOffline),
+		offline: offline,
 		signIn:  errors.Is(err, ErrAuth),
 	}
+	return !offline && !(was && !prev.offline)
 }
 
 // ListQueue lists what is not on the host yet: drafts with saves ahead of
