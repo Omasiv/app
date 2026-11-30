@@ -177,11 +177,7 @@ func (s *Service) setup(u *updater.Updater, opts Options) error {
 	}
 	// No window ever opens (WindowNone) and the Wails schedule stays off (CheckInterval zero):
 	// this service calls Check and DownloadAndInstall itself, so it knows each phase.
-	if err := u.Init(updater.Config{
-		CurrentVersion: opts.Version,
-		Providers:      []updater.Provider{cp},
-		Window:         updater.WindowNone,
-	}); err != nil {
+	if err := u.Init(updaterConfig(opts.Version, cp, key)); err != nil {
 		return fmt.Errorf("init updater: %w", err)
 	}
 	s.u = u
@@ -379,4 +375,16 @@ func (s *Service) update(change func(*Status)) {
 	snapshot := s.status
 	s.mu.Unlock()
 	s.emit(EventChanged, snapshot)
+}
+
+// updaterConfig is the Wails updater's config. Its PublicKey is the trust root Wails checks every
+// release signature against; without it a signed release fails with "none configured", so the key
+// goes here as well as to the provider, which only attaches the signature.
+func updaterConfig(version string, cp *channelProvider, key []byte) updater.Config {
+	return updater.Config{
+		CurrentVersion: version,
+		Providers:      []updater.Provider{cp},
+		Window:         updater.WindowNone,
+		PublicKey:      key,
+	}
 }

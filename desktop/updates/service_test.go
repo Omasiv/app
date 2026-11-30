@@ -1,6 +1,7 @@
 package updates
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
@@ -403,5 +404,16 @@ func TestSwitchingChannelDropsTheStagedUpdate(t *testing.T) {
 	}
 	if st := s.Status(); st.AvailableVersion != "" {
 		t.Errorf("available version = %q after the channel changed, want none", st.AvailableVersion)
+	}
+}
+
+// The Wails updater checks signatures against Config.PublicKey, not the provider's key. A signed
+// release is refused unless that field is set (the v0.0.1-beta.4 install error).
+func TestUpdaterConfigCarriesThePublicKey(t *testing.T) {
+	_, pub := newTestKey(t)
+	cp := &channelProvider{}
+	cfg := updaterConfig("0.0.1", cp, pub)
+	if !bytes.Equal(cfg.PublicKey, pub) {
+		t.Fatalf("updater Config.PublicKey = %x, want the release key %x", cfg.PublicKey, pub)
 	}
 }
