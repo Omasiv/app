@@ -72,6 +72,7 @@ import {
   ChevronsUpDownIcon,
   ChevronUpIcon,
   CloseIcon,
+  TrashIcon,
   CloudIcon,
   FileIcon,
   FolderIcon,
@@ -860,6 +861,7 @@ function FormSamples() {
           <ListIcon />
           <PlusIcon />
           <CloseIcon />
+          <TrashIcon />
           <CheckIcon />
           <RefreshIcon />
           <WarnIcon />

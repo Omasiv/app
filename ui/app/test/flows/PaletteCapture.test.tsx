@@ -357,7 +357,7 @@ describe("Library capture from the command palette", () => {
     openPalette();
     await user.click(await screen.findByRole("option", { name: /^Write to Scratchpad/ }));
     await user.type(await screen.findByRole("textbox", { name: /body/i }), "Quick capture");
-    await user.click(screen.getByRole("button", { name: "Add to Scratchpad" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(async () => expect((await bridge.getScratchpad()).body).toBe("Quick capture\n"));
     expect(go).not.toHaveBeenCalled();
     expect(screen.getByText("Current route stays here")).toBeTruthy();

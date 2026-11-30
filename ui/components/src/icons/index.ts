@@ -22,5 +22,6 @@ export {
   SearchIcon,
   SidebarIcon,
   StarIcon,
+  TrashIcon,
   WarnIcon,
 } from "./icons";

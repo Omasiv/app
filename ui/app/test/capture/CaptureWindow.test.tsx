@@ -62,9 +62,23 @@ describe("CaptureWindow", () => {
     expect(await screen.findByRole("button", { name: /Start a library/ })).toBeTruthy();
   });
 
-  it("shows the save shortcut on the Add to Scratchpad button", async () => {
+  it("shows the save shortcut on the Add button", async () => {
     setup();
-    const add = await screen.findByRole("button", { name: /Add to Scratchpad/ });
+    const add = await screen.findByRole("button", { name: /^Add/ });
     expect(add.textContent).toMatch(/Enter/);
+  });
+
+  it("saves on the shortcut while the cursor is in the editor", async () => {
+    const { bridge, capture } = setup();
+    const user = userEvent.setup();
+    const editor = await screen.findByRole("textbox", { name: /body/i });
+    await user.type(editor, "typed in the editor");
+    const content = editor.querySelector(".cm-content") ?? editor;
+    fireEvent.keyDown(content, { key: "Enter", code: "Enter", ctrlKey: true });
+    await waitFor(async () =>
+      expect((await bridge.getScratchpad()).body).toContain("typed in the editor"),
+    );
+    await waitFor(() => expect(capture.hideCount()).toBe(1));
+    expect((await bridge.getScratchpad()).body).not.toMatch(/\n\s*\n\s*\n/);
   });
 });

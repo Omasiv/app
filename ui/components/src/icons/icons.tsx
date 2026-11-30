@@ -21,6 +21,11 @@ export const CloseIcon = createIcon("CloseIcon", <path d="M6 6l12 12M18 6L6 18" 
 
 export const CheckIcon = createIcon("CheckIcon", <path d="M5 12l5 5 9-10" />);
 
+export const TrashIcon = createIcon(
+  "TrashIcon",
+  <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />,
+);
+
 export const RefreshIcon = createIcon(
   "RefreshIcon",
   <path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10" />,

@@ -38,6 +38,8 @@ export interface MarkdownEditorProps {
   focus?: boolean;
   /** Esc inside the editor while focus writing is on. */
   onExitFocus?(): void;
+  /** Mod+Enter inside the editor: the surface's save. Without it, Mod+Enter inserts a line. */
+  onSubmit?(): void;
   onChange(value: string): void;
   /** The current selection in UTF-16 offsets, matching JavaScript string slicing. */
   onSelection?(selection: { from: number; to: number; text: string }): void;
@@ -128,6 +130,7 @@ export function MarkdownEditor({
   writingSurface = false,
   focus,
   onExitFocus,
+  onSubmit,
   onChange,
   onSelection,
   uploadImage,
@@ -160,6 +163,8 @@ export function MarkdownEditor({
   canRef.current = !!references && !readOnly;
   const exitFocus = useRef(onExitFocus);
   exitFocus.current = focus ? onExitFocus : undefined;
+  const submit = useRef(onSubmit);
+  submit.current = onSubmit;
   const changed = useRef(onChange);
   changed.current = onChange;
   const selectionChanged = useRef(onSelection);
@@ -188,11 +193,16 @@ export function MarkdownEditor({
         doc: value,
         extensions: [
           // Above everything else, so Esc leaves focus writing even if a menu or the default keymap would take it.
+          // Also above the default keymap, which takes Mod+Enter for a blank line.
           Prec.highest(
             keymap.of([
               {
                 key: "Escape",
                 run: () => (exitFocus.current ? (exitFocus.current(), true) : false),
+              },
+              {
+                key: "Mod-Enter",
+                run: () => (submit.current ? (submit.current(), true) : false),
               },
             ]),
           ),

@@ -1,5 +1,5 @@
 import { formatKeys, usePlatform } from "@omasiv/commands";
-import { Button, Kbd, Notice, TitleInput } from "@omasiv/components";
+import { Button, IconButton, Kbd, Notice, TitleInput, TrashIcon } from "@omasiv/components";
 import { errorText, type Bridge } from "@omasiv/bridge";
 import { MarkdownEditor } from "@omasiv/editor";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -132,19 +132,26 @@ export function CapturePanel({
           value={body}
           readOnly={pending}
           toolbarPosition="top"
+          onSubmit={saveKeys && !pending ? () => void save() : undefined}
           onChange={(value) => changed({ body: value })}
           focusEnd={1}
         />
       </div>
       <div className="pr-capture-actions">
-        <Button disabled={pending} onPress={onDiscard}>
-          Discard draft
-        </Button>
-        <Button disabled={pending} onPress={onDismiss}>
+        <IconButton label="Discard draft" danger disabled={pending} onPress={onDiscard}>
+          <TrashIcon />
+        </IconButton>
+        <span className="pr-capture-spacer" />
+        <Button variant="ghost" size="small" disabled={pending} onPress={onDismiss}>
           Dismiss <Kbd>esc</Kbd>
         </Button>
-        <Button variant="primary" disabled={pending || !body.trim()} onPress={() => void save()}>
-          {pending ? "Saving…" : mode === "note" ? "Save note" : "Add to Scratchpad"}
+        <Button
+          variant="primary"
+          size="small"
+          disabled={pending || !body.trim()}
+          onPress={() => void save()}
+        >
+          {pending ? "Saving…" : mode === "note" ? "Save note" : "Add"}
           {saveKeys && !pending && (
             <>
               {" "}

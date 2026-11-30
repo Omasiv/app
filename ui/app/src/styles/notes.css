@@ -156,12 +156,15 @@
 .pr-capture-body .pe-editor {
   min-height: 140px;
 }
+/* One quiet row: the destructive and close actions are ghosts; the add is the one primary action. */
 .pr-capture-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.pr-capture-spacer {
+  flex: 1;
 }
 .pr-capture-setup {
   display: grid;
