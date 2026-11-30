@@ -12,10 +12,12 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"github.com/omasiv/app/core/api"
 	"github.com/omasiv/app/core/hosts"
 	"github.com/omasiv/app/desktop/platform"
+	"github.com/omasiv/app/desktop/updates"
 )
 
 // githubClientID is the client ID of the GitHub App users sign in to. It is
@@ -39,6 +41,29 @@ var gitlabClientID = "8bc919c527ab53b2ddae8000c169e5677d687d13c38ee984e5f3cc9d61
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+// updaterHost is the Wails updater's view of the app. The updater needs the app, and the app's
+// service list is fixed when it is made, so app is set right after application.New.
+type updaterHost struct {
+	app *application.App
+}
+
+// Emit sends an event to the page.
+func (h *updaterHost) Emit(name string, data ...any) bool {
+	return h.app.Event.Emit(name, data...)
+}
+
+// OnEvent calls back when the page or the shell emits name.
+func (h *updaterHost) OnEvent(name string, callback func(payload any)) func() {
+	return h.app.Event.On(name, func(e *application.CustomEvent) { callback(e.Data) })
+}
+
+// OpenWindow is never called: the updater runs with updater.WindowNone (ADR 0073), so no
+// update window opens. It returns nil for that reason.
+func (h *updaterHost) OpenWindow(updater.WindowOptions) updater.WindowHandle { return nil }
+
+// Quit begins the app's normal shutdown, as a restart needs.
+func (h *updaterHost) Quit() { h.app.Quit() }
 
 // pickExportPath shows the native save dialog and returns the chosen path, "" when cancelled.
 func pickExportPath(suggestedName, filterName, pattern string) (string, error) {
@@ -92,6 +117,19 @@ func main() {
 		return true
 	}
 
+	// Updates are checked on start and daily, and reported to the page (ADR 0073). A development
+	// build has them off; the page then says so.
+	host := &updaterHost{}
+	updateSvc := updates.New(updater.New(host), func(name string, data any) {
+		host.Emit(name, data)
+	}, updates.Options{
+		Version:       version,
+		Repository:    updateRepository,
+		ConfigDir:     filepath.Join(base, "omasiv"),
+		Disabled:      isDevBuild(),
+		PublicKeyText: updates.EmbeddedPublicKey,
+	})
+
 	app := application.New(application.Options{
 		Name:        "omasiv",
 		Description: "Git-backed Markdown CMS for static sites",
@@ -99,11 +137,15 @@ func main() {
 			application.NewService(svc),
 			// The shell owns the save dialog and the path; the page supplies only the bytes.
 			application.NewService(platform.NewExportSaver(pickExportPath)),
+			application.NewService(updates.NewPage(updateSvc)),
 		},
 		// Quitting (⌘Q) is held the same way.
 		ShouldQuit: func() bool { return !askToClose() },
 		// Generators started for the live preview end with the app.
-		OnShutdown: svc.StopPreviews,
+		OnShutdown: func() {
+			updateSvc.Stop()
+			svc.StopPreviews()
+		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
@@ -129,15 +171,11 @@ func main() {
 		URL: "/",
 	})
 
-	// The updater is off in a development build (updates is nil then). A failure only costs the
-	// update items, so it is logged and the app runs on.
-	updates, err := setupUpdater(app, filepath.Join(base, "omasiv"))
-	if err != nil {
-		app.Logger.Error("updater", "error", err)
-	}
+	host.app = app
+	updateSvc.Start()
 
 	menu, menuItems := buildMenu(func(command string) { app.Event.Emit(eventMenuCommand, command) })
-	addUpdateMenu(menu, updates)
+	addUpdateMenu(menu, updateSvc)
 	app.Menu.Set(menu)
 	app.Event.On(eventMenuEnabled, func(e *application.CustomEvent) {
 		ids, _ := e.Data.([]any)

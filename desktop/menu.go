@@ -1,9 +1,11 @@
 package main
 
 import (
-	"context"
+	"log"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/omasiv/app/desktop/updates"
 )
 
 // The menu bar's own items. Each one runs a command the page has registered (ui/commands), by id,
@@ -119,8 +121,8 @@ func buildMenu(emit func(command string)) (*application.Menu, map[string]*applic
 // item at an index, so its About item is removed and the head is rebuilt (About, then the update
 // items), which leaves the rest of the menu in place. Elsewhere the app menu does not exist, so
 // they go at the end of the Help menu. A nil u (a development build) adds nothing.
-func addUpdateMenu(menu *application.Menu, u *updaterControl) {
-	if u == nil {
+func addUpdateMenu(menu *application.Menu, u *updates.Service) {
+	if u == nil || u.Status().Phase == updates.PhaseDisabled {
 		return
 	}
 	if appItem := menu.FindByRole(application.AppMenu); appItem != nil {
@@ -143,26 +145,27 @@ func addUpdateMenu(menu *application.Menu, u *updaterControl) {
 }
 
 // addUpdateItems adds the update check and the channel radios to m.
-func addUpdateItems(m *application.Menu, u *updaterControl) {
+func addUpdateItems(m *application.Menu, u *updates.Service) {
 	m.Add("Check for Updates…").OnClick(func(*application.Context) {
-		u.CheckNow(context.Background())
+		u.CheckNow()
 	})
 	channels := m.AddSubmenu("Update Channel")
 	stable := channels.AddRadio("Stable", true)
 	beta := channels.AddRadio("Beta", true)
 	showChannel := func() {
-		stable.SetChecked(u.Channel() == channelStable)
-		beta.SetChecked(u.Channel() == channelBeta)
+		ch := u.Status().Channel
+		stable.SetChecked(ch == updates.ChannelStable)
+		beta.SetChecked(ch == updates.ChannelBeta)
 	}
-	pick := func(c channel) func(*application.Context) {
+	pick := func(c updates.Channel) func(*application.Context) {
 		return func(*application.Context) {
-			if err := u.SetChannel(c); err != nil {
-				u.app.Logger.Error("update channel", "error", err)
+			if err := u.SetChannel(string(c)); err != nil {
+				log.Printf("update channel: %v", err)
 			}
 			showChannel()
 		}
 	}
-	stable.OnClick(pick(channelStable))
-	beta.OnClick(pick(channelBeta))
+	stable.OnClick(pick(updates.ChannelStable))
+	beta.OnClick(pick(updates.ChannelBeta))
 	showChannel()
 }
