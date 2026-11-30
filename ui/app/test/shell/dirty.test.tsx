@@ -214,10 +214,10 @@ describe("dirty guard", () => {
 
 describe("window close", () => {
   function setup(dirty: boolean) {
-    let ask: () => void = () => {};
+    let ask: (quit: boolean) => void = () => {};
     const bridge = {
       setUnsavedChanges: vi.fn(),
-      onCloseRequested: (cb: () => void) => {
+      onCloseRequested: (cb: (quit: boolean) => void) => {
         ask = cb;
         return () => {};
       },
@@ -230,7 +230,7 @@ describe("window close", () => {
         <WindowCloseGuard bridge={bridge} />
       </DirtyProvider>,
     );
-    return { bridge, ask: () => ask(), save };
+    return { bridge, ask: (quit = false) => ask(quit), save };
   }
 
   it("tells the window whether something is unsaved", () => {
@@ -264,6 +264,12 @@ describe("window close", () => {
       );
     await vi.waitFor(() => expect(bridge.confirmClose).toHaveBeenCalledOnce());
     expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("a confirmed quit tells the shell to quit, not only to close", () => {
+    const { bridge, ask } = setup(false);
+    ask(true);
+    expect(bridge.confirmClose).toHaveBeenCalledWith(true);
   });
 
   it("with nothing unsaved a close request just closes", () => {

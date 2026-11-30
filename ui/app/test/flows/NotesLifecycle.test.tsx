@@ -92,7 +92,7 @@ describe("note save lifecycle", () => {
   it("does not confirm a desktop close after a failed save, then confirms after retry succeeds", async () => {
     const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
     const note = await bridge.createNote({ title: "Close flow", body: "initial" });
-    let closeRequested = () => {};
+    let closeRequested: (quit: boolean) => void = () => {};
     const confirmClose = vi.fn();
     const update = vi
       .spyOn(bridge, "updateNote")
@@ -103,7 +103,7 @@ describe("note save lifecycle", () => {
       <DirtyProvider>
         <WindowCloseGuard
           bridge={{
-            onCloseRequested: (cb) => {
+            onCloseRequested: (cb: (quit: boolean) => void) => {
               closeRequested = cb;
               return () => {};
             },
@@ -116,7 +116,7 @@ describe("note save lifecycle", () => {
     const editor = await screen.findByRole("textbox", { name: /body/i });
     await user.click(editor);
     await user.keyboard("{Control>}{End}{/Control}!");
-    await act(async () => closeRequested());
+    await act(async () => closeRequested(false));
     let dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText(/could not be saved/i)).toBeTruthy();

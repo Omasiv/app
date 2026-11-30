@@ -215,9 +215,11 @@ export interface Bridge {
   /** Desktop: tells the window whether something is unsaved, so closing or quitting asks first. */
   setUnsavedChanges?(dirty: boolean): void;
   /** Desktop: the window was asked to close while something is unsaved; the page should ask the person. */
-  onCloseRequested?(callback: () => void): () => void;
+  /** Asks the page before the window closes or the app quits. quit: the app is quitting. */
+  onCloseRequested?(callback: (quit: boolean) => void): () => void;
   /** Desktop: the person chose to leave; close the window now. */
-  confirmClose?(): void;
+  /** Answers the ask: the window closes, or with quit, the app quits. */
+  confirmClose?(quit?: boolean): void;
   /** Desktop: a native menu item was chosen; `id` is a registered command's id. */
   onMenuCommand?(callback: (id: string) => void): () => void;
   /** Desktop: the commands available now, so the menu bar greys out the rest. */

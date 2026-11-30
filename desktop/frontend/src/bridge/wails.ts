@@ -992,7 +992,8 @@ export const wailsBridge: Bridge = {
   setUnsavedChanges: (dirty) => {
     void Events.Emit("unsaved-changes", dirty);
   },
-  onCloseRequested: (callback) => Events.On("close-requested", () => callback()),
+  onCloseRequested: (callback) =>
+    Events.On("close-requested", (event) => callback(event.data === true)),
   onMenuCommand: (callback) =>
     Events.On("menu-command", (event) => {
       if (typeof event.data === "string") callback(event.data);
@@ -1000,8 +1001,8 @@ export const wailsBridge: Bridge = {
   setMenuEnabled: (ids) => {
     void Events.Emit("menu-enabled", ids);
   },
-  confirmClose: () => {
-    void Events.Emit("close-confirmed");
+  confirmClose: (quit) => {
+    void Events.Emit("close-confirmed", quit === true);
   },
   onCloneProgress: (operationId, callback) =>
     Events.On("clone-progress", (event) => {

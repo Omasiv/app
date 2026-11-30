@@ -84,8 +84,8 @@ export function WindowCloseGuard({
 }: {
   bridge: {
     setUnsavedChanges?(d: boolean): void;
-    onCloseRequested?(cb: () => void): () => void;
-    confirmClose?(): void;
+    onCloseRequested?(cb: (quit: boolean) => void): () => void;
+    confirmClose?(quit?: boolean): void;
   };
   /** Asked once nothing is dirty, before the window closes: call close to go on. */
   beforeClose?(close: () => void): void;
@@ -96,9 +96,9 @@ export function WindowCloseGuard({
   }, [bridge, anyDirty]);
   useEffect(
     () =>
-      bridge.onCloseRequested?.(() =>
+      bridge.onCloseRequested?.((quit) =>
         confirmIfDirty(() => {
-          const close = () => bridge.confirmClose?.();
+          const close = () => bridge.confirmClose?.(quit);
           if (beforeClose) beforeClose(close);
           else close();
         }, "Close omasiv"),

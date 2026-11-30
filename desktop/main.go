@@ -158,14 +158,16 @@ func main() {
 
 	// The window asks the page before it closes while something is unsaved: the page tells us
 	// (unsaved-changes), we hold the close and ask it (close-requested), and it answers once the
-	// person has chosen (close-confirmed).
+	// person has chosen (close-confirmed). The ask carries whether the app is quitting, and the
+	// answer carries it back, so a confirmed quit quits and a confirmed close only closes. A
+	// cancelled ask leaves nothing behind.
 	var unsaved atomic.Bool
-	askToClose := func() bool {
+	askToClose := func(quit bool) bool {
 		if !unsaved.Load() {
 			return false
 		}
 		if app := application.Get(); app != nil {
-			app.Event.Emit("close-requested")
+			app.Event.Emit("close-requested", quit)
 		}
 		return true
 	}
@@ -204,7 +206,7 @@ func main() {
 			),
 		},
 		// Quitting (⌘Q) is held the same way.
-		ShouldQuit: func() bool { return !askToClose() },
+		ShouldQuit: func() bool { return !askToClose(true) },
 		// Generators started for the live preview end with the app.
 		OnShutdown: func() {
 			updateSvc.Stop()
@@ -242,13 +244,21 @@ func main() {
 			URL: "/",
 		})
 		w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-			if askToClose() {
+			if askToClose(false) {
 				e.Cancel()
 			}
 		})
 		mainWindow.Store(w)
 	}
 	openMain()
+	// showMain brings the main window forward, opening one when none is showing.
+	showMain := func() {
+		if w := mainWindow.Load(); w == nil || !w.IsVisible() {
+			openMain()
+		} else {
+			w.Focus()
+		}
+	}
 	// A click on a notification brings the window forward and says where it leads: the page takes
 	// the target once, and the event tells it to come and take it.
 	ns.OnNotificationResponse(func(r notifications.NotificationResult) {
@@ -258,11 +268,7 @@ func main() {
 		}
 		target, _ := r.Response.UserInfo["target"].(string)
 		notifier.Clicked(target)
-		if w := mainWindow.Load(); w == nil || !w.IsVisible() {
-			openMain()
-		} else {
-			w.Focus()
-		}
+		showMain()
 		app.Event.Emit("notification-opened", target)
 	})
 
@@ -289,8 +295,12 @@ func main() {
 		dirty, _ := e.Data.(bool)
 		unsaved.Store(dirty)
 	})
-	app.Event.On("close-confirmed", func(*application.CustomEvent) {
+	app.Event.On("close-confirmed", func(e *application.CustomEvent) {
 		unsaved.Store(false)
+		if quit, _ := e.Data.(bool); quit {
+			app.Quit()
+			return
+		}
 		if w := mainWindow.Load(); w != nil {
 			w.Close()
 		}
