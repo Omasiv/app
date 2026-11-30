@@ -1,0 +1,38 @@
+# Updates the Homebrew cask and the Scoop manifest when a release is published (ADR 0072). It runs
+# on publish, not on the draft, so the files never point at a release that is still a draft.
+#
+# Repository secrets (both needed):
+#   HOMEBREW_TAP_GITHUB_TOKEN   fine-grained token, contents: write on webxsid/homebrew-tap
+#   SCOOP_BUCKET_GITHUB_TOKEN   fine-grained token, contents: write on webxsid/scoop-bucket
+name: package managers
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag to publish, for example v0.0.1-beta.3"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download SHA256SUMS of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+
+      - name: Update the Homebrew cask and the Scoop manifest
+        env:
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: scripts/release/publish_package_managers.sh "$TAG" "$RUNNER_TEMP/SHA256SUMS"
