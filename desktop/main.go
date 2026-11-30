@@ -123,22 +123,12 @@ func main() {
 	}
 	svc, err := api.New(filepath.Join(base, "omasiv"), platform.NewKeychain(), api.Options{
 		OnOutboxFinished: func(sum api.OutboxRunSummary) {
-			notice(notify.KindCrosspost, notify.Message{
-				Title:  siteName(sum.SiteID) + ": cross-post finished",
-				Body:   notify.CrosspostBody(sum.Posted, sum.Failed),
-				Target: siteAddress(sum.SiteID),
-			})
+			notice(notify.KindCrosspost, notify.CrosspostDone(
+				siteName(sum.SiteID), siteAddress(sum.SiteID), sum.Posted, sum.Failed))
 		},
 		OnSyncFailed: func(f api.SyncFailure) {
-			body := f.Message
-			if f.SignIn {
-				body = "Sign in again to keep syncing."
-			}
-			notice(notify.KindSync, notify.Message{
-				Title:  siteName(f.SiteID) + ": sync failed",
-				Body:   body,
-				Target: siteAddress(f.SiteID),
-			})
+			notice(notify.KindSync, notify.SyncFailed(
+				siteName(f.SiteID), siteAddress(f.SiteID), f.Message, f.SignIn))
 		},
 		CloneProgress: func(progress api.CloneProgress) {
 			if app := application.Get(); app != nil {
@@ -184,11 +174,7 @@ func main() {
 		Disabled:      isDevBuild(),
 		PublicKeyText: updates.EmbeddedPublicKey,
 		OnReady: func(version string) {
-			notice(notify.KindUpdate, notify.Message{
-				Title:  "omasiv " + version + " is ready",
-				Body:   "Restart to finish updating.",
-				Target: "/settings/about",
-			})
+			notice(notify.KindUpdate, notify.UpdateReady(version))
 		},
 	})
 
@@ -202,7 +188,7 @@ func main() {
 			application.NewService(updates.NewPage(updateSvc)),
 			application.NewService(ns),
 			application.NewService(
-				notify.NewPage(notifier, filepath.Join(base, "omasiv"), notify.WailsSender{NS: ns}),
+				notify.NewPage(notifier, filepath.Join(base, "omasiv"), notify.WailsSender{NS: ns}, isDevBuild()),
 			),
 		},
 		// Quitting (⌘Q) is held the same way.

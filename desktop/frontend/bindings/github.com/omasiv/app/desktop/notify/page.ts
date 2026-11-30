@@ -45,5 +45,14 @@ export function TakeOpened(): $CancellablePromise<string> {
     return $Call.ByID(747773421);
 }
 
+/**
+ * Test sends a sample of kind through the same path as a real notification. The window-in-front
+ * rule does not apply, since the developer tools are the window in front; the switches and the
+ * system permission do. It reports the outcome. Debug builds only.
+ */
+export function Test(kind: string): $CancellablePromise<string> {
+    return $Call.ByID(1416299995, kind);
+}
+
 // Private type creation functions
 const $$createType0 = $models.Status.createFrom;

@@ -243,18 +243,20 @@
   .as-guide[data-entry="first-run"][data-map="on"] {
     display: grid;
     grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
-    align-items: start;
+    align-items: stretch;
     column-gap: 0;
     max-width: 1040px;
   }
 
+  /* The picture sits in the middle of the form's height; the form itself stays at the top. */
   .as-guide[data-entry="first-run"][data-map="on"] > .sc-map {
     max-width: none;
     box-sizing: border-box;
     padding-right: 40px;
+    align-self: center;
   }
 
-  .as-guide[data-entry="first-run"][data-map="on"] > .as-card {
+  .as-guide[data-entry="first-run"][data-map="on"] > .as-pane {
     justify-self: start;
     border-left: 1px solid var(--hair);
     padding-left: 40px;

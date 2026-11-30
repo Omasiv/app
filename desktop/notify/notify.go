@@ -123,23 +123,44 @@ func New(sender Sender, dir string, inFront func() bool) *Notifier {
 	return &Notifier{sender: sender, dir: dir, inFront: inFront}
 }
 
+// Outcomes say why a notification was sent, or why it was not.
+const (
+	OutcomeSent    = "sent"
+	OutcomeOff     = "off"             // switched off in Settings
+	OutcomeInFront = "window-in-front" // the main window is in front
+	OutcomeDenied  = "not-allowed"     // the system does not allow omasiv to notify
+)
+
 // Notify sends m for kind k if every gate passes. It reports whether a notification was sent.
 func (n *Notifier) Notify(k Kind, m Message) (bool, error) {
-	if !LoadPrefs(n.dir).On(k) || n.inFront() {
-		return false, nil
+	out, err := n.Send(k, m, true)
+	return out == OutcomeSent, err
+}
+
+// Send sends m for kind k and reports the outcome. The switch and the system permission always
+// apply. gateFront false sends even while the main window is in front (the developer test does).
+func (n *Notifier) Send(k Kind, m Message, gateFront bool) (string, error) {
+	if !LoadPrefs(n.dir).On(k) {
+		return OutcomeOff, nil
+	}
+	if gateFront && n.inFront() {
+		return OutcomeInFront, nil
 	}
 	allowed, err := n.permitted()
-	if err != nil || !allowed {
-		return false, err
+	if err != nil {
+		return "", err
+	}
+	if !allowed {
+		return OutcomeDenied, nil
 	}
 	n.mu.Lock()
 	n.seq++
 	id := fmt.Sprintf("omasiv-%s-%d", k, n.seq)
 	n.mu.Unlock()
 	if err := n.sender.Send(id, m); err != nil {
-		return false, fmt.Errorf("notify: send: %w", err)
+		return "", fmt.Errorf("notify: send: %w", err)
 	}
-	return true, nil
+	return OutcomeSent, nil
 }
 
 // permitted asks the OS once, the first time a notification would be sent. After that it checks.

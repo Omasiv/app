@@ -109,7 +109,7 @@ import { Page as UpdatesPage } from "../../bindings/github.com/omasiv/app/deskto
 import type { Status as BoundUpdateStatus } from "../../bindings/github.com/omasiv/app/desktop/updates";
 import type { UpdateStatus } from "@omasiv/bridge";
 import { Page as NotifyPage } from "../../bindings/github.com/omasiv/app/desktop/notify";
-import type { NotificationKind, NotificationStatus } from "@omasiv/bridge";
+import type { NotificationKind, NotificationOutcome, NotificationStatus } from "@omasiv/bridge";
 import { Service } from "../../bindings/github.com/omasiv/app/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/omasiv/app/core/api";
 import {
@@ -951,6 +951,7 @@ export const wailsBridge: Bridge = {
     setPref: (kind: NotificationKind, on: boolean) => NotifyPage.SetPref(kind, on),
     allow: () => NotifyPage.Allow(),
     takeOpened: () => NotifyPage.TakeOpened(),
+    test: (kind) => NotifyPage.Test(kind) as Promise<NotificationOutcome>,
     onOpened: (callback) =>
       Events.On("notification-opened", (event) => callback(String(event.data ?? ""))),
   },

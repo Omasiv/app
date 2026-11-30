@@ -4,6 +4,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { useShell } from "../shell/ShellContext";
 import { useAddSite } from "../onboarding";
 import { resetSimulation, simulate, useSimulation, type Simulation } from "../dev/simulate";
+import type { NotificationKind, NotificationOutcome } from "@omasiv/bridge";
 
 function Row({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
@@ -17,9 +18,51 @@ function Row({ title, note, children }: { title: string; note: string; children:
   );
 }
 
+const NOTIFICATIONS: { kind: NotificationKind; title: string; note: string }[] = [
+  {
+    kind: "update",
+    title: "Update ready",
+    note: "The message that an update is ready to restart into.",
+  },
+  {
+    kind: "crosspost",
+    title: "Cross-post finished",
+    note: "The summary of a cross-post run: 4 posted, 1 failed.",
+  },
+  {
+    kind: "sync",
+    title: "Sync failed",
+    note: "A site that has started failing to sync.",
+  },
+];
+
+/** What a test notification's outcome means to the person reading the panel. */
+export function outcomeText(kind: NotificationKind, outcome: NotificationOutcome): string {
+  switch (outcome) {
+    case "sent":
+      return `Sent (${kind}). It shows in the notification centre, and a click opens this panel.`;
+    case "off":
+      return `Not sent: ${kind} is switched off in Settings > Preferences > Notifications.`;
+    case "not-allowed":
+      return "Not sent: the system does not allow omasiv to notify. Allow it in Settings > Preferences > Notifications.";
+    case "window-in-front":
+      return "Not sent: the window was in front.";
+  }
+}
+
 /** Debug builds only: open the screens that normally wait for a state (no sites, signed out, loading). */
 export function DevRoute() {
-  const { dev, go, sites, accounts, devFirstRun, setDevFirstRun } = useShell();
+  const { dev, go, sites, accounts, devFirstRun, setDevFirstRun, bridge } = useShell();
+  const [notice, setNotice] = useState<{ kind: NotificationKind; text: string } | null>(null);
+  const sendTest = async (kind: NotificationKind) => {
+    if (!bridge.notifications) return;
+    try {
+      const outcome = await bridge.notifications.test(kind);
+      setNotice({ kind, text: outcomeText(kind, outcome) });
+    } catch (e) {
+      setNotice({ kind, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
   const adding = useAddSite();
   const [crash, setCrash] = useState(false);
   const sim = useSimulation();
@@ -132,6 +175,15 @@ export function DevRoute() {
       >
         <Button onPress={resetSimulation}>Reset all</Button>
       </Row>
+      <Divider title="Notifications" />
+      {NOTIFICATIONS.map(({ kind, title, note }) => (
+        <Row key={kind} title={title} note={note}>
+          <Button disabled={!bridge.notifications} onPress={() => void sendTest(kind)}>
+            Send
+          </Button>
+        </Row>
+      ))}
+      {notice && <Notice kind="info">{notice.text}</Notice>}
       <Divider title="Other states" />
       <Row title="Loading" note="The screen shown while sites and accounts load.">
         <Button onPress={() => go({ kind: "loading" })}>Open</Button>

@@ -18,6 +18,7 @@ import {
 import { OfflineNote, useOnline } from "../sync";
 import { CancelAction } from "./CancelAction";
 import { Busy } from "../loading";
+import { StepActions, StepNote } from "./StepActions";
 
 /** What the next step needs to know about the chosen repository. */
 export interface RepoChoice {
@@ -267,7 +268,7 @@ export function RepositoryStep({
               .
             </p>
           )}
-          <div className="as-repo-foot">
+          <StepNote className="as-repo-foot">
             {repos?.installUrl && repos.repositories.length > 0 && (
               <p className="as-foot">
                 Repository missing?
@@ -287,7 +288,7 @@ export function RepositoryStep({
                 Another git host, or add by address
               </Button>
             </p>
-          </div>
+          </StepNote>
         </>
       )}
 
@@ -334,10 +335,10 @@ export function RepositoryStep({
       )}
 
       <OfflineNote online={online} needs="Adding a site" />
-      <div className="as-actions as-back">
+      <StepActions className="as-back">
         <Button onPress={onBack}>Back</Button>
         <CancelAction />
-      </div>
+      </StepActions>
     </section>
   );
 }

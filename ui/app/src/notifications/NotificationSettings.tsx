@@ -1,28 +1,11 @@
 import { useEffect, useState } from "react";
 import type { Bridge, NotificationKind, NotificationStatus } from "@omasiv/bridge";
+import { NOTIFICATION_KINDS } from "./kinds";
 import { Button, Field, Notice, Switch } from "@omasiv/components";
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
-
-const KINDS: { kind: NotificationKind; label: string; help: string }[] = [
-  {
-    kind: "update",
-    label: "Update ready",
-    help: "When a new version is downloaded and ready to restart into.",
-  },
-  {
-    kind: "crosspost",
-    label: "Cross-post finished",
-    help: "When a cross-post run ends, with how many posts went up and how many failed.",
-  },
-  {
-    kind: "sync",
-    label: "Sync failed",
-    help: "When a site starts failing to sync. Being offline is not reported.",
-  },
-];
 
 /** Settings > Notifications: which things may notify, and whether the OS allows it. */
 export function NotificationSettings({ bridge }: { bridge: Bridge }) {
@@ -72,7 +55,7 @@ export function NotificationSettings({ bridge }: { bridge: Bridge }) {
           Not allowed yet
         </Field>
       )}
-      {KINDS.map(({ kind, label, help }) => (
+      {NOTIFICATION_KINDS.map(({ kind, label, help }) => (
         <Field
           key={kind}
           label={label}

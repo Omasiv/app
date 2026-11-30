@@ -14,6 +14,9 @@ export interface NotificationStatus extends NotificationPrefs {
   allowed: boolean;
 }
 
+/** What a test notification did: sent, or why it was not (ADR 0074). */
+export type NotificationOutcome = "sent" | "off" | "window-in-front" | "not-allowed";
+
 /** Desktop only: notifications when the window is not in front. */
 export interface NotificationsBridge {
   status(): Promise<NotificationStatus>;
@@ -22,6 +25,11 @@ export interface NotificationsBridge {
   allow(): Promise<boolean>;
   /** The screen a clicked notification named, taken once. "" when there is none. */
   takeOpened(): Promise<string>;
+  /**
+   * Sends a sample of kind through the real path, ignoring the window-in-front rule. Debug builds
+   * only; a release build rejects it.
+   */
+  test(kind: NotificationKind): Promise<NotificationOutcome>;
   /** Calls back with the screen a click names. Returns a function that stops listening. */
   onOpened(callback: (target: string) => void): () => void;
 }

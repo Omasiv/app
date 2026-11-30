@@ -140,3 +140,57 @@ func TestCrosspostBodyWordsEachOutcome(t *testing.T) {
 		}
 	}
 }
+
+func TestSendReportsWhyNothingWentOut(t *testing.T) {
+	dir := t.TempDir()
+	f := &fakeSender{allowed: true}
+	inFront := func() bool { return true }
+
+	if out, _ := New(f, dir, inFront).Send(KindUpdate, anyMessage, true); out != OutcomeInFront {
+		t.Errorf("in front: outcome = %q, want %q", out, OutcomeInFront)
+	}
+	if out, _ := New(f, dir, inFront).Send(KindUpdate, anyMessage, false); out != OutcomeSent {
+		t.Errorf("in front, gate off: outcome = %q, want %q", out, OutcomeSent)
+	}
+	if err := SavePrefs(dir, Prefs{Update: false, Crosspost: true, Sync: true}); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := New(f, dir, nil).Send(KindUpdate, anyMessage, false); out != OutcomeOff {
+		t.Errorf("switched off: outcome = %q, want %q", out, OutcomeOff)
+	}
+	denied := &fakeSender{allowed: false, granted: false}
+	if out, _ := New(denied, t.TempDir(), nil).Send(KindSync, anyMessage, false); out != OutcomeDenied {
+		t.Errorf("denied: outcome = %q, want %q", out, OutcomeDenied)
+	}
+}
+
+func TestTestNotificationOnlyInDebugBuilds(t *testing.T) {
+	f := &fakeSender{allowed: true}
+	n := New(f, t.TempDir(), func() bool { return true })
+	if _, err := NewPage(n, t.TempDir(), f, false).Test("update"); err == nil {
+		t.Fatal("a release build sent a test notification")
+	}
+	out, err := NewPage(n, t.TempDir(), f, true).Test("update")
+	if err != nil || out != OutcomeSent || len(f.sent) != 1 {
+		t.Fatalf("debug test: outcome=%q err=%v sent=%v", out, err, f.sent)
+	}
+	if _, err := NewPage(n, t.TempDir(), f, true).Test("nonsense"); err == nil {
+		t.Fatal("an unknown kind was accepted")
+	}
+}
+
+func TestSamplesOfEveryKindLeadToTheDevTools(t *testing.T) {
+	for _, k := range []Kind{KindUpdate, KindCrosspost, KindSync} {
+		m, ok := Sample(k)
+		if !ok || m.Title == "" || m.Target != TargetDev {
+			t.Errorf("Sample(%s) = %+v, %v", k, m, ok)
+		}
+	}
+}
+
+func TestSyncFailedAsksForASignIn(t *testing.T) {
+	m := SyncFailed("Site", "/sites/x/overview", "boom", true)
+	if m.Body != "Sign in again to keep syncing." || m.Title != "Site: sync failed" {
+		t.Fatalf("message = %+v", m)
+	}
+}

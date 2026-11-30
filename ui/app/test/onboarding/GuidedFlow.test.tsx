@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
 import { BEATS, FOUND_LOCAL_CAPTION, WELCOME } from "../../src/onboarding/scenes/beats";
@@ -25,6 +25,9 @@ function setup(entry: "first-run" | "app", { signedIn = false } = {}) {
       onClose={entry === "app" ? vi.fn() : undefined}
     />,
   );
+  // A first run opens on the intro: go on to the welcome.
+  if (entry === "first-run" && !signedIn)
+    fireEvent.click(screen.getByRole("button", { name: /get started/i }));
   return { bridge, user, container };
 }
 

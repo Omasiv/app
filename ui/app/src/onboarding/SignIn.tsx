@@ -2,6 +2,7 @@ import { Button, Kbd, Notice, toast } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@omasiv/bridge";
 import { CancelAction } from "./CancelAction";
+import { StepActions } from "./StepActions";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -119,7 +120,7 @@ export function SignIn({
             <li>It reaches only the repositories you choose.</li>
             <li>You stay signed in; no tokens to paste.</li>
           </ul>
-          <div className="as-actions as-footer">
+          <StepActions className="as-footer">
             {onBack ? <Button onPress={onBack}>Back</Button> : <span />}
             <span className="as-end">
               <CancelAction />
@@ -127,7 +128,7 @@ export function SignIn({
                 {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
               </Button>
             </span>
-          </div>
+          </StepActions>
         </>
       ) : (
         <>

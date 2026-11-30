@@ -2,6 +2,7 @@ import { Button, Notice } from "@omasiv/components";
 import { useEffect, useRef } from "react";
 import type { Bridge } from "@omasiv/bridge";
 import type { AddJob } from "./addJob";
+import { StepActions } from "./StepActions";
 
 export const ADD_STEPS = [
   {
@@ -107,7 +108,7 @@ export function AddingStep({
       <p className="as-sr" role="status" aria-live="polite">
         {job.status === "running" ? ADD_STEPS.find((s) => s.id === job.phase)?.label : ""}
       </p>
-      <div className="as-actions as-right">
+      <StepActions className="as-right">
         <span className="as-end">
           {job.status === "running" && (
             <>
@@ -125,7 +126,7 @@ export function AddingStep({
             </Button>
           )}
         </span>
-      </div>
+      </StepActions>
     </section>
   );
 }

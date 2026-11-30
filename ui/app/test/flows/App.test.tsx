@@ -6,11 +6,9 @@ import { App } from "../../src/App";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 describe("App", () => {
-  it("starts onboarding with no sites", async () => {
+  it("starts onboarding with no sites, on the intro", async () => {
     render(<App bridge={createFakeBridge({})} />);
-    expect(
-      await screen.findByRole("heading", { name: /straight into its repository/i }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "omasiv" })).toBeTruthy();
   });
 
   it("runs first-time setup: sign in, add a site, land in it", async () => {
@@ -37,6 +35,7 @@ describe("App", () => {
     const b = createFakeBridge(seed);
     const user = userEvent.setup();
     render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /get started/i }));
     await user.click(await screen.findByRole("button", { name: /continue with github/i }));
     await screen.findByText("WDJB-MJHT");
     b.resolveSignIn("signin1");
@@ -125,6 +124,11 @@ describe("App", () => {
     expect(within(dialog).queryByRole("button", { name: "Save draft" })).toBeNull();
     expect(within(dialog).getByRole("button", { name: "Discard" })).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+    // Closing the dialog hands focus back to the "pages" button a moment later; typing before
+    // that would send the keys to the button.
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "pages" })),
+    );
     await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "Fresh");
     await user.click(screen.getByRole("button", { name: "pages" }));
     await user.click(
@@ -209,12 +213,14 @@ describe("App", () => {
     expect(within(sheet).getByRole("button", { name: "Cancel" })).toBeTruthy();
   });
 
-  it("Developer Tools First run starts at Welcome even with a saved account", async () => {
+  it("Developer Tools First run starts at the intro, then Welcome, even with a saved account", async () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} dev />);
     await user.keyboard("{Control>}{Shift>}d{/Shift}{/Control}");
     await screen.findByRole("heading", { name: "Developer tools" });
     await user.click(screen.getAllByRole("button", { name: /^Open$/ })[0]!);
+    expect(await screen.findByRole("heading", { name: "omasiv" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /get started/i }));
     expect(
       await screen.findByRole("heading", {
         name: /write for your site, straight into its repository/i,

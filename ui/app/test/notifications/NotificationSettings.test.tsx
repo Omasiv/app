@@ -29,6 +29,7 @@ function fakeNotifications(initial: Partial<NotificationStatus> = {}) {
       return true;
     }),
     takeOpened: vi.fn(async () => ""),
+    test: vi.fn(async () => "sent" as const),
     onOpened: vi.fn(() => () => {}),
   };
   return { bridge, state };

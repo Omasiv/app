@@ -18,6 +18,8 @@ export function Welcome() {
     dispatch,
     error,
     devFirstRun,
+    setDevFirstRun,
+    go,
   } = useShell();
   const adding = useAddSite();
   if (s.kind !== "onboarding") return null;
@@ -54,7 +56,18 @@ export function Welcome() {
             if (site.id === siteId) void refreshSite(site.id, true);
             else setSiteId(site.id);
           }}
-          onClose={siteId ? () => void refreshSite(siteId, true) : undefined}
+          // Cancel leaves the flow: back to the developer tools when they opened the first run,
+          // else back to the site when there is one.
+          onClose={
+            devFirstRun
+              ? () => {
+                  setDevFirstRun(false);
+                  go({ kind: "dev" });
+                }
+              : siteId
+                ? () => void refreshSite(siteId, true)
+                : undefined
+          }
         />
       )}
     </div>

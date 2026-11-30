@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Account, Repository, SiteSummary } from "@omasiv/bridge";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
@@ -90,6 +90,8 @@ function setup({
       handlers={handlers as never}
     />,
   );
+  // A first run opens on the intro: go on to the welcome.
+  if (!signedIn) fireEvent.click(screen.getByRole("button", { name: /get started/i }));
   return { b, h: handlers, user };
 }
 

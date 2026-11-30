@@ -4,6 +4,7 @@ import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@oma
 import { LoadingLine } from "../loading";
 import { CancelAction } from "../onboarding/CancelAction";
 import { SIGN_HELP, SIGN_LABEL, refusal } from "./words";
+import { StepActions } from "../onboarding/StepActions";
 
 /** Add site from a folder: pick it, see what's there, choose the branch and signing, add. */
 export function LocalFolderStep({
@@ -95,7 +96,7 @@ export function LocalFolderStep({
           </p>
         </>
       )}
-      <div className="as-actions as-footer">
+      <StepActions className="as-footer">
         <Button onPress={onBack}>Back</Button>
         <span className="as-end">
           <CancelAction />
@@ -109,7 +110,7 @@ export function LocalFolderStep({
             </Button>
           )}
         </span>
-      </div>
+      </StepActions>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import type { SiteSummary } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import { CancelAction } from "./CancelAction";
 import type { RepoChoice } from "./RepositoryStep";
+import { StepActions } from "./StepActions";
 
 export interface SetupValues {
   name: string;
@@ -47,6 +48,7 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
 
   return (
     <form
+      id="as-setup-form"
       className="as-step"
       aria-labelledby="as-setup-title"
       onSubmit={(e) => {
@@ -123,15 +125,15 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
       )}
       <OfflineNote online={online} needs="Adding a site" />
       <p className="as-foot as-note">Adding downloads a copy. Nothing in the repository changes.</p>
-      <div className="as-actions as-footer">
+      <StepActions className="as-footer">
         <Button onPress={onBack}>Back</Button>
         <span className="as-end">
           <CancelAction />
-          <Button type="submit" variant="primary" disabled={!can}>
+          <Button type="submit" form="as-setup-form" variant="primary" disabled={!can}>
             Add site <Kbd>↵</Kbd>
           </Button>
         </span>
-      </div>
+      </StepActions>
     </form>
   );
 }

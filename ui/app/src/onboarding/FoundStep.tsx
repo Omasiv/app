@@ -7,6 +7,7 @@ import {
   type Schema,
   type SiteSummary,
 } from "@omasiv/bridge";
+import { StepActions } from "./StepActions";
 
 const GENERATORS: Record<string, string> = {
   hugo: "Hugo",
@@ -79,11 +80,11 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
           We couldn't read the site's setup: {error}. You can still open it and set it up in
           Settings.
         </Notice>
-        <div className="as-actions">
+        <StepActions>
           <Button variant="primary" onPress={onOpen}>
             Open {site.name} <Kbd>↵</Kbd>
           </Button>
-        </div>
+        </StepActions>
       </section>
     );
   }
@@ -118,12 +119,12 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
             Wrong folder? Sites in a repository with several projects need the folder set when
             adding.
           </p>
-          <div className="as-actions as-split">
+          <StepActions className="as-split">
             <Button onPress={onChooseFolder}>Choose a folder</Button>
             <Button variant="primary" onPress={onOpen}>
               Start with a blank setup
             </Button>
-          </div>
+          </StepActions>
         </>
       ) : (
         <>
@@ -173,11 +174,11 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
             )}
           </div>
           <p className="as-foot">You can change any of this later in Settings › Collections.</p>
-          <div className="as-actions">
+          <StepActions>
             <Button variant="primary" onPress={onOpen}>
               Open {site.name} <Kbd>↵</Kbd>
             </Button>
-          </div>
+          </StepActions>
         </>
       )}
     </section>
