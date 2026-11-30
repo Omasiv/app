@@ -1,4 +1,4 @@
-import { App as Omasiv } from "@omasiv/app";
+import { App as Omasiv, CaptureWindow } from "@omasiv/app";
 import "@omasiv/app/src/styles/base.css";
 import "@omasiv/app/src/styles/app.css";
 import "@omasiv/components/src/styles/components.css";
@@ -42,5 +42,10 @@ const preferences: PreferenceStore = {
 };
 
 export default function App() {
+  // The capture hotkey's window loads this same bundle at /capture (ADR 0076): only the small
+  // capture editor, with no shell around it.
+  if (window.location.pathname === "/capture") {
+    return <CaptureWindow bridge={wailsBridge} preferences={preferences} />;
+  }
   return <Omasiv bridge={wailsBridge} preferences={preferences} dev={import.meta.env.DEV} />;
 }
