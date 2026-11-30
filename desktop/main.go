@@ -18,6 +18,7 @@ import (
 
 	"github.com/omasiv/app/core/api"
 	"github.com/omasiv/app/core/hosts"
+	"github.com/omasiv/app/desktop/capture"
 	"github.com/omasiv/app/desktop/notify"
 	"github.com/omasiv/app/desktop/platform"
 	"github.com/omasiv/app/desktop/updates"
@@ -152,8 +153,10 @@ func main() {
 	// answer carries it back, so a confirmed quit quits and a confirmed close only closes. A
 	// cancelled ask leaves nothing behind.
 	var unsaved atomic.Bool
+	// The capture window has its own unsaved text (ADR 0076), so it asks the same way.
+	var captureDirty atomic.Bool
 	askToClose := func(quit bool) bool {
-		if !unsaved.Load() {
+		if !unsaved.Load() && !captureDirty.Load() {
 			return false
 		}
 		if app := application.Get(); app != nil {
@@ -260,6 +263,18 @@ func main() {
 
 	host.app = app
 	updateSvc.Start()
+
+	// The capture hotkey and its window (ADR 0076). The key is registered once the app exists;
+	// the window opens on the /capture page. A saved capture refreshes the Scratchpad.
+	captureWindow := capture.NewWindow(capture.WailsOpener(app))
+	hotkey := capture.NewHotkey(app.GlobalShortcut, filepath.Join(base, "omasiv"), captureWindow.Show)
+	if err := hotkey.Start(); err != nil {
+		log.Printf("capture shortcut: %v", err)
+	}
+	app.RegisterService(application.NewService(capture.NewPage(hotkey, captureWindow,
+		func() { app.Event.Emit("scratchpad-changed") },
+		func(dirty bool) { captureDirty.Store(dirty) },
+	)))
 
 	menu, menuItems := buildMenu(func(command string) { app.Event.Emit(eventMenuCommand, command) })
 	addUpdateMenu(menu, updateSvc)
