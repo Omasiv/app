@@ -26,6 +26,7 @@ export function CaptureWindow({
         <CommandProvider>
           <ScratchpadCaptureProvider bridge={bridge}>
             <div className="pr-capture-window">
+              <div className="pr-capture-bar" aria-hidden="true" />
               <LibraryCaptureGate bridge={bridge}>
                 <CaptureBody bridge={bridge} />
               </LibraryCaptureGate>

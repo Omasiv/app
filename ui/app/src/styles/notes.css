@@ -99,9 +99,14 @@
   padding: 0 16px 14px;
   gap: 4px;
 }
-/* With no title bar, the purpose line is what drags the window on a Mac. */
-:root[data-platform="mac"] .pr-capture-window .pr-scratchpad-purpose {
-  margin-top: 0;
+/* The strip above the text: on a Mac it keeps the space above the purpose line and drags the window. */
+.pr-capture-bar {
+  flex: none;
+  height: 0;
+}
+:root[data-platform="mac"] .pr-capture-bar {
+  height: 14px;
+  margin: 0 -16px;
   --wails-draggable: drag;
 }
 .pr-capture-window .pr-capture-panel {
