@@ -43,11 +43,12 @@ const preferences: PreferenceStore = {
 };
 
 // The main shell is its own chunk, loaded only for the main window: the capture window (ADR 0076)
-// runs this same entry at /capture and needs only the small capture editor.
+// runs this same entry at /?window=capture and needs only the small capture editor.
 const Omasiv = lazy(() => import("@omasiv/app").then((m) => ({ default: m.App })));
 
 export default function App() {
-  if (window.location.pathname === "/capture") {
+  // A path other than / is a 404 in the release build, so the capture view is picked by a query.
+  if (new URLSearchParams(window.location.search).get("window") === "capture") {
     return <CaptureWindow bridge={wailsBridge} preferences={preferences} />;
   }
   return (

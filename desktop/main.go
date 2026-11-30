@@ -265,7 +265,7 @@ func main() {
 	updateSvc.Start()
 
 	// The capture hotkey and its window (ADR 0076). The key is registered once the app exists;
-	// the window opens on the /capture page. A saved capture refreshes the Scratchpad.
+	// the window opens on the root page with the capture query. A saved capture refreshes the Scratchpad.
 	captureWindow := capture.NewWindow(capture.WailsOpener(app))
 	hotkey := capture.NewHotkey(app.GlobalShortcut, filepath.Join(base, "omasiv"), captureWindow.Show)
 	if err := hotkey.Start(); err != nil {

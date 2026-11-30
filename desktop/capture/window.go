@@ -58,6 +58,9 @@ func (w *Window) Hide() {
 	}
 }
 
+// CaptureURL is the root page with the query that selects the capture view (see the frontend's App).
+const CaptureURL = "/?window=capture"
+
 // WindowOptions are the options of the capture window. It floats above other windows and can show
 // over a full-screen app on macOS (the design's decision; the manual check is in the plan).
 func WindowOptions() application.WebviewWindowOptions {
@@ -67,8 +70,10 @@ func WindowOptions() application.WebviewWindowOptions {
 		Height:    340,
 		MinWidth:  320,
 		MinHeight: 280,
-		URL:       "/capture",
-		Hidden:    true,
+		// The release build serves files only and returns 404 for any other path, so the capture view is
+		// selected by a query on the root page, not by a /capture path.
+		URL:    CaptureURL,
+		Hidden: true,
 		// No traffic lights: the capture window is closed with Escape or Dismiss, not a button.
 		MinimiseButtonState:   application.ButtonHidden,
 		MaximiseButtonState:   application.ButtonHidden,

@@ -75,8 +75,8 @@ func TestHideKeepsWindow(t *testing.T) {
 
 func TestWindowOptionsFullScreen(t *testing.T) {
 	opts := WindowOptions()
-	if opts.URL != "/capture" {
-		t.Fatalf("URL = %q, want /capture", opts.URL)
+	if opts.URL != "/?window=capture" {
+		t.Fatalf("URL = %q, want /?window=capture (a path other than / is a 404 in the release build)", opts.URL)
 	}
 	if opts.Mac.WindowLevel != application.MacWindowLevelFloating {
 		t.Fatalf("WindowLevel = %q, want floating", opts.Mac.WindowLevel)
