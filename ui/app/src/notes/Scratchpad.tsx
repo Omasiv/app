@@ -24,6 +24,10 @@ export function Scratchpad({
     error: "",
   });
   const [loaded, setLoaded] = useState(false);
+  // A capture saved in the capture window changed the Scratchpad while this view had unsaved edits.
+  const [stale, setStale] = useState(false);
+  // The editor takes its text once, so a refreshed body remounts it.
+  const [editorKey, setEditorKey] = useState(0);
   const [error, setError] = useState("");
   const [linkError, setLinkError] = useState("");
   const [selection, setSelection] = useState({ from: 0, to: 0, text: "" });
@@ -95,6 +99,32 @@ export function Scratchpad({
     [serialize],
   );
   useEffect(() => registerAppender(appendCapture), [appendCapture, registerAppender]);
+  // A capture saved in the capture window (ADR 0076) shows here. Unsaved edits are never replaced:
+  // the person is told instead.
+  useEffect(() => {
+    if (!bridge.capture) return;
+    return bridge.capture.onScratchpadChanged(() => {
+      void serialize(async () => {
+        const saver = saverRef.current;
+        if (!saver) return;
+        if (saver.snapshot().dirty) {
+          setStale(true);
+          return;
+        }
+        const next = await bridge.getScratchpad();
+        if (saverRef.current !== saver) return;
+        saver.dispose();
+        saverRef.current = createDocumentSaver(
+          (revision, body) => bridge.saveScratchpad(revision, body),
+          next,
+          setSnapshot,
+        );
+        setSnapshot(saverRef.current.snapshot());
+        setStale(false);
+        setEditorKey((key) => key + 1);
+      }).catch((e) => setError(errorText(e)));
+    });
+  }, [bridge, serialize]);
   useDirtyGuard("library-scratchpad", {
     dirty: snapshot.dirty,
     label: "Scratchpad",
@@ -192,6 +222,12 @@ export function Scratchpad({
         </Notice>
       )}
       {linkError && <Notice kind="error">{linkError}</Notice>}
+      {stale && (
+        <Notice kind="warn">
+          A capture was added in the capture window. Your unsaved edits are kept; reopen the
+          Scratchpad after saving to see it.
+        </Notice>
+      )}
       <section className="pr-note-writing" aria-label="Scratchpad editor">
         <p className="pr-scratchpad-purpose">
           A quiet place for rough notes and fragments. Extract anything you want to keep as a note.
@@ -211,7 +247,7 @@ export function Scratchpad({
             />
           ) : (
             <MarkdownEditor
-              key="scratchpad"
+              key={`scratchpad-${editorKey}`}
               value={snapshot.body}
               readOnly={false}
               toolbarPosition="bottom"
