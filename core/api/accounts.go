@@ -54,7 +54,10 @@ func saveAccounts(dir string, accounts map[string]Account) error {
 		return fmt.Errorf("api: create data dir: %w", err)
 	}
 	b, err := json.MarshalIndent(
-		accountsDoc{Version: accountsVersion, Accounts: sortedAccounts(accounts)},
+		accountsDoc{
+			Version:  accountsVersion,
+			Accounts: sortedAccounts(accounts),
+		},
 		"",
 		"  ",
 	)
@@ -70,6 +73,11 @@ func sortedAccounts(accounts map[string]Account) []Account {
 	for _, a := range accounts {
 		out = append(out, a)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	sort.Slice(
+		out,
+		func(i, j int) bool {
+			return out[i].ID < out[j].ID
+		},
+	)
 	return out
 }

@@ -41,9 +41,21 @@ type activityFile struct {
 	Items   []ActivityItem `json:"items"`
 }
 
-func (s *Service) activityPath() string { return filepath.Join(s.dataDir, "activity.json") }
+type activityCursor struct {
+	Site string
+	ID   string
+}
+
+// activityPath(): returns the full system path for activity.json
+func (s *Service) activityPath() string {
+	return filepath.Join(s.dataDir, "activity.json")
+}
+
 func (s *Service) loadActivity() (activityFile, error) {
-	out := activityFile{Version: 1, Items: []ActivityItem{}}
+	out := activityFile{
+		Version: 1,
+		Items:   []ActivityItem{},
+	}
 	data, err := os.ReadFile(s.activityPath())
 	if errors.Is(err, fs.ErrNotExist) {
 		return out, nil
@@ -73,6 +85,7 @@ func (s *Service) storeActivity(f activityFile) error {
 		return err
 	}
 	defer os.Remove(file.Name())
+
 	_, werr := file.Write(data)
 	if err = errors.Join(werr, file.Close()); err != nil {
 		return err
@@ -147,15 +160,14 @@ func (s *Service) ListActivity(query ActivityQuery) (ActivityPage, error) {
 		}
 		return items[i].At.After(items[j].At)
 	})
+
 	if query.Cursor != "" {
 		data, err := base64.RawURLEncoding.DecodeString(query.Cursor)
 		if err != nil {
 			return ActivityPage{}, fmt.Errorf("invalid activity cursor")
 		}
-		var cursor struct {
-			Site string
-			ID   string
-		}
+
+		var cursor activityCursor
 		if json.Unmarshal(data, &cursor) != nil || cursor.Site != query.SiteID {
 			return ActivityPage{}, fmt.Errorf("invalid activity cursor")
 		}
@@ -175,16 +187,22 @@ func (s *Service) ListActivity(query ActivityQuery) (ActivityPage, error) {
 	if limit <= 0 {
 		limit = 30
 	}
-	if limit > 100 {
-		limit = 100
+
+	limit = min(limit, 100) // max 100 events in a call
+
+	out := ActivityPage{
+		Items:     items,
+		Available: !s.activityUnavailable,
 	}
-	out := ActivityPage{Items: items, Available: !s.activityUnavailable}
+
 	if len(items) > limit {
 		out.Items = items[:limit]
-		cursor, _ := json.Marshal(struct {
-			Site string
-			ID   string
-		}{query.SiteID, items[limit-1].ID})
+		cursor, _ := json.Marshal(
+			activityCursor{
+				Site: query.SiteID,
+				ID:   items[limit-1].ID,
+			},
+		)
 		out.NextCursor = base64.RawURLEncoding.EncodeToString(cursor)
 	}
 	return out, nil
