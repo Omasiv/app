@@ -89,6 +89,14 @@ func TestWindowOptionsFullScreen(t *testing.T) {
 	if !opts.AlwaysOnTop {
 		t.Fatal("AlwaysOnTop = false, want true")
 	}
+	// Showing a plain window activates omasiv, and macOS then switches to omasiv's own Space, away
+	// from the full-screen app. A non-activating floating panel keeps the other app active.
+	if opts.Mac.WindowClass != application.MacWindowClassPanel {
+		t.Fatalf("WindowClass = %v, want the panel class", opts.Mac.WindowClass)
+	}
+	if !opts.Mac.PanelPreferences.NonActivating || !opts.Mac.PanelPreferences.FloatingPanel {
+		t.Fatalf("PanelPreferences = %+v, want non-activating floating", opts.Mac.PanelPreferences)
+	}
 	if !opts.Hidden {
 		t.Fatal("Hidden = false: the window must be created hidden, so Show is the only thing that shows it")
 	}

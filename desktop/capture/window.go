@@ -71,6 +71,13 @@ func WindowOptions() application.WebviewWindowOptions {
 		Hidden:      true,
 		AlwaysOnTop: true,
 		Mac: application.MacWindow{
+			// A non-activating panel: showing it does not activate omasiv, so macOS does not move
+			// the user out of a full-screen app to omasiv's Space.
+			WindowClass: application.MacWindowClassPanel,
+			PanelPreferences: application.MacPanelPreferences{
+				FloatingPanel: true,
+				NonActivating: true,
+			},
 			WindowLevel: application.MacWindowLevelFloating,
 			CollectionBehavior: application.MacWindowCollectionBehaviorCanJoinAllSpaces |
 				application.MacWindowCollectionBehaviorFullScreenAuxiliary,
