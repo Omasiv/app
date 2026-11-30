@@ -116,10 +116,32 @@
   flex: 1;
   min-height: 0;
 }
+/* Nothing in the capture window may be wider than the window: the body is clipped rather than
+   pushing the footer off the right edge. The editor draws its own frame, so the body has none. */
+.pr-capture-window {
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+}
+.pr-capture-window > *,
+.pr-capture-window .pr-capture-panel > * {
+  min-width: 0;
+  max-width: 100%;
+}
 .pr-capture-window .pr-capture-body {
   flex: 1;
   min-height: 0;
   max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.pr-capture-window .pr-capture-body .pe-editor {
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
 }
 .pr-capture-panel {
   display: flex;
