@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceleratorFromKeys } from "../../src/form/shortcut";
+import { acceleratorFromKeys, heldKeycaps, keycapsFor } from "../../src/form/shortcut";
 
 const none = { metaKey: false, ctrlKey: false, altKey: false, shiftKey: false };
 
@@ -34,5 +34,30 @@ describe("acceleratorFromKeys", () => {
   it("refuses keys the app cannot register", () => {
     expect(acceleratorFromKeys({ code: "Enter", key: "Enter", ...none, metaKey: true })).toBeNull();
     expect(acceleratorFromKeys({ code: "Slash", key: "/", ...none, metaKey: true })).toBeNull();
+  });
+});
+
+describe("keycapsFor", () => {
+  it("shows Alt as Option and the modifiers in Mac order", () => {
+    expect(keycapsFor("Alt+N", true)).toEqual(["⌥", "N"]);
+    expect(keycapsFor("Cmd+Shift+N", true)).toEqual(["⇧", "⌘", "N"]);
+    expect(keycapsFor("Ctrl+Alt+Shift+F5", true)).toEqual(["⌃", "⌥", "⇧", "F5"]);
+  });
+
+  it("keeps the names elsewhere", () => {
+    expect(keycapsFor("Alt+N", false)).toEqual(["Alt", "N"]);
+  });
+
+  it("is empty with no shortcut", () => {
+    expect(keycapsFor("", true)).toEqual([]);
+  });
+});
+
+describe("heldKeycaps", () => {
+  it("shows the modifiers held before the key is pressed", () => {
+    expect(heldKeycaps({ code: "AltLeft", key: "Alt", ...none, altKey: true }, true)).toEqual([
+      "⌥",
+      "…",
+    ]);
   });
 });

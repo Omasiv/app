@@ -25,9 +25,14 @@ export function CaptureWindow({
       <ToastProvider>
         <CommandProvider>
           <ScratchpadCaptureProvider bridge={bridge}>
-            <LibraryCaptureGate bridge={bridge}>
-              <CaptureBody bridge={bridge} />
-            </LibraryCaptureGate>
+            <div className="pr-capture-window">
+              {/* On a Mac the title bar is hidden: this strip keeps the traffic lights clear and
+                  drags the window. */}
+              <div className="pr-capture-bar" aria-hidden="true" />
+              <LibraryCaptureGate bridge={bridge}>
+                <CaptureBody bridge={bridge} />
+              </LibraryCaptureGate>
+            </div>
           </ScratchpadCaptureProvider>
         </CommandProvider>
       </ToastProvider>

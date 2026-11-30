@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge } from "@omasiv/bridge";
+import { usePlatform } from "@omasiv/commands";
 import { Notice, ShortcutField } from "@omasiv/components";
 
 /**
@@ -8,6 +9,7 @@ import { Notice, ShortcutField } from "@omasiv/components";
  */
 export function CaptureShortcut({ bridge }: { bridge: Bridge }) {
   const shell = bridge.capture;
+  const mac = usePlatform() === "mac";
   const [shortcut, setShortcut] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,6 +47,7 @@ export function CaptureShortcut({ bridge }: { bridge: Bridge }) {
         label="Capture shortcut"
         help="A key from anywhere that opens a small window for a quick note to the Scratchpad. It needs a modifier, such as Command or Control."
         value={shortcut}
+        mac={mac}
         disabled={busy}
         onRecord={(accel) =>
           run(

@@ -9,8 +9,8 @@ describe("ShortcutField", () => {
     const onRecord = vi.fn();
     renderThemed(<ShortcutField label="Capture shortcut" value="" onRecord={onRecord} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Record shortcut" }));
-    fireEvent.keyDown(await screen.findByRole("textbox", { name: "Shortcut recorder" }), {
+    await user.click(screen.getByRole("button", { name: /^(Record|Change) shortcut/ }));
+    fireEvent.keyDown(await screen.findByRole("group", { name: "Shortcut recorder" }), {
       code: "KeyN",
       key: "n",
       metaKey: true,
@@ -23,13 +23,13 @@ describe("ShortcutField", () => {
     const onRecord = vi.fn();
     renderThemed(<ShortcutField label="Capture shortcut" value="" onRecord={onRecord} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Record shortcut" }));
-    fireEvent.keyDown(await screen.findByRole("textbox", { name: "Shortcut recorder" }), {
+    await user.click(screen.getByRole("button", { name: /^(Record|Change) shortcut/ }));
+    fireEvent.keyDown(await screen.findByRole("group", { name: "Shortcut recorder" }), {
       code: "KeyN",
       key: "n",
     });
     expect(onRecord).not.toHaveBeenCalled();
-    expect(screen.getByRole("textbox", { name: "Shortcut recorder" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Shortcut recorder" })).toBeTruthy();
   });
 
   it("cancels on Escape and shows the value with a Clear button", async () => {
@@ -42,17 +42,36 @@ describe("ShortcutField", () => {
         onClear={onClear}
       />,
     );
-    expect(screen.getByText("Cmd+Alt+J")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Cmd+Alt+J" })).toBeTruthy();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.click(screen.getByRole("button", { name: "Clear shortcut" }));
     expect(onClear).toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Record shortcut" }));
-    fireEvent.keyDown(await screen.findByRole("textbox", { name: "Shortcut recorder" }), {
+    await user.click(screen.getByRole("button", { name: /^(Record|Change) shortcut/ }));
+    fireEvent.keyDown(await screen.findByRole("group", { name: "Shortcut recorder" }), {
       code: "Escape",
       key: "Escape",
     });
     await waitFor(() =>
-      expect(screen.queryByRole("textbox", { name: "Shortcut recorder" })).toBeNull(),
+      expect(screen.queryByRole("group", { name: "Shortcut recorder" })).toBeNull(),
     );
+  });
+
+  it("shows the modifiers held as the keys go down, before a full shortcut", async () => {
+    renderThemed(<ShortcutField label="Capture shortcut" value="" mac onRecord={() => {}} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^(Record|Change) shortcut/ }));
+    fireEvent.keyDown(await screen.findByRole("group", { name: "Shortcut recorder" }), {
+      code: "AltLeft",
+      key: "Alt",
+      altKey: true,
+    });
+    expect(screen.getByRole("group", { name: "Keys held" }).textContent).toBe("⌥…");
+  });
+
+  it("shows Alt as Option and the modifiers in Mac order for a saved value", () => {
+    renderThemed(
+      <ShortcutField label="Capture shortcut" value="Cmd+Shift+Alt+N" mac onRecord={() => {}} />,
+    );
+    expect(screen.getByRole("group", { name: "Cmd+Shift+Alt+N" }).textContent).toBe("⌥⇧⌘N");
   });
 });

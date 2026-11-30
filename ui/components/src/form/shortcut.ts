@@ -29,3 +29,38 @@ export function acceleratorFromKeys(press: KeyPress): string | null {
   if (modifiers.length === 0) return null;
   return [...modifiers, key].join("+");
 }
+
+/** The keys of a shortcut in the order a Mac shows them: ⌃ ⌥ ⇧ ⌘, then the key. */
+const MAC_MODIFIERS: [name: string, symbol: string][] = [
+  ["Ctrl", "⌃"],
+  ["Alt", "⌥"],
+  ["Shift", "⇧"],
+  ["Cmd", "⌘"],
+];
+
+/**
+ * The keycaps for a shortcut as people read it: on a Mac "Alt+N" is ⌥ and N, the modifiers in
+ * Mac order; elsewhere the names as they are. An empty list when there is no shortcut.
+ */
+export function keycapsFor(accelerator: string, mac: boolean): string[] {
+  if (!accelerator) return [];
+  const parts = accelerator.split("+");
+  const key = parts[parts.length - 1] ?? "";
+  const held = new Set(parts.slice(0, -1).map((p) => p.toLowerCase()));
+  if (!mac) return [...parts.slice(0, -1), key];
+  const modifiers = MAC_MODIFIERS.filter(([name]) => held.has(name.toLowerCase())).map(
+    ([, symbol]) => symbol,
+  );
+  return [...modifiers, key];
+}
+
+/** The keys held right now, while recording, before a complete shortcut is pressed. */
+export function heldKeycaps(press: KeyPress, mac: boolean): string[] {
+  const held = [
+    press.ctrlKey && "Ctrl",
+    press.altKey && "Alt",
+    press.shiftKey && "Shift",
+    press.metaKey && "Cmd",
+  ].filter((m): m is string => typeof m === "string");
+  return keycapsFor(held.length ? [...held, "…"].join("+") : "", mac);
+}

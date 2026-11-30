@@ -64,9 +64,9 @@ func WindowOptions() application.WebviewWindowOptions {
 	return application.WebviewWindowOptions{
 		Title:       "Capture",
 		Width:       420,
-		Height:      300,
+		Height:      340,
 		MinWidth:    320,
-		MinHeight:   220,
+		MinHeight:   280,
 		URL:         "/capture",
 		Hidden:      true,
 		AlwaysOnTop: true,
