@@ -15,6 +15,7 @@ import { SyncSettings } from "./SyncSettings";
 import { RepositorySettings } from "./RepositorySettings";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { settingsLabel, type SettingsTab } from "./settingsTabs";
+import { AboutApp, AboutUpdates } from "../updates";
 
 export interface AccountSettingsProps {
   bridge: Bridge;
@@ -48,7 +49,9 @@ type Part =
   | "reader"
   | "appearance"
   | "keyboard"
-  | "sync";
+  | "sync"
+  | "about"
+  | "updates";
 const PAGES: Record<
   string,
   { part: Part; title: string; help?: string; icon?: "library" | "rss" }[]
@@ -111,6 +114,18 @@ const PAGES: Record<
       help: "Where your feed subscriptions are kept: on this device, and on a repository if you connect one.",
     },
   ],
+  about: [
+    {
+      part: "about",
+      title: "About omasiv",
+      help: "What this app is, and where its code and its releases are.",
+    },
+    {
+      part: "updates",
+      title: "Updates",
+      help: "New versions download in the background and take effect when you restart.",
+    },
+  ],
   preferences: [
     {
       part: "appearance",
@@ -169,6 +184,10 @@ export function AccountSettings(p: AccountSettingsProps) {
         return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="reader" />;
       case "keyboard":
         return <KeyboardShortcuts />;
+      case "about":
+        return <AboutApp bridge={p.bridge} />;
+      case "updates":
+        return <AboutUpdates bridge={p.bridge} />;
       case "appearance":
         return (
           <div className="pr-pref-theme">

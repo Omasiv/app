@@ -3,6 +3,7 @@ export type SettingsTab =
   | "services"
   | "library"
   | "preferences"
+  | "about"
   | "general"
   | "collections"
   | "media"
@@ -27,6 +28,7 @@ export interface SettingsTabInfo {
     | "appearance"
     | "sync"
     | "site"
+    | "settings"
     | "collections"
     | "feed"
     | "seo";
@@ -45,6 +47,7 @@ export const SETTINGS_TABS: SettingsTabInfo[] = [
     color: "#2252b8",
   },
   { id: "preferences", label: "Preferences", group: "app", icon: "appearance", color: "#6b7280" },
+  { id: "about", label: "About & updates", group: "app", icon: "settings", color: "#475569" },
   { id: "general", label: "General", group: "site", icon: "site", color: "#2f6f5e" },
   { id: "collections", label: "Collections", group: "site", icon: "collections", color: "#7a3e8f" },
   { id: "media", label: "Media", group: "site", icon: "storage", color: "#0f766e" },

@@ -105,6 +105,9 @@ import {
 } from "../../bindings/github.com/omasiv/app/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/omasiv/app/core/feed";
 import { Browser, Dialogs, Events, Window } from "@wailsio/runtime";
+import { Page as UpdatesPage } from "../../bindings/github.com/omasiv/app/desktop/updates";
+import type { Status as BoundUpdateStatus } from "../../bindings/github.com/omasiv/app/desktop/updates";
+import type { UpdateStatus } from "@omasiv/bridge";
 import { Service } from "../../bindings/github.com/omasiv/app/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/omasiv/app/core/api";
 import {
@@ -915,7 +918,32 @@ function goTime(t: unknown): string {
   return s.startsWith("0001-01-01") ? "" : s;
 }
 
+/** The bound update status as the bridge type. The field names and phase values match. */
+function toUpdateStatus(s: BoundUpdateStatus): UpdateStatus {
+  return {
+    currentVersion: s.currentVersion,
+    channel: s.channel as UpdateStatus["channel"],
+    phase: s.phase as UpdateStatus["phase"],
+    availableVersion: s.availableVersion,
+    signed: s.signed,
+    automatic: s.automatic,
+    lastChecked: s.lastChecked,
+    error: s.error,
+  };
+}
+
 export const wailsBridge: Bridge = {
+  updates: {
+    status: async () => toUpdateStatus(await UpdatesPage.Status()),
+    checkNow: () => UpdatesPage.CheckNow(),
+    restart: () => UpdatesPage.Restart(),
+    setChannel: (channel) => UpdatesPage.SetChannel(channel),
+    setAutomatic: (on) => UpdatesPage.SetAutomatic(on),
+    onChange: (callback) =>
+      Events.On("updates:changed", (event) =>
+        callback(toUpdateStatus(event.data as BoundUpdateStatus)),
+      ),
+  },
   version: () => Service.Version(),
   siteOverview: async (siteId) => {
     const result = await Service.SiteOverview(siteId);

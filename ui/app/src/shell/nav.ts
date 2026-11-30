@@ -47,6 +47,7 @@ export type Screen =
         | "services"
         | "library"
         | "preferences"
+        | "about"
         | "general"
         | "collections"
         | "media"

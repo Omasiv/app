@@ -75,6 +75,7 @@ const TABS = [
   "services",
   "library",
   "preferences",
+  "about",
   "general",
   "collections",
   "media",

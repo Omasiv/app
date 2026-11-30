@@ -1,4 +1,5 @@
 import type { ImageFix, ImageLocation } from "./types/image";
+import type { UpdatesBridge } from "./types/updates";
 import type {
   ActivityPage,
   ActivityQuery,
@@ -204,6 +205,8 @@ export interface Bridge {
   openUrl(url: string): Promise<void>;
   /** Enters or leaves full screen. A no-op where the shell has no windows. */
   toggleFullscreen(): Promise<void>;
+  /** Desktop: app updates (ADR 0073). Absent where the shell has no updater. */
+  updates?: UpdatesBridge;
   siteOverview(siteId: string): Promise<SiteOverview>;
   addSiteTracked(request: AddSiteRequest, signal?: AbortSignal): Promise<SiteSummary>;
   /** Desktop: tells the window whether something is unsaved, so closing or quitting asks first. */

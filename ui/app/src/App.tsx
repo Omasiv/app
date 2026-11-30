@@ -22,6 +22,7 @@ import { appRoutes } from "./routes";
 import { NARROW, useWidth } from "./shell/useWidth";
 import { readCadence, useBackgroundSync, useFeedRefresh, type SyncCadenceId } from "./sync";
 import { CaptureSessionProvider } from "./notes/captureSession";
+import { UpdateNotice } from "./updates";
 
 const SIDEBAR_KEY = "omasiv.sidebar";
 const readSidebar = () => {
@@ -458,6 +459,7 @@ function Shell({
       <ShellContext.Provider value={value}>
         <WindowCloseGuard bridge={bridge} beforeClose={beforeClose} />
         <MenuBridge bridge={bridge} />
+        <UpdateNotice updates={bridge.updates} />
         {closing && (
           <CloseNudge
             count={closing.count}
