@@ -339,3 +339,69 @@ func TestReadyVersionIsAnnouncedOnce(t *testing.T) {
 		t.Fatalf("announced %v, want the ready version once", told)
 	}
 }
+
+func TestRestartRelaunchesOnlyWhenReady(t *testing.T) {
+	priv, pub := newTestKey(t)
+	f := signedFixture(t, priv)
+	s, host := newTestService(t, f, pub, nil)
+	stubInstall(s, nil)
+	var relaunches atomic.Int32
+	s.restart = func(context.Context) error {
+		relaunches.Add(1)
+		return nil
+	}
+
+	if err := s.Restart(); err == nil {
+		t.Fatal("Restart succeeded before any check")
+	}
+	if n := relaunches.Load(); n != 0 {
+		t.Fatalf("relaunched %d time(s) with nothing ready", n)
+	}
+
+	s.checkNow(context.Background())
+	if err := s.Restart(); err != nil {
+		t.Fatalf("Restart with an update ready: %v", err)
+	}
+	if n := relaunches.Load(); n != 1 {
+		t.Errorf("relaunched %d time(s), want 1", n)
+	}
+	if n := host.quits.Load(); n != 0 {
+		t.Errorf("the app quit itself %d time(s); the updater quits, not the service", n)
+	}
+}
+
+func TestSwitchingChannelDropsTheStagedUpdate(t *testing.T) {
+	priv, pub := newTestKey(t)
+	f := signedFixture(t, priv)
+	s, _ := newTestService(t, f, pub, nil)
+	stubInstall(s, nil)
+	var relaunches atomic.Int32
+	s.restart = func(context.Context) error {
+		relaunches.Add(1)
+		return nil
+	}
+
+	s.checkNow(context.Background())
+	if s.Status().Phase != PhaseReady {
+		t.Fatalf("setup: phase = %s, want ready", s.Status().Phase)
+	}
+
+	// The beta channel has nothing newer than this app, so its check finds nothing to stage.
+	f.withdraw()
+	if err := s.SetChannel("beta"); err != nil {
+		t.Fatalf("SetChannel(beta): %v", err)
+	}
+	waitFor(t, "the beta check to finish", func() bool {
+		return s.Status().Phase == PhaseUpToDate
+	})
+
+	if err := s.Restart(); err == nil {
+		t.Error("Restart relaunched into the stable build after the channel changed")
+	}
+	if n := relaunches.Load(); n != 0 {
+		t.Errorf("relaunched %d time(s) into a build from the old channel", n)
+	}
+	if st := s.Status(); st.AvailableVersion != "" {
+		t.Errorf("available version = %q after the channel changed, want none", st.AvailableVersion)
+	}
+}

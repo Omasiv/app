@@ -97,6 +97,9 @@ type Service struct {
 	// install downloads, verifies and stages a release Check found. It is DownloadAndInstall in
 	// production; tests replace it, since the real one swaps the running binary.
 	install func(context.Context) error
+	// restart quits and relaunches into the staged update. It is Updater.Restart in production;
+	// tests replace it, since the real one quits the process.
+	restart func(context.Context) error
 
 	// flow lets one check or install run at a time.
 	flow sync.Mutex
@@ -184,6 +187,7 @@ func (s *Service) setup(u *updater.Updater, opts Options) error {
 	s.u = u
 	s.provider = cp
 	s.install = u.DownloadAndInstall
+	s.restart = u.Restart
 	s.status.Signed = len(key) > 0
 	return nil
 }
@@ -267,7 +271,7 @@ func (s *Service) Restart() error {
 	if s.Status().Phase != PhaseReady {
 		return errors.New("no update is ready to install")
 	}
-	return s.u.Restart(s.ctx)
+	return s.restart(s.ctx)
 }
 
 // SetChannel switches between stable and beta, saves the choice and checks the new channel.
@@ -283,7 +287,15 @@ func (s *Service) SetChannel(channel string) error {
 		return err
 	}
 	s.provider.Set(c)
-	s.update(func(st *Status) { st.Channel = c })
+	s.update(func(st *Status) {
+		st.Channel = c
+		// A staged update belongs to the channel it was found on. Stop offering it here: Restart
+		// refuses until the new channel's check stages one of its own.
+		if st.Phase == PhaseReady {
+			st.Phase = PhaseIdle
+			st.AvailableVersion = ""
+		}
+	})
 	go s.checkNow(s.ctx)
 	return nil
 }

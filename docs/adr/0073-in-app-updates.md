@@ -27,6 +27,7 @@ ADR 0072 chose the Wails updater and left its behaviour to be tested. Running it
 - `desktop/updates/provider.go`: the channel provider. It attaches the release signature.
 - `desktop/cmd/releasesign`: generates keys, signs files, and verifies signatures.
 - `ui/app/src/updates`: the About & updates view, the ready notice, and the status hook. Only the desktop adapter (`desktop/frontend/src/bridge/wails.ts`) touches Wails.
+- **Channel switch drops a staged update.** A staged update belongs to the channel it was found on. Switching channel while one is ready drops the ready state, so Restart refuses until the new channel's check stages its own. The updater keeps the old payload on disk until the next download replaces it.
 
 ## Setup (one time)
 
