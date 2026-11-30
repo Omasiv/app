@@ -135,6 +135,11 @@
   border: 0;
   border-radius: 0;
 }
+/* The editor keeps 54px above the text for its floating formatting bar. The capture window shows
+   that bar only on selection, so the text starts at the top. */
+.pr-capture-window .pr-capture-body .pe-editor .cm-content {
+  padding-top: 0;
+}
 .pr-capture-panel {
   display: flex;
   min-width: 0;
