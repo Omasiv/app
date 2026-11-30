@@ -72,6 +72,7 @@ export function CapturePanel({
   errorMessage = "",
   onError,
   saveKeys,
+  formatting = "persistent",
 }: {
   initial: CaptureDraft;
   onChange(draft: CaptureDraft): void;
@@ -83,6 +84,8 @@ export function CapturePanel({
   onError?(message: string): void;
   /** The key that saves, in command syntax ("$mod+Enter"); shown as a hint on the save button. */
   saveKeys?: string;
+  /** "selection": the formatting bar appears only when text is selected. */
+  formatting?: "persistent" | "selection";
 }) {
   const platform = usePlatform();
   const [title, setTitle] = useState(initial.title);
@@ -132,6 +135,7 @@ export function CapturePanel({
           value={body}
           readOnly={pending}
           toolbarPosition="top"
+          persistentToolbar={formatting !== "selection"}
           onSubmit={saveKeys && !pending ? () => void save() : undefined}
           onChange={(value) => changed({ body: value })}
           focusEnd={1}

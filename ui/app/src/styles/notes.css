@@ -90,8 +90,7 @@
   font-size: 12px;
 }
 /* The capture window: a column that fills the window, so the editor takes the room and the
-   footer stays in view. On a Mac the title bar is hidden, so the strip at the top keeps the
-   traffic lights clear and drags the window. */
+   footer stays in view. */
 .pr-capture-window {
   display: flex;
   box-sizing: border-box;
@@ -100,13 +99,9 @@
   padding: 0 16px 14px;
   gap: 4px;
 }
-.pr-capture-bar {
-  flex: none;
-  height: 0;
-}
-:root[data-platform="mac"] .pr-capture-bar {
-  height: 14px;
-  margin: 0 -16px;
+/* With no title bar, the purpose line is what drags the window on a Mac. */
+:root[data-platform="mac"] .pr-capture-window .pr-scratchpad-purpose {
+  margin-top: 0;
   --wails-draggable: drag;
 }
 .pr-capture-window .pr-capture-panel {

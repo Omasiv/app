@@ -81,4 +81,10 @@ describe("CaptureWindow", () => {
     await waitFor(() => expect(capture.hideCount()).toBe(1));
     expect((await bridge.getScratchpad()).body).not.toMatch(/\n\s*\n\s*\n/);
   });
+
+  it("hides the formatting bar until text is selected", async () => {
+    setup();
+    await screen.findByRole("textbox", { name: /body/i });
+    expect(screen.queryByRole("toolbar", { name: "Formatting" })).toBeNull();
+  });
 });

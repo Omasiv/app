@@ -26,9 +26,6 @@ export function CaptureWindow({
         <CommandProvider>
           <ScratchpadCaptureProvider bridge={bridge}>
             <div className="pr-capture-window">
-              {/* On a Mac the title bar is hidden: this strip keeps the traffic lights clear and
-                  drags the window. */}
-              <div className="pr-capture-bar" aria-hidden="true" />
               <LibraryCaptureGate bridge={bridge}>
                 <CaptureBody bridge={bridge} />
               </LibraryCaptureGate>
@@ -129,6 +126,7 @@ function CaptureBody({ bridge }: { bridge: Bridge }) {
       errorMessage={error}
       onError={setError}
       saveKeys="$mod+Enter"
+      formatting="selection"
     />
   );
 }
