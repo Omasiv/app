@@ -150,26 +150,41 @@ func main() {
 			Handler: application.AssetFileServerFS(assets),
 		},
 		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
+			// macOS keeps the app running with no windows open, as Mac apps do. The reopen
+			// handler below makes a window again when the Dock icon is clicked.
+			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 	})
 
-	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:           "omasiv",
-		Width:           1100,
-		Height:          720,
-		MinWidth:        760,
-		MinHeight:       480,
-		DevToolsEnabled: true,
-		Mac: application.MacWindow{
-			// No invisible native title bar: it would drag the window from under the header's
-			// buttons and take the double-click. The CSS drag regions (--wails-draggable) decide,
-			// and Wails does the double-click as System Settings says (AppleActionOnDoubleClick).
-			Backdrop: application.MacBackdropTranslucent,
-			TitleBar: application.MacTitleBarHiddenInset,
-		},
-		URL: "/",
-	})
+	// The main window. Closing it does not quit the app: on macOS the app stays open without a
+	// window, and clicking its Dock icon opens one again (see the reopen handler below). Quitting
+	// is ⌘Q, or the menu.
+	var mainWindow *application.WebviewWindow
+	openMain := func() {
+		mainWindow = app.Window.NewWithOptions(application.WebviewWindowOptions{
+			Title:           "omasiv",
+			Width:           1100,
+			Height:          720,
+			MinWidth:        760,
+			MinHeight:       480,
+			DevToolsEnabled: true,
+			Mac: application.MacWindow{
+				// No invisible native title bar: it would drag the window from under the header's
+				// buttons and take the double-click. The CSS drag regions (--wails-draggable)
+				// decide, and Wails does the double-click as System Settings says
+				// (AppleActionOnDoubleClick).
+				Backdrop: application.MacBackdropTranslucent,
+				TitleBar: application.MacTitleBarHiddenInset,
+			},
+			URL: "/",
+		})
+		mainWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+			if askToClose() {
+				e.Cancel()
+			}
+		})
+	}
+	openMain()
 
 	host.app = app
 	updateSvc.Start()
@@ -194,14 +209,17 @@ func main() {
 		dirty, _ := e.Data.(bool)
 		unsaved.Store(dirty)
 	})
-	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		if askToClose() {
-			e.Cancel()
-		}
-	})
 	app.Event.On("close-confirmed", func(*application.CustomEvent) {
 		unsaved.Store(false)
-		window.Close()
+		if mainWindow != nil {
+			mainWindow.Close()
+		}
+	})
+	// Clicking the Dock icon with no window showing opens the main window again (macOS).
+	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(e *application.ApplicationEvent) {
+		if !e.Context().HasVisibleWindows() {
+			openMain()
+		}
 	})
 
 	if err := app.Run(); err != nil {
