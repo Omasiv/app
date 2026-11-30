@@ -31,6 +31,16 @@ func NewWindow(open Opener) *Window {
 	return &Window{open: open}
 }
 
+// Warm creates the window hidden, ahead of the first Show, so the page is loaded when the shortcut
+// is first pressed. It does nothing once the window exists.
+func (w *Window) Warm() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.h == nil {
+		w.h = w.open(WindowOptions())
+	}
+}
+
 // Show brings the capture window forward, creating it on first use.
 func (w *Window) Show() {
 	w.mu.Lock()

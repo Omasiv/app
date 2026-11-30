@@ -45,6 +45,24 @@ func TestShowCreatesWindowOnce(t *testing.T) {
 	}
 }
 
+// Warming creates the window hidden, so the first Show reuses it and shows nothing extra.
+func TestWarmCreatesHiddenWindowOnce(t *testing.T) {
+	o := &fakeOpener{}
+	w := NewWindow(o.open)
+	w.Warm()
+	w.Warm()
+	if o.opened != 1 {
+		t.Fatalf("opened %d windows, want 1", o.opened)
+	}
+	if o.last.shows != 0 || o.last.IsVisible() {
+		t.Fatalf("after Warm: shows=%d visible=%v, want hidden and not shown", o.last.shows, o.last.IsVisible())
+	}
+	w.Show()
+	if o.opened != 1 || o.last.shows != 1 {
+		t.Fatalf("after Show: opened=%d shows=%d, want the warmed window shown", o.opened, o.last.shows)
+	}
+}
+
 func TestShowWhileVisibleFocusesWithoutNewWindow(t *testing.T) {
 	o := &fakeOpener{}
 	w := NewWindow(o.open)
