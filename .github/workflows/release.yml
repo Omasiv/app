@@ -53,6 +53,17 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: scripts/release/version.sh "$TAG" >> "$GITHUB_OUTPUT"
+      - name: Check the release notes exist
+        # Fails before any build starts. The notes are written by hand for each release.
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          notes="docs/release-notes/$TAG.md"
+          if [ ! -s "$notes" ]; then
+            echo "Missing or empty $notes. Write the release notes for $TAG, then push the tag again."
+            exit 1
+          fi
 
   macos:
     needs: prepare
@@ -246,8 +257,13 @@ jobs:
         run: |
           set -euo pipefail
           notes="$RUNNER_TEMP/release-notes.md"
+          # The notes are the file written for this release, as they are.
+          cp "docs/release-notes/$TAG.md" "$notes"
           {
-            echo "Draft for \`$TAG\`. Review it, then publish it. Nothing has been published."
+            echo
+            echo "---"
+            echo
+            echo "**Build status**"
             echo
             if [ "$MACOS_SIGNED" = true ]; then
               echo "- **macOS:** one universal app (Apple silicon and Intel), signed with Developer ID, notarized and stapled."
@@ -266,12 +282,7 @@ jobs:
               echo "- **In-app updates:** the files are **not signed**, so the app checks checksums only. Builds that expect a signature refuse this release."
             fi
             echo "- **SHA256SUMS** lists the SHA-256 of every asset."
-            echo
-          } > "$notes"
-          # Generated notes come from the same API that --generate-notes uses,
-          # so the signing status above can sit in front of them.
-          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            -f tag_name="$TAG" --jq .body >> "$notes"
+          } >> "$notes"
           cat "$notes"
           echo "NOTES_FILE=$notes" >> "$GITHUB_ENV"
       - name: Create the draft release
