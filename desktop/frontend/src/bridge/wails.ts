@@ -109,6 +109,7 @@ import { Page as UpdatesPage } from "../../bindings/github.com/omasiv/app/deskto
 import type { Status as BoundUpdateStatus } from "../../bindings/github.com/omasiv/app/desktop/updates";
 import type { UpdateStatus } from "@omasiv/bridge";
 import { Page as NotifyPage } from "../../bindings/github.com/omasiv/app/desktop/notify";
+import { Page as CapturePage } from "../../bindings/github.com/omasiv/app/desktop/capture";
 import type { NotificationKind, NotificationOutcome, NotificationStatus } from "@omasiv/bridge";
 import { Service } from "../../bindings/github.com/omasiv/app/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/omasiv/app/core/api";
@@ -935,6 +936,16 @@ function toUpdateStatus(s: BoundUpdateStatus): UpdateStatus {
 }
 
 export const wailsBridge: Bridge = {
+  capture: {
+    shortcut: () => CapturePage.Shortcut(),
+    problem: () => CapturePage.Problem(),
+    setShortcut: (accel) => CapturePage.SetShortcut(accel),
+    clearShortcut: () => CapturePage.ClearShortcut(),
+    hide: () => CapturePage.Hide(),
+    saved: () => CapturePage.Saved(),
+    setDirty: (dirty) => CapturePage.SetDirty(dirty),
+    onScratchpadChanged: (callback) => Events.On("scratchpad-changed", () => callback()),
+  },
   updates: {
     status: async () => toUpdateStatus(await UpdatesPage.Status()),
     checkNow: () => UpdatesPage.CheckNow(),

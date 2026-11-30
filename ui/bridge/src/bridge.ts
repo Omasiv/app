@@ -1,5 +1,6 @@
 import type { ImageFix, ImageLocation } from "./types/image";
 import type { UpdatesBridge } from "./types/updates";
+import type { CaptureBridge } from "./types/capture";
 import type { NotificationsBridge } from "./types/notifications";
 import type {
   ActivityPage,
@@ -208,6 +209,8 @@ export interface Bridge {
   toggleFullscreen(): Promise<void>;
   /** Desktop: app updates (ADR 0073). Absent where the shell has no updater. */
   updates?: UpdatesBridge;
+  /** Desktop: the capture hotkey and window (ADR 0076). Absent where the shell has none. */
+  capture?: CaptureBridge;
   /** Desktop: system notifications (ADR 0074). Absent where the shell has none. */
   notifications?: NotificationsBridge;
   siteOverview(siteId: string): Promise<SiteOverview>;
