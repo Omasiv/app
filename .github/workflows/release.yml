@@ -19,6 +19,8 @@
 #   APPLE_API_ISSUER             App Store Connect issuer id
 #
 # Windows is not signed (no signing account yet). The release notes say so.
+#   OMASIV_UPDATE_PRIVATE_KEY    Ed25519 private key for the in-app updater (ADR 0073), base64.
+#                                Without it the release files are unsigned, and the notes say so.
 
 name: release
 
@@ -187,6 +189,11 @@ jobs:
       MACOS_SIGNED: ${{ needs.macos.outputs.signed }}
       LINUX_FORMAT: ${{ needs.linux.outputs.format }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
@@ -212,6 +219,23 @@ jobs:
             fi
           done
           ls -la
+      # ADR 0073. Each file gets a "<file>.sig" next to it, which the in-app updater checks. Without
+      # the secret the release is unsigned and the release notes say so.
+      - name: Sign the release files
+        env:
+          OMASIV_UPDATE_PRIVATE_KEY: ${{ secrets.OMASIV_UPDATE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OMASIV_UPDATE_PRIVATE_KEY" ]; then
+            echo "UPDATE_SIGNED=false" >> "$GITHUB_ENV"
+            echo "OMASIV_UPDATE_PRIVATE_KEY is not set: the release files are not signed."
+            exit 0
+          fi
+          (cd desktop && go build -o "$RUNNER_TEMP/releasesign" ./cmd/releasesign)
+          cd release-assets
+          "$RUNNER_TEMP/releasesign" sign -key-env OMASIV_UPDATE_PRIVATE_KEY *
+          ls -la
+          echo "UPDATE_SIGNED=true" >> "$GITHUB_ENV"
       - name: Write SHA256SUMS
         run: |
           set -euo pipefail
@@ -235,6 +259,11 @@ jobs:
               echo "- **Linux:** the AppImage build failed, so the Linux asset is a tarball of the binary."
             else
               echo "- **Linux:** AppImage."
+            fi
+            if [ "${UPDATE_SIGNED:-false}" = true ]; then
+              echo "- **In-app updates:** every file is signed, and the app checks the signature before it installs."
+            else
+              echo "- **In-app updates:** the files are **not signed**, so the app checks checksums only. Builds that expect a signature refuse this release."
             fi
             echo "- **SHA256SUMS** lists the SHA-256 of every asset."
             echo
