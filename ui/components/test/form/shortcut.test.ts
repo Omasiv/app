@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceleratorFromKeys } from "../../src";
+import { acceleratorFromKeys } from "../../src/form/shortcut";
 
 const none = { metaKey: false, ctrlKey: false, altKey: false, shiftKey: false };
 

@@ -45,6 +45,7 @@ import {
   Divider,
   Disclosure,
   Kbd,
+  ShortcutField,
   ActionBar,
   Menu,
   NavItem,
@@ -701,8 +702,16 @@ function FormSamples() {
   const [branch, setBranch] = useState("main");
   const [mode, setMode] = useState<"each" | "squash">("each");
   const [picked, setPicked] = useState<string[]>(["b"]);
+  const [shortcut, setShortcut] = useState("Cmd+Alt+J");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 520 }}>
+      <ShortcutField
+        label="Capture shortcut"
+        help="Press a key with a modifier to record it."
+        value={shortcut}
+        onRecord={setShortcut}
+        onClear={() => setShortcut("")}
+      />
       <Checkbox
         checked={on}
         onChange={setOn}
