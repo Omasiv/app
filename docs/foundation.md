@@ -100,7 +100,7 @@ M7 also implements copying an entry between connected owned sites as an independ
 
 - The fediverse, Micropub, dev.to and Outbox flows still need real-service validation.
 - The Outbox sends while the app is open and resumes its queue on launch.
-- Release signing, notarisation and auto-update remain future work.
+- Notarisation remains future work. Updates are checked on start and daily, shown in Settings > About & updates, and signed once the release key is set up (ADR 0073).
 - The product name remains open. Windows and mobile builds have not shipped; mobile remains a proposal.
 
 ## 6. Future
@@ -110,7 +110,7 @@ M7 also implements copying an entry between connected owned sites as an independ
 1. Pick the name; set the bundle ID and signing identity once.
 2. Release workflow: build, sign, notarise, attach to a GitHub Release on a tag.
 3. Production OAuth apps for GitHub and GitLab, set through build flags.
-4. Auto-update and a feedback path (a prefilled issue with version and OS, no content or tokens).
+4. Signed auto-update (done, ADR 0073: set the release key before the first signed release) and a feedback path (a prefilled issue with version and OS, no content or tokens).
 5. A first-run test on a clean Mac, then the opt-in real-service tests, then a short known-gaps list for testers.
 
 **Then, in rough order**

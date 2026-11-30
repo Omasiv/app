@@ -1,6 +1,6 @@
 # 0072: Distribution channels and the supporter licence
 
-- Status: accepted (2026-11-29); supersedes the proposed version of the same day
+- Status: accepted (2026-11-29); supersedes the proposed version of the same day. Its "Updates" paragraph is amended by ADR 0073 (no window, check on start, signatures, no package-manager exemption).
 - Builds on the desktop shell (ADR 0002's no-server stance) and the Wails build assets in `desktop/build/`. Nothing here changes `core/`.
 
 ## Context
