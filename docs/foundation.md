@@ -15,7 +15,7 @@ Around that editor, the app grows into a **personal publishing hub**, with the u
 | **Writing** | Schema-driven entry forms, a Markdown editor with live preview from the site's own generator, drafts, history, media library and image editor |
 | **Publishing** | Squash-publish, deploy status on any host, link checking, health checks, SEO, feeds |
 | **Cross-posting** | Bluesky and Standard.site, the fediverse (Mastodon API), Micropub, dev.to; per-collection rules and a durable, paced Outbox |
-| **Library** | Saved links and copies, portable Markdown notes and a persistent scratchpad; local-first with explicit sync to an optional repository |
+| **Library** | Saved links and copies, portable Markdown notes and a persistent scratchpad; local-first with explicit sync to an optional repository A capture hotkey, which the person records in Settings, opens a small window from any app to add a quick note to the scratchpad (ADR 0076) |
 | **Reader** | Feed subscriptions and read state, local-first with an optional repository; reactions on Bluesky and Standard.site posts |
 | **Maps** | Saved, editable mind maps over entries, Library notes, saved items and tags, with connections found from explicit links and shared tags (each with a stated reason). A map is a folder in the Library repository (`maps/<id>/`: `index.md`, `map.yml`, `layout.yml`, `discovered.yml`) that stays readable without the app. Discovered and manual layers stay separate, so refresh keeps the author's edits. Viewed and edited from the Library "Maps" tab; scope is editable; Export writes an SVG and a Mermaid flowchart to `maps/<id>/renders/` in one local commit (ADR 0068) |
 
