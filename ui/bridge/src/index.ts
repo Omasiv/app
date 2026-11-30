@@ -30,3 +30,4 @@ export * from "./types/maps";
 export * from "./types/sitecopy";
 export * from "./types/cleanup";
 export * from "./types/updates";
+export * from "./types/notifications";

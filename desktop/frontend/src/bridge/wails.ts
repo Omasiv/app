@@ -108,6 +108,8 @@ import { Browser, Dialogs, Events, Window } from "@wailsio/runtime";
 import { Page as UpdatesPage } from "../../bindings/github.com/omasiv/app/desktop/updates";
 import type { Status as BoundUpdateStatus } from "../../bindings/github.com/omasiv/app/desktop/updates";
 import type { UpdateStatus } from "@omasiv/bridge";
+import { Page as NotifyPage } from "../../bindings/github.com/omasiv/app/desktop/notify";
+import type { NotificationKind, NotificationStatus } from "@omasiv/bridge";
 import { Service } from "../../bindings/github.com/omasiv/app/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/omasiv/app/core/api";
 import {
@@ -943,6 +945,14 @@ export const wailsBridge: Bridge = {
       Events.On("updates:changed", (event) =>
         callback(toUpdateStatus(event.data as BoundUpdateStatus)),
       ),
+  },
+  notifications: {
+    status: () => NotifyPage.Status() as Promise<NotificationStatus>,
+    setPref: (kind: NotificationKind, on: boolean) => NotifyPage.SetPref(kind, on),
+    allow: () => NotifyPage.Allow(),
+    takeOpened: () => NotifyPage.TakeOpened(),
+    onOpened: (callback) =>
+      Events.On("notification-opened", (event) => callback(String(event.data ?? ""))),
   },
   version: () => Service.Version(),
   siteOverview: async (siteId) => {

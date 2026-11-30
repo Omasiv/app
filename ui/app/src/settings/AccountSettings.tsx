@@ -16,6 +16,7 @@ import { RepositorySettings } from "./RepositorySettings";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { settingsLabel, type SettingsTab } from "./settingsTabs";
 import { AboutApp, AboutUpdates } from "../updates";
+import { NotificationSettings } from "../notifications";
 
 export interface AccountSettingsProps {
   bridge: Bridge;
@@ -50,6 +51,7 @@ type Part =
   | "appearance"
   | "keyboard"
   | "sync"
+  | "notifications"
   | "about"
   | "updates";
 const PAGES: Record<
@@ -138,6 +140,11 @@ const PAGES: Record<
       title: "Sync & offline",
       help: "How drafts and changes to your live site reach your host. Kept on this device.",
     },
+    {
+      part: "notifications",
+      title: "Notifications",
+      help: "What may notify when omasiv is in the background. Kept on this device.",
+    },
   ],
 };
 
@@ -188,6 +195,8 @@ export function AccountSettings(p: AccountSettingsProps) {
         return <AboutApp bridge={p.bridge} />;
       case "updates":
         return <AboutUpdates bridge={p.bridge} />;
+      case "notifications":
+        return <NotificationSettings bridge={p.bridge} />;
       case "appearance":
         return (
           <div className="pr-pref-theme">
