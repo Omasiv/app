@@ -11,7 +11,7 @@
 		<key>CFBundleIconName</key>
 		<string>appicon</string>
 		<key>CFBundleIdentifier</key>
-		<string>com.omasiv.app</string>
+		<string>com.omasiv.app.debug</string>
 		<key>CFBundleName</key>
 		<string>omasiv</string>
 		<key>CFBundlePackageType</key>

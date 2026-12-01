@@ -14,3 +14,13 @@ const updateRepository = "omasiv/app"
 func isDevBuild() bool {
 	return strings.Contains(version, "-dev")
 }
+
+// dataFolderName is the folder under the OS config dir that holds the app's data, and the keychain
+// service its sign-ins are stored under. A dev build has its own, so it never shares sites or
+// sign-ins with a beta or stable install.
+func dataFolderName() string {
+	if isDevBuild() {
+		return "omasiv-dev"
+	}
+	return "omasiv"
+}

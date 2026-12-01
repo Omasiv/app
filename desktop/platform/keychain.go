@@ -11,29 +11,29 @@ import (
 	"github.com/omasiv/app/core/secrets"
 )
 
-// KeychainService is the service name entries are stored under.
+// KeychainService is the default service name entries are stored under, for the release app.
 const KeychainService = "omasiv"
 
-type keychain struct{}
+type keychain struct{ service string }
 
 // NewKeychain returns a secrets.Store backed by the OS keychain (Keychain on
 // macOS, the Secret Service on Linux, Credential Manager on Windows).
-func NewKeychain() secrets.Store { return keychain{} }
+func NewKeychain(service string) secrets.Store { return keychain{service: service} }
 
-func (keychain) Get(key string) (string, error) {
-	v, err := keyring.Get(KeychainService, key)
+func (k keychain) Get(key string) (string, error) {
+	v, err := keyring.Get(k.service, key)
 	if err != nil {
 		return "", wrap(err)
 	}
 	return v, nil
 }
 
-func (keychain) Set(key, value string) error {
-	return wrap(keyring.Set(KeychainService, key, value))
+func (k keychain) Set(key, value string) error {
+	return wrap(keyring.Set(k.service, key, value))
 }
 
-func (keychain) Delete(key string) error {
-	return wrap(keyring.Delete(KeychainService, key))
+func (k keychain) Delete(key string) error {
+	return wrap(keyring.Delete(k.service, key))
 }
 
 // wrap turns a missing entry into secrets.ErrNotFound and marks every other

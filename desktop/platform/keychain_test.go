@@ -16,7 +16,7 @@ import (
 
 func TestKeychainStore(t *testing.T) {
 	keyring.MockInit()
-	s := platform.NewKeychain()
+	s := platform.NewKeychain(platform.KeychainService)
 
 	if _, err := s.Get("account:1"); !errors.Is(err, secrets.ErrNotFound) {
 		t.Fatalf("Get of a missing key = %v, want ErrNotFound", err)
@@ -47,7 +47,7 @@ func TestKeychainStoreErrors(t *testing.T) {
 	locked := errors.New("locked")
 	keyring.MockInitWithError(locked)
 	t.Cleanup(keyring.MockInit)
-	s := platform.NewKeychain()
+	s := platform.NewKeychain(platform.KeychainService)
 
 	_, getErr := s.Get("k")
 	for name, err := range map[string]error{"Get": getErr, "Set": s.Set("k", "test-token-1"), "Delete": s.Delete("k")} {

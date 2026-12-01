@@ -91,6 +91,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// A dev build keeps its own folder (see dataFolderName).
+	dataDir := filepath.Join(base, dataFolderName())
 	// The main window, for the notifier to ask whether it is in front. Set once the app runs.
 	var mainWindow atomic.Pointer[application.WebviewWindow]
 	inFront := func() bool {
@@ -98,7 +100,7 @@ func main() {
 		return w != nil && w.IsVisible() && w.IsFocused()
 	}
 	ns := notifications.New()
-	notifier := notify.New(notify.WailsSender{NS: ns}, filepath.Join(base, "omasiv"), inFront)
+	notifier := notify.New(notify.WailsSender{NS: ns}, dataDir, inFront)
 	// The core reports a finished cross-post run and a failing sync; the notifier decides whether
 	// the person hears about it. The core is not in hand until api.New returns, so names are read
 	// through it once it is.
@@ -122,7 +124,7 @@ func main() {
 		}
 		return id
 	}
-	svc, err := api.New(filepath.Join(base, "omasiv"), platform.NewKeychain(), api.Options{
+	svc, err := api.New(dataDir, platform.NewKeychain(dataFolderName()), api.Options{
 		OnOutboxFinished: func(sum api.OutboxRunSummary) {
 			notice(notify.KindCrosspost, notify.CrosspostDone(
 				siteName(sum.SiteID), siteAddress(sum.SiteID), sum.Posted, sum.Failed))
@@ -173,7 +175,7 @@ func main() {
 	}, updates.Options{
 		Version:       version,
 		Repository:    updateRepository,
-		ConfigDir:     filepath.Join(base, "omasiv"),
+		ConfigDir:     dataDir,
 		Disabled:      isDevBuild(),
 		PublicKeyText: updates.EmbeddedPublicKey,
 		OnReady: func(version string) {
@@ -191,7 +193,7 @@ func main() {
 			application.NewService(updates.NewPage(updateSvc)),
 			application.NewService(ns),
 			application.NewService(
-				notify.NewPage(notifier, filepath.Join(base, "omasiv"), notify.WailsSender{NS: ns}, isDevBuild()),
+				notify.NewPage(notifier, dataDir, notify.WailsSender{NS: ns}, isDevBuild()),
 			),
 		},
 		// Quitting (⌘Q) is held the same way.
@@ -272,7 +274,7 @@ func main() {
 	// The capture hotkey and its window (ADR 0076). The key is registered once the app exists;
 	// the window opens on the root page with the capture query. A saved capture refreshes the Scratchpad.
 	captureWindow := capture.NewWindow(capture.WailsOpener(app))
-	hotkey := capture.NewHotkey(app.GlobalShortcut, filepath.Join(base, "omasiv"), captureWindow.Show)
+	hotkey := capture.NewHotkey(app.GlobalShortcut, dataDir, captureWindow.Show)
 	if err := hotkey.Start(); err != nil {
 		log.Printf("capture shortcut: %v", err)
 	}
