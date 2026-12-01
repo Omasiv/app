@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DevtoIdentity, DevtoSettings } from "@omasiv/bridge";
 import { DevtoIdentities } from "../../src/settings/DevtoIdentities";
@@ -22,7 +22,16 @@ describe("DevtoIdentities", () => {
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
-    await user.type(await screen.findByLabelText("API key"), "secret");
+    fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "secret" } });
+    await waitFor(() =>
+      expect(
+        (
+          within(screen.getByRole("dialog")).getByRole("button", {
+            name: "Add account",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
     );
@@ -35,7 +44,16 @@ describe("DevtoIdentities", () => {
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
-    await user.type(screen.getByLabelText("API key"), "key-worker");
+    fireEvent.change(screen.getByLabelText("API key"), { target: { value: "key-worker" } });
+    await waitFor(() =>
+      expect(
+        (
+          within(screen.getByRole("dialog")).getByRole("button", {
+            name: "Add account",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
     );
@@ -49,7 +67,16 @@ describe("DevtoIdentities", () => {
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
-    await user.type(screen.getByLabelText("API key"), "secret");
+    fireEvent.change(screen.getByLabelText("API key"), { target: { value: "secret" } });
+    await waitFor(() =>
+      expect(
+        (
+          within(screen.getByRole("dialog")).getByRole("button", {
+            name: "Add account",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
     );
@@ -63,7 +90,16 @@ describe("DevtoIdentities", () => {
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
-    await user.type(await screen.findByLabelText("API key"), "wrong");
+    fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "wrong" } });
+    await waitFor(() =>
+      expect(
+        (
+          within(screen.getByRole("dialog")).getByRole("button", {
+            name: "Add account",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
     );

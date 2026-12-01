@@ -54,8 +54,12 @@ export function TextField({
       .join(" ") || undefined;
   const invalid = !!error || !!input?.["aria-invalid"];
   return (
-    <View gap="1" width="100%">
-      <Label render={<label htmlFor={id} />} style={hideLabel ? hidden : undefined}>
+    <View gap="2" width="100%">
+      <Label
+        render={<label htmlFor={id} />}
+        paddingHorizontal={0}
+        style={hideLabel ? hidden : undefined}
+      >
         {label}
       </Label>
       <Box

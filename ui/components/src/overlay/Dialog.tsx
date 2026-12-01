@@ -155,7 +155,7 @@ export function Dialog({
         >
           <TDialog.Title
             fontFamily="body"
-            fontSize="title"
+            fontSize={18}
             fontWeight="600"
             color="$text"
             margin={0}
@@ -164,7 +164,7 @@ export function Dialog({
             {title}
           </TDialog.Title>
           {description != null && (
-            <TDialog.Description fontFamily="body" fontSize={12} color="$muted" margin={0}>
+            <TDialog.Description fontFamily="body" fontSize={13} color="$muted" margin={0}>
               {description}
             </TDialog.Description>
           )}
@@ -182,7 +182,10 @@ export function Dialog({
               flexDirection="row"
               justifyContent="flex-end"
               gap="2"
-              marginTop="2"
+              marginTop="3"
+              paddingTop="3"
+              borderTopWidth={1}
+              borderTopColor="$hair"
             >
               {actions}
             </View>

@@ -48,3 +48,150 @@
   flex-direction: column;
   min-width: 0;
 }
+
+/* The add dialog's fields: one column with room between each field, its help and its error. */
+.svc-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* The Cloudflare token's permissions: a short list above the token field. */
+.svc-perms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.svc-perms-lead {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.svc-perms ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  font-size: 12px;
+}
+.svc-perms-note {
+  color: var(--muted);
+}
+
+/* The add dialog's steps: a numbered circle, the step's title and its field or link beside it. */
+.svc-step {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  min-width: 0;
+}
+.svc-num {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 11px;
+  background: var(--sunk);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.svc-num-done {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.svc-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.svc-step-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.svc-step-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Fields that can stay empty, folded under one line. */
+.svc-more {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.svc-more summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.svc-more summary::-webkit-details-marker {
+  display: none;
+}
+.svc-more summary::before {
+  content: "▸";
+}
+.svc-more[open] summary::before {
+  content: "▾";
+}
+.svc-more-sum {
+  font-weight: 400;
+}
+.svc-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+/* Common values a field can be filled with in one tap. */
+.svc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The footer's left note, away from Cancel and the primary action. */
+.svc-foot-note {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The sign-in wait: a spinner and one line while the browser is open. */
+.svc-wait {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sunk);
+  font-size: 12.5px;
+}
+
+/* The GitHub sign-in code, as the dialog shows it: large, monospace, selectable. */
+.svc-code {
+  align-self: flex-start;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--sunk);
+  font: 600 26px var(--font-mono);
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+.svc-codebtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -1,7 +1,7 @@
-import { Button, Notice, StatusBadge, TextField } from "@omasiv/components";
-import { AddDialog } from "./AddDialog";
+import { Button, Chip, Notice, StatusBadge, TextField } from "@omasiv/components";
+import { AddDialog, AddStep } from "./AddDialog";
 import { ServicePage } from "./ServicePage";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { errorText } from "@omasiv/bridge";
 import { Spinner } from "../loading";
@@ -59,6 +59,14 @@ export interface AccountSectionProps<T extends { id: string }> {
   /** The example, shown in the empty field: "e.g. alice.bsky.social". */
   placeholder: string;
   help: string;
+  /** The first step's title: "Your Bluesky handle", "Your server". */
+  stepTitle: string;
+  /** Step 2 before sign-in: what happens in the browser, in the design's words. */
+  signInText: string;
+  /** The host the browser opens, named while waiting; defaults to what the user typed. */
+  signInHost?: string;
+  /** One-tap common values for the first field, e.g. Fediverse servers. */
+  chips?: string[];
   autoComplete?: string;
   /** Open a site's settings (the link in the "can't remove" strip). */
   onOpenSite?(siteId: string): void;
@@ -184,8 +192,6 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
   const cancelled = useRef(new Set<string>());
   const props = useRef(p);
   props.current = p;
-  const helpId = useId();
-  const errId = useId();
 
   useEffect(() => {
     live.current = true;
@@ -272,50 +278,68 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
     }
   };
 
-  const waitingBody = waiting ? (
-    waiting.needsCode ? (
-      <div>
-        <p className="pr-acct-foot-title">Paste the code from your browser.</p>
-        <p className="pr-muted">{`${value.trim()} shows a code after you allow access.`}</p>
-        <TextField
-          label="Code"
-          value={code}
-          onChange={setCode}
-          input={{
-            autoComplete: "off",
-            "aria-invalid": error ? true : undefined,
-            "aria-describedby": error ? errId : undefined,
-          }}
-        />
-      </div>
-    ) : (
-      <div>
-        <p className="pr-acct-foot-title">
-          <Spinner label="Waiting for approval" /> Approve in your browser.
-        </p>
-        <p className="pr-muted">{`We opened ${value.trim()} in your browser. Come back here when you've allowed access.`}</p>
-        <span className="pr-acct-actions">
-          <Button onPress={() => p.openUrl(waiting.authUrl)}>Open again</Button>
-        </span>
-      </div>
-    )
-  ) : (
-    <div>
+  const host = p.signInHost ?? value.trim();
+  const stepOne = (
+    <AddStep n={1} title={p.stepTitle} done={!!value.trim()}>
+      {waiting ? (
+        <p className="svc-step-text">{value.trim()}</p>
+      ) : (
+        <>
+          <TextField
+            label={p.fieldLabel}
+            value={value}
+            onChange={setValue}
+            placeholder={p.placeholder}
+            help={p.help}
+            input={{
+              autoComplete: p.autoComplete ?? "off",
+              "aria-invalid": error ? true : undefined,
+            }}
+          />
+          {p.chips && !value.trim() && (
+            <div className="svc-chips" role="group" aria-label="Fill in a common value">
+              {p.chips.map((c) => (
+                <Chip key={c} onPress={() => setValue(c)}>
+                  {c}
+                </Chip>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </AddStep>
+  );
+  const stepTwo = !waiting ? (
+    <AddStep n={2} title="Approve in your browser">
+      <p className="svc-step-text">{p.signInText}</p>
+    </AddStep>
+  ) : waiting.needsCode ? (
+    <AddStep n={2} title="Paste the code from your browser" done={!!code.trim()}>
       <TextField
-        label={p.fieldLabel}
-        value={value}
-        onChange={setValue}
-        placeholder={p.placeholder}
-        input={{
-          autoComplete: p.autoComplete ?? "off",
-          "aria-invalid": error ? true : undefined,
-          "aria-describedby": error ? `${helpId} ${errId}` : helpId,
-        }}
+        label="Code"
+        value={code}
+        onChange={setCode}
+        placeholder="e.g. 7Gx2-Q9pL"
+        help="Some servers show a code instead of returning to the app."
+        input={{ autoComplete: "off", "aria-invalid": error ? true : undefined }}
       />
-      <p id={helpId} className="pr-muted pr-acct-help">
-        {p.help}
-      </p>
-    </div>
+    </AddStep>
+  ) : (
+    <AddStep n={2} title="Approve in your browser">
+      <div className="svc-wait" role="status" aria-live="polite">
+        <Spinner label="Waiting for approval" />
+        <span>We opened {host}. Come back here when you&apos;ve allowed access.</span>
+      </div>
+      <div>
+        <Button onPress={() => p.openUrl(waiting.authUrl)}>Open the browser again</Button>
+      </div>
+    </AddStep>
+  );
+  const waitingBody = (
+    <>
+      {stepOne}
+      {stepTwo}
+    </>
   );
 
   const submit = () => {
@@ -382,7 +406,10 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
         open={open || waiting !== null}
         title={p.dialogTitle}
         description={p.description}
-        primaryLabel={waiting?.needsCode ? "Submit" : "Sign in"}
+        footNote="The sign-in is kept in the keychain on this device."
+        primaryLabel={
+          waiting ? (waiting.needsCode ? "Continue" : "Waiting…") : "Continue in browser"
+        }
         primaryDisabled={waiting ? (waiting.needsCode ? !code.trim() : true) : !value.trim()}
         busy={busy && waiting === null}
         error={error || undefined}

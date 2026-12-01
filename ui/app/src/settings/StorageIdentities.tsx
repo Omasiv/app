@@ -10,7 +10,7 @@ import {
   type StorageUpdate,
 } from "@omasiv/bridge";
 import { AccountRowView, siteNames, type AccountRow } from "./AccountSection";
-import { AddDialog } from "./AddDialog";
+import { AddDialog, AddMore, AddStep } from "./AddDialog";
 import { ServicePage } from "./ServicePage";
 
 const EMPTY_ADD: AddStorageRequest = {
@@ -228,6 +228,7 @@ export function StorageIdentities({
         open={adding}
         title="Add storage"
         description="S3-compatible storage for large media. The keys go to the system keychain."
+        width={560}
         primaryLabel="Add storage"
         primaryDisabled={!addReady}
         busy={addBusy}
@@ -235,37 +236,48 @@ export function StorageIdentities({
         onSubmit={() => void submitAdd()}
         onClose={() => setAdding(false)}
       >
-        <TextField
-          label="Label"
-          value={addForm.label}
-          onChange={setAddField("label")}
-          placeholder="My R2 account"
-        />
-        <TextField
-          label="Endpoint"
-          value={addForm.endpoint}
-          onChange={setAddField("endpoint")}
-          placeholder="https://<account>.r2.cloudflarestorage.com"
-        />
-        <TextField
-          label="Region"
-          value={addForm.region ?? ""}
-          onChange={setAddField("region")}
-          placeholder="auto, us-east-1…"
-        />
-        <TextField
-          label="Access key"
-          value={addForm.accessKey}
-          onChange={setAddField("accessKey")}
-          input={{ autoComplete: "off" }}
-        />
-        <TextField
-          label="Secret"
-          type="password"
-          value={addForm.secret}
-          onChange={setAddField("secret")}
-          input={{ autoComplete: "off" }}
-        />
+        <AddStep n={1} title="Where the bucket lives" done={!!addForm.endpoint.trim()}>
+          <TextField
+            label="Label"
+            value={addForm.label}
+            onChange={setAddField("label")}
+            placeholder="e.g. My R2"
+          />
+          <TextField
+            label="Endpoint"
+            value={addForm.endpoint}
+            onChange={setAddField("endpoint")}
+            placeholder="https://<account>.r2.cloudflarestorage.com"
+            help="Region is set to auto for R2. Use another endpoint for any S3-compatible server."
+          />
+        </AddStep>
+        <AddStep
+          n={2}
+          title="Paste the keys"
+          done={!!addForm.accessKey.trim() && !!addForm.secret.trim()}
+        >
+          <TextField
+            label="Access key"
+            value={addForm.accessKey}
+            onChange={setAddField("accessKey")}
+            input={{ autoComplete: "off" }}
+          />
+          <TextField
+            label="Secret"
+            type="password"
+            value={addForm.secret}
+            onChange={setAddField("secret")}
+            input={{ autoComplete: "off" }}
+          />
+        </AddStep>
+        <AddMore summary="Region">
+          <TextField
+            label="Region"
+            value={addForm.region ?? ""}
+            onChange={setAddField("region")}
+            placeholder="auto"
+          />
+        </AddMore>
       </AddDialog>
 
       <AddDialog

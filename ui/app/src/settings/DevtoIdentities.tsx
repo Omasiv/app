@@ -2,8 +2,10 @@ import { Button, StatusBadge, TextField, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@omasiv/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
-import { AddDialog } from "./AddDialog";
+import { AddDialog, AddMore, AddStep } from "./AddDialog";
 import { ServicePage } from "./ServicePage";
+
+const DEVTO_KEY_PAGE = "https://dev.to/settings/extensions";
 
 /** The dev.to accounts on this device: an API key each, from dev.to's settings. A site's settings pick one. */
 export function DevtoIdentities({
@@ -158,24 +160,33 @@ export function DevtoIdentities({
         onSubmit={() => void add()}
         onClose={closeDialog}
       >
-        <TextField
-          label="API key"
-          type="password"
-          value={key}
-          onChange={setKey}
-          input={{ autoComplete: "off" }}
-        />
-        <TextField
-          label="Name"
-          value={name}
-          placeholder="optional, e.g. Work"
-          onChange={setName}
-          input={{ autoComplete: "off" }}
-        />
-        <p className="pr-muted pr-acct-help">
-          Create a key in dev.to under Settings › Extensions › DEV Community API Keys. The app
-          checks it with dev.to and keeps it in the system keychain.
-        </p>
+        <AddStep n={1} title="Create a key on dev.to">
+          <p className="svc-step-text">
+            Settings › Extensions › DEV Community API Keys. Give it any description, then Generate.
+          </p>
+          <Button variant="link" onPress={() => void bridge.openUrl(DEVTO_KEY_PAGE)}>
+            Open dev.to extensions ↗
+          </Button>
+        </AddStep>
+        <AddStep n={2} title="Paste the API key" done={!!key.trim()}>
+          <TextField
+            label="API key"
+            type="password"
+            value={key}
+            onChange={setKey}
+            input={{ autoComplete: "off" }}
+          />
+        </AddStep>
+        <AddMore summary="Name">
+          <TextField
+            label="Name"
+            value={name}
+            placeholder="e.g. Work"
+            help="Shown in Services. Leave empty to use your dev.to username."
+            onChange={setName}
+            input={{ autoComplete: "off" }}
+          />
+        </AddMore>
       </AddDialog>
     </>
   );

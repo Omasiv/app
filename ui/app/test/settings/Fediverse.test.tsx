@@ -16,7 +16,7 @@ describe("FediverseIdentities", () => {
     const { unmount } = render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText(/^server/i), "mastodon.social");
-    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
     unmount();
     release();
     await waitFor(() =>
@@ -30,7 +30,7 @@ describe("FediverseIdentities", () => {
     render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText(/^server/i), "nodots");
-    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/address of your server/);
   });
 });

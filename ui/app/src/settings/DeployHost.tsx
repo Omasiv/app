@@ -11,7 +11,7 @@ import {
 } from "@omasiv/components";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { AddDialog } from "./AddDialog";
+import { AddDialog, AddMore, AddStep } from "./AddDialog";
 import type { ServiceTab } from "./settingsTabs";
 import { ServicePage } from "./ServicePage";
 import {
@@ -22,6 +22,32 @@ import {
   type DeployHostProject,
   type SiteSummary,
 } from "@omasiv/bridge";
+
+const CLOUDFLARE_ID = "cloudflare-pages";
+const CLOUDFLARE_TOKEN_PAGE = "https://dash.cloudflare.com/profile/api-tokens";
+/** The read-only permissions a Cloudflare token needs; the core's TokenHelp says the same in one sentence. */
+const CLOUDFLARE_PERMISSIONS = [
+  { name: "Cloudflare Pages", workers: false },
+  { name: "Workers Scripts", workers: true },
+  { name: "Workers Builds Configuration", workers: true },
+];
+
+/** The permissions to tick on Cloudflare, with a link to its token page. */
+function CloudflarePermissions() {
+  return (
+    <div className="svc-perms">
+      <p className="svc-perms-lead">Token permissions, all Read</p>
+      <ul>
+        {CLOUDFLARE_PERMISSIONS.map((p) => (
+          <li key={p.name}>
+            Account · {p.name}
+            {p.workers && <span className="svc-perms-note"> · for Workers</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function useInfo(bridge: Bridge, siteId: string) {
   const [info, setInfo] = useState<DeployHostInfo | null>(null);
@@ -186,7 +212,11 @@ export function DeployHostAccounts({
             <AddDialog
               open={open}
               title={`Add a ${h.name} account`}
-              description={h.tokenHelp || `Paste an API token from ${h.name}.`}
+              description={
+                h.id === CLOUDFLARE_ID
+                  ? "Connect a Cloudflare account with a read-only API token."
+                  : h.tokenHelp || `Paste an API token from ${h.name}.`
+              }
               primaryLabel="Connect"
               primaryDisabled={!online || !(token[h.id] ?? "").trim()}
               busy={busy === h.id}
@@ -210,39 +240,46 @@ export function DeployHostAccounts({
                 setOpen(false);
               }}
             >
-              <Field
-                label={`${h.name} API token`}
-                help={`${h.tokenHelp ? `${h.tokenHelp} ` : ""}A token for accounts already here replaces their token; one for other accounts is added.`}
+              {h.id === CLOUDFLARE_ID && (
+                <AddStep n={1} title="Create a token on Cloudflare">
+                  <CloudflarePermissions />
+                  <Button variant="link" onPress={() => void bridge.openUrl(CLOUDFLARE_TOKEN_PAGE)}>
+                    Open Cloudflare API tokens ↗
+                  </Button>
+                </AddStep>
+              )}
+              <AddStep
+                n={h.id === CLOUDFLARE_ID ? 2 : 1}
+                title="Paste the token"
+                done={!!(token[h.id] ?? "").trim()}
               >
                 <TextField
                   label={`${h.name} API token`}
-                  hideLabel
                   type="password"
                   value={token[h.id] ?? ""}
+                  help="Replaces the token of an account already connected here. Other accounts are added."
                   onChange={(v) => setToken({ ...token, [h.id]: v })}
                   input={{ autoComplete: "off" }}
                 />
-              </Field>
-              <Field label="Name" help="Shown for this token here. Empty uses the account's name.">
+              </AddStep>
+              <AddMore summary={h.accountLabel ? `Name, ${h.accountLabel.toLowerCase()}` : "Name"}>
                 <TextField
                   label="Name"
-                  hideLabel
                   value={label[h.id] ?? ""}
-                  placeholder="optional, e.g. Work"
+                  placeholder="e.g. Work"
+                  help="Shown for this token here. Leave empty to use the account's name."
                   onChange={(v) => setLabel({ ...label, [h.id]: v })}
                 />
-              </Field>
-              {h.accountLabel && (
-                <Field label={h.accountLabel} help={h.accountHelp || undefined}>
+                {h.accountLabel && (
                   <TextField
                     label={h.accountLabel}
-                    hideLabel
                     value={account[h.id] ?? ""}
                     placeholder="optional"
+                    help={h.accountHelp || undefined}
                     onChange={(v) => setAccount({ ...account, [h.id]: v })}
                   />
-                </Field>
-              )}
+                )}
+              </AddMore>
             </AddDialog>
           </Fragment>
         );

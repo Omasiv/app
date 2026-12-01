@@ -14,7 +14,7 @@ export const Label = styled(Text, {
 export const Help = styled(Text, {
   name: "FormHelp",
   fontFamily: "body",
-  fontSize: 12,
+  fontSize: 11,
   color: "$muted",
   paddingHorizontal: "2.5",
 });

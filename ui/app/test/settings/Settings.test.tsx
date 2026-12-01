@@ -190,7 +190,7 @@ describe("Settings", () => {
     await user.click(atp.getByRole("button", { name: "Add account" }));
     const dlg = within(screen.getByRole("dialog"));
     await user.type(dlg.getByLabelText("Bluesky handle"), "@alice.bsky.social");
-    await user.click(dlg.getByRole("button", { name: "Sign in" }));
+    await user.click(dlg.getByRole("button", { name: "Continue in browser" }));
     expect(await atp.findByText("@alice.bsky.social")).toBeTruthy();
     expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
     expect(await atp.findByText(`Used by ${s.sites![0].name}`)).toBeTruthy();

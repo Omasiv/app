@@ -1,5 +1,47 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Button, Dialog, Notice } from "@omasiv/components";
+
+const DEFAULT_FOOT_NOTE = "Stored in the keychain on this device.";
+
+/** One numbered step of the add dialog: what to do, then its field or link. `done` turns the number green. */
+export function AddStep({
+  n,
+  title,
+  done = false,
+  children,
+}: {
+  n: number;
+  title: string;
+  done?: boolean;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <section className="svc-step" aria-labelledby={titleId}>
+      <span className={done ? "svc-num svc-num-done" : "svc-num"} aria-hidden="true">
+        {n}
+      </span>
+      <div className="svc-step-body">
+        <b id={titleId} className="svc-step-title">
+          {title}
+        </b>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** The fields that can be left empty, folded under "Optional details". `summary` names them in the closed line. */
+export function AddMore({ summary, children }: { summary?: string; children: ReactNode }) {
+  return (
+    <details className="svc-more">
+      <summary>
+        Optional details {summary && <span className="svc-more-sum">{summary}</span>}
+      </summary>
+      <div className="svc-more-body">{children}</div>
+    </details>
+  );
+}
 
 export interface AddDialogProps {
   open: boolean;
@@ -18,6 +60,10 @@ export interface AddDialogProps {
   onClose(): void;
   /** The service's fields, or its waiting state. */
   children: ReactNode;
+  /** The footer's left note: where the details are kept. */
+  footNote?: string;
+  /** Content width in px; the design's 460 by default. Wider for dialogs with more to read side by side. */
+  width?: number;
 }
 
 /** The add dialog's one frame, shared by every service: title, one line, fields, Cancel and the primary action. */
@@ -30,8 +76,10 @@ export function AddDialog(p: AddDialogProps) {
       }}
       title={p.title}
       description={p.description}
+      width={p.width ?? 460}
       actions={
         <>
+          <span className="svc-foot-note">{p.footNote ?? DEFAULT_FOOT_NOTE}</span>
           <Button onPress={p.onClose}>Cancel</Button>
           <Button
             variant="primary"
@@ -46,6 +94,7 @@ export function AddDialog(p: AddDialogProps) {
     >
       <form
         id="add-service-form"
+        className="svc-add-form"
         onSubmit={(e) => {
           e.preventDefault();
           if (!p.primaryDisabled && !p.busy) p.onSubmit();

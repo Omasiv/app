@@ -1,9 +1,11 @@
-import { Button, StatusBadge, TextField, toast } from "@omasiv/components";
+import { Button, Chip, StatusBadge, TextField, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type MicropubIdentity, type SiteSummary } from "@omasiv/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
-import { AddDialog } from "./AddDialog";
+import { AddDialog, AddStep } from "./AddDialog";
 import { ServicePage } from "./ServicePage";
+
+const MICROBLOG = "https://micro.blog/micropub";
 
 /** Micropub accounts on this device: an endpoint and the access token the server gave you. */
 export function MicropubIdentities({
@@ -146,7 +148,7 @@ export function MicropubIdentities({
       <AddDialog
         open={open}
         title="Add a Micropub account"
-        description="Paste the endpoint and an access token from your server."
+        description="Micro.blog and other Micropub servers, for posting entries."
         primaryLabel="Add account"
         primaryDisabled={!endpoint.trim() || !token.trim()}
         busy={busy}
@@ -154,24 +156,33 @@ export function MicropubIdentities({
         onSubmit={() => void add()}
         onClose={closeDialog}
       >
-        <TextField
-          label="Micropub endpoint"
-          value={endpoint}
-          onChange={setEndpoint}
-          placeholder="https://micro.blog/micropub"
-          input={{ autoComplete: "off" }}
-        />
-        <TextField
-          label="Access token"
-          type="password"
-          value={token}
-          onChange={setToken}
-          input={{ autoComplete: "off" }}
-        />
-        <p className="pr-muted pr-acct-help">
-          Create a token in your server's settings (Micro.blog calls it an app token). The app
-          checks it with the server and keeps it in the system keychain.
-        </p>
+        <AddStep n={1} title="Your server's Micropub endpoint" done={!!endpoint.trim()}>
+          <TextField
+            label="Micropub endpoint"
+            value={endpoint}
+            onChange={setEndpoint}
+            placeholder="https://…/micropub"
+            help="Your server's docs list it. Often found in your site's <link rel=&quot;micropub&quot;>."
+            input={{ autoComplete: "off" }}
+          />
+          {!endpoint.trim() && (
+            <div className="svc-chips" role="group" aria-label="Fill in a common value">
+              <Chip onPress={() => setEndpoint(MICROBLOG)}>Use micro.blog</Chip>
+            </div>
+          )}
+        </AddStep>
+        <AddStep n={2} title="Paste an access token" done={!!token.trim()}>
+          <p className="svc-step-text">
+            Create one in your server's settings. Micro.blog calls it an app token.
+          </p>
+          <TextField
+            label="Access token"
+            type="password"
+            value={token}
+            onChange={setToken}
+            input={{ autoComplete: "off" }}
+          />
+        </AddStep>
       </AddDialog>
     </>
   );

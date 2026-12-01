@@ -46,7 +46,7 @@ describe("a service section (Fediverse)", () => {
     render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     expect(screen.getByRole("heading", { name: "Add a Fediverse account" })).toBeTruthy();
-    expect(screen.getByText("Enter the server your account is on.")).toBeTruthy();
+    expect(screen.getByText(/the server your account is on/i)).toBeTruthy();
     const field = screen.getByLabelText("Server") as HTMLInputElement;
     expect(field.placeholder).toBe("e.g. mastodon.social");
     expect(screen.getByText(/show a code to paste here instead/i)).toBeTruthy();
@@ -105,15 +105,15 @@ describe("a service section (Fediverse)", () => {
     render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Server"), "mastodon.social");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText("Approve in your browser.")).toBeTruthy();
-    expect(screen.getByText(/We opened mastodon\.social in your browser/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
+    expect(await screen.findByText(/we opened/i)).toBeTruthy();
+    expect(screen.getByText(/We opened mastodon\.social\./)).toBeTruthy();
     expect(screen.queryByLabelText("Server")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Open again" }));
+    await user.click(screen.getByRole("button", { name: "Open the browser again" }));
     expect(b.calls.filter((c) => c.method === "openUrl")).toHaveLength(2);
     release();
     expect(await screen.findByText("alice@mastodon.social")).toBeTruthy();
-    expect(screen.queryByText("Approve in your browser.")).toBeNull();
+    expect(screen.queryByText(/we opened/i)).toBeNull();
   });
 
   it("Cancel while waiting ends the sign-in and brings the form back", async () => {
@@ -123,8 +123,8 @@ describe("a service section (Fediverse)", () => {
     render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Server"), "mastodon.social");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await screen.findByText("Approve in your browser.");
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
+    await screen.findByText(/we opened/i);
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(b.calls.some((c) => c.method === "cancelFediverseSignIn")).toBe(true);
     expect(((await screen.findByLabelText("Server")) as HTMLInputElement).value).toBe(
@@ -138,10 +138,10 @@ describe("a service section (Fediverse)", () => {
     render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Server"), "other.example");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText("Paste the code from your browser.")).toBeTruthy();
-    expect(screen.getByText(/other\.example shows a code after you allow access/)).toBeTruthy();
-    const submit = screen.getByRole("button", { name: "Submit" }) as HTMLButtonElement;
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
+    expect(await screen.findByText("Paste the code from your browser")).toBeTruthy();
+    expect(screen.getByText(/some servers show a code/i)).toBeTruthy();
+    const submit = screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     await user.type(screen.getByLabelText("Code"), "abc123");
     await user.click(submit);
@@ -155,12 +155,12 @@ describe("a service section (Fediverse)", () => {
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     const field = await screen.findByLabelText("Server");
     await user.type(field, "nodots");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/address of your server/);
     expect(field.getAttribute("aria-invalid")).toBe("true");
     await user.clear(field);
     await user.type(field, "mastodon.social");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
     expect(await screen.findByText("alice@mastodon.social")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -172,8 +172,8 @@ describe("a service section (Fediverse)", () => {
     render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Server"), "mastodon.social");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await screen.findByText("Approve in your browser.");
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
+    await screen.findByText(/we opened/i);
     await user.keyboard("{Escape}");
     await waitFor(() =>
       expect(b.calls.some((c) => c.method === "cancelFediverseSignIn")).toBe(true),
@@ -258,7 +258,7 @@ describe("a service section (Bluesky and Standard.site)", () => {
     const field = screen.getByLabelText("Bluesky handle") as HTMLInputElement;
     expect(field.placeholder).toBe("e.g. alice.bsky.social");
     await user.type(field, "@alice.bsky.social");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Continue in browser" }));
     const row = await screen.findByRole("listitem");
     expect(within(row).getByText("@alice.bsky.social")).toBeTruthy();
     expect(within(row).getByText(/^did:plc:/)).toBeTruthy();
