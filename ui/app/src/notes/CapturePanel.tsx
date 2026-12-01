@@ -78,7 +78,8 @@ export function CapturePanel({
   onChange(draft: CaptureDraft): void;
   onSave(draft: CaptureDraft): Promise<void>;
   onDismiss(): void;
-  onDiscard(): void;
+  /** A separate discard control, for callers that keep one. The capture window has none: Dismiss does it. */
+  onDiscard?(): void;
   saving?: boolean;
   errorMessage?: string;
   onError?(message: string): void;
@@ -142,9 +143,11 @@ export function CapturePanel({
         />
       </div>
       <div className="pr-capture-actions">
-        <IconButton label="Discard draft" danger disabled={pending} onPress={onDiscard}>
-          <TrashIcon />
-        </IconButton>
+        {onDiscard && (
+          <IconButton label="Discard draft" danger disabled={pending} onPress={onDiscard}>
+            <TrashIcon />
+          </IconButton>
+        )}
         <span className="pr-capture-spacer" />
         <Button variant="ghost" size="small" disabled={pending} onPress={onDismiss}>
           Dismiss <Kbd>esc</Kbd>

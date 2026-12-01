@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Bridge } from "@omasiv/bridge";
@@ -38,15 +38,85 @@ describe("CaptureWindow", () => {
     expect(capture.dirty()).toBe(false);
   });
 
-  it("keeps the draft when Escape hides the window", async () => {
+  it("asks before discarding a draft on Escape, and Keep editing keeps it", async () => {
     const { capture } = setup();
     const user = userEvent.setup();
     const editor = await screen.findByRole("textbox", { name: /body/i });
     await user.type(editor, "keep me");
     expect(capture.dirty()).toBe(true);
     fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
-    await waitFor(() => expect(capture.hideCount()).toBe(1));
+    expect(await screen.findByRole("alertdialog", { name: /Discard this draft/ })).toBeTruthy();
+    expect(capture.hideCount()).toBe(0);
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(capture.hideCount()).toBe(0);
     expect(screen.getByRole("textbox", { name: /body/i }).textContent).toContain("keep me");
+  });
+
+  it("starts the confirm on Discard, the action Enter takes, and shows the key hints", async () => {
+    setup();
+    const user = userEvent.setup();
+    const editor = await screen.findByRole("textbox", { name: /body/i });
+    await user.type(editor, "focus check");
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    const d = await screen.findByRole("alertdialog", { name: /Discard this draft/ });
+    const discard = within(d).getByRole("button", { name: "Discard" });
+    await waitFor(() => expect(document.activeElement).toBe(discard));
+    expect(discard.textContent).toMatch(/↩|Enter/);
+    expect(within(d).getByRole("button", { name: "Keep editing" }).textContent).toContain("esc");
+  });
+
+  it("discards the draft and hides the window when the person confirms", async () => {
+    const { capture } = setup();
+    const user = userEvent.setup();
+    const editor = await screen.findByRole("textbox", { name: /body/i });
+    await user.type(editor, "throw me away");
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(capture.hideCount()).toBe(1));
+    expect(capture.dirty()).toBe(false);
+  });
+
+  it("Enter discards while the confirm is open, and Escape keeps editing", async () => {
+    const { capture } = setup();
+    const user = userEvent.setup();
+    const editor = await screen.findByRole("textbox", { name: /body/i });
+    await user.type(editor, "keyboard only");
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    await screen.findByRole("alertdialog", { name: /Discard this draft/ });
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(capture.hideCount()).toBe(0);
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    await screen.findByRole("alertdialog", { name: /Discard this draft/ });
+    fireEvent.keyDown(document.body, { key: "Enter", code: "Enter" });
+    await waitFor(() => expect(capture.hideCount()).toBe(1));
+    expect(capture.dirty()).toBe(false);
+  });
+
+  it("Enter does not discard when there is no confirm", async () => {
+    const { capture } = setup();
+    const user = userEvent.setup();
+    const editor = await screen.findByRole("textbox", { name: /body/i });
+    await user.type(editor, "still here");
+    fireEvent.keyDown(document.body, { key: "Enter", code: "Enter" });
+    expect(capture.hideCount()).toBe(0);
+    expect(capture.dirty()).toBe(true);
+  });
+
+  it("hides at once on Escape when there is nothing to discard", async () => {
+    const { capture } = setup();
+    await screen.findByRole("textbox", { name: /body/i });
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(capture.hideCount()).toBe(1));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("has one dismiss control and no separate discard button", async () => {
+    setup();
+    await screen.findByRole("textbox", { name: /body/i });
+    expect(screen.queryByRole("button", { name: "Discard draft" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Dismiss/ })).toBeTruthy();
   });
 
   it("refuses an empty thought and writes nothing", async () => {

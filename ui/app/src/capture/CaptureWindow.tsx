@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { errorText, type Bridge } from "@omasiv/bridge";
-import { CommandProvider, useCommands } from "@omasiv/commands";
-import { Notice, ToastProvider } from "@omasiv/components";
+import { CommandProvider, formatKeys, useCommands, usePlatform } from "@omasiv/commands";
+import { Button, Dialog, Kbd, Notice, ToastProvider } from "@omasiv/components";
 import type { PreferenceStore } from "@omasiv/theme";
 import { ThemeProvider } from "@omasiv/theme/web";
 import { CapturePanel, LibraryCaptureGate, type CaptureDraft } from "../notes/CapturePanel";
@@ -41,6 +41,7 @@ export function CaptureWindow({
 function CaptureBody({ bridge }: { bridge: Bridge }) {
   const { append } = useScratchpadCapture();
   const shell = bridge.capture;
+  const platform = usePlatform();
   // The draft is kept here as well as in the editor, so ⌘Return can save what is typed.
   const [draft, setDraft] = useState<CaptureDraft>(empty);
   const latest = useRef<CaptureDraft>(empty);
@@ -49,6 +50,7 @@ function CaptureBody({ bridge }: { bridge: Bridge }) {
   const [panelKey, setPanelKey] = useState(0);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const changed = useCallback(
     (next: CaptureDraft) => {
@@ -85,13 +87,22 @@ function CaptureBody({ bridge }: { bridge: Bridge }) {
     [append, shell],
   );
 
-  const discard = () => {
+  // Dismiss closes the window and throws away any unsaved text, so it asks first when there is
+  // some. Nothing typed means nothing to lose, and the window hides at once.
+  const requestDismiss = () => {
+    if (dirty.current) setConfirming(true);
+    else void shell?.hide();
+  };
+
+  const discardAndHide = async () => {
+    setConfirming(false);
     latest.current = empty;
     setDraft(empty);
     setPanelKey((k) => k + 1);
     setError("");
     dirty.current = false;
-    void shell?.setDirty(false);
+    await shell?.setDirty(false);
+    await shell?.hide();
   };
 
   useCommands([
@@ -103,31 +114,62 @@ function CaptureBody({ bridge }: { bridge: Bridge }) {
       palette: false,
       run: () => save(latest.current).catch((cause) => setError(errorText(cause))),
     },
+    // While the confirm is open, Enter discards (Escape keeps editing, the dialog's own close). The
+    // command is off otherwise, so Enter keeps making a new line in the editor.
     {
-      id: "capture.hide",
-      title: "Hide capture window",
+      id: "capture.confirmDiscard",
+      title: "Discard draft",
+      keys: "Enter",
+      enabled: confirming,
+      palette: false,
+      run: () => void discardAndHide(),
+    },
+    {
+      id: "capture.dismiss",
+      title: "Dismiss capture window",
       keys: "Escape",
       allowInInputs: true,
       palette: false,
-      run: () => void shell?.hide(),
+      run: () => requestDismiss(),
     },
   ]);
 
   if (!shell) return <Notice kind="error">Capture is not available in this window.</Notice>;
 
   return (
-    <CapturePanel
-      key={panelKey}
-      initial={draft}
-      onChange={changed}
-      onSave={save}
-      onDismiss={() => void shell.hide()}
-      onDiscard={discard}
-      saving={saving}
-      errorMessage={error}
-      onError={setError}
-      saveKeys="$mod+Enter"
-      formatting="selection"
-    />
+    <>
+      <CapturePanel
+        key={panelKey}
+        initial={draft}
+        onChange={changed}
+        onSave={save}
+        onDismiss={requestDismiss}
+        saving={saving}
+        errorMessage={error}
+        onError={setError}
+        saveKeys="$mod+Enter"
+        formatting="selection"
+      />
+      <Dialog
+        alert
+        open={confirming}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(false);
+        }}
+        title="Discard this draft?"
+        description="The text you have typed here is not saved, and it will be lost."
+        focusAction="last"
+        actions={
+          <>
+            <Button onPress={() => setConfirming(false)}>
+              Keep editing <Kbd aria-hidden>esc</Kbd>
+            </Button>
+            <Button variant="danger" onPress={() => void discardAndHide()}>
+              Discard <Kbd aria-hidden>{formatKeys("Enter", platform)}</Kbd>
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }
