@@ -37,19 +37,20 @@ export function ThemeSwitch() {
       <Segmented compact label="Theme" value={mode} options={MODES} onChange={setMode} />
       <NavigationList className="ts-palettes" itemSelector="button" columns={2}>
         {PALETTES.map(({ value, label }) => (
-          <RowButton
-            key={value}
-            appearance="card"
-            pressed={palette === value}
-            onPress={() => setPalette(value)}
-          >
-            <span className="ts-split" aria-hidden="true">
-              {SCHEMES.map((s) => (
-                <Half key={s} palette={value} scheme={s} />
-              ))}
-            </span>
-            <span className="ts-palette-name">{label}</span>
-          </RowButton>
+          <div key={value} className="ts-card">
+            <RowButton
+              appearance="card"
+              pressed={palette === value}
+              onPress={() => setPalette(value)}
+            >
+              <span className="ts-split" aria-hidden="true">
+                {SCHEMES.map((s) => (
+                  <Half key={s} palette={value} scheme={s} />
+                ))}
+              </span>
+              <span className="ts-palette-name">{label}</span>
+            </RowButton>
+          </div>
         ))}
       </NavigationList>
     </>

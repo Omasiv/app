@@ -424,7 +424,10 @@
   margin-top: 16px;
 }
 /* A button in a grid cell does not stretch on its own: each card fills its cell. */
-.ts-palettes > button {
+.ts-card {
+  min-width: 0;
+}
+.ts-card > * {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
