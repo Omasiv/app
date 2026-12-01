@@ -1,3 +1,4 @@
+import { useCommands } from "@omasiv/commands";
 import { Button, Kbd, Notice } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -69,6 +70,17 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
     };
   }, [bridge, site.id]);
   useEffect(() => head.current?.focus(), [found, error]);
+  // Enter opens the site, as the hint on the button says, once the result or the error is shown.
+  useCommands([
+    {
+      id: "onboarding.found.open",
+      title: `Open ${site.name}`,
+      keys: "Enter",
+      palette: false,
+      enabled: Boolean(found || error),
+      run: onOpen,
+    },
+  ]);
 
   if (error) {
     return (
@@ -128,16 +140,10 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
         </>
       ) : (
         <>
-          <p className="as-kicker">{site.name} is ready</p>
           <h1 id="as-found-title" ref={head} tabIndex={-1} className="as-focus">
-            Here's what we found
+            {site.name} is ready
           </h1>
-          <p>
-            {gen ? `${gen} site, ` : ""}
-            {cols.length} {cols.length === 1 ? "collection" : "collections"}
-            {cols.length > 0 && ` (${cols.map(label).join(", ")})`}
-            {media ? `, images in ${media.input || media.storage}` : ""}.
-          </p>
+          <p>Here's what we found{gen ? `: a ${gen} site` : ""}.</p>
           <div className="as-found">
             {cols.length > 0 && (
               <>

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderScreen } from "../support/render";
 import userEvent from "@testing-library/user-event";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
@@ -8,7 +9,7 @@ function setup(extra: Partial<FakeSeed> = {}) {
   const seed = { ...sampleSeed(), ...extra, sites: [], accounts: [] };
   const b = createFakeBridge(seed);
   const onAdded = vi.fn();
-  render(
+  renderScreen(
     <AddSiteFlow
       bridge={b}
       accounts={[]}

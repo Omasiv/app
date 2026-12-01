@@ -41,7 +41,7 @@ describe("App", () => {
     b.resolveSignIn("signin1");
     await user.click((await screen.findAllByRole("button", { name: /octocat\/site/ }))[0]);
     await user.click(await screen.findByRole("button", { name: /^add site/i }));
-    expect(await screen.findByRole("heading", { name: /here's what we found/i })).toBeTruthy();
+    expect(await screen.findByText(/here's what we found/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^open site/i }));
     expect(await screen.findByRole("heading", { name: "Posts", level: 1 })).toBeTruthy();
   });

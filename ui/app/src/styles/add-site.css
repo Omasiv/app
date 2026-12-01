@@ -16,6 +16,8 @@
   overscroll-behavior: contain;
   box-sizing: border-box;
   padding-block: var(--onboarding-inset, 0px);
+  /* Focusing a step's heading scrolls it into view: keep the title-bar room above it. */
+  scroll-padding-block: var(--onboarding-inset, 0px);
 }
 /* First run: the page is one centred column. */
 .as-page {
@@ -47,6 +49,16 @@
 }
 .as-card[data-step="welcome"] {
   max-width: 680px;
+}
+/* Short screens are centred in the pane instead of leaving the lower half empty: sign-in, the found
+   summary, notifications, and the repository form (the repository list grows, so it stays at the top
+   and scrolls). */
+.as-card[data-step="signin"],
+.as-card[data-step="found"],
+.as-card[data-step="notify"],
+.as-card[data-step="repository"]:has(.as-form) {
+  min-height: 100%;
+  justify-content: center;
 }
 /* The dialog's way out: the last item of a step's Back row, pushed to the row's right edge. */
 .as-cancel {
@@ -495,6 +507,12 @@
   color: var(--muted);
   font-size: 13px;
 }
+/* The generator mark sits before its name in each badge, with a small gap. */
+.as-works-mark {
+  display: inline-flex;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
 /* First-run welcome column (not the sheet), left aligned. Every vertical gap lives in these
    properties; the scene, the text and the folder row all read them. */
 .as-page .as-welcome {
@@ -526,12 +544,31 @@
 .as-page .as-welcome .as-actions {
   margin: 0 0 var(--w-gap-actions);
 }
-/* The "onboarding" row draws its own hairline and brings a 14px top margin (RowButton); this
-   wrapper takes that margin back so the gap above the hairline is exactly --w-gap-actions. */
-.as-page .as-welcome .as-open {
+/* The four ways in are a 2x2 grid of cards, so the whole choice fits the window without scrolling. */
+.as-page .as-welcome .as-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  /* Room for the focus ring, which is drawn 4px outside each card inside the scrolling flow. */
+  padding: 4px;
+  margin: 0 0 var(--w-gap-actions);
+}
+/* Each card's head is one line: the provider mark and name on the left, its number key on the
+   right. The card's column stretches its children, so the head is a row of its own. */
+.as-page .as-welcome .as-choice-head {
   display: flex;
-  flex-direction: column;
-  margin-top: -14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.as-page .as-welcome .as-choice-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.as-page .as-welcome .as-choice-key {
+  flex: none;
 }
 .as-signin .as-code {
   align-self: flex-start;

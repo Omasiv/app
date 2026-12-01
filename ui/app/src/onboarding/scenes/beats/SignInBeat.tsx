@@ -42,6 +42,12 @@ export function SignInBeat({ still }: BeatProps) {
       <circle className="sc-box" cx="40" cy="65" r="18" />
       <circle className="sc-line" cx="40" cy="60" r="6" />
       <path className="sc-person" d="M28 78 a12 10 0 0 1 24 0" />
+      <text className="sc-muted" x="40" y="115" textAnchor="middle">
+        you
+      </text>
+
+      {/* the route the sign-in takes: from you to the keychain, level with the lock */}
+      <path className="sc-link" d="M60 79 H193" />
 
       {/* keychain */}
       <rect className="sc-box" x="195" y="62" width="40" height="34" rx="6" />
@@ -57,7 +63,7 @@ export function SignInBeat({ still }: BeatProps) {
       </Track>
 
       <text className="sc-muted" x="215" y="115" textAnchor="middle">
-        system keychain
+        keychain
       </text>
     </BeatSvg>
   );

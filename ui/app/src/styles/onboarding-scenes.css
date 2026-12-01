@@ -123,6 +123,13 @@
 .sc-beat .sc-line {
   fill: var(--muted);
 }
+/* The route from one thing to the next in a beat: quiet and dashed, behind the moving parts. */
+.sc-beat .sc-link {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
 
 .sc-beat .sc-person {
   fill: var(--muted);
@@ -164,10 +171,12 @@
   fill: var(--accent-weak);
 }
 
+/* The selected row in the repository beat: a soft tint, not an outline, so it doesn't look like the
+   keyboard focus ring. */
 .sc-beat .sc-highlight {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
+  fill: var(--accent);
+  fill-opacity: 0.16;
+  stroke: none;
 }
 
 .sc-beat .sc-ok-bg {

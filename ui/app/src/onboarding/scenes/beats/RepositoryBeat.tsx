@@ -41,6 +41,12 @@ export function RepositoryBeat({ still }: BeatProps) {
       <rect className="sc-box" x="20" y="14" width="200" height="26" rx="6" />
       <rect className="sc-box" x="20" y="44" width="200" height="26" rx="6" />
       <rect className="sc-box" x="20" y="74" width="200" height="26" rx="6" />
+      {/* the selection: a tint behind the names, drawn at its final row and shifted up for the start
+          of the loop. It is a fill, not an outline, so it doesn't read as keyboard focus. */}
+      <Track animate={animate} seconds={SECS} stops={HIGHLIGHT} ease="easeInOut">
+        <rect className="sc-highlight" x="20" y="44" width="200" height="26" rx="6" />
+      </Track>
+
       <text className="sc-text" x="32" y="31">
         my-blog
       </text>
@@ -50,11 +56,6 @@ export function RepositoryBeat({ still }: BeatProps) {
       <text className="sc-text" x="32" y="91">
         docs-site
       </text>
-
-      {/* highlight: drawn at its final row, shifted up for the start of the loop */}
-      <Track animate={animate} seconds={SECS} stops={HIGHLIGHT} ease="easeInOut">
-        <rect className="sc-highlight" x="20" y="44" width="200" height="26" rx="6" />
-      </Track>
       <Track animate={animate} seconds={SECS} stops={CHECK} className="sc-pop">
         <CheckMark cx={200} cy={57} />
       </Track>

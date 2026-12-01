@@ -1,4 +1,4 @@
-import { Button, Kbd, Notice, toast } from "@omasiv/components";
+import { Button, Notice, toast } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@omasiv/bridge";
 import { CancelAction } from "./CancelAction";
@@ -44,15 +44,16 @@ export function SignIn({
     [bridge],
   );
 
+  // The code's time left, ticking once a second while the code is on screen.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!pending) return;
-    const t = setInterval(() => setNow(Date.now()), 15000);
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [pending]);
-  const minutes = pending
-    ? Math.max(0, Math.ceil((Date.parse(pending.expiresAt) - now) / 60000))
-    : 0;
+  const leftMs = pending ? Math.max(0, Date.parse(pending.expiresAt) - now) : 0;
+  const clock = `${Math.floor(leftMs / 60000)}:${String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0")}`;
 
   const start = async () => {
     setError("");
@@ -65,6 +66,8 @@ export function SignIn({
         (a) => {
           if (current.current !== s.id) return;
           current.current = "";
+          // The screen changes at once, so say it here for people who can't see it change.
+          toast({ title: `Signed in to ${name}`, kind: "success" });
           onSignedIn(a);
         },
         (e) => {
@@ -136,20 +139,26 @@ export function SignIn({
           <p className="as-code" aria-live="polite" tabIndex={0}>
             {pending.userCode}
           </p>
-          <div className="as-actions">
-            <Button onPress={copy}>
-              Copy code <Kbd>⌘C</Kbd>
-            </Button>
-            <Button variant="primary" onPress={() => void bridge.openUrl(pending.verificationUri)}>
-              Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗
-            </Button>
-            <Button onPress={cancel}>Cancel</Button>
-          </div>
           <p className="pr-status as-wait">
             <span className="as-bar" aria-hidden="true" />
-            Waiting for {name}. The code works for {minutes} more{" "}
-            {minutes === 1 ? "minute" : "minutes"}.
+            {leftMs > 0
+              ? `Waiting for ${name}. The code expires in ${clock}.`
+              : `The code has expired. Start again to get a new one.`}
           </p>
+          <StepActions className="as-footer">
+            <Button variant="link" onPress={cancel}>
+              Cancel sign-in
+            </Button>
+            <span className="as-end">
+              <Button onPress={copy}>Copy code</Button>
+              <Button
+                variant="primary"
+                onPress={() => void bridge.openUrl(pending.verificationUri)}
+              >
+                Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗
+              </Button>
+            </span>
+          </StepActions>
         </>
       )}
     </section>

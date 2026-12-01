@@ -16,7 +16,7 @@ const CASES: {
   Beat: (props: { still?: boolean }) => ReactElement;
   texts: string[];
 }[] = [
-  { id: "signin", Beat: SignInBeat, texts: ["system keychain"] },
+  { id: "signin", Beat: SignInBeat, texts: ["keychain"] },
   { id: "repository", Beat: RepositoryBeat, texts: ["my-blog", "notes", "docs-site", "main"] },
   { id: "setup", Beat: SetupBeat, texts: ["Hugo found"] },
 ];

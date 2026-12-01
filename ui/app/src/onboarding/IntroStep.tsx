@@ -1,3 +1,4 @@
+import { useCommands } from "@omasiv/commands";
 import { Button, Kbd } from "@omasiv/components";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { CancelAction } from "./CancelAction";
@@ -22,6 +23,16 @@ export interface IntroStepProps {
 export function IntroStep({ onStart }: IntroStepProps) {
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus(), []);
+  // The Get started key hint is Enter; this screen is the only one open while it shows.
+  useCommands([
+    {
+      id: "onboarding.intro.start",
+      title: "Get started",
+      keys: "Enter",
+      palette: false,
+      run: onStart,
+    },
+  ]);
   return (
     <section className="as-intro-screen" aria-labelledby="as-intro-title">
       <svg

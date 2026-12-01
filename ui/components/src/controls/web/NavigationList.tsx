@@ -8,6 +8,8 @@ export interface NavigationListProps {
   /** Matches the focusable primary control of each item, excluding secondary actions. */
   itemSelector: string;
   itemAction?: { key: string; run(item: HTMLElement): void };
+  /** Items per row, for a grid: Up and Down then move a whole row. One (a plain list) by default. */
+  columns?: number;
 }
 
 /** Arrow navigation between primary list controls; fields keep their native caret keys. */
@@ -17,6 +19,7 @@ export function NavigationList({
   containerRef,
   itemSelector,
   itemAction,
+  columns = 1,
 }: NavigationListProps) {
   return (
     <div
@@ -41,10 +44,22 @@ export function NavigationList({
         ).filter((item) => !item.matches(":disabled, [aria-disabled=true]"));
         if (!items.length) return;
         const at = items.indexOf(document.activeElement as HTMLElement);
+        const step =
+          event.key === "ArrowDown"
+            ? columns
+            : event.key === "ArrowUp"
+              ? -columns
+              : event.key === "ArrowRight"
+                ? 1
+                : event.key === "ArrowLeft"
+                  ? -1
+                  : 0;
         let next: number | undefined;
-        if (event.key === "ArrowDown" || event.key === "ArrowRight")
-          next = Math.min(items.length - 1, at + 1);
-        else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = Math.max(0, at - 1);
+        if (step) {
+          // Nothing focused yet: the first item takes focus, as before.
+          // Past the top or the start, focus stays where it is; past the end, it goes to the last.
+          next = at < 0 ? 0 : at + step < 0 ? at : Math.min(items.length - 1, at + step);
+        }
         if (next !== undefined) {
           event.preventDefault();
           items[next]?.focus();

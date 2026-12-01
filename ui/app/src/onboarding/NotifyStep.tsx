@@ -1,3 +1,4 @@
+import { useCommands } from "@omasiv/commands";
 import { Button, Field, Kbd, Notice, Switch } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Bridge, NotificationKind, NotificationStatus } from "@omasiv/bridge";
@@ -29,6 +30,18 @@ export function NotifyStep({ bridge, onContinue }: NotifyStepProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 
+  // Enter goes on, as the key hint on the button says.
+  const goOn = status?.allowed || status === null ? "Continue" : "Not now";
+  useCommands([
+    {
+      id: "onboarding.notify.continue",
+      title: goOn,
+      keys: "Enter",
+      palette: false,
+      run: onContinue,
+    },
+  ]);
+
   const setPref = (kind: NotificationKind, on: boolean) => {
     if (!status) return;
     setFailure(null);
@@ -45,30 +58,15 @@ export function NotifyStep({ bridge, onContinue }: NotifyStepProps) {
         Stay in the loop
       </h1>
       <p>
-        omasiv can tell you when a new version is ready to restart into, when a cross-post run
-        finishes, and when a site starts failing to sync. These only appear while omasiv is in the
-        background.
+        omasiv can tell you when an update is ready, a cross-post run finishes, or a site fails to
+        sync. Only while omasiv is in the background.
       </p>
-      {status && !status.allowed && (
-        <div className="as-actions">
-          <Button
-            variant="primary"
-            onPress={() =>
-              n?.allow().then(
-                () => read(),
-                (e: unknown) => setFailure(messageOf(e)),
-              )
-            }
-          >
-            Allow notifications
-          </Button>
-        </div>
-      )}
       {status?.allowed && <p className="as-foot">Notifications are allowed for omasiv.</p>}
       {status &&
         NOTIFICATION_KINDS.map(({ kind, label, help }) => (
           <Field
             key={kind}
+            align="start"
             label={label}
             help={help}
             action={
@@ -82,11 +80,30 @@ export function NotifyStep({ bridge, onContinue }: NotifyStepProps) {
           />
         ))}
       {failure && <Notice kind="error">{failure}</Notice>}
-      <StepActions>
-        <Button onPress={onContinue}>
-          {status?.allowed || status === null ? "Continue" : "Not now"} <Kbd>↵</Kbd>
-        </Button>
-      </StepActions>
+      {status && !status.allowed ? (
+        <StepActions className="as-footer">
+          <Button onPress={onContinue}>
+            Not now <Kbd>↵</Kbd>
+          </Button>
+          <Button
+            variant="primary"
+            onPress={() =>
+              n?.allow().then(
+                () => read(),
+                (e: unknown) => setFailure(messageOf(e)),
+              )
+            }
+          >
+            Allow notifications
+          </Button>
+        </StepActions>
+      ) : (
+        <StepActions>
+          <Button variant="primary" onPress={onContinue}>
+            Continue <Kbd>↵</Kbd>
+          </Button>
+        </StepActions>
+      )}
     </section>
   );
 }

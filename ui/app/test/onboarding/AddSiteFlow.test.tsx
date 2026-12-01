@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { renderScreen } from "../support/render";
 import userEvent from "@testing-library/user-event";
 import type { Account, Repository, SiteSummary } from "@omasiv/bridge";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
@@ -82,7 +83,7 @@ function setup({
     onClose: vi.fn(),
   };
   const user = userEvent.setup();
-  render(
+  renderScreen(
     <Host
       bridge={b}
       accounts={seed.accounts ?? []}
@@ -130,7 +131,7 @@ describe("Add site: first run", () => {
     const { b, user } = setup({ signedIn: false });
     await user.click(screen.getByRole("button", { name: /continue with github/i }));
     await screen.findByText("WDJB-MJHT");
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Cancel sign-in" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(
       /straight into its repository/,
     );
@@ -215,7 +216,7 @@ describe("Add site: repository", () => {
       installUrl: "https://github.com/apps/test/installations/new",
       truncated: false,
     };
-    render(
+    renderScreen(
       <Host
         bridge={createFakeBridge(seed)}
         accounts={seed.accounts!}
@@ -233,7 +234,7 @@ describe("Add site: repository", () => {
     seed.repositories = { repositories: [repo("octocat/blog")], installUrl: "", truncated: false };
     const b = createFakeBridge(seed);
     b.fail("listRepositories", new Error("timeout"));
-    render(<Host bridge={b} accounts={seed.accounts!} first={false} handlers={{}} />);
+    renderScreen(<Host bridge={b} accounts={seed.accounts!} first={false} handlers={{}} />);
     expect((await screen.findByRole("alert")).textContent).toMatch(
       /couldn't load your repositories/i,
     );
@@ -432,7 +433,7 @@ describe("Add site: what we found", () => {
     const { h, user } = setup();
     await choose(user, /octocat\/blog/);
     await user.click(await screen.findByRole("button", { name: /^add site/i }));
-    expect(await screen.findByRole("heading", { name: /here's what we found/i })).toBeTruthy();
+    expect(await screen.findByText(/here's what we found/i)).toBeTruthy();
     expect(screen.getByRole("list", { name: "Collections" })).toBeTruthy();
     expect(screen.getByText(/change any of this later in settings/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^open blog/i }));
@@ -454,7 +455,7 @@ describe("Add site: what we found", () => {
     });
     const handlers = { onRemoved: vi.fn(), onAdded: vi.fn(), onOpen: vi.fn() };
     const user = userEvent.setup();
-    render(
+    renderScreen(
       <Host bridge={b} accounts={seed.accounts!} first={false} handlers={handlers as never} />,
     );
     await choose(user, /octocat\/blog/);
@@ -483,7 +484,7 @@ describe("Add site: feed", () => {
       feedPath: "index.xml",
     });
     const user = userEvent.setup();
-    render(<Host bridge={b} accounts={seed.accounts!} first={false} handlers={{}} />);
+    renderScreen(<Host bridge={b} accounts={seed.accounts!} first={false} handlers={{}} />);
     await choose(user, /octocat\/blog/);
     await user.click(await screen.findByRole("button", { name: /^add site/i }));
     const list = await screen.findByRole("list", { name: "Media and feed" });

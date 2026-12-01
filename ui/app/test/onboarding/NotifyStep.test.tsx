@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderScreen } from "../support/render";
 import userEvent from "@testing-library/user-event";
 import type { Bridge, NotificationStatus, NotificationsBridge, Repository } from "@omasiv/bridge";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
@@ -45,7 +46,7 @@ function bridgeWith(n?: NotificationsBridge): Bridge {
 }
 
 function renderFlow(bridge: Bridge, onOpen = vi.fn()) {
-  render(
+  renderScreen(
     <AddSiteFlow
       bridge={bridge}
       accounts={sampleSeed().accounts ?? []}
@@ -97,7 +98,7 @@ describe("Onboarding: notifications on the first site", () => {
 describe("NotifyStep", () => {
   it("lists every kind, including the update that is ready, and saves a switch", async () => {
     const n = notifications(true);
-    render(<NotifyStep bridge={bridgeWith(n)} onContinue={vi.fn()} />);
+    renderScreen(<NotifyStep bridge={bridgeWith(n)} onContinue={vi.fn()} />);
     expect(await screen.findByText("Update ready")).toBeTruthy();
     expect(screen.getByText("Cross-post finished")).toBeTruthy();
     expect(screen.getByText("Sync failed")).toBeTruthy();
@@ -121,5 +122,13 @@ describe("Onboarding: Back from the repository list", () => {
         name: /write for your site, straight into its repository/i,
       }),
     ).toBeTruthy();
+  });
+
+  it("Enter goes on, as the key hint says", async () => {
+    const onContinue = vi.fn();
+    renderScreen(<NotifyStep bridge={bridgeWith(notifications(false))} onContinue={onContinue} />);
+    await screen.findByRole("button", { name: "Allow notifications" });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Enter", code: "Enter" });
+    await waitFor(() => expect(onContinue).toHaveBeenCalled());
   });
 });

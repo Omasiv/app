@@ -1,4 +1,20 @@
-import { Badge, Button, Kbd, RowButton, StepFlow } from "@omasiv/components";
+import { useCommands } from "@omasiv/commands";
+import {
+  AstroIcon,
+  Badge,
+  EleventyIcon,
+  FolderIcon,
+  GitHubIcon,
+  GitIcon,
+  GitLabIcon,
+  HugoIcon,
+  JekyllIcon,
+  Kbd,
+  NavigationList,
+  RowButton,
+  StepFlow,
+  ZolaIcon,
+} from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
@@ -29,7 +45,14 @@ const DOT: Record<Step, number> = {
   intro: -1,
   local: -1,
 };
-const GENERATORS = ["Hugo", "Zola", "Jekyll", "Astro", "Eleventy"];
+// The static-site generators the app works with, each with its mark.
+const GENERATORS = [
+  { name: "Hugo", Mark: HugoIcon },
+  { name: "Zola", Mark: ZolaIcon },
+  { name: "Jekyll", Mark: JekyllIcon },
+  { name: "Astro", Mark: AstroIcon },
+  { name: "Eleventy", Mark: EleventyIcon },
+];
 
 export interface AddSiteFlowProps {
   bridge: Bridge;
@@ -106,6 +129,58 @@ export function AddSiteFlow({
   const askNotify = entry === "first-run" && !!bridge.notifications;
   // Each step starts at the top of its scroll box (the full page or the sheet's flow).
   const stageRef = useRef<HTMLElement>(null);
+  // The welcome starts on its first choice, so the arrow keys have a place to begin.
+  const firstChoice = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (step === "welcome") firstChoice.current?.focus();
+  }, [step]);
+  // The four ways in, in grid order. Each has a number key (1 to 4) that shows on its card; none is
+  // the default, so Enter only chooses the card that has focus.
+  const choices = [
+    {
+      title: "Continue with GitHub",
+      icon: <GitHubIcon size={18} fill="currentColor" stroke="none" />,
+      sub: "Sign in, then pick one of your repositories",
+      run: () => {
+        setHost("github.com");
+        go("signin");
+      },
+    },
+    {
+      title: "Continue with GitLab",
+      icon: <GitLabIcon size={18} fill="currentColor" stroke="none" />,
+      sub: "Sign in to gitlab.com, then pick a project",
+      run: () => {
+        setHost("gitlab.com");
+        go("signin");
+      },
+    },
+    {
+      title: "Bitbucket or another host",
+      icon: <GitIcon size={18} fill="currentColor" stroke="none" />,
+      sub: "Any git server, by its address",
+      run: () => {
+        setOtherHost(true);
+        go("repository");
+      },
+    },
+    {
+      title: OPEN_FOLDER,
+      icon: <FolderIcon size={18} />,
+      sub: OPEN_FOLDER_SUB,
+      run: () => go("local"),
+    },
+  ];
+  useCommands(
+    choices.map((c, i) => ({
+      id: `onboarding.welcome.${i + 1}`,
+      title: c.title,
+      keys: String(i + 1),
+      enabled: step === "welcome",
+      palette: false,
+      run: c.run,
+    })),
+  );
   useEffect(() => {
     const box = stageRef.current?.closest<HTMLElement>(".as-flow");
     if (box) box.scrollTop = 0;
@@ -221,50 +296,44 @@ export function AddSiteFlow({
                         <div className="as-works">
                           <span className="as-works-label">Works with</span>
                           <div className="as-works-list" role="list" aria-label="Works with">
-                            {GENERATORS.map((g) => (
-                              <span key={g} role="listitem">
+                            {GENERATORS.map(({ name, Mark }) => (
+                              <span key={name} role="listitem">
                                 <Badge state="neutral" size="md">
-                                  {g}
+                                  <span className="as-works-mark">
+                                    <Mark size={14} fill="currentColor" stroke="none" />
+                                  </span>
+                                  {name}
                                 </Badge>
                               </span>
                             ))}
                           </div>
                         </div>
+                        {/* The four ways in are equal: arrows move between them, Enter chooses the
+                            focused one, and no one of them is the default. */}
+                        <NavigationList className="as-choices" itemSelector="button" columns={2}>
+                          {choices.map((c, i) => (
+                            <RowButton
+                              key={c.title}
+                              appearance="card"
+                              buttonRef={i === 0 ? firstChoice : undefined}
+                              onPress={c.run}
+                            >
+                              <span className="as-choice-head">
+                                <span className="as-choice-title">
+                                  {c.icon}
+                                  <strong>{c.title}</strong>
+                                </span>
+                                <span className="as-choice-key">
+                                  <Kbd aria-hidden>{i + 1}</Kbd>
+                                </span>
+                              </span>
+                              <small>{c.sub}</small>
+                            </RowButton>
+                          ))}
+                        </NavigationList>
                         <StepActions>
-                          <Button
-                            variant="primary"
-                            onPress={() => {
-                              setHost("github.com");
-                              go("signin");
-                            }}
-                          >
-                            Continue with GitHub <Kbd>↵</Kbd>
-                          </Button>
-                          <Button
-                            onPress={() => {
-                              setHost("gitlab.com");
-                              go("signin");
-                            }}
-                          >
-                            Continue with GitLab
-                          </Button>
-                          <Button
-                            variant="link"
-                            onPress={() => {
-                              setOtherHost(true);
-                              go("repository");
-                            }}
-                          >
-                            Bitbucket or another host
-                          </Button>
                           <CancelAction />
                         </StepActions>
-                        <div className="as-open">
-                          <RowButton appearance="onboarding" onPress={() => go("local")}>
-                            <strong>{OPEN_FOLDER}</strong>
-                            <small>{OPEN_FOLDER_SUB}</small>
-                          </RowButton>
-                        </div>
                       </section>
                     )}
                     {step === "signin" && (
