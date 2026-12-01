@@ -1,17 +1,27 @@
-import { Badge, Button, Notice, StatusBadge, TextField } from "@omasiv/components";
+import { Badge, Button, StatusBadge, TextField } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
+  type AddStorageRequest,
   type Bridge,
   type LiveCheck,
   type SiteSummary,
   type StorageIdentity,
   type StorageUpdate,
 } from "@omasiv/bridge";
-import { StorageForm } from "./StorageForm";
 import { AccountRowView, siteNames, type AccountRow } from "./AccountSection";
+import { AddDialog } from "./AddDialog";
+import { ServicePage } from "./ServicePage";
 
-/** Object storage accounts on this device: list, add, edit, remove. */
+const EMPTY_ADD: AddStorageRequest = {
+  label: "",
+  endpoint: "",
+  region: "",
+  accessKey: "",
+  secret: "",
+};
+
+/** Object storage on this device: a list, an Add storage dialog, and an Edit dialog per storage. */
 export function StorageIdentities({
   bridge,
   sites = [],
@@ -20,7 +30,14 @@ export function StorageIdentities({
   sites?: SiteSummary[];
 }) {
   const [list, setList] = useState<StorageIdentity[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  // Add: the dialog's fields and its own errors.
   const [adding, setAdding] = useState(false);
+  const [addForm, setAddForm] = useState<AddStorageRequest>(EMPTY_ADD);
+  const [addError, setAddError] = useState("");
+  const [addBusy, setAddBusy] = useState(false);
+  // Edit: the storage being edited and its fields.
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState({
     label: "",
@@ -35,6 +52,22 @@ export function StorageIdentities({
   const [busyTest, setBusyTest] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [results, setResults] = useState<Record<string, LiveCheck>>({});
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState("");
+
+  useEffect(() => {
+    void bridge.listStorage().then(
+      (l) => {
+        setList(l);
+        setLoaded(true);
+      },
+      (e) => {
+        setLoadError(errorText(e));
+        setLoaded(true);
+      },
+    );
+  }, [bridge]);
+
   const test = async (id: string) => {
     setBusyTest(true);
     setError("");
@@ -52,11 +85,6 @@ export function StorageIdentities({
       setBusyTest(false);
     }
   };
-  const [confirm, setConfirm] = useState<string | null>(null);
-
-  useEffect(() => {
-    void bridge.listStorage().then(setList, (e) => setError(errorText(e)));
-  }, [bridge]);
 
   const rowOf = (x: StorageIdentity): AccountRow => {
     let host = x.endpoint;
@@ -81,6 +109,30 @@ export function StorageIdentities({
       keeps: "You can add it again later. Nothing in the bucket is deleted.",
     };
   };
+
+  const openAdd = () => {
+    setAddForm(EMPTY_ADD);
+    setAddError("");
+    setAdding(true);
+  };
+  const submitAdd = async () => {
+    setAddBusy(true);
+    setAddError("");
+    try {
+      const x = await bridge.addStorage({
+        ...addForm,
+        ...(addForm.region?.trim() ? {} : { region: undefined }),
+      });
+      setList((l) => [...l, x]);
+      setAdding(false);
+    } catch (e) {
+      setAddError(errorText(e));
+    } finally {
+      setAddBusy(false);
+    }
+  };
+  const setAddField = (k: keyof AddStorageRequest) => (value: string) =>
+    setAddForm((r) => ({ ...r, [k]: value }));
 
   const edit = (x: StorageIdentity) => {
     setEditing(x.id);
@@ -109,7 +161,6 @@ export function StorageIdentities({
       setError(errorText(e));
     }
   };
-  const [removeError, setRemoveError] = useState("");
   const remove = async (id: string) => {
     setRemoveError("");
     try {
@@ -122,167 +173,196 @@ export function StorageIdentities({
   };
   const field = (k: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [k]: value }));
 
-  const editForm = (x: StorageIdentity) => (
-    <form
-      className="pr-row-form pr-acct-edit"
-      onSubmit={(ev) => {
-        ev.preventDefault();
-        void save(x.id);
-      }}
-      aria-label={`Edit ${x.label}`}
-    >
-      <TextField label="Label" value={form.label} onChange={field("label")} />
-      <TextField label="Endpoint" value={form.endpoint} onChange={field("endpoint")} />
-      <TextField label="Region" value={form.region} onChange={field("region")} />
-      <TextField
-        label="Bucket"
-        value={bucket}
-        onChange={setBucket}
-        placeholder="to test the connection"
-        input={{ autoComplete: "off" }}
-      />
-      {replacing ? (
-        <>
-          <TextField
-            label="New access key"
-            value={form.accessKey}
-            onChange={field("accessKey")}
-            placeholder="unchanged"
-            input={{ autoComplete: "off" }}
-          />
-          <TextField
-            label="New secret"
-            type="password"
-            value={form.secret}
-            onChange={field("secret")}
-            placeholder="unchanged"
-            input={{ autoComplete: "off" }}
-          />
-        </>
-      ) : (
-        <>
-          <div className="pr-field-static">
-            <span>Access key ID</span>
-            <code>
-              {"••••••••"}
-              {x.accessKeyHint}
-            </code>
-          </div>
-          <div className="pr-field-static">
-            <span>Secret key</span>
-            <span>
-              In keychain ·{" "}
-              <Button variant="link" onPress={() => setReplacing(true)}>
-                Replace
-              </Button>
-            </span>
-          </div>
-        </>
-      )}
-      <div className="pr-field-static pr-form-wide">
-        <span>Connection</span>
-        {results[x.id] ? (
-          <span className="pr-row-result">
-            <Badge
-              state={
-                results[x.id].ok
-                  ? "published"
-                  : results[x.id].detail === "Testing…"
-                    ? "neutral"
-                    : "error"
-              }
-            >
-              {results[x.id].ok
-                ? "Works"
-                : results[x.id].detail === "Testing…"
-                  ? "Testing"
-                  : "Failed"}
-            </Badge>
-            <span className="pr-sub-plain" role="status">
-              {results[x.id].detail}
-            </span>
-          </span>
-        ) : (
-          <span className="pr-sub-plain">Not tested yet</span>
-        )}
-      </div>
-      <div className="pr-form-actions">
-        <Button
-          disabled={busyTest || !bucket.trim()}
-          aria-label={`Test connection ${x.label}`}
-          onPress={() => void test(x.id)}
-        >
-          {results[x.id] ? "Test again" : "Test connection"}
-        </Button>
-        <Button onPress={() => setEditing(null)}>Cancel</Button>
-        <Button variant="primary" type="submit">
-          Save
-        </Button>
-      </div>
-    </form>
+  const editing_ = editing === null ? null : (list.find((y) => y.id === editing) ?? null);
+  const addReady = Boolean(
+    addForm.label.trim() &&
+    addForm.endpoint.trim() &&
+    addForm.accessKey.trim() &&
+    addForm.secret.trim(),
   );
 
-  const empty = list.length === 0;
   return (
     <>
-      <div className="pr-acct">
-        {error && <Notice kind="error">{error}</Notice>}
-        {!empty && (
-          <ul className="pr-acct-list">
-            {list.map((x) => (
-              <AccountRowView
-                key={x.id}
-                row={rowOf(x)}
-                pill={
-                  editing !== x.id && results[x.id] ? (
-                    <StatusBadge state={results[x.id].ok ? "published" : "error"}>
-                      {results[x.id].ok ? "Works" : "Failed"}
-                    </StatusBadge>
-                  ) : undefined
-                }
-                actions={
-                  editing !== x.id ? (
-                    <Button aria-label={`Edit ${x.label}`} onPress={() => edit(x)}>
-                      Edit
-                    </Button>
-                  ) : undefined
-                }
-                below={editing === x.id ? editForm(x) : undefined}
-                confirming={confirm === x.id}
-                removeError={removeError}
-                onAskRemove={() => {
-                  setConfirm(x.id);
-                  setRemoveError("");
-                }}
-                onCancelRemove={() => setConfirm(null)}
-                onConfirmRemove={() => void remove(x.id)}
-              />
-            ))}
-          </ul>
-        )}
-        {(empty || adding) && (
-          <div className="pr-acct-foot">
-            {empty && (
-              <p className="pr-muted">
-                No object storage yet. Sites can still keep images in their repository.
-              </p>
-            )}
-            <StorageForm
-              bridge={bridge}
-              onAdded={(x) => {
-                setList((l) => [...l, x]);
-                setAdding(false);
+      <ServicePage
+        title="Object storage"
+        help="S3-compatible buckets for large media. Secrets stay in the system keychain."
+        addLabel="Add storage"
+        onAdd={openAdd}
+        emptyText="No storage yet. Sites can still keep images in their repository."
+        count={list.length}
+        loaded={loaded}
+        error={loadError || undefined}
+      >
+        <ul className="pr-acct-list">
+          {list.map((x) => (
+            <AccountRowView
+              key={x.id}
+              row={rowOf(x)}
+              pill={
+                results[x.id] ? (
+                  <StatusBadge state={results[x.id].ok ? "published" : "error"}>
+                    {results[x.id].ok ? "Works" : "Failed"}
+                  </StatusBadge>
+                ) : undefined
+              }
+              actions={
+                <Button aria-label={`Edit ${x.label}`} onPress={() => edit(x)}>
+                  Edit
+                </Button>
+              }
+              confirming={confirm === x.id}
+              removeError={removeError}
+              onAskRemove={() => {
+                setConfirm(x.id);
+                setRemoveError("");
               }}
-              onCancel={empty ? undefined : () => setAdding(false)}
+              onCancelRemove={() => setConfirm(null)}
+              onConfirmRemove={() => void remove(x.id)}
             />
-          </div>
+          ))}
+        </ul>
+      </ServicePage>
+
+      <AddDialog
+        open={adding}
+        title="Add storage"
+        description="S3-compatible storage for large media. The keys go to the system keychain."
+        primaryLabel="Add storage"
+        primaryDisabled={!addReady}
+        busy={addBusy}
+        error={addError || undefined}
+        onSubmit={() => void submitAdd()}
+        onClose={() => setAdding(false)}
+      >
+        <TextField
+          label="Label"
+          value={addForm.label}
+          onChange={setAddField("label")}
+          placeholder="My R2 account"
+        />
+        <TextField
+          label="Endpoint"
+          value={addForm.endpoint}
+          onChange={setAddField("endpoint")}
+          placeholder="https://<account>.r2.cloudflarestorage.com"
+        />
+        <TextField
+          label="Region"
+          value={addForm.region ?? ""}
+          onChange={setAddField("region")}
+          placeholder="auto, us-east-1…"
+        />
+        <TextField
+          label="Access key"
+          value={addForm.accessKey}
+          onChange={setAddField("accessKey")}
+          input={{ autoComplete: "off" }}
+        />
+        <TextField
+          label="Secret"
+          type="password"
+          value={addForm.secret}
+          onChange={setAddField("secret")}
+          input={{ autoComplete: "off" }}
+        />
+      </AddDialog>
+
+      <AddDialog
+        open={editing_ !== null}
+        title={editing_ ? `Edit ${editing_.label}` : "Edit storage"}
+        description="Change the details. The keys are replaced only when you fill them in."
+        primaryLabel="Save"
+        error={error || undefined}
+        onSubmit={() => editing_ && void save(editing_.id)}
+        onClose={() => setEditing(null)}
+      >
+        {editing_ && (
+          <>
+            <TextField label="Label" value={form.label} onChange={field("label")} />
+            <TextField label="Endpoint" value={form.endpoint} onChange={field("endpoint")} />
+            <TextField label="Region" value={form.region} onChange={field("region")} />
+            <TextField
+              label="Bucket"
+              value={bucket}
+              onChange={setBucket}
+              placeholder="to test the connection"
+              input={{ autoComplete: "off" }}
+            />
+            {replacing ? (
+              <>
+                <TextField
+                  label="New access key"
+                  value={form.accessKey}
+                  onChange={field("accessKey")}
+                  placeholder="unchanged"
+                  input={{ autoComplete: "off" }}
+                />
+                <TextField
+                  label="New secret"
+                  type="password"
+                  value={form.secret}
+                  onChange={field("secret")}
+                  placeholder="unchanged"
+                  input={{ autoComplete: "off" }}
+                />
+              </>
+            ) : (
+              <>
+                <div className="pr-field-static">
+                  <span>Access key ID</span>
+                  <code>
+                    {"••••••••"}
+                    {editing_.accessKeyHint}
+                  </code>
+                </div>
+                <div className="pr-field-static">
+                  <span>Secret key</span>
+                  <span>
+                    In keychain ·{" "}
+                    <Button variant="link" onPress={() => setReplacing(true)}>
+                      Replace
+                    </Button>
+                  </span>
+                </div>
+              </>
+            )}
+            <div className="pr-field-static">
+              <span>Connection</span>
+              {results[editing_.id] ? (
+                <span className="pr-row-result">
+                  <Badge
+                    state={
+                      results[editing_.id].ok
+                        ? "published"
+                        : results[editing_.id].detail === "Testing…"
+                          ? "neutral"
+                          : "error"
+                    }
+                  >
+                    {results[editing_.id].ok
+                      ? "Works"
+                      : results[editing_.id].detail === "Testing…"
+                        ? "Testing"
+                        : "Failed"}
+                  </Badge>
+                  <span className="pr-sub-plain" role="status">
+                    {results[editing_.id].detail}
+                  </span>
+                </span>
+              ) : (
+                <span className="pr-sub-plain">Not tested yet</span>
+              )}
+            </div>
+            <Button
+              disabled={busyTest || !bucket.trim()}
+              aria-label={`Test connection ${editing_.label}`}
+              onPress={() => void test(editing_.id)}
+            >
+              {results[editing_.id] ? "Test again" : "Test connection"}
+            </Button>
+          </>
         )}
-      </div>
-      {!empty && !adding && (
-        <div className="pr-acct-add">
-          <Button onPress={() => setAdding(true)}>Add a bucket</Button>
-        </div>
-      )}
+      </AddDialog>
     </>
   );
 }
