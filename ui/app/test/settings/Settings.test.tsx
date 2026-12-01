@@ -156,7 +156,7 @@ describe("Settings", () => {
         name: "Remove",
       }),
     );
-    await screen.findByText(/no storage yet/i);
+    await screen.findByRole("heading", { name: /no object storage yet/i });
     expect(await b.listStorage()).toHaveLength(0);
   });
 

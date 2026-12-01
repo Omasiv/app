@@ -188,7 +188,8 @@ export function StorageIdentities({
         help="S3-compatible buckets for large media. Secrets stay in the system keychain."
         addLabel="Add storage"
         onAdd={openAdd}
-        emptyText="No storage yet. Sites can still keep images in their repository."
+        emptyTitle="No object storage yet"
+        emptyText="Add an S3-compatible bucket, such as Cloudflare R2 or Backblaze B2, to keep large media out of your repositories. Sites keep their images in their repository until you add one."
         count={list.length}
         loaded={loaded}
         error={loadError || undefined}

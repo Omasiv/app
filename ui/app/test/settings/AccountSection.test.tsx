@@ -35,7 +35,7 @@ describe("a service section (Fediverse)", () => {
   it("an empty section shows its empty line and the header Add button, and no form", async () => {
     const b = createFakeBridge(seed());
     render(<FediverseIdentities bridge={b} />);
-    expect(await screen.findByText("No accounts yet.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No Fediverse account yet" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add account" })).toBeTruthy();
     expect(screen.queryByLabelText("Server")).toBeNull();
   });
@@ -203,7 +203,7 @@ describe("a service section (Fediverse)", () => {
       ),
     );
     await waitFor(() => expect(screen.queryByText("alice@masto.example.com")).toBeNull());
-    expect(screen.getByText("No accounts yet.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No Fediverse account yet" })).toBeTruthy();
     expect(screen.queryByLabelText("Server")).toBeNull();
   });
 

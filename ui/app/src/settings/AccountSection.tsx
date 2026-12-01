@@ -52,7 +52,8 @@ export interface AccountSectionProps<T extends { id: string }> {
   dialogTitle: string;
   /** The dialog's one line on what the service needs. */
   description: string;
-  /** Shown when the list is empty. */
+  /** The empty state's heading and sentence. */
+  emptyTitle: string;
   emptyText: string;
   fieldLabel: string;
   /** The example, shown in the empty field: "e.g. alice.bsky.social". */
@@ -336,6 +337,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
         help={p.pageHelp}
         addLabel={p.addLabel}
         onAdd={() => setOpen(true)}
+        emptyTitle={p.emptyTitle}
         emptyText={p.emptyText}
         count={rows.length}
         loaded={loaded}

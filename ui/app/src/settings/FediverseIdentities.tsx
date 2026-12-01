@@ -42,7 +42,8 @@ export function FediverseIdentities({
       openUrl={(u) => void bridge.openUrl(u).catch(() => {})}
       title="Fediverse"
       pageHelp="Mastodon and compatible servers, for posting entries and reading replies."
-      emptyText="No accounts yet."
+      emptyTitle="No Fediverse account yet"
+      emptyText="Sign in to a Mastodon or compatible server to post entries to it and read replies, from this device. Sign-in opens your browser."
       description="Enter the server your account is on."
       addLabel="Add account"
       dialogTitle="Add a Fediverse account"

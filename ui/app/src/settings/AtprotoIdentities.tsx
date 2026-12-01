@@ -41,7 +41,8 @@ export function AtprotoIdentities({
       openUrl={(u) => void bridge.openUrl(u).catch(() => {})}
       title="Bluesky and Standard.site"
       pageHelp="Accounts that publish Standard.site documents and post to Bluesky."
-      emptyText="No accounts yet."
+      emptyTitle="No Bluesky account yet"
+      emptyText="Sign in with your Bluesky handle to publish Standard.site documents for your sites and post entries to Bluesky, from this device. Sign-in opens your browser."
       description="Sign in with the handle you use on Bluesky."
       addLabel="Add account"
       dialogTitle="Add a Bluesky account"

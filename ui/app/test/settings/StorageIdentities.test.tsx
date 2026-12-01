@@ -21,7 +21,7 @@ describe("object storage (Settings > Services)", () => {
   it("an empty section shows its empty line and the header Add storage button, and no form", async () => {
     const b = createFakeBridge(seed());
     render(<StorageIdentities bridge={b} />);
-    expect(await screen.findByText(/No storage yet/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No object storage yet" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add storage" })).toBeTruthy();
     expect(screen.queryByLabelText("Endpoint")).toBeNull();
   });
@@ -82,7 +82,7 @@ describe("object storage (Settings > Services)", () => {
     await user.click(screen.getByRole("button", { name: "Remove My R2 account" }));
     await user.click(strip().getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(screen.queryByText("My R2 account")).toBeNull());
-    expect(screen.getByText(/No storage yet/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No object storage yet" })).toBeTruthy();
   });
 
   it("a storage a site uses can't be removed: the strip names the sites", async () => {

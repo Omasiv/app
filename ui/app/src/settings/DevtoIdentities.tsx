@@ -106,7 +106,8 @@ export function DevtoIdentities({
           setName("");
           setOpen(true);
         }}
-        emptyText="No accounts yet."
+        emptyTitle="No dev.to account yet"
+        emptyText="Add a dev.to API key to copy published entries to dev.to as articles, with a link back to your site. The key stays in the system keychain."
         count={list.length}
         loaded={items !== null}
         error={loadError || undefined}

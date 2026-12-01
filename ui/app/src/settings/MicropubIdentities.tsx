@@ -100,7 +100,8 @@ export function MicropubIdentities({
           setToken("");
           setOpen(true);
         }}
-        emptyText="No accounts yet."
+        emptyTitle="No Micropub account yet"
+        emptyText="Add a Micropub endpoint and an access token, from Micro.blog or another Micropub server, to post entries to it from this device."
         count={list.length}
         loaded={items !== null}
         error={loadError || undefined}

@@ -20,7 +20,9 @@ describe("Deploy hosts (account settings)", () => {
     expect(await screen.findByRole("button", { name: "Remove the Me token" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     await u.click(screen.getByRole("button", { name: "Remove the Me token" }));
-    expect(await screen.findByText("Not connected.")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Not connected to Cloudflare" }),
+    ).toBeTruthy();
   });
 
   it("adds a token for a second account beside the first", async () => {
@@ -98,7 +100,9 @@ describe("Deploy hosts: the sites using each host", () => {
   it("shows no list for a host that isn't connected", async () => {
     const bridge = createFakeBridge(sampleSeed());
     render(<DeployHostAccounts bridge={bridge} sites={await bridge.listSites()} />);
-    expect(await screen.findByText("Not connected.")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Not connected to Cloudflare" }),
+    ).toBeTruthy();
     expect(screen.queryByRole("list", { name: /Sites using/ })).toBeNull();
   });
 });

@@ -116,7 +116,8 @@ export function DeployHostAccounts({
                 setError("");
                 setOpen(true);
               }}
-              emptyText="Not connected."
+              emptyTitle={`Not connected to ${h.name}`}
+              emptyText={`Connect a read-only ${h.name} token so the app can show build status and logs for each site's deploys. The token stays in the system keychain.`}
               count={h.connections.length}
               loaded
             >
