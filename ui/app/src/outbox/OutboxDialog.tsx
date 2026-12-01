@@ -3,11 +3,12 @@ import type { OutboxJob, OutboxState } from "@omasiv/bridge";
 import { jobWord, outboxSummary } from "./words";
 import type { UseOutbox } from "./useOutbox";
 import { destinationFor } from "../crosspost";
+import { serviceTabFor, type ServiceTab } from "../settings/settingsTabs";
 
 export interface OutboxDialogProps {
   outbox: UseOutbox;
   onClose(): void;
-  onOpenServices?(): void;
+  onOpenServices?(tab: ServiceTab): void;
 }
 
 function Row({
@@ -17,7 +18,7 @@ function Row({
 }: {
   job: OutboxJob;
   outbox: UseOutbox;
-  onOpenServices?: () => void;
+  onOpenServices?: (tab: ServiceTab) => void;
 }) {
   const w = jobWord(job.state);
   return (
@@ -42,7 +43,9 @@ function Row({
         )}
         {job.state === "signedout" && (
           <>
-            {onOpenServices && <Button onPress={onOpenServices}>Sign in</Button>}
+            {onOpenServices && (
+              <Button onPress={() => onOpenServices(serviceTabFor(job.dest))}>Sign in</Button>
+            )}
             <Button onPress={() => void outbox.act((b, s) => b.retryOutbox(s, [job.id]))}>
               Retry
             </Button>

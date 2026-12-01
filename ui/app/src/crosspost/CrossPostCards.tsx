@@ -1,4 +1,5 @@
 import { Button } from "@omasiv/components";
+import { serviceTabFor, type ServiceTab } from "../settings/settingsTabs";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { errorText, type Bridge, type CrossDest, type EntryRef } from "@omasiv/bridge";
 import { useOnline } from "../sync";
@@ -17,7 +18,7 @@ export interface CrossPostCardsProps {
   /** Saves or clears this entry's skip for a destination. */
   onSkip(id: string, skipped: boolean): Promise<void> | void;
   /** Opens Settings > Services, to sign in again. */
-  onOpenServices?(): void;
+  onOpenServices?(tab: ServiceTab): void;
   /** A post was made: lists and counts refresh. */
   onChanged?(): void;
   /** Leave out the panel's own heading (a dialog titles it already). */
@@ -132,7 +133,7 @@ export function CrossPostCards({
     if (act.id === "open") {
       if (d.post) void bridge.openUrl(d.post.url).catch(() => {});
     } else if (act.id === "signin") {
-      onOpenServices?.();
+      onOpenServices?.(serviceTabFor(d.id));
     } else if (act.id === "skip" || act.id === "unskip") {
       setBusy(d.id);
       try {

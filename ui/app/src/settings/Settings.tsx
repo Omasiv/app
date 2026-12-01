@@ -12,7 +12,7 @@ import { BuildMarkerCard } from "./DeployCheck";
 import { OpenWeb } from "./OpenWeb";
 import { Feed } from "./Feed";
 import type { SyncCadenceId } from "../sync/cadence";
-import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
+import { SETTINGS_TABS, type ServiceTab, type SettingsTab } from "./settingsTabs";
 import { SaveContext, type SaveState } from "./headerSave";
 import { Busy } from "../loading";
 export { SETTINGS_TABS, settingsLabel, isAccountTab } from "./settingsTabs";
@@ -39,8 +39,8 @@ export interface SettingsProps {
   onSiteRemoved?(siteId: string): void;
   /** Start the git sign-in flow. */
   onAddGit(): void;
-  /** Opens the account settings' Deploy hosts section (connect a hosting provider). */
-  onOpenAccounts?(): void;
+  /** Opens one of the account settings' service tabs (a service's sign-in or connect). */
+  onOpenAccounts?(tab: ServiceTab): void;
   /** How often the app syncs in the background, on this device. */
   syncCadence: SyncCadenceId;
   onSyncCadence(id: SyncCadenceId): void;

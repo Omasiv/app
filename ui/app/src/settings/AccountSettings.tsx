@@ -15,7 +15,7 @@ import { SyncSettings } from "./SyncSettings";
 import { RepositorySettings } from "./RepositorySettings";
 import { CaptureShortcut } from "./CaptureShortcut";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
-import { settingsLabel, type SettingsTab } from "./settingsTabs";
+import { isServiceTab, settingsLabel, type SettingsTab } from "./settingsTabs";
 import { AboutApp, AboutUpdates } from "../updates";
 import { NotificationSettings } from "../notifications";
 
@@ -70,38 +70,6 @@ const PAGES: Record<
       part: "identities",
       title: "Git identities",
       help: "The name and email on commits the app makes.",
-    },
-  ],
-  services: [
-    {
-      part: "storage",
-      title: "Object storage",
-      help: "S3-compatible buckets for large media. Secrets stay in the system keychain.",
-    },
-    {
-      part: "atproto",
-      title: "Bluesky and Standard.site",
-      help: "Accounts that publish Standard.site documents and post to Bluesky.",
-    },
-    {
-      part: "fediverse",
-      title: "Fediverse",
-      help: "Mastodon and compatible servers, for posting entries and reading replies.",
-    },
-    {
-      part: "micropub",
-      title: "Micropub",
-      help: "Micro.blog and other Micropub servers, for posting entries with an access token.",
-    },
-    {
-      part: "devto",
-      title: "dev.to",
-      help: "Copy entries to dev.to as articles, with a link back to your site. Uses an API key.",
-    },
-    {
-      part: "deploy-hosts",
-      title: "Deploy hosts",
-      help: "Hosting providers (Cloudflare) the app reads build status and logs from. Each site picks its project in its own Settings > Deploy.",
     },
   ],
   library: [
@@ -225,6 +193,14 @@ export function AccountSettings(p: AccountSettingsProps) {
     }
   };
 
+  // A service tab's page (ServicePage) carries its own title and line, so only its body is drawn here.
+  if (isServiceTab(p.tab))
+    return (
+      <section className="pr-settings pr-account-settings" aria-label="Accounts and settings">
+        <PageHeader title="Services" />
+        {body(p.tab)}
+      </section>
+    );
   const parts = PAGES[p.tab] ?? PAGES.git!;
   return (
     <section className="pr-settings pr-account-settings" aria-label="Accounts and settings">

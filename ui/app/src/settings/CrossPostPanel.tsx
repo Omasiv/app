@@ -9,6 +9,7 @@ import {
   TextField,
   Chip,
 } from "@omasiv/components";
+import { serviceTabFor, type ServiceTab } from "./settingsTabs";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@omasiv/bridge";
@@ -143,7 +144,7 @@ export function CrossPostPanel({
   preview(input: PostTemplateInput): Promise<PostTemplatePreview>;
   /** The settings file exists but is invalid: nothing is posted until it is fixed or turned off. */
   invalid?: string;
-  onOpenServices(): void;
+  onOpenServices(tab: ServiceTab): void;
   onSave(input: CrossSave): Promise<void>;
   onTurnOff(): Promise<void>;
   onDirty(dirty: boolean): void;
@@ -312,7 +313,11 @@ export function CrossPostPanel({
         {invalidNote}
         <Notice
           kind="warn"
-          actions={<Button onPress={onOpenServices}>Sign in in Settings › Services</Button>}
+          actions={
+            <Button onPress={() => onOpenServices(serviceTabFor(kind))}>
+              Sign in in Settings › Services
+            </Button>
+          }
         >
           {noAccount} Sign in once in Settings, then pick it here.
         </Notice>
@@ -332,7 +337,11 @@ export function CrossPostPanel({
       {signedOutAs && (
         <Notice
           kind="warn"
-          actions={<Button onPress={onOpenServices}>Sign in in Settings › Services</Button>}
+          actions={
+            <Button onPress={() => onOpenServices(serviceTabFor(kind))}>
+              Sign in in Settings › Services
+            </Button>
+          }
         >
           Sign in as {signedOutAs} to post from this device.
         </Notice>

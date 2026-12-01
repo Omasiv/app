@@ -1,4 +1,5 @@
 import { DrawerPills } from "@omasiv/components";
+import { serviceTabFor, type ServiceTab } from "../settings/settingsTabs";
 import { useTempDrawer } from "./useTempDrawer";
 import {
   Badge,
@@ -113,7 +114,7 @@ export interface EntryScreenProps {
   /** Opens with this body line revealed (from Health). */
   initialLine?: number;
   /** Opens Settings > Services, to sign in to a cross-post destination again. */
-  onOpenServices?(): void;
+  onOpenServices?(tab: ServiceTab): void;
   sites?: SiteSummary[];
   preferences?: PreferenceStore;
   onAddSite?(): void;
@@ -1232,7 +1233,7 @@ export function EntryScreen({
           }}
           crosspost={{
             onSkip: (id, skipped) => void setCrossSkip(id, skipped),
-            onSignIn: onOpenServices,
+            onSignIn: (dest: string) => onOpenServices?.(serviceTabFor(dest)),
           }}
           onClose={closeReview}
           onOpenEntry={(r, line) => {

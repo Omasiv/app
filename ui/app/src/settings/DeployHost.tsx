@@ -12,6 +12,7 @@ import {
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { AddDialog } from "./AddDialog";
+import type { ServiceTab } from "./settingsTabs";
 import { ServicePage } from "./ServicePage";
 import {
   errorText,
@@ -295,7 +296,7 @@ export function DeployHost({
 }: {
   bridge: Bridge;
   site: SiteSummary;
-  onOpenAccounts(): void;
+  onOpenAccounts(tab: ServiceTab): void;
 }) {
   const { info, error, setError, load } = useInfo(bridge, site.id);
   const [hostId, setHostId] = useState("");
@@ -365,7 +366,7 @@ export function DeployHost({
         ) : !host ? (
           <Field
             help="Connect a hosting provider first, in Settings > Deploy hosts."
-            action={<Button onPress={onOpenAccounts}>Connect a host</Button>}
+            action={<Button onPress={() => onOpenAccounts("deploy-hosts")}>Connect a host</Button>}
           >
             No hosting provider is connected.
           </Field>

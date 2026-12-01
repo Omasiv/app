@@ -1,10 +1,5 @@
 export type ServiceTab =
-  | "storage"
-  | "atproto"
-  | "fediverse"
-  | "micropub"
-  | "devto"
-  | "deploy-hosts";
+  "storage" | "atproto" | "fediverse" | "micropub" | "devto" | "deploy-hosts";
 
 export type SettingsTab =
   | "git"
@@ -89,6 +84,34 @@ export const SETTINGS_TABS: SettingsTabInfo[] = [
   { id: "feed", label: "Feed", group: "site", icon: "feed", color: "#b45309" },
   { id: "seo", label: "SEO", group: "site", icon: "seo", color: "#2252b8" },
 ];
+
+const SERVICE_TABS: readonly ServiceTab[] = [
+  "storage",
+  "atproto",
+  "fediverse",
+  "micropub",
+  "devto",
+  "deploy-hosts",
+];
+
+export const isServiceTab = (tab: SettingsTab): tab is ServiceTab =>
+  (SERVICE_TABS as readonly string[]).includes(tab);
+
+/** The service tab that signs in or connects a cross-post destination (its id as the Outbox names it). */
+export function serviceTabFor(dest: string): ServiceTab {
+  switch (dest) {
+    case "bluesky":
+      return "atproto";
+    case "fediverse":
+      return "fediverse";
+    case "micropub":
+      return "micropub";
+    case "devto":
+      return "devto";
+    default:
+      return "storage";
+  }
+}
 
 export const settingsLabel = (tab: SettingsTab) =>
   SETTINGS_TABS.find((t) => t.id === tab)?.label ?? "Settings";

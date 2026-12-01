@@ -32,7 +32,7 @@ export interface PublishReviewProps {
    * draft. The posts follow a successful publish and never fail it. `onSkip` records (true) or
    * clears (false) a skip on the entry; `onSignIn` opens Settings > Services.
    */
-  crosspost?: { onSkip(id: string, skipped: boolean): void; onSignIn?(): void };
+  crosspost?: { onSkip(id: string, skipped: boolean): void; onSignIn?(dest: string): void };
   /** Poll interval for the deploy steps, ms. */
   deployInterval?: number;
   onClose(): void;

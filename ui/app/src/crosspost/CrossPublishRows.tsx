@@ -14,7 +14,7 @@ export interface CrossPublishRowsProps {
   onEdit(id: string, text: string | null): void;
   onAsk(id: string, ask: boolean): void;
   onSkip(id: string, skipped: boolean): void;
-  onSignIn?(): void;
+  onSignIn?(dest: string): void;
 }
 
 /** What publishing will send, per destination: the text, its count, what to look at, skip or edit (ADR 0060). */
@@ -134,7 +134,7 @@ function Row({
         <p className="xp-warn" role="status">
           ! Signed out.{" "}
           {onSignIn && (
-            <Button size="small" onPress={onSignIn}>
+            <Button size="small" onPress={() => onSignIn(p.dest)}>
               Sign in
             </Button>
           )}{" "}

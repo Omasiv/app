@@ -1,4 +1,5 @@
 import { Button, Dialog, Notice, Select, TextField } from "@omasiv/components";
+import type { ServiceTab } from "./settingsTabs";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AtprotoCollection,
@@ -25,7 +26,7 @@ export function StandardSitePanel({
   status: AtprotoSiteStatus;
   identities: AtprotoIdentity[];
   onSaved(): Promise<void>;
-  onOpenServices(): void;
+  onOpenServices(tab: ServiceTab): void;
   onDirty(dirty: boolean): void;
 }) {
   const online = useOnline();
@@ -68,7 +69,11 @@ export function StandardSitePanel({
       <div className="ow-body">
         <Notice
           kind="warn"
-          actions={<Button onPress={onOpenServices}>Sign in in Settings › Services</Button>}
+          actions={
+            <Button onPress={() => onOpenServices("atproto")}>
+              Sign in in Settings › Services
+            </Button>
+          }
         >
           No Bluesky account on this device. Sign in once in Settings, then pick it here.
         </Notice>

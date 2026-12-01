@@ -19,6 +19,7 @@ import {
   type SiteSummary,
 } from "@omasiv/bridge";
 import { CrossPostPanel, type CrossColl } from "./CrossPostPanel";
+import { serviceTabFor, type ServiceTab } from "./settingsTabs";
 import { CrossPostSettings, type CrossItem } from "./CrossPostSettings";
 import { CatchUp } from "../outbox/CatchUp";
 import type { DestTone } from "./DestRow";
@@ -58,7 +59,7 @@ export function OpenWeb({
   bridge: Bridge;
   site: SiteSummary;
   onChanged(): void;
-  onOpenServices(): void;
+  onOpenServices(tab: ServiceTab): void;
 }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
@@ -126,8 +127,8 @@ export function OpenWeb({
     return { count: plural(auto + ask, "collection"), how };
   };
   const tone = (on: boolean, out = false): DestTone => (out ? "warn" : on ? "ok" : "off");
-  const signInAgain = (
-    <Button size="small" onPress={onOpenServices}>
+  const signInAgain = (tab: ServiceTab) => (
+    <Button size="small" onPress={() => onOpenServices(tab)}>
       Sign in again
     </Button>
   );
@@ -159,7 +160,7 @@ export function OpenWeb({
           ? "No account signed in"
           : "Post a link to Bluesky when you publish",
       on: bsOn,
-      extra: bsOut ? signInAgain : undefined,
+      extra: bsOut ? signInAgain(serviceTabFor("bluesky")) : undefined,
       panel: (
         <CrossPostPanel
           key={version}
@@ -211,7 +212,7 @@ export function OpenWeb({
         ? `${[fdAcct, fdPosting.count, fdVisibility && (fdVisibility === "unlisted" ? "Unlisted" : "Public"), fdPosting.how].filter(Boolean).join(" · ")}`
         : "Post to Mastodon and compatible servers",
       on: fdOn,
-      extra: fdOut ? signInAgain : undefined,
+      extra: fdOut ? signInAgain(serviceTabFor("fediverse")) : undefined,
       panel: (
         <CrossPostPanel
           key={version}
@@ -263,7 +264,7 @@ export function OpenWeb({
         ? `${mpHost} · ${mpPosting.count} · ${mpPosting.how}`
         : "Post to Micro.blog and other Micropub servers",
       on: mpOn,
-      extra: mpOut ? signInAgain : undefined,
+      extra: mpOut ? signInAgain(serviceTabFor("micropub")) : undefined,
       panel: (
         <CrossPostPanel
           key={version}
@@ -315,7 +316,7 @@ export function OpenWeb({
         ? `${dtPosting.count} · ${dtPosting.how} · the whole entry`
         : "Copy entries to dev.to with a link back to your site",
       on: dtOn,
-      extra: dtOut ? signInAgain : undefined,
+      extra: dtOut ? signInAgain(serviceTabFor("devto")) : undefined,
       panel: (
         <CrossPostPanel
           key={version}

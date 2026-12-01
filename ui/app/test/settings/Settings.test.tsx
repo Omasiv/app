@@ -125,28 +125,30 @@ describe("Settings", () => {
 
   it("adds, edits and removes object storage", async () => {
     const { b, user } = await show("storage");
-    // An empty section opens the add form straight away.
-    await user.type(await screen.findByLabelText(/^label/i), "My R2");
-    await user.type(screen.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
-    await user.type(screen.getByLabelText(/^access key/i), "AKIA1234");
-    await user.type(screen.getByLabelText(/^secret/i), "s");
-    await user.click(screen.getByRole("button", { name: /add storage/i }));
+    await user.click(await screen.findByRole("button", { name: "Add storage" }));
+    const add = within(screen.getByRole("dialog"));
+    await user.type(add.getByLabelText(/^label/i), "My R2");
+    await user.type(add.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
+    await user.type(add.getByLabelText(/^access key/i), "AKIA1234");
+    await user.type(add.getByLabelText(/^secret/i), "s");
+    await user.click(add.getByRole("button", { name: "Add storage" }));
     expect(await screen.findByText("My R2")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: /edit my r2/i }));
-    const form = screen.getByRole("form", { name: /edit my r2/i });
-    await user.click(within(form).getByRole("button", { name: "Replace" }));
-    await user.type(within(form).getByLabelText(/new access key/i), "AKIA9999");
-    await user.click(within(form).getByRole("button", { name: /save/i }));
-    // A key without a secret is refused.
-    expect((await screen.findByRole("alert")).textContent).toMatch(/access key and the secret/);
-    await user.type(within(form).getByLabelText(/new secret/i), "t");
-    await user.click(within(form).getByRole("button", { name: /save/i }));
+    const form = within(await screen.findByRole("dialog", { name: /edit my r2/i }));
+    await user.click(form.getByRole("button", { name: "Replace" }));
+    await user.type(form.getByLabelText(/new access key/i), "AKIA9999");
+    await user.click(form.getByRole("button", { name: /save/i }));
+    // A key without a secret is refused, inside the dialog.
+    expect((await form.findByRole("alert")).textContent).toMatch(/access key and the secret/);
+    await user.type(form.getByLabelText(/new secret/i), "t");
+    await user.click(form.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(await screen.findByRole("button", { name: /edit my r2/i }));
     expect(
-      await within(await screen.findByRole("form", { name: /edit my r2/i })).findByText(/9999/),
+      await within(await screen.findByRole("dialog", { name: /edit my r2/i })).findByText(/9999/),
     ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
 
     await user.click(screen.getByRole("button", { name: /remove my r2/i }));
     await user.click(
@@ -154,7 +156,7 @@ describe("Settings", () => {
         name: "Remove",
       }),
     );
-    await screen.findByText(/no object storage yet/i);
+    await screen.findByText(/no storage yet/i);
     expect(await b.listStorage()).toHaveLength(0);
   });
 
@@ -185,8 +187,10 @@ describe("Settings", () => {
     s.sites![0].atprotoDid = "did:plc:alicebskysocial";
     const { b, user } = await show("atproto", s);
     const atp = within(await screen.findByRole("region", { name: "Bluesky and Standard.site" }));
-    await user.type(await atp.findByLabelText("Bluesky handle"), "@alice.bsky.social");
-    await user.click(atp.getByRole("button", { name: "Sign in" }));
+    await user.click(atp.getByRole("button", { name: "Add account" }));
+    const dlg = within(screen.getByRole("dialog"));
+    await user.type(dlg.getByLabelText("Bluesky handle"), "@alice.bsky.social");
+    await user.click(dlg.getByRole("button", { name: "Sign in" }));
     expect(await atp.findByText("@alice.bsky.social")).toBeTruthy();
     expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
     expect(await atp.findByText(`Used by ${s.sites![0].name}`)).toBeTruthy();

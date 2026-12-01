@@ -71,7 +71,7 @@ const fedi: FediverseSettings = {
 type Seed = Partial<FakeSeed>;
 async function mount(
   extra: Seed = {},
-  props: { onOpenServices?: () => void; prepare?: (b: FakeBridge) => void } = {},
+  props: { onOpenServices?: (tab: string) => void; prepare?: (b: FakeBridge) => void } = {},
 ) {
   const seed = { ...sampleSeed(), ...extra };
   const b = createFakeBridge(seed);
@@ -197,7 +197,8 @@ describe("Open web", () => {
     expect(panel.getByText(/No Bluesky account on this device/)).toBeTruthy();
     expect(panel.queryByLabelText("Site address")).toBeNull();
     await user.click(panel.getByRole("button", { name: /Sign in in Settings/ }));
-    expect(onOpenServices).toHaveBeenCalled();
+    // Bluesky's sign-in opens the Bluesky and Standard.site tab, not the old Services page.
+    expect(onOpenServices).toHaveBeenCalledWith("atproto");
   });
 
   it("previews the post and counts it against the limit", async () => {
