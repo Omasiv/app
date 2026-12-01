@@ -1,4 +1,13 @@
-import { colors, fontSize, fonts, radius, shadows, space, type Scheme } from "./tokens";
+import {
+  fontSize,
+  fonts,
+  paletteColors,
+  radius,
+  shadows,
+  space,
+  type PaletteName,
+  type Scheme,
+} from "./tokens";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 
@@ -7,8 +16,8 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
  * Tamagui: the design names (--panel, --hair, …) and the legacy names the
  * current CSS uses (--color-bg, --space-3, …).
  */
-export function cssVariables(scheme: Scheme): string {
-  const c = colors[scheme];
+export function cssVariables(scheme: Scheme, palette: PaletteName = "default"): string {
+  const c = paletteColors(palette, scheme);
   const vars: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(c)) vars[`--${kebab(k)}`] = v;
   for (const [k, v] of Object.entries(shadows[scheme])) vars[`--${k}`] = v;

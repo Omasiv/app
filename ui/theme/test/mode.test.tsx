@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { useTheme } from "@tamagui/core";
-import { parseMode, resolveMode, type PreferenceStore } from "../src";
+import { parseMode, parsePalette, resolveMode, type PreferenceStore } from "../src";
 import * as root from "../src";
 import { ThemeProvider, useThemeMode } from "../src/web";
 
@@ -55,6 +55,11 @@ describe("mode helpers", () => {
     expect(parseMode("dark")).toBe("dark");
     expect(parseMode("purple")).toBe("system");
     expect(parseMode(null)).toBe("system");
+  });
+  it("parses only known palettes, defaulting to the default one", () => {
+    expect(parsePalette("paper")).toBe("paper");
+    expect(parsePalette("neon")).toBe("default");
+    expect(parsePalette(null)).toBe("default");
   });
   it("resolves system from the OS", () => {
     expect(resolveMode("system", true)).toBe("dark");

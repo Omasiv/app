@@ -413,3 +413,62 @@
   display: inline-flex;
   gap: 3px;
 }
+
+/* Appearance: the colour palettes as a 2 by 2 grid of cards. Each card's preview is split down the
+   middle: the palette's light half on the left, its dark half on the right. */
+.ts-palettes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: stretch;
+  gap: 16px;
+  margin-top: 16px;
+}
+/* A button in a grid cell does not stretch on its own: each card fills its cell. */
+.ts-palettes > button {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ts-split {
+  display: flex;
+  width: 100%;
+  height: 120px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ts-half {
+  flex: 1 1 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+.ts-half + .ts-half {
+  border-left: 1px solid rgba(127, 127, 127, 0.25);
+}
+.ts-bar {
+  display: block;
+  height: 6px;
+  width: 70%;
+  border-radius: 3px;
+  opacity: 0.8;
+}
+.ts-title {
+  width: 45%;
+  height: 8px;
+  opacity: 1;
+}
+.ts-pill {
+  display: block;
+  margin-top: auto;
+  width: 40%;
+  height: 12px;
+  border-radius: 6px;
+}
+.ts-palette-name {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+}

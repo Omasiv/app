@@ -190,8 +190,15 @@
 .pr-account-settings .pr-set-section > p {
   margin: 0 0 14px;
 }
+/* The Appearance column: full width, so the palette grid has the room; the mode row keeps its own width. */
 .pr-pref-theme {
-  width: fit-content;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.pr-pref-theme > .ts-palettes {
+  align-self: stretch;
 }
 
 /* Keyboard: groups in columns, each shortcut a hairline row with its keys on the right. */

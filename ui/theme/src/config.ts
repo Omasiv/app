@@ -4,10 +4,14 @@ import {
   colors,
   fontSize,
   fonts,
+  paletteColors,
+  PALETTE_NAMES,
   radius,
   size,
   space,
   states,
+  type ColorName,
+  type PaletteName,
   type Scheme,
   type StateName,
 } from "./tokens";
@@ -33,8 +37,7 @@ const font = (family: string) =>
   });
 
 /** A Tamagui theme: the scheme's colours plus the standard keys components read. */
-function base(s: Scheme) {
-  const c = colors[s];
+function base(c: Record<ColorName, string>, s: Scheme) {
   return {
     ...c,
     background: c.panel,
@@ -56,23 +59,30 @@ function base(s: Scheme) {
 }
 
 /** A state sub-theme: colour and background become the state's. */
-function state(s: Scheme, fg: keyof (typeof colors)["light"], bg: keyof (typeof colors)["light"]) {
-  const c = colors[s];
-  return { ...base(s), color: c[fg], background: c[bg], borderColor: c[fg] };
+function state(c: Record<ColorName, string>, s: Scheme, fg: ColorName, bg: ColorName) {
+  return { ...base(c, s), color: c[fg], background: c[bg], borderColor: c[fg] };
 }
 
-/** A scheme, or a scheme with a state sub-theme (`dark_draft`). */
-export type ThemeName = Scheme | `${Scheme}_${StateName}`;
+/** A palette's scheme: `light`, `dark` for the default, `paper_dark` and so on for the others. */
+type SchemeTheme = Scheme | `${Exclude<PaletteName, "default">}_${Scheme}`;
 
-const themes = {
-  light: base("light"),
-  dark: base("dark"),
-  ...Object.fromEntries(
-    (["light", "dark"] as const).flatMap((s) =>
-      states.map((st) => [`${s}_${st.name}`, state(s, st.fg, st.bg)]),
-    ),
-  ),
-} as Record<ThemeName, ReturnType<typeof base>>;
+/** A scheme theme, or one with a state sub-theme (`dark_draft`, `paper_dark_draft`). */
+export type ThemeName = SchemeTheme | `${SchemeTheme}_${StateName}`;
+
+/** The Tamagui theme for a palette and scheme: the names the default palette always had. */
+export function themeFor(palette: PaletteName, scheme: Scheme): SchemeTheme {
+  return palette === "default" ? scheme : `${palette}_${scheme}`;
+}
+
+// Every palette's scheme themes and their state sub-themes, under themeFor's names.
+const themes: Partial<Record<ThemeName, ReturnType<typeof base>>> = {};
+for (const palette of PALETTE_NAMES)
+  for (const s of ["light", "dark"] as const) {
+    const c = paletteColors(palette, s);
+    const name = themeFor(palette, s);
+    themes[name] = base(c, s);
+    for (const st of states) themes[`${name}_${st.name}`] = state(c, s, st.fg, st.bg);
+  }
 
 // Short, CSS-driven transitions (web). Mobile will swap in a native driver.
 const animations = createAnimations({
@@ -83,7 +93,7 @@ const animations = createAnimations({
 export const config = createTamagui({
   animations,
   tokens,
-  themes,
+  themes: themes as Record<ThemeName, ReturnType<typeof base>>,
   fonts: {
     body: font(fonts.ui),
     heading: font(fonts.ui),

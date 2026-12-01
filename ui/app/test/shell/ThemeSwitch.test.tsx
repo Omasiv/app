@@ -28,4 +28,28 @@ describe("theme switch", () => {
     expect(data.theme).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
+
+  it("offers four colour palettes and keeps the chosen one on this device", async () => {
+    const data: Record<string, string> = {};
+    const store: PreferenceStore = {
+      get: (k) => data[k] ?? null,
+      set: (k, v) => void (data[k] = v),
+    };
+    const user = userEvent.setup();
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={store} />);
+    await user.click(await screen.findByRole("button", { name: "octocat" }));
+    await user.click(await screen.findByRole("button", { name: "Appearance" }));
+    const cards = ["Default", "Paper", "Slate", "Contrast"].map((name) =>
+      screen.getByRole("button", { name }),
+    );
+    expect(cards.map((c) => c.getAttribute("aria-pressed"))).toEqual([
+      "true",
+      "false",
+      "false",
+      "false",
+    ]);
+    await user.click(cards[1]!);
+    expect(data.palette).toBe("paper");
+    expect(document.documentElement.dataset.palette).toBe("paper");
+  });
 });

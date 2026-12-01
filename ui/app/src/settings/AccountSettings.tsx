@@ -134,7 +134,7 @@ const PAGES: Record<
     {
       part: "appearance",
       title: "Theme",
-      help: "Light, dark, or follow the system. Kept on this device.",
+      help: "Light, dark, or follow the system, and a colour palette. Kept on this device.",
     },
   ],
   keyboard: [

@@ -77,6 +77,93 @@ export const colors = {
 
 export type ColorName = keyof (typeof colors)["light"];
 
+/**
+ * The colour palettes a person can pick. Each overrides some of the default's colours for each
+ * scheme; the rest (the state and map colours) come from the default. Every palette keeps 4.5:1
+ * for text and accent on its panel.
+ */
+export const PALETTE_NAMES = ["default", "paper", "slate", "contrast"] as const;
+export type PaletteName = (typeof PALETTE_NAMES)[number];
+
+const palettes: Record<
+  Exclude<PaletteName, "default">,
+  Record<Scheme, Partial<Record<ColorName, string>>>
+> = {
+  paper: {
+    light: {
+      panel: "#f5eedf",
+      sunk: "#ece4d1",
+      line: "#cfc2a2",
+      text: "#2b2317",
+      muted: "#5b4d38",
+      accent: "#8a4b1f",
+      accentWeak: "#f0e2cf",
+      accentInk: "#ffffff",
+    },
+    dark: {
+      panel: "#211d15",
+      sunk: "#2b261c",
+      line: "#433b2c",
+      text: "#eee5d2",
+      muted: "#bdb29b",
+      accent: "#e6aa72",
+      accentWeak: "#3a2c1a",
+      accentInk: "#1f1408",
+    },
+  },
+  slate: {
+    light: {
+      panel: "#f3f6fa",
+      sunk: "#e5ebf3",
+      line: "#c6d1df",
+      text: "#16202e",
+      muted: "#475567",
+      accent: "#2a5bd7",
+      accentWeak: "#e1e9fb",
+      accentInk: "#ffffff",
+    },
+    dark: {
+      panel: "#141a23",
+      sunk: "#1c2430",
+      line: "#2f3b4d",
+      text: "#e3eaf3",
+      muted: "#a7b4c5",
+      accent: "#93b8ff",
+      accentWeak: "#1d2c4a",
+      accentInk: "#0c1730",
+    },
+  },
+  contrast: {
+    light: {
+      panel: "#ffffff",
+      sunk: "#f0f0f0",
+      line: "#000000",
+      text: "#000000",
+      muted: "#1a1a1a",
+      accent: "#0000b8",
+      accentWeak: "#dde0ff",
+      accentInk: "#ffffff",
+    },
+    dark: {
+      panel: "#000000",
+      sunk: "#121212",
+      line: "#ffffff",
+      text: "#ffffff",
+      muted: "#f0f0f0",
+      accent: "#ffff4d",
+      accentWeak: "#2a2a00",
+      accentInk: "#000000",
+    },
+  },
+};
+
+/** One palette's colours for a scheme: the default's, with the palette's overrides applied. */
+export function paletteColors(palette: PaletteName, scheme: Scheme): Record<ColorName, string> {
+  const base: Record<ColorName, string> = colors[scheme];
+  if (palette === "default") return base;
+  return { ...base, ...palettes[palette][scheme] };
+}
+
 /** Entry and sync states; each has a colour and a background, and a Tamagui sub-theme. */
 export const states = [
   { name: "published", fg: "green", bg: "greenBg" },
