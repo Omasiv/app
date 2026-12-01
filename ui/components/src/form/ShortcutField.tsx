@@ -124,7 +124,7 @@ export function ShortcutField({
         {held.length > 0 ? (
           <Keycaps keys={held} label="Keys held" />
         ) : (
-          <span>Press a shortcut</span>
+          <View paddingHorizontal="2.5">Press a shortcut</View>
         )}
       </Well>
     );
@@ -160,7 +160,7 @@ export function ShortcutField({
 
   return (
     <Field label={label} help={help} action={action}>
-      {!value && !recording && <span>No shortcut set</span>}
+      {!value && !recording && <View paddingHorizontal="2.5">No shortcut set</View>}
     </Field>
   );
 }

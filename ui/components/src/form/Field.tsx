@@ -40,7 +40,8 @@ export function Field({ label, help, action, align = "center", children }: Field
         </View>
       )}
       <View flex={1} gap="1" minWidth={0}>
-        {children}
+        {/* Plain text lines up with the help line below; controls pad themselves. */}
+        {typeof children === "string" ? <View paddingHorizontal="2.5">{children}</View> : children}
         {help && <Help>{help}</Help>}
       </View>
       {action && (
