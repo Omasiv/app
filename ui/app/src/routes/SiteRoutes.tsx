@@ -174,7 +174,7 @@ export function EntryRoute() {
       onBusy={c.setBusy}
       collections={c.collections}
       onOpen={(ref) => c.go({ kind: "entry", siteId: s.siteId, ref })}
-      onOpenServices={() => c.go({ kind: "settings", siteId: "", tab: "services" })}
+      onOpenServices={() => c.go({ kind: "settings", siteId: "", tab: "storage" })}
       sites={c.sites}
       preferences={c.preferences}
       onAddSite={() => c.go({ kind: "onboarding", step: "add-site" })}
@@ -414,7 +414,7 @@ export function ReaderRoute() {
       generation={feedGeneration}
       onReadingChange={setReading}
       onOpenSettings={() =>
-        dispatch({ type: "go", screen: { kind: "settings", siteId: "", tab: "services" } })
+        dispatch({ type: "go", screen: { kind: "settings", siteId: "", tab: "storage" } })
       }
       onExplore={() => dispatch({ type: "go", screen: { kind: "explore" } })}
       onOpen={(item) =>
@@ -501,7 +501,7 @@ export function SettingsRoute() {
         c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })
       }
       onAccountsChanged={c.setAccounts}
-      onOpenAccounts={() => c.go({ kind: "settings", siteId: "", tab: "services" })}
+      onOpenAccounts={() => c.go({ kind: "settings", siteId: "", tab: "storage" })}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
       onSchemaChanged={() => void c.refreshSite(s.siteId, false)}
       onSiteRemoved={(id) => {

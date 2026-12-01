@@ -72,7 +72,12 @@ export function screenPath(s: Screen): string {
 
 const TABS = [
   "git",
-  "services",
+  "storage",
+  "atproto",
+  "fediverse",
+  "micropub",
+  "devto",
+  "deploy-hosts",
   "library",
   "appearance",
   "keyboard",

@@ -180,13 +180,15 @@ test("in the Reader and Library the sidebar leaves out the sites", () => {
 test("in Settings the sidebar lists the sections in two groups and marks the open one", async () => {
   const { onGo, user } = show(
     { accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] },
-    { kind: "settings", siteId: "s1", tab: "services" },
+    { kind: "settings", siteId: "s1", tab: "storage" },
   );
   const nav = within(screen.getByRole("navigation", { name: "Site" }));
   expect(nav.queryByRole("heading", { name: "Content" })).toBeNull();
   for (const g of ["Accounts", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
   expect(nav.getByText("2 accounts · 2 identities")).toBeTruthy();
-  expect(nav.getByRole("button", { name: "Services" }).getAttribute("aria-current")).toBe("page");
+  expect(nav.getByRole("button", { name: "Object storage" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
   // Account settings belong to no site: no site tile is marked current.
   const spaces = within(screen.getByRole("group", { name: "Spaces" }));
   expect(
@@ -194,6 +196,26 @@ test("in Settings the sidebar lists the sections in two groups and marks the ope
   ).toHaveLength(0);
   await user.click(nav.getByRole("button", { name: "Appearance" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "appearance" });
+});
+
+test("in Settings the accounts group lists the six services in order, with no Services entry", () => {
+  show({ accounts: [] }, { kind: "settings", siteId: "s1", tab: "storage" });
+  const nav = within(screen.getByRole("navigation", { name: "Site" }));
+  const names = [
+    "Git",
+    "Object storage",
+    "Bluesky and Standard.site",
+    "Fediverse",
+    "Micropub",
+    "dev.to",
+    "Deploy hosts",
+    "Library & Reader",
+  ];
+  const buttons = nav.getAllByRole("button").map((b) => b.textContent ?? "");
+  const at = names.map((n) => buttons.findIndex((t) => t.startsWith(n)));
+  expect(at.every((i) => i >= 0)).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
+  expect(nav.queryByRole("button", { name: "Services" })).toBeNull();
 });
 
 test("collapsed: hovering an icon shows its name beside it at once", async () => {
@@ -314,8 +336,8 @@ test("account settings list their sections even when no site is selected", async
   expect(
     screen.getByRole("button", { name: "Library & Reader" }).getAttribute("aria-current"),
   ).toBe("page");
-  await user.click(screen.getByRole("button", { name: "Services" }));
-  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "", tab: "services" });
+  await user.click(screen.getByRole("button", { name: "Object storage" }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "", tab: "storage" });
 });
 
 test("the Reader's sidebar has an Explore row that opens it", async () => {

@@ -1,6 +1,14 @@
+export type ServiceTab =
+  | "storage"
+  | "atproto"
+  | "fediverse"
+  | "micropub"
+  | "devto"
+  | "deploy-hosts";
+
 export type SettingsTab =
   | "git"
-  | "services"
+  | ServiceTab
   | "library"
   | "appearance"
   | "keyboard"
@@ -42,7 +50,18 @@ export interface SettingsTabInfo {
 
 export const SETTINGS_TABS: SettingsTabInfo[] = [
   { id: "git", label: "Git", group: "accounts", icon: "git", color: "#24292f" },
-  { id: "services", label: "Services", group: "accounts", icon: "storage", color: "#0f766e" },
+  { id: "storage", label: "Object storage", group: "accounts", icon: "storage", color: "#0f766e" },
+  {
+    id: "atproto",
+    label: "Bluesky and Standard.site",
+    group: "accounts",
+    icon: "atproto",
+    color: "#1d4ed8",
+  },
+  { id: "fediverse", label: "Fediverse", group: "accounts", icon: "feed", color: "#6364ff" },
+  { id: "micropub", label: "Micropub", group: "accounts", icon: "sync", color: "#b45309" },
+  { id: "devto", label: "dev.to", group: "accounts", icon: "feed", color: "#111827" },
+  { id: "deploy-hosts", label: "Deploy hosts", group: "accounts", icon: "sync", color: "#c2410c" },
   {
     id: "library",
     label: "Library & Reader",

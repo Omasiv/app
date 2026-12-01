@@ -124,7 +124,7 @@ describe("Settings", () => {
   });
 
   it("adds, edits and removes object storage", async () => {
-    const { b, user } = await show("services");
+    const { b, user } = await show("storage");
     // An empty section opens the add form straight away.
     await user.type(await screen.findByLabelText(/^label/i), "My R2");
     await user.type(screen.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
@@ -183,7 +183,7 @@ describe("Settings", () => {
   it("signs in with atproto and refuses removing an account a site uses", async () => {
     const s = seed();
     s.sites![0].atprotoDid = "did:plc:alicebskysocial";
-    const { b, user } = await show("services", s);
+    const { b, user } = await show("atproto", s);
     const atp = within(await screen.findByRole("region", { name: "Bluesky and Standard.site" }));
     await user.type(await atp.findByLabelText("Bluesky handle"), "@alice.bsky.social");
     await user.click(atp.getByRole("button", { name: "Sign in" }));

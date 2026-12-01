@@ -46,6 +46,12 @@ const screens: Screen[] = [
   { kind: "settings", siteId: "s1", tab: "appearance" },
   { kind: "settings", siteId: "", tab: "library" },
   { kind: "settings", siteId: "", tab: "git" },
+  { kind: "settings", siteId: "s1", tab: "storage" },
+  { kind: "settings", siteId: "s1", tab: "atproto" },
+  { kind: "settings", siteId: "s1", tab: "fediverse" },
+  { kind: "settings", siteId: "s1", tab: "micropub" },
+  { kind: "settings", siteId: "s1", tab: "devto" },
+  { kind: "settings", siteId: "s1", tab: "deploy-hosts" },
 ];
 
 describe("routes", () => {
@@ -66,6 +72,7 @@ describe("routes", () => {
       "/sites",
       "/sites/s1",
       "/sites/s1/settings/bogus",
+      "/sites/s1/settings/services",
       "/sites/s1/entry",
       "/library/maps/x/y",
     ]) {

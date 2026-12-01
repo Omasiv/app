@@ -44,7 +44,12 @@ export type Screen =
       siteId: string;
       tab:
         | "git"
-        | "services"
+        | "storage"
+        | "atproto"
+        | "fediverse"
+        | "micropub"
+        | "devto"
+        | "deploy-hosts"
         | "library"
         | "appearance"
         | "keyboard"
