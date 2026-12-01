@@ -30,6 +30,10 @@
   padding: 4px 8px 12px;
   gap: 0;
 }
+/* Each list row keeps its height in the scrolling column; without this the rows shrink and their text overlaps. */
+.ex-lscroll [role="option"] {
+  flex: none;
+}
 .ex-g {
   padding: 14px 10px 4px;
 }
