@@ -40,7 +40,8 @@ describe("theme switch", () => {
     await user.click(await screen.findByRole("button", { name: "octocat" }));
     await user.click(await screen.findByRole("button", { name: "Appearance" }));
     const cards = ["Default", "Paper", "Slate", "Contrast"].map((name) =>
-      screen.getByRole("button", { name }),
+      // The active card also reads "Active", so match the palette name as a prefix.
+      screen.getByRole("button", { name: new RegExp(`^${name}`) }),
     );
     expect(cards.map((c) => c.getAttribute("aria-pressed"))).toEqual([
       "true",
@@ -51,5 +52,23 @@ describe("theme switch", () => {
     await user.click(cards[1]!);
     expect(data.palette).toBe("paper");
     expect(document.documentElement.dataset.palette).toBe("paper");
+  });
+
+  it("marks the current palette with a Current badge and moves it when another is chosen", async () => {
+    const data: Record<string, string> = {};
+    const store: PreferenceStore = {
+      get: (k) => data[k] ?? null,
+      set: (k, v) => void (data[k] = v),
+    };
+    const user = userEvent.setup();
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={store} />);
+    await user.click(await screen.findByRole("button", { name: "octocat" }));
+    await user.click(await screen.findByRole("button", { name: "Appearance" }));
+    const card = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+    expect(within(card("Default")).getByText("Current")).toBeTruthy();
+    expect(within(card("Paper")).queryByText("Current")).toBeNull();
+    await user.click(card("Paper"));
+    expect(within(card("Paper")).getByText("Current")).toBeTruthy();
+    expect(within(card("Default")).queryByText("Current")).toBeNull();
   });
 });

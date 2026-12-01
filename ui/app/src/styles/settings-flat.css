@@ -197,8 +197,10 @@
   flex-direction: column;
   align-items: flex-start;
 }
+/* Capped so the two columns stay card-sized on a wide window instead of stretching across it. */
 .pr-pref-theme > .ts-palettes {
   align-self: stretch;
+  max-width: 560px;
 }
 
 /* Keyboard: groups in columns, each shortcut a hairline row with its keys on the right. */

@@ -1,4 +1,4 @@
-import { NavigationList, RowButton, Segmented } from "@omasiv/components";
+import { Badge, NavigationList, RowButton, Segmented } from "@omasiv/components";
 import { paletteColors, type PaletteName, type Scheme, type ThemeMode } from "@omasiv/theme";
 import { useThemeMode } from "@omasiv/theme/web";
 
@@ -48,7 +48,10 @@ export function ThemeSwitch() {
                   <Half key={s} palette={value} scheme={s} />
                 ))}
               </span>
-              <span className="ts-palette-name">{label}</span>
+              <span className="ts-palette-name">
+                {label}
+                {palette === value && <Badge state="neutral">Current</Badge>}
+              </span>
             </RowButton>
           </div>
         ))}
