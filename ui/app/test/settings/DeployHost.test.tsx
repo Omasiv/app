@@ -9,15 +9,18 @@ describe("Deploy hosts (account settings)", () => {
     const bridge = createFakeBridge(sampleSeed());
     render(<DeployHostAccounts bridge={bridge} />);
     const u = userEvent.setup();
-    await u.type(await screen.findByLabelText("Cloudflare API token"), "wrong");
-    await u.click(screen.getByRole("button", { name: "Connect" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/refused the token/);
-    await u.clear(screen.getByLabelText("Cloudflare API token"));
-    await u.type(screen.getByLabelText("Cloudflare API token"), "good-token");
-    await u.click(screen.getByRole("button", { name: "Connect" }));
-    expect(await screen.findByText("Connected")).toBeTruthy();
+    await u.click(await screen.findByRole("button", { name: "Add account" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await u.type(dialog.getByLabelText("Cloudflare API token"), "wrong");
+    await u.click(dialog.getByRole("button", { name: "Connect" }));
+    expect((await dialog.findByRole("alert")).textContent).toMatch(/refused the token/);
+    await u.clear(dialog.getByLabelText("Cloudflare API token"));
+    await u.type(dialog.getByLabelText("Cloudflare API token"), "good-token");
+    await u.click(dialog.getByRole("button", { name: "Connect" }));
+    expect(await screen.findByRole("button", { name: "Remove the Me token" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
     await u.click(screen.getByRole("button", { name: "Remove the Me token" }));
-    expect(await screen.findByLabelText("Cloudflare API token")).toBeTruthy();
+    expect(await screen.findByText("Not connected.")).toBeTruthy();
   });
 
   it("adds a token for a second account beside the first", async () => {
@@ -25,9 +28,10 @@ describe("Deploy hosts (account settings)", () => {
     await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
     render(<DeployHostAccounts bridge={bridge} />);
     const u = userEvent.setup();
-    await u.click(await screen.findByRole("button", { name: "Add another Cloudflare token" }));
-    await u.type(screen.getByLabelText("Cloudflare API token"), "good-token-2");
-    await u.click(screen.getByRole("button", { name: "Connect" }));
+    await u.click(await screen.findByRole("button", { name: "Add account" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await u.type(dialog.getByLabelText("Cloudflare API token"), "good-token-2");
+    await u.click(dialog.getByRole("button", { name: "Connect" }));
     const list = within(await screen.findByRole("list", { name: "Cloudflare tokens" }));
     await waitFor(() => expect(list.getAllByRole("listitem")).toHaveLength(2));
     expect(list.getByText("Work")).toBeTruthy();
@@ -94,7 +98,7 @@ describe("Deploy hosts: the sites using each host", () => {
   it("shows no list for a host that isn't connected", async () => {
     const bridge = createFakeBridge(sampleSeed());
     render(<DeployHostAccounts bridge={bridge} sites={await bridge.listSites()} />);
-    await screen.findByLabelText("Cloudflare API token");
+    expect(await screen.findByText("Not connected.")).toBeTruthy();
     expect(screen.queryByRole("list", { name: /Sites using/ })).toBeNull();
   });
 });

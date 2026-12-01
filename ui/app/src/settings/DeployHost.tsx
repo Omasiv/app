@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Disclosure,
   Panel,
@@ -12,6 +11,8 @@ import {
 } from "@omasiv/components";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
+import { AddDialog } from "./AddDialog";
+import { ServicePage } from "./ServicePage";
 import {
   errorText,
   type Bridge,
@@ -96,79 +97,82 @@ export function DeployHostAccounts({
     }
   };
   if (!info) return error ? <Notice kind="error">{error}</Notice> : null;
+  const anyOpen = Object.values(adding).some(Boolean);
   return (
     <>
-      {error && <Notice kind="error">{error}</Notice>}
+      {error && !anyOpen && <Notice kind="error">{error}</Notice>}
       <OfflineNote online={online} needs="Connecting a deploy host" />
       {info.hosts.map((h) => {
-        const formOpen = adding[h.id] || h.connections.length === 0;
+        const open = adding[h.id] ?? false;
+        const setOpen = (v: boolean) => setAdding({ ...adding, [h.id]: v });
         return (
           <Fragment key={h.id}>
-            <div className="pr-acct">
-              <div className="dh-head">
-                <div className="dh-title">
-                  <b>{h.name}</b>
-                  {h.connections.length > 0 && <Badge state="published">Connected</Badge>}
-                </div>
-                <p className="dh-note">
-                  {h.connections.length
-                    ? "Each token only reads build status and logs, and stays on this device. A site reads through the token for its account."
-                    : "Not connected."}
-                </p>
-              </div>
-              {h.connections.length > 0 && (
-                <ul className="dh-conns" aria-label={`${h.name} tokens`}>
-                  {h.connections.map((c) => {
-                    const users = links.filter(
-                      (x) =>
-                        x.link.host === h.id &&
-                        (c.accounts.some((a) => a.id === x.link.accountId) ||
-                          h.connections.length === 1),
-                    );
-                    // An account-scoped token can't read its account's name, so the label is the raw
-                    // account ID: show a readable title and the ID small underneath.
-                    const rawId = c.accounts.some((a) => a.id === c.label);
-                    return (
-                      <li key={c.id}>
-                        <span className="dh-conn-main">
-                          <b>{rawId ? `${h.name} token` : c.label}</b>
-                          {rawId && (
-                            <span className="pr-muted dh-conn-id" title={c.label}>
-                              {`Account ${c.label.slice(0, 6)}…${c.label.slice(-4)}`}
-                            </span>
-                          )}
-                          {h.connections.length > 1 && (
-                            <span className="pr-muted">
-                              {users.length
-                                ? `Used by ${users.map((u) => u.site.name).join(", ")}`
-                                : "Not used by any site yet"}
-                            </span>
-                          )}
-                        </span>
-                        <Button
-                          disabled={busy === h.id}
-                          title="Paste a new token for these accounts. Linked sites stay as they are."
-                          onPress={() => setAdding({ ...adding, [h.id]: true })}
-                        >
-                          Replace token
-                        </Button>
-                        <Button
-                          variant="dangerQuiet"
-                          disabled={busy === h.id}
-                          aria-label={`Remove the ${c.label} token`}
-                          onPress={() =>
-                            void run(h.id, "Removing the token", () =>
-                              bridge.removeDeployConnection(c.id),
-                            )
-                          }
-                        >
-                          Remove
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+            <ServicePage
+              title={h.name}
+              help="Hosting providers the app reads build status and logs from. Each site picks its project in its own Settings > Deploy."
+              addLabel="Add account"
+              onAdd={() => {
+                setError("");
+                setOpen(true);
+              }}
+              emptyText="Not connected."
+              count={h.connections.length}
+              loaded
+            >
+              <ul className="dh-conns" aria-label={`${h.name} tokens`}>
+                {h.connections.map((c) => {
+                  const users = links.filter(
+                    (x) =>
+                      x.link.host === h.id &&
+                      (c.accounts.some((a) => a.id === x.link.accountId) ||
+                        h.connections.length === 1),
+                  );
+                  // An account-scoped token can't read its account's name, so the label is the raw
+                  // account ID: show a readable title and the ID small underneath.
+                  const rawId = c.accounts.some((a) => a.id === c.label);
+                  return (
+                    <li key={c.id}>
+                      <span className="dh-conn-main">
+                        <b>{rawId ? `${h.name} token` : c.label}</b>
+                        {rawId && (
+                          <span className="pr-muted dh-conn-id" title={c.label}>
+                            {`Account ${c.label.slice(0, 6)}…${c.label.slice(-4)}`}
+                          </span>
+                        )}
+                        {h.connections.length > 1 && (
+                          <span className="pr-muted">
+                            {users.length
+                              ? `Used by ${users.map((u) => u.site.name).join(", ")}`
+                              : "Not used by any site yet"}
+                          </span>
+                        )}
+                      </span>
+                      <Button
+                        disabled={busy === h.id}
+                        title="Paste a new token for these accounts. Linked sites stay as they are."
+                        onPress={() => {
+                          setError("");
+                          setOpen(true);
+                        }}
+                      >
+                        Replace token
+                      </Button>
+                      <Button
+                        variant="dangerQuiet"
+                        disabled={busy === h.id}
+                        aria-label={`Remove the ${c.label} token`}
+                        onPress={() =>
+                          void run(h.id, "Removing the token", () =>
+                            bridge.removeDeployConnection(c.id),
+                          )
+                        }
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
               {h.connections.length > 0 && (
                 <HostSites
                   name={h.name}
@@ -176,85 +180,68 @@ export function DeployHostAccounts({
                   onOpenSite={onOpenSite}
                 />
               )}
-              {!formOpen ? null : (
-                <div className="pr-acct-foot">
-                  <Field
-                    label={`${h.name} API token`}
-                    help={`${h.tokenHelp ? `${h.tokenHelp} ` : ""}A token for accounts already here replaces their token; one for other accounts is added.`}
-                  >
-                    <TextField
-                      label={`${h.name} API token`}
-                      hideLabel
-                      type="password"
-                      value={token[h.id] ?? ""}
-                      onChange={(v) => setToken({ ...token, [h.id]: v })}
-                      input={{ autoComplete: "off" }}
-                    />
-                  </Field>
-                  <Field
-                    label="Name"
-                    help="Shown for this token here. Empty uses the account's name."
-                  >
-                    <TextField
-                      label="Name"
-                      hideLabel
-                      value={label[h.id] ?? ""}
-                      placeholder="optional, e.g. Work"
-                      onChange={(v) => setLabel({ ...label, [h.id]: v })}
-                    />
-                  </Field>
-                  <Field
-                    label={h.accountLabel || undefined}
-                    help={h.accountHelp || undefined}
-                    action={
-                      <>
-                        <Button
-                          disabled={busy === h.id || !online || !(token[h.id] ?? "").trim()}
-                          onPress={() =>
-                            void run(h.id, "Saving the token", async () => {
-                              await bridge.saveDeployHostToken(
-                                h.id,
-                                token[h.id] ?? "",
-                                account[h.id] ?? "",
-                                label[h.id] ?? "",
-                              );
-                              setLabel({ ...label, [h.id]: "" });
-                              setToken({ ...token, [h.id]: "" });
-                              setAccount({ ...account, [h.id]: "" });
-                              setAdding({ ...adding, [h.id]: false });
-                            })
-                          }
-                        >
-                          Connect
-                        </Button>
-                        {h.connections.length > 0 && (
-                          <Button onPress={() => setAdding({ ...adding, [h.id]: false })}>
-                            Cancel
-                          </Button>
-                        )}
-                      </>
-                    }
-                  >
-                    {h.accountLabel && (
-                      <TextField
-                        label={h.accountLabel}
-                        hideLabel
-                        value={account[h.id] ?? ""}
-                        placeholder="optional"
-                        onChange={(v) => setAccount({ ...account, [h.id]: v })}
-                      />
-                    )}
-                  </Field>
-                </div>
+            </ServicePage>
+            <AddDialog
+              open={open}
+              title={`Add a ${h.name} account`}
+              description={h.tokenHelp || `Paste an API token from ${h.name}.`}
+              primaryLabel="Connect"
+              primaryDisabled={!online || !(token[h.id] ?? "").trim()}
+              busy={busy === h.id}
+              error={error || undefined}
+              onSubmit={() =>
+                void run(h.id, "Saving the token", async () => {
+                  await bridge.saveDeployHostToken(
+                    h.id,
+                    token[h.id] ?? "",
+                    account[h.id] ?? "",
+                    label[h.id] ?? "",
+                  );
+                  setLabel({ ...label, [h.id]: "" });
+                  setToken({ ...token, [h.id]: "" });
+                  setAccount({ ...account, [h.id]: "" });
+                  setOpen(false);
+                })
+              }
+              onClose={() => {
+                setError("");
+                setOpen(false);
+              }}
+            >
+              <Field
+                label={`${h.name} API token`}
+                help={`${h.tokenHelp ? `${h.tokenHelp} ` : ""}A token for accounts already here replaces their token; one for other accounts is added.`}
+              >
+                <TextField
+                  label={`${h.name} API token`}
+                  hideLabel
+                  type="password"
+                  value={token[h.id] ?? ""}
+                  onChange={(v) => setToken({ ...token, [h.id]: v })}
+                  input={{ autoComplete: "off" }}
+                />
+              </Field>
+              <Field label="Name" help="Shown for this token here. Empty uses the account's name.">
+                <TextField
+                  label="Name"
+                  hideLabel
+                  value={label[h.id] ?? ""}
+                  placeholder="optional, e.g. Work"
+                  onChange={(v) => setLabel({ ...label, [h.id]: v })}
+                />
+              </Field>
+              {h.accountLabel && (
+                <Field label={h.accountLabel} help={h.accountHelp || undefined}>
+                  <TextField
+                    label={h.accountLabel}
+                    hideLabel
+                    value={account[h.id] ?? ""}
+                    placeholder="optional"
+                    onChange={(v) => setAccount({ ...account, [h.id]: v })}
+                  />
+                </Field>
               )}
-            </div>
-            {!formOpen && (
-              <div className="pr-acct-add">
-                <Button onPress={() => setAdding({ ...adding, [h.id]: true })}>
-                  {`Add another ${h.name} token`}
-                </Button>
-              </div>
-            )}
+            </AddDialog>
           </Fragment>
         );
       })}
@@ -377,7 +364,7 @@ export function DeployHost({
           </Field>
         ) : !host ? (
           <Field
-            help="Connect a hosting provider first, in Settings > Services."
+            help="Connect a hosting provider first, in Settings > Deploy hosts."
             action={<Button onPress={onOpenAccounts}>Connect a host</Button>}
           >
             No hosting provider is connected.
