@@ -238,6 +238,11 @@ func main() {
 			}
 		})
 		mainWindow.Store(w)
+		// Once the window has closed, drop our reference so the closed window and its web view can
+		// be freed. The Dock icon makes a new one.
+		w.OnWindowEvent(events.Mac.WindowWillClose, func(*application.WindowEvent) {
+			mainWindow.CompareAndSwap(w, nil)
+		})
 	}
 	openMain()
 	// showMain brings the main window forward, opening one when none is showing.
