@@ -11,7 +11,8 @@
   justify-content: space-between;
   gap: 16px;
 }
-.svc-title {
+/* .pr-settings h2 indents settings headings by 14px; the title must sit flush with its line. */
+.pr-settings .svc-title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
