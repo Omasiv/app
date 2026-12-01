@@ -36,6 +36,30 @@ function Harness({
   );
 }
 
+function TwoActions({ focusAction }: { focusAction: "first" | "last" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setOpen(true)}>Open</Button>
+      <Dialog
+        alert
+        open={open}
+        onOpenChange={setOpen}
+        title="Discard this draft?"
+        focusAction={focusAction}
+        actions={
+          <>
+            <Button onPress={() => setOpen(false)}>Keep editing</Button>
+            <Button variant="danger" onPress={() => setOpen(false)}>
+              Discard
+            </Button>
+          </>
+        }
+      />
+    </>
+  );
+}
+
 describe("Dialog", () => {
   it("can focus a flow heading and restores focus when its owner unmounts it", async () => {
     function H() {
@@ -79,6 +103,15 @@ describe("Dialog", () => {
     const d = await screen.findByRole("alertdialog");
     await waitFor(() =>
       expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Cancel" })),
+    );
+  });
+
+  it("an alert can start on its last action instead (the one Enter confirms)", async () => {
+    renderThemed(<TwoActions focusAction="last" />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const d = await screen.findByRole("alertdialog");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Discard" })),
     );
   });
 

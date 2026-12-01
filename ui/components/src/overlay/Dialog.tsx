@@ -12,6 +12,8 @@ export interface DialogProps {
   actions?: ReactNode;
   /** A confirmation (e.g. delete): announced as an alert, and the backdrop doesn't close it. */
   alert?: boolean;
+  /** Which action an alert starts on: "first" (Cancel, by convention) or "last" (the one Enter confirms). */
+  focusAction?: "first" | "last";
   children?: ReactNode;
   /** Names the dialog for screen readers without showing the title (e.g. the command palette). */
   titleHidden?: boolean;
@@ -51,6 +53,7 @@ export function Dialog({
   description,
   actions,
   alert,
+  focusAction = "first",
   children,
   titleHidden,
   width = 420,
@@ -118,12 +121,14 @@ export function Dialog({
               }
             }
             // A confirmation with nothing to type in starts on its first action, by convention the
-            // safe one (Cancel), so Enter never confirms something destructive by accident.
+            // safe one (Cancel), so Enter never confirms something destructive by accident. A caller
+            // whose Enter is the confirm asks for "last" instead.
             if (!alert || !box || box.querySelector("input, textarea, select")) return;
-            const first = box.querySelector<HTMLElement>("[data-dialog-actions] button");
-            if (!first) return;
+            const actions = box.querySelectorAll<HTMLElement>("[data-dialog-actions] button");
+            const target = focusAction === "last" ? actions[actions.length - 1] : actions[0];
+            if (!target) return;
             d.cancel();
-            first.focus();
+            target.focus();
           }}
           backgroundColor="$panel"
           borderRadius="panel"

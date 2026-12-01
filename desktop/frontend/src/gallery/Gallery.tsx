@@ -301,7 +301,7 @@ function Page() {
   const { toast } = useToast();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState("Field Notes");
-  const [dialog, setDialog] = useState<"" | "plain" | "alert">("");
+  const [dialog, setDialog] = useState<"" | "plain" | "alert" | "confirm">("");
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: "var(--panel)" }}>
       <div style={{ width: 240 }}>
@@ -548,6 +548,7 @@ function Page() {
         <Section title="Overlays">
           <Button onPress={() => setDialog("plain")}>Dialog</Button>
           <Button onPress={() => setDialog("alert")}>Alert dialog</Button>
+          <Button onPress={() => setDialog("confirm")}>Confirm (starts on last action)</Button>
           <Popover trigger={<Button>Popover</Button>}>
             <div style={{ padding: 8 }}>Popover content</div>
           </Popover>
@@ -612,6 +613,22 @@ function Page() {
               <Button onPress={() => setDialog("")}>Cancel</Button>
               <Button variant="danger" onPress={() => setDialog("")}>
                 Delete
+              </Button>
+            </>
+          }
+        />
+        <Dialog
+          alert
+          focusAction="last"
+          open={dialog === "confirm"}
+          onOpenChange={(o) => !o && setDialog("")}
+          title="Discard this draft?"
+          description="Enter discards; Escape keeps editing. The last action has focus."
+          actions={
+            <>
+              <Button onPress={() => setDialog("")}>Keep editing</Button>
+              <Button variant="danger" onPress={() => setDialog("")}>
+                Discard
               </Button>
             </>
           }
