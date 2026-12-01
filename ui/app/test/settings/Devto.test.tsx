@@ -21,8 +21,11 @@ describe("DevtoIdentities", () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("API key"), "secret");
-    await user.click(screen.getByRole("button", { name: "Add account" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
+    );
     expect(await screen.findByText("Connected")).toBeTruthy();
     expect((await b.listDevto())[0].username).toBe("tester");
   });
@@ -31,20 +34,39 @@ describe("DevtoIdentities", () => {
     const b = createFakeBridge({ ...sampleSeed(), devto: acct });
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
-    await user.click(await screen.findByRole("button", { name: "Add a dev.to account" }));
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(screen.getByLabelText("API key"), "key-worker");
-    await user.click(screen.getByRole("button", { name: "Add account" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
+    );
     expect(await screen.findByText("@worker")).toBeTruthy();
     expect(screen.getByText("@tester")).toBeTruthy();
     expect((await b.listDevto()).map((x) => x.username)).toEqual(["tester", "worker"]);
+  });
+
+  it("adding a key for an account already listed keeps one row for it", async () => {
+    const b = createFakeBridge({ ...sampleSeed(), devto: acct });
+    const user = userEvent.setup();
+    render(<DevtoIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
+    await user.type(screen.getByLabelText("API key"), "secret");
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getAllByText("@tester")).toHaveLength(1);
+    expect(await b.listDevto()).toHaveLength(1);
   });
 
   it("shows why dev.to refused a key", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("API key"), "wrong");
-    await user.click(screen.getByRole("button", { name: "Add account" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
+    );
     expect((await screen.findByRole("alert")).textContent).toMatch(/refused/);
     expect(await b.listDevto()).toEqual([]);
   });

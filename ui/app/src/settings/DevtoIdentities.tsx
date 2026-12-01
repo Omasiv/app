@@ -1,8 +1,9 @@
-import { Button, StatusBadge, Notice, TextField, toast } from "@omasiv/components";
+import { Button, StatusBadge, TextField, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@omasiv/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
-import { SkelRows } from "../loading";
+import { AddDialog } from "./AddDialog";
+import { ServicePage } from "./ServicePage";
 
 /** The dev.to accounts on this device: an API key each, from dev.to's settings. A site's settings pick one. */
 export function DevtoIdentities({
@@ -18,6 +19,7 @@ export function DevtoIdentities({
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -27,7 +29,7 @@ export function DevtoIdentities({
     void bridge
       .listDevto()
       .then((l) => live && setItems(l))
-      .catch((e) => live && setError(errorText(e)));
+      .catch((e) => live && setLoadError(errorText(e)));
     return () => {
       live = false;
     };
@@ -59,12 +61,6 @@ export function DevtoIdentities({
     }
   };
 
-  if (!items)
-    return error ? (
-      <Notice kind="error">{error}</Notice>
-    ) : (
-      <SkelRows n={2} tile trail label="Loading accounts" />
-    );
   const row = (x: DevtoIdentity): AccountRow => ({
     id: x.id,
     name: x.label,
@@ -94,99 +90,92 @@ export function DevtoIdentities({
         }
       : {}),
   });
-  const formShown = items.length === 0 || open;
+  const list = items ?? [];
+  const closeDialog = () => {
+    setOpen(false);
+    setError("");
+  };
   return (
     <>
-      <div className="pr-acct">
-        {items.length > 0 && (
-          <ul className="pr-acct-list">
-            {items.map((x) => (
-              <AccountRowView
-                key={x.id}
-                row={row(x)}
-                onOpenSite={onOpenSite}
-                pill={
-                  <StatusBadge state={x.signedOut ? "warn" : "published"}>
-                    {x.signedOut ? "Signed out" : "Connected"}
-                  </StatusBadge>
-                }
-                actions={
-                  <Button
-                    variant={x.signedOut ? "primary" : "default"}
-                    title="Paste a new key for this account. Its sites stay as they are."
-                    onPress={() => {
-                      setOpen(true);
-                      setError("");
-                    }}
-                  >
-                    Replace key
-                  </Button>
-                }
-                confirming={removing === x.id}
-                removeError={error}
-                onAskRemove={() => {
-                  setRemoving(x.id);
-                  setError("");
-                }}
-                onCancelRemove={() => setRemoving(null)}
-                onConfirmRemove={() => void remove(x)}
-              />
-            ))}
-          </ul>
-        )}
-        {formShown && (
-          <div className="pr-acct-foot">
-            <form
-              className="pr-acct-form"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                void add();
-              }}
-            >
-              <p className="pr-acct-foot-title">Add an account, or a new key for one</p>
-              <TextField
-                label="API key"
-                type="password"
-                value={key}
-                onChange={setKey}
-                input={{ autoComplete: "off" }}
-              />
-              <TextField
-                label="Name"
-                value={name}
-                placeholder="optional, e.g. Work"
-                onChange={setName}
-                input={{ autoComplete: "off" }}
-              />
-              <span className="pr-acct-actions">
-                <Button variant="primary" type="submit" disabled={busy || !key.trim()}>
-                  Add account
+      <ServicePage
+        title="dev.to"
+        help="Copy entries to dev.to as articles, with a link back to your site. Uses an API key."
+        addLabel="Add account"
+        onAdd={() => {
+          setKey("");
+          setName("");
+          setOpen(true);
+        }}
+        emptyText="No accounts yet."
+        count={list.length}
+        loaded={items !== null}
+        error={loadError || undefined}
+      >
+        <ul className="pr-acct-list">
+          {list.map((x) => (
+            <AccountRowView
+              key={x.id}
+              row={row(x)}
+              onOpenSite={onOpenSite}
+              pill={
+                <StatusBadge state={x.signedOut ? "warn" : "published"}>
+                  {x.signedOut ? "Signed out" : "Connected"}
+                </StatusBadge>
+              }
+              actions={
+                <Button
+                  variant={x.signedOut ? "primary" : "default"}
+                  title="Paste a new key for this account. Its sites stay as they are."
+                  onPress={() => {
+                    setKey("");
+                    setOpen(true);
+                  }}
+                >
+                  Replace key
                 </Button>
-                {items.length > 0 && open && (
-                  <Button
-                    onPress={() => {
-                      setOpen(false);
-                      setError("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </span>
-              <p className="pr-muted pr-acct-help">
-                Create a key in dev.to under Settings › Extensions › DEV Community API Keys. The app
-                checks it with dev.to and keeps it in the system keychain.
-              </p>
-              {error && removing === null && <Notice kind="error">{error}</Notice>}
-            </form>
-          </div>
-        )}
-      </div>
-      {items.length > 0 && !formShown && (
-        <div className="pr-acct-add">
-          <Button onPress={() => setOpen(true)}>Add a dev.to account</Button>
-        </div>
-      )}
+              }
+              confirming={removing === x.id}
+              removeError={error}
+              onAskRemove={() => {
+                setRemoving(x.id);
+                setError("");
+              }}
+              onCancelRemove={() => setRemoving(null)}
+              onConfirmRemove={() => void remove(x)}
+            />
+          ))}
+        </ul>
+      </ServicePage>
+      <AddDialog
+        open={open}
+        title="Add a dev.to account"
+        description="Paste an API key from dev.to's settings."
+        primaryLabel="Add account"
+        primaryDisabled={!key.trim()}
+        busy={busy}
+        error={error || undefined}
+        onSubmit={() => void add()}
+        onClose={closeDialog}
+      >
+        <TextField
+          label="API key"
+          type="password"
+          value={key}
+          onChange={setKey}
+          input={{ autoComplete: "off" }}
+        />
+        <TextField
+          label="Name"
+          value={name}
+          placeholder="optional, e.g. Work"
+          onChange={setName}
+          input={{ autoComplete: "off" }}
+        />
+        <p className="pr-muted pr-acct-help">
+          Create a key in dev.to under Settings › Extensions › DEV Community API Keys. The app
+          checks it with dev.to and keeps it in the system keychain.
+        </p>
+      </AddDialog>
     </>
   );
 }

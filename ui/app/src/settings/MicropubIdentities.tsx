@@ -1,8 +1,9 @@
-import { Button, StatusBadge, Notice, TextField, toast } from "@omasiv/components";
+import { Button, StatusBadge, TextField, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type MicropubIdentity, type SiteSummary } from "@omasiv/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
-import { SkelRows } from "../loading";
+import { AddDialog } from "./AddDialog";
+import { ServicePage } from "./ServicePage";
 
 /** Micropub accounts on this device: an endpoint and the access token the server gave you. */
 export function MicropubIdentities({
@@ -15,6 +16,7 @@ export function MicropubIdentities({
   onOpenSite?(siteId: string): void;
 }) {
   const [items, setItems] = useState<MicropubIdentity[] | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [endpoint, setEndpoint] = useState("");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,7 @@ export function MicropubIdentities({
     void bridge
       .listMicropub()
       .then((l) => live && setItems(l))
-      .catch((e) => live && setError(errorText(e)));
+      .catch((e) => live && setLoadError(errorText(e)));
     return () => {
       live = false;
     };
@@ -59,12 +61,6 @@ export function MicropubIdentities({
     }
   };
 
-  if (!items)
-    return error ? (
-      <Notice kind="error">{error}</Notice>
-    ) : (
-      <SkelRows n={2} tile trail label="Loading accounts" />
-    );
   const row = (x: MicropubIdentity): AccountRow => ({
     id: x.id,
     name: x.label,
@@ -88,104 +84,94 @@ export function MicropubIdentities({
         }
       : {}),
   });
-  const formShown = items.length === 0 || open;
+  const list = items ?? [];
+  const closeDialog = () => {
+    setOpen(false);
+    setError("");
+  };
   return (
     <>
-      <div className="pr-acct">
-        {items.length > 0 && (
-          <ul className="pr-acct-list">
-            {items.map((x) => (
-              <AccountRowView
-                key={x.id}
-                row={row(x)}
-                onOpenSite={onOpenSite}
-                pill={
-                  <StatusBadge state={x.signedOut ? "warn" : "published"}>
-                    {x.signedOut ? "Signed out" : "Connected"}
-                  </StatusBadge>
-                }
-                actions={
-                  <Button
-                    variant={x.signedOut ? "primary" : "default"}
-                    aria-label={`Replace the token for ${x.label}`}
-                    title="Paste a new token for this endpoint. The account and its sites stay as they are."
-                    onPress={() => {
-                      setEndpoint(x.endpoint);
-                      setOpen(true);
-                    }}
-                  >
-                    Replace token
-                  </Button>
-                }
-                confirming={removing === x.id}
-                removeError={error}
-                onAskRemove={() => {
-                  setRemoving(x.id);
-                  setError("");
-                }}
-                onCancelRemove={() => setRemoving(null)}
-                onConfirmRemove={() => void remove(x)}
-              />
-            ))}
-          </ul>
-        )}
-        {formShown && (
-          <div className="pr-acct-foot">
-            <form
-              className="pr-acct-form"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                void add();
-              }}
-            >
-              <p className="pr-acct-foot-title">Add an account</p>
-              <TextField
-                label="Micropub endpoint"
-                value={endpoint}
-                onChange={setEndpoint}
-                placeholder="https://micro.blog/micropub"
-                input={{ autoComplete: "off" }}
-              />
-              <TextField
-                label="Access token"
-                type="password"
-                value={token}
-                onChange={setToken}
-                input={{ autoComplete: "off" }}
-              />
-              <span className="pr-acct-actions">
+      <ServicePage
+        title="Micropub"
+        help="Micro.blog and other Micropub servers, for posting entries with an access token."
+        addLabel="Add account"
+        onAdd={() => {
+          setEndpoint("");
+          setToken("");
+          setOpen(true);
+        }}
+        emptyText="No accounts yet."
+        count={list.length}
+        loaded={items !== null}
+        error={loadError || undefined}
+      >
+        <ul className="pr-acct-list">
+          {list.map((x) => (
+            <AccountRowView
+              key={x.id}
+              row={row(x)}
+              onOpenSite={onOpenSite}
+              pill={
+                <StatusBadge state={x.signedOut ? "warn" : "published"}>
+                  {x.signedOut ? "Signed out" : "Connected"}
+                </StatusBadge>
+              }
+              actions={
                 <Button
-                  variant="primary"
-                  type="submit"
-                  disabled={busy || !endpoint.trim() || !token.trim()}
+                  variant={x.signedOut ? "primary" : "default"}
+                  aria-label={`Replace the token for ${x.label}`}
+                  title="Paste a new token for this endpoint. The account and its sites stay as they are."
+                  onPress={() => {
+                    setEndpoint(x.endpoint);
+                    setToken("");
+                    setOpen(true);
+                  }}
                 >
-                  Add account
+                  Replace token
                 </Button>
-                {items.length > 0 && (
-                  <Button
-                    onPress={() => {
-                      setOpen(false);
-                      setError("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </span>
-              <p className="pr-muted pr-acct-help">
-                Create a token in your server's settings (Micro.blog calls it an app token). The app
-                checks it with the server and keeps it in the system keychain.
-              </p>
-              {error && removing === null && <Notice kind="error">{error}</Notice>}
-            </form>
-          </div>
-        )}
-      </div>
-      {items.length > 0 && !formShown && (
-        <div className="pr-acct-add">
-          <Button onPress={() => setOpen(true)}>Add a Micropub account</Button>
-        </div>
-      )}
+              }
+              confirming={removing === x.id}
+              removeError={error}
+              onAskRemove={() => {
+                setRemoving(x.id);
+                setError("");
+              }}
+              onCancelRemove={() => setRemoving(null)}
+              onConfirmRemove={() => void remove(x)}
+            />
+          ))}
+        </ul>
+      </ServicePage>
+      <AddDialog
+        open={open}
+        title="Add a Micropub account"
+        description="Paste the endpoint and an access token from your server."
+        primaryLabel="Add account"
+        primaryDisabled={!endpoint.trim() || !token.trim()}
+        busy={busy}
+        error={error || undefined}
+        onSubmit={() => void add()}
+        onClose={closeDialog}
+      >
+        <TextField
+          label="Micropub endpoint"
+          value={endpoint}
+          onChange={setEndpoint}
+          placeholder="https://micro.blog/micropub"
+          input={{ autoComplete: "off" }}
+        />
+        <TextField
+          label="Access token"
+          type="password"
+          value={token}
+          onChange={setToken}
+          input={{ autoComplete: "off" }}
+        />
+        <p className="pr-muted pr-acct-help">
+          Create a token in your server's settings (Micro.blog calls it an app token). The app
+          checks it with the server and keeps it in the system keychain.
+        </p>
+      </AddDialog>
     </>
   );
 }

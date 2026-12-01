@@ -1,4 +1,6 @@
-import { Button, StatusBadge, Notice, TextField } from "@omasiv/components";
+import { Button, Notice, StatusBadge, TextField } from "@omasiv/components";
+import { AddDialog } from "./AddDialog";
+import { ServicePage } from "./ServicePage";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { errorText } from "@omasiv/bridge";
@@ -40,8 +42,18 @@ export interface AccountSectionProps<T extends { id: string }> {
   remove(id: string): Promise<void>;
   openUrl(url: string): void;
   row(x: T): AccountRow;
-  /** "Add a Bluesky account". */
+  /** The page title, e.g. "Bluesky and Standard.site". */
+  title: string;
+  /** One line under the title. */
+  pageHelp: string;
+  /** The header button: "Add account". */
   addLabel: string;
+  /** The add dialog's title: "Add a Bluesky account". */
+  dialogTitle: string;
+  /** The dialog's one line on what the service needs. */
+  description: string;
+  /** Shown when the list is empty. */
+  emptyText: string;
   fieldLabel: string;
   /** The example, shown in the empty field: "e.g. alice.bsky.social". */
   placeholder: string;
@@ -164,6 +176,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
   const [confirm, setConfirm] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState("");
   const live = useRef(true);
@@ -177,7 +190,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
     live.current = true;
     props.current.list().then(
       (l) => live.current && (setItems(l), setLoaded(true)),
-      (e) => live.current && (setError(errorText(e)), setLoaded(true)),
+      (e) => live.current && (setListError(errorText(e)), setLoaded(true)),
     );
     return () => {
       live.current = false;
@@ -185,7 +198,6 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
   }, [p.source]);
 
   const rows = items.map((x) => ({ x, r: p.row(x) }));
-  const formShown = loaded && (rows.length === 0 || open || waiting !== null);
 
   const finish = async (si: Waiting) => {
     try {
@@ -259,148 +271,124 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
     }
   };
 
+  const waitingBody = waiting ? (
+    waiting.needsCode ? (
+      <div>
+        <p className="pr-acct-foot-title">Paste the code from your browser.</p>
+        <p className="pr-muted">{`${value.trim()} shows a code after you allow access.`}</p>
+        <TextField
+          label="Code"
+          value={code}
+          onChange={setCode}
+          input={{
+            autoComplete: "off",
+            "aria-invalid": error ? true : undefined,
+            "aria-describedby": error ? errId : undefined,
+          }}
+        />
+      </div>
+    ) : (
+      <div>
+        <p className="pr-acct-foot-title">
+          <Spinner label="Waiting for approval" /> Approve in your browser.
+        </p>
+        <p className="pr-muted">{`We opened ${value.trim()} in your browser. Come back here when you've allowed access.`}</p>
+        <span className="pr-acct-actions">
+          <Button onPress={() => p.openUrl(waiting.authUrl)}>Open again</Button>
+        </span>
+      </div>
+    )
+  ) : (
+    <div>
+      <TextField
+        label={p.fieldLabel}
+        value={value}
+        onChange={setValue}
+        placeholder={p.placeholder}
+        input={{
+          autoComplete: p.autoComplete ?? "off",
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": error ? `${helpId} ${errId}` : helpId,
+        }}
+      />
+      <p id={helpId} className="pr-muted pr-acct-help">
+        {p.help}
+      </p>
+    </div>
+  );
+
+  const submit = () => {
+    if (!waiting) void signIn(value);
+    else if (waiting.needsCode) void submitCode();
+  };
+  const closeDialog = () => {
+    if (waiting) void cancel();
+    else {
+      setOpen(false);
+      setError("");
+    }
+  };
+
   return (
     <>
-      <div className="pr-acct">
-        {loaded && rows.length > 0 && (
-          <ul className="pr-acct-list">
-            {rows.map(({ r }) => (
-              <AccountRowView
-                key={r.id}
-                row={r}
-                onOpenSite={p.onOpenSite}
-                pill={
-                  <StatusBadge state={r.reauth ? "warn" : "published"} detail={r.reauth?.note}>
-                    {r.reauth ? r.reauth.label : "Connected"}
-                  </StatusBadge>
-                }
-                actions={
-                  r.reauth || r.signInAs ? (
-                    <Button
-                      variant={r.reauth ? "primary" : "default"}
-                      disabled={busy}
-                      title="Refresh this device's sign-in (new permissions, a revoked session). The account and its sites stay as they are."
-                      onPress={() => void signIn(r.reauth?.value ?? r.signInAs!)}
-                    >
-                      Sign in again
-                    </Button>
-                  ) : undefined
-                }
-                confirming={confirm === r.id}
-                removeError={removeError}
-                onAskRemove={() => {
-                  setConfirm(r.id);
-                  setRemoveError("");
-                }}
-                onCancelRemove={() => setConfirm(null)}
-                onConfirmRemove={() => void confirmRemove(r.id)}
-              />
-            ))}
-          </ul>
-        )}
-        {formShown && (
-          <div className="pr-acct-foot">
-            {waiting ? (
-              waiting.needsCode ? (
-                <div>
-                  <p className="pr-acct-foot-title">Paste the code from your browser.</p>
-                  <p className="pr-muted">{`${value.trim()} shows a code after you allow access.`}</p>
-                  <form
-                    className="pr-acct-form"
-                    onSubmit={(ev) => {
-                      ev.preventDefault();
-                      void submitCode();
-                    }}
+      <ServicePage
+        title={p.title}
+        help={p.pageHelp}
+        addLabel={p.addLabel}
+        onAdd={() => setOpen(true)}
+        emptyText={p.emptyText}
+        count={rows.length}
+        loaded={loaded}
+        error={listError || undefined}
+      >
+        <ul className="pr-acct-list">
+          {rows.map(({ r }) => (
+            <AccountRowView
+              key={r.id}
+              row={r}
+              onOpenSite={p.onOpenSite}
+              pill={
+                <StatusBadge state={r.reauth ? "warn" : "published"} detail={r.reauth?.note}>
+                  {r.reauth ? r.reauth.label : "Connected"}
+                </StatusBadge>
+              }
+              actions={
+                r.reauth || r.signInAs ? (
+                  <Button
+                    variant={r.reauth ? "primary" : "default"}
+                    disabled={busy}
+                    title="Refresh this device's sign-in (new permissions, a revoked session). The account and its sites stay as they are."
+                    onPress={() => void signIn(r.reauth?.value ?? r.signInAs!)}
                   >
-                    <TextField
-                      label="Code"
-                      value={code}
-                      onChange={setCode}
-                      input={{
-                        autoComplete: "off",
-                        "aria-invalid": error ? true : undefined,
-                        "aria-describedby": error ? errId : undefined,
-                      }}
-                    />
-                    <span className="pr-acct-actions">
-                      <Button variant="primary" type="submit" disabled={!code.trim()}>
-                        Submit
-                      </Button>
-                      <Button onPress={() => void cancel()}>Cancel</Button>
-                    </span>
-                  </form>
-                  {error && (
-                    <p id={errId} role="alert" className="pr-error">
-                      {error}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div>
-                  <p className="pr-acct-foot-title">
-                    <Spinner label="Waiting for approval" /> Approve in your browser.
-                  </p>
-                  <p className="pr-muted">{`We opened ${value.trim()} in your browser. Come back here when you've allowed access.`}</p>
-                  <span className="pr-acct-actions">
-                    <Button onPress={() => p.openUrl(waiting.authUrl)}>Open again</Button>
-                    <Button onPress={() => void cancel()}>Cancel</Button>
-                  </span>
-                </div>
-              )
-            ) : (
-              <form
-                className="pr-acct-form"
-                onSubmit={(ev) => {
-                  ev.preventDefault();
-                  void signIn(value);
-                }}
-              >
-                <p className="pr-acct-foot-title">Sign in to add one</p>
-                <TextField
-                  label={p.fieldLabel}
-                  value={value}
-                  onChange={setValue}
-                  placeholder={p.placeholder}
-                  input={{
-                    autoComplete: p.autoComplete ?? "off",
-                    "aria-invalid": error ? true : undefined,
-                    "aria-describedby": error ? `${helpId} ${errId}` : helpId,
-                  }}
-                />
-                <span className="pr-acct-actions">
-                  <Button variant="primary" type="submit" disabled={busy || !value.trim()}>
-                    Sign in
+                    Sign in again
                   </Button>
-                  {rows.length > 0 && (
-                    <Button
-                      onPress={() => {
-                        setOpen(false);
-                        setError("");
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                  )}
-                </span>
-                <p id={helpId} className="pr-muted pr-acct-help">
-                  {p.help}
-                </p>
-                {error && (
-                  <p id={errId} role="alert" className="pr-error">
-                    {error}
-                  </p>
-                )}
-              </form>
-            )}
-          </div>
-        )}
-        {!formShown && loaded && rows.length > 0 && error && <Notice kind="error">{error}</Notice>}
-      </div>
-      {loaded && rows.length > 0 && !formShown && (
-        <div className="pr-acct-add">
-          <Button onPress={() => setOpen(true)}>{p.addLabel}</Button>
-        </div>
-      )}
+                ) : undefined
+              }
+              confirming={confirm === r.id}
+              removeError={removeError}
+              onAskRemove={() => {
+                setConfirm(r.id);
+                setRemoveError("");
+              }}
+              onCancelRemove={() => setConfirm(null)}
+              onConfirmRemove={() => void confirmRemove(r.id)}
+            />
+          ))}
+        </ul>
+      </ServicePage>
+      <AddDialog
+        open={open || waiting !== null}
+        title={p.dialogTitle}
+        description={p.description}
+        primaryLabel={waiting?.needsCode ? "Submit" : "Sign in"}
+        primaryDisabled={waiting ? (waiting.needsCode ? !code.trim() : true) : !value.trim()}
+        busy={busy && waiting === null}
+        error={error || undefined}
+        onSubmit={submit}
+        onClose={closeDialog}
+      >
+        {waitingBody}
+      </AddDialog>
     </>
   );
 }

@@ -40,7 +40,12 @@ export function FediverseIdentities({
       cancel={(id) => bridge.cancelFediverseSignIn(id)}
       remove={(id) => bridge.removeFediverse(id)}
       openUrl={(u) => void bridge.openUrl(u).catch(() => {})}
-      addLabel="Add a fediverse account"
+      title="Fediverse"
+      pageHelp="Mastodon and compatible servers, for posting entries and reading replies."
+      emptyText="No accounts yet."
+      description="Enter the server your account is on."
+      addLabel="Add account"
+      dialogTitle="Add a Fediverse account"
       fieldLabel="Server"
       placeholder="e.g. mastodon.social"
       help="The server your account is on. Some servers show a code to paste here instead of returning to the app."

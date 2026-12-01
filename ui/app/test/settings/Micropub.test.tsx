@@ -20,9 +20,12 @@ describe("MicropubIdentities", () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     render(<MicropubIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Micropub endpoint"), ENDPOINT);
     await user.type(screen.getByLabelText("Access token"), "secret");
-    await user.click(screen.getByRole("button", { name: "Add account" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
+    );
     expect(await screen.findByText("micro.example.com")).toBeTruthy();
     expect((await b.listMicropub())[0].endpoint).toBe(ENDPOINT);
   });
@@ -31,9 +34,12 @@ describe("MicropubIdentities", () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     render(<MicropubIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Micropub endpoint"), ENDPOINT);
     await user.type(screen.getByLabelText("Access token"), "wrong");
-    await user.click(screen.getByRole("button", { name: "Add account" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Add account" }),
+    );
     expect((await screen.findByRole("alert")).textContent).toMatch(/refused/);
     expect(await b.listMicropub()).toEqual([]);
   });

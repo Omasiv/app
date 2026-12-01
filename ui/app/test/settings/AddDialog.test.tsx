@@ -31,14 +31,22 @@ describe("AddDialog", () => {
   });
 
   it("shows nothing when closed", () => {
-    render(<AddDialog {...base} open={false}>{null}</AddDialog>);
+    render(
+      <AddDialog {...base} open={false}>
+        {null}
+      </AddDialog>,
+    );
     expect(screen.queryByRole("heading", { name: base.title })).toBeNull();
   });
 
   it("Cancel calls onClose", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
-    render(<AddDialog {...base} onClose={onClose}>{null}</AddDialog>);
+    render(
+      <AddDialog {...base} onClose={onClose}>
+        {null}
+      </AddDialog>,
+    );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -59,14 +67,22 @@ describe("AddDialog", () => {
   });
 
   it("the primary action is disabled while busy", () => {
-    render(<AddDialog {...base} busy>{null}</AddDialog>);
+    render(
+      <AddDialog {...base} busy>
+        {null}
+      </AddDialog>,
+    );
     expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
 
   it("shows the error inside the dialog", () => {
-    render(<AddDialog {...base} error="That handle is not on Bluesky.">{null}</AddDialog>);
+    render(
+      <AddDialog {...base} error="That handle is not on Bluesky.">
+        {null}
+      </AddDialog>,
+    );
     expect(screen.getByRole("alert").textContent).toMatch(/not on Bluesky/);
   });
 });

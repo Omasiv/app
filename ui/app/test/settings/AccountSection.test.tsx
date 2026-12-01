@@ -32,16 +32,26 @@ const siteNamed = (
 ): SiteSummary => ({ ...base, id, name, ...extra });
 
 describe("a service section (Fediverse)", () => {
-  it("an empty section has the add form open, titled, with an example and no Cancel", async () => {
+  it("an empty section shows its empty line and the header Add button, and no form", async () => {
     const b = createFakeBridge(seed());
     render(<FediverseIdentities bridge={b} />);
-    expect(await screen.findByText("Sign in to add one")).toBeTruthy();
+    expect(await screen.findByText("No accounts yet.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add account" })).toBeTruthy();
+    expect(screen.queryByLabelText("Server")).toBeNull();
+  });
+
+  it("Add opens the dialog with its title, its one line and the Server field, and Escape closes it", async () => {
+    const b = createFakeBridge(seed());
+    const user = userEvent.setup();
+    render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
+    expect(screen.getByRole("heading", { name: "Add a Fediverse account" })).toBeTruthy();
+    expect(screen.getByText("Enter the server your account is on.")).toBeTruthy();
     const field = screen.getByLabelText("Server") as HTMLInputElement;
-    expect(field.value).toBe("");
     expect(field.placeholder).toBe("e.g. mastodon.social");
     expect(screen.getByText(/show a code to paste here instead/i)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^add a/i })).toBeNull();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByLabelText("Server")).toBeNull());
   });
 
   it("an account's card holds only the account; adding is a separate row that opens the form below", async () => {
@@ -56,7 +66,8 @@ describe("a service section (Fediverse)", () => {
     expect(within(row).queryByLabelText("Server")).toBeNull();
     expect(screen.queryByLabelText("Server")).toBeNull(); // closed until asked
     const user1 = user;
-    await user1.click(screen.getByRole("button", { name: "Add a fediverse account" }));
+    expect(screen.getByRole("button", { name: "Add account" })).toBeTruthy();
+    await user1.click(screen.getByRole("button", { name: "Add account" }));
     const form = screen.getByLabelText("Server");
     expect(row.contains(form)).toBe(false);
     await user1.click(screen.getByRole("button", { name: "Cancel" }));
@@ -92,6 +103,7 @@ describe("a service section (Fediverse)", () => {
     const release = b.hold("waitFediverseSignIn");
     const user = userEvent.setup();
     render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Server"), "mastodon.social");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Approve in your browser.")).toBeTruthy();
@@ -109,6 +121,7 @@ describe("a service section (Fediverse)", () => {
     b.hold("waitFediverseSignIn");
     const user = userEvent.setup();
     render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Server"), "mastodon.social");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await screen.findByText("Approve in your browser.");
@@ -123,6 +136,7 @@ describe("a service section (Fediverse)", () => {
     const b = createFakeBridge(seed({ fediverseNeedsCode: true }));
     const user = userEvent.setup();
     render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText("Server"), "other.example");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Paste the code from your browser.")).toBeTruthy();
@@ -138,6 +152,7 @@ describe("a service section (Fediverse)", () => {
     const b = createFakeBridge(seed());
     const user = userEvent.setup();
     render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     const field = await screen.findByLabelText("Server");
     await user.type(field, "nodots");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -148,6 +163,22 @@ describe("a service section (Fediverse)", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("alice@mastodon.social")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("closing the dialog while a sign-in waits ends the sign-in, and no row appears later", async () => {
+    const b = createFakeBridge(seed());
+    b.hold("waitFediverseSignIn");
+    const user = userEvent.setup();
+    render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
+    await user.type(await screen.findByLabelText("Server"), "mastodon.social");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByText("Approve in your browser.");
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(b.calls.some((c) => c.method === "cancelFediverseSignIn")).toBe(true),
+    );
+    expect(screen.queryByText("alice@mastodon.social")).toBeNull();
   });
 
   it("confirms a removal under the row, and Cancel keeps the account", async () => {
@@ -172,7 +203,8 @@ describe("a service section (Fediverse)", () => {
       ),
     );
     await waitFor(() => expect(screen.queryByText("alice@masto.example.com")).toBeNull());
-    expect(screen.getByText("Sign in to add one")).toBeTruthy(); // empty again: the form is open
+    expect(screen.getByText("No accounts yet.")).toBeTruthy();
+    expect(screen.queryByLabelText("Server")).toBeNull();
   });
 
   it("an account a site uses can't be removed: the strip names the sites and links to the first", async () => {
@@ -222,7 +254,7 @@ describe("a service section (Bluesky and Standard.site)", () => {
     const b = createFakeBridge(seed());
     const user = userEvent.setup();
     render(<AtprotoIdentities bridge={b} />);
-    expect(await screen.findByText("Sign in to add one")).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     const field = screen.getByLabelText("Bluesky handle") as HTMLInputElement;
     expect(field.placeholder).toBe("e.g. alice.bsky.social");
     await user.type(field, "@alice.bsky.social");
@@ -231,7 +263,7 @@ describe("a service section (Bluesky and Standard.site)", () => {
     expect(within(row).getByText("@alice.bsky.social")).toBeTruthy();
     expect(within(row).getByText(/^did:plc:/)).toBeTruthy();
     expect(within(row).getByText("Connected")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Add a Bluesky account" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add account" })).toBeTruthy();
   });
 
   it("blocks removing an account a site publishes with", async () => {

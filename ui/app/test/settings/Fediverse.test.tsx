@@ -14,6 +14,7 @@ describe("FediverseIdentities", () => {
     const release = b.hold("startFediverseSignIn");
     const user = userEvent.setup();
     const { unmount } = render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText(/^server/i), "mastodon.social");
     await user.click(screen.getByRole("button", { name: /^sign in$/i }));
     unmount();
@@ -27,6 +28,7 @@ describe("FediverseIdentities", () => {
     const b = createFakeBridge(seed());
     const user = userEvent.setup();
     render(<FediverseIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add account" }));
     await user.type(await screen.findByLabelText(/^server/i), "nodots");
     await user.click(screen.getByRole("button", { name: /^sign in$/i }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/address of your server/);

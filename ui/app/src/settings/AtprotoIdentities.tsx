@@ -39,7 +39,12 @@ export function AtprotoIdentities({
       cancel={(id) => bridge.cancelAtprotoSignIn(id)}
       remove={(id) => bridge.removeAtproto(id)}
       openUrl={(u) => void bridge.openUrl(u).catch(() => {})}
-      addLabel="Add a Bluesky account"
+      title="Bluesky and Standard.site"
+      pageHelp="Accounts that publish Standard.site documents and post to Bluesky."
+      emptyText="No accounts yet."
+      description="Sign in with the handle you use on Bluesky."
+      addLabel="Add account"
+      dialogTitle="Add a Bluesky account"
       fieldLabel="Bluesky handle"
       placeholder="e.g. alice.bsky.social"
       help="Your handle, or the domain you use as one. You approve the sign-in in your browser."
