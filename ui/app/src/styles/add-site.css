@@ -873,3 +873,44 @@
   flex-direction: column;
   gap: 4px;
 }
+
+/* GitHub and GitLab sign-in (SignIn.tsx): the grants with check marks, the code box, the wait line. */
+.as-signin .as-lede {
+  margin: 0;
+}
+.as-perm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+.as-perm li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.as-check {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 3px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.as-codebox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.as-codebtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}

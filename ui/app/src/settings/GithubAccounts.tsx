@@ -1,6 +1,8 @@
 import { Button, StatusBadge, Notice, toast } from "@omasiv/components";
 import { useEffect, useState } from "react";
-import { SignIn } from "../onboarding/SignIn";
+import type { SignInHost } from "../onboarding/SignIn";
+import { DeviceSignInDialog } from "./DeviceSignInDialog";
+import { TokenHostDialog } from "./TokenHostDialog";
 import { errorText, isOffline, type Account, type Bridge, type SiteSummary } from "@omasiv/bridge";
 import { sitesOf } from "./uses";
 
@@ -13,16 +15,17 @@ export function GithubAccounts({
   accounts,
   sites,
   onChanged,
-  onAdd,
 }: {
   bridge: Bridge;
   accounts: Account[];
   sites: SiteSummary[];
   onChanged(accounts: Account[]): void;
-  onAdd(): void;
 }) {
   const [error, setError] = useState("");
-  const [gitlab, setGitlab] = useState(false);
+  // The host whose sign-in dialog is open; null when none is.
+  const [signIn, setSignIn] = useState<SignInHost | null>(null);
+  // The token dialog: { } to add a host, { account } to replace that account's token.
+  const [tokenFor, setTokenFor] = useState<{ account?: Account } | null>(null);
   // Accounts whose sign-in has run out, found by asking the host once when the section opens.
   const [expired, setExpired] = useState<Record<string, boolean>>({});
   const ids = accounts
@@ -93,46 +96,61 @@ export function GithubAccounts({
                 <span className="pr-sub-plain">{mine.length ? mine.join(", ") : "No sites"}</span>
               </span>
               {/* Signing in again refreshes the session in place; the sites keep the account. */}
-              <Button
-                variant="default"
-                aria-label={`Sign in again ${a.label}`}
-                onPress={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
-              >
-                Sign in again
-              </Button>
-              {!expired[a.id] && (
+              {a.auth === "token" ? (
+                <Button
+                  variant="default"
+                  aria-label={`Replace token ${a.label}`}
+                  onPress={() => setTokenFor({ account: a })}
+                >
+                  Replace token
+                </Button>
+              ) : (
+                <Button
+                  variant="default"
+                  aria-label={`Sign in again ${a.label}`}
+                  onPress={() => setSignIn(a.auth === "gitlab-oauth" ? "gitlab.com" : "github.com")}
+                >
+                  Sign in again
+                </Button>
+              )}
+              {(!expired[a.id] || a.auth === "token") && (
                 <Button
                   variant="dangerQuiet"
-                  aria-label={`Sign out ${a.label}`}
+                  aria-label={`${a.auth === "token" ? "Remove" : "Sign out"} ${a.label}`}
                   onPress={() => void signOut(a.id)}
                 >
-                  Sign out
+                  {a.auth === "token" ? "Remove" : "Sign out"}
                 </Button>
               )}
             </div>
           );
         })}
-        {gitlab ? (
-          <div className="pr-row-note">
-            <SignIn
-              bridge={bridge}
-              host="gitlab.com"
-              autoStart
-              onBack={() => setGitlab(false)}
-              onSignedIn={(a) => {
-                setGitlab(false);
-                onChanged([...accounts.filter((x) => x.id !== a.id), a]);
-              }}
-            />
-          </div>
-        ) : null}
       </div>
-      {!gitlab && (
-        <div className="pr-acct-add">
-          <Button onPress={onAdd}>+ Add GitHub account</Button>
-          <Button onPress={() => setGitlab(true)}>+ Add GitLab account</Button>
-        </div>
-      )}
+      <DeviceSignInDialog
+        bridge={bridge}
+        open={signIn !== null}
+        host={signIn ?? "github.com"}
+        onClose={() => setSignIn(null)}
+        onSignedIn={(a) => {
+          setSignIn(null);
+          onChanged([...accounts.filter((x) => x.id !== a.id), a]);
+        }}
+      />
+      <TokenHostDialog
+        bridge={bridge}
+        open={tokenFor !== null}
+        account={tokenFor?.account}
+        onClose={() => setTokenFor(null)}
+        onSaved={(a) => {
+          setTokenFor(null);
+          onChanged([...accounts.filter((x) => x.id !== a.id), a]);
+        }}
+      />
+      <div className="pr-acct-add">
+        <Button onPress={() => setSignIn("github.com")}>+ Add GitHub account</Button>
+        <Button onPress={() => setSignIn("gitlab.com")}>+ Add GitLab account</Button>
+        <Button onPress={() => setTokenFor({})}>+ Add host with a token</Button>
+      </div>
     </>
   );
 }

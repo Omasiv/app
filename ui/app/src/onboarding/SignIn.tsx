@@ -1,6 +1,7 @@
 import { Button, Notice, toast } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@omasiv/bridge";
+import { Spinner } from "../loading";
 import { CancelAction } from "./CancelAction";
 import { StepActions } from "./StepActions";
 
@@ -10,25 +11,19 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export const SIGN_IN_HOSTS = { "github.com": "GitHub", "gitlab.com": "GitLab" } as const;
 export type SignInHost = keyof typeof SIGN_IN_HOSTS;
 
-export interface SignInProps {
-  bridge: Bridge;
-  /** Which host to sign in to; GitHub when absent. */
-  host?: SignInHost;
-  onSignedIn(account: Account): void;
-  /** Start straight away (the flow already asked: "Continue with GitHub"). */
-  autoStart?: boolean;
-  /** Offers a way back; Cancel also calls it when a sign-in was waiting. */
-  onBack?(): void;
-}
-
-/** GitHub sign-in through the device flow: show the code, wait for the browser. */
-export function SignIn({
+/**
+ * The device flow for one host: start it, show the code, wait for the browser, cancel it.
+ * Shared by the onboarding step and the settings dialog, so both behave the same.
+ */
+export function useDeviceSignIn({
   bridge,
-  host = "github.com",
+  host,
   onSignedIn,
-  autoStart,
-  onBack,
-}: SignInProps) {
+}: {
+  bridge: Bridge;
+  host: SignInHost;
+  onSignedIn(account: Account): void;
+}) {
   const name = SIGN_IN_HOSTS[host];
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState("");
@@ -84,21 +79,13 @@ export function SignIn({
     }
   };
 
+  /** Ends a sign-in still waiting and clears the code. */
   const cancel = () => {
     const id = current.current;
     current.current = "";
     setPending(null);
     if (id) void bridge.cancelSignIn(id).catch(() => {});
-    onBack?.();
   };
-  const started = useRef(false);
-  useEffect(() => {
-    if (autoStart && !started.current) {
-      started.current = true;
-      void start();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStart]);
 
   const copy = async () => {
     if (!pending) return;
@@ -110,6 +97,68 @@ export function SignIn({
     }
   };
 
+  return { name, pending, error, setError, starting, leftMs, clock, start, cancel, copy };
+}
+
+/** What the sign-in grants, as check marks. */
+export function SignInGrants({ name }: { name: string }) {
+  return (
+    <>
+      <p className="as-lede">
+        {name} shows a page asking you to approve this app. You&apos;ll type a short code there.
+      </p>
+      <ul className="as-perm" role="list">
+        <li>
+          <Check />
+          It reaches only the repositories you choose.
+        </li>
+        <li>
+          <Check />
+          You stay signed in; no tokens to paste.
+        </li>
+      </ul>
+    </>
+  );
+}
+
+export interface SignInProps {
+  bridge: Bridge;
+  /** Which host to sign in to; GitHub when absent. */
+  host?: SignInHost;
+  onSignedIn(account: Account): void;
+  /** Start straight away (the flow already asked: "Continue with GitHub"). */
+  autoStart?: boolean;
+  /** Offers a way back; Cancel also calls it when a sign-in was waiting. */
+  onBack?(): void;
+}
+
+/** GitHub sign-in through the device flow: show the code, wait for the browser. */
+export function SignIn({
+  bridge,
+  host = "github.com",
+  onSignedIn,
+  autoStart,
+  onBack,
+}: SignInProps) {
+  const { name, pending, error, starting, leftMs, clock, start, cancel, copy } = useDeviceSignIn({
+    bridge,
+    host,
+    onSignedIn,
+  });
+  const cancelAndBack = () => {
+    cancel();
+    onBack?.();
+  };
+  const started = useRef(false);
+  useEffect(() => {
+    if (autoStart && !started.current) {
+      started.current = true;
+      void start();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
+
+  const openHost = pending ? pending.verificationUri.replace(/^https:\/\//, "") : "";
   return (
     <section className="pr-signin as-signin" aria-labelledby="pr-signin-title">
       <h1 id="pr-signin-title" tabIndex={-1} className="as-focus">
@@ -118,49 +167,58 @@ export function SignIn({
       {error && <Notice kind="error">{error}</Notice>}
       {!pending ? (
         <>
-          <p>{name} shows a page asking you to approve this app. You'll type a short code there.</p>
-          <ul className="as-details" role="list">
-            <li>It reaches only the repositories you choose.</li>
-            <li>You stay signed in; no tokens to paste.</li>
-          </ul>
+          <SignInGrants name={name} />
           <StepActions className="as-footer">
             {onBack ? <Button onPress={onBack}>Back</Button> : <span />}
             <span className="as-end">
               <CancelAction />
               <Button variant="primary" disabled={starting} onPress={start}>
-                {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
+                {error ? "Try again" : starting ? "Starting…" : "Get a code"}
               </Button>
             </span>
           </StepActions>
         </>
       ) : (
         <>
-          <p>Enter this code on {name}:</p>
-          <p className="as-code" aria-live="polite" tabIndex={0}>
-            {pending.userCode}
-          </p>
-          <p className="pr-status as-wait">
-            <span className="as-bar" aria-hidden="true" />
-            {leftMs > 0
-              ? `Waiting for ${name}. The code expires in ${clock}.`
-              : `The code has expired. Start again to get a new one.`}
-          </p>
-          <StepActions className="as-footer">
-            <Button variant="link" onPress={cancel}>
-              Cancel sign-in
-            </Button>
-            <span className="as-end">
-              <Button onPress={copy}>Copy code</Button>
+          <div className="as-codebox">
+            <p className="as-lede">Enter this code on {name}:</p>
+            <p className="as-code" aria-live="polite" tabIndex={0}>
+              {pending.userCode}
+            </p>
+            <div className="as-codebtns">
+              <Button onPress={copy}>
+                Copy code <kbd aria-hidden="true">⌘C</kbd>
+              </Button>
               <Button
                 variant="primary"
                 onPress={() => void bridge.openUrl(pending.verificationUri)}
               >
-                Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗
+                Open {openHost} ↗
               </Button>
-            </span>
+            </div>
+            <p className="as-wait pr-status" role="status">
+              <Spinner />
+              {leftMs > 0
+                ? `Waiting for ${name}. The code works for ${clock} more.`
+                : `The code has expired. Start again to get a new one.`}
+            </p>
+          </div>
+          <StepActions className="as-footer">
+            <Button variant="link" onPress={cancelAndBack}>
+              Cancel sign-in <kbd aria-hidden="true">esc</kbd>
+            </Button>
           </StepActions>
         </>
       )}
     </section>
+  );
+}
+
+/** The check mark on each thing the sign-in grants. */
+function Check() {
+  return (
+    <svg className="as-check" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12l5 5 9-10" />
+    </svg>
   );
 }

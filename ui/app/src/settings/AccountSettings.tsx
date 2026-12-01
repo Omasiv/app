@@ -142,7 +142,6 @@ export function AccountSettings(p: AccountSettingsProps) {
             accounts={p.accounts}
             sites={p.sites}
             onChanged={p.onAccountsChanged}
-            onAdd={p.onAddGit}
           />
         );
       case "identities":

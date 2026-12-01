@@ -8,10 +8,9 @@ test("a GitLab account can be added from the accounts list, and shows as signed 
   const b = createFakeBridge(sampleSeed());
   const changed = vi.fn();
   const user = userEvent.setup();
-  render(
-    <GithubAccounts bridge={b} accounts={[]} sites={[]} onChanged={changed} onAdd={() => {}} />,
-  );
+  render(<GithubAccounts bridge={b} accounts={[]} sites={[]} onChanged={changed} />);
   await user.click(screen.getByRole("button", { name: "+ Add GitLab account" }));
+  await user.click(screen.getByRole("button", { name: "Get a code" }));
   expect(await screen.findByText(/enter this code on gitlab/i)).toBeTruthy();
   expect(b.calls.find((c) => c.method === "startSignIn")?.args).toEqual([{ host: "gitlab.com" }]);
   b.resolveSignIn("signin1");
@@ -30,7 +29,7 @@ test("a signed-in GitLab account reads Signed in, not Token", () => {
       bridge={b}
       sites={[]}
       onChanged={() => {}}
-      onAdd={() => {}}
+
       accounts={[
         {
           id: "g1",

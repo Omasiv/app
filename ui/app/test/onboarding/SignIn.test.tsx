@@ -13,7 +13,7 @@ describe("SignIn", () => {
     const done = vi.fn();
     const user = userEvent.setup();
     render(<SignIn bridge={b} onSignedIn={done} />);
-    await user.click(screen.getByRole("button", { name: /sign in with github/i }));
+    await user.click(screen.getByRole("button", { name: /get a code/i }));
     expect(await screen.findByText("WDJB-MJHT")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /copy/i }));
     expect(await navigator.clipboard.readText()).toBe("WDJB-MJHT");
@@ -31,7 +31,7 @@ describe("SignIn", () => {
     const b = createFakeBridge({});
     const user = userEvent.setup();
     render(<SignIn bridge={b} onSignedIn={() => {}} />);
-    await user.click(screen.getByRole("button", { name: /sign in with github/i }));
+    await user.click(screen.getByRole("button", { name: /get a code/i }));
     await screen.findByText("WDJB-MJHT");
     b.expireSignIn("signin1");
     expect((await screen.findByRole("alert")).textContent).toMatch(/expired/);
@@ -44,10 +44,10 @@ describe("SignIn", () => {
     const b = createFakeBridge({});
     const user = userEvent.setup();
     render(<SignIn bridge={b} onSignedIn={() => {}} />);
-    await user.click(screen.getByRole("button", { name: /sign in with github/i }));
+    await user.click(screen.getByRole("button", { name: /get a code/i }));
     await screen.findByText("WDJB-MJHT");
     await user.click(screen.getByRole("button", { name: /cancel/i }));
-    expect(await screen.findByRole("button", { name: /sign in with github/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /get a code/i })).toBeTruthy();
     expect(count(b, "cancelSignIn")).toBe(1);
     expect(screen.queryByRole("alert")).toBeNull(); // cancelling is not an error
   });
@@ -57,7 +57,7 @@ describe("SignIn", () => {
     b.fail("startSignIn", new Error("GitHub sign-in is not set up in this build"));
     const user = userEvent.setup();
     render(<SignIn bridge={b} onSignedIn={() => {}} />);
-    await user.click(screen.getByRole("button", { name: /sign in with github/i }));
+    await user.click(screen.getByRole("button", { name: /get a code/i }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/not set up/);
   });
 });
@@ -69,7 +69,7 @@ describe("SignIn with GitLab", () => {
     const user = userEvent.setup();
     render(<SignIn bridge={b} host="gitlab.com" onSignedIn={done} />);
     expect(screen.getByRole("heading", { name: /sign in with gitlab/i })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /sign in with gitlab/i }));
+    await user.click(screen.getByRole("button", { name: /get a code/i }));
     expect(await screen.findByText(/enter this code on gitlab/i)).toBeTruthy();
     expect(b.calls.find((c) => c.method === "startSignIn")?.args).toEqual([{ host: "gitlab.com" }]);
     b.resolveSignIn("signin1");
