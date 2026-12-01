@@ -29,7 +29,7 @@ func (p *Page) SetShortcut(accel string) error { return p.h.Set(accel) }
 // ClearShortcut removes the capture key.
 func (p *Page) ClearShortcut() error { return p.h.Clear() }
 
-// Hide hides the capture window. It keeps the window and its draft.
+// Hide closes the capture window. Its unsaved draft is lost.
 func (p *Page) Hide() { p.w.Hide() }
 
 // Saved tells the app a capture was saved to the Scratchpad.

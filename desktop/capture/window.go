@@ -11,14 +11,17 @@ type WindowHandle interface {
 	Show()
 	Focus()
 	Hide()
+	Close()
 	IsVisible() bool
 }
 
 // Opener creates a window. In the app it wraps app.Window.NewWithOptions.
 type Opener func(opts application.WebviewWindowOptions) WindowHandle
 
-// Window is the one capture window. It is created on first use and then hidden, not closed, so the
-// next Show is instant and a draft typed in it survives.
+// Window is the one capture window. It is created on first use and destroyed when hidden. A hidden
+// window would still be shown by Wails' Dock-icon reopen handler (see desktop/main.go), so it must
+// not exist while unused. The cost is that the next show loads the page again, and an unsaved draft
+// is lost.
 type Window struct {
 	open Opener
 
@@ -49,12 +52,13 @@ func (w *Window) Show() {
 	w.h.Focus()
 }
 
-// Hide hides the capture window. It keeps the window and its draft.
+// Hide closes and forgets the capture window. The next Show creates a new one.
 func (w *Window) Hide() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.h != nil {
-		w.h.Hide()
+		w.h.Close()
+		w.h = nil
 	}
 }
 

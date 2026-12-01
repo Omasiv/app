@@ -20,7 +20,7 @@ export function ClearShortcut(): $CancellablePromise<void> {
 }
 
 /**
- * Hide hides the capture window. It keeps the window and its draft.
+ * Hide closes the capture window. Its unsaved draft is lost.
  */
 export function Hide(): $CancellablePromise<void> {
     return $Call.ByID(3005900782);

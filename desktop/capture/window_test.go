@@ -12,11 +12,13 @@ type fakeWindow struct {
 	shows   int
 	focuses int
 	hides   int
+	closes  int
 }
 
 func (f *fakeWindow) Show()           { f.shows++; f.visible = true }
 func (f *fakeWindow) Focus()          { f.focuses++ }
 func (f *fakeWindow) Hide()           { f.hides++; f.visible = false }
+func (f *fakeWindow) Close()          { f.closes++; f.visible = false }
 func (f *fakeWindow) IsVisible() bool { return f.visible }
 
 // fakeOpener counts how many windows were created and remembers the last one.
@@ -38,7 +40,6 @@ func TestShowCreatesWindowOnce(t *testing.T) {
 	o := &fakeOpener{}
 	w := NewWindow(o.open)
 	w.Show()
-	w.Hide()
 	w.Show()
 	if o.opened != 1 {
 		t.Fatalf("opened %d windows, want 1", o.opened)
@@ -59,17 +60,29 @@ func TestShowWhileVisibleFocusesWithoutNewWindow(t *testing.T) {
 	}
 }
 
-func TestHideKeepsWindow(t *testing.T) {
+// Hide destroys the window. A hidden window would still be shown by Wails' Dock-icon reopen
+// handler, which shows every window that is not visible, so the capture window must not exist
+// while it is not in use.
+func TestHideDestroysWindow(t *testing.T) {
 	o := &fakeOpener{}
 	w := NewWindow(o.open)
 	w.Show()
+	first := o.last
 	w.Hide()
-	if o.last.hides != 1 || o.last.IsVisible() {
-		t.Fatalf("after Hide: hides=%d visible=%v, want hidden once", o.last.hides, o.last.IsVisible())
+	if first.closes != 1 || first.IsVisible() {
+		t.Fatalf("after Hide: closes=%d visible=%v, want closed once", first.closes, first.IsVisible())
 	}
 	w.Show()
-	if o.opened != 1 || o.last.shows != 2 {
-		t.Fatalf("after reopen: opened=%d shows=%d, want the same window shown again", o.opened, o.last.shows)
+	if o.opened != 2 || o.last == first {
+		t.Fatalf("after reopen: opened=%d, want a new window", o.opened)
+	}
+}
+
+func TestHideWithoutWindowDoesNothing(t *testing.T) {
+	o := &fakeOpener{}
+	NewWindow(o.open).Hide()
+	if o.opened != 0 {
+		t.Fatalf("opened %d windows, want none", o.opened)
 	}
 }
 
