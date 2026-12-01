@@ -239,7 +239,7 @@ func TestCallbackServerSuccessResponse(t *testing.T) {
 
 	if !strings.Contains(
 		string(body),
-		"Authorization complete",
+		"Bluesky sign-in complete",
 	) {
 		t.Errorf(
 			"unexpected callback response: %q",

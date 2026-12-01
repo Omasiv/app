@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/omasiv/app/core/signinpage"
 )
 
 // Scopes is what the app asks for (ADR 0054).
@@ -205,25 +207,21 @@ func (l *Login) callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	if q.Get("state") != l.state {
 		// Not ours (a stray tab or another local program): refuse it but keep waiting for the real answer.
-		http.Error(
-			w,
-			"This sign-in link does not match. Start again in the app.",
-			http.StatusBadRequest,
-		)
+		signinpage.Write(w, signinpage.Mismatch())
 		return
 	}
 	if e := q.Get("error"); e != "" {
-		http.Error(w, "Sign-in was declined. You can close this tab.", http.StatusBadRequest)
+		signinpage.Write(w, signinpage.Cancelled())
 		l.finish(loginResult{err: fmt.Errorf("the server declined the sign-in: %s", e)})
 		return
 	}
 	s, err := l.exchange(r.Context(), q.Get("code"))
 	if err != nil {
-		http.Error(w, "Sign-in failed. You can close this tab.", http.StatusBadGateway)
+		signinpage.Write(w, signinpage.Failed("Fediverse", http.StatusBadGateway))
 		l.finish(loginResult{err: err})
 		return
 	}
-	_, _ = io.WriteString(w, "Signed in. You can close this tab and go back to the app.")
+	signinpage.Write(w, signinpage.Connected("Fediverse is connected", l.instance, "Go back to omasiv to finish."))
 	l.finish(loginResult{s: s})
 }
 

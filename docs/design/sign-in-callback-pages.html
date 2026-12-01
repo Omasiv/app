@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>omasiv: sign-in callback pages (design review)</title>
+<style>
+  /* Brand palette (brand/README.txt). Light is Paper and Ink, dark is Night and Moonlight. */
+  :root {
+    --bg: #F6F1E9;
+    --text: #1E1B26;
+    --muted: #42424F;
+    --faint: #6A6475;
+    --hair: #E3DBCC;
+    --accent: #5B54C8;
+    --ok: #1F7A4D;
+    --warn: #8A5A00;
+    --bad: #A3271C;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17151F;
+      --text: #F1ECE2;
+      --muted: #9C96AB;
+      --faint: #9C96AB;
+      --hair: #2E2B3A;
+      --accent: #A39CFF;
+      --ok: #7BD8A3;
+      --warn: #F2C36B;
+      --bad: #FFA199;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    background: #0f0e14;
+  }
+
+  /* Review board: every state at real size, in a frame. Not part of the app. */
+  .board { padding: 32px; display: grid; gap: 28px; }
+  .board h1 { font-size: 15px; font-weight: 600; margin: 0 0 4px; color: #efeae0; }
+  .board p.note { font-size: 13px; color: #b5b0c0; margin: 0; max-width: 72ch; }
+  .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 20px; }
+  .frame { border: 1px solid #383445; border-radius: 10px; overflow: hidden; background: #17151F; }
+  .frame > figcaption {
+    font-size: 12px; color: #9d98ab; padding: 10px 14px; border-bottom: 1px solid #383445;
+  }
+  .frame > figcaption b { color: #efeae0; font-weight: 600; }
+
+  /* The page itself: one column, flat, no card, one background. */
+  .page {
+    min-height: 300px;
+    background: var(--bg);
+    color: var(--text);
+    padding: 40px 44px 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .mark { width: 34px; height: auto; display: block; }
+  .status {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .status.ok { color: var(--ok); }
+  .status.warn { color: var(--warn); }
+  .status.bad { color: var(--bad); }
+  h2 { font-size: 22px; font-weight: 650; line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
+  .body { font-size: 15px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 46ch; }
+  .next {
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid var(--hair);
+    font-size: 13px; color: var(--faint);
+  }
+  .next strong { color: var(--text); font-weight: 600; }
+  .who {
+    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    font-size: 13px; color: var(--text);
+  }
+</style>
+</head>
+<body>
+<main class="board">
+  <header>
+    <h1>Sign-in callback pages</h1>
+    <p class="note">
+      The browser lands on one of these after a Bluesky or Fediverse sign-in. Each is served by the app's
+      own local callback, so it has no scripts, no outside requests and no links to other sites. The same
+      five states cover both services; the service name and the account are filled in per sign-in.
+    </p>
+  </header>
+
+  <div class="frames">
+
+    <figure class="frame" style="margin:0">
+      <figcaption><b>1. Connected: Bluesky</b> · the app is waiting for this</figcaption>
+      <div class="page">
+        <svg class="mark" viewBox="0 0 526 451" aria-hidden="true"><path d="M420 195 A198 198 0 1 0 197 420" fill="none" stroke="currentColor" stroke-width="49" stroke-linecap="round"/><path d="M248.5 248.5 H505.5 M248.5 294 H469 M248.5 385 H394 M248.5 430.5 H486.5" fill="none" stroke="var(--faint)" stroke-width="41" stroke-linecap="round"/><path d="M248.5 339.5 H497.5" fill="none" stroke="var(--accent)" stroke-width="41" stroke-linecap="round"/></svg>
+        <div class="status ok"><i></i>Connected</div>
+        <h2>Bluesky is connected</h2>
+        <p class="body">The account <span class="who">@alice.bsky.social</span> can now post to Bluesky and publish to Standard.site from this device.</p>
+        <p class="next"><strong>You can close this tab.</strong> Go back to omasiv to finish.</p>
+      </div>
+    </figure>
+
+    <figure class="frame" style="margin:0">
+      <figcaption><b>2. Connected: Fediverse</b> · same layout, server named</figcaption>
+      <div class="page">
+        <svg class="mark" viewBox="0 0 526 451" aria-hidden="true"><path d="M420 195 A198 198 0 1 0 197 420" fill="none" stroke="currentColor" stroke-width="49" stroke-linecap="round"/><path d="M248.5 248.5 H505.5 M248.5 294 H469 M248.5 385 H394 M248.5 430.5 H486.5" fill="none" stroke="var(--faint)" stroke-width="41" stroke-linecap="round"/><path d="M248.5 339.5 H497.5" fill="none" stroke="var(--accent)" stroke-width="41" stroke-linecap="round"/></svg>
+        <div class="status ok"><i></i>Connected</div>
+        <h2>Mastodon is connected</h2>
+        <p class="body">Your account on <span class="who">mastodon.social</span> can now post entries and read replies from this device.</p>
+        <p class="next"><strong>You can close this tab.</strong> Go back to omasiv to finish.</p>
+      </div>
+    </figure>
+
+    <figure class="frame" style="margin:0">
+      <figcaption><b>3. Cancelled</b> · the person said no in the browser</figcaption>
+      <div class="page">
+        <svg class="mark" viewBox="0 0 526 451" aria-hidden="true"><path d="M420 195 A198 198 0 1 0 197 420" fill="none" stroke="currentColor" stroke-width="49" stroke-linecap="round"/><path d="M248.5 248.5 H505.5 M248.5 294 H469 M248.5 385 H394 M248.5 430.5 H486.5" fill="none" stroke="var(--faint)" stroke-width="41" stroke-linecap="round"/><path d="M248.5 339.5 H497.5" fill="none" stroke="var(--accent)" stroke-width="41" stroke-linecap="round"/></svg>
+        <div class="status warn"><i></i>Cancelled</div>
+        <h2>Sign-in was cancelled</h2>
+        <p class="body">Nothing was changed. No account was added to omasiv.</p>
+        <p class="next"><strong>You can close this tab.</strong> To try again, start the sign-in from omasiv.</p>
+      </div>
+    </figure>
+
+    <figure class="frame" style="margin:0">
+      <figcaption><b>4. Didn't finish</b> · the server refused or the exchange failed</figcaption>
+      <div class="page">
+        <svg class="mark" viewBox="0 0 526 451" aria-hidden="true"><path d="M420 195 A198 198 0 1 0 197 420" fill="none" stroke="currentColor" stroke-width="49" stroke-linecap="round"/><path d="M248.5 248.5 H505.5 M248.5 294 H469 M248.5 385 H394 M248.5 430.5 H486.5" fill="none" stroke="var(--faint)" stroke-width="41" stroke-linecap="round"/><path d="M248.5 339.5 H497.5" fill="none" stroke="var(--accent)" stroke-width="41" stroke-linecap="round"/></svg>
+        <div class="status bad"><i></i>Didn't finish</div>
+        <h2>The sign-in didn't finish</h2>
+        <p class="body">Bluesky couldn't complete the sign-in. Nothing was saved. The most common cause is a link that was already used or has expired.</p>
+        <p class="next"><strong>You can close this tab.</strong> Go back to omasiv and start again.</p>
+      </div>
+    </figure>
+
+    <figure class="frame" style="margin:0">
+      <figcaption><b>5. Stale link</b> · a page from an earlier attempt, or another program</figcaption>
+      <div class="page">
+        <svg class="mark" viewBox="0 0 526 451" aria-hidden="true"><path d="M420 195 A198 198 0 1 0 197 420" fill="none" stroke="currentColor" stroke-width="49" stroke-linecap="round"/><path d="M248.5 248.5 H505.5 M248.5 294 H469 M248.5 385 H394 M248.5 430.5 H486.5" fill="none" stroke="var(--faint)" stroke-width="41" stroke-linecap="round"/><path d="M248.5 339.5 H497.5" fill="none" stroke="var(--accent)" stroke-width="41" stroke-linecap="round"/></svg>
+        <div class="status warn"><i></i>Not this sign-in</div>
+        <h2>This link doesn't match</h2>
+        <p class="body">This page came from a sign-in that omasiv isn't waiting for. The sign-in in the app is still open.</p>
+        <p class="next"><strong>You can close this tab.</strong> If nothing happens in omasiv, start the sign-in again.</p>
+      </div>
+    </figure>
+
+  </div>
+
+  <section>
+    <p class="note" style="margin-bottom:8px"><strong style="color:#efeae0">Notes for the design pass</strong></p>
+    <ul class="note" style="margin:0;padding-left:18px;display:grid;gap:6px">
+      <li>One column, flat, the brand background. No card, no shadow, no buttons: the person's next step is in the app, not here.</li>
+      <li>The status line is the only colour: green when connected, amber when nothing changed, red when it failed.</li>
+      <li>The mark is inline SVG, so the page needs no image request. Light and dark follow the system setting.</li>
+      <li>Copy is one sentence of what happened, one sentence of what to do next. The account or server is shown in monospace when known.</li>
+      <li>Today the pages are plain text (core/atproto/oauth_callback.go, core/fediverse/oauth.go). The copy above replaces those strings; the HTML wraps them. Core stays free of UI: the page is a template the callback serves.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

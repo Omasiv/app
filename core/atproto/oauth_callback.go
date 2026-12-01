@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
+
+	"github.com/omasiv/app/core/signinpage"
 )
 
 type oauthCallback struct {
@@ -83,11 +84,11 @@ func (c *callbackServer) handleCallback(
 	errorDescription := r.URL.Query().Get("error_description")
 
 	if oauthError != "" {
-		http.Error(
-			w,
-			"Authorization failed: "+oauthError,
-			http.StatusBadRequest,
-		)
+		if oauthError == "access_denied" {
+			signinpage.Write(w, signinpage.Cancelled())
+		} else {
+			signinpage.Write(w, signinpage.Failed("Bluesky", http.StatusBadRequest))
+		}
 
 		message := "authorization failed: " + oauthError
 		if errorDescription != "" {
@@ -98,11 +99,7 @@ func (c *callbackServer) handleCallback(
 	}
 
 	if code == "" {
-		http.Error(
-			w,
-			"Missing authorization code",
-			http.StatusBadRequest,
-		)
+		signinpage.Write(w, signinpage.Failed("Bluesky", http.StatusBadRequest))
 
 		c.sendResult(callbackResult{
 			err: fmt.Errorf("missing authorization code"),
@@ -111,11 +108,7 @@ func (c *callbackServer) handleCallback(
 	}
 
 	if state == "" {
-		http.Error(
-			w,
-			"Missing state parameter",
-			http.StatusBadRequest,
-		)
+		signinpage.Write(w, signinpage.Mismatch())
 
 		c.sendResult(callbackResult{
 			err: fmt.Errorf("missing state parameter"),
@@ -125,14 +118,7 @@ func (c *callbackServer) handleCallback(
 
 	// Finish the HTTP response first.
 
-	w.Header().Set(
-		"Content-Type",
-		"text/plain; charset=utf-8",
-	)
-	_, _ = io.WriteString(
-		w,
-		"Authorization complete. You can close this window.\n",
-	)
+	signinpage.Write(w, signinpage.Complete())
 
 	c.sendResult(callbackResult{
 		callback: oauthCallback{

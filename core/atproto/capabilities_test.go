@@ -37,6 +37,7 @@ func TestReactionsScopeAndGrants(t *testing.T) {
 		"atproto transition:generic": true,
 		"atproto repo:app.bsky.feed.like?action=create&action=update&action=delete": true,
 		"atproto repo:app.bsky.feed.like":                                           true,
+		"atproto repo:app.bsky.feed.like?action=create&action=delete":               true,
 		"atproto repo:app.bsky.feed.like?action=create":                             false,
 		"atproto repo:app.bsky.feed.post?action=create&action=update":               false,
 		"atproto": false,

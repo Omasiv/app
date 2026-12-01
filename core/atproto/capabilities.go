@@ -57,7 +57,8 @@ func ScopesForCapabilities(capabilities ...Capability) []string {
 }
 
 // ScopeAllowsLikes reports whether a granted OAuth scope string lets the app write likes: the
-// legacy broad scope, or a repo scope for app.bsky.feed.like that allows create and delete.
+// legacy broad scope, or a repo scope for app.bsky.feed.like that allows create and delete. A like
+// is only ever created and deleted, so a grant without update still lets the app like.
 func ScopeAllowsLikes(granted string) bool {
 	for _, f := range strings.Fields(granted) {
 		if f == "transition:generic" {
@@ -68,7 +69,7 @@ func ScopeAllowsLikes(granted string) bool {
 			continue
 		}
 		if rest == "" ||
-			(strings.Contains(rest, "action=create") && strings.Contains(rest, "action=update") && strings.Contains(rest, "action=delete")) {
+			(strings.Contains(rest, "action=create") && strings.Contains(rest, "action=delete")) {
 			return true
 		}
 	}

@@ -284,6 +284,9 @@ func (s *Service) saveAtprotoLogin(sess atproto.Session) (AtprotoIdentity, error
 		}
 		return AtprotoIdentity{}, err
 	}
+	// Report the same CanReact that ListAtproto would, so the row a sign-in returns is not
+	// flagged "Needs sign-in" until the list is reloaded.
+	x.CanReact = s.canReact(x.ID)
 	return x, nil
 }
 
