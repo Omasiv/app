@@ -43,7 +43,7 @@ const screens: Screen[] = [
   { kind: "explore" },
   { kind: "explore", source: "topic-photography" },
   { kind: "settings", siteId: "s/1", tab: "collections" },
-  { kind: "settings", siteId: "s1", tab: "preferences" },
+  { kind: "settings", siteId: "s1", tab: "appearance" },
   { kind: "settings", siteId: "", tab: "library" },
   { kind: "settings", siteId: "", tab: "git" },
 ];

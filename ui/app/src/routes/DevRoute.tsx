@@ -42,9 +42,9 @@ export function outcomeText(kind: NotificationKind, outcome: NotificationOutcome
     case "sent":
       return `Sent (${kind}). It shows in the notification centre, and a click opens this panel.`;
     case "off":
-      return `Not sent: ${kind} is switched off in Settings > Preferences > Notifications.`;
+      return `Not sent: ${kind} is switched off in Settings > Notifications.`;
     case "not-allowed":
-      return "Not sent: the system does not allow omasiv to notify. Allow it in Settings > Preferences > Notifications.";
+      return "Not sent: the system does not allow omasiv to notify. Allow it in Settings > Notifications.";
     case "window-in-front":
       return "Not sent: the window was in front.";
   }

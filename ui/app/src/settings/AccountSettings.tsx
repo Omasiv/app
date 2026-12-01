@@ -130,23 +130,31 @@ const PAGES: Record<
       help: "New versions download in the background and take effect when you restart.",
     },
   ],
-  preferences: [
+  appearance: [
     {
       part: "appearance",
       title: "Theme",
       help: "Light, dark, or follow the system. Kept on this device.",
     },
+  ],
+  keyboard: [
     { part: "keyboard", title: "Keyboard", help: "The shortcuts in effect on this screen." },
+  ],
+  capture: [
     {
       part: "capture",
       title: "Capture",
       help: "A shortcut that opens a quick-note window from any app. Kept on this device.",
     },
+  ],
+  sync: [
     {
       part: "sync",
       title: "Sync & offline",
       help: "How drafts and changes to your live site reach your host. Kept on this device.",
     },
+  ],
+  notifications: [
     {
       part: "notifications",
       title: "Notifications",

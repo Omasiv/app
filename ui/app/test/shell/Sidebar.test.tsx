@@ -192,8 +192,8 @@ test("in Settings the sidebar lists the sections in two groups and marks the ope
   expect(
     spaces.queryAllByRole("button").filter((b) => b.getAttribute("aria-current")),
   ).toHaveLength(0);
-  await user.click(nav.getByRole("button", { name: "Preferences" }));
-  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "preferences" });
+  await user.click(nav.getByRole("button", { name: "Appearance" }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "appearance" });
 });
 
 test("collapsed: hovering an icon shows its name beside it at once", async () => {

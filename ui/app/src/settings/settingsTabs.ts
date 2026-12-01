@@ -2,7 +2,11 @@ export type SettingsTab =
   | "git"
   | "services"
   | "library"
-  | "preferences"
+  | "appearance"
+  | "keyboard"
+  | "capture"
+  | "sync"
+  | "notifications"
   | "about"
   | "general"
   | "collections"
@@ -46,7 +50,17 @@ export const SETTINGS_TABS: SettingsTabInfo[] = [
     icon: "library",
     color: "#2252b8",
   },
-  { id: "preferences", label: "Preferences", group: "app", icon: "appearance", color: "#6b7280" },
+  { id: "appearance", label: "Appearance", group: "app", icon: "appearance", color: "#6b7280" },
+  { id: "keyboard", label: "Keyboard", group: "app", icon: "keyboard", color: "#475569" },
+  { id: "capture", label: "Capture", group: "app", icon: "keyboard", color: "#7c5cbf" },
+  { id: "sync", label: "Sync & offline", group: "app", icon: "sync", color: "#0f766e" },
+  {
+    id: "notifications",
+    label: "Notifications",
+    group: "app",
+    icon: "settings",
+    color: "#4f46e5",
+  },
   { id: "about", label: "About & updates", group: "app", icon: "settings", color: "#475569" },
   { id: "general", label: "General", group: "site", icon: "site", color: "#2f6f5e" },
   { id: "collections", label: "Collections", group: "site", icon: "collections", color: "#7a3e8f" },

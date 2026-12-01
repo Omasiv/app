@@ -17,7 +17,7 @@ describe("theme switch", () => {
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={store} />);
     // Theme lives in Settings > Accounts now.
     await user.click(await screen.findByRole("button", { name: "octocat" }));
-    await user.click(await screen.findByRole("button", { name: "Preferences" }));
+    await user.click(await screen.findByRole("button", { name: "Appearance" }));
     const group = await screen.findByRole("radiogroup", { name: "Theme" });
     const radios = within(group).getAllByRole("radio");
     expect(radios.map((r) => r.textContent)).toEqual(["System", "Light", "Dark"]);
