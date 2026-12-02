@@ -1,5 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { Button, Dialog, Notice } from "@omasiv/components";
+import { OfflineNote } from "../sync/OfflineNote";
+import { useOnline } from "../sync/useOnline";
 
 const DEFAULT_FOOT_NOTE = "Stored in the keychain on this device.";
 
@@ -64,10 +66,14 @@ export interface AddDialogProps {
   footNote?: string;
   /** Content width in px; the design's 460 by default. Wider for dialogs with more to read side by side. */
   width?: number;
+  /** What needs a connection, e.g. "Adding this account". Set for dialogs that reach the network: offline, the note shows and the primary action is off. */
+  needs?: string;
 }
 
 /** The add dialog's one frame, shared by every service: title, one line, fields, Cancel and the primary action. */
 export function AddDialog(p: AddDialogProps) {
+  const online = useOnline();
+  const offline = !!p.needs && !online;
   return (
     <Dialog
       open={p.open}
@@ -85,7 +91,7 @@ export function AddDialog(p: AddDialogProps) {
             variant="primary"
             type="submit"
             form="add-service-form"
-            disabled={p.primaryDisabled || p.busy}
+            disabled={p.primaryDisabled || p.busy || offline}
           >
             {p.primaryLabel}
           </Button>
@@ -97,9 +103,10 @@ export function AddDialog(p: AddDialogProps) {
         className="svc-add-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!p.primaryDisabled && !p.busy) p.onSubmit();
+          if (!p.primaryDisabled && !p.busy && !offline) p.onSubmit();
         }}
       >
+        {p.needs && <OfflineNote online={online} needs={p.needs} />}
         {p.children}
         {p.error && <Notice kind="error">{p.error}</Notice>}
       </form>

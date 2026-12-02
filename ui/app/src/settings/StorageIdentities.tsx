@@ -1,4 +1,4 @@
-import { Badge, Button, StatusBadge, TextField } from "@omasiv/components";
+import { Badge, Button, Select, StatusBadge, TextField } from "@omasiv/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -21,6 +21,36 @@ const EMPTY_ADD: AddStorageRequest = {
   secret: "",
 };
 
+/**
+ * Common S3-compatible providers. Picking one fills the endpoint and region; the user edits them
+ * if their bucket is elsewhere. R2's endpoint needs the account ID, so it keeps a placeholder that
+ * Add waits for.
+ */
+const PROVIDERS = {
+  other: { label: "Other S3-compatible", endpoint: "", region: "" },
+  r2: {
+    label: "Cloudflare R2",
+    endpoint: "https://<account>.r2.cloudflarestorage.com",
+    region: "auto",
+  },
+  s3: { label: "Amazon S3", endpoint: "https://s3.us-east-1.amazonaws.com", region: "us-east-1" },
+  b2: {
+    label: "Backblaze B2",
+    endpoint: "https://s3.us-west-004.backblazeb2.com",
+    region: "us-west-004",
+  },
+  wasabi: {
+    label: "Wasabi",
+    endpoint: "https://s3.us-east-1.wasabisys.com",
+    region: "us-east-1",
+  },
+} as const;
+type ProviderID = keyof typeof PROVIDERS;
+const PROVIDER_OPTIONS = (Object.keys(PROVIDERS) as ProviderID[]).map((id) => ({
+  value: id,
+  label: PROVIDERS[id].label,
+}));
+
 /** Object storage on this device: a list, an Add storage dialog, and an Edit dialog per storage. */
 export function StorageIdentities({
   bridge,
@@ -37,6 +67,7 @@ export function StorageIdentities({
   const [addForm, setAddForm] = useState<AddStorageRequest>(EMPTY_ADD);
   const [addError, setAddError] = useState("");
   const [addBusy, setAddBusy] = useState(false);
+  const [provider, setProvider] = useState<ProviderID>("other");
   // Edit: the storage being edited and its fields.
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -112,8 +143,18 @@ export function StorageIdentities({
 
   const openAdd = () => {
     setAddForm(EMPTY_ADD);
+    setProvider("other");
     setAddError("");
     setAdding(true);
+  };
+  const pickProvider = (id: ProviderID) => {
+    setProvider(id);
+    if (id === "other") return;
+    setAddForm((f) => ({
+      ...f,
+      endpoint: PROVIDERS[id].endpoint,
+      region: PROVIDERS[id].region,
+    }));
   };
   const submitAdd = async () => {
     setAddBusy(true);
@@ -174,9 +215,12 @@ export function StorageIdentities({
   const field = (k: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [k]: value }));
 
   const editing_ = editing === null ? null : (list.find((y) => y.id === editing) ?? null);
+  // A placeholder left in the endpoint (e.g. <account>) is not an address yet.
+  const endpointHasPlaceholder = /[<>]/.test(addForm.endpoint);
   const addReady = Boolean(
     addForm.label.trim() &&
     addForm.endpoint.trim() &&
+    !endpointHasPlaceholder &&
     addForm.accessKey.trim() &&
     addForm.secret.trim(),
   );
@@ -236,7 +280,17 @@ export function StorageIdentities({
         onSubmit={() => void submitAdd()}
         onClose={() => setAdding(false)}
       >
-        <AddStep n={1} title="Where the bucket lives" done={!!addForm.endpoint.trim()}>
+        <AddStep
+          n={1}
+          title="Where the bucket lives"
+          done={!!addForm.endpoint.trim() && !endpointHasPlaceholder}
+        >
+          <Select
+            label="Provider"
+            value={provider}
+            onChange={(v) => pickProvider(v as ProviderID)}
+            options={PROVIDER_OPTIONS}
+          />
           <TextField
             label="Label"
             value={addForm.label}
@@ -247,8 +301,12 @@ export function StorageIdentities({
             label="Endpoint"
             value={addForm.endpoint}
             onChange={setAddField("endpoint")}
-            placeholder="https://<account>.r2.cloudflarestorage.com"
-            help="Region is set to auto for R2. Use another endpoint for any S3-compatible server."
+            placeholder="https://s3.example.com"
+            help={
+              endpointHasPlaceholder
+                ? "Replace the <account> placeholder with your account ID."
+                : "Filled in for the provider you pick. Change it if your bucket is elsewhere."
+            }
           />
         </AddStep>
         <AddStep

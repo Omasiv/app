@@ -75,8 +75,9 @@ export function TokenHostDialog({
           ? "The account and its sites stay as they are. Create a new token on the host first."
           : "Bitbucket, Codeberg, or a self-hosted GitLab or Gitea. Create an access token there, then paste it here."
       }
-      primaryLabel={replacing ? "Replace token" : "Add account"}
+      primaryLabel={busy ? "Checking the token…" : replacing ? "Replace token" : "Add account"}
       primaryDisabled={!ready}
+      needs="Checking the token"
       busy={busy}
       error={error || undefined}
       footNote="The token is kept in the keychain on this device."

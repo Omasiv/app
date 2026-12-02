@@ -49,6 +49,47 @@ describe("object storage (Settings > Services)", () => {
     const user = userEvent.setup();
     render(<StorageIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add storage" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(await dialog.findByLabelText("Label"), "Backups");
+    await user.type(dialog.getByLabelText("Endpoint"), "https://s3.example.com");
+    await user.type(dialog.getByLabelText("Access key"), "AKIAXXXX1234");
+    await user.type(dialog.getByLabelText("Secret"), "shh");
+    await user.click(dialog.getByRole("button", { name: "Add storage" }));
+    expect(await screen.findByText("Backups")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("a provider fills the endpoint and region; R2 waits for the account ID before Add", async () => {
+    const b = createFakeBridge(seed());
+    const user = userEvent.setup();
+    render(<StorageIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add storage" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const add = () => dialog.getByRole("button", { name: "Add storage" }) as HTMLButtonElement;
+    await user.type(await dialog.findByLabelText("Label"), "Backups");
+    await user.type(dialog.getByLabelText("Access key"), "AKIAXXXX1234");
+    await user.type(dialog.getByLabelText("Secret"), "shh");
+
+    await user.selectOptions(dialog.getByLabelText("Provider"), "Cloudflare R2");
+    expect((dialog.getByLabelText("Endpoint") as HTMLInputElement).value).toBe(
+      "https://<account>.r2.cloudflarestorage.com",
+    );
+    await waitFor(() => expect(add().disabled).toBe(true));
+    await user.clear(dialog.getByLabelText("Endpoint"));
+    await user.type(dialog.getByLabelText("Endpoint"), "https://acc.r2.cloudflarestorage.com");
+    await waitFor(() => expect(add().disabled).toBe(false));
+    await user.selectOptions(dialog.getByLabelText("Provider"), "Backblaze B2");
+    expect((dialog.getByLabelText("Endpoint") as HTMLInputElement).value).toBe(
+      "https://s3.us-west-004.backblazeb2.com",
+    );
+    expect((dialog.getByLabelText("Region") as HTMLInputElement).value).toBe("us-west-004");
+  });
+
+  it("the Add storage dialog closes after a storage is added", async () => {
+    const b = createFakeBridge(seed());
+    const user = userEvent.setup();
+    render(<StorageIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add storage" }));
     await user.type(screen.getByLabelText("Label"), "Backups");
     await user.type(screen.getByLabelText("Endpoint"), "https://s3.example.com");
     await user.type(screen.getByLabelText("Access key"), "AKIAXXXX1234");
@@ -56,9 +97,7 @@ describe("object storage (Settings > Services)", () => {
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Add storage" }),
     );
-    expect(await screen.findByText("Backups")).toBeTruthy();
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.queryByRole("dialog")).toBeNull(); // closed again
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("names the sites that use a storage", async () => {

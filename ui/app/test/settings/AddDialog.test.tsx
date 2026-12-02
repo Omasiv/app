@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AddDialog } from "../../src/settings/AddDialog";
 import { renderScreen as render } from "../support/render";
+import { setOnline } from "../support/online";
 
 const base = {
   open: true,
@@ -84,5 +85,38 @@ describe("AddDialog", () => {
       </AddDialog>,
     );
     expect(screen.getByRole("alert").textContent).toMatch(/not on Bluesky/);
+  });
+
+  it("offline, a dialog that needs a connection says so and its primary action is off", async () => {
+    setOnline(false);
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AddDialog {...base} needs="Signing in" onSubmit={onSubmit}>
+        <label>
+          Bluesky handle
+          <input />
+        </label>
+      </AddDialog>,
+    );
+    expect(screen.getByRole("note").textContent).toBe(
+      "You're offline. Signing in needs a connection.",
+    );
+    expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    await user.type(screen.getByLabelText("Bluesky handle"), "alice.bsky.social{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+    setOnline(true);
+  });
+
+  it("online, the connection note stays away", () => {
+    setOnline(true);
+    render(
+      <AddDialog {...base} needs="Signing in">
+        {null}
+      </AddDialog>,
+    );
+    expect(screen.queryByRole("note")).toBeNull();
   });
 });

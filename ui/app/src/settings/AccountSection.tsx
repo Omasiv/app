@@ -407,6 +407,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
         title={p.dialogTitle}
         description={p.description}
         footNote="The sign-in is kept in the keychain on this device."
+        needs="Signing in"
         primaryLabel={
           waiting ? (waiting.needsCode ? "Continue" : "Waiting…") : "Continue in browser"
         }

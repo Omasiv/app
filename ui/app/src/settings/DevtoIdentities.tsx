@@ -153,7 +153,8 @@ export function DevtoIdentities({
         open={open}
         title="Add a dev.to account"
         description="Paste an API key from dev.to's settings."
-        primaryLabel="Add account"
+        primaryLabel={busy ? "Checking the key…" : "Add account"}
+        needs="Checking the key"
         primaryDisabled={!key.trim()}
         busy={busy}
         error={error || undefined}

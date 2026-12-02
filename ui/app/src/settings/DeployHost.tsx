@@ -8,6 +8,7 @@ import {
   Select,
   StatusBadge,
   TextField,
+  toast,
 } from "@omasiv/components";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -217,18 +218,26 @@ export function DeployHostAccounts({
                   ? "Connect a Cloudflare account with a read-only API token."
                   : h.tokenHelp || `Paste an API token from ${h.name}.`
               }
-              primaryLabel="Connect"
+              primaryLabel={busy === h.id ? "Checking the token…" : "Connect"}
               primaryDisabled={!online || !(token[h.id] ?? "").trim()}
               busy={busy === h.id}
               error={error || undefined}
               onSubmit={() =>
                 void run(h.id, "Saving the token", async () => {
-                  await bridge.saveDeployHostToken(
+                  const saved = await bridge.saveDeployHostToken(
                     h.id,
                     token[h.id] ?? "",
                     account[h.id] ?? "",
                     label[h.id] ?? "",
                   );
+                  // The saved token either replaced one that reads the same accounts, or was added.
+                  const replaced = h.connections.some((c) => c.id === saved.id);
+                  toast({
+                    title: replaced
+                      ? `Replaced the ${h.name} token for ${saved.label}`
+                      : `Connected to ${h.name}`,
+                    kind: "success",
+                  });
                   setLabel({ ...label, [h.id]: "" });
                   setToken({ ...token, [h.id]: "" });
                   setAccount({ ...account, [h.id]: "" });

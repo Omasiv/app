@@ -149,7 +149,8 @@ export function MicropubIdentities({
         open={open}
         title="Add a Micropub account"
         description="Micro.blog and other Micropub servers, for posting entries."
-        primaryLabel="Add account"
+        primaryLabel={busy ? "Checking the endpoint…" : "Add account"}
+        needs="Checking the endpoint"
         primaryDisabled={!endpoint.trim() || !token.trim()}
         busy={busy}
         error={error || undefined}
