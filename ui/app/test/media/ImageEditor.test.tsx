@@ -36,7 +36,7 @@ test.each(["Linear", "Solid", "None"])(
     );
     const user = userEvent.setup();
     const editor = within(screen.getByRole("dialog", { name: "Edit photo.jpg" }));
-    await user.click(editor.getByRole("radio", { name: "Canvas" }));
+    await user.click(editor.getByRole("radio", { name: "Background" }));
     await user.click(editor.getByRole("radio", { name: "Linear" }));
     await user.click(editor.getByRole("radio", { name: "Sea" }));
     await user.click(editor.getByRole("button", { name: "+ Stop" }));
