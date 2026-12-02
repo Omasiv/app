@@ -1,4 +1,4 @@
-import { DrawerPills } from "@omasiv/components";
+import { DrawerPills, IconButton, RefreshIcon } from "@omasiv/components";
 import { serviceTabFor, type ServiceTab } from "../settings/settingsTabs";
 import { useTempDrawer } from "./useTempDrawer";
 import {
@@ -154,6 +154,11 @@ export function EntryScreen({
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
+  // An image field's "Choose image": the library picker, resolved with what the person chose.
+  const [fieldPick, setFieldPick] = useState<{
+    media?: string;
+    done(v: string | "upload" | undefined): void;
+  } | null>(null);
   // Values other entries of the collection use, for suggestions; none if they can't be read.
   const [used, setUsed] = useState<Record<string, string[]>>({});
   useEffect(() => {
@@ -677,6 +682,7 @@ export function EntryScreen({
           setUploading((n) => n - 1);
         }
       },
+      pick: (target) => new Promise((done) => setFieldPick({ media: target, done })),
       resolve: (src) => {
         const e = entryNow.current;
         if (!e) return Promise.resolve(undefined);
@@ -716,7 +722,12 @@ export function EntryScreen({
   }, [bridge, siteId, entry?.base, entry?.source, draftName, generation]);
 
   // Runs a publish-side action; a "path" conflict opens the dialog, "stale" offers Reload.
-  const run = async (what: string, fn: () => Promise<void>, needs = "This") => {
+  const run = async (
+    what: string,
+    fn: () => Promise<void>,
+    needs = "This",
+    toastErrors = false,
+  ) => {
     setSaving(true);
     setError("");
     setStatus("");
@@ -727,6 +738,8 @@ export function EntryScreen({
     } catch (e) {
       const c = conflictOf(e);
       if (c?.kind === "path" && draftRef()) setResolving(draftRef());
+      else if (toastErrors && !c)
+        toast({ title: `${what}: ${offlineText(e, needs)}`, kind: "error" });
       else {
         setError(`${what}: ${offlineText(e, needs)}`);
         setConflict(!!c);
@@ -951,28 +964,39 @@ export function EntryScreen({
             {atp?.enabled &&
               (atp.state === "pending" || atp.state === "signed-out") &&
               entry.source === "main" && (
-                <span className="pr-header-note">
-                  {atp.state === "pending"
-                    ? "Atproto record waiting"
-                    : "Sign in to atproto to publish the record"}{" "}
-                  <Button
-                    disabled={busy || !online}
-                    title={online ? undefined : "Needs a connection"}
-                    onPress={() =>
-                      void run("Atproto failed", async () => {
-                        const o = await bridge.retryAtproto(siteId, entry.ref);
-                        await load();
-                        setAtp(await bridge.getEntryAtproto(siteId, entry.ref));
-                        setStatus(
-                          o.state === "published"
-                            ? "Published on atproto"
-                            : `Atproto: ${o.detail ?? o.state}`,
-                        );
-                      })
-                    }
-                  >
-                    Retry
-                  </Button>
+                <span className="pr-header-atp">
+                  <span className="pr-header-note">
+                    {atp.state === "pending"
+                      ? "Atproto record waiting"
+                      : "Sign in to atproto to publish the record"}
+                  </span>
+                  <span className="pr-header-atp-action">
+                    <IconButton
+                      size="small"
+                      label="Retry the atproto record"
+                      title={online ? "Retry the atproto record" : "Needs a connection"}
+                      disabled={busy || !online}
+                      onPress={() =>
+                        void run(
+                          "Atproto failed",
+                          async () => {
+                            const o = await bridge.retryAtproto(siteId, entry.ref);
+                            await load();
+                            setAtp(await bridge.getEntryAtproto(siteId, entry.ref));
+                            setStatus(
+                              o.state === "published"
+                                ? "Published on atproto"
+                                : `Atproto: ${o.detail ?? o.state}`,
+                            );
+                          },
+                          "This",
+                          true,
+                        )
+                      }
+                    >
+                      <RefreshIcon />
+                    </IconButton>
+                  </span>
                 </span>
               )}
           </>
@@ -1265,6 +1289,27 @@ export function EntryScreen({
             setMediaPick(null);
           }}
           onClose={() => setMediaPick(null)}
+        />
+      )}
+      {fieldPick && (
+        <MediaPicker
+          bridge={bridge}
+          siteId={siteId}
+          entryPath={entryRef.path}
+          draft={draftName || undefined}
+          source={fieldPick.media}
+          onPick={(c) => {
+            fieldPick.done(c.url);
+            setFieldPick(null);
+          }}
+          onUpload={() => {
+            fieldPick.done("upload");
+            setFieldPick(null);
+          }}
+          onClose={() => {
+            fieldPick.done(undefined);
+            setFieldPick(null);
+          }}
         />
       )}
       {confirm === "discard" && (

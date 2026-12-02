@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FileIcon } from "@omasiv/components";
+import { FileIcon, FolderIcon } from "@omasiv/components";
 import type { Bridge, MediaItem } from "@omasiv/bridge";
 import { splitName, mediaName } from "./mediaFacts";
 
@@ -114,6 +114,14 @@ export function Thumb({
   return (
     <span ref={box} className="md-thumb-box">
       {src ? <img src={src} alt="" loading="lazy" /> : fallback}
+    </span>
+  );
+}
+
+export function FolderGlyph() {
+  return (
+    <span className="md-glyph md-folder-glyph" aria-hidden="true">
+      <FolderIcon />
     </span>
   );
 }

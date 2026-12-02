@@ -46,8 +46,9 @@ import {
   type UploadRow,
 } from "./UploadFlow";
 import { AltTextEditor, FocalPointPicker } from "./MediaMetadataFields";
-import { FileGlyph, isPDF, Thumb, useThumb } from "./Thumb";
+import { FileGlyph, FolderGlyph, isPDF, Thumb, useThumb } from "./Thumb";
 import {
+  commonFolder,
   folderOf,
   formatSize,
   isDotfile,
@@ -97,6 +98,8 @@ export function MediaLibrary({
   const [largeOnly, setLargeOnly] = useState(false);
   const [hideDot, setHideDot] = useState(true);
   const [sort, setSort] = useState<SortKey>("listed");
+  const [here, setHere] = useState(""); // the folder being browsed, relative to the shared root
+  const [reveal, setReveal] = useState<string | null>(null); // the id of a file just uploaded
   const [view, setView] = useState<View>("grid");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -203,7 +206,10 @@ export function MediaLibrary({
     }
     setReload((n) => n + 1);
     onChanged?.();
-    if (created) setSelectedId(created);
+    if (created) {
+      setSelectedId(created);
+      setReveal(created);
+    }
   };
   const start = (files: File[], options: UploadOptions) => {
     const list: UploadRow[] = files.map((file) => ({
@@ -251,15 +257,65 @@ export function MediaLibrary({
   const unused = base.filter((i) => i.usage.length === 0 && i.exists).length;
   const missing = base.filter((i) => !i.exists).length;
   const large = base.filter(isLarge).length;
+  // Browsing: with no filter on, the grid shows one folder at a time, from the folder all the
+  // files share. A filter (kind, unused, missing, large) turns it into one flat list of matches.
+  const filtered = tab !== "all" || unusedOnly || missingOnly || largeOnly;
+  const root = useMemo(() => commonFolder(base.map(folderOf)), [base]);
+  // A file's folder relative to the root, "" for the root itself.
+  const relative = useCallback(
+    (item: MediaItem) => {
+      const folder = folderOf(item);
+      if (!root) return folder;
+      return folder === root ? "" : folder.slice(root.length + 1);
+    },
+    [root],
+  );
+  // After an upload, browse to the folder the new file went into.
+  useEffect(() => {
+    const found = reveal ? items.find((i) => i.id === reveal) : undefined;
+    if (!found) return;
+    setHere(relative(found));
+    setReveal(null);
+  }, [reveal, items, relative]);
+  const browse = useMemo(() => {
+    const files: MediaItem[] = [];
+    const folders = new Map<string, number>();
+    for (const item of base) {
+      const rel = relative(item);
+      // below: the part of the file's folder under here ("" = directly in it), or null if outside.
+      const below = !here
+        ? rel
+        : rel === here
+          ? ""
+          : rel.startsWith(`${here}/`)
+            ? rel.slice(here.length + 1)
+            : null;
+      if (below === null) continue;
+      if (below === "") files.push(item);
+      else {
+        const name = below.split("/")[0];
+        folders.set(name, (folders.get(name) ?? 0) + 1);
+      }
+    }
+    const subfolders = [...folders].sort(([a], [b]) => a.localeCompare(b));
+    return { files, subfolders };
+  }, [base, here, relative]);
   const shown = useMemo(() => {
-    let out = tab === "all" ? base : base.filter((i) => kindTab(i) === tab);
+    let out = filtered ? base : browse.files;
+    if (tab !== "all") out = out.filter((i) => kindTab(i) === tab);
     if (unusedOnly) out = out.filter((i) => i.usage.length === 0);
     if (missingOnly) out = out.filter((i) => !i.exists);
     if (largeOnly) out = out.filter(isLarge);
     if (sort === "newest") return sortItems(out, sort, desc);
     const sorted = sortItems(out, sort);
     return desc ? [...sorted].reverse() : sorted;
-  }, [base, tab, unusedOnly, missingOnly, largeOnly, sort, desc]);
+  }, [base, browse, filtered, tab, unusedOnly, missingOnly, largeOnly, sort, desc]);
+  const subfolders = filtered ? [] : browse.subfolders;
+  const crumbs = here ? here.split("/") : [];
+  const enter = (name: string) => {
+    setHere(here ? `${here}/${name}` : name);
+    setSelectedId(null);
+  };
   const selected = items.find((i) => i.id === selectedId) ?? null;
   // The boxes on tiles and rows; the anchor is shared with a tile's modifier click (toggle).
   const boxes = {
@@ -521,8 +577,36 @@ export function MediaLibrary({
               </IconButton>
             </label>
           </div>
+          {!filtered && (here !== "" || subfolders.length > 0) && (
+            <nav className="md-crumbs" aria-label="Folder">
+              <Button
+                variant="ghost"
+                size="small"
+                disabled={here === ""}
+                onPress={() => setHere("")}
+              >
+                {root || "Media"}
+              </Button>
+              {crumbs.map((name, i) => {
+                const to = crumbs.slice(0, i + 1).join("/");
+                return (
+                  <span key={to} className="md-crumb">
+                    <span aria-hidden="true">/</span>
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      disabled={to === here}
+                      onPress={() => setHere(to)}
+                    >
+                      {name}
+                    </Button>
+                  </span>
+                );
+              })}
+            </nav>
+          )}
           <div className={`md-body${selected ? " has-panel" : ""}`}>
-            {shown.length === 0 ? (
+            {shown.length === 0 && subfolders.length === 0 ? (
               <section className="pr-start" aria-labelledby="pr-start-title">
                 <h2 id="pr-start-title">
                   {items.length === 0 ? "No media yet" : "Nothing matches"}
@@ -539,6 +623,26 @@ export function MediaLibrary({
               <CheckboxGroup {...boxes}>
                 {({ box }) => (
                   <ul className="md-grid" aria-label="Media">
+                    {subfolders.map(([name, count]) => (
+                      <li key={`folder:${here}/${name}`} className="md-cell md-dir">
+                        <RowButton
+                          appearance="tile"
+                          vertical
+                          aria-label={`Open folder ${name}`}
+                          onClick={() => enter(name)}
+                        >
+                          <span className="md-th">
+                            <FolderGlyph />
+                          </span>
+                          <span className="md-tn">
+                            <span className="a">{name}</span>
+                          </span>
+                          <span className="md-tm">
+                            {count} {count === 1 ? "file" : "files"}
+                          </span>
+                        </RowButton>
+                      </li>
+                    ))}
                     {shown.map((item) => (
                       <Tile
                         key={item.id}
@@ -568,6 +672,30 @@ export function MediaLibrary({
                       <span>Used in</span>
                       <span>Alt</span>
                     </div>
+                    {subfolders.map(([name, count]) => (
+                      <div key={`folder:${here}/${name}`} className="md-rw md-dir">
+                        <span aria-hidden="true" />
+                        <RowButton
+                          appearance="mediaRow"
+                          role="row"
+                          aria-label={`Open folder ${name}`}
+                          onClick={() => enter(name)}
+                        >
+                          <span className="md-th sm">
+                            <FolderGlyph />
+                          </span>
+                          <span>
+                            <b>{name}</b>
+                          </span>
+                          <span>
+                            {count} {count === 1 ? "file" : "files"}
+                          </span>
+                          <span />
+                          <span />
+                          <span />
+                        </RowButton>
+                      </div>
+                    ))}
                     {shown.map((item) => (
                       <Row
                         key={item.id}

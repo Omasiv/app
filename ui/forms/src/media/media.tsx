@@ -7,6 +7,8 @@ export interface MediaHooks {
   upload(file: File, media?: string, attachment?: boolean): Promise<string>;
   /** A URL the app can display for src (e.g. a data: URL); undefined if it cannot. */
   resolve(src: string): Promise<string | undefined>;
+  /** Opens the site's media library (only the named target when given). Resolves with the URL to put in the field, "upload" when the person asked for the computer's file picker instead, or undefined when they closed it. */
+  pick(media?: string): Promise<string | "upload" | undefined>;
 }
 
 export const MediaContext = createContext<MediaHooks | null>(null);
@@ -70,6 +72,18 @@ export function ImageField({
     }
   };
 
+  const open = async () => {
+    if (!media) return;
+    setError("");
+    try {
+      const picked = await media.pick(field.media);
+      if (picked === "upload") input.current?.click();
+      else if (picked) onChange(picked);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   return (
     <div className="pf-field pf-image">
       <label htmlFor={id}>
@@ -101,7 +115,7 @@ export function ImageField({
             className="pf-visually-hidden"
             onChange={(e) => void choose(e.target.files?.[0])}
           />
-          <button type="button" disabled={busy} onClick={() => input.current?.click()}>
+          <button type="button" disabled={busy} onClick={() => void open()}>
             {busy ? "Uploading…" : "Choose image…"}
           </button>
           {src && (

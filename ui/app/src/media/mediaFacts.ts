@@ -33,6 +33,16 @@ export function formatOf(item: MediaItem): string {
 export const folderOf = (item: MediaItem) =>
   (item.path || item.key || "").split("/").slice(0, -1).join("/");
 
+/** The longest folder that holds every folder given, so browsing starts inside the shared part of the paths. */
+export function commonFolder(folders: string[]): string {
+  if (folders.length === 0) return "";
+  const split = folders.map((f) => (f ? f.split("/") : []));
+  const first = split[0];
+  let n = 0;
+  while (n < first.length && split.every((p) => p.length > n && p[n] === first[n])) n++;
+  return first.slice(0, n).join("/");
+}
+
 export type KindTab = "all" | "image" | "video" | "document" | "other";
 export const KIND_TABS: Array<[KindTab, string]> = [
   ["all", "All"],

@@ -131,6 +131,28 @@
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+/* A folder in the grid: the same tile as a file, with a folder mark in place of the thumbnail. */
+.md-folder-glyph {
+  height: 100%;
+  color: var(--muted);
+}
+.md-cell.md-dir .md-tn .a {
+  font-weight: 600;
+}
+/* The path to the folder being browsed, above the grid. */
+.md-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 10px;
+}
+.md-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--faint);
+}
 .md-missing {
   position: absolute;
   inset: 0;

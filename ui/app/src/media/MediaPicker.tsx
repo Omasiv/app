@@ -22,6 +22,8 @@ interface MediaPickerProps {
   entryPath: string;
   draft?: string;
   attachment?: boolean;
+  /** Only this media source's files to start with (the name of a source); "" = all. */
+  source?: string;
   onPick(choice: ImageChoice): void;
   /** Leave the dialog for the computer's file picker. */
   onUpload(): void;
@@ -45,6 +47,7 @@ export function MediaPicker({
   entryPath,
   draft,
   attachment,
+  source: start = "",
   onPick,
   onUpload,
   onClose,
@@ -55,7 +58,7 @@ export function MediaPicker({
   const [wide, setWide] = useState<string[]>(() => readWide(siteId));
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [source, setSource] = useState("");
+  const [source, setSource] = useState(start);
 
   useEffect(() => {
     let live = true;

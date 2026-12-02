@@ -131,6 +131,39 @@
   color: var(--color-muted);
 }
 
+/* A note with an action, in the header pill: the note shortens with an ellipsis, the action stays
+   on the same line. */
+/* Every item in the header's info shares one centre line, the badges included. A badge comes in
+   a theme wrapper with no box of its own (display: contents), so its text is the flex item and
+   needs the centring too. */
+.pr-header-info > * {
+  align-self: center;
+}
+/* Written as a span selector so it outranks the theme's own one-class rule for the badge text. */
+.pr-header-info > * > span {
+  align-self: center;
+}
+.pr-header-info:has(.pr-header-atp) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.pr-header-atp {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pr-header-atp .pr-header-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-header-atp-action {
+  flex: none;
+  display: inline-flex;
+}
+
 .pr-header-dirty {
   color: var(--color-warning);
 }

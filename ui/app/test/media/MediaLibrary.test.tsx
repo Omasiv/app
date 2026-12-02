@@ -203,10 +203,10 @@ test("the kind choice filters the grid and the list view shows a row per file", 
     item(1),
     item(2, { kind: "document", path: "static/a.pdf", id: "git:static/a.pdf" }),
   ]);
-  await screen.findByRole("button", { name: "1.jpg" });
+  await screen.findByRole("button", { name: "Open folder img" });
   screen.getByRole("radiogroup", { name: "Kind" });
   await user.click(screen.getByRole("radio", { name: "Documents" }));
-  expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Open folder img" })).toBeNull();
   await user.click(screen.getByRole("radio", { name: "All" }));
   await user.click(screen.getByRole("radio", { name: "List" }));
   expect(screen.getAllByRole("row")).toHaveLength(3); // header + 2 files
@@ -366,6 +366,7 @@ test("an object in a bucket can be removed, with a warning that it is permanent"
     url: "https://cdn.example.com/uploads/cat.jpg",
   });
   const { b, user } = library([obj, item(2)]);
+  await user.click(await screen.findByRole("button", { name: "Open folder uploads" }));
   await screen.findByRole("button", { name: "cat.jpg" });
   await user.click(screen.getByRole("checkbox", { name: "Select cat.jpg" }));
   await user.click(screen.getByRole("button", { name: "Remove" }));
