@@ -1,8 +1,29 @@
-import type { MediaItem } from "@omasiv/bridge";
+import type { EditorPayload, MediaItem } from "@omasiv/bridge";
 
 /** The file's name as written ("harbour.jpg"). */
 export function mediaName(item: MediaItem): string {
   return (item.path || item.key || item.id).split("/").at(-1) ?? item.id;
+}
+
+/** What the image editor window needs to open a stored image: its id, target and key. */
+export function storedEditPayload(siteId: string, item: MediaItem): EditorPayload {
+  return {
+    kind: "stored",
+    siteId,
+    itemId: item.id,
+    target: item.source === "s3" ? item.targets[0] : undefined,
+    key: item.key,
+    name: mediaName(item),
+    mime: "",
+  };
+}
+
+/** A file from base64 bytes, as the image editor window hands them back. */
+export function fileFromBase64(data: string, name: string, mime: string): File {
+  const bin = atob(data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], name, { type: mime });
 }
 
 /** Name split so the extension always stays visible when the stem is cut short. */

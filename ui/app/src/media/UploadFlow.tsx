@@ -1,5 +1,5 @@
-import { Button, Dialog, Notice, Select, TextField } from "@omasiv/components";
-import { useEffect, useMemo, useState } from "react";
+import { Button, Dialog, Notice, Select, TextField, toast } from "@omasiv/components";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
   type Bridge,
@@ -8,7 +8,8 @@ import {
   type MediaItem,
   type MediaRef,
 } from "@omasiv/bridge";
-import { formatSize } from "./mediaFacts";
+import { fileFromBase64, formatSize } from "./mediaFacts";
+import { fileToBase64 } from "../content/media";
 import { ImageEditor } from "./ImageEditor";
 
 export const isImageFile = (f: File) =>
@@ -41,6 +42,49 @@ export function AddMediaDialog({
   const [files, setFiles] = useState<File[]>(given);
   const [originals, setOriginals] = useState<Map<File, File>>(new Map());
   const [editing, setEditing] = useState<number | null>(null);
+  // An edit made in the image editor window: the file it is for, and the result when it comes back.
+  const windowEditor = bridge.imageEditor;
+  const pending = useRef<number | null>(null);
+  const applyEdit = (index: number, edited: File) => {
+    const old = files[index]!;
+    const first = originals.get(old) ?? old;
+    setFiles((l) => l.map((x, j) => (j === index ? edited : x)));
+    setOriginals((m) => {
+      const n = new Map(m);
+      n.delete(old);
+      n.set(edited, first);
+      return n;
+    });
+  };
+  const applyRef = useRef(applyEdit);
+  applyRef.current = applyEdit;
+  useEffect(
+    () =>
+      windowEditor?.onResult((result) => {
+        if (result.kind !== "used" || !result.edited || pending.current === null) return;
+        const index = pending.current;
+        pending.current = null;
+        const e = result.edited;
+        applyRef.current(index, fileFromBase64(e.data, e.name, e.mime));
+      }),
+    [windowEditor],
+  );
+  const editFile = (index: number) => {
+    const file = files[index];
+    if (!file) return;
+    if (!windowEditor) {
+      setEditing(index);
+      return;
+    }
+    pending.current = index;
+    void fileToBase64(file)
+      .then((data) =>
+        windowEditor.open({ kind: "file", siteId, name: file.name, mime: file.type, data }),
+      )
+      .catch((e: unknown) =>
+        toast({ title: "Could not open the image editor", body: errorText(e), kind: "error" }),
+      );
+  };
   const [targets, setTargets] = useState<Media[] | null>(null);
   const [error, setError] = useState("");
   const [media, setMedia] = useState("");
@@ -104,11 +148,7 @@ export function AddMediaDialog({
                   {was ? `${formatSize(was.size)} → ${formatSize(f.size)}` : formatSize(f.size)}
                 </small>
                 {isImageFile(f) && f.type !== "image/svg+xml" && !/\.svg$/i.test(f.name) && (
-                  <Button
-                    variant="link"
-                    aria-label={`Edit ${f.name}`}
-                    onPress={() => setEditing(i)}
-                  >
+                  <Button variant="link" aria-label={`Edit ${f.name}`} onPress={() => editFile(i)}>
                     Edit
                   </Button>
                 )}
@@ -227,15 +267,7 @@ export function AddMediaDialog({
           file={files[editing]}
           onClose={() => setEditing(null)}
           onUse={(edited) => {
-            const old = files[editing]!;
-            const first = originals.get(old) ?? old;
-            setFiles((l) => l.map((x, j) => (j === editing ? edited : x)));
-            setOriginals((m) => {
-              const n = new Map(m);
-              n.delete(old);
-              n.set(edited, first);
-              return n;
-            });
+            applyEdit(editing, edited);
             setEditing(null);
           }}
         />

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import type { MediaItem } from "@omasiv/bridge";
+import type { Bridge, EditorPayload, EditorResult, MediaItem } from "@omasiv/bridge";
 import { Menu } from "@omasiv/components";
 import {
   AltTextEditor,
@@ -139,6 +139,42 @@ const item = (n: number, extra: Partial<MediaItem> = {}): MediaItem => ({
   metadata: { alt: null, focal: null },
   metadataBase: "m1",
   ...extra,
+});
+
+test("with an editor window, an image opens there and a saved edit comes back to the library", async () => {
+  const seed = sampleSeed();
+  seed.mediaItems = { site1: [item(1)] };
+  const opened: EditorPayload[] = [];
+  let deliver: ((r: EditorResult) => void) | undefined;
+  const b: Bridge = {
+    ...createFakeBridge(seed),
+    imageEditor: {
+      open: vi.fn(async (p: EditorPayload) => {
+        opened.push(p);
+      }),
+      take: vi.fn(),
+      finish: vi.fn(async () => {}),
+      close: vi.fn(async () => {}),
+      setDirty: vi.fn(async () => {}),
+      onResult: (cb) => {
+        deliver = cb;
+        return () => {
+          deliver = undefined;
+        };
+      },
+    },
+  };
+  renderScreen(<MediaLibrary bridge={b} siteId="site1" />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "Edit image" }));
+  await vi.waitFor(() => expect(opened).toHaveLength(1));
+  expect(opened[0]).toMatchObject({ kind: "stored", siteId: "site1", itemId: item(1).id });
+  expect(screen.queryByRole("dialog", { name: /edit 1\.jpg/i })).toBeNull();
+  act(() => {
+    deliver?.({ kind: "saved", ref: { path: "static/1.jpg" } as unknown as EditorResult["ref"] });
+  });
+  expect(await screen.findByText("Saved as a copy")).toBeTruthy();
 });
 
 function library(items: MediaItem[]) {
@@ -600,8 +636,9 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
       }
     ).edit;
 
-  await user.click(within(dialog).getByRole("radio", { name: "Canvas" }));
+  await user.click(within(dialog).getByRole("radio", { name: "Frame" }));
   await user.click(within(dialog).getByRole("radio", { name: "Link card" }));
+  await user.click(within(dialog).getByRole("radio", { name: "Background" }));
   await user.click(within(dialog).getByRole("radio", { name: "Mesh" }));
   expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false);
   await user.click(within(dialog).getByRole("button", { name: "Save…" }));
@@ -618,6 +655,47 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
   );
   expect(lastEdit()).toMatchObject({ canvasW: 1200, canvasH: 630 });
   expect(lastEdit().background).toBeUndefined();
+});
+
+test("with an editor window, an upload's edit opens there and the edited file replaces it", async () => {
+  const seed = sampleSeed();
+  seed.mediaItems = { site1: [item(1)] };
+  const opened: EditorPayload[] = [];
+  let deliver: ((r: EditorResult) => void) | undefined;
+  const b: Bridge = {
+    ...createFakeBridge(seed),
+    imageEditor: {
+      open: vi.fn(async (p: EditorPayload) => {
+        opened.push(p);
+      }),
+      take: vi.fn(),
+      finish: vi.fn(async () => {}),
+      close: vi.fn(async () => {}),
+      setDirty: vi.fn(async () => {}),
+      onResult: (cb) => {
+        deliver = cb;
+        return () => {
+          deliver = undefined;
+        };
+      },
+    },
+  };
+  renderScreen(<MediaLibrary bridge={b} siteId="site1" />);
+  const user = userEvent.setup();
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.upload(screen.getByLabelText("Choose media"), [jpeg("Harbour Dawn.jpg")]);
+  const add = await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
+  await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
+  await vi.waitFor(() => expect(opened).toHaveLength(1));
+  expect(opened[0]).toMatchObject({ kind: "file", siteId: "site1", name: "Harbour Dawn.jpg" });
+  expect(screen.queryByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).toBeNull();
+  act(() => {
+    deliver?.({
+      kind: "used",
+      edited: { name: "Harbour Dawn.webp", mime: "image/webp", data: "AAAA" },
+    });
+  });
+  expect(await within(add).findByText("Harbour Dawn.webp")).toBeTruthy();
 });
 
 test("an image can be edited before it is uploaded, and the edited file is what is added", async () => {
@@ -697,7 +775,7 @@ test("closing the editor with changes asks first; an untouched editor closes at 
 
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
-  await user.click(within(dialog).getByRole("radio", { name: "Canvas" }));
+  await user.click(within(dialog).getByRole("radio", { name: "Frame" }));
   await user.click(within(dialog).getByRole("radio", { name: "Square" }));
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   const guard = await screen.findByRole("alertdialog", { name: "Discard this edit?" });

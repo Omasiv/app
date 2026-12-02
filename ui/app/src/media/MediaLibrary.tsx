@@ -30,7 +30,9 @@ import {
   type EntryRef,
   type MediaItem,
   type MediaMetadata,
+  type ConvertResult,
   type MediaPage,
+  type MediaRef,
 } from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { useOnline } from "../sync";
@@ -61,6 +63,7 @@ import {
   splitName,
   type KindTab,
   type SortKey,
+  storedEditPayload,
 } from "./mediaFacts";
 import { Busy, Skeleton } from "../loading";
 
@@ -346,6 +349,46 @@ export function MediaLibrary({
   };
   const pickedItems = items.filter((i) => picked.includes(i.id));
   const say = (text: string) => void toast({ title: text, kind: "success" });
+
+  // What happens after an edit is saved, from the dialog or from the editor window.
+  const afterEdit = (ref: MediaRef, r?: ConvertResult) => {
+    setReload((n) => n + 1);
+    onChanged?.();
+    if (ref.path) setSelectedId(`git:${ref.path}`);
+    say(
+      !r
+        ? "Saved as a copy"
+        : r.drafts.length === 0
+          ? "Saved as a copy"
+          : `Saved. ${r.drafts.length} ${r.drafts.length === 1 ? "entry is" : "entries are"} a draft now${r.skipped.length ? `, ${r.skipped.length} skipped (already drafts)` : ""}`,
+    );
+  };
+  // The editor window (desktop) edits a stored image in its own window; its result comes back here.
+  const windowEditor = bridge.imageEditor;
+  const afterEditRef = useRef(afterEdit);
+  afterEditRef.current = afterEdit;
+  useEffect(
+    () =>
+      windowEditor?.onResult((result) => {
+        if (result.kind === "saved") afterEditRef.current(result.ref as MediaRef);
+        else if (result.kind === "converted") {
+          const c = result.ref as ConvertResult;
+          afterEditRef.current(c.media, c);
+        }
+      }),
+    [windowEditor],
+  );
+  const editItem = (item: MediaItem) => {
+    if (!windowEditor) {
+      setEditing(item);
+      return;
+    }
+    void windowEditor
+      .open(storedEditPayload(siteId, item))
+      .catch((e: unknown) =>
+        toast({ title: "Could not open the image editor", body: errorText(e), kind: "error" }),
+      );
+  };
   const copy = (list: MediaItem[]) =>
     copyText(list.map(pathToCopy).join("\n")).then(
       () => say(list.length === 1 ? "Path copied" : `${list.length} paths copied`),
@@ -724,7 +767,7 @@ export function MediaLibrary({
                 offTip={offTip}
                 onCopy={(i) => void copy([i])}
                 onRemove={(i) => setRemoving([i])}
-                onEdit={(i) => setEditing(i)}
+                onEdit={(i) => editItem(i)}
                 onReplaced={() => {
                   setReload((n) => n + 1);
                   onChanged?.();
@@ -756,16 +799,7 @@ export function MediaLibrary({
               onClose={() => setEditing(null)}
               onSaved={(ref, r) => {
                 setEditing(null);
-                setReload((n) => n + 1);
-                onChanged?.();
-                if (ref.path) setSelectedId(`git:${ref.path}`);
-                say(
-                  !r
-                    ? "Saved as a copy"
-                    : r.drafts.length === 0
-                      ? "Saved as a copy"
-                      : `Saved. ${r.drafts.length} ${r.drafts.length === 1 ? "entry is" : "entries are"} a draft now${r.skipped.length ? `, ${r.skipped.length} skipped (already drafts)` : ""}`,
-                );
+                afterEdit(ref, r);
               }}
             />
           )}

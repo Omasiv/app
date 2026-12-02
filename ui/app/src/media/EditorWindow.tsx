@@ -6,6 +6,7 @@ import { ThemeProvider } from "@omasiv/theme/web";
 import { fileToBase64 } from "../content/media";
 import { useOnline } from "../sync/useOnline";
 import { ImageEditor } from "./ImageEditor";
+import { fileFromBase64 } from "./mediaFacts";
 
 /**
  * The image editor window (desktop/imageeditor). It takes the image the main window handed over,
@@ -50,7 +51,7 @@ function EditorBody({ bridge }: { bridge: Bridge }) {
         const payload = await api.take();
         const next: Opened =
           payload.kind === "file"
-            ? { payload, file: bytesFile(payload) }
+            ? { payload, file: fileFromBase64(payload.data ?? "", payload.name, payload.mime) }
             : { payload, item: await findStored(bridge, payload) };
         if (live) setOpened(next);
       } catch (e) {
@@ -95,14 +96,6 @@ function EditorBody({ bridge }: { bridge: Bridge }) {
       onDirtyChange={(dirty) => void api.setDirty(dirty)}
     />
   );
-}
-
-/** The bytes of a file the main window handed over, as a File the editor can read. */
-function bytesFile(payload: EditorPayload): File {
-  const bin = atob(payload.data ?? "");
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new File([bytes], payload.name, { type: payload.mime });
 }
 
 /**
