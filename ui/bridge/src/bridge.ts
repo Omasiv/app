@@ -1,6 +1,7 @@
 import type { ImageFix, ImageLocation } from "./types/image";
 import type { UpdatesBridge } from "./types/updates";
 import type { CaptureBridge } from "./types/capture";
+import type { ImageEditorBridge } from "./types/imageEditor";
 import type { NotificationsBridge } from "./types/notifications";
 import type {
   ActivityPage,
@@ -211,6 +212,8 @@ export interface Bridge {
   updates?: UpdatesBridge;
   /** Desktop: the capture hotkey and window (ADR 0076). Absent where the shell has none. */
   capture?: CaptureBridge;
+  /** Desktop: the image editor window. Absent where the shell has none; the editor is then a dialog. */
+  imageEditor?: ImageEditorBridge;
   /** Desktop: system notifications (ADR 0074). Absent where the shell has none. */
   notifications?: NotificationsBridge;
   siteOverview(siteId: string): Promise<SiteOverview>;

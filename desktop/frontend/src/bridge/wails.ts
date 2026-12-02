@@ -110,6 +110,8 @@ import type { Status as BoundUpdateStatus } from "../../bindings/github.com/omas
 import type { UpdateStatus } from "@omasiv/bridge";
 import { Page as NotifyPage } from "../../bindings/github.com/omasiv/app/desktop/notify";
 import { Page as CapturePage } from "../../bindings/github.com/omasiv/app/desktop/capture";
+import { Page as ImageEditorPage } from "../../bindings/github.com/omasiv/app/desktop/imageeditor";
+import type { EditorPayload, EditorResult } from "@omasiv/bridge";
 import type { NotificationKind, NotificationOutcome, NotificationStatus } from "@omasiv/bridge";
 import { Service } from "../../bindings/github.com/omasiv/app/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/omasiv/app/core/api";
@@ -935,6 +937,65 @@ function toUpdateStatus(s: BoundUpdateStatus): UpdateStatus {
   };
 }
 
+// The image editor's bindings use Go's field names (Go structs carry no JSON tags); the bridge uses
+// the camelCase contract in @omasiv/bridge. These map between the two.
+function toBoundPayload(p: EditorPayload) {
+  return {
+    Kind: p.kind,
+    SiteID: p.siteId,
+    ItemID: p.itemId ?? "",
+    Target: p.target ?? "",
+    Key: p.key ?? "",
+    Name: p.name,
+    Mime: p.mime,
+    Data: p.data ?? "",
+  };
+}
+
+function fromBoundPayload(p: {
+  Kind: string;
+  SiteID: string;
+  ItemID: string;
+  Target: string;
+  Key: string;
+  Name: string;
+  Mime: string;
+  Data: string;
+}): EditorPayload {
+  return {
+    kind: p.Kind as EditorPayload["kind"],
+    siteId: p.SiteID,
+    itemId: p.ItemID || undefined,
+    target: p.Target || undefined,
+    key: p.Key || undefined,
+    name: p.Name,
+    mime: p.Mime,
+    data: p.Data || undefined,
+  };
+}
+
+function toBoundResult(r: EditorResult) {
+  return {
+    Kind: r.kind,
+    Ref: r.ref,
+    Edited: r.edited ? { Name: r.edited.name, Mime: r.edited.mime, Data: r.edited.data } : null,
+  };
+}
+
+function fromBoundResult(r: {
+  Kind: string;
+  Ref: unknown;
+  Edited: { Name: string; Mime: string; Data: string } | null;
+}): EditorResult {
+  return {
+    kind: r.Kind as EditorResult["kind"],
+    ref: r.Ref,
+    edited: r.Edited
+      ? { name: r.Edited.Name, mime: r.Edited.Mime, data: r.Edited.Data }
+      : undefined,
+  };
+}
+
 export const wailsBridge: Bridge = {
   capture: {
     shortcut: () => CapturePage.Shortcut(),
@@ -945,6 +1006,15 @@ export const wailsBridge: Bridge = {
     saved: () => CapturePage.Saved(),
     setDirty: (dirty) => CapturePage.SetDirty(dirty),
     onScratchpadChanged: (callback) => Events.On("scratchpad-changed", () => callback()),
+  },
+  imageEditor: {
+    open: (payload) => ImageEditorPage.Open(toBoundPayload(payload)),
+    take: async () => fromBoundPayload(await ImageEditorPage.Take()),
+    finish: (result) => ImageEditorPage.Finish(toBoundResult(result)),
+    close: () => ImageEditorPage.Close(),
+    setDirty: (dirty) => ImageEditorPage.SetDirty(dirty),
+    onResult: (callback) =>
+      Events.On("image-editor-result", (event) => callback(fromBoundResult(event.data))),
   },
   updates: {
     status: async () => toUpdateStatus(await UpdatesPage.Status()),

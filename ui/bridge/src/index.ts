@@ -31,4 +31,5 @@ export * from "./types/sitecopy";
 export * from "./types/cleanup";
 export * from "./types/updates";
 export * from "./types/capture";
+export * from "./types/imageEditor";
 export * from "./types/notifications";
