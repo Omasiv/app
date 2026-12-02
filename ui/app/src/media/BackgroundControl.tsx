@@ -1,4 +1,13 @@
-import { Button, Chip, ColorField, Segmented, TextField } from "@omasiv/components";
+import { useRef, type PointerEvent } from "react";
+import {
+  Button,
+  Chip,
+  CloseIcon,
+  ColorField,
+  IconButton,
+  Segmented,
+  TextField,
+} from "@omasiv/components";
 import {
   FILL_MODES,
   MESH_WHERE,
@@ -33,18 +42,38 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
   const setStops = (next: Stop[]) => {
     if (fill.mode === "linear" || fill.mode === "radial") onChange({ ...fill, stops: next });
   };
+  // Dragging a stop along the bar moves it: the position is the pointer's share of the bar.
+  const bar = useRef<HTMLDivElement>(null);
+  const dragging = useRef<number | null>(null);
+  const startStop = (i: number) => (e: PointerEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragging.current = i;
+  };
+  const moveStop = (e: PointerEvent<HTMLElement>) => {
+    const i = dragging.current;
+    const r = bar.current?.getBoundingClientRect();
+    if (i === null || !r || !r.width || !stops) return;
+    const pos = Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)));
+    setStops(stops.map((y, j) => (j === i ? { ...y, pos } : y)));
+  };
+  const endStop = () => {
+    dragging.current = null;
+  };
   const presets = fill.mode === "none" ? [] : PRESETS[fill.mode];
   const current = presets.find((p) => sameFill(p.fill, fill));
   return (
     <section aria-label="Background">
       <h4>Background</h4>
-      <Segmented
-        compact
-        label="Background type"
-        value={fill.mode}
-        onChange={setMode}
-        options={FILL_MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
-      />
+      <div className="md-center">
+        <Segmented
+          compact
+          label="Background type"
+          value={fill.mode}
+          onChange={setMode}
+          options={FILL_MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+        />
+      </div>
       {presets.length > 0 && (
         <div className="md-gpre" role="radiogroup" aria-label="Background presets">
           {presets.map((p) => (
@@ -61,11 +90,6 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
         </div>
       )}
       {fill.mode !== "none" && <div className="md-gname">{current?.name ?? "Custom"}</div>}
-      {fill.mode === "none" && (
-        <p className="md-hint">
-          Transparent areas stay transparent. JPEG has no transparency, so it goes on white.
-        </p>
-      )}
       {fill.mode === "solid" && (
         <Color
           value={fill.color}
@@ -76,6 +100,7 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
       {stops && (
         <>
           <div
+            ref={bar}
             className="md-stops"
             style={{
               background: `linear-gradient(90deg,${[...stops]
@@ -84,9 +109,12 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
                 .join(",")})`,
             }}
             aria-hidden="true"
+            onPointerMove={moveStop}
+            onPointerUp={endStop}
+            onPointerCancel={endStop}
           >
             {stops.map((x, i) => (
-              <i key={i} style={{ left: `${x.pos}%` }}>
+              <i key={i} style={{ left: `${x.pos}%` }} onPointerDown={startStop(i)}>
                 <em style={{ background: x.color }} />
               </i>
             ))}
@@ -94,55 +122,60 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
           <ul className="md-stoplist" aria-label="Colour stops">
             {stops.map((x, i) => (
               <li key={i}>
-                <Color
-                  value={x.color}
-                  label={`Stop ${i + 1}`}
-                  onChange={(color) =>
-                    setStops(stops.map((y, j) => (j === i ? { ...y, color } : y)))
-                  }
-                />
-                <TextField
-                  label={`Stop ${i + 1} position, percent`}
-                  hideLabel
-                  size="small"
-                  type="number"
-                  input={{ min: 0, max: 100 }}
-                  value={String(x.pos)}
-                  onChange={(v) =>
-                    setStops(
-                      stops.map((y, j) =>
-                        j === i ? { ...y, pos: Math.min(100, Math.max(0, Number(v) || 0)) } : y,
-                      ),
-                    )
-                  }
-                />
+                <span className="md-stopcolor">
+                  <Color
+                    value={x.color}
+                    label={`Stop ${i + 1}`}
+                    onChange={(color) =>
+                      setStops(stops.map((y, j) => (j === i ? { ...y, color } : y)))
+                    }
+                  />
+                </span>
+                <span className="md-stoppos">
+                  <TextField
+                    label={`Stop ${i + 1} position, percent`}
+                    hideLabel
+                    size="small"
+                    type="number"
+                    input={{ min: 0, max: 100 }}
+                    value={String(x.pos)}
+                    onChange={(v) =>
+                      setStops(
+                        stops.map((y, j) =>
+                          j === i ? { ...y, pos: Math.min(100, Math.max(0, Number(v) || 0)) } : y,
+                        ),
+                      )
+                    }
+                  />
+                </span>
                 <span className="md-muted">%</span>
                 {stops.length > 2 && (
-                  <Button
-                    variant="link"
-                    aria-label={`Remove stop ${i + 1}`}
+                  <IconButton
+                    size="small"
+                    label={`Remove stop ${i + 1}`}
                     onPress={() => setStops(stops.filter((_, j) => j !== i))}
                   >
-                    Remove
-                  </Button>
+                    <CloseIcon />
+                  </IconButton>
                 )}
               </li>
             ))}
           </ul>
           {stops.length < 8 && (
-            <Button
-              size="small"
-              onPress={() =>
-                setStops([...stops, { color: stops[stops.length - 1]!.color, pos: 100 }])
-              }
-            >
-              + Stop
-            </Button>
+            <div className="md-addstop">
+              <Button
+                onPress={() =>
+                  setStops([...stops, { color: stops[stops.length - 1]!.color, pos: 100 }])
+                }
+              >
+                + Stop
+              </Button>
+            </div>
           )}
         </>
       )}
       {fill.mode === "linear" && (
-        <label className="md-angle">
+        <label className="md-angle md-centre">
           <span
             className="md-dial"
             style={{ ["--a" as string]: `${fill.angle}deg` }}
@@ -150,21 +183,23 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
           >
             <i />
           </span>
-          <TextField
-            label="Angle in degrees"
-            hideLabel
-            size="small"
-            type="number"
-            value={String(fill.angle)}
-            onChange={(v) =>
-              onChange({ ...fill, angle: ((Math.round(Number(v)) % 360) + 360) % 360 })
-            }
-          />
+          <span className="md-angnum">
+            <TextField
+              label="Angle in degrees"
+              hideLabel
+              size="small"
+              type="number"
+              value={String(fill.angle)}
+              onChange={(v) =>
+                onChange({ ...fill, angle: ((Math.round(Number(v)) % 360) + 360) % 360 })
+              }
+            />
+          </span>
           <span className="md-muted">degrees</span>
         </label>
       )}
       {fill.mode === "radial" && (
-        <div className="md-angle">
+        <div className="md-angle md-centre">
           <span className="md-muted">Centre</span>
           <Segmented
             compact
@@ -203,7 +238,7 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
         </ul>
       )}
       {fill.mode !== "none" && (
-        <p className="md-hint">Fills transparent areas and any canvas padding.</p>
+        <p className="md-hint md-fillnote">Fills transparent areas and any canvas padding.</p>
       )}
     </section>
   );

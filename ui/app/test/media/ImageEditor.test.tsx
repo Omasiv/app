@@ -37,11 +37,13 @@ test.each(["Linear", "Solid", "None"])(
     );
     const user = userEvent.setup();
     const editor = within(screen.getByRole("dialog", { name: "Edit photo.jpg" }));
-    await user.click(editor.getByRole("radio", { name: "Background" }));
+    await user.click(screen.getByRole("button", { name: "Frame" }));
     await user.click(editor.getByRole("radio", { name: "Linear" }));
     await user.click(editor.getByRole("radio", { name: "Sea" }));
     await user.click(editor.getByRole("button", { name: "+ Stop" }));
     if (mode !== "Linear") await user.click(editor.getByRole("radio", { name: mode }));
+    // With no background there is nothing to save yet, so turn the picture once.
+    if (mode === "None") await user.click(editor.getByRole("button", { name: "Rotate left" }));
     expect(bridge.calls.some((c) => c.method === "previewImageEdit")).toBe(false);
     await user.click(editor.getByRole("button", { name: "Save…" }));
     await user.click(
@@ -115,7 +117,7 @@ test("⌘S opens the save sheet once the picture has changes", async () => {
   await user.keyboard("{Control>}s{/Control}");
   expect(screen.queryByRole("dialog", { name: "Save the edited image" })).toBeNull();
   await user.click(
-    within(screen.getByRole("toolbar", { name: "Rotate and flip" })).getByRole("button", {
+    within(screen.getByRole("toolbar", { name: "Image tools" })).getByRole("button", {
       name: "Flip horizontally",
     }),
   );
@@ -124,7 +126,7 @@ test("⌘S opens the save sheet once the picture has changes", async () => {
   expect(await screen.findByRole("dialog", { name: "Save the edited image" })).toBeTruthy();
 });
 
-test("large stored images offer the Size tab and keep rotate/flip in their toolbar", async () => {
+test("a large stored image offers to resize it, and rotate and flip stay in the tool bar", async () => {
   render(
     <ImageEditor
       bridge={createFakeBridge(sampleSeed())}
@@ -135,13 +137,13 @@ test("large stored images offer the Size tab and keep rotate/flip in their toolb
     />,
   );
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Go to Size" }));
-  expect(screen.getByRole("radio", { name: "Size" }).getAttribute("aria-checked")).toBe("true");
-  const toolbar = within(screen.getByRole("toolbar", { name: "Rotate and flip" }));
+  await user.click(screen.getByRole("button", { name: "Resize myself" }));
+  expect(screen.getByRole("button", { name: "Size" }).getAttribute("aria-pressed")).toBe("true");
+  const toolbar = within(screen.getByRole("toolbar", { name: "Image tools" }));
   await user.click(toolbar.getByRole("button", { name: "Flip horizontally" }));
   expect(
     toolbar.getByRole("button", { name: "Flip horizontally" }).getAttribute("aria-pressed"),
   ).toBe("true");
-  expect(screen.queryByRole("button", { name: "Check size" })).toBeNull();
-  expect(screen.queryByRole("radio", { name: "Compare" })).toBeNull();
+  // A flip changes the shape, so Split is off, and says why.
+  expect(screen.getByRole("radio", { name: "Split" }).hasAttribute("disabled")).toBe(true);
 });

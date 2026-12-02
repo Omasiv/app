@@ -13,4 +13,5 @@ export * from "./SearchPill";
 export * from "./MessageField";
 export * from "./web/ResizeSeparator";
 export * from "./web/ComparisonHandle";
+export * from "./web/CropBox";
 export * from "./web/NavigationList";

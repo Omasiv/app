@@ -448,7 +448,7 @@ test("an image can be converted in the editor and saved as a copy", async () => 
   await user.click(await screen.findByRole("button", { name: "1.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
-  await user.click(within(dialog).getByRole("radio", { name: "Output" }));
+  await user.click(within(dialog).getByRole("button", { name: "Output" }));
   await user.click(
     within(dialog).getByRole("checkbox", { name: "Keep the original format and quality" }),
   );
@@ -487,6 +487,8 @@ test("converting can update the entries that use the image, as drafts", async ()
       .some((s) => s.textContent?.includes("10 B")),
   ).toBe(true);
   expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false);
+  // Save… is for a picture that has changed: turn it once.
+  await user.click(within(dialog).getByRole("button", { name: "Rotate right" }));
   const saveBtn = within(dialog).getByRole("button", { name: "Save…" }) as HTMLButtonElement;
   await vi.waitFor(() => expect(saveBtn.disabled).toBe(false));
   await user.click(saveBtn);
@@ -606,6 +608,7 @@ test("edits an object storage image and saves a separate copy", async () => {
   await user.click(await screen.findByRole("button", { name: "photo.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = screen.getByRole("dialog", { name: "Edit photo.jpg" });
+  await user.click(within(dialog).getByRole("button", { name: "Rotate right" }));
   const save = within(dialog).getByRole("button", { name: "Save…" }) as HTMLButtonElement;
   await vi.waitFor(() => expect(save.disabled).toBe(false));
   await user.click(save);
@@ -636,9 +639,14 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
       }
     ).edit;
 
-  await user.click(within(dialog).getByRole("radio", { name: "Frame" }));
-  await user.click(within(dialog).getByRole("radio", { name: "Link card" }));
-  await user.click(within(dialog).getByRole("radio", { name: "Background" }));
+  await user.click(within(dialog).getByRole("button", { name: "Frame" }));
+  // A link-card canvas, entered in the number fields: 1200 × 630.
+  fireEvent.change(within(dialog).getByRole("spinbutton", { name: "Canvas width" }), {
+    target: { value: "1200" },
+  });
+  fireEvent.change(within(dialog).getByRole("spinbutton", { name: "Canvas height" }), {
+    target: { value: "630" },
+  });
   await user.click(within(dialog).getByRole("radio", { name: "Mesh" }));
   expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false);
   await user.click(within(dialog).getByRole("button", { name: "Save…" }));
@@ -710,7 +718,7 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   expect(within(add).queryByRole("button", { name: "Edit report.pdf" })).toBeNull();
   await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
   const editor = await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" });
-  await user.click(within(editor).getByRole("radio", { name: "Output" }));
+  await user.click(within(editor).getByRole("button", { name: "Output" }));
   await user.click(
     within(editor).getByRole("checkbox", { name: "Keep the original format and quality" }),
   );
@@ -738,7 +746,7 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   expect(within(add).getByText("Harbour Dawn.jpg")).toBeTruthy();
   await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
   const secondEditor = await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" });
-  await user.click(within(secondEditor).getByRole("radio", { name: "Output" }));
+  await user.click(within(secondEditor).getByRole("button", { name: "Output" }));
   await user.click(
     within(secondEditor).getByRole("checkbox", { name: "Keep the original format and quality" }),
   );
@@ -775,8 +783,8 @@ test("closing the editor with changes asks first; an untouched editor closes at 
 
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
-  await user.click(within(dialog).getByRole("radio", { name: "Frame" }));
-  await user.click(within(dialog).getByRole("radio", { name: "Square" }));
+  await user.click(within(dialog).getByRole("button", { name: "Frame" }));
+  await user.type(within(dialog).getByRole("spinbutton", { name: "Canvas width" }), "1");
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   const guard = await screen.findByRole("alertdialog", { name: "Discard this edit?" });
   await user.click(within(guard).getByRole("button", { name: "Keep editing" }));

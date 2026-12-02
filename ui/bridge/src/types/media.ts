@@ -57,9 +57,17 @@ export interface ImageEditOps {
   crop?: { x: number; y: number; w: number; h: number };
   /** Resize to this width, keeping the aspect; never larger than the original. */
   width?: number;
+  /** With `width`: resize to exactly width × height (the aspect may change); each side capped at the original. */
+  height?: number;
   /** Both set: centre the image on a canvas this size (scaled down to fit). */
   canvasW?: number;
   canvasH?: number;
+  /** Gap between the canvas edge and the picture: 0-40, a percent of the canvas's shorter side. */
+  inset?: number;
+  /** Corner radius of the canvas, 0-50 as a percent of its shorter side. */
+  outerRadius?: number;
+  /** Corner radius of the picture, 0-50 as a percent of its shorter side. */
+  innerRadius?: number;
   /** #rrggbb: fills transparency and canvas padding. */
   background?: string;
   /** Replaces `background`; set one or the other. */

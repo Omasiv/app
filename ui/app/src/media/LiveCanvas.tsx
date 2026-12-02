@@ -8,7 +8,13 @@ export interface LiveEdit {
   flipV: boolean;
   crop: { x: number; y: number; w: number; h: number } | null;
   width: number | "";
+  /** With width: the exact height, which may change the aspect. */
+  height: number | "";
   canvas: { w: number; h: number } | null;
+  /** Percents of the canvas's shorter side (the inset), and of the picture's or canvas's (the radii). */
+  inset: number;
+  outer: number;
+  inner: number;
   fill: Fill;
 }
 
@@ -34,12 +40,18 @@ export function geometry(nat: { w: number; h: number }, e: LiveEdit): Geometry {
       }
     : { x: 0, y: 0, w: rot.w, h: rot.h };
   let box = { w: cut.w, h: cut.h };
-  if (e.width && e.width < box.w) {
+  if (e.width && e.height) {
+    box = { w: Math.min(e.width, box.w), h: Math.min(e.height, box.h) };
+  } else if (e.width && e.width < box.w) {
     box = { w: e.width, h: Math.max(1, Math.round((box.h * e.width) / box.w)) };
   }
   if (!e.canvas) return { out: box, box, rot, cut };
-  if (box.w > e.canvas.w || box.h > e.canvas.h) {
-    const k = Math.min(e.canvas.w / box.w, e.canvas.h / box.h);
+  // The inset keeps a margin round the picture, the same as the core: a percent of the shorter side.
+  const margin = Math.floor((Math.min(e.canvas.w, e.canvas.h) * e.inset) / 100);
+  const aw = Math.max(1, e.canvas.w - 2 * margin);
+  const ah = Math.max(1, e.canvas.h - 2 * margin);
+  if (box.w > aw || box.h > ah) {
+    const k = Math.min(aw / box.w, ah / box.h);
     box = { w: Math.max(1, Math.floor(box.w * k)), h: Math.max(1, Math.floor(box.h * k)) };
   }
   return { out: { ...e.canvas }, box, rot, cut };
@@ -76,9 +88,11 @@ export function LiveCanvas({
       const bh = geo.box.h * k;
       const cx = cv.width / 2;
       const cy = cv.height / 2;
+      // The inner radius rounds the picture's corners, as a percent of its shorter side.
+      const r = (edit.inner * Math.min(bw, bh)) / 100;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(cx - bw / 2, cy - bh / 2, bw, bh);
+      ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, r);
       ctx.clip();
       ctx.translate(cx, cy);
       ctx.scale(bw / geo.cut.w, bh / geo.cut.h);
@@ -92,13 +106,22 @@ export function LiveCanvas({
       ctx.restore();
     });
     return () => cancelAnimationFrame(id);
-  }, [img, edit.rotate, edit.flipH, edit.flipV, geo, width, height]);
+  }, [img, edit.rotate, edit.flipH, edit.flipV, edit.inner, geo, width, height]);
+  // The outer radius rounds the canvas's corners, as a percent of its shorter side, on screen.
+  const scale = geo.out.w ? width / geo.out.w : 1;
+  const outerRadius = (edit.outer * Math.min(geo.out.w, geo.out.h) * scale) / 100;
   return (
     <canvas
       ref={ref}
       role="img"
       aria-label="The edited image"
-      style={{ width, height, display: "block", background: fillCss(edit.fill) }}
+      style={{
+        width,
+        height,
+        display: "block",
+        background: fillCss(edit.fill),
+        borderRadius: outerRadius,
+      }}
     />
   );
 }

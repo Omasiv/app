@@ -555,3 +555,96 @@ body.ctl-resizing iframe {
   outline: 0;
   box-shadow: 0 0 0 3px var(--accent);
 }
+
+/* CropBox (ui/components): a box over a picture, with a ring, corner handles and thirds. */
+.ctl-cropbox {
+  position: absolute;
+  box-sizing: border-box;
+  box-shadow:
+    0 0 0 1px var(--panel),
+    0 0 0 2px var(--accent);
+  cursor: move;
+  touch-action: none;
+}
+
+.ctl-cropbox:focus-visible {
+  outline: 0;
+  box-shadow:
+    0 0 0 1px var(--panel),
+    0 0 0 2px var(--accent),
+    0 0 0 5px var(--accent-weak);
+}
+
+.ctl-cropbox-third {
+  position: absolute;
+  background: var(--panel);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.ctl-cropbox-third-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.ctl-cropbox-third-h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.ctl-cropbox-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--accent);
+  border-style: solid;
+  border-width: 0;
+}
+
+.ctl-cropbox-corner-tl {
+  left: -4px;
+  top: -4px;
+  border-left-width: 4px;
+  border-top-width: 4px;
+  cursor: nwse-resize;
+}
+
+.ctl-cropbox-corner-tr {
+  right: -4px;
+  top: -4px;
+  border-right-width: 4px;
+  border-top-width: 4px;
+  cursor: nesw-resize;
+}
+
+.ctl-cropbox-corner-bl {
+  left: -4px;
+  bottom: -4px;
+  border-left-width: 4px;
+  border-bottom-width: 4px;
+  cursor: nesw-resize;
+}
+
+.ctl-cropbox-corner-br {
+  right: -4px;
+  bottom: -4px;
+  border-right-width: 4px;
+  border-bottom-width: 4px;
+  cursor: nwse-resize;
+}
+
+.ctl-cropbox-size {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--glass);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}

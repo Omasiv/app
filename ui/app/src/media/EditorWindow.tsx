@@ -79,6 +79,7 @@ function EditorBody({ bridge }: { bridge: Bridge }) {
   }
   return (
     <ImageEditor
+      inWindow
       bridge={bridge}
       siteId={opened.payload.siteId}
       online={online}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createIcon } from "./createIcon";
 
 export const SearchIcon = createIcon(
@@ -18,6 +19,127 @@ export const ListIcon = createIcon("ListIcon", <path d="M4 6h16M4 12h16M4 18h16"
 export const PlusIcon = createIcon("PlusIcon", <path d="M12 5v14M5 12h14" />);
 
 export const CloseIcon = createIcon("CloseIcon", <path d="M6 6l12 12M18 6L6 18" />);
+
+// The image editor's icons, drawn on a 16-unit grid and scaled to this 24-unit box.
+const editorIcon = (paths: ReactNode) => (
+  <g transform="scale(1.5)" strokeWidth={1.6}>
+    {paths}
+  </g>
+);
+
+// Rotate: a circular arc from the side, with a corner arrow at its end, drawn clockwise (right)
+// and anticlockwise (left, its mirror image).
+export const RotateLeftIcon = createIcon(
+  "RotateLeftIcon",
+  editorIcon(
+    <>
+      <path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9" />
+      <path d="M2.5 2.5v3.5H6" />
+    </>,
+  ),
+);
+
+export const RotateRightIcon = createIcon(
+  "RotateRightIcon",
+  editorIcon(
+    <>
+      <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" />
+      <path d="M13.5 2.5v3.5H10" />
+    </>,
+  ),
+);
+
+// Flip: a mirror axis with a solid triangle on each side of it.
+export const FlipHorizontalIcon = createIcon(
+  "FlipHorizontalIcon",
+  editorIcon(
+    <>
+      <path d="M8 1.5v13" />
+      <path d="M6.5 4 2 12h4.5z" />
+      <path d="M9.5 4 14 12H9.5z" />
+    </>,
+  ),
+);
+
+export const FlipVerticalIcon = createIcon(
+  "FlipVerticalIcon",
+  editorIcon(
+    <>
+      <path d="M1.5 8h13" />
+      <path d="M4 6.5h8L8 2z" />
+      <path d="M4 9.5h8L8 14z" />
+    </>,
+  ),
+);
+
+export const CropIcon = createIcon(
+  "CropIcon",
+  editorIcon(
+    <>
+      <path d="M4 1.5V12h10.5" />
+      <path d="M1.5 4H12v10.5" />
+    </>,
+  ),
+);
+
+export const ResizeIcon = createIcon(
+  "ResizeIcon",
+  editorIcon(
+    <>
+      <path d="M9.5 2.5h4v4" />
+      <path d="M13.5 2.5 9 7" />
+      <path d="M6.5 13.5h-4v-4" />
+      <path d="M2.5 13.5 7 9" />
+    </>,
+  ),
+);
+
+export const FrameIcon = createIcon(
+  "FrameIcon",
+  editorIcon(
+    <>
+      <rect x="1.5" y="1.5" width="13" height="13" rx="2" />
+      <rect x="4.5" y="5" width="7" height="6" rx="1" />
+    </>,
+  ),
+);
+
+export const FillIcon = createIcon(
+  "FillIcon",
+  editorIcon(
+    <>
+      <rect x="1.5" y="1.5" width="13" height="13" rx="2" />
+      <path d="M1.8 9.2 9.2 1.8" />
+      <path d="M5 14.2l9.2-9.2" />
+    </>,
+  ),
+);
+
+export const ExportIcon = createIcon(
+  "ExportIcon",
+  editorIcon(
+    <>
+      <path d="M9 1.5H4A1.5 1.5 0 0 0 2.5 3v10A1.5 1.5 0 0 0 4 14.5h8a1.5 1.5 0 0 0 1.5-1.5V6z" />
+      <path d="M9 1.5V6h4.5" />
+      <path d="M5.5 10.5h5" />
+    </>,
+  ),
+);
+
+export const PencilIcon = createIcon(
+  "PencilIcon",
+  editorIcon(<path d="M10.5 2.5l3 3L6 13H3v-3z" />),
+);
+
+export const SplitIcon = createIcon(
+  "SplitIcon",
+  editorIcon(
+    <>
+      <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+      <path d="M8 1v14" />
+    </>,
+  ),
+);
 
 export const CheckIcon = createIcon("CheckIcon", <path d="M5 12l5 5 9-10" />);
 

@@ -7,7 +7,11 @@ const edit = (changes: Partial<LiveEdit> = {}): LiveEdit => ({
   flipV: false,
   crop: null,
   width: "",
+  height: "",
   canvas: null,
+  inset: 0,
+  outer: 0,
+  inner: 0,
   fill: { mode: "none" },
   ...changes,
 });
@@ -45,4 +49,14 @@ test("a subpixel crop retains at least one pixel", () => {
   expect(
     geometry({ w: 10, h: 10 }, edit({ crop: { x: 0.1, y: 0.1, w: 0.001, h: 0.001 } })).box,
   ).toEqual({ w: 1, h: 1 });
+});
+
+test("an inset keeps a margin round the picture, as a percent of the canvas's shorter side", () => {
+  // The same as the core: 10% of 100px is a 10px margin, so the picture fits 80×80: 200×100 → 80×40.
+  const g = geometry(
+    { w: 200, h: 100 },
+    edit({ canvas: { w: 100, h: 100 }, inset: 10, fill: { mode: "solid", color: "#ffffff" } }),
+  );
+  expect(g.out).toEqual({ w: 100, h: 100 });
+  expect(g.box).toEqual({ w: 80, h: 40 });
 });

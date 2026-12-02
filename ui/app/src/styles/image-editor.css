@@ -1,79 +1,21 @@
-/* The image editor window: a full-window stage, a floating tool bar and a floating tool card. */
+/*
+ * The image editor window: a title bar with the file, the view, the sizes and the actions; the
+ * picture in the space the floating layers leave; a floating tool bar at the bottom centre and a
+ * floating tool card at the top right. Only the floating layers have elevation.
+ */
 
-.ie-stage {
-  position: relative;
+.ie-window {
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  height: 100%;
   min-height: 0;
+  background: var(--color-bg);
 }
 
-.ie-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--hair);
-}
-
-.ie-picture {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-/* The floating layer sits over the picture, centred at the bottom. Only it has elevation. */
-.ie-float {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.ie-float > * {
-  pointer-events: auto;
-}
-
-.ie-toolbar {
-  padding: 4px;
-  border-radius: var(--radius-2);
-  background: var(--glass);
-  box-shadow: var(--float);
-}
-
-.ie-card {
-  width: min(420px, calc(100vw - 32px));
-  max-height: min(60vh, 520px);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-2);
-  background: var(--glass);
-  box-shadow: var(--float);
-  overflow: hidden;
-}
-
-.ie-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--hair);
-}
-
-.ie-card-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+/* Inside the full-size dialog (the library), the editor fills the dialog's body. */
+.ie-window.ie-in-dialog {
+  height: calc(100vh - 120px);
+  min-height: 480px;
 }
 
 /* The window's opening and failure lines, shown before the editor is ready. */
@@ -85,8 +27,348 @@
   padding: 24px;
 }
 
+/* ---------- Title bar: one line, the file on the left, the actions on the right ---------- */
+.ie-top {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.ie-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.ie-name b {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ie-name span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ie-readout {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ie-readout b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ie-bad {
+  color: var(--amber);
+}
+
+.ie-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Banners sit under the title bar and push the picture down; they never cover it. */
+.ie-banners {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hair);
+}
+
+/* ---------- The picture: fits the space the floating layers leave ---------- */
+.ie-picture {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ie-fit {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  bottom: 80px;
+}
+
+.ie-fit .md-stage-area {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* With a card open, the picture stops short of it on the right. */
+.ie-picture.has-card .ie-fit {
+  right: 372px;
+}
+
+/* ---------- Floating layers: the tool bar at the bottom centre, the card at the top right ---------- */
+.ie-float {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+/* A tool's icon and label share one centred line; the icon is a block so it sits on the text's middle. */
+.ie-tool-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 32px;
+  line-height: 1;
+}
+
+.ie-tool-inner svg {
+  display: block;
+  flex: none;
+}
+
+.ie-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+/* The card fills the height of the picture area, so its contents scroll inside it, not behind it. */
+.ie-card-slot {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  right: 16px;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+}
+
+.ie-card {
+  width: 340px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-2);
+  background: var(--glass);
+  box-shadow: var(--float);
+  overflow: hidden;
+}
+
+.ie-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.ie-card-title {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .ie-card-body {
-  padding: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   overflow: auto;
   min-height: 0;
+}
+
+/* Two columns of controls side by side, such as the three spacing sliders. */
+.ie-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+.ie-gcell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A group of the card set apart by a hairline, such as the background under the frame. */
+.ie-section {
+  border-top: 1px solid var(--hair);
+  padding-top: 14px;
+}
+
+/* The card's parts: a labelled group, a line of chips, a row of fields, a result line. */
+.ie-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ie-glabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ie-glabel b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ie-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ie-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ie-num {
+  display: inline-block;
+  min-width: 72px;
+}
+
+/* The preview box of a crop shape: a fixed square so every row lines up. */
+.ie-shape-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.ie-shape-icon i {
+  display: block;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+/* One side of the canvas: a name, a slider filling the row, then the number and its unit. */
+.ie-dimrow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 84px 18px;
+  align-items: center;
+  gap: 10px;
+}
+
+.ie-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ie-end {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ie-result {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ie-result b {
+  font-weight: 600;
+}
+
+.ie-filesize {
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+
+/* The save sheet's facts: name, where, result. */
+/* The save sheet: one column, the same gap between its parts. */
+.ie-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* What will be saved: labels small and muted, values in the main text colour, rows evenly spaced. */
+.ie-facts {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: baseline;
+  gap: 10px 16px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-2);
+  background: var(--sunk);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ie-facts dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ie-facts dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.ie-fact-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* At the minimum window width (900 px), the tool and view labels and the before dimensions go. */
+@media (max-width: 960px) {
+  .ie-card {
+    width: 300px;
+  }
+
+  .ie-picture.has-card .ie-fit {
+    right: 332px;
+  }
+
+  .ie-lab,
+  .ie-dims {
+    display: none;
+  }
 }

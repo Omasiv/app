@@ -979,26 +979,36 @@
   min-height: 120px;
 }
 
+/* A row of choices centred across the card. */
+.md-center {
+  display: flex;
+  justify-content: center;
+}
+
 .md-gpre {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+  margin-top: 12px;
 }
 .md-gname {
   font-size: 11.5px;
   color: var(--muted);
+  margin-top: 2px;
 }
 .md-stops {
   position: relative;
   height: 14px;
   border-radius: 7px;
   box-shadow: inset 0 0 0 1px var(--hair);
-  margin: 6px 6px 2px;
+  margin: 12px 10px 10px;
 }
 .md-stops i {
   position: absolute;
   top: -3px;
   width: 0;
+  cursor: ew-resize;
+  touch-action: none;
 }
 .md-stops em {
   position: absolute;
@@ -1015,12 +1025,32 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 .md-stoplist li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+}
+/* A stop row: the colour takes the spare width; the position is a fixed, narrow field. */
+.md-stopcolor {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.md-stopcolor > * {
+  flex: 1;
+  min-width: 0;
+}
+.md-stoppos {
+  flex: none;
+  width: 80px;
+  display: flex;
+}
+.md-stoppos > * {
+  flex: 1;
+  min-width: 0;
 }
 .md-stopc {
   display: inline-flex;
@@ -1030,7 +1060,35 @@
 .md-angle {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* The radial centre choice sits apart from the stops above it, and the note apart from it. */
+.md-centre {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+.md-fillnote {
+  margin-top: 12px;
+}
+/* The angle field keeps its own narrow width beside the dial. */
+.md-angnum {
+  flex: none;
+  width: 96px;
+  display: flex;
+}
+.md-angnum > * {
+  flex: 1;
+  min-width: 0;
+}
+/* "+ Stop" sits apart from the rows above and fills the card's width. */
+.md-addstop {
+  margin-top: 12px;
+}
+.md-addstop > * {
+  width: 100%;
+  justify-content: center;
 }
 .md-num {
   width: 76px;
