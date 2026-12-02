@@ -1,14 +1,17 @@
-omasiv brand export: mark R3b
-=============================
+omasiv brand export: mark (three lines)
+=======================================
 
-The mark is an open "o" ring (bottom-right quadrant missing) with five
-evenly spaced document lines. The third line is the accent.
+The mark is an open "o" ring (bottom-right quadrant missing) with three
+document lines. The middle line is the accent. Geometry is from Assets/Logo.svg.
 
 FOLDERS
   svg/mark/       Full mark. light, dark, mono-ink, mono-paper, on-dusk.
                   mark-small-* are heavier-stroke versions for sizes under 40px.
-  svg/parts/      Ring and each of the five lines as separate shapes
-                  (light/ and dark/), positioned in the same 526x451 frame.
+  svg/with-background/
+                  Light, dark and on-dusk marks and lockups on their ground:
+                  on-paper, on-night, on-dusk.
+  svg/parts/      Ring and lines as separate shapes (light/ and dark/), in the
+                  same 526x451 frame. Still the five-line set; not regenerated.
   svg/wordmark/   "omasiv" in Newsreader Medium, outlined to paths (no font
                   needed). ink, moonlight, paper, dusk.
   svg/lockup/     Horizontal (mark left of wordmark) and stacked lockups.
