@@ -669,7 +669,19 @@ export function ImageEditor({
                     to custom.
                   </p>
                 </section>
-                <BackgroundControl fill={fill} onChange={setFill} />
+                <BackgroundControl
+                  fill={fill}
+                  onChange={(next) => {
+                    // A first background needs room to show: add a canvas the size of the picture
+                    // and shrink the picture to 80% inside it. An existing canvas is kept, and so
+                    // is a width the person already set.
+                    if (fill.mode === "none" && next.mode !== "none" && !canvasSize && baseW) {
+                      setCanvasSize({ w: baseW, h: baseH });
+                      if (!width) setWidth(Math.max(1, Math.round(baseW * 0.8)));
+                    }
+                    setFill(next);
+                  }}
+                />
               </>
             )}
             {tab === "output" && (
