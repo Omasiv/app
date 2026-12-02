@@ -24,10 +24,27 @@ export class Edit {
     "width"?: number;
 
     /**
+     * Height, with Width, resizes to exactly Width×Height, which may change the aspect; each side is
+     * capped at the original's. Without Width it is an error.
+     */
+    "height"?: number;
+
+    /**
      * CanvasW and CanvasH, both set, put the image centred on a canvas that size (scaled down to fit, never up).
      */
     "canvasW"?: number;
     "canvasH"?: number;
+
+    /**
+     * Inset is the gap between the canvas edge and the picture, 0 to 40 as a percent of the canvas's shorter side.
+     */
+    "inset"?: number;
+
+    /**
+     * OuterRadius rounds the canvas corners, and InnerRadius the picture's, each 0 to 50 as a percent of its shorter side.
+     */
+    "outerRadius"?: number;
+    "innerRadius"?: number;
 
     /**
      * Background is a #rrggbb colour put behind the image: it fills transparent areas and any canvas padding. "" leaves transparency (padding is then transparent too).
@@ -64,13 +81,13 @@ export class Edit {
      */
     static createFrom($$source: any = {}): Edit {
         const $$createField3_0 = $$createType1;
-        const $$createField8_0 = $$createType3;
+        const $$createField12_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("crop" in $$parsedSource) {
             $$parsedSource["crop"] = $$createField3_0($$parsedSource["crop"]);
         }
         if ("gradient" in $$parsedSource) {
-            $$parsedSource["gradient"] = $$createField8_0($$parsedSource["gradient"]);
+            $$parsedSource["gradient"] = $$createField12_0($$parsedSource["gradient"]);
         }
         return new Edit($$parsedSource as Partial<Edit>);
     }

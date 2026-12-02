@@ -135,6 +135,15 @@ func Process(data []byte, opts Options) (Result, error) {
 }
 
 // shrink scales img down to maxWidth, keeping its aspect; never up.
+// stretch resizes to exactly w×h, each side capped at the picture's own size (never larger).
+func stretch(img image.Image, w, h int) image.Image {
+	b := img.Bounds()
+	w, h = min(w, b.Dx()), min(h, b.Dy())
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	xdraw.CatmullRom.Scale(dst, dst.Bounds(), img, b, xdraw.Src, nil)
+	return dst
+}
+
 func shrink(img image.Image, maxWidth int) image.Image {
 	b := img.Bounds()
 	if maxWidth <= 0 || b.Dx() <= maxWidth {

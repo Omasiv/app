@@ -42,9 +42,17 @@ type Edit struct {
 	Crop   *Rect `json:"crop,omitempty"`
 	// Width resizes to this many pixels wide, keeping the aspect (never larger than the original); 0 keeps the size.
 	Width int `json:"width,omitempty"`
+	// Height, with Width, resizes to exactly Width×Height, which may change the aspect; each side is
+	// capped at the original's. Without Width it is an error.
+	Height int `json:"height,omitempty"`
 	// CanvasW and CanvasH, both set, put the image centred on a canvas that size (scaled down to fit, never up).
 	CanvasW int `json:"canvasW,omitempty"`
 	CanvasH int `json:"canvasH,omitempty"`
+	// Inset is the gap between the canvas edge and the picture, 0 to 40 as a percent of the canvas's shorter side.
+	Inset int `json:"inset,omitempty"`
+	// OuterRadius rounds the canvas corners, and InnerRadius the picture's, each 0 to 50 as a percent of its shorter side.
+	OuterRadius int `json:"outerRadius,omitempty"`
+	InnerRadius int `json:"innerRadius,omitempty"`
 	// Background is a #rrggbb colour put behind the image: it fills transparent areas and any canvas padding. "" leaves transparency (padding is then transparent too).
 	Background string `json:"background,omitempty"`
 	// Gradient is a background that is not one flat colour; it replaces Background (setting both is an error).
@@ -156,20 +164,33 @@ func Apply(data []byte, e Edit) (Result, error) {
 		}
 		img = crop(img, c.Add(b.Min))
 	}
-	if e.Width < 0 || e.CanvasW < 0 || e.CanvasH < 0 || (e.CanvasW > 0) != (e.CanvasH > 0) {
+	if e.Width < 0 || e.Height < 0 || e.CanvasW < 0 || e.CanvasH < 0 ||
+		(e.CanvasW > 0) != (e.CanvasH > 0) {
 		return Result{}, fmt.Errorf(
 			"%w: width and canvas sizes must be positive, and the canvas needs both sides",
 			ErrEdit,
 		)
 	}
-	if e.Width > 0 {
+	if e.Height > 0 && e.Width == 0 {
+		return Result{}, fmt.Errorf("%w: a height needs a width", ErrEdit)
+	}
+	if e.Height > 0 {
+		img = stretch(img, e.Width, e.Height)
+	} else if e.Width > 0 {
 		img = shrink(img, e.Width)
 	}
 	if e.CanvasW > 8000 || e.CanvasH > 8000 {
 		return Result{}, fmt.Errorf("%w: the canvas is limited to 8000 pixels a side", ErrEdit)
 	}
+	fr := frame{inset: e.Inset, outer: e.OuterRadius, inner: e.InnerRadius}
+	if err := fr.check(); err != nil {
+		return Result{}, err
+	}
+	if fr.any() && e.CanvasW == 0 {
+		return Result{}, fmt.Errorf("%w: an inset or a radius needs a canvas", ErrEdit)
+	}
 	if e.CanvasW > 0 {
-		img, err = onCanvas(img, e.CanvasW, e.CanvasH, bg)
+		img, err = onCanvas(img, e.CanvasW, e.CanvasH, fr, bg)
 	} else if bg != nil {
 		b := img.Bounds()
 		img, err = flatten(img, bg, b.Dx(), b.Dy())
@@ -240,20 +261,30 @@ func flatten(
 	return dst, nil
 }
 
-// onCanvas centres img on a w×h canvas, scaled down to fit (never up).
+// onCanvas centres img on a w×h canvas, scaled down to fit (never up). The inset keeps a margin
+// round the picture, the inner radius rounds the picture's corners and the outer radius the canvas's.
 func onCanvas(
 	img image.Image,
 	w, h int,
+	fr frame,
 	bg func(w, h int) (image.Image, error),
 ) (image.Image, error) {
 	b := img.Bounds()
+	margin := min(w, h) * fr.inset / hundred
+	aw, ah := max(1, w-2*margin), max(1, h-2*margin)
 	iw, ih := b.Dx(), b.Dy()
-	if iw > w || ih > h {
-		scale := min(float64(w)/float64(iw), float64(h)/float64(ih))
+	if iw > aw || ih > ah {
+		scale := min(float64(aw)/float64(iw), float64(ah)/float64(ih))
 		iw, ih = max(1, int(float64(iw)*scale)), max(1, int(float64(ih)*scale))
 		scaled := image.NewNRGBA(image.Rect(0, 0, iw, ih))
 		xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), img, b, xdraw.Src, nil)
 		img, b = scaled, scaled.Bounds()
+	}
+	if fr.inner > 0 {
+		pic := image.NewNRGBA(image.Rect(0, 0, iw, ih))
+		draw.Draw(pic, pic.Bounds(), img, b.Min, draw.Src)
+		roundCorners(pic, radius(fr.inner, min(iw, ih)))
+		img, b = pic, pic.Bounds()
 	}
 	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
 	if bg != nil {
@@ -265,6 +296,9 @@ func onCanvas(
 	}
 	at := image.Pt((w-iw)/2, (h-ih)/2)
 	draw.Draw(dst, image.Rectangle{Min: at, Max: at.Add(image.Pt(iw, ih))}, img, b.Min, draw.Over)
+	if fr.outer > 0 {
+		roundCorners(dst, radius(fr.outer, min(w, h)))
+	}
 	return dst, nil
 }
 

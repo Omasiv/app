@@ -31,7 +31,8 @@ export function Finish(r: $models.Result): $CancellablePromise<void> {
 }
 
 /**
- * Open stores the payload and opens the editor window, or focuses it when it is already open.
+ * Open stores the payload and opens the editor window. While an image is open in the editor, it
+ * brings that window forward and returns ErrBusy: the open edit is kept, not replaced.
  */
 export function Open(pl: $models.Payload): $CancellablePromise<void> {
     return $Call.ByID(2629693464, pl);
