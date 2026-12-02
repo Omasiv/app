@@ -1696,6 +1696,7 @@ export const wailsBridge: Bridge = {
   getBuildMarker: async (siteId) => ({ ...(await Service.GetBuildMarker(siteId)) }),
   saveBuildMarker: async (siteId, on) => ({ ...(await Service.SaveBuildMarker(siteId, on)) }),
   removeSite: (siteId) => Service.RemoveSite(siteId),
+  resetLocalData: () => Service.ResetLocalData(),
   getLibrary: async () => toLibrary(await Service.GetLibrary()),
   setLibrary: async (repoUrl, branch, accountId) =>
     toLibrary(await Service.SetLibrary(repoUrl, branch, accountId ?? "")),

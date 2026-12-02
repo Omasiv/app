@@ -93,6 +93,10 @@ func main() {
 	}
 	// A dev build keeps its own folder (see dataFolderName).
 	dataDir := filepath.Join(base, dataFolderName())
+	// A reset from the last run deletes the folder before anything here writes to it.
+	if err := api.ApplyPendingReset(dataDir); err != nil {
+		log.Fatal(err)
+	}
 	// The main window, for the notifier to ask whether it is in front. Set once the app runs.
 	var mainWindow atomic.Pointer[application.WebviewWindow]
 	inFront := func() bool {

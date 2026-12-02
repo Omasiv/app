@@ -1,4 +1,5 @@
-import { Button, Divider, Notice, Select, Switch } from "@omasiv/components";
+import { Button, Dialog, Divider, Notice, Select, Switch } from "@omasiv/components";
+import { errorText } from "@omasiv/bridge";
 import { useState, type ReactNode } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { useShell } from "../shell/ShellContext";
@@ -65,6 +66,24 @@ export function DevRoute() {
   };
   const adding = useAddSite();
   const [crash, setCrash] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetNote, setResetNote] = useState<{ kind: "info" | "error"; text: string } | null>(null);
+  const resetLocal = async () => {
+    setResetting(true);
+    try {
+      await bridge.resetLocalData();
+      setResetNote({
+        kind: "info",
+        text: "Deleted. Quit and reopen omasiv to start as a fresh install.",
+      });
+    } catch (e) {
+      setResetNote({ kind: "error", text: errorText(e) });
+    } finally {
+      setResetting(false);
+      setConfirmReset(false);
+    }
+  };
   const sim = useSimulation();
   const empty = (k: keyof Simulation["empty"], on: boolean) =>
     simulate({ empty: { ...sim.empty, [k]: on } });
@@ -175,6 +194,34 @@ export function DevRoute() {
       >
         <Button onPress={resetSimulation}>Reset all</Button>
       </Row>
+      <Row
+        title="Local data"
+        note="Deletes every site, account and local-only item on this device. Drafts already on the host stay there."
+      >
+        <Button variant="danger" onPress={() => setConfirmReset(true)}>
+          Delete local data…
+        </Button>
+      </Row>
+      {resetNote && <Notice kind={resetNote.kind}>{resetNote.text}</Notice>}
+      {confirmReset && (
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && !resetting && setConfirmReset(false)}
+          title="Delete everything on this device?"
+          description="Sites, accounts, tokens, the library, the reader and all local-only work are deleted for good. Saves not yet pushed are lost. There is no backup."
+          actions={
+            <>
+              <Button disabled={resetting} onPress={() => setConfirmReset(false)}>
+                Cancel
+              </Button>
+              <Button variant="danger" disabled={resetting} onPress={() => void resetLocal()}>
+                {resetting ? "Deleting…" : "Delete everything"}
+              </Button>
+            </>
+          }
+        />
+      )}
       <Divider title="Notifications" />
       {NOTIFICATIONS.map(({ kind, title, note }) => (
         <Row key={kind} title={title} note={note}>

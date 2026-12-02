@@ -1833,6 +1833,18 @@ export function ReplyToFeedItem(sourceID: string, itemID: string, identityID: st
 }
 
 /**
+ * ResetLocalData forgets everything this device keeps: every site, account, identity, storage
+ * target, deploy connection, the library and the reader repo, with their stored secrets. Each
+ * goes through its own remove call, so its keychain entries go with it. The data folder itself
+ * is deleted at the next launch, before anything opens it (ApplyPendingReset), so a running
+ * service never writes into a folder that is being removed. Nothing on a host changes, but
+ * local-only work and saves not yet pushed are lost for good.
+ */
+export function ResetLocalData(): $CancellablePromise<void> {
+    return $Call.ByID(4006783845);
+}
+
+/**
  * ResolveDraft settles a draft whose saves are blocked: "theirs" drops the
  * saves on this device so the draft is as the host has it; "mine" keeps them,
  * committed on top of the host's version (nothing there is overwritten), and

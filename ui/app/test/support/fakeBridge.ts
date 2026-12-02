@@ -4083,6 +4083,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       sites = sites.filter((s) => s.id !== siteId);
       delete drafts[siteId];
     },
+    resetLocalData: async () => {
+      sites = [];
+      accounts = [];
+      for (const id of Object.keys(drafts)) delete drafts[id];
+    },
     saveDraft: async (siteId, edit: EntryEdit) => {
       site(siteId);
       const ds = draftsOf(siteId);

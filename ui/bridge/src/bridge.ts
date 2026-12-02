@@ -522,6 +522,8 @@ export interface Bridge {
   saveBuildMarker(siteId: string, on: boolean): Promise<BuildMarker>;
   /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */
   removeSite(siteId: string): Promise<void>;
+  /** Debug builds: forgets every site, account, identity and local-only store on this device. The data is deleted at the next launch, so the running app keeps its state until then. */
+  resetLocalData(): Promise<void>;
   getLibrary(): Promise<LibraryStatus>;
   /** Clones repoUrl as the library, replacing any library set up before. */
   setLibrary(repoUrl: string, branch: string, accountId?: string): Promise<LibraryStatus>;
