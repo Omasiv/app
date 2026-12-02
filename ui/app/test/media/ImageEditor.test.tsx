@@ -1,6 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { MediaItem } from "@omasiv/bridge";
 import { ImageEditor } from "../../src/media/ImageEditor";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
@@ -146,4 +146,118 @@ test("a large stored image offers to resize it, and rotate and flip stay in the 
   ).toBe("true");
   // A flip changes the shape, so Split is off, and says why.
   expect(screen.getByRole("radio", { name: "Split" }).hasAttribute("disabled")).toBe(true);
+});
+
+// The editor loads the picture into its own Image, so tests give it a fixed natural size.
+function stubPicture(w: number, h: number) {
+  class Picture {
+    naturalWidth = w;
+    naturalHeight = h;
+    onload: (() => void) | null = null;
+    set src(_v: string) {
+      queueMicrotask(() => this.onload?.());
+    }
+  }
+  vi.stubGlobal("Image", Picture);
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+const field = (scope: ReturnType<typeof within>, name: string) =>
+  (scope.getByRole("spinbutton", { name }) as HTMLInputElement).value;
+
+// Spec: with the canvas's aspect lock on, typing one side keeps the picture's shape.
+test("the canvas aspect lock keeps the shape while a side is typed", async () => {
+  stubPicture(1000, 500);
+  render(
+    <ImageEditor
+      bridge={createFakeBridge(sampleSeed())}
+      siteId="site1"
+      online
+      item={{ ...item, url: "https://example.test/photo.jpg" }}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Frame" }));
+  const frame = within(screen.getByRole("region", { name: "Frame" }));
+  await vi.waitFor(() => expect(field(frame, "Canvas width")).toBe("1000"));
+  expect(field(frame, "Canvas height")).toBe("500");
+
+  await user.click(frame.getByRole("checkbox", { name: "Lock aspect ratio" }));
+  fireEvent.change(frame.getByRole("spinbutton", { name: "Canvas width" }), {
+    target: { value: "500" },
+  });
+  expect(field(frame, "Canvas height")).toBe("250");
+  fireEvent.change(frame.getByRole("spinbutton", { name: "Canvas height" }), {
+    target: { value: "100" },
+  });
+  expect(field(frame, "Canvas width")).toBe("200");
+
+  // Unlocked, each side is free again.
+  await user.click(frame.getByRole("checkbox", { name: "Lock aspect ratio" }));
+  fireEvent.change(frame.getByRole("spinbutton", { name: "Canvas width" }), {
+    target: { value: "400" },
+  });
+  expect(field(frame, "Canvas width")).toBe("400");
+  expect(field(frame, "Canvas height")).toBe("100");
+});
+
+// Spec: the output size's aspect lock keeps the height to the picture's shape, and it is on by default.
+test("the size aspect lock follows the width, and unlocking lets the height change alone", async () => {
+  stubPicture(1000, 500);
+  render(
+    <ImageEditor
+      bridge={createFakeBridge(sampleSeed())}
+      siteId="site1"
+      online
+      item={{ ...item, url: "https://example.test/photo.jpg" }}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Size" }));
+  const size = within(screen.getByRole("region", { name: "Size" }));
+  const lock = size.getByRole("checkbox", { name: "Lock aspect ratio" });
+  expect((lock as HTMLInputElement).checked).toBe(true);
+
+  fireEvent.change(size.getByRole("spinbutton", { name: "Output width" }), {
+    target: { value: "500" },
+  });
+  expect(field(size, "Output height")).toBe("250");
+
+  await user.click(lock);
+  fireEvent.change(size.getByRole("spinbutton", { name: "Output height" }), {
+    target: { value: "100" },
+  });
+  expect(field(size, "Output width")).toBe("500");
+  expect(field(size, "Output height")).toBe("100");
+});
+
+// Spec: the canvas is there from the start and follows the output size, so the Frame tool shows the
+// size the picture will be saved at.
+test("the canvas follows the output size", async () => {
+  stubPicture(1000, 500);
+  render(
+    <ImageEditor
+      bridge={createFakeBridge(sampleSeed())}
+      siteId="site1"
+      online
+      item={{ ...item, url: "https://example.test/photo.jpg" }}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Size" }));
+  const size = within(screen.getByRole("region", { name: "Size" }));
+  fireEvent.change(size.getByRole("spinbutton", { name: "Output width" }), {
+    target: { value: "500" },
+  });
+  await user.click(screen.getByRole("button", { name: "Frame" }));
+  const frame = within(screen.getByRole("region", { name: "Frame" }));
+  expect(field(frame, "Canvas width")).toBe("500");
+  expect(field(frame, "Canvas height")).toBe("250");
 });

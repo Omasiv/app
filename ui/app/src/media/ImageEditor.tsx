@@ -28,7 +28,7 @@ import { LARGE_BYTES, formatSize, mediaName } from "./mediaFacts";
 import { useThumb } from "./Thumb";
 import { fileToBase64 as toBase64 } from "../content/media";
 import { BackgroundControl } from "./BackgroundControl";
-import { fillOps, type Fill } from "./fills";
+import { fillOps, MODE_LABEL, type Fill } from "./fills";
 import { Busy, Spinner } from "../loading";
 import { LiveCanvas, geometry, type Geometry, type LiveEdit } from "./LiveCanvas";
 import { EditorToolbar, ToolCard, toolLabel, type ToolId } from "./editor";
@@ -202,6 +202,9 @@ export function ImageEditor({
   const [innerR, setInnerR] = useState(0);
   // With the lock on, changing one side of the canvas changes the other to keep its shape.
   const [lockAspect, setLockAspect] = useState(false);
+  // The width over height the canvas keeps while locked: taken once when the lock turns on, so
+  // typing a number does not change the ratio it is measured against.
+  const [lockedRatio, setLockedRatio] = useState(1);
   const [preview, setPreview] = useState<ImagePreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -542,10 +545,18 @@ export function ImageEditor({
       return;
     }
     if (side === "w") {
-      setCanvasSize({ w: n, h: Math.min(8000, Math.max(1, Math.round((n * base.h) / base.w))) });
+      setCanvasSize({ w: n, h: Math.min(8000, Math.max(1, Math.round(n / lockedRatio))) });
     } else {
-      setCanvasSize({ w: Math.min(8000, Math.max(1, Math.round((n * base.w) / base.h))), h: n });
+      setCanvasSize({ w: Math.min(8000, Math.max(1, Math.round(n * lockedRatio))), h: n });
     }
+  };
+  // Turning the lock on keeps the canvas's current shape.
+  const setCanvasLock = (on: boolean) => {
+    if (on) {
+      const base = canvas ?? { w: nat?.w ?? 1000, h: nat?.h ?? 1000 };
+      setLockedRatio(base.w / base.h);
+    }
+    setLockAspect(on);
   };
   const resetFrame = () => {
     setCanvasOrNone(null);
@@ -770,7 +781,7 @@ export function ImageEditor({
                   </div>
                 );
               })}
-              <Checkbox label="Lock aspect ratio" checked={lockAspect} onChange={setLockAspect} />
+              <Checkbox label="Lock aspect ratio" checked={lockAspect} onChange={setCanvasLock} />
             </div>
             {/* Moving a spacing slider adds the canvas it needs, the size of the picture. */}
             <div className="ie-group">
@@ -832,12 +843,34 @@ export function ImageEditor({
           </div>
         </ToolCard>
       );
+    // What the other tabs changed, one line each.
+    const edits: [string, string][] = [];
+    if (crop && cropPx) edits.push(["Crop", `${cropPx.w} × ${cropPx.h}`]);
+    const turn = [rotate ? `${rotate}°` : null, flipH && "flipped", flipV && "flipped vertically"]
+      .filter(Boolean)
+      .join(", ");
+    if (turn) edits.push(["Turn", turn]);
+    if (width || height) edits.push(["Size", `${curW} × ${curH}`]);
+    if (canvasSize) edits.push(["Canvas", `${canvasSize.w} × ${canvasSize.h}`]);
+    if (fill.mode !== "none") edits.push(["Background", MODE_LABEL[fill.mode]]);
+    if (inset) edits.push(["Inset", `${inset}%`]);
+    if (outerR || innerR) edits.push(["Corners", `${outerR}% · ${innerR}%`]);
     return (
       <ToolCard
         title={toolLabel("output")}
         onClose={() => setTool(null)}
         onReset={!keep ? () => setKeep(true) : undefined}
       >
+        <section aria-label="Your edits" className="ie-group">
+          <span className="ie-glabel">Your edits</span>
+          {edits.length ? (
+            <dl className="ie-facts">
+              {edits.flatMap(([k, v]) => [<dt key={k}>{k}</dt>, <dd key={`${k}-v`}>{v}</dd>])}
+            </dl>
+          ) : (
+            <span className="md-muted">Nothing changed yet</span>
+          )}
+        </section>
         <section aria-label="Format">
           <div className="md-check">
             <Checkbox
@@ -848,7 +881,7 @@ export function ImageEditor({
           </div>
           <p className="md-hint">
             {keep
-              ? `Saved as ${FORMATS.find(([f]) => f === sourceFormat)?.[1] ?? sourceFormat} at high quality (92), so only your edits change it. The file can still end up larger than a heavily compressed original. Turn this off to convert or compress.`
+              ? `Kept as ${FORMATS.find(([f]) => f === sourceFormat)?.[1] ?? sourceFormat}, high quality`
               : "Choose a format and how much to compress."}
           </p>
           {!keep && (
@@ -906,7 +939,7 @@ export function ImageEditor({
                 <span className="md-hint">
                   {preview
                     ? "Changed since the last check."
-                    : "Not checked yet. The core encodes the file to find out."}
+                    : "Not checked yet."}
                 </span>
               </div>
             )}
