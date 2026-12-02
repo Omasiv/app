@@ -93,6 +93,8 @@ interface EditorProps {
   /** A file about to be uploaded: the edited file replaces it. */
   file?: File;
   onUse?(file: File): void;
+  /** Told when the edit gains or loses unsaved changes (the image editor window uses it to ask before quitting). */
+  onDirtyChange?(dirty: boolean): void;
 }
 
 /** Edit an image: rotate, flip, crop, resize, canvas, background and format. A stored image is saved as a copy; a file about to be uploaded is replaced by the edited one. */
@@ -105,6 +107,7 @@ export function ImageEditor({
   onSaved,
   file,
   onUse,
+  onDirtyChange,
 }: EditorProps) {
   const item = stored ?? NO_ITEM;
   const { box, src: thumb } = useThumb(bridge, siteId, item);
@@ -345,6 +348,7 @@ export function ImageEditor({
     !!canvasSize ||
     fill.mode !== "none" ||
     !keep;
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   const [guard, setGuard] = useState(false);
   const [show, setShow] = useState<"edited" | "original" | "split">("edited");
   // Side by side only makes sense when the edit keeps the picture's shape (compression, format).

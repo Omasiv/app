@@ -1,4 +1,5 @@
 import { CaptureWindow } from "@omasiv/app/src/capture";
+import { EditorWindow } from "@omasiv/app/src/media/EditorWindow";
 import { lazy, Suspense } from "react";
 import "@omasiv/app/src/styles/base.css";
 import "@omasiv/app/src/styles/app.css";
@@ -48,8 +49,13 @@ const Omasiv = lazy(() => import("@omasiv/app").then((m) => ({ default: m.App })
 
 export default function App() {
   // A path other than / is a 404 in the release build, so the capture view is picked by a query.
-  if (new URLSearchParams(window.location.search).get("window") === "capture") {
+  const view = new URLSearchParams(window.location.search).get("window");
+  if (view === "capture") {
     return <CaptureWindow bridge={wailsBridge} preferences={preferences} />;
+  }
+  // The image editor window (desktop/imageeditor) edits the image the main window handed over.
+  if (view === "image-editor") {
+    return <EditorWindow bridge={wailsBridge} preferences={preferences} />;
   }
   return (
     <Suspense fallback={null}>
