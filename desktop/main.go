@@ -19,6 +19,7 @@ import (
 	"github.com/omasiv/app/core/api"
 	"github.com/omasiv/app/core/hosts"
 	"github.com/omasiv/app/desktop/capture"
+	"github.com/omasiv/app/desktop/imageeditor"
 	"github.com/omasiv/app/desktop/notify"
 	"github.com/omasiv/app/desktop/platform"
 	"github.com/omasiv/app/desktop/updates"
@@ -161,8 +162,10 @@ func main() {
 	var unsaved atomic.Bool
 	// The capture window has its own unsaved text (ADR 0076), so it asks the same way.
 	var captureDirty atomic.Bool
+	// The image editor window holds unsaved edits the same way (see desktop/imageeditor).
+	var editorDirty atomic.Bool
 	askToClose := func(quit bool) bool {
-		if !unsaved.Load() && !captureDirty.Load() {
+		if !unsaved.Load() && !captureDirty.Load() && !editorDirty.Load() {
 			return false
 		}
 		if app := application.Get(); app != nil {
@@ -285,6 +288,14 @@ func main() {
 	app.RegisterService(application.NewService(capture.NewPage(hotkey, captureWindow,
 		func() { app.Event.Emit("scratchpad-changed") },
 		func(dirty bool) { captureDirty.Store(dirty) },
+	)))
+
+	// The image editor window (see desktop/imageeditor): its own window, opened by the library and the
+	// upload flow, with its result sent back as an app event.
+	editorWindow := imageeditor.NewWindow(imageeditor.WailsOpener(app))
+	app.RegisterService(application.NewService(imageeditor.NewPage(editorWindow,
+		func(name string, data any) { app.Event.Emit(name, data) },
+		func(dirty bool) { editorDirty.Store(dirty) },
 	)))
 
 	menu, menuItems := buildMenu(func(command string) { app.Event.Emit(eventMenuCommand, command) })
