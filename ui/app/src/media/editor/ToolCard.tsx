@@ -12,7 +12,7 @@ export function ToolCard({
   children: ReactNode;
 }) {
   return (
-    <section className="ie-card" aria-label={title}>
+    <div className="ie-card" role="group" aria-label={`${title} options`}>
       <header className="ie-card-head">
         <h2 className="ie-card-title">{title}</h2>
         <IconButton size="small" label={`Close ${title}`} onPress={onClose}>
@@ -20,6 +20,6 @@ export function ToolCard({
         </IconButton>
       </header>
       <div className="ie-card-body">{children}</div>
-    </section>
+    </div>
   );
 }

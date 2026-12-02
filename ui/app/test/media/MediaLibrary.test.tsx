@@ -781,6 +781,7 @@ test("closing the editor with changes asks first; an untouched editor closes at 
   const guard = await screen.findByRole("alertdialog", { name: "Discard this edit?" });
   await user.click(within(guard).getByRole("button", { name: "Keep editing" }));
   expect(screen.getByRole("dialog", { name: /edit 1\.jpg/i })).toBeTruthy();
+  await user.keyboard("{Escape}"); // the open Frame card closes first
   await user.keyboard("{Escape}"); // Escape asks too
   expect(await screen.findByRole("alertdialog", { name: "Discard this edit?" })).toBeTruthy();
   await user.keyboard("{Escape}"); // and a second one closes the question

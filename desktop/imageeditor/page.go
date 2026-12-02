@@ -14,6 +14,8 @@ var (
 	ErrNoPayload = errors.New("no image is waiting for the editor")
 	// ErrNoSession: a result came in, but no editor is open for it (it was closed first).
 	ErrNoSession = errors.New("the image editor is not open")
+	// ErrBusy: another image is open in the editor. It is brought forward, and the new one waits.
+	ErrBusy = errors.New("another image is open in the image editor; finish or close it first")
 )
 
 // Payload is the image the main window hands to the editor. Kind is "stored" (an image already in
@@ -61,9 +63,15 @@ func NewPage(w *Window, emit func(name string, data any), dirty func(bool)) *Pag
 	return &Page{w: w, emit: emit, dirty: dirty}
 }
 
-// Open stores the payload and opens the editor window, or focuses it when it is already open.
+// Open stores the payload and opens the editor window. While an image is open in the editor, it
+// brings that window forward and returns ErrBusy: the open edit is kept, not replaced.
 func (p *Page) Open(pl Payload) error {
 	p.mu.Lock()
+	if p.payload != nil && p.w.IsOpen() {
+		p.mu.Unlock()
+		p.w.Show()
+		return ErrBusy
+	}
 	p.payload = &pl
 	p.mu.Unlock()
 	p.w.Show()
@@ -91,6 +99,7 @@ func (p *Page) Finish(r Result) error {
 	}
 	p.payload = nil
 	p.mu.Unlock()
+	p.dirty(false)
 	p.emit(ResultEvent, r)
 	p.w.Close()
 	return nil

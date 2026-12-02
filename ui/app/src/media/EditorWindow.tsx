@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type EditorPayload, type MediaItem } from "@omasiv/bridge";
+import { CommandProvider } from "@omasiv/commands";
 import { Button, Notice, ToastProvider } from "@omasiv/components";
 import type { PreferenceStore } from "@omasiv/theme";
 import { ThemeProvider } from "@omasiv/theme/web";
@@ -22,7 +23,9 @@ export function EditorWindow({
   return (
     <ThemeProvider store={preferences}>
       <ToastProvider>
-        <EditorBody bridge={bridge} />
+        <CommandProvider>
+          <EditorBody bridge={bridge} />
+        </CommandProvider>
       </ToastProvider>
     </ThemeProvider>
   );

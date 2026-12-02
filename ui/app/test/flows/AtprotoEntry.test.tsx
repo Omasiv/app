@@ -86,7 +86,7 @@ describe("Atproto in the entry screen", () => {
     await publishThroughReview(user);
     expect(await screen.findByText(/atproto record is waiting/)).toBeTruthy();
     await closeReview(user);
-    await user.click(await screen.findByRole("button", { name: "Retry" }));
+    await user.click(await screen.findByRole("button", { name: "Retry the atproto record" }));
     expect(await screen.findByText("Published on atproto")).toBeTruthy();
     expect(await screen.findByText("On atproto")).toBeTruthy();
   });

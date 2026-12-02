@@ -36,20 +36,23 @@ func NewWindow(open Opener) *Window {
 	return &Window{open: open}
 }
 
-// Show brings the editor window forward, creating it on first use.
+// Show brings the editor window forward. It creates a window on first use, and again after the
+// person has closed the last one with its own close button (a closed window cannot be shown).
 func (w *Window) Show() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if w.h == nil {
+	if w.h == nil || !w.h.IsVisible() {
 		w.h = w.open(WindowOptions())
-		w.h.Show()
-		w.h.Focus()
-		return
-	}
-	if !w.h.IsVisible() {
 		w.h.Show()
 	}
 	w.h.Focus()
+}
+
+// IsOpen reports whether an editor window is on screen.
+func (w *Window) IsOpen() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.h != nil && w.h.IsVisible()
 }
 
 // Close closes and forgets the editor window. The next Show creates a new one.

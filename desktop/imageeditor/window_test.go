@@ -1,6 +1,7 @@
 package imageeditor
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -53,8 +54,8 @@ func TestOpenFocusesTheExistingWindow(t *testing.T) {
 	if err := p.Open(Payload{Kind: "file", Name: "a.png"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.Open(Payload{Kind: "file", Name: "b.png"}); err != nil {
-		t.Fatal(err)
+	if err := p.Open(Payload{Kind: "file", Name: "b.png"}); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second Open err = %v, want ErrBusy while the first image is open", err)
 	}
 	if o.opened != 1 {
 		t.Fatalf("windows opened = %d, want 1", o.opened)
@@ -123,5 +124,51 @@ func TestDirtyIsForwarded(t *testing.T) {
 	p.SetDirty(true)
 	if len(*dirties) != 1 || (*dirties)[0] != true {
 		t.Fatalf("dirty calls = %v, want [true]", *dirties)
+	}
+}
+
+// Review Focus 3: a saved edit must not leave the app thinking the editor still has unsaved changes.
+func TestFinishClearsTheDirtyFlag(t *testing.T) {
+	p, _, _, dirties := newTestPage()
+	if err := p.Open(Payload{Kind: "file", Name: "a.png"}); err != nil {
+		t.Fatal(err)
+	}
+	p.SetDirty(true)
+	if err := p.Finish(Result{Kind: "used"}); err != nil {
+		t.Fatal(err)
+	}
+	if last := (*dirties)[len(*dirties)-1]; last {
+		t.Fatalf("dirty after Finish = true, want false (calls %v)", *dirties)
+	}
+}
+
+// Review Focus 1: a second image must not be taken on while the first is still being edited; the
+// open edit stays, and the caller is told why the new image did not open.
+func TestOpenWhileAnotherImageIsOpenKeepsTheFirst(t *testing.T) {
+	p, _, _, _ := newTestPage()
+	if err := p.Open(Payload{Kind: "file", Name: "first.png"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Open(Payload{Kind: "file", Name: "second.png"}); err == nil {
+		t.Fatal("second Open returned no error while the first image is open")
+	}
+	got, err := p.Take()
+	if err != nil || got.Name != "first.png" {
+		t.Fatalf("Take = %+v, %v; want the first image to stay", got, err)
+	}
+}
+
+// The user can close the editor window with its own close button; the next edit must open a window.
+func TestShowOpensAWindowAgainAfterTheUserClosedTheOne(t *testing.T) {
+	o := &fakeOpener{}
+	w := NewWindow(o.open)
+	w.Show()
+	if o.opened != 1 {
+		t.Fatalf("first Show opened %d windows, want 1", o.opened)
+	}
+	o.last.visible = false // the user closed it
+	w.Show()
+	if o.opened != 2 {
+		t.Fatalf("Show after a user close opened %d windows in total, want 2", o.opened)
 	}
 }

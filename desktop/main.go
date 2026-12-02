@@ -292,7 +292,7 @@ func main() {
 
 	// The image editor window (see desktop/imageeditor): its own window, opened by the library and the
 	// upload flow, with its result sent back as an app event.
-	editorWindow := imageeditor.NewWindow(imageeditor.WailsOpener(app))
+	editorWindow := imageeditor.NewWindow(imageeditor.WailsOpener(app, func() { editorDirty.Store(false) }))
 	app.RegisterService(application.NewService(imageeditor.NewPage(editorWindow,
 		func(name string, data any) { app.Event.Emit(name, data) },
 		func(dirty bool) { editorDirty.Store(dirty) },

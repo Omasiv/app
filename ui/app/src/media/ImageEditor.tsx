@@ -29,6 +29,7 @@ import { CANVASES, fillOps, type Fill } from "./fills";
 import { Busy, Spinner } from "../loading";
 import { LiveCanvas, geometry, type Geometry, type LiveEdit } from "./LiveCanvas";
 import { EditorToolbar, ToolCard, toolLabel, type ToolId } from "./editor";
+import { useCommands } from "@omasiv/commands";
 
 type Frac = { x: number; y: number; w: number; h: number };
 const FORMATS: Array<[ImageFormat, string]> = [
@@ -366,6 +367,21 @@ export function ImageEditor({
   const live = view === "result" && mode === "edited";
   const [sheet, setSheet] = useState(false);
   const [update, setUpdate] = useState(false);
+  // ⌘S opens the same save sheet as Save…, and only when there is something to save.
+  useCommands([
+    {
+      id: "image-editor.save",
+      title: "Save edited image",
+      keys: "$mod+s",
+      allowInInputs: true,
+      preventDefault: true,
+      run: () => {
+        if (!dirty || busy || saving || !online || error) return;
+        setUpdate(false);
+        setSheet(true);
+      },
+    },
+  ]);
   const close = () => {
     if (dirty && !saving) setGuard(true);
     else onClose();
@@ -374,6 +390,7 @@ export function ImageEditor({
   const escape = () => {
     if (saving) return;
     if (guard) setGuard(false);
+    else if (tool) setTool(null);
     else close();
   };
   // What the picture weighs now, as it is stored: nothing is encoded to find it out.

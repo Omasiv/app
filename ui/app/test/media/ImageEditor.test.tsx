@@ -1,9 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { MediaItem } from "@omasiv/bridge";
 import { ImageEditor } from "../../src/media/ImageEditor";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen as render } from "../support/render";
 
 const item: MediaItem = {
   id: "git:static/photo.jpg",
@@ -73,6 +74,55 @@ test.each(["Linear", "Solid", "None"])(
     }
   },
 );
+
+// Spec: Escape closes the open tool card first, then the editor (through its unsaved check).
+test("Escape closes the open tool card first, then the editor", async () => {
+  const onClose = vi.fn();
+  render(
+    <ImageEditor
+      bridge={createFakeBridge(sampleSeed())}
+      siteId="site1"
+      online
+      item={item}
+      onClose={onClose}
+      onSaved={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  const dialog = await screen.findByRole("dialog", { name: /^Edit /i });
+  expect(within(dialog).getByRole("region", { name: "Crop" })).toBeTruthy();
+  await user.keyboard("{Escape}");
+  expect(within(dialog).queryByRole("region", { name: "Crop" })).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+  await user.keyboard("{Escape}");
+  expect(onClose).toHaveBeenCalled();
+});
+
+// Spec: ⌘S runs Save… once there are changes to save.
+test("⌘S opens the save sheet once the picture has changes", async () => {
+  render(
+    <ImageEditor
+      bridge={createFakeBridge(sampleSeed())}
+      siteId="site1"
+      online
+      item={item}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+    />,
+  );
+  const user = userEvent.setup();
+  const dialog = await screen.findByRole("dialog", { name: /^Edit /i });
+  await user.keyboard("{Control>}s{/Control}");
+  expect(screen.queryByRole("dialog", { name: "Save the edited image" })).toBeNull();
+  await user.click(
+    within(screen.getByRole("toolbar", { name: "Rotate and flip" })).getByRole("button", {
+      name: "Flip horizontally",
+    }),
+  );
+  expect(dialog).toBeTruthy();
+  await user.keyboard("{Control>}s{/Control}");
+  expect(await screen.findByRole("dialog", { name: "Save the edited image" })).toBeTruthy();
+});
 
 test("large stored images offer the Size tab and keep rotate/flip in their toolbar", async () => {
   render(
