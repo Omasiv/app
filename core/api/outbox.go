@@ -127,6 +127,15 @@ func (s *Service) readOutbox(siteID string) []OutboxJob {
 }
 
 func (s *Service) writeOutbox(siteID string, jobs []OutboxJob) error {
+	if err := s.persistOutbox(siteID, jobs); err != nil {
+		return err
+	}
+	s.notifyOutbox(siteID)
+	return nil
+}
+
+// persistOutbox is writeOutbox's file work; writeOutbox tells the app after it.
+func (s *Service) persistOutbox(siteID string, jobs []OutboxJob) error {
 	dir, name := s.outboxPath(siteID)
 	if len(jobs) == 0 {
 		if err := os.Remove(filepath.Join(dir, name)); err != nil && !os.IsNotExist(err) {
@@ -433,6 +442,7 @@ func (s *Service) startOutboxLocked(siteID string, r *outboxRun) {
 		return
 	}
 	r.running = true
+	s.notifyOutbox(siteID)
 	go s.runOutbox(siteID, r)
 }
 
@@ -479,6 +489,7 @@ func (s *Service) nextOutboxJob(siteID string, r *outboxRun) (*OutboxJob, time.D
 	if r.stop {
 		r.running = false
 		r.posted, r.failed = 0, 0
+		s.notifyOutbox(siteID)
 		return nil, 0
 	}
 	var soonest time.Time
@@ -516,6 +527,7 @@ func (s *Service) nextOutboxJob(siteID string, r *outboxRun) (*OutboxJob, time.D
 	if soonest.IsZero() {
 		r.running = false
 		r.closeCounts(siteID)
+		s.notifyOutbox(siteID)
 		return nil, 0
 	}
 	return nil, time.Until(soonest) + time.Millisecond
