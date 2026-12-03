@@ -1,3 +1,4 @@
+import { Events } from "@wailsio/runtime";
 import {
   FeedItemQuery as BoundFeedItemQuery,
   FeedItemRef as BoundFeedItemRef,
@@ -218,6 +219,9 @@ export const feedBridge = {
       ),
       folder,
     ),
+  // The core's feed watcher: the cadence it checks on, and the event when a check brought news.
+  setFeedCadence: (everyMs, auto) => Service.SetFeedCadence(everyMs, auto),
+  onFeedsChanged: (callback) => Events.On("feeds-changed", () => callback()),
   refreshFeeds: async (sourceIds) =>
     ((await Service.RefreshFeeds(sourceIds ?? [])) ?? []).map((r) => ({
       sourceId: r.sourceID,

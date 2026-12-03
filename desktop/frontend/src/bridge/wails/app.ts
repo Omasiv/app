@@ -163,6 +163,7 @@ export const appBridge = {
     ...(await ExportSaver.SaveExportAs(suggestedName, kind, data)),
   }),
   openUrl: (url) => Browser.OpenURL(url),
+  setWindowVisible: (visible) => Service.SetWindowVisible(visible),
   toggleFullscreen: () => Window.ToggleFullscreen(),
   resetLocalData: () => Service.ResetLocalData(),
 } satisfies Partial<Bridge>;

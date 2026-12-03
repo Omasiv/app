@@ -1,3 +1,4 @@
+import { Events } from "@wailsio/runtime";
 import {
   DeployHostLink as BoundDeployHostLink,
   Service,
@@ -51,6 +52,12 @@ export const deployBridge = {
   linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),
   unlinkDeployHost: (siteId) => Service.UnlinkDeployHost(siteId),
   refreshDeployStatus: (siteId) => Service.RefreshDeployStatus(siteId),
+  // The core's deploy watcher reads a site again while the window is shown; the event carries the site.
+  // "" listens to every site.
+  onDeploysChanged: (siteId, callback) =>
+    Events.On("deploys-changed", (event) => {
+      if (siteId === "" || event.data === siteId) callback();
+    }),
   getDeployHistory: async (siteId) => {
     const h = await Service.GetDeployHistory(siteId);
     return {

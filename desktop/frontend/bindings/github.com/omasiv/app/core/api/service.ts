@@ -2171,6 +2171,14 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
 }
 
 /**
+ * SetFeedCadence sets how often the feeds are checked while the window is shown: every
+ * everyMs milliseconds, or never when auto is false (the manual cadence).
+ */
+export function SetFeedCadence(everyMs: number, auto: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1719194988, everyMs, auto);
+}
+
+/**
  * SetFeedOptions changes a subscription's options.
  */
 export function SetFeedOptions(sourceID: string, o: $models.FeedOptions): $CancellablePromise<void> {
@@ -2244,6 +2252,14 @@ export function SetSiteName(siteID: string, name: string): $CancellablePromise<v
  */
 export function SetSiteSignCommits(siteID: string, on: boolean): $CancellablePromise<void> {
     return $Call.ByID(1661933379, siteID, on);
+}
+
+/**
+ * SetWindowVisible tells the core whether the window is shown. Showing it runs one check now;
+ * hiding it stops the watchers' passes until it is shown again.
+ */
+export function SetWindowVisible(visible: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1586387497, visible);
 }
 
 /**

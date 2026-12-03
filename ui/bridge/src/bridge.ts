@@ -206,6 +206,8 @@ export interface Bridge {
   version(): Promise<string>;
   /** Opens a link in the user's browser. */
   openUrl(url: string): Promise<void>;
+  /** Whether the window is shown: the core's watchers run only while it is (deploys, feeds). */
+  setWindowVisible(visible: boolean): Promise<void>;
   /** Enters or leaves full screen. A no-op where the shell has no windows. */
   toggleFullscreen(): Promise<void>;
   /** Desktop: app updates (ADR 0073). Absent where the shell has no updater. */
@@ -521,6 +523,8 @@ export interface Bridge {
   unlinkDeployHost(siteId: string): Promise<void>;
   /** Asks the hosting project for the published tip's status and stores it, for Home and the Overview. "" = every site with a hosting project. Resolves to whether any site was checked. */
   refreshDeployStatus(siteId: string): Promise<boolean>;
+  /** Calls back when the core's watcher has read a site's deploy status and history again (while the window is shown). "" = every site. Returns the unsubscribe. */
+  onDeploysChanged(siteId: string, callback: () => void): () => void;
   /** The newest builds of the site's linked hosting project, whoever started them. */
   getDeployHistory(siteId: string): Promise<DeployHistory>;
   /** The tail of a deployment's build log. */
@@ -576,6 +580,10 @@ export interface Bridge {
   followFeeds(items: SubscribeInput[], folder: string): Promise<number>;
   /** Fetches the named subscriptions, or all when none are named. A failing feed never stops the others. */
   refreshFeeds(sourceIds?: string[]): Promise<FeedRefresh[]>;
+  /** The sync cadence for the core's feed watcher: every everyMs milliseconds while the window is shown, or never when auto is false (manual). */
+  setFeedCadence(everyMs: number, auto: boolean): Promise<void>;
+  /** Calls back when the core's feed watcher brought new posts or left a feed in error. Returns the unsubscribe. */
+  onFeedsChanged(callback: () => void): () => void;
   /** Newest first. */
   listFeedItems(query?: FeedItemQuery): Promise<FeedItem[]>;
   /** One post with its body; does not mark it read. */

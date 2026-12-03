@@ -159,6 +159,16 @@ func main() {
 				app.Event.Emit("external-check-changed", siteID)
 			}
 		},
+		OnDeploysChanged: func(siteID string) {
+			if app := application.Get(); app != nil {
+				app.Event.Emit("deploys-changed", siteID)
+			}
+		},
+		OnFeedsChanged: func() {
+			if app := application.Get(); app != nil {
+				app.Event.Emit("feeds-changed")
+			}
+		},
 		LocalGit:      platform.NewLocalGit(),
 		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
 		GitLab:        hosts.GitLabConfig{ClientID: gitlabClientID},
