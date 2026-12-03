@@ -8,6 +8,8 @@ afterEach(() => {
   try {
     for (const k of Object.keys(localStorage))
       if (k.startsWith("pr-entries:")) localStorage.removeItem(k);
+    // A device that has had a site (see shell/onboarded.ts) would otherwise carry that into the next test.
+    localStorage.removeItem("omasiv.onboarded");
   } catch {
     // no storage in this environment
   }
