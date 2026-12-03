@@ -99,8 +99,12 @@ export function useNav(): [NavState, (a: NavAction) => void] {
     [perform],
   );
 
-  return [
-    { screen, dirty, canBack: t.at > 0, canForward: t.at < t.keys.length - 1, how: type, pending },
-    dispatch,
-  ];
+  const canBack = t.at > 0;
+  const canForward = t.at < t.keys.length - 1;
+  // One object while nothing about the navigation changes, so the Shell's context value holds too.
+  const nav = useMemo(
+    () => ({ screen, dirty, canBack, canForward, how: type, pending }),
+    [screen, dirty, canBack, canForward, type, pending],
+  );
+  return [nav, dispatch];
 }
