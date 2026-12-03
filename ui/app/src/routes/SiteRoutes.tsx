@@ -507,10 +507,11 @@ export function SettingsRoute() {
       onSiteRemoved={(id) => {
         const rest = c.sites.filter((x) => x.id !== id);
         c.setSites(rest);
-        if (rest.length === 0) c.setSiteId("");
-        if (rest.length === 0)
-          c.dispatch({ type: "replace", screen: { kind: "onboarding", step: "add-site" } });
-        else c.setSiteId(rest[0].id);
+        // The last site going is not first run: Home, where Accounts stays reachable.
+        if (rest.length === 0) {
+          c.setSiteId("");
+          c.dispatch({ type: "replace", screen: { kind: "home" } });
+        } else c.setSiteId(rest[0].id);
       }}
       onAddGit={() => c.go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
       syncCadence={c.cadence}
