@@ -143,6 +143,17 @@ func main() {
 				app.Event.Emit("clone-progress", progress)
 			}
 		},
+		// the page refetches the held list or the Outbox for this site when told (M7 events)
+		OnHeldChanged: func(siteID string) {
+			if app := application.Get(); app != nil {
+				app.Event.Emit("held-changed", siteID)
+			}
+		},
+		OnOutboxChanged: func(siteID string) {
+			if app := application.Get(); app != nil {
+				app.Event.Emit("outbox-changed", siteID)
+			}
+		},
 		LocalGit:      platform.NewLocalGit(),
 		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
 		GitLab:        hosts.GitLabConfig{ClientID: gitlabClientID},
