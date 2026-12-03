@@ -1,5 +1,3 @@
-import { CaptureWindow } from "@omasiv/app/src/capture";
-import { EditorWindow } from "@omasiv/app/src/media/EditorWindow";
 import { lazy, Suspense } from "react";
 import "@omasiv/app/src/styles/base.css";
 import "@omasiv/app/src/styles/app.css";
@@ -46,16 +44,31 @@ const preferences: PreferenceStore = {
 // The main shell is its own chunk, loaded only for the main window: the capture window (ADR 0076)
 // runs this same entry at /?window=capture and needs only the small capture editor.
 const Omasiv = lazy(() => import("@omasiv/app").then((m) => ({ default: m.App })));
+// The other two windows load only their own code: the main window never needs them.
+const CaptureWindow = lazy(() =>
+  import("@omasiv/app/src/capture").then((m) => ({ default: m.CaptureWindow })),
+);
+const EditorWindow = lazy(() =>
+  import("@omasiv/app/src/media/EditorWindow").then((m) => ({ default: m.EditorWindow })),
+);
 
 export default function App() {
   // A path other than / is a 404 in the release build, so the capture view is picked by a query.
   const view = new URLSearchParams(window.location.search).get("window");
   if (view === "capture") {
-    return <CaptureWindow bridge={wailsBridge} preferences={preferences} />;
+    return (
+      <Suspense fallback={null}>
+        <CaptureWindow bridge={wailsBridge} preferences={preferences} />
+      </Suspense>
+    );
   }
   // The image editor window (desktop/imageeditor) edits the image the main window handed over.
   if (view === "image-editor") {
-    return <EditorWindow bridge={wailsBridge} preferences={preferences} />;
+    return (
+      <Suspense fallback={null}>
+        <EditorWindow bridge={wailsBridge} preferences={preferences} />
+      </Suspense>
+    );
   }
   return (
     <Suspense fallback={null}>
