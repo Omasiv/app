@@ -31,6 +31,13 @@ func (s *Service) siteDir(id string) string {
 // The credentials callback reads the site's account from the secrets store at
 // each network operation; nothing about it is written to the clone.
 func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
+	o := s.siteGitOptions(site)
+	o.OnHeldChange = func() { s.notifyHeld(site.ID) }
+	return o
+}
+
+// siteGitOptions are the gitsync options for a site, without the app's hooks.
+func (s *Service) siteGitOptions(site SiteSummary) gitsync.Options {
 	if site.Kind == SiteKindLocal {
 		return s.localGitOptions(site)
 	}
@@ -40,6 +47,13 @@ func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
 			site.AccountID,
 		), SquashSaves: site.SaveHistory == SaveHistorySquash,
 		HoldMain: true, // ADR 0062: publish-branch writes wait for Push changes or Publish
+	}
+}
+
+// notifyHeld tells the app that a site's changes waiting to push may have moved.
+func (s *Service) notifyHeld(siteID string) {
+	if s.onHeldChanged != nil {
+		s.onHeldChanged(siteID)
 	}
 }
 

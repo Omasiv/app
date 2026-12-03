@@ -48,6 +48,7 @@ type Service struct {
 	cloneProgress          func(CloneProgress)
 	onOutboxFinished       func(OutboxRunSummary)
 	onSyncFailed           func(SyncFailure)
+	onHeldChanged          func(siteID string)
 	repoTransitionHook     func(string) error    // deterministic interruption point for durable repo transitions
 	siteCopyTransitionHook func(string) error    // deterministic site-copy crash-window tests
 	cleanupApplyHook       func(sourceID string) // test seam: runs between an entry's two checks
@@ -134,6 +135,10 @@ type Options struct {
 	// and may not call back into Service while holding a lock. nil = not told.
 	OnOutboxFinished func(OutboxRunSummary)
 	OnSyncFailed     func(SyncFailure)
+	// OnHeldChanged is told, with the site ID, when a site's changes waiting to push may have
+	// moved (a save, a sync, a push, a discard or a resolve). Called after the write has
+	// succeeded, from the goroutine that made it; it may not call back into Service. nil = not told.
+	OnHeldChanged func(siteID string)
 
 	GitHub hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
 	GitLab hosts.GitLabConfig // ClientID "" = GitLab sign-in is off
@@ -248,7 +253,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		cloneProgress: opts.CloneProgress, onOutboxFinished: opts.OnOutboxFinished, onSyncFailed: opts.OnSyncFailed, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
+		cloneProgress: opts.CloneProgress, onOutboxFinished: opts.OnOutboxFinished, onSyncFailed: opts.OnSyncFailed, onHeldChanged: opts.OnHeldChanged, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
 		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, localGit: opts.LocalGit, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv, deployConns: conns,

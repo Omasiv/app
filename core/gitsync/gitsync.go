@@ -80,6 +80,17 @@ type Options struct {
 	HoldMain bool
 	// Checkout makes the Repo work in a user's own checkout (a local site); nil = a clone.
 	Checkout *Checkout
+	// OnHeldChange is told after a successful write, fetch or held-change action that can move
+	// what is held on this device (CommitToMain, Fetch, PushMain, DiscardHeld, ResolveHeld). It
+	// runs on the goroutine that made the change and must not call back into this Repo. nil = not told.
+	OnHeldChange func()
+}
+
+// heldMoved tells the app that the held state may have changed.
+func (r *Repo) heldMoved() {
+	if r.opts.OnHeldChange != nil {
+		r.opts.OnHeldChange()
+	}
 }
 
 // SetSquashSaves changes Options.SquashSaves for later saves. Call it under
@@ -189,6 +200,15 @@ func filter(limit uint64) packp.Filter {
 
 // Fetch updates the publish branch and all drafts (pruning drafts deleted remotely).
 func (r *Repo) Fetch(ctx context.Context) error {
+	err := r.fetch(ctx)
+	if err == nil {
+		r.heldMoved()
+	}
+	return err
+}
+
+// fetch is Fetch's work; the public method tells the app after it.
+func (r *Repo) fetch(ctx context.Context) error {
 	if r.opts.URL == "" {
 		return nil // device-only: nothing to fetch from
 	}
@@ -240,6 +260,15 @@ func (r *Repo) MainRev() (string, error) {
 // since ch.Base, the change is replayed on the new tip unless one of its paths
 // also changed there (ErrConflict).
 func (r *Repo) CommitToMain(ctx context.Context, ch Change) (string, error) {
+	rev, err := r.commitToMain(ctx, ch)
+	if err == nil {
+		r.heldMoved()
+	}
+	return rev, err
+}
+
+// commitToMain is CommitToMain's work; the public method tells the app after it.
+func (r *Repo) commitToMain(ctx context.Context, ch Change) (string, error) {
 	if ch.Base == "" {
 		return "", errors.New("gitsync: CommitToMain needs Change.Base")
 	}

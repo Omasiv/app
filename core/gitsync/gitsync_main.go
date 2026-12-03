@@ -533,6 +533,15 @@ func (r *Repo) rebaseHeld() error {
 // for the deploy marker. With nothing held it returns "" without a network
 // call. It returns the host's new tip.
 func (r *Repo) PushMain(ctx context.Context, extra map[string][]byte) (string, error) {
+	rev, err := r.pushMain(ctx, extra)
+	if err == nil {
+		r.heldMoved()
+	}
+	return rev, err
+}
+
+// pushMain is PushMain's work; the public method tells the app after it.
+func (r *Repo) pushMain(ctx context.Context, extra map[string][]byte) (string, error) {
 	if chain, err := r.heldChain(); err != nil || len(chain) == 0 {
 		return "", err
 	}
@@ -578,6 +587,15 @@ func (r *Repo) PushMain(ctx context.Context, extra map[string][]byte) (string, e
 // or all of it when rev is "". Dropping one is refused when a later held
 // commit changes one of the same paths, since that one builds on it.
 func (r *Repo) DiscardHeld(rev string) error {
+	err := r.discardHeld(rev)
+	if err == nil {
+		r.heldMoved()
+	}
+	return err
+}
+
+// discardHeld is DiscardHeld's work; the public method tells the app after it.
+func (r *Repo) discardHeld(rev string) error {
 	chain, err := r.heldChain()
 	if err != nil {
 		return err
@@ -651,6 +669,15 @@ func (r *Repo) DiscardHeld(rev string) error {
 // it, so the next push writes its files over the host's version; "theirs"
 // discards it.
 func (r *Repo) ResolveHeld(rev, choice string) error {
+	err := r.resolveChange(rev, choice)
+	if err == nil {
+		r.heldMoved()
+	}
+	return err
+}
+
+// resolveChange is ResolveHeld's work; the public method tells the app after it.
+func (r *Repo) resolveChange(rev, choice string) error {
 	h := plumbing.NewHash(rev)
 	switch choice {
 	case "mine":
