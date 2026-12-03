@@ -198,6 +198,11 @@ func draftViews(repo *gitsync.Repo) ([]draftView, error) {
 	if err != nil {
 		return nil, err
 	}
+	return draftViewsOf(repo, infos)
+}
+
+// draftViewsOf opens the files of drafts that are already listed.
+func draftViewsOf(repo *gitsync.Repo, infos []gitsync.DraftInfo) ([]draftView, error) {
 	out := make([]draftView, 0, len(infos))
 	for _, d := range infos {
 		f, err := repo.FS(d.Rev)

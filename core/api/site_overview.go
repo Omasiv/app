@@ -32,21 +32,22 @@ func (s *Service) SiteOverview(siteID string) (SiteOverview, error) {
 		siteID,
 		"site overview",
 		func(repo *gitsync.Repo, rev string, site fs.FS) error {
-			drafts, err := draftSummaries(repo, site)
-			if err != nil {
-				return err
-			}
-			out.Rev, out.DraftCount = rev, len(drafts)
+			// The list is read once, and only the counts are needed: no summaries.
 			infos, err := repo.ListDrafts()
 			if err != nil {
 				return err
 			}
-			for _, draft := range infos {
-				behind, err := repo.DraftBehind(draft)
-				if err != nil {
-					return err
-				}
-				if behind || draft.Blocked != "" {
+			drafts, err := draftViewsOf(repo, infos)
+			if err != nil {
+				return err
+			}
+			out.Rev, out.DraftCount = rev, len(drafts)
+			behind, err := repo.DraftsBehind(infos)
+			if err != nil {
+				return err
+			}
+			for i, draft := range infos {
+				if behind[i] || draft.Blocked != "" {
 					out.ConflictCount++
 				}
 			}

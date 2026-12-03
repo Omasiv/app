@@ -615,11 +615,39 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 // ConflictPath. It never uses the network; a draft whose base commit this
 // clone does not hold is reported as not behind (Publish checks for real).
 func (r *Repo) DraftBehind(d DraftInfo) (bool, error) {
+	return r.draftBehind(d, r.effectiveMain)
+}
+
+// DraftsBehind is DraftBehind for many drafts: the publish branch is resolved once, when the first
+// draft that needs it is checked. The result is in the order of ds.
+func (r *Repo) DraftsBehind(ds []DraftInfo) ([]bool, error) {
+	var tip plumbing.Hash
+	var tipErr error
+	resolved := false
+	main := func() (plumbing.Hash, error) {
+		if !resolved {
+			tip, tipErr = r.effectiveMain()
+			resolved = true
+		}
+		return tip, tipErr
+	}
+	out := make([]bool, len(ds))
+	for i, d := range ds {
+		behind, err := r.draftBehind(d, main)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = behind
+	}
+	return out, nil
+}
+
+func (r *Repo) draftBehind(d DraftInfo, main func() (plumbing.Hash, error)) (bool, error) {
 	base := plumbing.NewHash(d.Base)
 	if _, err := r.r.CommitObject(base); err != nil {
 		return false, nil
 	}
-	tip, err := r.effectiveMain()
+	tip, err := main()
 	if err != nil {
 		return false, err
 	}
