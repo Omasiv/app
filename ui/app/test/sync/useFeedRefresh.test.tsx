@@ -25,26 +25,31 @@ describe("useFeedRefresh", () => {
     expect(busy.hook.result.current.generation).toBe(1);
   });
 
-  it("checks again on the timer (not before ten minutes) but never in manual", async () => {
+  it("hands the cadence to the core, which checks on its timer, so the page does not", async () => {
     vi.useFakeTimers();
-    const { refresh } = setup();
+    const b = createFakeBridge(sampleSeed());
+    const cadence = vi.spyOn(b, "setFeedCadence");
+    const refresh = vi.spyOn(b, "refreshFeeds").mockResolvedValue([]);
+    renderHook(() => useFeedRefresh({ bridge: b, cadence: "balanced" }));
     await act(async () => {});
-    await act(async () => {
-      vi.advanceTimersByTime(5 * 60_000 + 1000);
-    });
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      vi.advanceTimersByTime(5 * 60_000);
-    });
-    expect(refresh).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
-    vi.useFakeTimers();
-    const m = setup("manual");
-    await act(async () => {});
+    expect(cadence).toHaveBeenLastCalledWith(300_000, true);
+    expect(refresh).toHaveBeenCalledTimes(1); // the open check only
     await act(async () => {
       vi.advanceTimersByTime(60 * 60_000);
     });
-    expect(m.refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the core manual, and reloads when the core's check brings news", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const cadence = vi.spyOn(b, "setFeedCadence");
+    vi.spyOn(b, "refreshFeeds").mockResolvedValue([]);
+    const hook = renderHook(() => useFeedRefresh({ bridge: b, cadence: "manual" }));
+    await act(async () => {});
+    expect(cadence).toHaveBeenLastCalledWith(0, false);
+    expect(hook.result.current.generation).toBe(0);
+    await act(async () => b.emitFeedsChanged());
+    expect(hook.result.current.generation).toBe(1);
   });
 
   it("skips focus within five minutes of the last check, and while offline", async () => {

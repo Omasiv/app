@@ -54,9 +54,9 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
     };
   }, [bridge, generation]);
 
-  // Hosting projects know more than the saved status: ask them, then read the stats again.
-  const anyPending = stats?.some((s) => s.overview?.deploy?.status.state === "pending") ?? false;
-  useDeployRefresh(bridge, "", generation, anyPending, () => {
+  // Hosting projects know more than the saved status: ask them, then read the stats again. The core
+  // asks again while a build runs and says so, for every site.
+  useDeployRefresh(bridge, "", generation, () => {
     bridge.listSitesWithStats().then(
       (s) => setStats(s.sites),
       () => undefined,

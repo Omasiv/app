@@ -5,16 +5,14 @@ import { CADENCES, type SyncCadenceId } from "./cadence";
 
 /** Feeds change slowly and cost one request each: never check more often than this. */
 export const FEED_MIN_GAP_MS = 5 * 60_000;
-/** The timer's floor, whatever the cadence says. */
-export const FEED_MIN_EVERY_MS = 10 * 60_000;
 
 /**
- * Fetches the Reader's feeds in the background: once when the app opens (whatever the cadence),
- * then, unless the cadence is manual, on a timer (the cadence's interval, at least 10 minutes) and
- * when the window regains focus or the network returns, never within 5 minutes of the last check.
- * Nothing runs while the window is hidden or the device is offline. A failing feed never matters
- * here: the core keeps its error for the sidebar. `generation` goes up when a check brought
- * new posts or left a feed in error, so an open Reader reloads.
+ * Fetches the Reader's feeds in the background: once when the app opens (whatever the cadence), then, unless
+ * the cadence is manual, on the cadence's timer (at least 10 minutes), which the core runs while the window is
+ * shown. The page's own triggers stay here: the window regaining focus or the network returning, never within
+ * 5 minutes of the last check, and never while the window is hidden or the device is offline. The core tells
+ * the page when a check brought new posts or left a feed in error, and `generation` goes up then, so an open
+ * Reader reloads. A failing feed never matters here: the core keeps its error for the sidebar.
  */
 export function useFeedRefresh({
   bridge,
@@ -55,14 +53,20 @@ export function useFeedRefresh({
     void check(true);
   }, [check]);
 
+  // The core checks on this cadence while the window is shown (manual: never on a timer).
+  useEffect(() => {
+    void bridge.setFeedCadence(plan.everyMs, plan.auto);
+  }, [bridge, plan]);
+
+  // The core's watcher brought new posts, or a feed failed: the open Reader reloads.
+  useEffect(() => bridge.onFeedsChanged(() => setGeneration((g) => g + 1)), [bridge]);
+
   useEffect(() => {
     if (!plan.auto) return;
     const soft = () => void check(false);
-    const timer = setInterval(soft, Math.max(plan.everyMs, FEED_MIN_EVERY_MS));
     window.addEventListener("focus", soft);
     window.addEventListener("online", soft);
     return () => {
-      clearInterval(timer);
       window.removeEventListener("focus", soft);
       window.removeEventListener("online", soft);
     };

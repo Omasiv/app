@@ -67,7 +67,7 @@ export function Overview({
     };
   }, [bridge, site.id, generation, reload]);
 
-  useDeployRefresh(bridge, site.id, generation, overview?.deploy?.status.state === "pending", load);
+  useDeployRefresh(bridge, site.id, generation, load);
 
   return (
     <section aria-labelledby="pr-overview-title" className="pr-home pr-overview">

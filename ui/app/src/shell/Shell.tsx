@@ -18,6 +18,7 @@ import { readCadence, useBackgroundSync, useFeedRefresh, type SyncCadenceId } fr
 import { CaptureSessionProvider } from "../notes/captureSession";
 import { UpdateNotice } from "../updates";
 import { NotificationRouter } from "../notifications";
+import { useWindowVisible } from "./useWindowVisible";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -249,6 +250,7 @@ export function Shell({
     },
   });
   const feeds = useFeedRefresh({ bridge, cadence });
+  useWindowVisible(bridge);
   const sync = useCallback(async () => {
     setError("");
     const err = await bg.syncNow();

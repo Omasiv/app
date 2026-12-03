@@ -94,11 +94,8 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
   }, [load, generation]);
   // A build in progress: look again while the page is open.
   const running = h?.runs.some((r) => r.state === "pending") ?? false;
-  useEffect(() => {
-    if (!running) return;
-    const t = setInterval(() => void load(), 15_000);
-    return () => clearInterval(t);
-  }, [running, load]);
+  // The core reads the history again while a build runs, and says so; no timer here.
+  useEffect(() => bridge.onDeploysChanged(siteId, () => void load()), [bridge, siteId, load]);
   // An open running build's log grows: read it again with each check.
   useEffect(() => {
     if (!open || !running) return;

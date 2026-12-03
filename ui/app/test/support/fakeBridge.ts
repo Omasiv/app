@@ -266,6 +266,10 @@ export type FakeBridge = Bridge & {
   emitOutboxChanged(siteId: string): void;
   /** Tells the external-check listeners for a site that its pass moved (what the core announces). */
   emitExternalCheckChanged(siteId: string): void;
+  /** Tells the deploy listeners for a site that the watcher read it again (what the core announces). */
+  emitDeploysChanged(siteId: string): void;
+  /** Tells the feed listeners that the watcher's check brought news (what the core announces). */
+  emitFeedsChanged(): void;
   /** What validateEntry returns for an entry (by path); default: no issues. */
   setValidation(path: string, issues: FieldIssue[]): void;
   /** What checkDraft returns for a draft's entry (default: nothing to fix). */
@@ -816,6 +820,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const heldListeners = new Map<string, Set<() => void>>();
   const outboxListeners = new Map<string, Set<() => void>>();
   const externalListeners = new Map<string, Set<() => void>>();
+  const deployListeners = new Map<string, Set<() => void>>();
+  const feedListeners = new Set<() => void>();
   const announceExternal = (siteId: string) => externalListeners.get(siteId)?.forEach((cb) => cb());
   const activity: import("@omasiv/bridge").ActivityItem[] = [];
   const main = clone(seed.entries ?? {});
@@ -2335,6 +2341,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     refreshDeployStatus: async (siteId) =>
       siteId ? !!deployLinks[siteId] : Object.keys(deployLinks).length > 0,
+    onDeploysChanged: (siteId, callback) => changeListeners(deployListeners, siteId, callback),
+    setWindowVisible: async () => {},
+    setFeedCadence: async () => {},
+    onFeedsChanged: (callback) => {
+      feedListeners.add(callback);
+      return () => {
+        feedListeners.delete(callback);
+      };
+    },
     getDeployHistory: async (siteId) => {
       site(siteId);
       const l = deployLinks[siteId];
@@ -5323,7 +5338,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       m === "onCloneProgress" ||
       m === "onHeldChanged" ||
       m === "onOutboxChanged" ||
-      m === "onExternalCheckChanged"
+      m === "onExternalCheckChanged" ||
+      m === "onDeploysChanged" ||
+      m === "onFeedsChanged"
     ) {
       (bridge as unknown as Record<string, unknown>)[m] = impl[m];
       continue;
@@ -5596,6 +5613,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.emitHeldChanged = (siteId) => heldListeners.get(siteId)?.forEach((cb) => cb());
   bridge.emitOutboxChanged = (siteId) => outboxListeners.get(siteId)?.forEach((cb) => cb());
   bridge.emitExternalCheckChanged = (siteId) => announceExternal(siteId);
+  // a site's event reaches its own listeners and the ones that listen to every site ("")
+  bridge.emitDeploysChanged = (siteId) => {
+    deployListeners.get(siteId)?.forEach((cb) => cb());
+    if (siteId !== "") deployListeners.get("")?.forEach((cb) => cb());
+  };
+  bridge.emitFeedsChanged = () => feedListeners.forEach((cb) => cb());
   bridge.maps = {
     seedDiscovered: (id, layer) => {
       mapOf(id).found = clone({ nodes: layer.nodes, edges: layer.edges });
