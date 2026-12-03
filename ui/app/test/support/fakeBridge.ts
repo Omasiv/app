@@ -5514,6 +5514,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   bridge.setHeld = (siteId, h) => {
     held[siteId] = clone(h);
+    bridge.emitHeldChanged(siteId);
   };
   bridge.setValidation = (path, issues) => {
     validations[path] = clone(issues);
@@ -5605,5 +5606,34 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return r;
     };
   }
+  // The core announces each move of a site's held changes and Outbox (its events, M7). Every
+  // such call is wrapped: after it settles, the page's listeners for that site hear it.
+  const announce = (names: readonly string[], emit: (siteId: string) => void) => {
+    for (const m of names) {
+      const orig = (bridge as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[m];
+      (bridge as unknown as Record<string, unknown>)[m] = async (...a: unknown[]) => {
+        try {
+          return await orig(...a);
+        } finally {
+          emit(String(a[0]));
+        }
+      };
+    }
+  };
+  announce(["saveDirect", "sync", "publish", "pushHeld", "discardHeld", "resolveHeld"], (siteId) =>
+    bridge.emitHeldChanged(siteId),
+  );
+  announce(
+    [
+      "enqueueCrosspost",
+      "stopOutbox",
+      "resumeOutbox",
+      "retryOutbox",
+      "clearOutbox",
+      "discardOutboxJob",
+      "runOutbox",
+    ],
+    (siteId) => bridge.emitOutboxChanged(siteId),
+  );
   return bridge;
 }

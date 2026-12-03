@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type OutboxState } from "@omasiv/bridge";
 
-const POLL_MS = 1500;
-
 export interface UseOutbox {
   state: OutboxState | null;
   error: string;
@@ -43,12 +41,8 @@ export function useOutbox(bridge: Bridge, siteId: string, onChange?: () => void)
     void refresh();
   }, [refresh]);
 
-  const running = state?.running ?? false;
-  useEffect(() => {
-    if (!running) return;
-    const t = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(t);
-  }, [running, refresh]);
+  // The core says when this site's Outbox moves (a job queued, sent, or the run starting or ending).
+  useEffect(() => bridge.onOutboxChanged(siteId, () => void refresh()), [bridge, siteId, refresh]);
 
   const act = useCallback<UseOutbox["act"]>(
     async (f) => {

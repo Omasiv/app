@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { errorText, type Bridge, type HeldChange } from "@omasiv/bridge";
 
-/** How often the list is read again while a site is open; local, no network. */
-const POLL_MS = 4000;
-
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
@@ -44,12 +41,13 @@ export function useHeld(bridge: Bridge, siteId: string): UseHeld {
     void refresh();
     const l = () => void refresh();
     listeners.add(l);
-    const t = setInterval(l, POLL_MS);
+    // The core says when this site's waiting changes move; no timer reads them again.
+    const off = siteId ? bridge.onHeldChanged(siteId, l) : () => {};
     return () => {
       listeners.delete(l);
-      clearInterval(t);
+      off();
     };
-  }, [refresh]);
+  }, [bridge, siteId, refresh]);
 
   const act = useCallback(
     async (f: () => Promise<unknown>) => {
