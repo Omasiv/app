@@ -115,6 +115,7 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 
 	cmds := make([]*packp.Command, 0, len(refs))
 	var wants []plumbing.Hash
+	needPack := false // go-git wants a packfile with any create or update, even an empty one
 	for _, p := range refs {
 		cmds = append(
 			cmds,
@@ -122,6 +123,7 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 		)
 		if !p.new.IsZero() {
 			wants = append(wants, p.new)
+			needPack = true
 		}
 	}
 
@@ -150,7 +152,7 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 
 	req := &transport.PushRequest{Commands: cmds, Atomic: true}
 	encoded := make(chan error, 1)
-	if len(objs) == 0 {
+	if !needPack {
 		close(encoded)
 	} else {
 		cfg, err := r.r.Storer.Config()

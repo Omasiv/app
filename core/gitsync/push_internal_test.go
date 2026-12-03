@@ -176,3 +176,23 @@ func TestPushLoopRetriesOnlyLeaseRejections(t *testing.T) {
 		t.Fatalf("err = %v, must not look like a conflict", err)
 	}
 }
+
+func TestPushNewRefWhoseObjectsAreOnTheHost(t *testing.T) {
+	// The host already has every object of ca (it sits on draft), so the push
+	// to a second new branch sends no objects. It must still carry an empty
+	// packfile: go-git refuses a create without one.
+	s, a, _ := leaseSetup(t)
+	ctx := context.Background()
+	base, _ := a.tracking("main")
+
+	ca := commitFile(t, a, base, "x.md", "a")
+	if err := a.push(ctx, []pushRef{{"cms/drafts/posts/x", plumbing.ZeroHash, ca}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.push(ctx, []pushRef{{"cms/drafts/posts/y", plumbing.ZeroHash, ca}}); err != nil {
+		t.Fatalf("push of objects the host already has: %v", err)
+	}
+	if got := run(t, s.Dir("site"), "rev-parse", "cms/drafts/posts/y"); got != ca.String() {
+		t.Fatalf("y = %s, want %s", got, ca)
+	}
+}
