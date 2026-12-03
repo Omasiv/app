@@ -45,8 +45,7 @@ describe("changes waiting to push", () => {
       await screen.findByText("Saved. Not on your site yet — push changes when you're ready."),
     ).toBeTruthy();
     await user.click(await screen.findByRole("button", { name: "Push changes (1)" }));
-    const dialog = await screen.findByRole("dialog", { name: "Waiting to push" });
-    expect(within(dialog).getByText("Starts one build")).toBeTruthy();
+    const dialog = await screen.findByRole("dialog", { name: "Changes to push" });
     await user.click(within(dialog).getByRole("button", { name: "Push" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: /push changes/i })).toBeNull());
     expect(b.calls.filter((c) => c.method === "pushHeld")).toHaveLength(1);
@@ -61,10 +60,10 @@ describe("changes waiting to push", () => {
   it("Discard all asks first, then clears", async () => {
     const { user } = await app([change(), change({ rev: "r2", labels: ["SEO settings"] })]);
     await user.click(await screen.findByRole("button", { name: "Push changes (2)" }));
-    const dialog = await screen.findByRole("dialog", { name: "Waiting to push" });
+    const dialog = await screen.findByRole("dialog", { name: "Changes to push" });
     await user.click(within(dialog).getByRole("button", { name: "Discard all" }));
-    const ask = await screen.findByRole("alertdialog", { name: /throw away 2 changes/i });
-    expect(ask.textContent).toContain("They haven't reached your site.");
+    const ask = await screen.findByRole("alertdialog", { name: /discard 2 changes/i });
+    expect(ask.textContent).toContain("They're only saved on this device.");
     await user.click(within(ask).getByRole("button", { name: "Discard all" }));
     await waitFor(() => expect(within(dialog).queryByRole("list")).toBeNull());
   });
@@ -72,9 +71,9 @@ describe("changes waiting to push", () => {
   it("a clashing change offers Keep mine and Use theirs", async () => {
     const { b, user } = await app([change({ blocked: ["content/posts/hello.md"] })]);
     await user.click(await screen.findByRole("button", { name: "Push changes (1)" }));
-    const dialog = await screen.findByRole("dialog", { name: "Waiting to push" });
-    expect(within(dialog).getByText("Changed elsewhere")).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Keep mine" }));
+    const dialog = await screen.findByRole("dialog", { name: "Changes to push" });
+    expect(within(dialog).getByText("Also changed on your site")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Keep my version" }));
     await waitFor(() => expect(within(dialog).queryByText("Changed elsewhere")).toBeNull());
     await user.click(within(dialog).getByRole("button", { name: "Push" }));
     await waitFor(() => expect(b.calls.some((c) => c.method === "pushHeld")).toBe(true));
@@ -86,7 +85,7 @@ describe("changes waiting to push", () => {
     setOnline(false);
     try {
       await user.click(await screen.findByRole("button", { name: "Push changes (1)" }));
-      const dialog = await screen.findByRole("dialog", { name: "Waiting to push" });
+      const dialog = await screen.findByRole("dialog", { name: "Changes to push" });
       expect(within(dialog).getByRole("button", { name: "Push" })).toHaveProperty("disabled", true);
       expect(within(dialog).getByText(/Pushing changes needs a connection/)).toBeTruthy();
     } finally {
@@ -103,7 +102,7 @@ describe("changes waiting to push", () => {
     await user.type(input, "push changes");
     await screen.findByRole("option", { name: /Push changes/ });
     await user.keyboard("{Enter}");
-    expect(await screen.findByRole("dialog", { name: "Waiting to push" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Changes to push" })).toBeTruthy();
   });
 
   it("the publish review says what else goes out", async () => {

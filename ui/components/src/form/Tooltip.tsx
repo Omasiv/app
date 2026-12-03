@@ -5,7 +5,8 @@ import { styled, Text, View } from "@tamagui/core";
 const Bubble = styled(View, {
   name: "Tooltip",
   position: "fixed" as "absolute",
-  zIndex: 1000,
+  // Above every overlay (dialogs sit above 1000), so a tooltip inside a dialog is never under it.
+  zIndex: 2147483000,
   maxWidth: 280,
   paddingVertical: 5,
   paddingHorizontal: 10,

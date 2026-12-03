@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Dialog, Notice } from "@omasiv/components";
+import { Button, Dialog, IconButton, Notice, Tooltip, TrashIcon } from "@omasiv/components";
 import type { HeldChange } from "@omasiv/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import type { UseHeld } from "./useHeld";
@@ -9,26 +9,40 @@ export interface HeldDialogProps {
   onClose(): void;
 }
 
+// A label that is a raw path shows its file name; the folder is noise here.
+function short(label: string): string {
+  return label.includes("/") ? label.slice(label.lastIndexOf("/") + 1) : label;
+}
+
 function what(h: HeldChange): string {
-  return h.labels.length ? h.labels.join(", ") : h.message;
+  return h.labels.length ? h.labels.map(short).join(", ") : h.message;
 }
 
 function Row({ h, held }: { h: HeldChange; held: UseHeld }) {
   return (
     <li className={`pr-held-row${h.blocked?.length ? " pr-held-blocked" : ""}`}>
-      <span className="pr-held-what">{what(h)}</span>
+      <span className="pr-held-what">
+        {h.labels.length ? h.labels.map((l) => <span key={l}>{short(l)}</span>) : h.message}
+      </span>
       <span className="pr-held-msg pr-muted">{h.message}</span>
       {h.blocked?.length ? (
         <span className="pr-held-actions">
-          <span className="pr-held-state">Changed elsewhere</span>
-          <Button onPress={() => void held.resolve(h.rev, "mine")}>Keep mine</Button>
-          <Button onPress={() => void held.resolve(h.rev, "theirs")}>Use theirs</Button>
+          <span className="pr-held-state">Also changed on your site</span>
+          <Button onPress={() => void held.resolve(h.rev, "mine")}>Keep my version</Button>
+          <Button onPress={() => void held.resolve(h.rev, "theirs")}>Use site version</Button>
         </span>
       ) : (
         <span className="pr-held-actions">
-          <Button aria-label={`Discard ${what(h)}`} onPress={() => void held.discard(h.rev)}>
-            Discard
-          </Button>
+          <Tooltip content="Discard">
+            <IconButton
+              label={`Discard ${what(h)}`}
+              title=""
+              danger
+              onPress={() => void held.discard(h.rev)}
+            >
+              <TrashIcon />
+            </IconButton>
+          </Tooltip>
         </span>
       )}
     </li>
@@ -47,11 +61,17 @@ export function HeldDialog({ held, onClose }: HeldDialogProps) {
       <Dialog
         open
         width={600}
-        title="Waiting to push"
-        description="Saved on this device, not on your site yet. Pushing sends them all at once."
+        title="Changes to push"
+        description="Saved on this device. Push to sync."
         onOpenChange={(open) => !open && onClose()}
         actions={
           <>
+            {total > 0 && (
+              <Button variant="dangerQuiet" size="small" onPress={() => setAsking(true)}>
+                Discard all
+              </Button>
+            )}
+            <span className="pr-held-spacer" />
             <Button onPress={onClose}>Close</Button>
             <Button
               variant="primary"
@@ -63,15 +83,14 @@ export function HeldDialog({ held, onClose }: HeldDialogProps) {
           </>
         }
       >
-        <p className="pr-muted">Starts one build</p>
         <OfflineNote online={online} needs="Pushing changes" />
         {held.error && (
-          <Notice kind="error" title="Couldn't push.">
+          <Notice kind="error" title="Push failed">
             {held.error}
           </Notice>
         )}
         {loud.length > 0 && (
-          <ul className="pr-held-list" aria-label="Waiting changes">
+          <ul className="pr-held-list" aria-label="Changes to push">
             {loud.map((h) => (
               <Row key={h.rev} h={h} held={held} />
             ))}
@@ -79,7 +98,7 @@ export function HeldDialog({ held, onClose }: HeldDialogProps) {
         )}
         {quiet.length > 0 && (
           <>
-            <h3 className="pr-held-quiet">Also waiting (links to your posts)</h3>
+            <h3 className="pr-held-quiet">Links to your posts</h3>
             <ul className="pr-held-list" aria-label="Links to your posts">
               {quiet.map((h) => (
                 <Row key={h.rev} h={h} held={held} />
@@ -87,17 +106,12 @@ export function HeldDialog({ held, onClose }: HeldDialogProps) {
             </ul>
           </>
         )}
-        {total > 0 && (
-          <Button variant="dangerQuiet" size="small" onPress={() => setAsking(true)}>
-            Discard all
-          </Button>
-        )}
       </Dialog>
       <Dialog
         open={asking && total > 0}
         alert
-        title={`Throw away ${total} ${total === 1 ? "change" : "changes"}?`}
-        description="They haven't reached your site."
+        title={`Discard ${total} ${total === 1 ? "change" : "changes"}?`}
+        description="They're only saved on this device."
         onOpenChange={(open) => !open && setAsking(false)}
         actions={
           <>

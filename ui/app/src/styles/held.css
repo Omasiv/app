@@ -68,14 +68,22 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px 12px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
 }
-.pr-held-blocked {
-  border-color: var(--amber);
+.pr-held-list > .pr-held-row:first-child {
+  border-top: 0;
+}
+.pr-held-blocked .pr-held-state {
+  color: var(--amber);
+}
+.pr-held-spacer {
+  flex: 1;
 }
 .pr-held-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   font-weight: 600;
 }
 .pr-held-msg {
