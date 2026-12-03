@@ -1,3 +1,4 @@
+import { Events } from "@wailsio/runtime";
 import { Service } from "../../../bindings/github.com/omasiv/app/core/api";
 import type { Bridge, QueueItem } from "@omasiv/bridge";
 import { toSite } from "./sites";
@@ -42,6 +43,11 @@ export const queueBridge = {
   },
   discardHeld: (siteId, rev) => Service.DiscardHeld(siteId, rev),
   resolveHeld: (siteId, rev, keep) => Service.ResolveHeld(siteId, rev, keep),
+  // The core announces each move of a site's waiting changes; the event carries only the site.
+  onHeldChanged: (siteId, callback) =>
+    Events.On("held-changed", (event) => {
+      if (event.data === siteId) callback();
+    }),
   discardQueued: (siteId, id) => Service.DiscardQueued(siteId, id),
   retryQueued: async (siteId, id) => {
     const r = await Service.RetryQueued(siteId, id);

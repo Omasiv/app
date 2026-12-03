@@ -3,6 +3,7 @@ import {
   OutboxItem as BoundOutboxItem,
   Service,
 } from "../../../bindings/github.com/omasiv/app/core/api";
+import { Events } from "@wailsio/runtime";
 import type { Bridge, BulkPlan, OutboxJobState, OutboxState } from "@omasiv/bridge";
 
 // The cross-post outbox: a durable, paced queue of posts, plus the catch-up plan that fills it.
@@ -46,4 +47,9 @@ export const outboxBridge = {
   retryOutbox: async (siteId, ids) => toOutbox(await Service.RetryOutbox(siteId, ids ?? [])),
   clearOutbox: async (siteId) => toOutbox(await Service.ClearOutbox(siteId)),
   discardOutboxJob: async (siteId, id) => toOutbox(await Service.DiscardOutboxJob(siteId, id)),
+  // The core announces each change to a site's Outbox; the event carries only the site.
+  onOutboxChanged: (siteId, callback) =>
+    Events.On("outbox-changed", (event) => {
+      if (event.data === siteId) callback();
+    }),
 } satisfies Partial<Bridge>;

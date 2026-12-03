@@ -260,6 +260,10 @@ export type FakeBridge = Bridge & {
   setQueue(siteId: string, queue: QueueStatus): void;
   /** Replaces the site's waiting changes (ADR 0062); saveDirect adds to them, pushHeld and publish send them. */
   setHeld(siteId: string, held: HeldChange[]): void;
+  /** Tells the held-changes listeners for a site that its waiting changes moved (what the core announces). */
+  emitHeldChanged(siteId: string): void;
+  /** Tells the Outbox listeners for a site that its Outbox moved (what the core announces). */
+  emitOutboxChanged(siteId: string): void;
   /** What validateEntry returns for an entry (by path); default: no issues. */
   setValidation(path: string, issues: FieldIssue[]): void;
   /** What checkDraft returns for a draft's entry (default: nothing to fix). */
@@ -793,6 +797,22 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   });
   const overviewCache: Record<string, Pick<SiteOverview, "health" | "deploy">> = {};
   const cloneListeners = new Map<string, Set<(progress: CloneProgress) => void>>();
+  // held and Outbox change listeners by site, as the core's events reach the page
+  const changeListeners = (
+    map: Map<string, Set<() => void>>,
+    siteId: string,
+    callback: () => void,
+  ) => {
+    const listeners = map.get(siteId) ?? new Set();
+    listeners.add(callback);
+    map.set(siteId, listeners);
+    return () => {
+      listeners.delete(callback);
+      if (!listeners.size) map.delete(siteId);
+    };
+  };
+  const heldListeners = new Map<string, Set<() => void>>();
+  const outboxListeners = new Map<string, Set<() => void>>();
   const activity: import("@omasiv/bridge").ActivityItem[] = [];
   const main = clone(seed.entries ?? {});
   let library: LibraryStatus | null = seed.library
@@ -1467,6 +1487,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         ...(overviewCache[siteId] ?? { health: null, deploy: null }),
       };
     },
+    onHeldChanged: (siteId, callback) => changeListeners(heldListeners, siteId, callback),
+    onOutboxChanged: (siteId, callback) => changeListeners(outboxListeners, siteId, callback),
     onCloneProgress: (id, callback) => {
       const listeners = cloneListeners.get(id) ?? new Set();
       listeners.add(callback);
@@ -5289,7 +5311,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const bridge = {} as FakeBridge;
   for (const m of Object.keys(impl) as Method[]) {
     // A subscription is synchronous and takes a function: it can't be recorded or awaited like a call.
-    if (m === "onCloneProgress") {
+    if (m === "onCloneProgress" || m === "onHeldChanged" || m === "onOutboxChanged") {
       (bridge as unknown as Record<string, unknown>)[m] = impl[m];
       continue;
     }
@@ -5554,6 +5576,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   bridge.images = (siteId) => clone(imagesOf(siteId));
   bridge.savedFiles = savedFiles;
+  bridge.emitHeldChanged = (siteId) => heldListeners.get(siteId)?.forEach((cb) => cb());
+  bridge.emitOutboxChanged = (siteId) => outboxListeners.get(siteId)?.forEach((cb) => cb());
   bridge.maps = {
     seedDiscovered: (id, layer) => {
       mapOf(id).found = clone({ nodes: layer.nodes, edges: layer.edges });

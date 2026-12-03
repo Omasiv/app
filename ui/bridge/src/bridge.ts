@@ -461,6 +461,8 @@ export interface Bridge {
   discardQueued(siteId: string, id: string): Promise<void>;
   /** Changes to the published site waiting on this device (ADR 0062), oldest first. No network. */
   listHeld(siteId: string): Promise<HeldChange[]>;
+  /** Calls back when a site's waiting changes may have moved (a save, a sync, a push, a discard or a resolve). Returns the unsubscribe. */
+  onHeldChanged(siteId: string, callback: () => void): () => void;
   /** Sends every waiting change in one push (one build). Rejects with a tagged conflict when one clashes with the host, or offline. */
   pushHeld(siteId: string): Promise<PushHeldResult>;
   /** Throws away one waiting change by rev, or all with "all". Ask the user first. */
@@ -701,6 +703,8 @@ export interface Bridge {
   /** Adds posts to the Outbox and starts sending them, paced. */
   enqueueCrosspost(siteId: string, items: OutboxItem[]): Promise<OutboxState>;
   getOutbox(siteId: string): Promise<OutboxState>;
+  /** Calls back when a site's Outbox changes (a job queued, a send's state, or the run starting or ending). Returns the unsubscribe. */
+  onOutboxChanged(siteId: string, callback: () => void): () => void;
   /** Stops after the post in flight; nothing half-sent. */
   stopOutbox(siteId: string): Promise<OutboxState>;
   resumeOutbox(siteId: string): Promise<OutboxState>;
