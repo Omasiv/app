@@ -37,6 +37,7 @@ export function Shell({
   const [devFirstRun, setDevFirstRun] = useState(false);
   const [nav, dispatch] = useNav();
   const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [sitesLoaded, setSitesLoaded] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [siteId, setSiteId] = useState("");
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -117,6 +118,7 @@ export function Shell({
         if (!live) return;
         setSites(s);
         setAccounts(a);
+        setSitesLoaded(true);
         // First run: no site or account yet, on a device that has never had a site (onboarded.ts).
         if (s.length === 0 && a.length === 0 && !readOnboarded())
           dispatch({ type: "replace", screen: { kind: "onboarding", step: "add-site" } });
@@ -312,6 +314,7 @@ export function Shell({
     dispatch,
     go,
     sites,
+    sitesLoaded,
     setSites,
     accounts,
     setAccounts,

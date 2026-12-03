@@ -14,6 +14,8 @@ export interface ShellValue {
   dispatch(a: NavAction): void;
   go(screen: Screen): void;
   sites: SiteSummary[];
+  /** The first site list has arrived; before it, a site can't be checked against the device. */
+  sitesLoaded: boolean;
   setSites(f: SiteSummary[] | ((all: SiteSummary[]) => SiteSummary[])): void;
   accounts: Account[];
   setAccounts(a: Account[]): void;

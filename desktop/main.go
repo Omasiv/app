@@ -298,8 +298,9 @@ func main() {
 		func(dirty bool) { editorDirty.Store(dirty) },
 	)))
 
-	menu, menuItems := buildMenu(func(command string) { app.Event.Emit(eventMenuCommand, command) })
-	addUpdateMenu(menu, updateSvc)
+	emitMenuCommand := func(command string) { app.Event.Emit(eventMenuCommand, command) }
+	menu, menuItems := buildMenu(emitMenuCommand)
+	addUpdateMenu(menu, updateSvc, emitMenuCommand)
 	app.Menu.Set(menu)
 	app.Event.On(eventMenuEnabled, func(e *application.CustomEvent) {
 		ids, _ := e.Data.([]any)

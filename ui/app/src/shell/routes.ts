@@ -95,6 +95,13 @@ const TABS = [
 ] as const;
 
 /** The screen at an address; anything unknown is the loading screen. */
+/** The screen an outside address (a notification's, a menu's, a deep link's) leads to, or null when it leads nowhere. */
+export function screenForTarget(target: string): Screen | null {
+  if (!target.startsWith("/")) return null;
+  const screen = parseScreen(target);
+  return screen.kind === "loading" ? null : screen;
+}
+
 export function parseScreen(pathname: string, search = ""): Screen {
   const params = new URLSearchParams(search);
   const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);

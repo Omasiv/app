@@ -121,7 +121,7 @@ func buildMenu(emit func(command string)) (*application.Menu, map[string]*applic
 // item at an index, so its About item is removed and the head is rebuilt (About, then the update
 // items), which leaves the rest of the menu in place. Elsewhere the app menu does not exist, so
 // they go at the end of the Help menu. A nil u (a development build) adds nothing.
-func addUpdateMenu(menu *application.Menu, u *updates.Service) {
+func addUpdateMenu(menu *application.Menu, u *updates.Service, emit func(command string)) {
 	if u == nil || u.Status().Phase == updates.PhaseDisabled {
 		return
 	}
@@ -131,7 +131,7 @@ func addUpdateMenu(menu *application.Menu, u *updates.Service) {
 			head := application.NewMenu()
 			head.AddRole(application.About)
 			head.AddSeparator()
-			addUpdateItems(head, u)
+			addUpdateItems(head, u, emit)
 			appMenu.RemoveMenuItem(about)
 			appMenu.Prepend(head)
 			return
@@ -140,14 +140,15 @@ func addUpdateMenu(menu *application.Menu, u *updates.Service) {
 	if help := menu.FindByRole(application.HelpMenu); help != nil {
 		sub := help.GetSubmenu()
 		sub.AddSeparator()
-		addUpdateItems(sub, u)
+		addUpdateItems(sub, u, emit)
 	}
 }
 
-// addUpdateItems adds the update check and the channel radios to m.
-func addUpdateItems(m *application.Menu, u *updates.Service) {
+// addUpdateItems adds the update check and the channel radios to m. The check runs as the page's
+// "check-updates" command, so the page can say what it found.
+func addUpdateItems(m *application.Menu, u *updates.Service, emit func(command string)) {
 	m.Add("Check for Updates…").OnClick(func(*application.Context) {
-		u.CheckNow()
+		emit("check-updates")
 	})
 	channels := m.AddSubmenu("Update Channel")
 	stable := channels.AddRadio("Stable", true)
