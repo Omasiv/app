@@ -97,7 +97,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 5. **Never mangle user files.** Frontmatter edits patch only changed lines; unchanged files must stay byte-identical. Add a golden test for every frontmatter change.
 6. **Credentials** only go through `core/secrets` → OS keychain. Never write tokens to `.git/config`, logs, fixtures or test output.
 7. **No network in unit tests.** Use `core/internal/testgit` (in-process smart-HTTP git server). Real-host tests are opt-in and nightly.
-8. **API changes:** edit `core/api`, run `pnpm bindings`, update `ui/bridge` and `desktop/frontend/src/bridge/wails.ts` in the same change.
+8. **API changes:** edit `core/api`, run `pnpm bindings`, update `ui/bridge` and the scope module in `desktop/frontend/src/bridge/wails/` that owns the method (the scopes are listed in its `index.ts`) in the same change.
 9. **Dependencies:** pin versions. Licence must be compatible with AGPL-3.0-or-later (MIT, BSD, Apache-2.0, MPL-2.0, LGPL, GPL-3.0 are fine; no proprietary, SSPL or "non-commercial" licences). Ask before adding anything large.
 10. **Name:** the product is `omasiv` (renamed from the codename `pressroom` on 2026-11-29: module path `github.com/omasiv/app`, `@omasiv/*` packages, `OMASIV_*` env vars, `omasiv.schema.json`, app IDs `com.omasiv.app` and `com.omasiv.app.debug`). Don't scatter the name in prose or user-facing strings beyond what's needed; keep identifiers consistent.
 
