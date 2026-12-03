@@ -12,7 +12,7 @@ import {
   type LinkReport,
 } from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 import { useOnline } from "../sync";
 import { ExternalCheck } from "./ExternalCheck";
 import { LinksTab, linkKey } from "./LinksTab";

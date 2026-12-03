@@ -12,7 +12,7 @@ import {
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
-import { timeAgo } from "../drafts/Drafts";
+import { timeAgo } from "../time";
 import {
   errorText,
   type Bridge,

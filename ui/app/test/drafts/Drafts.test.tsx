@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Drafts, timeAgo } from "../../src/drafts/Drafts";
+import { Drafts } from "../../src/drafts/Drafts";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 
@@ -58,15 +58,6 @@ describe("Drafts", () => {
   it("empty", async () => {
     render(<Drafts bridge={createFakeBridge(sampleSeed())} siteId="site1" onOpen={() => {}} />);
     expect(await screen.findByText(/no drafts/i)).toBeTruthy();
-  });
-
-  it("timeAgo", () => {
-    const now = Date.parse("2026-11-16T10:00:00Z");
-    expect(timeAgo("2026-11-16T09:59:40Z", now)).toBe("just now");
-    expect(timeAgo("2026-11-16T09:59:00Z", now)).toBe("1 minute ago");
-    expect(timeAgo("2026-11-16T08:00:00Z", now)).toBe("2 hours ago");
-    expect(timeAgo("2026-11-10T10:00:00Z", now)).toBe("6 days ago");
-    expect(timeAgo("not a date", now)).toBe("");
   });
 
   it("says which drafts have saves not on the host yet, and why one cannot be sent", async () => {

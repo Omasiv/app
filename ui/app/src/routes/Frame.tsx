@@ -1,6 +1,7 @@
 import { Notice, RefreshIcon } from "@omasiv/components";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useAddSite } from "../onboarding";
+import { LoadingLine } from "../loading";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@omasiv/palette";
 import {
@@ -192,7 +193,9 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
                 >
                   <main className={`pr-main${c.editing || writing ? " pr-main-editor" : ""}`}>
                     {c.error && <Notice kind="error">{c.error}</Notice>}
-                    <Outlet />
+                    <Suspense fallback={<LoadingLine />}>
+                      <Outlet />
+                    </Suspense>
                   </main>
                 </HeaderSlotsContext.Provider>
               </div>

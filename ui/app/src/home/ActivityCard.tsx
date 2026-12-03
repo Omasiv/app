@@ -1,6 +1,6 @@
 import { ChevronRightIcon, Divider, RowButton } from "@omasiv/components";
 import type { ActivityItem } from "@omasiv/bridge";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 
 const labels: Record<string, string> = {
   "site-added": "Added site",

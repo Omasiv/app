@@ -1,4 +1,10 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
+import { LoadingLine } from "../loading";
+
+// The capture panel carries the markdown editor: it loads when a capture is opened, not at startup.
+const CapturePanel = lazy(() =>
+  import("../notes/CapturePanel").then((m) => ({ default: m.CapturePanel })),
+);
 import { formatKeys, useCommands, usePlatform } from "@omasiv/commands";
 import type { Bridge, Collection, SiteSummary } from "@omasiv/bridge";
 import {
@@ -9,7 +15,8 @@ import {
 } from "@omasiv/palette";
 import { globalSearchSources } from "../activity";
 import type { Screen } from "./nav";
-import { CapturePanel, type CaptureDraft, LibraryCaptureGate } from "../notes/CapturePanel";
+import type { CaptureDraft } from "../notes/CapturePanel";
+import { LibraryCaptureGate } from "../notes/LibraryCaptureGate";
 import { useCaptureSession } from "../notes/captureSession";
 import { useScratchpadCapture } from "../notes/scratchpadCapture";
 import { libraryChanged } from "../library/changed";
@@ -183,31 +190,33 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
       title: initial.mode === "note" ? "Create a note" : "Write to Scratchpad",
       content: (
         <LibraryCaptureGate bridge={bridge}>
-          <CapturePanel
-            initial={initial}
-            onChange={captureSession.change}
-            errorMessage={captureSession.error}
-            onError={captureSession.setError}
-            saving={captureSession.saving}
-            onDismiss={palette.close}
-            onDiscard={() => {
-              if (captureSession.discard()) palette.close();
-            }}
-            onSave={async (draft) => {
-              await captureSession.save(draft, async () => {
-                if (draft.mode === "note") {
-                  await bridge.createNote({
-                    title: draft.title.trim() || "Untitled note",
-                    body: draft.body,
-                  });
-                } else {
-                  await append(draft.body);
-                }
-                libraryChanged();
-              });
-              palette.close();
-            }}
-          />
+          <Suspense fallback={<LoadingLine />}>
+            <CapturePanel
+              initial={initial}
+              onChange={captureSession.change}
+              errorMessage={captureSession.error}
+              onError={captureSession.setError}
+              saving={captureSession.saving}
+              onDismiss={palette.close}
+              onDiscard={() => {
+                if (captureSession.discard()) palette.close();
+              }}
+              onSave={async (draft) => {
+                await captureSession.save(draft, async () => {
+                  if (draft.mode === "note") {
+                    await bridge.createNote({
+                      title: draft.title.trim() || "Untitled note",
+                      body: draft.body,
+                    });
+                  } else {
+                    await append(draft.body);
+                  }
+                  libraryChanged();
+                });
+                palette.close();
+              }}
+            />
+          </Suspense>
         </LibraryCaptureGate>
       ),
     });

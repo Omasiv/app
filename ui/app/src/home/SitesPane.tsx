@@ -14,7 +14,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { SiteStats } from "@omasiv/bridge";
 import { attention, repoOf, type SiteGroup, type SortKey } from "./homeModel";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 
 const SORTS: { key: SortKey; label: string }[] = [
   { key: "attention", label: "Needs attention first" },

@@ -2,7 +2,7 @@ import { fileName } from "./fileName";
 import type { ReactNode } from "react";
 import type { EntrySummary } from "@omasiv/bridge";
 import { Badge, RowButton, WarnIcon } from "@omasiv/components";
-import { timeAgo } from "../../drafts/Drafts";
+import { timeAgo } from "../../time";
 import { entryTags, entryWarning } from "./query";
 
 export interface EntryCardProps {

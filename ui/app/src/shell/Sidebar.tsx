@@ -26,7 +26,7 @@ import { identityCount } from "../settings/uses";
 import type { LibraryFilter, Screen } from "./nav";
 import { useLibraryCounts, type LibraryCounts } from "../library/counts";
 import { useReaderRepo, useReaderSources } from "../reader/sources";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 import { LIBRARY_CHANGED } from "../library/changed";
 import { MapsNav } from "../maps/MapsNav";
 import { FeedTile, KindIcon } from "../reader/FeedTile";

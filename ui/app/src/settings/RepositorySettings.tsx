@@ -2,7 +2,7 @@ import { Button, Checkbox, Dialog, Notice, RowButton, toast } from "@omasiv/comp
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@omasiv/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 import { SkelRows } from "../loading";
 
 /** What one of the account-level repositories can do; the Library's and the Reader's differ only in these calls. */

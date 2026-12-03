@@ -4,7 +4,8 @@ import { CommandProvider, formatKeys, useCommands, usePlatform } from "@omasiv/c
 import { Button, Dialog, Kbd, Notice, ToastProvider } from "@omasiv/components";
 import type { PreferenceStore } from "@omasiv/theme";
 import { ThemeProvider } from "@omasiv/theme/web";
-import { CapturePanel, LibraryCaptureGate, type CaptureDraft } from "../notes/CapturePanel";
+import { CapturePanel, type CaptureDraft } from "../notes/CapturePanel";
+import { LibraryCaptureGate } from "../notes/LibraryCaptureGate";
 import { ScratchpadCaptureProvider, useScratchpadCapture } from "../notes/scratchpadCapture";
 
 const empty: CaptureDraft = { mode: "scratchpad", title: "", body: "" };

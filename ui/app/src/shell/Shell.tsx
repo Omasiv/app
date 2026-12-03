@@ -12,7 +12,7 @@ import type { Screen } from "./nav";
 import { useSidebarLayout } from "./useSidebarLayout";
 import { useSiteCounts } from "./useSiteCounts";
 import { markOnboarded, readOnboarded } from "./onboarded";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 import { CloseNudge, heldEverywhere } from "../held";
 import { readCadence, useBackgroundSync, useFeedRefresh, type SyncCadenceId } from "../sync";
 import { CaptureSessionProvider } from "../notes/captureSession";

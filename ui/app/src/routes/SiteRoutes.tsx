@@ -1,25 +1,42 @@
 import { Notice } from "@omasiv/components";
-import { useMemo } from "react";
+import { lazy, useMemo } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router";
 import type { EntryRef } from "@omasiv/bridge";
-import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../settings";
+import { isAccountTab, type SettingsTab } from "../settings/settingsTabs";
 import type { SyncCadenceId } from "../sync";
-import { LibraryScreen, LibraryWorkspace } from "../library";
-import { NoteEditor, NotesList, Scratchpad } from "../notes";
-import { MapScreen, MapsScreen } from "../maps";
-import { ExploreScreen, ReaderScreen } from "../reader";
-import { EntryList, EntryScreen, NewEntry } from "../content";
+import { writeCadence } from "../sync";
+
+// Each screen is its own chunk, loaded on first visit: the entry editor, the reader and the media
+// library bring most of the app's code, and a visit to Overview should not wait for them. The
+// Frame's outlet holds the loading state (Suspense).
+const Settings = lazy(() => import("../settings").then((m) => ({ default: m.Settings })));
+const AccountSettings = lazy(() =>
+  import("../settings").then((m) => ({ default: m.AccountSettings })),
+);
+const LibraryScreen = lazy(() => import("../library").then((m) => ({ default: m.LibraryScreen })));
+const LibraryWorkspace = lazy(() =>
+  import("../library").then((m) => ({ default: m.LibraryWorkspace })),
+);
+const NoteEditor = lazy(() => import("../notes").then((m) => ({ default: m.NoteEditor })));
+const NotesList = lazy(() => import("../notes").then((m) => ({ default: m.NotesList })));
+const Scratchpad = lazy(() => import("../notes").then((m) => ({ default: m.Scratchpad })));
+const MapScreen = lazy(() => import("../maps").then((m) => ({ default: m.MapScreen })));
+const MapsScreen = lazy(() => import("../maps").then((m) => ({ default: m.MapsScreen })));
+const ExploreScreen = lazy(() => import("../reader").then((m) => ({ default: m.ExploreScreen })));
+const ReaderScreen = lazy(() => import("../reader").then((m) => ({ default: m.ReaderScreen })));
+const EntryList = lazy(() => import("../content").then((m) => ({ default: m.EntryList })));
+const EntryScreen = lazy(() => import("../content").then((m) => ({ default: m.EntryScreen })));
+const NewEntry = lazy(() => import("../content").then((m) => ({ default: m.NewEntry })));
+const Drafts = lazy(() => import("../drafts").then((m) => ({ default: m.Drafts })));
+const Health = lazy(() => import("../health").then((m) => ({ default: m.Health })));
+const Deploys = lazy(() => import("../deploys").then((m) => ({ default: m.Deploys })));
+const FileScreen = lazy(() => import("../files").then((m) => ({ default: m.FileScreen })));
+const Overview = lazy(() => import("../overview").then((m) => ({ default: m.Overview })));
+const MediaLibrary = lazy(() => import("../media").then((m) => ({ default: m.MediaLibrary })));
+const Taxonomies = lazy(() => import("../taxonomy").then((m) => ({ default: m.Taxonomies })));
 
 // Screens report unsaved work to the app themselves (useDirtyGuard); the old flag has one writer now.
 const noop = () => {};
-import { Drafts } from "../drafts";
-import { Health } from "../health";
-import { Deploys } from "../deploys";
-import { FileScreen } from "../files";
-import { Overview } from "../overview";
-import { MediaLibrary } from "../media";
-import { Taxonomies } from "../taxonomy";
-import { writeCadence } from "../sync";
 import { useShell } from "../shell/ShellContext";
 import { parseScreen } from "../shell/routes";
 import { ThemeSwitch } from "../shell/ThemeSwitch";

@@ -22,7 +22,7 @@ import {
   type DeployRun,
 } from "@omasiv/bridge";
 import { PageHeader } from "../shell/PageHeader";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 import { LogView } from "./LogView";
 import { firstError } from "./logSyntax";
 import { Skeleton, Spinner } from "../loading";

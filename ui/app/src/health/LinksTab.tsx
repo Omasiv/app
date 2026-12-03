@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Button, Notice } from "@omasiv/components";
 import type { EntryRef, Link, LinkReport, LinkStatus } from "@omasiv/bridge";
-import { timeAgo } from "../drafts";
+import { timeAgo } from "../time";
 
 const BAD: LinkStatus[] = ["broken", "anchor"];
 /** Links are grouped by what is wrong: a page that is not there, an outside address that fails, or anything else. */
