@@ -348,6 +348,9 @@ func (s *Service) GetDeployHistory(ctx context.Context, siteID string) (DeployHi
 	if !ok {
 		return DeployHistory{Runs: []DeployRun{}}, nil
 	}
+	if h, fresh := s.cachedDeployHistory(siteID); fresh {
+		return h, nil
+	}
 	out := DeployHistory{
 		Linked:   true,
 		Link:     &link,
@@ -391,6 +394,8 @@ func (s *Service) GetDeployHistory(ctx context.Context, siteID string) (DeployHi
 		}
 		out.Runs = append(out.Runs, r)
 	}
+	s.storeDeployHistory(siteID, out)
+	s.setDeployPending(siteID, pendingByRuns, anyRunPending(out.Runs))
 	return out, nil
 }
 
@@ -422,12 +427,14 @@ func (s *Service) RefreshDeployStatus(ctx context.Context, siteID string) (bool,
 		if _, _, _, ok := s.linkedDeployHost(id); !ok {
 			continue
 		}
-		if _, err := s.DeployStatus(ctx, id, ""); err != nil {
+		st, err := s.DeployStatus(ctx, id, "")
+		if err != nil {
 			if first == nil {
 				first = err
 			}
 			continue
 		}
+		s.setDeployPending(id, pendingByStatus, st.State == "pending")
 		checked = true
 	}
 	return checked, first

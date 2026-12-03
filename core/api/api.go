@@ -51,6 +51,9 @@ type Service struct {
 	onHeldChanged          func(siteID string)
 	onOutboxChanged        func(siteID string)
 	onExternalCheckChanged func(siteID string)
+	onDeploysChanged       func(siteID string)
+	onFeedsChanged         func()
+	watch                  watchState            // the background watchers (watch.go)
 	repoTransitionHook     func(string) error    // deterministic interruption point for durable repo transitions
 	siteCopyTransitionHook func(string) error    // deterministic site-copy crash-window tests
 	cleanupApplyHook       func(sourceID string) // test seam: runs between an entry's two checks
@@ -149,6 +152,13 @@ type Options struct {
 	// checks a link, or ends (finished or cancelled). Called from the pass's goroutines, never while
 	// its own lock is held, and it may not call back into Service. nil = not told.
 	OnExternalCheckChanged func(siteID string)
+	// OnDeploysChanged is told, with the site ID, after the watcher reads a site's deploy status and
+	// history again while the window is shown. Called from the watcher's goroutine, and it may not
+	// call back into Service. nil = not told.
+	OnDeploysChanged func(siteID string)
+	// OnFeedsChanged is told after the feed watcher's check brought new posts or left a feed in
+	// error. Called from the watcher's goroutine, and it may not call back into Service. nil = not told.
+	OnFeedsChanged func()
 
 	GitHub hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
 	GitLab hosts.GitLabConfig // ClientID "" = GitLab sign-in is off
@@ -263,7 +273,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		cloneProgress: opts.CloneProgress, onOutboxFinished: opts.OnOutboxFinished, onSyncFailed: opts.OnSyncFailed, onHeldChanged: opts.OnHeldChanged, onOutboxChanged: opts.OnOutboxChanged, onExternalCheckChanged: opts.OnExternalCheckChanged, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
+		cloneProgress: opts.CloneProgress, onOutboxFinished: opts.OnOutboxFinished, onSyncFailed: opts.OnSyncFailed, onHeldChanged: opts.OnHeldChanged, onOutboxChanged: opts.OnOutboxChanged, onExternalCheckChanged: opts.OnExternalCheckChanged, onDeploysChanged: opts.OnDeploysChanged, onFeedsChanged: opts.OnFeedsChanged, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
 		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, localGit: opts.LocalGit, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv, deployConns: conns,

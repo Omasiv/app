@@ -464,6 +464,7 @@ func (s *Service) ImportSubscriptions(ctx context.Context, opml string) (int, er
 // RefreshFeeds fetches subscriptions (none named = all). One failing feed never stops the others;
 // each result says what was added or why it failed, and the error is also kept for ListFeedSources.
 func (s *Service) RefreshFeeds(ctx context.Context, sourceIDs []string) ([]FeedRefresh, error) {
+	s.markFeedsChecked() // the feed watcher does not ask again straight after this
 	srcs, err := s.subscriptions()
 	if err != nil {
 		return nil, err
