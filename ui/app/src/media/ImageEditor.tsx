@@ -937,9 +937,7 @@ export function ImageEditor({
                   Check size
                 </Button>
                 <span className="md-hint">
-                  {preview
-                    ? "Changed since the last check."
-                    : "Not checked yet."}
+                  {preview ? "Changed since the last check." : "Not checked yet."}
                 </span>
               </div>
             )}
