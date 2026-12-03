@@ -71,7 +71,7 @@ describe("Check external links", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
 
-  it("starts the check, shows progress and Cancel, polls twice a second, and reloads when it ends", async () => {
+  it("starts the check, shows progress and Cancel, reads each change as it comes, and reloads when it ends", async () => {
     const { b, user } = setup(report([], { uncheckedExternal: 531 }), { timers: true });
     const start = await screen.findByRole("button", { name: "Check external links" });
     const before = calls(b, "checkLinks").length;
@@ -81,14 +81,13 @@ describe("Check external links", () => {
     expect(
       screen.getByRole("button", { name: "Check external links" }).hasAttribute("disabled"),
     ).toBe(true);
+    // the core announces the progress; no timer is advanced
     b.setExternalProgress("site1", 340, 531);
-    await act(() => vi.advanceTimersByTimeAsync(500));
     expect(await screen.findByText("340 of 531")).toBeTruthy();
 
     b.finishExternalCheck(
       report([link({ kind: "external", url: "https://gone.test/", detail: "404" })]),
     );
-    await act(() => vi.advanceTimersByTimeAsync(500));
     expect(await screen.findByText("https://gone.test/")).toBeTruthy();
     expect(calls(b, "checkLinks").length).toBeGreaterThan(before);
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
@@ -106,13 +105,12 @@ describe("Check external links", () => {
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull());
   });
 
-  it("stops polling when the screen is left", async () => {
+  it("stops reading the pass when the screen is left", async () => {
     const { b, user, view } = setup(report([], { uncheckedExternal: 5 }), { timers: true });
     await user.click(await screen.findByRole("button", { name: "Check external links" }));
-    await act(() => vi.advanceTimersByTimeAsync(1000));
     view.unmount();
     const n = b.calls.length;
-    await act(() => vi.advanceTimersByTimeAsync(3000));
+    await act(async () => b.emitExternalCheckChanged("site1"));
     expect(b.calls.length).toBe(n);
   });
 });

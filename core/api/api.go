@@ -50,6 +50,7 @@ type Service struct {
 	onSyncFailed           func(SyncFailure)
 	onHeldChanged          func(siteID string)
 	onOutboxChanged        func(siteID string)
+	onExternalCheckChanged func(siteID string)
 	repoTransitionHook     func(string) error    // deterministic interruption point for durable repo transitions
 	siteCopyTransitionHook func(string) error    // deterministic site-copy crash-window tests
 	cleanupApplyHook       func(sourceID string) // test seam: runs between an entry's two checks
@@ -144,6 +145,10 @@ type Options struct {
 	// changes state, or the run starts or ends. It is called while the Outbox's lock is held, so
 	// it must only hand the change on (an event) and never call back into Service. nil = not told.
 	OnOutboxChanged func(siteID string)
+	// OnExternalCheckChanged is told, with the site ID, when a site's external link pass starts,
+	// checks a link, or ends (finished or cancelled). Called from the pass's goroutines, never while
+	// its own lock is held, and it may not call back into Service. nil = not told.
+	OnExternalCheckChanged func(siteID string)
 
 	GitHub hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
 	GitLab hosts.GitLabConfig // ClientID "" = GitLab sign-in is off
@@ -258,7 +263,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		cloneProgress: opts.CloneProgress, onOutboxFinished: opts.OnOutboxFinished, onSyncFailed: opts.OnSyncFailed, onHeldChanged: opts.OnHeldChanged, onOutboxChanged: opts.OnOutboxChanged, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
+		cloneProgress: opts.CloneProgress, onOutboxFinished: opts.OnOutboxFinished, onSyncFailed: opts.OnSyncFailed, onHeldChanged: opts.OnHeldChanged, onOutboxChanged: opts.OnOutboxChanged, onExternalCheckChanged: opts.OnExternalCheckChanged, renderPDF: opts.RenderPDF, siteCopyOps: map[string]*sync.Mutex{},
 		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, localGit: opts.LocalGit, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv, deployConns: conns,

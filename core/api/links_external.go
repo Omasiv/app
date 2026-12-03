@@ -231,8 +231,16 @@ func (s *Service) StartExternalCheck(siteID string) error {
 	s.linkRuns[siteID] = run
 	s.mu.Unlock()
 
-	go s.runExternalCheck(ctx, run, store, urls)
+	s.notifyExternalCheck(siteID)
+	go s.runExternalCheck(ctx, siteID, run, store, urls)
 	return nil
+}
+
+// notifyExternalCheck tells the app that a site's external link pass moved.
+func (s *Service) notifyExternalCheck(siteID string) {
+	if s.onExternalCheckChanged != nil {
+		s.onExternalCheckChanged(siteID)
+	}
 }
 
 func (s *Service) linkRun(siteID string) *linkRun {
@@ -276,6 +284,7 @@ func hostOf(raw string) string {
 
 func (s *Service) runExternalCheck(
 	ctx context.Context,
+	siteID string,
 	run *linkRun,
 	store *linkStore,
 	urls []string,
@@ -330,6 +339,7 @@ func (s *Service) runExternalCheck(
 				run.mu.Lock()
 				run.status.Done++
 				run.mu.Unlock()
+				s.notifyExternalCheck(siteID)
 				flush(false)
 			}
 		}()
@@ -349,6 +359,7 @@ feed:
 	run.status.Running = false
 	run.status.Cancelled = ctx.Err() != nil
 	run.mu.Unlock()
+	s.notifyExternalCheck(siteID)
 }
 
 // ExternalCheckStatus reports the site's external pass: all zero when none ran.

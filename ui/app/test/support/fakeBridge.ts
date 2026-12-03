@@ -264,6 +264,8 @@ export type FakeBridge = Bridge & {
   emitHeldChanged(siteId: string): void;
   /** Tells the Outbox listeners for a site that its Outbox moved (what the core announces). */
   emitOutboxChanged(siteId: string): void;
+  /** Tells the external-check listeners for a site that its pass moved (what the core announces). */
+  emitExternalCheckChanged(siteId: string): void;
   /** What validateEntry returns for an entry (by path); default: no issues. */
   setValidation(path: string, issues: FieldIssue[]): void;
   /** What checkDraft returns for a draft's entry (default: nothing to fix). */
@@ -813,6 +815,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   const heldListeners = new Map<string, Set<() => void>>();
   const outboxListeners = new Map<string, Set<() => void>>();
+  const externalListeners = new Map<string, Set<() => void>>();
+  const announceExternal = (siteId: string) => externalListeners.get(siteId)?.forEach((cb) => cb());
   const activity: import("@omasiv/bridge").ActivityItem[] = [];
   const main = clone(seed.entries ?? {});
   let library: LibraryStatus | null = seed.library
@@ -2898,7 +2902,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         total: linkReport?.uncheckedExternal ?? 0,
         cancelled: false,
       };
+      announceExternal(siteId);
     },
+    onExternalCheckChanged: (siteId, callback) =>
+      changeListeners(externalListeners, siteId, callback),
     externalCheckStatus: async (siteId) => {
       site(siteId);
       return clone(externalRuns[siteId] ?? { running: false, done: 0, total: 0, cancelled: false });
@@ -2907,6 +2914,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const r = externalRuns[siteId];
       if (r?.running) externalRuns[siteId] = { ...r, running: false, cancelled: true };
+      announceExternal(siteId);
     },
     ignoreLink: async (siteId, url, ignore) => {
       site(siteId);
@@ -5311,7 +5319,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const bridge = {} as FakeBridge;
   for (const m of Object.keys(impl) as Method[]) {
     // A subscription is synchronous and takes a function: it can't be recorded or awaited like a call.
-    if (m === "onCloneProgress" || m === "onHeldChanged" || m === "onOutboxChanged") {
+    if (
+      m === "onCloneProgress" ||
+      m === "onHeldChanged" ||
+      m === "onOutboxChanged" ||
+      m === "onExternalCheckChanged"
+    ) {
       (bridge as unknown as Record<string, unknown>)[m] = impl[m];
       continue;
     }
@@ -5500,11 +5513,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   bridge.setExternalProgress = (siteId, done, total) => {
     externalRuns[siteId] = { running: true, done, total, cancelled: false };
+    announceExternal(siteId);
   };
   bridge.finishExternalCheck = (r) => {
     if (r) linkReport = clone(r);
-    for (const id of Object.keys(externalRuns))
+    for (const id of Object.keys(externalRuns)) {
       externalRuns[id] = { ...externalRuns[id], running: false };
+      announceExternal(id);
+    }
   };
   bridge.setOffline = (on) => {
     offline = on;
@@ -5579,6 +5595,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.savedFiles = savedFiles;
   bridge.emitHeldChanged = (siteId) => heldListeners.get(siteId)?.forEach((cb) => cb());
   bridge.emitOutboxChanged = (siteId) => outboxListeners.get(siteId)?.forEach((cb) => cb());
+  bridge.emitExternalCheckChanged = (siteId) => announceExternal(siteId);
   bridge.maps = {
     seedDiscovered: (id, layer) => {
       mapOf(id).found = clone({ nodes: layer.nodes, edges: layer.edges });

@@ -439,6 +439,8 @@ export interface Bridge {
   /** Checks external links in the background (the network); does nothing while one runs. */
   startExternalCheck(siteId: string): Promise<void>;
   externalCheckStatus(siteId: string): Promise<ExternalCheckStatus>;
+  /** Calls back when a site's external link pass starts, checks a link, or ends. Returns the unsubscribe. */
+  onExternalCheckChanged(siteId: string, callback: () => void): () => void;
   /** Stops the running check; what finished is kept. */
   cancelExternalCheck(siteId: string): Promise<void>;
   /** Hides (or shows again) a URL on every entry; kept on this device. */

@@ -154,6 +154,11 @@ func main() {
 				app.Event.Emit("outbox-changed", siteID)
 			}
 		},
+		OnExternalCheckChanged: func(siteID string) {
+			if app := application.Get(); app != nil {
+				app.Event.Emit("external-check-changed", siteID)
+			}
+		},
 		LocalGit:      platform.NewLocalGit(),
 		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
 		GitLab:        hosts.GitLabConfig{ClientID: gitlabClientID},

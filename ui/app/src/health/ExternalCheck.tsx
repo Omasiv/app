@@ -4,7 +4,6 @@ import { errorText, type Bridge, type ExternalCheckStatus } from "@omasiv/bridge
 import { OfflineNote, useOnline } from "../sync";
 
 const IDLE: ExternalCheckStatus = { running: false, done: 0, total: 0, cancelled: false };
-const POLL_MS = 500;
 
 export interface ExternalCheckProps {
   bridge: Bridge;
@@ -48,11 +47,11 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
     };
   }, [refresh]);
 
-  useEffect(() => {
-    if (!status.running) return;
-    const t = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(t);
-  }, [status.running, refresh]);
+  // The core says when this site's pass starts, checks a link, or ends; no timer reads it again.
+  useEffect(
+    () => bridge.onExternalCheckChanged(siteId, () => void refresh()),
+    [bridge, siteId, refresh],
+  );
 
   const start = async () => {
     setError("");

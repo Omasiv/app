@@ -1,3 +1,4 @@
+import { Events } from "@wailsio/runtime";
 import {
   EntryRef as BoundEntryRef,
   LinkFix as BoundLinkFix,
@@ -68,6 +69,11 @@ export const linksBridge = {
     return { running: s.running, done: s.done, total: s.total, cancelled: s.cancelled };
   },
   cancelExternalCheck: (siteId) => Service.CancelExternalCheck(siteId),
+  // The core announces each change to a site's external pass; the event carries only the site.
+  onExternalCheckChanged: (siteId, callback) =>
+    Events.On("external-check-changed", (event) => {
+      if (event.data === siteId) callback();
+    }),
   ignoreLink: (siteId, url, ignore) => Service.IgnoreLink(siteId, url, ignore),
   recheckLink: async (siteId, url) => toLink(await Service.RecheckLink(siteId, url)),
   fixLink: async (siteId, fix) => {
