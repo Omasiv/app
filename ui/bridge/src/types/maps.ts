@@ -158,12 +158,13 @@ export type MapOpName =
   | "restoreEdge"
   | "annotateEdge"
   | "dismissEdge"
-  | "relinkNode";
+  | "relinkNode"
+  | "draftPlan";
 
 /**
  * One author edit. Each op reads only the fields it needs: node for the node ops, edge
- * for the edge ops, key for removeNode and updateNode, key and newKey for relinkNode,
- * and text for annotateEdge.
+ * for the edge ops, key for removeNode and updateNode, key and newKey for relinkNode and
+ * draftPlan (text is draftPlan's title), and text for annotateEdge.
  */
 export interface MapOp {
   op: MapOpName;
