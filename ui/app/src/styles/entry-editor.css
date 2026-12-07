@@ -90,6 +90,36 @@
   gap: 8px;
 }
 
+/* A research item's text sits on a sunken card, so it reads as a block apart from the dialog. */
+.pr-research-card {
+  position: relative;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--sunk);
+  padding: 12px 14px;
+}
+
+.pr-research-foot {
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+/* The read-only text of a research item in its dialog: scrolls inside the dialog. */
+.pr-research-body {
+  margin: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.pr-research-address {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .pr-research-tools {
   display: flex;
   align-items: center;

@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, FullscreenIcon, IconButton, PlusIcon, Select } from "@omasiv/components";
 import {
-  canOpenResearch,
   PLAN_WORDS,
   RESEARCH_NOTE_SHORT,
   type PlanContext,
@@ -12,9 +11,12 @@ import { MAP_DISPLAY_DEFAULTS } from "./mapDisplay";
 import type { MapSelection } from "./mapFocus";
 import { connectedPart } from "./researchMap";
 import { MAP_WORDS } from "./words";
-import type { MapGraphNode } from "@omasiv/bridge";
+import { ResearchItemDialog } from "./ResearchItemDialog";
+import type { Screen } from "../shell/nav";
+import type { Bridge, MapGraphNode } from "@omasiv/bridge";
 
 export interface ResearchPaneProps {
+  bridge: Bridge;
   /** The node and its map, or null when the entry or draft is not on a map yet. */
   context: PlanContext | null;
   /** Says what to do when there is no map yet (shown instead of the map). */
@@ -22,7 +24,10 @@ export interface ResearchPaneProps {
   /** A line under the empty state, e.g. where a draft will be added. */
   note?: string;
   /** Opens a research item in its own screen. */
-  onOpenItem?(item: PlanResearchItem): void;
+  /** Inserts a quote (Markdown) at the cursor of the entry being written. */
+  onInsertQuote?(markdown: string): void;
+  /** Opens a research item's own screen. */
+  onOpenPage?(screen: Screen): void;
   /** Creates a map to put this on. Omitted when there is nothing to create. */
   onCreateMap?(): void;
   /** Opens the whole map in the Maps screen. */
@@ -42,6 +47,7 @@ function itemOf(node: MapGraphNode): PlanResearchItem {
     label: node.type === "plan" ? PLAN_WORDS.planLabel : MAP_WORDS.typeNames[node.type],
     missing: !!node.missing,
     note: node.note ?? "",
+    url: node.url || undefined,
   };
 }
 
@@ -51,10 +57,12 @@ function itemOf(node: MapGraphNode): PlanResearchItem {
  * the file.
  */
 export function ResearchPane({
+  bridge,
   context,
   noMap,
   note,
-  onOpenItem,
+  onInsertQuote,
+  onOpenPage,
   onCreateMap,
   onOpenMap,
   mapChoices,
@@ -63,6 +71,7 @@ export function ResearchPane({
 }: ResearchPaneProps) {
   const [selection, setSelection] = useState<MapSelection | null>(null);
   const [fullNote, setFullNote] = useState(false);
+  const [viewing, setViewing] = useState<PlanResearchItem | null>(null);
   const part = useMemo(
     () => (context ? connectedPart(context.graph, context.key) : null),
     [context],
@@ -132,8 +141,8 @@ export function ResearchPane({
       {item && (
         // A floating pill over the map's foot: the selected node, its note, and its page if it has one.
         <div className="pr-research-pill" role="region" aria-label={item.title}>
-          {canOpenResearch(item) && onOpenItem ? (
-            <Button variant="link" size="small" onPress={() => onOpenItem(item)}>
+          {!item.missing ? (
+            <Button variant="link" size="small" onPress={() => setViewing(item)}>
               {item.title}
             </Button>
           ) : (
@@ -161,6 +170,13 @@ export function ResearchPane({
           )}
         </div>
       )}
+      <ResearchItemDialog
+        bridge={bridge}
+        item={viewing}
+        onClose={() => setViewing(null)}
+        onInsertQuote={onInsertQuote}
+        onOpenPage={onOpenPage}
+      />
     </aside>
   );
 }

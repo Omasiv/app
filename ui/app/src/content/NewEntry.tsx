@@ -27,8 +27,9 @@ import { fileToBase64 } from "./media";
 import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
 import { Busy } from "../loading";
-import { PLAN_WORDS, type PlanContext, type PlanResearchItem } from "../maps/planDraft";
+import { PLAN_WORDS, type PlanContext } from "../maps/planDraft";
 import { ResearchPane } from "../maps/ResearchPane";
+import type { Screen } from "../shell/nav";
 import { CreateMapDialog } from "../maps/CreateMapDialog";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -90,10 +91,10 @@ export interface NewEntryProps {
   onDraftMade?(entry: EntryRef, title: string, attachMapId?: string): Promise<void>;
   /** The sites, for making a map from the research pane. */
   sites?: SiteSummary[];
-  /** Opens a research item in its own screen. */
-  onOpenResearch?(item: PlanResearchItem): void;
   /** Opens the map the planned idea is on. */
   onOpenMap?(): void;
+  /** Opens a research item's own screen. */
+  onOpenResearchPage?(screen: Screen): void;
 }
 
 /** A new entry in the same layout as an open one: fields, the body editor (focused at once) and a preview. */
@@ -105,10 +106,12 @@ export function NewEntry({
   onDirty,
   plan,
   onDraftMade,
-  onOpenResearch,
   onOpenMap,
+  onOpenResearchPage,
   sites = [],
 }: NewEntryProps) {
+  // A quote from the research pane, inserted at the cursor; a new object asks again.
+  const [quote, setQuote] = useState<{ text: string } | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     plan?.title && collection.fields.some((f) => f.name === "title" && f.type === "string")
       ? { title: plan.title }
@@ -412,6 +415,7 @@ export function NewEntry({
             )}
             <MarkdownEditor
               value=""
+              insertRequest={quote ?? undefined}
               readOnly={false}
               toolbarPosition="bottom"
               writingSurface
@@ -456,10 +460,12 @@ export function NewEntry({
         </section>
         {showResearch && (
           <ResearchPane
+            bridge={bridge}
             context={plan ?? null}
             noMap={PLAN_WORDS.researchNoMapDraft}
             note={pendingMap ? PLAN_WORDS.researchPending(pendingMap.title) : undefined}
-            onOpenItem={onOpenResearch}
+            onInsertQuote={(text) => setQuote({ text })}
+            onOpenPage={onOpenResearchPage}
             onCreateMap={!plan && !pendingMap ? () => setCreatingMap(true) : undefined}
             onOpenMap={plan ? onOpenMap : undefined}
           />

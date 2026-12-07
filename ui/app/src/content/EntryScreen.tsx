@@ -84,9 +84,9 @@ import {
   findEntryResearch,
   type EntryResearch,
   PLAN_WORDS,
-  type PlanResearchItem,
 } from "../maps/planDraft";
 import { ResearchPane } from "../maps/ResearchPane";
+import type { Screen } from "../shell/nav";
 import { CreateMapDialog } from "../maps/CreateMapDialog";
 
 const message = errorText;
@@ -129,10 +129,10 @@ export interface EntryScreenProps {
   onAddSite?(): void;
   onConfigureMedia?(siteId: string, collection: string, choices: Partial<SiteCopyChoices>): void;
   onOpenSiteEntry?(siteId: string, ref: DraftRef["entry"]): void;
-  /** Opens a research item from the map in its own screen. */
-  onOpenResearch?(item: PlanResearchItem): void;
   /** Opens a map in the Maps screen. */
   onOpenMap?(mapId: string): void;
+  /** Opens a research item's own screen. */
+  onOpenResearchPage?(screen: Screen): void;
 }
 
 /** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
@@ -182,9 +182,11 @@ export function EntryScreen({
   onAddSite,
   onConfigureMedia,
   onOpenSiteEntry,
-  onOpenResearch,
   onOpenMap,
+  onOpenResearchPage,
 }: EntryScreenProps) {
+  // A quote from the research pane, inserted at the cursor; a new object asks again.
+  const [quote, setQuote] = useState<{ text: string } | null>(null);
   const references = useMemo(() => librarySource(bridge), [bridge]);
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
   // An image field's "Choose image": the library picker, resolved with what the person chose.
@@ -1603,6 +1605,7 @@ export function EntryScreen({
             <MarkdownEditor
               key={editorKey}
               value={loadedBody}
+              insertRequest={quote ?? undefined}
               readOnly={entry.readOnly}
               toolbarPosition="bottom"
               writingSurface
@@ -1669,9 +1672,11 @@ export function EntryScreen({
         </section>
         {showResearch && entryResearch !== undefined && !focusMode && (
           <ResearchPane
+            bridge={bridge}
             context={entryResearch?.context ?? null}
             noMap={PLAN_WORDS.researchNoMapEntry}
-            onOpenItem={onOpenResearch}
+            onInsertQuote={entry.readOnly ? undefined : (text) => setQuote({ text })}
+            onOpenPage={onOpenResearchPage}
             onCreateMap={() => setCreatingMap(true)}
             onOpenMap={
               entryResearch && onOpenMap ? () => onOpenMap(entryResearch.mapId) : undefined

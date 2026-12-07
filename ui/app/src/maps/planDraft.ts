@@ -1,5 +1,4 @@
 import type { Bridge, Collection, EntryRef, MapGraph } from "@omasiv/bridge";
-import type { Screen } from "../shell/nav";
 import { entryKeyOf } from "./mapOps";
 
 /**
@@ -13,6 +12,8 @@ export interface PlanResearchItem {
   missing: boolean;
   /** The node's own note on the map. Shown clamped, with a toggle when long. */
   note: string;
+  /** The web address, for a link or a saved item. */
+  url?: string;
 }
 
 /** A note longer than this (in characters) starts clamped, with a toggle to show all of it. */
@@ -39,6 +40,19 @@ export const PLAN_WORDS = {
   researchLabel: "Research",
   researchPillTitle: "Show or hide the items linked to this on the map",
   openMap: "Open map",
+  loadingItem: "Loading…",
+  itemNoText: "Nothing to read here.",
+  mapNoteLabel: "Note on the map",
+  savedCopyLabel: "Saved copy",
+  highlightsLabel: "Highlights",
+  quoteSelection: "Quote",
+  selectionLabel: "Selection",
+  insertQuote: "Insert quote",
+  insertLinkQuote: "Insert link as quote",
+  openNotePage: "Open note",
+  openLibraryPage: "Open in Library",
+  openEntryPage: "Open entry",
+  openLinkAction: "Open link",
   mapPick: "Map",
   researchNoMapEntry:
     "This entry is not on a map. Create one with it on the map, and what it links to appears here.",
@@ -186,23 +200,4 @@ export async function attachEntryToMap(
       },
     },
   ]);
-}
-
-/** Opens a research item in its own screen. Throws when the item has no page to open. */
-export async function openResearchItem(
-  bridge: Bridge,
-  go: (screen: Screen) => void,
-  item: PlanResearchItem,
-): Promise<void> {
-  const id = item.key.slice(item.key.indexOf(":") + 1);
-  if (item.key.startsWith("note:")) go({ kind: "library-notes", noteId: id });
-  else if (item.key.startsWith("saved:")) go({ kind: "library", item: id });
-  else if (item.key.startsWith("url:")) await bridge.openUrl(id);
-  else {
-    const parts = parseEntryKey(item.key);
-    const schema = parts ? await bridge.getSchema(parts.siteId) : null;
-    const c = parts && schema ? collectionFor(parts.path, schema.collections) : undefined;
-    if (!parts || !c) throw new Error(PLAN_WORDS.openFailed);
-    go({ kind: "entry", siteId: parts.siteId, ref: { collection: c.name, path: parts.path } });
-  }
 }

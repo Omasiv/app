@@ -6,11 +6,9 @@ import { isAccountTab, type SettingsTab } from "../settings/settingsTabs";
 import {
   attachEntryToMap,
   linkPlanToDraft,
-  openResearchItem,
   planContextOf,
   PLAN_WORDS,
   type PlanContext,
-  type PlanResearchItem,
 } from "../maps/planDraft";
 import type { SyncCadenceId } from "../sync";
 import { writeCadence } from "../sync";
@@ -48,7 +46,6 @@ const Taxonomies = lazy(() => import("../taxonomy").then((m) => ({ default: m.Ta
 const noop = () => {};
 import { useShell } from "../shell/ShellContext";
 import { parseScreen } from "../shell/routes";
-import type { Screen } from "../shell/nav";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 
 /** Everything under /sites/:siteId: a broken config is shown once, above whichever page is open. */
@@ -185,8 +182,8 @@ export function EntryRoute() {
       collection={collection}
       entryRef={s.ref}
       initialLine={line}
-      onOpenResearch={(item) => openResearchFromRoute(c.bridge, c.go, item)}
       onOpenMap={(mapId) => c.go({ kind: "library-map", mapId })}
+      onOpenResearchPage={(screen) => c.go(screen)}
       onDirty={noop}
       onSaved={c.onSaved}
       onChanged={c.onChanged}
@@ -217,17 +214,6 @@ export function EntryRoute() {
  * The planned idea a new draft is made from, read from the map the address names. Undefined while
  * loading; null when there is none, or the map no longer holds it (then the draft is not linked).
  */
-/** Opens a research item from a route; a failure is a toast, and the draft or entry stays as it is. */
-function openResearchFromRoute(
-  bridge: Bridge,
-  go: (screen: Screen) => void,
-  item: PlanResearchItem,
-) {
-  openResearchItem(bridge, go, item).catch((e: unknown) => {
-    toast({ title: PLAN_WORDS.openFailed, body: errorText(e), kind: "error" });
-  });
-}
-
 function usePlanContext(bridge: Bridge, mapId: string | null, key: string | null) {
   const [ctx, setCtx] = useState<PlanContext | null | undefined>(mapId && key ? undefined : null);
   useEffect(() => {
@@ -266,8 +252,6 @@ export function NewEntryRoute() {
   const planKey = query.get("plan");
   const plan = usePlanContext(bridge, mapId, planKey);
   if (!collection || plan === undefined) return null;
-  // Leaving for a research item goes through the usual unsaved-changes check, so nothing is lost.
-  const openResearch = (item: PlanResearchItem) => openResearchFromRoute(bridge, go, item);
   return (
     <NewEntry
       bridge={bridge}
@@ -275,8 +259,8 @@ export function NewEntryRoute() {
       collection={collection}
       onDirty={noop}
       plan={plan ?? undefined}
-      onOpenResearch={(item) => void openResearch(item)}
       onOpenMap={mapId ? () => go({ kind: "library-map", mapId }) : undefined}
+      onOpenResearchPage={(screen) => go(screen)}
       sites={sites}
       onDraftMade={(entry, title, attachMapId) => {
         // A planned idea links its node to the draft; a draft made from the pane joins its map.
