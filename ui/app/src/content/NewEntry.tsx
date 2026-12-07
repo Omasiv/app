@@ -35,10 +35,12 @@ import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
 import { Busy } from "../loading";
 import {
+  canOpenResearch,
   PLAN_WORDS,
   RESEARCH_DEPTHS,
   visibleResearch,
   type PlanContext,
+  type PlanResearchItem,
   type ResearchDepth,
 } from "../maps/planDraft";
 
@@ -98,6 +100,10 @@ export interface NewEntryProps {
   plan?: PlanContext;
   /** Called once the draft file exists, with the title it was saved under. */
   onDraftMade?(entry: EntryRef, title: string): Promise<void>;
+  /** Opens a research item in its own screen. */
+  onOpenResearch?(item: PlanResearchItem): void;
+  /** Opens the map the planned idea is on. */
+  onOpenMap?(): void;
 }
 
 /** A new entry in the same layout as an open one: fields, the body editor (focused at once) and a preview. */
@@ -109,6 +115,8 @@ export function NewEntry({
   onDirty,
   plan,
   onDraftMade,
+  onOpenResearch,
+  onOpenMap,
 }: NewEntryProps) {
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     plan?.title && collection.fields.some((f) => f.name === "title" && f.type === "string")
@@ -338,7 +346,6 @@ export function NewEntry({
           </>
         }
       />
-      {plan && <p className="pr-plan-context">{PLAN_WORDS.fromIdea(plan.title, plan.mapTitle)}</p>}
       {error && <Notice kind="error">{error}</Notice>}
       <div
         className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}${showFields ? " pr-fields-open" : ""}`}
@@ -378,6 +385,16 @@ export function NewEntry({
         )}
         <section className="pr-body-module" aria-label="Body">
           <div className="pr-page-scroll">
+            {plan && (
+              <div className="pr-plan-context">
+                <p>{PLAN_WORDS.fromIdea(plan.title, plan.mapTitle)}</p>
+                {onOpenMap && (
+                  <Button size="small" variant="link" onPress={onOpenMap}>
+                    {PLAN_WORDS.openIdea}
+                  </Button>
+                )}
+              </div>
+            )}
             {titleField && (
               <TitleInput
                 label={titleField.label || "Title"}
@@ -493,7 +510,13 @@ export function NewEntry({
                   {research.shown.map((item) => (
                     <li key={item.key}>
                       <div className="pr-research-row">
-                        <span className="pr-research-title">{item.title}</span>
+                        {canOpenResearch(item) && onOpenResearch ? (
+                          <Button variant="link" size="small" onPress={() => onOpenResearch(item)}>
+                            {item.title}
+                          </Button>
+                        ) : (
+                          <span className="pr-research-title">{item.title}</span>
+                        )}
                         <span className="pr-research-steps">
                           {PLAN_WORDS.stepsLabel(item.steps)}
                         </span>

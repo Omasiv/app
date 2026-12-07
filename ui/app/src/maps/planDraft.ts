@@ -1,4 +1,4 @@
-import type { Bridge, EntryRef, MapGraph } from "@omasiv/bridge";
+import type { Bridge, Collection, EntryRef, MapGraph } from "@omasiv/bridge";
 import { entryKeyOf } from "./mapOps";
 import { MAP_WORDS } from "./words";
 
@@ -50,7 +50,44 @@ export const PLAN_WORDS = {
   missingPlan: "That planned idea is no longer on the map",
   missingPlanHelp: "The draft will be made without a link to the map.",
   linkFailed: "The draft is saved, but the map was not updated",
+  openIdea: "Open idea on map",
+  openFailed: "That item could not be opened.",
 } as const;
+
+/** "entry:<siteId>:<path>": the site is between the first two colons, the path is the rest. */
+export function parseEntryKey(key: string): { siteId: string; path: string } | null {
+  if (!key.startsWith("entry:")) return null;
+  const rest = key.slice("entry:".length);
+  const i = rest.indexOf(":");
+  if (i < 0) return null;
+  return { siteId: rest.slice(0, i), path: rest.slice(i + 1) };
+}
+
+/** The collection whose folder holds path; the longest folder wins. */
+export function collectionFor(path: string, collections: Collection[]): Collection | undefined {
+  let best: Collection | undefined;
+  let bestLen = -1;
+  for (const c of collections) {
+    const folder = c.path.replace(/\/+$/, "");
+    if (!folder || (path !== folder && !path.startsWith(`${folder}/`))) continue;
+    if (folder.length > bestLen) {
+      best = c;
+      bestLen = folder.length;
+    }
+  }
+  return best;
+}
+
+/**
+ * Whether the app has a page for a research item: a note, a saved item, an entry, or a web
+ * link. Other kinds and missing items are listed but not opened.
+ */
+export function canOpenResearch(item: PlanResearchItem): boolean {
+  if (item.missing) return false;
+  const type = item.key.slice(0, item.key.indexOf(":"));
+  if (type === "url") return /^https?:\/\//i.test(item.key.slice("url:".length));
+  return type === "note" || type === "saved" || type === "entry";
+}
 
 interface Reach {
   steps: number;

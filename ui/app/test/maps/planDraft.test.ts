@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MapGraph } from "@omasiv/bridge";
 import {
+  canOpenResearch,
   planContextOf,
   RESEARCH_LIMIT,
   visibleResearch,
@@ -115,6 +116,30 @@ describe("planContextOf", () => {
       via: "A",
       missing: true,
     });
+  });
+});
+
+describe("canOpenResearch", () => {
+  const at = (key: string, missing = false): PlanResearchItem => ({
+    key,
+    title: key,
+    label: "",
+    reason: "",
+    missing,
+    steps: 1,
+    via: "",
+  });
+
+  it("opens notes, saved items, entries and web links", () => {
+    for (const key of ["note:a", "saved:b", "entry:s:posts/a.md", "url:https://example.com/x"]) {
+      expect(canOpenResearch(at(key))).toBe(true);
+    }
+  });
+
+  it("does not open missing items, reader items or non-web links", () => {
+    expect(canOpenResearch(at("note:a", true))).toBe(false);
+    expect(canOpenResearch(at("reader:f:g"))).toBe(false);
+    expect(canOpenResearch(at("url:javascript:alert(1)"))).toBe(false);
   });
 });
 

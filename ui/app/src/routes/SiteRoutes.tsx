@@ -3,7 +3,15 @@ import { lazy, useEffect, useMemo, useState } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router";
 import { errorText, type Bridge, type EntryRef } from "@omasiv/bridge";
 import { isAccountTab, type SettingsTab } from "../settings/settingsTabs";
-import { linkPlanToDraft, planContextOf, PLAN_WORDS, type PlanContext } from "../maps/planDraft";
+import {
+  collectionFor,
+  linkPlanToDraft,
+  parseEntryKey,
+  planContextOf,
+  PLAN_WORDS,
+  type PlanContext,
+  type PlanResearchItem,
+} from "../maps/planDraft";
 import type { SyncCadenceId } from "../sync";
 import { writeCadence } from "../sync";
 
@@ -236,7 +244,7 @@ function usePlanContext(bridge: Bridge, mapId: string | null, key: string | null
 }
 
 export function NewEntryRoute() {
-  const { bridge, onSaved, dispatch } = useShell();
+  const { bridge, onSaved, dispatch, go } = useShell();
   const collection = useCollectionParam();
   const s = { siteId: useSiteId() };
   const [query] = useSearchParams();
@@ -244,6 +252,26 @@ export function NewEntryRoute() {
   const planKey = query.get("plan");
   const plan = usePlanContext(bridge, mapId, planKey);
   if (!collection || plan === undefined) return null;
+  // Leaving for a research item goes through the usual unsaved-changes check, so nothing is lost.
+  const openFailed = (e: unknown) =>
+    toast({ title: PLAN_WORDS.openFailed, body: errorText(e), kind: "error" });
+  const openResearch = async (item: PlanResearchItem) => {
+    const id = item.key.slice(item.key.indexOf(":") + 1);
+    try {
+      if (item.key.startsWith("note:")) go({ kind: "library-notes", noteId: id });
+      else if (item.key.startsWith("saved:")) go({ kind: "library", item: id });
+      else if (item.key.startsWith("url:")) await bridge.openUrl(id);
+      else {
+        const parts = parseEntryKey(item.key);
+        const schema = parts ? await bridge.getSchema(parts.siteId) : null;
+        const c = parts && schema ? collectionFor(parts.path, schema.collections) : undefined;
+        if (!parts || !c) throw new Error(PLAN_WORDS.openFailed);
+        go({ kind: "entry", siteId: parts.siteId, ref: { collection: c.name, path: parts.path } });
+      }
+    } catch (e) {
+      openFailed(e);
+    }
+  };
   return (
     <NewEntry
       bridge={bridge}
@@ -251,6 +279,8 @@ export function NewEntryRoute() {
       collection={collection}
       onDirty={noop}
       plan={plan ?? undefined}
+      onOpenResearch={(item) => void openResearch(item)}
+      onOpenMap={mapId ? () => go({ kind: "library-map", mapId }) : undefined}
       onDraftMade={
         mapId && planKey
           ? (entry, title) =>

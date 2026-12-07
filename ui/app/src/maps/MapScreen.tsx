@@ -2,7 +2,6 @@ import { Button, Notice } from "@omasiv/components";
 import {
   errorText,
   type Bridge,
-  type Collection,
   type MapGraphNode,
   type MapNode,
   type MapOp,
@@ -12,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
 import { AddNodeDialog, type AddStart } from "./AddNodeDialog";
 import { StartDraftDialog } from "./StartDraftDialog";
+import { collectionFor, parseEntryKey } from "./planDraft";
 import { edgeId, type MapCanvasHandle, type MapSelection } from "./MapCanvas";
 import { useMapCommands } from "./mapCommands";
 import { minimapVisible, useMapDisplay } from "./mapDisplay";
@@ -31,29 +31,6 @@ import { MAP_WORDS as W } from "./words";
 
 /** The node cap discovery applies (core/maps MaxNodes). */
 const NODE_CAP = 500;
-/** "entry:<siteId>:<path>": the site is between the first two colons, the path is the rest. */
-export function parseEntryKey(key: string): { siteId: string; path: string } | null {
-  if (!key.startsWith("entry:")) return null;
-  const rest = key.slice("entry:".length);
-  const i = rest.indexOf(":");
-  if (i < 0) return null;
-  return { siteId: rest.slice(0, i), path: rest.slice(i + 1) };
-}
-
-/** The collection whose folder holds path; the longest folder wins. */
-export function collectionFor(path: string, collections: Collection[]): Collection | undefined {
-  let best: Collection | undefined;
-  let bestLen = -1;
-  for (const c of collections) {
-    const folder = c.path.replace(/\/+$/, "");
-    if (!folder || (path !== folder && !path.startsWith(`${folder}/`))) continue;
-    if (folder.length > bestLen) {
-      best = c;
-      bestLen = folder.length;
-    }
-  }
-  return best;
-}
 
 /** A manual edge between two nodes, as the edge ops take it. */
 const manualEdge = (from: string, to: string) => ({

@@ -97,11 +97,23 @@
   gap: 8px;
 }
 
-/* Says which idea and map the draft comes from, under the header. */
+/* Says which idea and map the draft comes from. It sits in the title's column and gutter, so the
+   two read as one piece, and its link goes back to the idea. */
 .pr-plan-context {
-  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  padding: 40px 26px 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+.pr-plan-context p {
+  margin: 0;
 }
 
 .pr-body-module {
