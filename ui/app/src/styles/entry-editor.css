@@ -19,10 +19,30 @@
 }
 
 /* A planned idea's research, beside the draft: scrolls on its own, and is never part of the file. */
+/* The right rail: the panel switches, a column at the window's right edge. Always last. */
+.pr-rail {
+  flex: 0 0 auto;
+  order: 10;
+  border-left: 1px solid var(--hair);
+  align-self: stretch;
+}
+
+/* With a panel open, the rail's own divider goes. The panel keeps its left divider, which sets it
+   apart from the editor. */
+.pr-work:has(> .pr-rail[data-open]) > .pr-rail {
+  border-left-color: transparent;
+}
+
+/* Writing mode leaves only the page: the research pane waits outside it. */
+.pr-focus .pr-research {
+  display: none;
+}
+
 .pr-research {
-  flex: 0 0 260px;
+  position: relative;
+  flex: 0 0 340px;
   min-width: 0;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 16px;
   border-left: 1px solid var(--hair);
   display: flex;
@@ -30,9 +50,55 @@
   gap: 12px;
 }
 
+/* The map fills the pane below its heading, with no frame of its own. */
+.pr-research-map {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* The selected node: a floating pill over the foot of the map. It is a floating layer, so it has
+   elevation. */
+.pr-research-pill {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 45%;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--float);
+}
+
 .pr-research-head {
   margin: 0;
   font-size: 13px;
+}
+
+/* The pane's title row: the heading, and the map picker and open-map button at its right. */
+.pr-research-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pr-research-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pr-research-tools > :first-child {
+  max-width: 180px;
 }
 
 /* Rows are separated by hairlines, not boxes. Each row leads with the title, and its distance sits
@@ -78,6 +144,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A map note under its row: three lines unless opened, then all of it. Line breaks are kept. */
+.pr-research-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pr-research-note-open {
+  display: block;
+  overflow: visible;
+}
+
 .pr-research-limit {
   margin: 0;
   padding-top: 10px;
@@ -88,13 +172,6 @@
 /* Beside the body, after the fields: the body keeps the room. */
 .pr-main-editor .pr-research {
   order: 2;
-}
-
-.pr-research-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 /* Says which idea and map the draft comes from. It sits in the title's column and gutter, so the

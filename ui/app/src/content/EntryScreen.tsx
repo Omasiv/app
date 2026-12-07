@@ -79,6 +79,15 @@ import { Busy, SkelEditor } from "../loading";
 import { SiteCopyDialog } from "../sitecopy";
 import { SITE_COPY_RESUME_KEY } from "../sitecopy/useSiteCopy";
 import type { PreferenceStore } from "@omasiv/theme";
+import {
+  attachEntryToMap,
+  findEntryResearch,
+  type EntryResearch,
+  PLAN_WORDS,
+  type PlanResearchItem,
+} from "../maps/planDraft";
+import { ResearchPane } from "../maps/ResearchPane";
+import { CreateMapDialog } from "../maps/CreateMapDialog";
 
 const message = errorText;
 const offlineText = (e: unknown, needs: string) =>
@@ -120,6 +129,10 @@ export interface EntryScreenProps {
   onAddSite?(): void;
   onConfigureMedia?(siteId: string, collection: string, choices: Partial<SiteCopyChoices>): void;
   onOpenSiteEntry?(siteId: string, ref: DraftRef["entry"]): void;
+  /** Opens a research item from the map in its own screen. */
+  onOpenResearch?(item: PlanResearchItem): void;
+  /** Opens a map in the Maps screen. */
+  onOpenMap?(mapId: string): void;
 }
 
 /** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
@@ -129,6 +142,24 @@ const skipsOf = (fields: Record<string, unknown>): Record<string, unknown> =>
     : {};
 
 /** Edit one entry: the form, the body and its preview, Save draft. */
+/** The inspector's panels, as the editor's right rail lists them. */
+const INSPECTOR_RAIL = [
+  { id: "preview", label: "Preview", icon: "preview", title: "Show or hide the preview" },
+  {
+    id: "links",
+    label: "Links",
+    icon: "links",
+    title: "Links out of and into this entry",
+  },
+  {
+    id: "relations",
+    label: "Relations",
+    icon: "relations",
+    title: "Entries related to this one",
+  },
+  { id: "history", label: "History", icon: "history", title: "Earlier versions of this entry" },
+] as const;
+
 export function EntryScreen({
   bridge,
   siteId,
@@ -151,6 +182,8 @@ export function EntryScreen({
   onAddSite,
   onConfigureMedia,
   onOpenSiteEntry,
+  onOpenResearch,
+  onOpenMap,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
@@ -199,6 +232,29 @@ export function EntryScreen({
   // time.
   const [showInspector, setShowInspector] = useState(false);
   const [showFields, setShowFields] = useState(false);
+  // The map this entry is on and what it links to: undefined while loading, null when on no map.
+  // The rail's Research icon opens the pane; without a map the pane offers to make one.
+  const [showResearch, setShowResearch] = useState(false);
+  const [researchMaps, setResearchMaps] = useState<EntryResearch[] | null | undefined>(undefined);
+  // The map the pane shows when the entry is on several; falls back to the first.
+  const [pickedMapId, setPickedMapId] = useState<string | null>(null);
+  const entryResearch =
+    researchMaps === undefined || researchMaps === null
+      ? researchMaps
+      : (researchMaps.find((r) => r.mapId === pickedMapId) ?? researchMaps[0] ?? null);
+  const [researchVersion, setResearchVersion] = useState(0);
+  const [creatingMap, setCreatingMap] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setResearchMaps(undefined);
+    findEntryResearch(bridge, siteId, entryRef.path).then(
+      (r) => live && setResearchMaps(r.length > 0 ? r : null),
+      () => live && setResearchMaps(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, entryRef.path, researchVersion]);
   useTempDrawer(
     showInspector || showFields,
     useCallback(() => {
@@ -228,6 +284,19 @@ export function EntryScreen({
 
   const [links, setLinks] = useState<EntryLinks | null>(null);
   const [linksError, setLinksError] = useState("");
+  const brokenLinks = links
+    ? links.outgoing.filter((l) => l.status !== "ok" && l.status !== "unchecked").length
+    : 0;
+  // A rail tab opens the inspector on its panel; the open tab's button closes it.
+  const openInspector = (id: InspectorTab) => {
+    if (showInspector && inspector === id) {
+      setShowInspector(false);
+      return;
+    }
+    setInspector(id);
+    setShowInspector(true);
+    setShowFields(false);
+  };
   // Moves the editor to a body line (from the publish review's fix-first list).
   const [reveal, setReveal] = useState<{ line: number } | undefined>(
     initialLine ? { line: initialLine } : undefined,
@@ -1384,6 +1453,21 @@ export function EntryScreen({
           }
         />
       )}
+      <CreateMapDialog
+        bridge={bridge}
+        sites={sites}
+        open={creatingMap}
+        intro="This entry is added to the map as its first node."
+        onClose={() => setCreatingMap(false)}
+        onCreated={(id) => {
+          setCreatingMap(false);
+          attachEntryToMap(bridge, id, siteId, entryRef.path, title)
+            .then(() => setResearchVersion((v) => v + 1))
+            .catch((e: unknown) =>
+              toast({ title: PLAN_WORDS.researchAttachFailed, body: errorText(e), kind: "error" }),
+            );
+        }}
+      />
       {copySource && onOpenSiteEntry && onAddSite && onConfigureMedia && (
         <SiteCopyDialog
           bridge={bridge}
@@ -1579,34 +1663,24 @@ export function EntryScreen({
                   open: focusMode,
                   onToggle: () => setFocusMode(!focusMode),
                 },
-                ...(hasFields || issues.length > 0
-                  ? [
-                      {
-                        icon: "fields" as const,
-                        label: "Fields",
-                        title: "Show or hide the fields",
-                        open: showFields,
-                        onToggle: () => {
-                          setShowFields(!showFields);
-                          setShowInspector(false);
-                        },
-                      },
-                    ]
-                  : []),
-                {
-                  icon: "preview" as const,
-                  label: "Preview",
-                  title: "Show or hide the preview and inspector",
-                  open: showInspector,
-                  onToggle: () => {
-                    setShowInspector(!showInspector);
-                    setShowFields(false);
-                  },
-                },
               ]}
             />
           </div>
         </section>
+        {showResearch && entryResearch !== undefined && !focusMode && (
+          <ResearchPane
+            context={entryResearch?.context ?? null}
+            noMap={PLAN_WORDS.researchNoMapEntry}
+            onOpenItem={onOpenResearch}
+            onCreateMap={() => setCreatingMap(true)}
+            onOpenMap={
+              entryResearch && onOpenMap ? () => onOpenMap(entryResearch.mapId) : undefined
+            }
+            mapChoices={researchMaps?.map((r) => ({ id: r.mapId, title: r.context.mapTitle }))}
+            mapId={entryResearch?.mapId}
+            onPickMap={setPickedMapId}
+          />
+        )}
         {showInspector && !focusMode && !widePreview && (
           <ResizeHandle
             work={workRef}
@@ -1622,7 +1696,6 @@ export function EntryScreen({
         >
           <Inspector
             tab={inspector}
-            onTab={setInspector}
             links={links}
             linksError={linksError}
             onReveal={(line) => setReveal({ line })}
@@ -1676,6 +1749,47 @@ export function EntryScreen({
             }
           />
         </aside>
+        <nav
+          className="pr-rail"
+          aria-label="Panels"
+          data-open={showFields || showInspector || showResearch ? "" : undefined}
+        >
+          <DrawerPills
+            variant="rail"
+            pills={[
+              {
+                icon: "research" as const,
+                label: PLAN_WORDS.researchLabel,
+                title: PLAN_WORDS.researchPillTitle,
+                open: showResearch,
+                onToggle: () => setShowResearch(!showResearch),
+              },
+              ...(hasFields || issues.length > 0
+                ? [
+                    {
+                      icon: "fields" as const,
+                      label: "Fields",
+                      title: "Show or hide the fields",
+                      open: showFields,
+                      onToggle: () => {
+                        setShowFields(!showFields);
+                        setShowInspector(false);
+                      },
+                    },
+                  ]
+                : []),
+              ...INSPECTOR_RAIL.map((t) => ({
+                icon: t.icon,
+                label: t.label,
+                title: t.title,
+                open: showInspector && inspector === t.id,
+                count: t.id === "links" ? brokenLinks : undefined,
+                alert: t.id === "links",
+                onToggle: () => openInspector(t.id),
+              })),
+            ]}
+          />
+        </nav>
       </div>
     </section>
   );

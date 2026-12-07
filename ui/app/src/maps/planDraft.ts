@@ -1,56 +1,59 @@
 import type { Bridge, Collection, EntryRef, MapGraph } from "@omasiv/bridge";
+import type { Screen } from "../shell/nav";
 import { entryKeyOf } from "./mapOps";
-import { MAP_WORDS } from "./words";
-
-/** The deepest the research pane looks: links to links to links, three steps out. */
-export const RESEARCH_MAX_DEPTH = 3;
-/** The most items the pane lists at once. */
-export const RESEARCH_LIMIT = 50;
-/** The depths the pane offers. */
-export const RESEARCH_DEPTHS = [1, 2, 3] as const;
-export type ResearchDepth = (typeof RESEARCH_DEPTHS)[number];
 
 /**
- * A node the planned idea reaches on the map. It is shown beside the draft and never written to
- * its file. `steps` counts links from the idea; a tag costs no step, so items that share a tag
- * are as near as the tag's own neighbours. `via` names the node the path came through, if any.
+ * A node on the map that the research pane's detail shows. Research is never written to the
+ * draft's file.
  */
 export interface PlanResearchItem {
   key: string;
   title: string;
   label: string;
-  reason: string;
   missing: boolean;
-  steps: number;
-  via: string;
+  /** The node's own note on the map. Shown clamped, with a toggle when long. */
+  note: string;
 }
 
-/** What the editor needs of a planned node: its titles and everything it reaches within the max depth. */
+/** A note longer than this (in characters) starts clamped, with a toggle to show all of it. */
+export const RESEARCH_NOTE_SHORT = 140;
+
+/**
+ * What the editor needs of a node on a map: its title, and the map it is on, so the research pane
+ * can draw the part of the map connected to it.
+ */
 export interface PlanContext {
   title: string;
   mapTitle: string;
-  research: PlanResearchItem[];
+  /** The map's id, for opening it. */
+  mapId: string;
+  graph: MapGraph;
+  key: string;
 }
 
 export const PLAN_WORDS = {
   draftTitle: "New draft",
-  fromIdea: (idea: string, map: string) => `Draft from the planned idea “${idea}” on “${map}”.`,
-  researchLabel: "Research",
-  researchPillTitle: "Show or hide the items linked to this idea on the map",
+  fromIdea: (idea: string, map: string) => `Based on the idea “${idea}” on “${map}”.`,
+  planLabel: "Planned idea",
   researchHeading: "Research",
-  researchHide: "Hide",
-  researchHelp: "From the map. Not saved in the draft.",
-  researchDepthLabel: "How many steps out to look",
-  researchEmpty: "Nothing on the map is within this many steps of the idea.",
-  stepsLabel: (n: number) => (n === 1 ? "1 step" : `${n} steps`),
-  via: (title: string) => `via ${title}`,
-  limitNote: (shown: number, total: number) =>
-    `Showing ${shown} of ${total}. Use fewer steps to see less.`,
+  researchLabel: "Research",
+  researchPillTitle: "Show or hide the items linked to this on the map",
+  openMap: "Open map",
+  mapPick: "Map",
+  researchNoMapEntry:
+    "This entry is not on a map. Create one with it on the map, and what it links to appears here.",
+  researchNoMapDraft:
+    "Create a map to see what this draft links to. The draft is added to it when you create the draft.",
+  researchCreateMap: "Create a map",
+  researchPending: (title: string) => `The draft will be added to “${title}” when you create it.`,
+  researchAttachFailed: "The entry could not be added to the map.",
   missing: "missing",
   missingPlan: "That planned idea is no longer on the map",
   missingPlanHelp: "The draft will be made without a link to the map.",
   linkFailed: "The draft is saved, but the map was not updated",
   openIdea: "Open idea on map",
+  showNote: "Show note",
+  hideNote: "Hide note",
   openFailed: "That item could not be opened.",
 } as const;
 
@@ -89,82 +92,27 @@ export function canOpenResearch(item: PlanResearchItem): boolean {
   return type === "note" || type === "saved" || type === "entry";
 }
 
-interface Reach {
-  steps: number;
-  reason: string;
-  via: string;
-}
-
-/**
- * The planned node named by key and everything it reaches within RESEARCH_MAX_DEPTH, or null when
- * the map has no such node. Links count in either direction, and only the edges the map shows
- * count: not excluded, not vanished. Tags are pass-through: entering one costs no step.
- */
-export function planContextOf(graph: MapGraph, key: string, mapTitle: string): PlanContext | null {
+/** The planned node named by key, as a context, or null when the map has no such planned node. */
+export function planContextOf(
+  graph: MapGraph,
+  key: string,
+  mapTitle: string,
+  mapId: string,
+): PlanContext | null {
   const node = graph.nodes.find((n) => n.key === key && n.type === "plan");
-  if (!node) return null;
-  const byKey = new Map(graph.nodes.map((n) => [n.key, n]));
-
-  const adj = new Map<string, { other: string; reason: string }[]>();
-  const link = (from: string, to: string, reason: string) => {
-    const list = adj.get(from) ?? [];
-    list.push({ other: to, reason });
-    adj.set(from, list);
-  };
-  for (const e of graph.edges) {
-    if (e.excluded || e.vanished) continue;
-    const why = e.manual ? e.label : e.reason;
-    link(e.from, e.to, why);
-    link(e.to, e.from, why);
-  }
-
-  // A 0-1 search: a step to a tag costs nothing, a step to anything else costs one. Steps only ever
-  // fall on a revisit, so the loop ends.
-  const reach = new Map<string, Reach>([[key, { steps: 0, reason: "", via: "" }]]);
-  const queue: string[] = [key];
-  while (queue.length > 0) {
-    const cur = queue.shift()!;
-    const here = reach.get(cur)!;
-    for (const { other, reason } of adj.get(cur) ?? []) {
-      const n = byKey.get(other);
-      if (!n || other === key) continue;
-      const cost = n.type === "tag" ? 0 : 1;
-      const steps = here.steps + cost;
-      if (steps > RESEARCH_MAX_DEPTH) continue;
-      const prev = reach.get(other);
-      if (prev && prev.steps <= steps) continue;
-      const viaTitle = cur === key ? "" : byKey.get(cur)?.title || cur;
-      reach.set(other, { steps, reason, via: viaTitle });
-      if (cost === 0) queue.unshift(other);
-      else queue.push(other);
-    }
-  }
-
-  const research: PlanResearchItem[] = [];
-  for (const [k, r] of reach) {
-    const n = byKey.get(k);
-    if (!n || k === key || n.type === "tag") continue;
-    research.push({
-      key: n.key,
-      title: n.title || n.key,
-      label: MAP_WORDS.typeNames[n.type],
-      reason: r.reason,
-      missing: !!n.missing,
-      steps: r.steps,
-      via: r.via,
-    });
-  }
-  research.sort((a, b) => a.steps - b.steps || a.title.localeCompare(b.title));
-  return { title: node.title, mapTitle, research };
+  return node ? researchAround(graph, key, mapTitle, mapId) : null;
 }
 
-/** The items within `depth` steps, capped at RESEARCH_LIMIT, with the count before the cap. */
-export function visibleResearch(
-  items: PlanResearchItem[],
-  depth: ResearchDepth,
-): { shown: PlanResearchItem[]; total: number } {
-  const within = items.filter((i) => i.steps <= depth);
-  return { shown: within.slice(0, RESEARCH_LIMIT), total: within.length };
+/** The context of any node on the map, or null when the map has no such node. */
+export function researchAround(
+  graph: MapGraph,
+  key: string,
+  mapTitle: string,
+  mapId: string,
+): PlanContext | null {
+  const node = graph.nodes.find((n) => n.key === key);
+  if (!node) return null;
+  return { title: node.title, mapTitle, mapId, graph, key };
 }
 
 /**
@@ -183,4 +131,78 @@ export async function linkPlanToDraft(
   await bridge.editMap(plan.mapId, map.revision, [
     { op: "draftPlan", key: plan.key, newKey: entryKeyOf(siteId, entry.path), text: title },
   ]);
+}
+
+/** One map an entry is on, with the research around the entry on that map. */
+export interface EntryResearch {
+  mapId: string;
+  context: PlanContext;
+}
+
+/**
+ * Every map that holds this entry's node, in the order the maps are listed. A map that cannot be
+ * read is skipped, so one damaged map does not hide the others. Empty when the entry is on no map.
+ */
+export async function findEntryResearch(
+  bridge: Bridge,
+  siteId: string,
+  path: string,
+): Promise<EntryResearch[]> {
+  const key = entryKeyOf(siteId, path);
+  const list = await bridge.listMaps();
+  const found: EntryResearch[] = [];
+  for (const m of list.maps) {
+    let view;
+    try {
+      view = await bridge.getMap(m.id);
+    } catch {
+      continue;
+    }
+    const context = researchAround(view.graph, key, view.title, view.id);
+    if (context) found.push({ mapId: m.id, context });
+  }
+  return found;
+}
+
+/** Adds an entry to a map as an entry node, titled as the entry is. */
+export async function attachEntryToMap(
+  bridge: Bridge,
+  mapId: string,
+  siteId: string,
+  path: string,
+  title: string,
+): Promise<void> {
+  const map = await bridge.getMap(mapId);
+  await bridge.editMap(mapId, map.revision, [
+    {
+      op: "addNode",
+      node: {
+        key: entryKeyOf(siteId, path),
+        type: "entry",
+        title: title || path,
+        note: "",
+        color: "",
+        url: "",
+      },
+    },
+  ]);
+}
+
+/** Opens a research item in its own screen. Throws when the item has no page to open. */
+export async function openResearchItem(
+  bridge: Bridge,
+  go: (screen: Screen) => void,
+  item: PlanResearchItem,
+): Promise<void> {
+  const id = item.key.slice(item.key.indexOf(":") + 1);
+  if (item.key.startsWith("note:")) go({ kind: "library-notes", noteId: id });
+  else if (item.key.startsWith("saved:")) go({ kind: "library", item: id });
+  else if (item.key.startsWith("url:")) await bridge.openUrl(id);
+  else {
+    const parts = parseEntryKey(item.key);
+    const schema = parts ? await bridge.getSchema(parts.siteId) : null;
+    const c = parts && schema ? collectionFor(parts.path, schema.collections) : undefined;
+    if (!parts || !c) throw new Error(PLAN_WORDS.openFailed);
+    go({ kind: "entry", siteId: parts.siteId, ref: { collection: c.name, path: parts.path } });
+  }
 }

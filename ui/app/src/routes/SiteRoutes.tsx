@@ -4,9 +4,9 @@ import { Outlet, useParams, useSearchParams } from "react-router";
 import { errorText, type Bridge, type EntryRef } from "@omasiv/bridge";
 import { isAccountTab, type SettingsTab } from "../settings/settingsTabs";
 import {
-  collectionFor,
+  attachEntryToMap,
   linkPlanToDraft,
-  parseEntryKey,
+  openResearchItem,
   planContextOf,
   PLAN_WORDS,
   type PlanContext,
@@ -48,6 +48,7 @@ const Taxonomies = lazy(() => import("../taxonomy").then((m) => ({ default: m.Ta
 const noop = () => {};
 import { useShell } from "../shell/ShellContext";
 import { parseScreen } from "../shell/routes";
+import type { Screen } from "../shell/nav";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 
 /** Everything under /sites/:siteId: a broken config is shown once, above whichever page is open. */
@@ -184,6 +185,8 @@ export function EntryRoute() {
       collection={collection}
       entryRef={s.ref}
       initialLine={line}
+      onOpenResearch={(item) => openResearchFromRoute(c.bridge, c.go, item)}
+      onOpenMap={(mapId) => c.go({ kind: "library-map", mapId })}
       onDirty={noop}
       onSaved={c.onSaved}
       onChanged={c.onChanged}
@@ -214,6 +217,17 @@ export function EntryRoute() {
  * The planned idea a new draft is made from, read from the map the address names. Undefined while
  * loading; null when there is none, or the map no longer holds it (then the draft is not linked).
  */
+/** Opens a research item from a route; a failure is a toast, and the draft or entry stays as it is. */
+function openResearchFromRoute(
+  bridge: Bridge,
+  go: (screen: Screen) => void,
+  item: PlanResearchItem,
+) {
+  openResearchItem(bridge, go, item).catch((e: unknown) => {
+    toast({ title: PLAN_WORDS.openFailed, body: errorText(e), kind: "error" });
+  });
+}
+
 function usePlanContext(bridge: Bridge, mapId: string | null, key: string | null) {
   const [ctx, setCtx] = useState<PlanContext | null | undefined>(mapId && key ? undefined : null);
   useEffect(() => {
@@ -226,7 +240,7 @@ function usePlanContext(bridge: Bridge, mapId: string | null, key: string | null
     bridge.getMap(mapId).then(
       (m) => {
         if (!live) return;
-        const found = planContextOf(m.graph, key, m.title);
+        const found = planContextOf(m.graph, key, m.title, m.id);
         if (!found) toast({ title: PLAN_WORDS.missingPlan, body: PLAN_WORDS.missingPlanHelp });
         setCtx(found);
       },
@@ -244,7 +258,7 @@ function usePlanContext(bridge: Bridge, mapId: string | null, key: string | null
 }
 
 export function NewEntryRoute() {
-  const { bridge, onSaved, dispatch, go } = useShell();
+  const { bridge, onSaved, dispatch, go, sites } = useShell();
   const collection = useCollectionParam();
   const s = { siteId: useSiteId() };
   const [query] = useSearchParams();
@@ -253,25 +267,7 @@ export function NewEntryRoute() {
   const plan = usePlanContext(bridge, mapId, planKey);
   if (!collection || plan === undefined) return null;
   // Leaving for a research item goes through the usual unsaved-changes check, so nothing is lost.
-  const openFailed = (e: unknown) =>
-    toast({ title: PLAN_WORDS.openFailed, body: errorText(e), kind: "error" });
-  const openResearch = async (item: PlanResearchItem) => {
-    const id = item.key.slice(item.key.indexOf(":") + 1);
-    try {
-      if (item.key.startsWith("note:")) go({ kind: "library-notes", noteId: id });
-      else if (item.key.startsWith("saved:")) go({ kind: "library", item: id });
-      else if (item.key.startsWith("url:")) await bridge.openUrl(id);
-      else {
-        const parts = parseEntryKey(item.key);
-        const schema = parts ? await bridge.getSchema(parts.siteId) : null;
-        const c = parts && schema ? collectionFor(parts.path, schema.collections) : undefined;
-        if (!parts || !c) throw new Error(PLAN_WORDS.openFailed);
-        go({ kind: "entry", siteId: parts.siteId, ref: { collection: c.name, path: parts.path } });
-      }
-    } catch (e) {
-      openFailed(e);
-    }
-  };
+  const openResearch = (item: PlanResearchItem) => openResearchFromRoute(bridge, go, item);
   return (
     <NewEntry
       bridge={bridge}
@@ -281,16 +277,21 @@ export function NewEntryRoute() {
       plan={plan ?? undefined}
       onOpenResearch={(item) => void openResearch(item)}
       onOpenMap={mapId ? () => go({ kind: "library-map", mapId }) : undefined}
-      onDraftMade={
-        mapId && planKey
-          ? (entry, title) =>
-              linkPlanToDraft(bridge, { mapId, key: planKey }, s.siteId, entry, title).catch(
-                (e: unknown) => {
-                  toast({ title: PLAN_WORDS.linkFailed, body: errorText(e), kind: "error" });
-                },
-              )
-          : undefined
-      }
+      sites={sites}
+      onDraftMade={(entry, title, attachMapId) => {
+        // A planned idea links its node to the draft; a draft made from the pane joins its map.
+        const job =
+          mapId && planKey
+            ? linkPlanToDraft(bridge, { mapId, key: planKey }, s.siteId, entry, title)
+            : attachMapId
+              ? attachEntryToMap(bridge, attachMapId, s.siteId, entry.path, title)
+              : null;
+        return job
+          ? job.catch((e: unknown) => {
+              toast({ title: PLAN_WORDS.linkFailed, body: errorText(e), kind: "error" });
+            })
+          : Promise.resolve();
+      }}
       onCreated={(ref) => {
         onSaved();
         dispatch({ type: "replace", screen: { kind: "entry", siteId: s.siteId, ref } });

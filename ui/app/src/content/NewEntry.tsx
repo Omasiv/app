@@ -1,14 +1,6 @@
 import { DrawerPills } from "@omasiv/components";
 import { useTempDrawer } from "./useTempDrawer";
-import {
-  Badge,
-  Button,
-  Notice,
-  Segmented,
-  TextField,
-  TitleInput,
-  Tooltip,
-} from "@omasiv/components";
+import { Button, Notice, TextField, TitleInput, Tooltip } from "@omasiv/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -17,6 +9,7 @@ import {
   type Collection,
   type DraftRef,
   type EntryRef,
+  type SiteSummary,
 } from "@omasiv/bridge";
 import { EntryForm, SuggestionsContext } from "@omasiv/forms";
 import {
@@ -34,15 +27,9 @@ import { fileToBase64 } from "./media";
 import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
 import { Busy } from "../loading";
-import {
-  canOpenResearch,
-  PLAN_WORDS,
-  RESEARCH_DEPTHS,
-  visibleResearch,
-  type PlanContext,
-  type PlanResearchItem,
-  type ResearchDepth,
-} from "../maps/planDraft";
+import { PLAN_WORDS, type PlanContext, type PlanResearchItem } from "../maps/planDraft";
+import { ResearchPane } from "../maps/ResearchPane";
+import { CreateMapDialog } from "../maps/CreateMapDialog";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
@@ -99,7 +86,10 @@ export interface NewEntryProps {
   /** A planned idea this draft is made from: its title prefills the form, its research sits beside the body. */
   plan?: PlanContext;
   /** Called once the draft file exists, with the title it was saved under. */
-  onDraftMade?(entry: EntryRef, title: string): Promise<void>;
+  /** `attachMapId` is the map a draft made without a planned idea is to join, when one was made. */
+  onDraftMade?(entry: EntryRef, title: string, attachMapId?: string): Promise<void>;
+  /** The sites, for making a map from the research pane. */
+  sites?: SiteSummary[];
   /** Opens a research item in its own screen. */
   onOpenResearch?(item: PlanResearchItem): void;
   /** Opens the map the planned idea is on. */
@@ -117,6 +107,7 @@ export function NewEntry({
   onDraftMade,
   onOpenResearch,
   onOpenMap,
+  sites = [],
 }: NewEntryProps) {
   const [values, setValues] = useState<Record<string, unknown>>(() =>
     plan?.title && collection.fields.some((f) => f.name === "title" && f.type === "string")
@@ -141,9 +132,11 @@ export function NewEntry({
   const [showPreview, setShowPreview] = useState(false);
   const [showFields, setShowFields] = useState(false);
   // The research column opens with the draft and can be hidden and shown again from the footer.
+  // The research pane opens with a planned draft and can be hidden from the rail. Without a planned
+  // idea it can make a map; the draft joins that map when the draft is first created.
   const [showResearch, setShowResearch] = useState(true);
-  const [researchDepth, setResearchDepth] = useState<ResearchDepth>(1);
-  const research = plan ? visibleResearch(plan.research, researchDepth) : { shown: [], total: 0 };
+  const [creatingMap, setCreatingMap] = useState(false);
+  const [pendingMap, setPendingMap] = useState<{ id: string; title: string } | null>(null);
   useTempDrawer(
     showPreview || showFields,
     useCallback(() => {
@@ -214,7 +207,11 @@ export function NewEntry({
             body: b,
           })
           .then(async (r) => {
-            await onDraftMade?.(r.draft.entry, typeof v.title === "string" ? v.title : "");
+            await onDraftMade?.(
+              r.draft.entry,
+              typeof v.title === "string" ? v.title : "",
+              pendingMap?.id,
+            );
             return r.draft;
           });
         draft.current.catch(() => {
@@ -296,7 +293,11 @@ export function NewEntry({
             body,
           })
         ).draft.entry;
-        await onDraftMade?.(entry, typeof values.title === "string" ? values.title : "");
+        await onDraftMade?.(
+          entry,
+          typeof values.title === "string" ? values.title : "",
+          pendingMap?.id,
+        );
       }
       onDirty?.(false);
       if (!stay) onCreated(entry);
@@ -318,8 +319,13 @@ export function NewEntry({
   return (
     <section className="pr-entry" aria-label="New entry">
       <PageHeader
-        title={plan ? PLAN_WORDS.draftTitle : "New entry"}
-        info={<Badge state="draft">{collection.label ?? collection.name}</Badge>}
+        title={
+          plan
+            ? typeof values.title === "string" && values.title.trim()
+              ? values.title
+              : PLAN_WORDS.draftTitle
+            : "New entry"
+        }
         actions={
           <>
             {nameReady ? (
@@ -433,20 +439,9 @@ export function NewEntry({
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
             <span className="pr-spacer" />
-            {dirty && <span className="pr-foot-item">Not saved yet</span>}
+            {dirty && <span className="pr-foot-item">Not created yet</span>}
             <DrawerPills
               pills={[
-                ...(plan
-                  ? [
-                      {
-                        icon: "research" as const,
-                        label: PLAN_WORDS.researchLabel,
-                        title: PLAN_WORDS.researchPillTitle,
-                        open: showResearch,
-                        onToggle: () => setShowResearch(!showResearch),
-                      },
-                    ]
-                  : []),
                 {
                   icon: "focus" as const,
                   label: "Focus",
@@ -455,93 +450,19 @@ export function NewEntry({
                   open: focusMode,
                   onToggle: () => setFocusMode(!focusMode),
                 },
-                {
-                  icon: "fields" as const,
-                  label: "Fields",
-                  title:
-                    missing.length > 0
-                      ? `Show or hide the fields. Needed to publish: ${missing.map((f) => f.label || f.name).join(", ")}`
-                      : "Show or hide the fields",
-                  open: showFields,
-                  onToggle: () => {
-                    setShowFields(!showFields);
-                    setShowPreview(false);
-                  },
-                },
-                {
-                  icon: "preview" as const,
-                  label: "Preview",
-                  title: "Show or hide the preview",
-                  open: showPreview,
-                  onToggle: () => {
-                    setShowPreview(!showPreview);
-                    setShowFields(false);
-                  },
-                },
               ]}
             />
           </div>
         </section>
-        {plan && showResearch && (
-          <aside className="pr-research" aria-label={PLAN_WORDS.researchHeading}>
-            <div className="pr-research-top">
-              <h3 className="pr-research-head">{PLAN_WORDS.researchHeading}</h3>
-              <Button size="small" variant="ghost" onPress={() => setShowResearch(false)}>
-                {PLAN_WORDS.researchHide}
-              </Button>
-            </div>
-            <p className="pr-muted">{PLAN_WORDS.researchHelp}</p>
-            <Segmented
-              compact
-              fill
-              label={PLAN_WORDS.researchDepthLabel}
-              value={String(researchDepth)}
-              onChange={(v: string) => setResearchDepth(Number(v) as ResearchDepth)}
-              options={RESEARCH_DEPTHS.map((d) => ({
-                value: String(d),
-                label: PLAN_WORDS.stepsLabel(d),
-              }))}
-            />
-            {research.shown.length === 0 ? (
-              <p className="pr-muted">{PLAN_WORDS.researchEmpty}</p>
-            ) : (
-              <>
-                <ul className="pr-research-list">
-                  {research.shown.map((item) => (
-                    <li key={item.key}>
-                      <div className="pr-research-row">
-                        {canOpenResearch(item) && onOpenResearch ? (
-                          <Button variant="link" size="small" onPress={() => onOpenResearch(item)}>
-                            {item.title}
-                          </Button>
-                        ) : (
-                          <span className="pr-research-title">{item.title}</span>
-                        )}
-                        <span className="pr-research-steps">
-                          {PLAN_WORDS.stepsLabel(item.steps)}
-                        </span>
-                      </div>
-                      <small className="pr-muted">
-                        {[
-                          item.label,
-                          item.reason,
-                          item.via ? PLAN_WORDS.via(item.via) : "",
-                          item.missing ? PLAN_WORDS.missing : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    </li>
-                  ))}
-                </ul>
-                {research.total > research.shown.length && (
-                  <p className="pr-research-limit pr-muted">
-                    {PLAN_WORDS.limitNote(research.shown.length, research.total)}
-                  </p>
-                )}
-              </>
-            )}
-          </aside>
+        {showResearch && (
+          <ResearchPane
+            context={plan ?? null}
+            noMap={PLAN_WORDS.researchNoMapDraft}
+            note={pendingMap ? PLAN_WORDS.researchPending(pendingMap.title) : undefined}
+            onOpenItem={onOpenResearch}
+            onCreateMap={!plan && !pendingMap ? () => setCreatingMap(true) : undefined}
+            onOpenMap={plan ? onOpenMap : undefined}
+          />
         )}
         <aside className="pr-inspector" aria-label="Preview" hidden={!showPreview}>
           <div className="pr-inspector-in">
@@ -550,8 +471,60 @@ export function NewEntry({
             </div>
           </div>
         </aside>
+        <nav
+          className="pr-rail"
+          aria-label="Panels"
+          data-open={showFields || showPreview || showResearch ? "" : undefined}
+        >
+          <DrawerPills
+            variant="rail"
+            pills={[
+              {
+                icon: "research" as const,
+                label: PLAN_WORDS.researchLabel,
+                title: PLAN_WORDS.researchPillTitle,
+                open: showResearch,
+                onToggle: () => setShowResearch(!showResearch),
+              },
+              {
+                icon: "fields" as const,
+                label: "Fields",
+                title:
+                  missing.length > 0
+                    ? `Show or hide the fields. Needed to publish: ${missing.map((f) => f.label || f.name).join(", ")}`
+                    : "Show or hide the fields",
+                open: showFields,
+                onToggle: () => {
+                  setShowFields(!showFields);
+                  setShowPreview(false);
+                },
+              },
+              {
+                icon: "preview" as const,
+                label: "Preview",
+                title: "Show or hide the preview",
+                open: showPreview,
+                onToggle: () => {
+                  setShowPreview(!showPreview);
+                  setShowFields(false);
+                },
+              },
+            ]}
+          />
+        </nav>
       </div>
       {storageDialog}
+      <CreateMapDialog
+        bridge={bridge}
+        sites={sites}
+        open={creatingMap}
+        intro="This draft joins the map when you create it, as its first node."
+        onClose={() => setCreatingMap(false)}
+        onCreated={(id, title) => {
+          setCreatingMap(false);
+          setPendingMap({ id, title });
+        }}
+      />
       {mediaPick && (
         <MediaPicker
           attachment={mediaPick.attachment}
