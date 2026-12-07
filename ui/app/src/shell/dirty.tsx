@@ -190,39 +190,41 @@ export function DirtyProvider({
               close();
               cancelled?.();
             }}
-            title="You have unsaved changes"
-            description={
-              asked.what +
-              (labels.length > 0
-                ? `: ${labels.join(", ")} ha${labels.length === 1 ? "s" : "ve"} changes that are not saved.`
-                : ": some changes are not saved.")
+            title={
+              labels.length > 0
+                ? `Unsaved changes in ${labels.join(", ")}`
+                : "You have unsaved changes"
             }
+            description={`${asked.what ?? "Continue"} now? Save the changes as a draft first, or discard them.`}
             actions={
-              <>
-                <Button
-                  disabled={!!busy}
-                  onPress={() => {
-                    const cancelled = asked.onCancel;
-                    close();
-                    cancelled?.();
-                  }}
-                >
-                  Cancel
-                </Button>
+              <div className="pr-dirty-actions">
                 <Button variant="danger" disabled={!!busy} onPress={discardAndGo}>
                   Discard
                 </Button>
-                {canSave && (
-                  <Button variant="primary" disabled={!!busy} onPress={() => void saveThenGo()}>
-                    <Busy busy={!!busy} busyLabel="Saving…" label="Save draft" />
+                <span className="pr-dirty-actions-main">
+                  <Button
+                    disabled={!!busy}
+                    onPress={() => {
+                      const cancelled = asked.onCancel;
+                      close();
+                      cancelled?.();
+                    }}
+                  >
+                    Stay here
                   </Button>
-                )}
-              </>
+                  {canSave && (
+                    <Button variant="primary" disabled={!!busy} onPress={() => void saveThenGo()}>
+                      <Busy busy={!!busy} busyLabel="Saving…" label="Save draft" />
+                    </Button>
+                  )}
+                </span>
+              </div>
             }
           >
             {failed && (
               <Notice kind="error">
-                It could not be saved, so nothing was changed. Fix that, or discard the changes.
+                The draft could not be saved, so nothing has changed. Fix the problem, or discard
+                the changes.
               </Notice>
             )}
           </Dialog>

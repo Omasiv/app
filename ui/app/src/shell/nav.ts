@@ -21,7 +21,13 @@ export type Screen =
       term?: { field: string; value: string };
     }
   | { kind: "entry"; siteId: string; ref: EntryRef; line?: number }
-  | { kind: "new-entry"; siteId: string; collection: string }
+  | {
+      kind: "new-entry";
+      siteId: string;
+      collection: string;
+      /** A Planned node of a map that this draft will become. */
+      plan?: { mapId: string; key: string };
+    }
   | { kind: "overview"; siteId: string }
   | { kind: "media"; siteId: string }
   | { kind: "taxonomies"; siteId: string }

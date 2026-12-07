@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
 import { AddNodeDialog, type AddStart } from "./AddNodeDialog";
+import { StartDraftDialog } from "./StartDraftDialog";
 import { edgeId, type MapCanvasHandle, type MapSelection } from "./MapCanvas";
 import { useMapCommands } from "./mapCommands";
 import { minimapVisible, useMapDisplay } from "./mapDisplay";
@@ -85,6 +86,8 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   const canvas = useRef<MapCanvasHandle>(null);
   const [relinking, setRelinking] = useState<MapGraphNode | null>(null);
   const [connectFrom, setConnectFrom] = useState<MapGraphNode | null>(null);
+  // The planned idea a draft is being started from; the dialog picks the site and collection.
+  const [drafting, setDrafting] = useState<MapGraphNode | null>(null);
   const [connectLabel, setConnectLabel] = useState("");
   /**
    * Set by an add: the node keys on the map before it. The next layout pins the nodes that are
@@ -310,9 +313,8 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
           {d}
         </Notice>
       ))}
-      {graph.nodes.length === 0 ? (
-        <p className="pr-status">{W.mapEmpty}</p>
-      ) : (
+      {/* The stage stays even when the map is empty, so its toolbox (Add, Refresh) is still reachable. */}
+      {
         <div className="pr-map-view">
           <MapStage
             canvas={canvas}
@@ -325,6 +327,21 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
             onMoveNode={edits.moveNode}
             connectFrom={connectFrom?.key ?? null}
             banner={connectFrom ? W.connectBanner(nodeLabel(connectFrom)) : undefined}
+            empty={
+              graph.nodes.length === 0 ? (
+                <>
+                  <h2 className="pr-map-empty-title">{W.mapEmptyTitle}</h2>
+                  <p className="pr-map-empty-help">{W.mapEmptyHelp}</p>
+                  <Button
+                    variant="primary"
+                    disabled={edits.editing}
+                    onPress={() => setAdding({ mode: "plan" })}
+                  >
+                    {W.mapEmptyAdd}
+                  </Button>
+                </>
+              ) : undefined
+            }
             display={display}
             fitSignal={version}
             highlight={highlight}
@@ -384,6 +401,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
             titleOf={titleOf}
             openError={openError}
             onOpen={(n) => void open(n)}
+            onStartDraft={(n) => setDrafting(n)}
             onOpenUrl={(url) => {
               setOpenError("");
               bridge.openUrl(url).catch((e: unknown) => setOpenError(errorText(e)));
@@ -391,7 +409,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
             edits={inspectorEdits}
           />
         </div>
-      )}
+      }
       <AddNodeDialog
         bridge={bridge}
         scope={view.scope}
@@ -400,6 +418,18 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
         start={adding ?? undefined}
         onClose={() => setAdding(null)}
         onAdd={add}
+      />
+      <StartDraftDialog
+        bridge={bridge}
+        sites={sites}
+        node={drafting}
+        onClose={() => setDrafting(null)}
+        onChoose={(siteId, collection) => {
+          if (!drafting) return;
+          const key = drafting.key;
+          setDrafting(null);
+          onNavigate({ kind: "new-entry", siteId, collection, plan: { mapId, key } });
+        }}
       />
       <ScopeDialog
         bridge={bridge}

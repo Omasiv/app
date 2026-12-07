@@ -40,6 +40,8 @@ export interface MapInspectorProps {
   titleOf(key: string): string;
   openError: string;
   onOpen(node: MapGraphNode): void;
+  /** Starts a draft from a planned idea. */
+  onStartDraft(node: MapGraphNode): void;
   /** Opens a web link in the system browser. */
   onOpenUrl(url: string): void;
   edits: InspectorEdits;
@@ -116,6 +118,7 @@ function NodeDetails({
   edges,
   openError,
   onOpen,
+  onStartDraft,
   onOpenUrl,
   onPick,
   onFocus,
@@ -152,6 +155,11 @@ function NodeDetails({
         {openable && !node.missing && (
           <Button size="small" variant="primary" onPress={() => onOpen(node)}>
             {W.open}
+          </Button>
+        )}
+        {node.type === "plan" && !node.missing && (
+          <Button size="small" variant="primary" onPress={() => onStartDraft(node)}>
+            {W.startDraft}
           </Button>
         )}
         {node.type === "url" && !node.missing && (

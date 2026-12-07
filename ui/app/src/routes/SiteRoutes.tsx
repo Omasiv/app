@@ -1,8 +1,9 @@
-import { Notice } from "@omasiv/components";
-import { lazy, useMemo } from "react";
+import { Notice, toast } from "@omasiv/components";
+import { lazy, useEffect, useMemo, useState } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router";
-import type { EntryRef } from "@omasiv/bridge";
+import { errorText, type Bridge, type EntryRef } from "@omasiv/bridge";
 import { isAccountTab, type SettingsTab } from "../settings/settingsTabs";
+import { linkPlanToDraft, planContextOf, PLAN_WORDS, type PlanContext } from "../maps/planDraft";
 import type { SyncCadenceId } from "../sync";
 import { writeCadence } from "../sync";
 
@@ -201,17 +202,65 @@ export function EntryRoute() {
   );
 }
 
+/**
+ * The planned idea a new draft is made from, read from the map the address names. Undefined while
+ * loading; null when there is none, or the map no longer holds it (then the draft is not linked).
+ */
+function usePlanContext(bridge: Bridge, mapId: string | null, key: string | null) {
+  const [ctx, setCtx] = useState<PlanContext | null | undefined>(mapId && key ? undefined : null);
+  useEffect(() => {
+    if (!mapId || !key) {
+      setCtx(null);
+      return;
+    }
+    let live = true;
+    setCtx(undefined);
+    bridge.getMap(mapId).then(
+      (m) => {
+        if (!live) return;
+        const found = planContextOf(m.graph, key, m.title);
+        if (!found) toast({ title: PLAN_WORDS.missingPlan, body: PLAN_WORDS.missingPlanHelp });
+        setCtx(found);
+      },
+      (e) => {
+        if (!live) return;
+        toast({ title: PLAN_WORDS.linkFailed, body: errorText(e), kind: "error" });
+        setCtx(null);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, mapId, key]);
+  return ctx;
+}
+
 export function NewEntryRoute() {
   const { bridge, onSaved, dispatch } = useShell();
   const collection = useCollectionParam();
   const s = { siteId: useSiteId() };
-  if (!collection) return null;
+  const [query] = useSearchParams();
+  const mapId = query.get("map");
+  const planKey = query.get("plan");
+  const plan = usePlanContext(bridge, mapId, planKey);
+  if (!collection || plan === undefined) return null;
   return (
     <NewEntry
       bridge={bridge}
       siteId={s.siteId}
       collection={collection}
       onDirty={noop}
+      plan={plan ?? undefined}
+      onDraftMade={
+        mapId && planKey
+          ? (entry, title) =>
+              linkPlanToDraft(bridge, { mapId, key: planKey }, s.siteId, entry, title).catch(
+                (e: unknown) => {
+                  toast({ title: PLAN_WORDS.linkFailed, body: errorText(e), kind: "error" });
+                },
+              )
+          : undefined
+      }
       onCreated={(ref) => {
         onSaved();
         dispatch({ type: "replace", screen: { kind: "entry", siteId: s.siteId, ref } });

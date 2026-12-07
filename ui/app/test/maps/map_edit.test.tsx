@@ -188,7 +188,7 @@ describe("map editing", () => {
     const user = userEvent.setup();
     renderEditor(bridge, map.id);
     await user.click(await screen.findByRole("button", { name: "Entry: Hello world" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     await user.type(screen.getByRole("textbox", { name: "Label (optional)" }), "Inspired by");
     await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
 
@@ -613,13 +613,13 @@ describe("map editing", () => {
     const user = userEvent.setup();
     const { container } = renderEditor(bridge, map.id);
     await user.click(await screen.findByRole("button", { name: "Entry: Hello world" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(screen.getByText("Connecting from Hello world")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Shared tag: Hello world to go" }));
     expect(screen.queryByText("Connecting from Hello world")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Entry: Hello world" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     fireEvent.click(container.querySelector("[data-bg]")!);
     expect(screen.queryByText("Connecting from Hello world")).toBeNull();
   });
@@ -631,7 +631,7 @@ describe("map editing", () => {
     renderEditor(bridge, map.id);
     const connect = async () => {
       await user.click(await screen.findByRole("button", { name: "Entry: Hello world" }));
-      await user.click(screen.getByRole("button", { name: "Connect to…" }));
+      await user.click(screen.getByRole("button", { name: "Connect" }));
       await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
     };
     await connect();
@@ -649,7 +649,7 @@ describe("map editing", () => {
     const user = userEvent.setup();
     renderEditor(bridge, map.id);
     await user.click(await screen.findByRole("button", { name: "Entry: Hello world" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
     expect(await screen.findByText(/is not on the map/)).toBeTruthy();
     // The connection is still being picked: the author can choose another node.

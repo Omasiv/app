@@ -57,7 +57,7 @@ describe("connecting from the panel", () => {
     await open(bridge);
     const edit = vi.spyOn(bridge, "editMap");
     await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     const targets = screen.getByRole("list", { name: "Find a node to connect to" });
     expect(within(targets).getAllByRole("button")).toHaveLength(2);
     await user.type(screen.getByRole("textbox", { name: "Label (optional)" }), "see also");
@@ -79,7 +79,7 @@ describe("connecting from the panel", () => {
     await open(bridge);
     const edit = vi.spyOn(bridge, "editMap");
     await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     await user.click(screen.getByRole("button", { name: "Connect to go" }));
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
     expect(edit.mock.calls[0]![2]).toMatchObject([
@@ -94,7 +94,7 @@ describe("connecting from the panel", () => {
       return { container: document.body };
     })();
     await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(container.querySelectorAll(".pr-map-connect-target")).toHaveLength(2);
     expect(container.querySelectorAll(".pr-map-connect-from")).toHaveLength(1);
     await user.click(screen.getByRole("textbox", { name: "Find a node to connect to" }));
@@ -110,13 +110,13 @@ describe("ending a connection", () => {
     await open(createFakeBridge(seed));
     await user.click(screen.getByRole("button", { name: "Note: Ideas" }));
     for (const end of ["button", "escape"] as const) {
-      await user.click(screen.getByRole("button", { name: "Connect to…" }));
+      await user.click(screen.getByRole("button", { name: "Connect" }));
       await user.type(screen.getByRole("textbox", { name: "Label (optional)" }), "stale text");
       if (end === "button")
         await user.click(screen.getByRole("button", { name: "Cancel connecting" }));
       else await user.keyboard("{Escape}");
       await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-      await user.click(screen.getByRole("button", { name: "Connect to…" }));
+      await user.click(screen.getByRole("button", { name: "Connect" }));
       expect(
         (screen.getByRole("textbox", { name: "Label (optional)" }) as HTMLInputElement).value,
       ).toBe("");
@@ -130,7 +130,7 @@ describe("ending a connection", () => {
       node("entry:site1:content/posts/2024-02-01-slow-garden.md", "entry", "2024-02-01"),
     ]);
     await user.click(screen.getByRole("button", { name: "Entry: 2024-02-01" }));
-    await user.click(screen.getByRole("button", { name: "Connect to…" }));
+    await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(
       await screen.findByRole("heading", { name: "Connecting from slow garden" }),
     ).toBeTruthy();
@@ -147,7 +147,7 @@ describe("map node inspector", () => {
     expect(within(panel).getByText("site1")).toBeTruthy();
     expect(within(panel).getByText("content/posts/2024-01-05-hello-world.md")).toBeTruthy();
     expect(within(panel).getByText("Found by discovery")).toBeTruthy();
-    for (const name of ["Connect to…", "Focus"]) {
+    for (const name of ["Connect", "Center on map"]) {
       expect(within(panel).getByRole("button", { name })).toBeTruthy();
     }
     expect(within(panel).queryByRole("button", { name: "Edit" })).toBeNull();

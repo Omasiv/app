@@ -1,6 +1,14 @@
 import { DrawerPills } from "@omasiv/components";
 import { useTempDrawer } from "./useTempDrawer";
-import { Badge, Button, Notice, TextField, TitleInput, Tooltip } from "@omasiv/components";
+import {
+  Badge,
+  Button,
+  Notice,
+  Segmented,
+  TextField,
+  TitleInput,
+  Tooltip,
+} from "@omasiv/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -26,6 +34,13 @@ import { fileToBase64 } from "./media";
 import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
 import { Busy } from "../loading";
+import {
+  PLAN_WORDS,
+  RESEARCH_DEPTHS,
+  visibleResearch,
+  type PlanContext,
+  type ResearchDepth,
+} from "../maps/planDraft";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
@@ -79,11 +94,27 @@ export interface NewEntryProps {
   collection: Collection;
   onCreated(ref: EntryRef): void;
   onDirty?(dirty: boolean): void;
+  /** A planned idea this draft is made from: its title prefills the form, its research sits beside the body. */
+  plan?: PlanContext;
+  /** Called once the draft file exists, with the title it was saved under. */
+  onDraftMade?(entry: EntryRef, title: string): Promise<void>;
 }
 
 /** A new entry in the same layout as an open one: fields, the body editor (focused at once) and a preview. */
-export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: NewEntryProps) {
-  const [values, setValues] = useState<Record<string, unknown>>({});
+export function NewEntry({
+  bridge,
+  siteId,
+  collection,
+  onCreated,
+  onDirty,
+  plan,
+  onDraftMade,
+}: NewEntryProps) {
+  const [values, setValues] = useState<Record<string, unknown>>(() =>
+    plan?.title && collection.fields.some((f) => f.name === "title" && f.type === "string")
+      ? { title: plan.title }
+      : {},
+  );
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [body, setBody] = useState("");
@@ -101,6 +132,10 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   // Fields and the preview are drawers beside the page, closed so the writing comes first.
   const [showPreview, setShowPreview] = useState(false);
   const [showFields, setShowFields] = useState(false);
+  // The research column opens with the draft and can be hidden and shown again from the footer.
+  const [showResearch, setShowResearch] = useState(true);
+  const [researchDepth, setResearchDepth] = useState<ResearchDepth>(1);
+  const research = plan ? visibleResearch(plan.research, researchDepth) : { shown: [], total: 0 };
   useTempDrawer(
     showPreview || showFields,
     useCallback(() => {
@@ -170,7 +205,10 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
             fields,
             body: b,
           })
-          .then((r) => r.draft);
+          .then(async (r) => {
+            await onDraftMade?.(r.draft.entry, typeof v.title === "string" ? v.title : "");
+            return r.draft;
+          });
         draft.current.catch(() => {
           draft.current = null;
         });
@@ -250,6 +288,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
             body,
           })
         ).draft.entry;
+        await onDraftMade?.(entry, typeof values.title === "string" ? values.title : "");
       }
       onDirty?.(false);
       if (!stay) onCreated(entry);
@@ -271,7 +310,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   return (
     <section className="pr-entry" aria-label="New entry">
       <PageHeader
-        title="New entry"
+        title={plan ? PLAN_WORDS.draftTitle : "New entry"}
         info={<Badge state="draft">{collection.label ?? collection.name}</Badge>}
         actions={
           <>
@@ -299,6 +338,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </>
         }
       />
+      {plan && <p className="pr-plan-context">{PLAN_WORDS.fromIdea(plan.title, plan.mapTitle)}</p>}
       {error && <Notice kind="error">{error}</Notice>}
       <div
         className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}${showFields ? " pr-fields-open" : ""}`}
@@ -379,6 +419,17 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
             {dirty && <span className="pr-foot-item">Not saved yet</span>}
             <DrawerPills
               pills={[
+                ...(plan
+                  ? [
+                      {
+                        icon: "research" as const,
+                        label: PLAN_WORDS.researchLabel,
+                        title: PLAN_WORDS.researchPillTitle,
+                        open: showResearch,
+                        onToggle: () => setShowResearch(!showResearch),
+                      },
+                    ]
+                  : []),
                 {
                   icon: "focus" as const,
                   label: "Focus",
@@ -414,6 +465,61 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
             />
           </div>
         </section>
+        {plan && showResearch && (
+          <aside className="pr-research" aria-label={PLAN_WORDS.researchHeading}>
+            <div className="pr-research-top">
+              <h3 className="pr-research-head">{PLAN_WORDS.researchHeading}</h3>
+              <Button size="small" variant="ghost" onPress={() => setShowResearch(false)}>
+                {PLAN_WORDS.researchHide}
+              </Button>
+            </div>
+            <p className="pr-muted">{PLAN_WORDS.researchHelp}</p>
+            <Segmented
+              compact
+              fill
+              label={PLAN_WORDS.researchDepthLabel}
+              value={String(researchDepth)}
+              onChange={(v: string) => setResearchDepth(Number(v) as ResearchDepth)}
+              options={RESEARCH_DEPTHS.map((d) => ({
+                value: String(d),
+                label: PLAN_WORDS.stepsLabel(d),
+              }))}
+            />
+            {research.shown.length === 0 ? (
+              <p className="pr-muted">{PLAN_WORDS.researchEmpty}</p>
+            ) : (
+              <>
+                <ul className="pr-research-list">
+                  {research.shown.map((item) => (
+                    <li key={item.key}>
+                      <div className="pr-research-row">
+                        <span className="pr-research-title">{item.title}</span>
+                        <span className="pr-research-steps">
+                          {PLAN_WORDS.stepsLabel(item.steps)}
+                        </span>
+                      </div>
+                      <small className="pr-muted">
+                        {[
+                          item.label,
+                          item.reason,
+                          item.via ? PLAN_WORDS.via(item.via) : "",
+                          item.missing ? PLAN_WORDS.missing : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+                {research.total > research.shown.length && (
+                  <p className="pr-research-limit pr-muted">
+                    {PLAN_WORDS.limitNote(research.shown.length, research.total)}
+                  </p>
+                )}
+              </>
+            )}
+          </aside>
+        )}
         <aside className="pr-inspector" aria-label="Preview" hidden={!showPreview}>
           <div className="pr-inspector-in">
             <div className="pr-inspector-body">

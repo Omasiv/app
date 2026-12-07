@@ -62,8 +62,9 @@ describe("dirty guard", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /leave/ }));
     const dialog = screen.getByRole("alertdialog");
-    expect(dialog.textContent).toMatch(/Remove this site: Hello has changes that are not saved/);
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(dialog.textContent).toMatch(/Unsaved changes in Hello/);
+    expect(dialog.textContent).toMatch(/Remove this site now\?/);
+    await user.click(within(dialog).getByRole("button", { name: "Stay here" }));
     expect(go).not.toHaveBeenCalled();
     expect(cancelled).toHaveBeenCalledOnce();
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -245,7 +246,7 @@ describe("window close", () => {
     ask();
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog.textContent).toMatch(/Close omasiv/);
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.click(within(dialog).getByRole("button", { name: "Stay here" }));
     expect(bridge.confirmClose).not.toHaveBeenCalled();
     ask();
     await user.click(

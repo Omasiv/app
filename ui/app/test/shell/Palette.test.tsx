@@ -150,7 +150,7 @@ it("asks before leaving a dirty entry for a result on another site", async () =>
   await screen.findByRole("option", { name: /Faraway/ });
   await user.keyboard("{Enter}");
   const prompt = await screen.findByRole("alertdialog");
-  await user.click(within(prompt).getByRole("button", { name: "Cancel" }));
+  await user.click(within(prompt).getByRole("button", { name: "Stay here" }));
   expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Unsaved");
   await openPalette();
   await user.type(input(), "Faraway");

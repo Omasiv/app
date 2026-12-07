@@ -75,6 +75,19 @@
   gap: 18px;
 }
 
+/* The start-a-draft dialog: its site and collection pickers sit side by side, with the error above. */
+.pr-map-draft-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+  padding-top: 4px;
+}
+
+.pr-map-draft-error {
+  flex-basis: 100%;
+}
+
 .pr-map-scope {
   display: flex;
   flex-direction: column;

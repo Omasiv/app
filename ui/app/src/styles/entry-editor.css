@@ -18,6 +18,92 @@
   padding: 14px;
 }
 
+/* A planned idea's research, beside the draft: scrolls on its own, and is never part of the file. */
+.pr-research {
+  flex: 0 0 260px;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border-left: 1px solid var(--hair);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pr-research-head {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Rows are separated by hairlines, not boxes. Each row leads with the title, and its distance sits
+   in a quiet right-hand column so the steps line up down the list. */
+.pr-research-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pr-research-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+}
+
+.pr-research-list li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.pr-research-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pr-research-title {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.pr-research-steps {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-research-limit {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+  font-size: 12px;
+}
+
+/* Beside the body, after the fields: the body keeps the room. */
+.pr-main-editor .pr-research {
+  order: 2;
+}
+
+.pr-research-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Says which idea and map the draft comes from, under the header. */
+.pr-plan-context {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .pr-body-module {
   flex: 1 1 400px;
   display: flex;

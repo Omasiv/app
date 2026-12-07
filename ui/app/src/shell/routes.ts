@@ -33,7 +33,7 @@ export function screenPath(s: Screen): string {
     case "collection":
       return `/sites/${enc(s.siteId)}/collections/${enc(s.collection)}${q({ field: s.term?.field, value: s.term?.value })}`;
     case "new-entry":
-      return `/sites/${enc(s.siteId)}/collections/${enc(s.collection)}/new`;
+      return `/sites/${enc(s.siteId)}/collections/${enc(s.collection)}/new${q({ map: s.plan?.mapId, plan: s.plan?.key })}`;
     case "entry":
       return `/sites/${enc(s.siteId)}/entry${q({ c: s.ref.collection, p: s.ref.path, ...(s.line ? { l: String(s.line) } : {}) })}`;
     case "overview":
@@ -162,7 +162,16 @@ export function parseScreen(pathname: string, search = ""): Screen {
   switch (area) {
     case "collections":
       if (!a) return loading;
-      if (b === "new") return { kind: "new-entry", siteId, collection: a };
+      if (b === "new") {
+        const mapId = params.get("map");
+        const key = params.get("plan");
+        return {
+          kind: "new-entry",
+          siteId,
+          collection: a,
+          ...(mapId && key ? { plan: { mapId, key } } : {}),
+        };
+      }
       return {
         kind: "collection",
         siteId,

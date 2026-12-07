@@ -50,6 +50,36 @@
   max-width: calc(100% - 16px);
 }
 
+/* The empty map's guide: centred over the canvas, clear of the toolbox and the legend. The canvas
+   under it still takes pointer input; only the guide's own text and button do. */
+.pr-map-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pr-map-empty > * {
+  pointer-events: auto;
+}
+
+.pr-map-empty-title {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.pr-map-empty-help {
+  margin: 0 0 6px;
+  max-width: 340px;
+  color: var(--muted);
+}
+
 .pr-map-canvas {
   --link-w: 1.8;
   display: block;

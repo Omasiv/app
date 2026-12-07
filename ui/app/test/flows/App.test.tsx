@@ -67,8 +67,8 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: "pages" }));
-    expect(await screen.findByText(/you have unsaved changes/i)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /cancel/i }));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /stay here/i }));
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
     await user.click(screen.getByRole("button", { name: "pages" }));
     await user.click(await screen.findByRole("button", { name: /discard/i }));
@@ -107,7 +107,7 @@ describe("App", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(await within(dialog).findByText(/could not be saved/i)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "pages", level: 1 })).toBeNull();
-    await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+    await user.click(within(dialog).getByRole("button", { name: /stay here/i }));
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
   });
 
@@ -123,7 +123,7 @@ describe("App", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).queryByRole("button", { name: "Save draft" })).toBeNull();
     expect(within(dialog).getByRole("button", { name: "Discard" })).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+    await user.click(within(dialog).getByRole("button", { name: /stay here/i }));
     // Closing the dialog hands focus back to the "pages" button a moment later; typing before
     // that would send the keys to the button.
     await vi.waitFor(() =>
@@ -179,8 +179,8 @@ describe("App", () => {
       },
     ]) {
       await leave();
-      expect(await screen.findByText(/you have unsaved changes/i)).toBeTruthy();
-      await user.click(screen.getByRole("button", { name: /cancel/i }));
+      expect(await screen.findByRole("alertdialog")).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: /stay here/i }));
       expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Draft title");
     }
   });

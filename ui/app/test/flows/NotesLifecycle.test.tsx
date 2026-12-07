@@ -64,7 +64,7 @@ describe("note save lifecycle", () => {
     const nav = await screen.findByRole("group", { name: "Library sections" });
     await user.click(within(nav).getByRole("button", { name: "Saved" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.click(within(dialog).getByRole("button", { name: "Stay here" }));
     expect(screen.getByRole("textbox", { name: /body/i })).toBeTruthy();
     expect(screen.queryByText("Saved items")).toBeNull();
   });

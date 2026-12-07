@@ -360,3 +360,18 @@ textarea::placeholder {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The unsaved-changes dialog: Discard sits apart on the left, Stay here and Save draft on the right. */
+.pr-dirty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.pr-dirty-actions-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
