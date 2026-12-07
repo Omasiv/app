@@ -195,7 +195,6 @@ export function NoteEditor({
               key={note.id}
               value={snapshot.body}
               readOnly={false}
-              toolbarPosition="bottom"
               writingSurface
               onChange={(body) => saverRef.current?.edit(body)}
               references={noteReferences(bridge, note)}

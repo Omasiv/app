@@ -1607,9 +1607,10 @@ export function EntryScreen({
               value={loadedBody}
               insertRequest={quote ?? undefined}
               readOnly={entry.readOnly}
-              toolbarPosition="bottom"
               writingSurface
               focus={focusMode}
+              lineNumbers
+              focusAction={{ active: focusMode, onToggle: () => setFocusMode(!focusMode) }}
               onExitFocus={() => setFocusMode(false)}
               revealLine={reveal}
               onCursor={setCursorLine}
@@ -1636,8 +1637,6 @@ export function EntryScreen({
             />
           )}
           <div className="pr-foot">
-            <StatusLine body={body} />
-            <span className="pr-foot-item">Ln {cursorLine}</span>
             {brokenImages > 0 && !entry.readOnly && (
               <Chip
                 tone="warn"
@@ -1649,6 +1648,7 @@ export function EntryScreen({
               </Chip>
             )}
             <span className="pr-spacer" />
+            <StatusLine body={body} />
             {(dirty || savedAt) && (
               <span className="pr-foot-item">
                 {dirty
@@ -1656,18 +1656,6 @@ export function EntryScreen({
                   : `Saved ${savedAt!.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
               </span>
             )}
-            <DrawerPills
-              pills={[
-                {
-                  icon: "focus" as const,
-                  label: "Focus",
-                  title:
-                    "Writing mode (⌘⇧F): only the page, with the current paragraph lit. Esc leaves.",
-                  open: focusMode,
-                  onToggle: () => setFocusMode(!focusMode),
-                },
-              ]}
-            />
           </div>
         </section>
         {showResearch && entryResearch !== undefined && !focusMode && (

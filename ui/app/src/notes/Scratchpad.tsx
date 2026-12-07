@@ -250,7 +250,6 @@ export function Scratchpad({
               key={`scratchpad-${editorKey}`}
               value={snapshot.body}
               readOnly={false}
-              toolbarPosition="bottom"
               writingSurface
               focusEnd={loadAttempt + 1}
               onChange={(body) => saverRef.current?.edit(body)}

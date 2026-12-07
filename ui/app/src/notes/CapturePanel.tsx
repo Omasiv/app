@@ -82,7 +82,6 @@ export function CapturePanel({
         <MarkdownEditor
           value={body}
           readOnly={pending}
-          toolbarPosition="top"
           persistentToolbar={formatting !== "selection"}
           onSubmit={saveKeys && !pending ? () => void save() : undefined}
           onChange={(value) => changed({ body: value })}

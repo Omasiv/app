@@ -417,9 +417,10 @@ export function NewEntry({
               value=""
               insertRequest={quote ?? undefined}
               readOnly={false}
-              toolbarPosition="bottom"
               writingSurface
               focus={focusMode}
+              lineNumbers
+              focusAction={{ active: focusMode, onToggle: () => setFocusMode(!focusMode) }}
               onExitFocus={() => setFocusMode(false)}
               onChange={setBody}
               onCursor={setCursorLine}
@@ -440,22 +441,9 @@ export function NewEntry({
             />
           )}
           <div className="pr-foot">
-            <StatusLine body={body} />
-            <span className="pr-foot-item">Ln {cursorLine}</span>
             <span className="pr-spacer" />
+            <StatusLine body={body} />
             {dirty && <span className="pr-foot-item">Not created yet</span>}
-            <DrawerPills
-              pills={[
-                {
-                  icon: "focus" as const,
-                  label: "Focus",
-                  title:
-                    "Writing mode (⌘⇧F): only the page, with the current paragraph lit. Esc leaves.",
-                  open: focusMode,
-                  onToggle: () => setFocusMode(!focusMode),
-                },
-              ]}
-            />
           </div>
         </section>
         {showResearch && (
