@@ -462,6 +462,77 @@ func TestEditRelinkRewritesLayout(t *testing.T) {
 	}
 }
 
+func TestDraftPlanBecomesTheEntryNode(t *testing.T) {
+	s, _ := noteService(t)
+	created, err := s.CreateMap(MapCreate{Title: "Draft"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, other := maps.PlanKey("idea"), maps.PlanKey("other")
+	entry := maps.EntryKey("site", "posts/2026-12-04-intro.md")
+	v := editMap(
+		t,
+		s,
+		created.ID,
+		created.Revision,
+		MapOp{Op: "addNode", Node: &maps.Node{Key: plan, Type: maps.Plan, Title: "Idea", Note: "keep"}},
+		MapOp{Op: "addNode", Node: &maps.Node{Key: other, Type: maps.Plan, Title: "Other"}},
+		MapOp{Op: "addEdge", Edge: &maps.Edge{From: plan, To: other}},
+	)
+	v, err = s.SaveMapLayout(created.ID, v.Revision, maps.Layout{
+		Positions: map[string]maps.Position{plan: {X: 5, Y: 6}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	v = editMap(t, s, created.ID, v.Revision, MapOp{
+		Op: "draftPlan", Key: plan, NewKey: entry, Text: "Intro draft",
+	})
+	m := mapFileOf(t, s, created.ID)
+	n, ok := graphNode(v.Graph, entry)
+	if !ok || n.Type != maps.Entry || n.Title != "Intro draft" || n.Note != "keep" {
+		t.Fatalf("drafted node = %+v, %v", n, ok)
+	}
+	if _, still := graphNode(v.Graph, plan); still {
+		t.Fatal("the planned key is still on the graph")
+	}
+	if len(m.Edges) != 1 || m.Edges[0].From != entry || m.Edges[0].To != other {
+		t.Fatalf("edges after draft = %+v", m.Edges)
+	}
+	if p, ok := layoutOf(t, s, created.ID).Positions[entry]; !ok || p != (maps.Position{X: 5, Y: 6}) {
+		t.Fatalf("layout at entry key = %+v, %v", p, ok)
+	}
+}
+
+func TestDraftPlanRefusesWrongKinds(t *testing.T) {
+	s, _ := noteService(t)
+	created, err := s.CreateMap(MapCreate{Title: "Refuse"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, tag := maps.PlanKey("idea"), maps.TagKey("ok")
+	entry := maps.EntryKey("site", "posts/a.md")
+	v := editMap(t, s, created.ID, created.Revision,
+		MapOp{Op: "addNode", Node: &maps.Node{Key: plan, Type: maps.Plan, Title: "Idea"}},
+		MapOp{Op: "addNode", Node: &maps.Node{Key: tag, Type: maps.Tag, Title: "ok"}},
+	)
+	for _, tc := range []struct {
+		name string
+		op   MapOp
+	}{
+		{"source is not a planned node", MapOp{Op: "draftPlan", Key: tag, NewKey: entry}},
+		{"target is not an entry", MapOp{Op: "draftPlan", Key: plan, NewKey: maps.TagKey("x")}},
+		{"missing planned node", MapOp{Op: "draftPlan", Key: maps.PlanKey("none"), NewKey: entry}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := s.EditMap(created.ID, v.Revision, []MapOp{tc.op}); err == nil {
+				t.Fatal("expected the op to be refused")
+			}
+		})
+	}
+}
+
 func TestEditGoldenKeepsComments(t *testing.T) {
 	s, _ := noteService(t)
 	const id = "0123456789abcdef0123456789abcdef"

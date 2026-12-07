@@ -279,6 +279,33 @@ func (st *mapEdit) relinkNode(key, newKey string) error {
 	if key == newKey {
 		return invalidOp("relink needs two different keys")
 	}
+	return st.rekeyNode(key, newKey)
+}
+
+// draftPlan turns a Planned node into the entry node of a draft that was just
+// made for it. The node keeps its edges, annotations and position; text, when
+// set, becomes its title.
+func (st *mapEdit) draftPlan(key, newKey, title string) error {
+	if typ, ok := maps.TypeOf(key); !ok || typ != maps.Plan {
+		return invalidOp("draftPlan needs a planned node key, got %q", key)
+	}
+	if typ, ok := maps.TypeOf(newKey); !ok || typ != maps.Entry {
+		return invalidOp("draftPlan needs an entry key, got %q", newKey)
+	}
+	if err := st.rekeyNode(key, newKey); err != nil {
+		return err
+	}
+	i := st.manualNodeIndex(newKey)
+	st.m.Nodes[i].Type = maps.Entry
+	if title != "" {
+		st.m.Nodes[i].Title = title
+	}
+	return nil
+}
+
+// rekeyNode moves manual node key to newKey and every reference to it. The
+// callers have checked the keys; this checks only what the move itself needs.
+func (st *mapEdit) rekeyNode(key, newKey string) error {
 	i := st.manualNodeIndex(key)
 	if i < 0 {
 		return invalidOp("node %q is not a manual node on this map", key)
@@ -417,6 +444,8 @@ func (st *mapEdit) apply(op MapOp) error {
 		return st.dismissEdge(op.Edge)
 	case "relinkNode":
 		return st.relinkNode(op.Key, op.NewKey)
+	case "draftPlan":
+		return st.draftPlan(op.Key, op.NewKey, op.Text)
 	}
 	return invalidOp("unknown op %q", op.Op)
 }
