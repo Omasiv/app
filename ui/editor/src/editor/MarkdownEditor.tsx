@@ -70,6 +70,11 @@ export interface MarkdownEditorProps {
   revealLine?: { line: number };
   /** Moves the cursor to the exact document end, scrolls there, and focuses on each new request. */
   focusEnd?: number;
+  /**
+   * Inserts this Markdown at the cursor (a quote starts its own paragraph). A new object asks
+   * again. Nothing happens while the editor is read-only.
+   */
+  insertRequest?: { text: string };
   /** The line the cursor is on (1-based), whenever it moves. */
   onCursor?(line: number): void;
   /** The line at the reading position (a third of the way down the visible page), as the page scrolls. */
@@ -147,6 +152,7 @@ export function MarkdownEditor({
   onReadingLine,
   onActions,
   focusEnd,
+  insertRequest,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -391,6 +397,14 @@ export function MarkdownEditor({
     view.dispatch({ changes: { from, to, insert: md }, selection: { anchor: from + md.length } });
     view.focus();
   };
+
+  // A host asks for text at the cursor; the same insert the media picker uses.
+  useEffect(() => {
+    if (!insertRequest || readOnly) return;
+    insert(insertRequest.text);
+    // Only a new request inserts; the insert closure is current for this render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [insertRequest]);
 
   const choosePicker = useRef(pickMedia);
   choosePicker.current = pickMedia;
