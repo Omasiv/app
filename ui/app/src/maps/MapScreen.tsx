@@ -395,6 +395,10 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
         start={adding ?? undefined}
         onClose={() => setAdding(null)}
         onAdd={add}
+        onEditScope={() => {
+          setAdding(null);
+          setScoping(true);
+        }}
       />
       <StartDraftDialog
         bridge={bridge}

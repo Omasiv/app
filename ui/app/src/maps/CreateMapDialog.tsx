@@ -11,11 +11,20 @@ export interface CreateMapDialogProps {
   open: boolean;
   onClose(): void;
   /** The map is made; open it. */
-  onCreated(id: string): void;
+  onCreated(id: string, title: string): void;
+  /** Says why the map is being made here, e.g. that the entry joins it. */
+  intro?: string;
 }
 
 /** The new-map dialog: a title, a purpose and what discovery scans. */
-export function CreateMapDialog({ bridge, sites, open, onClose, onCreated }: CreateMapDialogProps) {
+export function CreateMapDialog({
+  bridge,
+  sites,
+  open,
+  onClose,
+  onCreated,
+  intro,
+}: CreateMapDialogProps) {
   const [title, setTitle] = useState("");
   const [purpose, setPurpose] = useState("");
   const [scope, setScope] = useState<ScopeDraft>(EMPTY_DRAFT);
@@ -43,7 +52,7 @@ export function CreateMapDialog({ bridge, sites, open, onClose, onCreated }: Cre
     try {
       const map = await bridge.createMap(input);
       // Success navigates away, so busy stays set: only a failure reopens the form.
-      onCreated(map.id);
+      onCreated(map.id, map.title);
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -75,6 +84,7 @@ export function CreateMapDialog({ bridge, sites, open, onClose, onCreated }: Cre
           }}
         >
           {error && <Notice kind="error">{error}</Notice>}
+          {intro && <p className="pr-map-intro">{intro}</p>}
           <TextField label={W.titleField} value={title} onChange={setTitle} />
           <TextArea
             label={W.purposeField}

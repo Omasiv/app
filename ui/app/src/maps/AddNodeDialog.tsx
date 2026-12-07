@@ -24,6 +24,8 @@ export interface AddNodeDialogProps {
   onAdd(node: MapNode): Promise<string>;
   /** Where the dialog starts: a planned idea, or the Library narrowed to one kind (or a link). */
   start?: AddStart;
+  /** Closes this dialog and opens the map's scope, to choose sites. */
+  onEditScope?(): void;
 }
 
 type Mode = "plan" | "library";
@@ -41,8 +43,12 @@ export function AddNodeDialog({
   onClose,
   onAdd,
   start = { mode: "plan" },
+  onEditScope,
 }: AddNodeDialogProps) {
   const only = start.mode === "library" ? start.type : undefined;
+  // Entries come only from the map's sites, so with none the entry list is empty.
+  const noSites = scope.sites.length === 0;
+  const entriesWanted = only === undefined || only === "entry";
   const [mode, setMode] = useState<Mode>(start.mode);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
@@ -105,23 +111,25 @@ export function AddNodeDialog({
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title={W.addDialogTitle}
-      description={W.addDialogDescription}
+      description={only === undefined ? W.addDialogDescription : undefined}
       width={560}
     >
       {open && (
         <div className="pr-map-form">
           {error && <Notice kind="error">{error}</Notice>}
-          <Segmented<Mode>
-            label={W.addDialogTitle}
-            value={mode}
-            onChange={setMode}
-            compact
-            fill
-            options={[
-              { value: "plan", label: W.modePlan },
-              { value: "library", label: W.modeLibrary },
-            ]}
-          />
+          {only === undefined && (
+            <Segmented<Mode>
+              label={W.addDialogTitle}
+              value={mode}
+              onChange={setMode}
+              compact
+              fill
+              options={[
+                { value: "plan", label: W.modePlan },
+                { value: "library", label: W.modeLibrary },
+              ]}
+            />
+          )}
           {mode === "plan" ? (
             <>
               <TextField label={W.titleField} value={title} onChange={setTitle} />
@@ -153,22 +161,34 @@ export function AddNodeDialog({
                   items={only ? items.filter((c) => c.type === only) : items}
                   busy={busy}
                   onPick={(c) => void submit(c.node)}
+                  help={noSites && entriesWanted ? W.noSitesHelp : undefined}
                 />
               )}
-              {only === undefined && <Divider title={W.orLink} as="h3" />}
-              <TextField
-                label={W.urlField}
-                type="url"
-                value={address}
-                onChange={setAddress}
-                help={W.urlHelp}
-                error={addressError || undefined}
-              />
-              <div className="pr-map-actions">
-                <Button variant="primary" disabled={!address.trim() || busy} onPress={addLink}>
-                  {W.addLink}
-                </Button>
-              </div>
+              {noSites && entriesWanted && onEditScope && items && (
+                <div className="pr-map-actions">
+                  <Button variant="link" size="small" onPress={onEditScope}>
+                    {W.chooseSites}
+                  </Button>
+                </div>
+              )}
+              {(only === undefined || only === "url") && (
+                <>
+                  {only === undefined && <Divider title={W.orLink} as="h3" />}
+                  <TextField
+                    label={W.urlField}
+                    type="url"
+                    value={address}
+                    onChange={setAddress}
+                    help={W.urlHelp}
+                    error={addressError || undefined}
+                  />
+                  <div className="pr-map-actions">
+                    <Button variant="primary" disabled={!address.trim() || busy} onPress={addLink}>
+                      {W.addLink}
+                    </Button>
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>

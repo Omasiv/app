@@ -34,7 +34,8 @@ export const MAP_WORDS = {
   previewFailed: "Preview unavailable",
   emptyOneLine: "A map gathers related entries, notes, saved items and links into one picture.",
   dialogTitle: "New map",
-  dialogDescription: "Choose what discovery scans. You can change the scope later.",
+  dialogDescription:
+    "A map shows how your entries, notes and links connect. Discovery looks through what you pick below for links and shared tags. You can change this later.",
   titleField: "Title",
   purposeField: "Purpose",
   purposeHelp: "What this map is for. Optional.",
@@ -234,6 +235,8 @@ export const MAP_WORDS = {
   startDraftGo: "Open new draft",
   searchField: "Search",
   searchHelp: "Notes, saved items and the entries of the map's sites.",
+  noSitesHelp: "Entries come from the map's sites, and this map has none yet.",
+  chooseSites: "Choose sites",
   noResults: "Nothing matches.",
   onMap: "Already on the map",
   urlField: "Web address",

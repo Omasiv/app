@@ -38,17 +38,17 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
         <p className="pr-map-help">
           {!sites.length ? W.noSites : value.siteIds.length ? W.sitesHelp : W.sitesNoneHelp}
         </p>
-        <div className="pr-map-chips">
+        <div className="pr-map-checks">
           {sites.map((site) => (
-            <Chip
+            <Checkbox
               key={site.id}
-              check
-              pressed={value.siteIds.includes(site.id)}
-              onPress={() => onChange({ ...value, siteIds: toggle(value.siteIds, site.id) })}
-            >
-              {site.name}
-            </Chip>
+              checked={value.siteIds.includes(site.id)}
+              onChange={() => onChange({ ...value, siteIds: toggle(value.siteIds, site.id) })}
+              label={site.name}
+            />
           ))}
+        </div>
+        <div className="pr-map-chips">
           {gone.map((id) => (
             <Chip
               key={id}
@@ -80,13 +80,12 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
           >
             <p className="pr-map-label">{W.collectionsLabel(site.name)}</p>
             <p className="pr-map-help">{W.collectionsHelp}</p>
-            <div className="pr-map-chips">
+            <div className="pr-map-checks">
               {all.map((c) => (
-                <Chip
+                <Checkbox
                   key={c.name}
-                  check
-                  pressed={(value.collections[id] ?? []).includes(c.name)}
-                  onPress={() =>
+                  checked={(value.collections[id] ?? []).includes(c.name)}
+                  onChange={() =>
                     onChange({
                       ...value,
                       collections: {
@@ -95,9 +94,8 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
                       },
                     })
                   }
-                >
-                  {c.label || c.name}
-                </Chip>
+                  label={c.label || c.name}
+                />
               ))}
             </div>
           </div>
@@ -106,16 +104,18 @@ export function ScopePicker({ bridge, sites, value, onChange }: ScopePickerProps
       <div role="group" aria-label={W.libraryLabel} className="pr-map-scope">
         <p className="pr-map-label">{W.libraryLabel}</p>
         <p className="pr-map-help">{W.libraryHelp}</p>
-        <Checkbox
-          checked={value.notes}
-          onChange={(notes) => onChange({ ...value, notes })}
-          label={W.notesArea}
-        />
-        <Checkbox
-          checked={value.saved}
-          onChange={(saved) => onChange({ ...value, saved })}
-          label={W.savedArea}
-        />
+        <div className="pr-map-checks">
+          <Checkbox
+            checked={value.notes}
+            onChange={(notes) => onChange({ ...value, notes })}
+            label={W.notesArea}
+          />
+          <Checkbox
+            checked={value.saved}
+            onChange={(saved) => onChange({ ...value, saved })}
+            label={W.savedArea}
+          />
+        </div>
       </div>
       <div className="pr-map-scope">
         <TagInput

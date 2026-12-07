@@ -130,6 +130,20 @@
   gap: 6px;
 }
 
+/* Choices that are on or off, side by side: a box each, wrapping on a narrow dialog. */
+.pr-map-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+/* Why the map is being made here, above the form. */
+.pr-map-intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .pr-map-seeds {
   display: flex;
   flex-direction: column;

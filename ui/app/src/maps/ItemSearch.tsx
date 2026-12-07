@@ -11,16 +11,19 @@ export function ItemSearch({
   items,
   busy,
   onPick,
+  help = W.searchHelp,
 }: {
   items: MapCandidate[];
   busy: boolean;
   onPick(candidate: MapCandidate): void;
+  /** What the search covers, shown under the field. */
+  help?: string;
 }) {
   const [query, setQuery] = useState("");
   const shown = filterCandidates(items, query).slice(0, SHOWN);
   return (
     <div className="pr-map-search">
-      <TextField label={W.searchField} value={query} onChange={setQuery} help={W.searchHelp} />
+      <TextField label={W.searchField} value={query} onChange={setQuery} help={help} />
       {shown.length === 0 ? (
         <p className="pr-map-help">{W.noResults}</p>
       ) : (
