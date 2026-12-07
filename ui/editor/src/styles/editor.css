@@ -85,72 +85,133 @@
   padding: var(--space-1) var(--space-2);
 }
 
-.pe-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 2px;
-  width: max-content;
-  max-width: calc(100% - 28px);
-  margin: 0;
-  padding: 3px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border: 1px solid var(--hair, var(--color-border));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--panel, var(--color-surface)) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
-}
 .pe-editor-wrap {
-  position: relative;
   min-height: 0;
 }
-.pe-editor-wrap .pe-toolbar {
+/* The top-right pill, modelled on the system toolbar pill: a soft rounded surface, roomy spacing,
+   large plain icons with no boxes, and a quiet hover. Placed against the work area (the nearest
+   positioned ancestor, the body module), so it stays put as the page scrolls. A floating layer. */
+.pe-pill {
   position: absolute;
   top: 10px;
-  left: 14px;
+  right: 12px;
   z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--hair, var(--color-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel, var(--color-surface)) 80%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
 }
-.pe-editor-wrap[data-toolbar-position="bottom"] .pe-toolbar {
-  top: auto;
-  bottom: 48px;
-  height: max-content;
-  left: 50%;
-  transform: translateX(-50%);
+.pe-pill button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text, var(--color-text));
 }
-.pe-editor-wrap[data-toolbar-position="bottom"] .pe-editor .cm-content {
-  padding-top: 14px;
-  padding-bottom: 76px;
+.pe-pill button:hover {
+  background: var(--sunk, var(--color-bg));
 }
-.pe-editor-wrap[data-writing-surface="true"][data-toolbar-position="bottom"]
-  .pe-editor
-  .cm-content {
-  padding-bottom: 96px;
+.pe-pill button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.pe-pill .pe-aa {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* The line-number gutter (an option): always shown, dimmed so it is barely there. Only the line the
+   cursor is on is bright. It keeps its width, so the text never moves. */
+.pe-editor .cm-gutters {
+  background: transparent;
+  border: 0;
+  color: color-mix(in srgb, var(--muted, var(--color-text)) 35%, transparent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pe-editor .cm-gutterElement {
+  min-width: 3ch;
+  padding: 0 12px 0 0;
+  text-align: right;
+}
+.pe-editor .cm-activeLineGutter {
+  background: transparent;
+  color: var(--text, var(--color-text));
 }
 .pe-editor-wrap .pe-editor .cm-content {
   padding-top: 54px;
+  padding-bottom: 48px;
 }
-.pe-toolbar button {
-  flex: none;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 10px;
+/* The Format list and the Add menu: icon rows under a small heading per group. */
+.pe-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid var(--hair, var(--color-border));
+  border-radius: 12px;
+  background: var(--panel, var(--color-surface));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+}
+.pe-menu-group + .pe-menu-group {
+  margin-top: 4px;
+}
+.pe-menu-title {
+  margin: 0;
+  padding: 6px 8px 2px;
+  color: var(--muted, var(--color-text));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pe-menu-item {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 6px;
   background: none;
+  color: var(--text, var(--color-text));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pe-menu-item:hover,
+.pe-menu-item:focus-visible {
+  background: var(--sunk, var(--color-bg));
+}
+.pe-menu-item.on {
+  color: var(--accent);
+}
+.pe-menu-item kbd {
   color: var(--muted, var(--color-text));
   font: inherit;
-  white-space: nowrap;
+  font-size: 12px;
 }
-.pe-toolbar button:hover {
-  background: var(--sunk, var(--color-bg));
-  color: var(--text, var(--color-text));
-}
-.pe-toolbar button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  color: var(--accent);
+.pe-menu .pe-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 /* Reference picker: a palette over the editor. */
 .pe-refs-backdrop {
@@ -571,13 +632,4 @@
 }
 .hl-punct {
   color: var(--muted);
-}
-
-.pe-toolbar button {
-  width: 30px;
-  min-width: 30px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }

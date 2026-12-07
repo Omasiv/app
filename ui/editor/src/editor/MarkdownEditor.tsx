@@ -1,9 +1,15 @@
 import { SelectionBar } from "./SelectionBar";
+import { ADD_ICONS, EditorPill, type AddItem, type FormatGroup } from "./EditorPill";
 import { activeFormats, blocks as blockActions, inline as inlineActions } from "./actions";
 import { ContextMenu, type MenuExtra } from "./ContextMenu";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorState, Prec } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import {
+  EditorView,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers as gutterNumbers,
+} from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { ReferencePicker } from "../references/ReferencePicker";
@@ -11,7 +17,7 @@ import type { ReferenceSource } from "../references/references";
 import { codeLanguages } from "./languages";
 import { markdownHighlight } from "./highlight";
 import { flashLine, lineFlash } from "./flash";
-import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
+import { toggleWrap } from "./format";
 import { focusCompartment, focusWriting, scrollBoxOf } from "./focus";
 import { slashMenu, type SlashHost } from "./slash";
 import { altFromName, type MediaPickerApi } from "./images";
@@ -26,14 +32,31 @@ export interface EditorCommand {
   run(): void;
 }
 
+/** The Format list: the inline actions, then the blocks. Shared with the selection bar's icons. */
+const formatGroups: FormatGroup[] = [
+  { title: "Text", items: inlineActions },
+  { title: "Blocks", items: blockActions },
+];
+
+/** Inserts text at the cursor, starting on a fresh line when the cursor is mid-line. */
+function insertText(view: EditorView, text: string) {
+  const at = view.state.selection.main.from;
+  const before = at > 0 ? view.state.doc.sliceString(at - 1, at) : "\n";
+  view.dispatch(view.state.replaceSelection((before === "\n" ? "" : "\n") + text));
+  view.focus();
+}
+
 export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
   value: string;
   readOnly: boolean;
   /** Place the shared formatting pill at the text's top or above the editor footer. */
-  toolbarPosition?: "top" | "bottom";
   /** Show the formatting bar all the time. Off, formatting comes from the selection bar only. */
   persistentToolbar?: boolean;
+  /** A line-number gutter, as in a code editor. Read when the editor opens. */
+  lineNumbers?: boolean;
+  /** The focus action in the pill; absent when the host has no focus mode. */
+  focusAction?: { active: boolean; onToggle(): void };
   /** Use the flat, full-height writing surface and floating controls layout. */
   writingSurface?: boolean;
   /** Focus writing: everything but the current paragraph is dimmed and the cursor line stays in the middle. */
@@ -133,8 +156,9 @@ function startUploads(
 export function MarkdownEditor({
   value,
   readOnly,
-  toolbarPosition = "top",
   persistentToolbar = true,
+  lineNumbers = false,
+  focusAction,
   writingSurface = false,
   focus,
   onExitFocus,
@@ -235,6 +259,7 @@ export function MarkdownEditor({
           markdownHighlight,
           lineFlash,
           EditorView.lineWrapping,
+          ...(lineNumbers ? [gutterNumbers(), highlightActiveLineGutter()] : []),
           focusCompartment.of([]),
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
@@ -541,133 +566,63 @@ export function MarkdownEditor({
   }, [onActions, readOnly, hasImage, hasAttach, hasRefs, pickable, active]);
   useEffect(() => () => onActions?.([]), [onActions]);
 
+  const addItems: AddItem[] = [
+    ...(uploadImage
+      ? [
+          pickMedia
+            ? { id: "media", label: "Media", icon: ADD_ICONS.media, run: () => openMedia() }
+            : {
+                id: "image",
+                label: "Add image",
+                icon: ADD_ICONS.media,
+                run: () => fileInput.current?.click(),
+              },
+        ]
+      : []),
+    ...(uploadAttachment
+      ? [
+          {
+            id: "attach",
+            label: "Attach file",
+            icon: ADD_ICONS.attach,
+            run: () => (pickMedia ? openMedia(true) : attachmentInput.current?.click()),
+          },
+        ]
+      : []),
+    ...(references
+      ? [
+          {
+            id: "reference",
+            label: "Reference",
+            icon: ADD_ICONS.reference,
+            run: () => setPicking(true),
+          },
+        ]
+      : []),
+    {
+      id: "table",
+      label: "Table",
+      icon: ADD_ICONS.table,
+      run: (v: EditorView) => insertText(v, "| Column | Column |\n| --- | --- |\n|  |  |\n"),
+    },
+    {
+      id: "divider",
+      label: "Divider",
+      icon: ADD_ICONS.divider,
+      run: (v: EditorView) => insertText(v, "---\n"),
+    },
+  ];
+
   return (
-    <div
-      className="pe-editor-wrap"
-      data-toolbar-position={toolbarPosition}
-      data-writing-surface={writingSurface ? "true" : undefined}
-    >
+    <div className="pe-editor-wrap" data-writing-surface={writingSurface ? "true" : undefined}>
       {!readOnly && persistentToolbar && (
-        <div className="pe-toolbar" role="toolbar" aria-label="Formatting">
-          <button
-            type="button"
-            aria-label="Bold"
-            aria-pressed={active.has("bold")}
-            title="Bold (⌘B)"
-            aria-keyshortcuts="Meta+B Control+B"
-            onClick={() => viewRef.current && toggleWrap(viewRef.current, "**")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-              <path d="M7 5h6a3 3 0 0 1 0 6H7zM7 11h7a3 3 0 0 1 0 6H7z" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Italic"
-            aria-pressed={active.has("italic")}
-            title="Italic (⌘I)"
-            aria-keyshortcuts="Meta+I Control+I"
-            onClick={() => viewRef.current && toggleWrap(viewRef.current, "*")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-              <path d="M10 4h8M6 20h8M14 4l-4 16" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Heading"
-            aria-pressed={active.has("h2")}
-            title="Heading"
-            onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "## ")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-              <path d="M6 4v16M18 4v16M6 12h12" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Link"
-            aria-pressed={active.has("link")}
-            title="Link"
-            onClick={() => viewRef.current && insertLink(viewRef.current)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-              <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="List"
-            aria-pressed={active.has("list")}
-            title="List"
-            onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "- ")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-              <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Block quote"
-            aria-pressed={active.has("quote")}
-            title="Quote"
-            onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "> ")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-              <path d="M10 8H6v5h4zM10 13c0 3-1 4-3 5M18 8h-4v5h4zM18 13c0 3-1 4-3 5" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Code"
-            aria-pressed={active.has("code")}
-            title="Code"
-            onClick={() => viewRef.current && toggleWrap(viewRef.current, "`")}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-              <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" />
-            </svg>
-          </button>
-          {uploadAttachment && (
-            <button
-              type="button"
-              aria-label="Attach file"
-              title="Attach a file (PDF, text, CSV, zip)"
-              onClick={() => (pickMedia ? openMedia(true) : attachmentInput.current?.click())}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-                <path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />
-              </svg>
-            </button>
-          )}
-          {uploadImage && (
-            <button
-              type="button"
-              aria-label="Add image"
-              title="Add image"
-              onClick={() => (pickMedia ? openMedia() : fileInput.current?.click())}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <circle cx="9" cy="10" r="1.6" />
-                <path d="M21 16l-5-5-8 9" />
-              </svg>
-            </button>
-          )}
-          {references && (
-            <button
-              type="button"
-              aria-label="Reference"
-              title="Reference"
-              onClick={() => setPicking(true)}
-              aria-keyshortcuts="Meta+Shift+K Control+Shift+K"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-                <path d="M6 4h12v17l-6-4-6 4z" />
-              </svg>
-            </button>
-          )}
-        </div>
+        <EditorPill
+          getView={() => viewRef.current}
+          active={active}
+          groups={formatGroups}
+          add={addItems}
+          focus={focusAction}
+        />
       )}
       <input
         ref={attachmentInput}

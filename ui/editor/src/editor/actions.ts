@@ -59,7 +59,12 @@ export const blocks: EditAction[] = [
     icon: "M6 5v14M18 5v14M6 12h12",
     run: (v) => toggleLinePrefix(v, "## "),
   },
-  { id: "h3", label: "Subheading", run: (v) => toggleLinePrefix(v, "### ") },
+  {
+    id: "h3",
+    label: "Subheading",
+    icon: "M4 6v12M11 6v12M4 12h7M15 9.5h4l-2 2.5c1.5 0 2.5.6 2.5 1.8S18 16 16.5 16c-.8 0-1.4-.3-1.8-.8",
+    run: (v) => toggleLinePrefix(v, "### "),
+  },
   {
     id: "quote",
     label: "Quote",
@@ -72,9 +77,24 @@ export const blocks: EditAction[] = [
     icon: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
     run: (v) => toggleLinePrefix(v, "- "),
   },
-  { id: "olist", label: "Numbered list", run: (v) => toggleLinePrefix(v, "1. ") },
-  { id: "task", label: "Task list", run: (v) => toggleLinePrefix(v, "- [ ] ") },
-  { id: "codeblock", label: "Code block", run: (v) => insertCodeBlock(v) },
+  {
+    id: "olist",
+    label: "Numbered list",
+    icon: "M10 6h10M10 12h10M10 18h10M3.5 5.5L5 4.5v4M3.5 14.5h2l-2 2.5h2",
+    run: (v) => toggleLinePrefix(v, "1. "),
+  },
+  {
+    id: "task",
+    label: "Task list",
+    icon: "M3.5 5.5h6v6h-6zM4.5 8.5l1.2 1.2 2.3-2.4M12.5 8.5h8M12.5 15.5h8M3.5 17.5h6",
+    run: (v) => toggleLinePrefix(v, "- [ ] "),
+  },
+  {
+    id: "codeblock",
+    label: "Code block",
+    icon: "M3.5 5h17v14h-17zM9 9l-2.5 3L9 15M15 9l2.5 3L15 15",
+    run: (v) => insertCodeBlock(v),
+  },
 ];
 
 const selected = (v: EditorView) => {
