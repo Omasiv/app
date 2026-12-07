@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { Tabs } from "@omasiv/components";
 import type { EntryLinks, EntryRef } from "@omasiv/bridge";
 import { LinksPanel } from "./LinksPanel";
 
 export type InspectorTab = "preview" | "links" | "relations" | "history";
 
-const TABS: { id: InspectorTab; label: string }[] = [
+/** The panels the inspector shows. The editor's right rail picks one; the names label the panel. */
+export const INSPECTOR_TABS: { id: InspectorTab; label: string }[] = [
   { id: "preview", label: "Preview" },
   { id: "links", label: "Links" },
   { id: "relations", label: "Relations" },
@@ -14,7 +14,6 @@ const TABS: { id: InspectorTab; label: string }[] = [
 
 export interface InspectorProps {
   tab: InspectorTab;
-  onTab(tab: InspectorTab): void;
   links: EntryLinks | null;
   linksError?: string;
   /** Moves the editor to a body line. */
@@ -26,10 +25,12 @@ export interface InspectorProps {
   history: ReactNode;
 }
 
-/** The panel beside the editor: preview, links, relations and history of the entry being edited. */
+/**
+ * The panel beside the editor: preview, links, relations and history of the entry being edited.
+ * The editor's right rail chooses the panel, so there is no tab strip here.
+ */
 export function Inspector({
   tab,
-  onTab,
   links,
   linksError,
   onReveal,
@@ -38,28 +39,12 @@ export function Inspector({
   relations,
   history,
 }: InspectorProps) {
-  const broken = links
-    ? links.outgoing.filter((l) => l.status !== "ok" && l.status !== "unchecked").length
-    : 0;
   return (
     <div className="pr-inspector-in">
-      <Tabs
-        id="pr-insp"
-        label="Inspector"
-        surface="inset"
-        value={tab}
-        onChange={onTab}
-        tabs={TABS.map((t) => ({
-          value: t.id,
-          label: t.label,
-          count: t.id === "links" ? broken : undefined,
-          alert: t.id === "links",
-        }))}
-      />
       <div
         id="pr-insp-panel"
-        role="tabpanel"
-        aria-labelledby={`pr-insp-tab-${tab}`}
+        role="region"
+        aria-label={INSPECTOR_TABS.find((t) => t.id === tab)?.label}
         className="pr-inspector-body"
       >
         {tab === "preview" && preview}

@@ -98,7 +98,7 @@ describe("Entry operations", () => {
       await x.saveDirect("site1", { ref: hello, base: e.base, fields: { title: "Hello v2" } });
     });
     await user.click(screen.getByRole("button", { name: "Preview" }));
-    await user.click(await screen.findByRole("tab", { name: "History" }));
+    await user.click(await screen.findByRole("button", { name: "History" }));
     const h = within(await screen.findByRole("region", { name: "History" }));
     const rows = await h.findAllByRole("listitem");
     expect(rows).toHaveLength(2);

@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { Inspector } from "../../src/content/panel";
 
@@ -8,24 +7,22 @@ const base = {
   onReveal: vi.fn(),
   onOpenEntry: vi.fn(),
   preview: <p>rendered</p>,
-  relations: null,
-  history: null,
+  relations: <p>related</p>,
+  history: <p>earlier versions</p>,
 };
 
-test("shows the tab it is given and offers the others", async () => {
-  const onTab = vi.fn();
-  render(<Inspector {...base} tab="preview" onTab={onTab} />);
+test("shows the panel it is given, named for it", () => {
+  render(<Inspector {...base} tab="preview" />);
   expect(screen.getByText("rendered")).toBeTruthy();
-  expect(screen.getByRole("tab", { name: "Preview" }).getAttribute("aria-selected")).toBe("true");
-  await userEvent.setup().click(screen.getByRole("tab", { name: "History" }));
-  expect(onTab).toHaveBeenCalledWith("history");
+  expect(screen.getByRole("region", { name: "Preview" })).toBeTruthy();
 });
 
-test("the links tab counts broken links", () => {
-  const links = {
-    outgoing: [{ url: "/x/", text: "x", status: "broken", bodyLine: 1, col: 1 }],
-    incoming: [],
-  } as never;
-  render(<Inspector {...base} tab="links" onTab={() => {}} links={links} />);
-  expect(screen.getByRole("tab", { name: /Links/ }).textContent).toContain("1");
+test("switches panels with the tab it is given; there is no tab strip", () => {
+  const { rerender } = render(<Inspector {...base} tab="relations" />);
+  expect(screen.getByText("related")).toBeTruthy();
+  expect(screen.queryByText("rendered")).toBeNull();
+  expect(screen.queryByRole("tab")).toBeNull();
+  rerender(<Inspector {...base} tab="history" />);
+  expect(screen.getByRole("region", { name: "History" })).toBeTruthy();
+  expect(screen.getByText("earlier versions")).toBeTruthy();
 });

@@ -66,7 +66,7 @@ test("the History tab opens the history", async () => {
   );
   await screen.findByRole("textbox", { name: /^Title$/ });
   await user.click(screen.getByRole("button", { name: "Preview" }));
-  await user.click(await screen.findByRole("tab", { name: "History" }));
-  expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true");
+  await user.click(await screen.findByRole("button", { name: "History" }));
+  expect(screen.getByRole("button", { name: "History" }).getAttribute("aria-pressed")).toBe("true");
   expect(await screen.findByRole("region", { name: "History" })).toBeTruthy();
 });
