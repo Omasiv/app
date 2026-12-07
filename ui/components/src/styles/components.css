@@ -125,30 +125,6 @@
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--accent);
 }
-/* The hover label: the name, to the left of the rail (it sits at the window's right edge). */
-.pr-rail-tab::after {
-  content: attr(data-label);
-  position: absolute;
-  right: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 4px 8px;
-  border: 1px solid var(--hair);
-  border-radius: 6px;
-  background: var(--panel, var(--bg, #222));
-  box-shadow: var(--float);
-  color: var(--text, currentColor);
-  font-size: 12px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms;
-}
-.pr-rail-tab:hover::after,
-.pr-rail-tab:focus-visible::after {
-  opacity: 1;
-}
-
 /* A count on an icon: a small badge at its top right. */
 .pr-rail-count {
   position: absolute;

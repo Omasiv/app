@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, type ReactNode, type SVGProps } from "react";
 import { styled, View } from "@tamagui/core";
 import { isOmasivIcon } from "../icons";
+import { useHoverLabel } from "../form/Tooltip";
 
 const Square = styled(View, {
   name: "IconButton",
@@ -75,25 +76,30 @@ export function IconButton({
   title,
   ...aria
 }: IconButtonProps) {
+  // The hover label is the library's own bubble, the same as every other icon's.
+  const tip = useHoverLabel(title ?? label);
   return (
-    <Square
-      size={size}
-      danger={!!danger}
-      pressed={!!pressed}
-      disabled={disabled}
-      render={
-        <button
-          type="button"
-          aria-label={label}
-          title={title ?? label}
-          aria-pressed={pressed}
-          disabled={disabled}
-          {...aria}
-        />
-      }
-      onPress={disabled ? undefined : onPress}
-    >
-      {sized(children, size === "small" ? 12 : 16)}
-    </Square>
+    <>
+      <Square
+        size={size}
+        danger={!!danger}
+        pressed={!!pressed}
+        disabled={disabled}
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            aria-pressed={pressed}
+            disabled={disabled}
+            {...aria}
+            {...tip.bind}
+          />
+        }
+        onPress={disabled ? undefined : onPress}
+      >
+        {sized(children, size === "small" ? 12 : 16)}
+      </Square>
+      {tip.bubble}
+    </>
   );
 }

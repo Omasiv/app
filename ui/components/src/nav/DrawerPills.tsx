@@ -1,3 +1,5 @@
+import { useHoverLabel } from "../form/Tooltip";
+
 export interface DrawerPill {
   label: string;
   title: string;
@@ -34,48 +36,58 @@ export function DrawerPills({
 }) {
   return (
     <span className={variant === "rail" ? "pr-rail-tabs" : "pr-foot-pills"}>
-      {/* The rail shows icons only: each name is its accessible label, and its title shows on hover. */}
+      {/* The rail shows icons only: each name is its accessible label and its hover label. */}
       {pills.map((pill) => (
-        <button
-          key={pill.label}
-          type="button"
-          className={variant === "rail" ? "pr-rail-tab" : "pr-foot-item pr-foot-toggle"}
-          aria-pressed={pill.open}
-          aria-label={variant === "rail" ? pill.label : undefined}
-          data-label={variant === "rail" ? pill.label : undefined}
-          title={variant === "rail" ? undefined : pill.title}
-          onClick={pill.onToggle}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            {pill.icon === "focus" ? (
-              <>
-                <path
-                  d="M3 4.5h10M3 11.5h10"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  opacity="0.4"
-                />
-                <path
-                  d="M3 8h10"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth="2"
-                />
-              </>
-            ) : (
-              <path d={ICONS[pill.icon]} fill="none" stroke="currentColor" strokeLinecap="round" />
-            )}
-          </svg>
-          {variant === "footer" && pill.label}
-          {variant === "rail" && pill.count ? (
-            <span className="pr-rail-count" data-alert={pill.alert ? "" : undefined}>
-              {pill.count}
-            </span>
-          ) : null}
-        </button>
+        <PillButton key={pill.label} pill={pill} variant={variant} />
       ))}
     </span>
+  );
+}
+
+/** One pill: the icon (and, in the footer, its name), with the library's hover label on it. */
+function PillButton({ pill, variant }: { pill: DrawerPill; variant: "footer" | "rail" }) {
+  const rail = variant === "rail";
+  const tip = useHoverLabel(rail ? pill.label : pill.title, rail ? "left" : "above");
+  return (
+    <>
+      <button
+        type="button"
+        className={rail ? "pr-rail-tab" : "pr-foot-item pr-foot-toggle"}
+        aria-pressed={pill.open}
+        aria-label={rail ? pill.label : undefined}
+        onClick={pill.onToggle}
+        {...tip.bind}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          {pill.icon === "focus" ? (
+            <>
+              <path
+                d="M3 4.5h10M3 11.5h10"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                opacity="0.4"
+              />
+              <path
+                d="M3 8h10"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="2"
+              />
+            </>
+          ) : (
+            <path d={ICONS[pill.icon]} fill="none" stroke="currentColor" strokeLinecap="round" />
+          )}
+        </svg>
+        {variant === "footer" && pill.label}
+        {variant === "rail" && pill.count ? (
+          <span className="pr-rail-count" data-alert={pill.alert ? "" : undefined}>
+            {pill.count}
+          </span>
+        ) : null}
+      </button>
+      {tip.bubble}
+    </>
   );
 }
