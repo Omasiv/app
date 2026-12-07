@@ -20,4 +20,20 @@ describe("DrawerPills", () => {
     await user.click(pill);
     expect(onToggle).toHaveBeenCalledOnce();
   });
+
+  it("renders as a rail of tabs when asked, with the same toggle state", async () => {
+    const onToggle = vi.fn();
+    const user = userEvent.setup();
+    const { container } = renderThemed(
+      <DrawerPills
+        variant="rail"
+        pills={[{ icon: "fields", label: "Fields", title: "Show fields", open: true, onToggle }]}
+      />,
+    );
+    expect(container.querySelector(".pr-rail-tabs")).not.toBeNull();
+    const tab = screen.getByRole("button", { name: "Fields" });
+    expect(tab.getAttribute("aria-pressed")).toBe("true");
+    await user.click(tab);
+    expect(onToggle).toHaveBeenCalledOnce();
+  });
 });

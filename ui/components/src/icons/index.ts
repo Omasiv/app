@@ -27,6 +27,7 @@ export {
   InfoIcon,
   JekyllIcon,
   ListIcon,
+  FullscreenIcon,
   MoreVerticalIcon,
   PencilIcon,
   PlusIcon,

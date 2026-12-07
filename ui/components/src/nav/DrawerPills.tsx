@@ -3,27 +3,47 @@ export interface DrawerPill {
   title: string;
   open: boolean;
   onToggle(): void;
-  icon: "fields" | "preview" | "focus" | "research";
+  icon: "fields" | "preview" | "focus" | "research" | "links" | "relations" | "history";
+  /** A count shown beside the label (rail variant), e.g. broken links. Zero or unset shows none. */
+  count?: number;
+  /** The count is a problem: shown in the alert colour. */
+  alert?: boolean;
 }
 
-const ICONS: Record<DrawerPill["icon"], string> = {
-  focus: "M3 4.5h10M3 11.5h10M3 8h10",
+const ICONS: Record<Exclude<DrawerPill["icon"], "focus">, string> = {
   fields: "M2.5 4h11M2.5 8h11M2.5 12h7",
   preview: "M10 2.5v11M3.5 2.5h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z",
   research: "M4 3v10M4 5.5h6M4 10.5h6M10 5.5h.01M10 10.5h.01",
+  links:
+    "M6.5 9.5l3-3M7 5.5l1.5-1.5a2.1 2.1 0 0 1 3 3L10 8.5M9 10.5L7.5 12a2.1 2.1 0 0 1-3-3L6 7.5",
+  relations:
+    "M4 4.5a1.5 1.5 0 1 0 0 .01M12 4.5a1.5 1.5 0 1 0 0 .01M8 12a1.5 1.5 0 1 0 0 .01M5.2 5.7l1.8 4.6M10.8 5.7L9 10.3",
+  history: "M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6M8 5v3.2l2 1.3",
 };
 
-/** Quiet footer toggles for secondary editor panels. */
-export function DrawerPills({ pills }: { pills: DrawerPill[] }) {
+/**
+ * Toggles for secondary editor panels. `footer` (default) is the quiet row of pills under the
+ * editor; `rail` stacks each icon over its label down the right edge, beside the panels it opens.
+ */
+export function DrawerPills({
+  pills,
+  variant = "footer",
+}: {
+  pills: DrawerPill[];
+  variant?: "footer" | "rail";
+}) {
   return (
-    <span className="pr-foot-pills">
+    <span className={variant === "rail" ? "pr-rail-tabs" : "pr-foot-pills"}>
+      {/* The rail shows icons only: each name is its accessible label, and its title shows on hover. */}
       {pills.map((pill) => (
         <button
           key={pill.label}
           type="button"
-          className="pr-foot-item pr-foot-toggle"
+          className={variant === "rail" ? "pr-rail-tab" : "pr-foot-item pr-foot-toggle"}
           aria-pressed={pill.open}
-          title={pill.title}
+          aria-label={variant === "rail" ? pill.label : undefined}
+          data-label={variant === "rail" ? pill.label : undefined}
+          title={variant === "rail" ? undefined : pill.title}
           onClick={pill.onToggle}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -48,7 +68,12 @@ export function DrawerPills({ pills }: { pills: DrawerPill[] }) {
               <path d={ICONS[pill.icon]} fill="none" stroke="currentColor" strokeLinecap="round" />
             )}
           </svg>
-          {pill.label}
+          {variant === "footer" && pill.label}
+          {variant === "rail" && pill.count ? (
+            <span className="pr-rail-count" data-alert={pill.alert ? "" : undefined}>
+              {pill.count}
+            </span>
+          ) : null}
         </button>
       ))}
     </span>

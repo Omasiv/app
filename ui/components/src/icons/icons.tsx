@@ -15,6 +15,11 @@ export const GridIcon = createIcon(
 );
 
 export const ListIcon = createIcon("ListIcon", <path d="M4 6h16M4 12h16M4 18h16" />);
+/** Four corners pointing out: open to the full window. */
+export const FullscreenIcon = createIcon(
+  "FullscreenIcon",
+  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+);
 
 export const PlusIcon = createIcon("PlusIcon", <path d="M12 5v14M5 12h14" />);
 
