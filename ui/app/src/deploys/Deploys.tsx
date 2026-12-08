@@ -21,6 +21,7 @@ import {
   type DeployLog,
   type DeployRun,
 } from "@omasiv/bridge";
+import { Minus } from "lucide-react";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../time";
 import { LogView } from "./LogView";
@@ -38,16 +39,7 @@ function Mark({ state }: { state: DeployRun["state"] }) {
   if (state === "pending") return <span className="dp-ring" aria-hidden="true" />;
   if (state === "success") return <CheckIcon className="dp-ico dp-ico-xs" strokeWidth={2.5} />;
   if (state === "failure") return <CloseIcon className="dp-ico dp-ico-xs" strokeWidth={2.5} />;
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="dp-ico dp-ico-xs"
-      aria-hidden="true"
-      style={{ strokeWidth: 2.5 }}
-    >
-      <path d="M6 12h12" />
-    </svg>
-  );
+  return <Minus className="dp-ico dp-ico-xs" strokeWidth={2.5} aria-hidden="true" />;
 }
 
 const CLOUD = <CloudIcon className="dp-ico" />;

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { IconButton } from "@omasiv/components";
+import { ExternalLink, Power, RefreshCw, RotateCcw, type LucideIcon } from "lucide-react";
 
 export interface PreviewFrameProps {
   url: string;
@@ -13,26 +14,13 @@ export interface PreviewFrameProps {
   onStop?(): void;
 }
 
-const Ic = ({ d }: { d: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="15"
-    height="15"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d={d} />
-  </svg>
+const Ic = ({ icon: I }: { icon: LucideIcon }) => (
+  <I size={15} strokeWidth={1.8} aria-hidden="true" />
 );
-const RELOAD = "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5";
-// Restart: an arrow coming round anticlockwise; Stop: the power symbol.
-const RESTART = "M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5";
-const STOP = "M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0";
-const OPEN = "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5";
+const RELOAD = RefreshCw;
+const RESTART = RotateCcw;
+const STOP = Power;
+const OPEN = ExternalLink;
 
 function Btn({
   label,
@@ -73,7 +61,7 @@ export function PreviewFrame({
     <div className="pe-live">
       <div className="pe-live-bar" role="toolbar" aria-label="Page">
         <Btn label="Reload" onClick={() => setLoad((n) => n + 1)}>
-          <Ic d={RELOAD} />
+          <Ic icon={RELOAD} />
         </Btn>
         <span className="pe-live-url" title={url}>
           {where}
@@ -85,17 +73,17 @@ export function PreviewFrame({
             onClick={onRestart}
           >
             <span className={`pe-live-glyph${restarting ? " pe-live-spin" : ""}`}>
-              <Ic d={RESTART} />
+              <Ic icon={RESTART} />
             </span>
           </Btn>
         )}
         {onStop && (
           <Btn label="Stop server" disabled={restarting} onClick={onStop}>
-            <Ic d={STOP} />
+            <Ic icon={STOP} />
           </Btn>
         )}
         <Btn label="Open in browser" onClick={() => onOpenBrowser(url)}>
-          <Ic d={OPEN} />
+          <Ic icon={OPEN} />
         </Btn>
       </div>
       {note && <p className="pe-live-note">{note}</p>}

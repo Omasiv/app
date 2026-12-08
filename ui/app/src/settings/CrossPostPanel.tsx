@@ -9,6 +9,7 @@ import {
   TextField,
   Chip,
 } from "@omasiv/components";
+import { BoltIcon as Bolt } from "@omasiv/components";
 import { serviceTabFor, type ServiceTab } from "./settingsTabs";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -70,11 +71,7 @@ function linkify(text: string) {
 }
 
 function BoltIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" className="ow-bolt">
-      <path d="M13 3L5 14h6l-1 7 8-11h-6z" />
-    </svg>
-  );
+  return <Bolt size={12} className="ow-bolt" />;
 }
 
 const MODES: { value: CrossColl["post"]; label: string }[] = [

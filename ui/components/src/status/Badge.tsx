@@ -20,11 +20,11 @@ const Chip = styled(Text, {
     // A readable, outlined chip for a row that is content, not a tag (e.g. what a site works with).
     md: {
       true: {
-        height: 28,
-        lineHeight: "26px" as unknown as number,
-        paddingHorizontal: 12,
-        borderRadius: 14,
-        fontSize: 13,
+        height: 34,
+        lineHeight: "32px" as unknown as number,
+        paddingHorizontal: 14,
+        borderRadius: 17,
+        fontSize: 14,
         fontWeight: "500",
         color: "$color",
         backgroundColor: "transparent",

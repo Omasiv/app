@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, Link, MessageSquare, Quote } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -23,17 +24,6 @@ const matches = (r: Reference, q: string) =>
 
 const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = mac ? "⌘" : "Ctrl";
-
-const Ic = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-    <path d={d} />
-  </svg>
-);
-const LINK =
-  "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1";
-const QUOTE = "M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6";
-const TALK = "M4 5h16v11H9l-5 4z";
-const BACK = "M15 6l-6 6 6 6";
 
 /**
  * Picks a saved item and inserts a link to it or a quote from it.
@@ -179,7 +169,7 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
               <div className="pe-refs-actions">
                 <Button
                   variant="primary"
-                  icon={<Ic d={LINK} />}
+                  icon={<Link className="pe-icon" aria-hidden="true" />}
                   aria-label="Insert link"
                   aria-keyshortcuts="Enter"
                   onPress={() => onInsert(formatLink(current, false))}
@@ -188,7 +178,7 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
                 </Button>
                 {current.discussion && (
                   <Button
-                    icon={<Ic d={TALK} />}
+                    icon={<MessageSquare className="pe-icon" aria-hidden="true" />}
                     aria-label="Link discussion"
                     aria-keyshortcuts="Shift+Enter"
                     onPress={() => onInsert(formatLink(current, true))}
@@ -197,7 +187,7 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
                   </Button>
                 )}
                 <Button
-                  icon={<Ic d={QUOTE} />}
+                  icon={<Quote className="pe-icon" aria-hidden="true" />}
                   aria-label="Quote"
                   aria-keyshortcuts="Tab"
                   onPress={() => void openQuote(current)}
@@ -214,7 +204,7 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
           <>
             <div className="pe-refs-head">
               <IconButton label="Back to saved items" onPress={back}>
-                <Ic d={BACK} />
+                <ChevronLeft className="pe-icon" aria-hidden="true" />
               </IconButton>
               <div className="pe-refs-title">
                 <span>{quoting.title}</span>
@@ -277,7 +267,7 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
               {copy?.text && (
                 <Button
                   variant="primary"
-                  icon={<Ic d={QUOTE} />}
+                  icon={<Quote className="pe-icon" aria-hidden="true" />}
                   aria-label="Quote selection"
                   aria-keyshortcuts="Meta+Enter Control+Enter"
                   onPress={quoteSelection}
@@ -285,7 +275,10 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
                   Quote selection <Kbd>{`${MOD}↵`}</Kbd>
                 </Button>
               )}
-              <Button icon={<Ic d={LINK} />} onPress={() => onInsert(formatLink(quoting, false))}>
+              <Button
+                icon={<Link className="pe-icon" aria-hidden="true" />}
+                onPress={() => onInsert(formatLink(quoting, false))}
+              >
                 Insert link
               </Button>
               <span className="pe-refs-hint">

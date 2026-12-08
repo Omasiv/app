@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { View } from "@tamagui/core";
+import { Bold, Code, Heading1, Italic, Link, List, Quote, type LucideIcon } from "lucide-react";
 import { IconButton } from "../controls/IconButton";
 import { TextArea, type TextAreaProps } from "./TextArea";
 import {
@@ -16,28 +17,14 @@ const isMac =
   typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
 const mod = (key: string) => (isMac ? `⌘${key}` : `Ctrl+${key}`);
 
-const TOOLS: { action: FormatAction; label: string; shortcut?: string; icon: string }[] = [
-  {
-    action: "bold",
-    label: "Bold",
-    shortcut: "B",
-    icon: "M5 3h4.5a2.5 2.5 0 0 1 0 5H5zM5 8h5a2.5 2.5 0 0 1 0 5H5z",
-  },
-  { action: "italic", label: "Italic", shortcut: "I", icon: "M10 3H6M10 13H6M9 3 7 13" },
-  { action: "code", label: "Code", icon: "M5.5 5 2.5 8l3 3M10.5 5l3 3-3 3M9 3 7 13" },
-  {
-    action: "link",
-    label: "Link",
-    shortcut: "K",
-    icon: "M7 5.5 8.5 4a2.1 2.1 0 0 1 3 3L10 8.5M9 10.5 7.5 12a2.1 2.1 0 0 1-3-3L6 7.5M6.5 9.5l3-3",
-  },
-  { action: "heading", label: "Heading", icon: "M3 3v10M13 3v10M3 8h10" },
-  {
-    action: "list",
-    label: "Bulleted list",
-    icon: "M6 4h7M6 8h7M6 12h7M3 4h.01M3 8h.01M3 12h.01",
-  },
-  { action: "quote", label: "Quote", icon: "M3 4v8M6 5.5h7M6 8h7M6 10.5h4" },
+const TOOLS: { action: FormatAction; label: string; shortcut?: string; icon: LucideIcon }[] = [
+  { action: "bold", label: "Bold", shortcut: "B", icon: Bold },
+  { action: "italic", label: "Italic", shortcut: "I", icon: Italic },
+  { action: "code", label: "Code", icon: Code },
+  { action: "link", label: "Link", shortcut: "K", icon: Link },
+  { action: "heading", label: "Heading", icon: Heading1 },
+  { action: "list", label: "Bulleted list", icon: List },
+  { action: "quote", label: "Quote", icon: Quote },
 ];
 
 /**
@@ -121,19 +108,7 @@ export function MarkdownTextArea({
           disabled={disabled || readOnly}
           onPress={() => run(t.action)}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            width={16}
-            height={16}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.6}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d={t.icon} />
-          </svg>
+          <t.icon size={16} strokeWidth={1.6} aria-hidden="true" />
         </IconButton>
       ))}
     </View>

@@ -1,4 +1,5 @@
 import { Button } from "@omasiv/components";
+import { ChevronDown } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 export type DestTone = "ok" | "off" | "warn";
@@ -67,14 +68,13 @@ export function DestRow({
           onPress={onToggle}
         >
           {verb}
-          <svg
+          <ChevronDown
             className="ow-chev"
-            viewBox="0 0 12 12"
+            size={12}
+            strokeWidth={1.6}
             aria-hidden="true"
             style={{ transform: open ? "rotate(180deg)" : undefined }}
-          >
-            <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
+          />
         </Button>
       </div>
       {open && !bare && (

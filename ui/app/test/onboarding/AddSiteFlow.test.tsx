@@ -105,7 +105,7 @@ describe("Add site: first run", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(
       /straight into its repository/,
     );
-    expect(screen.getByText("Hugo")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Works with" })).toBeNull();
     await user.click(screen.getByRole("button", { name: /continue with github/i }));
     expect(await screen.findByText("WDJB-MJHT")).toBeTruthy();
     b.resolveSignIn("signin1");

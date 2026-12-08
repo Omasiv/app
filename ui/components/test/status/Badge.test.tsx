@@ -20,8 +20,8 @@ describe("Badge", () => {
       </Badge>,
     );
     const el = screen.getByText("Hugo");
-    expect(css(el, "height")).toBe("28px");
-    expect(css(el, "font-size")).toBe("13px");
+    expect(css(el, "height")).toBe("34px");
+    expect(css(el, "font-size")).toBe("14px");
     expect(css(el, "color")).toBe(colors.light.text);
     expect(css(el, "border-width")).toBe("1px");
   });

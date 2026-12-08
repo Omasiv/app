@@ -1,4 +1,4 @@
-import { Button, Notice, toast } from "@omasiv/components";
+import { Button, CheckIcon, Notice, toast } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@omasiv/bridge";
 import { Spinner } from "../loading";
@@ -216,9 +216,5 @@ export function SignIn({
 
 /** The check mark on each thing the sign-in grants. */
 function Check() {
-  return (
-    <svg className="as-check" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 12l5 5 9-10" />
-    </svg>
-  );
+  return <CheckIcon className="as-check" />;
 }

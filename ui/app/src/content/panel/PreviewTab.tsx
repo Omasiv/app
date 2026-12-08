@@ -1,4 +1,13 @@
 import { IconButton, Segmented } from "@omasiv/components";
+import {
+  Columns2,
+  Maximize,
+  Minimize,
+  Monitor,
+  Smartphone,
+  Tablet,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useCommands } from "@omasiv/commands";
@@ -6,10 +15,10 @@ import { useCommands } from "@omasiv/commands";
 export type PreviewMode = "site" | "clean";
 export type PreviewWidth = "desktop" | "tablet" | "phone";
 
-const WIDTHS: Record<PreviewWidth, { label: string; px: number; icon: string }> = {
-  desktop: { label: "Desktop width", px: 1280, icon: "M3 5h18v11H3zM8 20h8M12 16v4" },
-  tablet: { label: "Tablet width", px: 768, icon: "M6 3h12v18H6zM11 18h2" },
-  phone: { label: "Phone width", px: 390, icon: "M8 3h8v18H8zM11 18h2" },
+const WIDTHS: Record<PreviewWidth, { label: string; px: number; icon: LucideIcon }> = {
+  desktop: { label: "Desktop width", px: 1280, icon: Monitor },
+  tablet: { label: "Tablet width", px: 768, icon: Tablet },
+  phone: { label: "Phone width", px: 390, icon: Smartphone },
 };
 
 export interface PreviewTabProps {
@@ -23,25 +32,9 @@ export interface PreviewTabProps {
 }
 
 /** The Preview tab: the site's own page, or a clean Markdown view; and how wide to show it. */
-const ICON = {
-  wide: "M3 4h18v16H3zM12 4v16",
-  full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
-  exit: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5",
-};
-const Glyph = ({ d }: { d: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="15"
-    height="15"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d={d} />
-  </svg>
+const ICON = { wide: Columns2, full: Maximize, exit: Minimize };
+const Glyph = ({ icon: I }: { icon: LucideIcon }) => (
+  <I size={15} strokeWidth={1.8} aria-hidden="true" />
 );
 
 export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
@@ -97,21 +90,7 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
                 label: WIDTHS[w].label,
                 title: `${WIDTHS[w].label} (${WIDTHS[w].px}px)`,
                 iconOnly: true,
-                icon: (
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d={WIDTHS[w].icon} />
-                  </svg>
-                ),
+                icon: <Glyph icon={WIDTHS[w].icon} />,
               }))}
             />
           </div>
@@ -135,7 +114,7 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
                 }
                 onPress={onWide}
               >
-                <Glyph d={ICON.wide} />
+                <Glyph icon={ICON.wide} />
               </IconButton>
             )}
             <IconButton
@@ -144,7 +123,7 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
               title={full ? "Leave full window (Esc)" : "Full window"}
               onPress={() => setFull((f) => !f)}
             >
-              <Glyph d={full ? ICON.exit : ICON.full} />
+              <Glyph icon={full ? ICON.exit : ICON.full} />
             </IconButton>
           </div>
         }

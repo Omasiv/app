@@ -30,6 +30,7 @@
     "@omasiv/bridge": "workspace:*",
     "@omasiv/components": "workspace:*",
     "dompurify": "3.4.17",
+    "lucide-react": "1.84.0",
     "marked": "18.1.2"
   }
 }

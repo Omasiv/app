@@ -1,19 +1,13 @@
 import { useCommands } from "@omasiv/commands";
 import {
-  AstroIcon,
-  Badge,
-  EleventyIcon,
   FolderIcon,
   GitHubIcon,
   GitIcon,
   GitLabIcon,
-  HugoIcon,
-  JekyllIcon,
   Kbd,
   NavigationList,
   RowButton,
   StepFlow,
-  ZolaIcon,
 } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
@@ -45,15 +39,6 @@ const DOT: Record<Step, number> = {
   intro: -1,
   local: -1,
 };
-// The static-site generators the app works with, each with its mark.
-const GENERATORS = [
-  { name: "Hugo", Mark: HugoIcon },
-  { name: "Zola", Mark: ZolaIcon },
-  { name: "Jekyll", Mark: JekyllIcon },
-  { name: "Astro", Mark: AstroIcon },
-  { name: "Eleventy", Mark: EleventyIcon },
-];
-
 export interface AddSiteFlowProps {
   bridge: Bridge;
   accounts: Account[];
@@ -293,21 +278,6 @@ export function AddSiteFlow({
                         <p className="as-lede">
                           Connect your git host, pick your repository, and start writing.
                         </p>
-                        <div className="as-works">
-                          <span className="as-works-label">Works with</span>
-                          <div className="as-works-list" role="list" aria-label="Works with">
-                            {GENERATORS.map(({ name, Mark }) => (
-                              <span key={name} role="listitem">
-                                <Badge state="neutral" size="md">
-                                  <span className="as-works-mark">
-                                    <Mark size={14} fill="currentColor" stroke="none" />
-                                  </span>
-                                  {name}
-                                </Badge>
-                              </span>
-                            ))}
-                          </div>
-                        </div>
                         {/* The four ways in are equal: arrows move between them, Enter chooses the
                             focused one, and no one of them is the default. */}
                         <NavigationList className="as-choices" itemSelector="button" columns={2}>

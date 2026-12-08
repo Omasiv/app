@@ -140,11 +140,14 @@
     height: 100%;
     min-height: 0;
   }
+  /* The step's content is centred between the header and the footer; `safe` keeps a long step
+     starting at the top, so it scrolls instead of clipping. */
   .as-flow.as-page .as-pane > .as-card {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     padding-bottom: 12px;
+    justify-content: safe center;
   }
 }
 /* The intro: the first screen of a first run, a full window. The name rises letter by letter in
@@ -157,6 +160,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* the name, the entries and the actions are one centred column */
+  justify-content: safe center;
   align-items: center;
   box-sizing: border-box;
   text-align: center;
@@ -490,36 +495,12 @@
 .as-details strong {
   color: var(--text);
 }
-.as-works {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.as-works-list {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.as-works-label {
-  margin-right: 4px;
-  color: var(--muted);
-  font-size: 13px;
-}
-/* The generator mark sits before its name in each badge, with a small gap. */
-.as-works-mark {
-  display: inline-flex;
-  margin-right: 6px;
-  vertical-align: -2px;
-}
 /* First-run welcome column (not the sheet), left aligned. Every vertical gap lives in these
    properties; the scene, the text and the folder row all read them. */
 .as-page .as-welcome {
   --w-gap-scene: 24px;
   --w-gap-title: 8px;
   --w-gap-lede: 16px;
-  --w-gap-works: 24px;
   --w-gap-actions: 24px;
   gap: 0;
 }
@@ -537,9 +518,6 @@
   color: var(--muted);
   font-size: 15px;
   line-height: 1.4;
-}
-.as-page .as-welcome .as-works {
-  margin-bottom: var(--w-gap-works);
 }
 .as-page .as-welcome .as-actions {
   margin: 0 0 var(--w-gap-actions);

@@ -1,4 +1,4 @@
-export { createIcon, isOmasivIcon, type IconProps } from "./createIcon";
+export { createIcon, isOmasivIcon, liftLucide, type IconProps } from "./createIcon";
 export {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -51,4 +51,6 @@ export {
   AstroIcon,
   EleventyIcon,
   ZolaIcon,
+  BlueskyIcon,
+  AstroLogo,
 } from "./icons";

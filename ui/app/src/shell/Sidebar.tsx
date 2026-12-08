@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { RowButton } from "@omasiv/components";
+import { GitBranch } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
@@ -626,18 +627,7 @@ function ReaderRepoCard({
     >
       <span className={`rd-repo ${state}`}>
         <span className="rd-repo-ic" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9" />
-          </svg>
+          <GitBranch size={14} strokeWidth={1.8} aria-hidden="true" />
         </span>
         <span className="rd-repo-text">
           <span className="rd-repo-name">

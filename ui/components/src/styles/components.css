@@ -703,3 +703,10 @@ body.ctl-resizing iframe {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Brand marks with a light and a dark form (GitHub, Jekyll, Astro): the one for the current theme
+   shows. data-theme is always resolved to light or dark on <html> (ThemeProvider). */
+:root[data-theme="dark"] .ow-brand-on-light,
+:root[data-theme="light"] .ow-brand-on-dark {
+  display: none;
+}

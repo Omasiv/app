@@ -44,17 +44,12 @@ describe("Guided add-site flow", () => {
     expect(container.querySelector(".sc-map")).toBeNull();
   });
 
-  it("welcome carries one supporting line, a labelled Works with list and the actions", () => {
+  it("welcome carries one supporting line and the actions, with no works-with row", () => {
     setup("first-run");
     expect(screen.queryByText(/There's no server in between\./)).toBeNull();
     expect(screen.queryByText(/your sign-in stays in the system keychain/)).toBeNull();
     expect(screen.getByText(/pick your repository/i)).toBeTruthy();
-    const works = screen.getByRole("list", { name: "Works with" });
-    expect(works.parentElement?.textContent).toContain("Works with");
-    const items = within(works)
-      .getAllByRole("listitem")
-      .map((i) => i.textContent);
-    expect(items).toEqual(["Hugo", "Zola", "Jekyll", "Astro", "Eleventy"]);
+    expect(screen.queryByRole("list", { name: "Works with" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Write for your site, straight into its repository",
     );

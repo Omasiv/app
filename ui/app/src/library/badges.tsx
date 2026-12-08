@@ -1,4 +1,5 @@
 import type { CopyState, SavedItemSummary } from "@omasiv/bridge";
+import { MessageSquare } from "lucide-react";
 
 /** Every badge carries a word: colour is never the only signal. */
 export function CopyBadge({ copy }: { copy: CopyState }) {
@@ -14,9 +15,7 @@ export function HnMarker({ item }: { item: Pick<SavedItemSummary, "url" | "discu
   const ask = item.url === item.discussion;
   return (
     <span className="lib-hn">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 5h16v11H9l-5 4z" />
-      </svg>
+      <MessageSquare size={14} aria-hidden="true" />
       {ask ? "Ask HN" : "HN"}
     </span>
   );
