@@ -59,8 +59,7 @@ describe("settings that write to the published site need a connection", () => {
     renderScreen(
       <Collections bridge={b} site={await siteOf(b)} openCollection="posts" onChanged={() => {}} />,
     );
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog.textContent).toMatch(/Edit/);
+    expect(await screen.findByRole("heading", { name: /^Edit / })).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText(/^page address/i));
   });
 

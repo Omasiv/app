@@ -224,6 +224,7 @@ describe("Settings validation", () => {
       within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i),
       "happy, sad",
     );
+    await user.click(sec.getByRole("button", { name: "Done" }));
     await user.click(sec.getByRole("button", { name: "Add collection" }));
     const fresh = within(sec.getByRole("group", { name: "Collection (new)" }));
     await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
@@ -326,7 +327,7 @@ describe("Settings validation", () => {
     await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/needs a token/);
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^Edit / })).toBeTruthy();
   });
 
   it("sets rules on a field: length, pattern with a tester, unique and a message, and saves them", async () => {
