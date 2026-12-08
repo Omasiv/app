@@ -407,6 +407,9 @@ function Page() {
             ]}
           />
           <IconButton label="Close">✕</IconButton>
+          <IconButton label="Remove (field height)" size="field">
+            ✕
+          </IconButton>
           <IconButton label="Focus mode" pressed>
             ◎
           </IconButton>

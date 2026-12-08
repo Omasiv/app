@@ -141,5 +141,7 @@ describe("Button heading fills its cell", () => {
     const s = getComputedStyle(screen.getByRole("button"));
     expect(s.width).toBe("100%");
     expect(s.overflow).toBe("hidden");
+    expect(s.minWidth).toBe("0px");
+    expect(s.gap).toBe("4px");
   });
 });
