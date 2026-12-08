@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { EntrySummary } from "@omasiv/bridge";
+import type { Collection, EntrySummary } from "@omasiv/bridge";
 import {
   applyQuery,
+  cellText,
+  listColumns,
   entryState,
   fieldValues,
   noFilters,
+  openingOrder,
+  sortableBy,
   type Filters,
 } from "../../../src/content/list";
 
@@ -161,5 +165,81 @@ describe("fieldValues", () => {
     ];
     expect(fieldValues(rows, "tags")).toEqual(["y", "x", "z"]);
     expect(fieldValues(rows, "missing")).toEqual([]);
+  });
+});
+
+describe("list columns", () => {
+  const fields = [
+    { name: "title", type: "string" },
+    { name: "date", type: "date" },
+    { name: "summary", type: "text" },
+    { name: "tags", type: "list" },
+    { name: "draft", type: "boolean" },
+  ] as Collection["fields"];
+  const collection = (shown?: string[]): Collection =>
+    ({
+      name: "posts",
+      path: "content/posts",
+      filename: "{slug}.md",
+      format: "yaml-frontmatter",
+      fields,
+      ...(shown ? { view: { fields: shown } } : {}),
+    }) as Collection;
+
+  it("is the tags field when the collection names none", () => {
+    expect(listColumns(collection())).toEqual(["tags"]);
+  });
+
+  it("leaves out a ticked title, which the row's own title column already shows", () => {
+    expect(listColumns(collection(["title", "summary"]))).toEqual(["summary"]);
+  });
+
+  it("is exactly the ticked fields, in the order ticked", () => {
+    expect(listColumns(collection(["date", "summary", "tags"]))).toEqual([
+      "date",
+      "summary",
+      "tags",
+    ]);
+  });
+
+  it("turns each value into row text: a list comma-separated, true as yes, false as nothing", () => {
+    expect(cellText(["Local-first", "Pro"])).toBe("Local-first, Pro");
+    expect(cellText(true)).toBe("yes");
+    expect(cellText(false)).toBe("");
+    expect(cellText(undefined)).toBe("");
+  });
+});
+
+describe("list view", () => {
+  const base = {
+    name: "posts",
+    path: "content/posts",
+    filename: "{slug}.md",
+    format: "yaml-frontmatter",
+    fields: [],
+  } as unknown as Collection;
+
+  it("opens in the view's default order, newest first when it says desc", () => {
+    expect(openingOrder(base)).toEqual({ sort: "title", desc: false });
+    const c = { ...base, view: { default: { sort: "publishedAt", order: "desc" } } } as Collection;
+    expect(openingOrder(c)).toEqual({ sort: "publishedAt", desc: true });
+  });
+
+  it("sorts by any column unless the view names the ones a reader may use", () => {
+    expect(sortableBy(base, "state")).toBe(true);
+    const c = { ...base, view: { sort: ["publishedAt", "title"] } } as Collection;
+    expect(sortableBy(c, "publishedAt")).toBe(true);
+    expect(sortableBy(c, "state")).toBe(false);
+  });
+
+  it("search matches the view's search fields as well as the title", () => {
+    const e = row("a", {
+      title: "Hello",
+      fields: { summary: "About pasta" },
+    } as Partial<EntrySummary>);
+    expect(applyQuery([e], { ...noFilters, text: "pasta" }, "title")).toEqual([]);
+    expect(applyQuery([e], { ...noFilters, text: "pasta" }, "title", false, ["summary"])).toEqual([
+      e,
+    ]);
   });
 });

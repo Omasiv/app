@@ -264,6 +264,9 @@ func collectionsBlock(cs []Collection) ([]byte, error) {
 		if c.Format != YAMLFrontmatter {
 			pair(m, "format", scalar(string(c.Format)))
 		}
+		if !c.View.isEmpty() {
+			pair(m, "view", viewNode(c.View))
+		}
 		pair(m, "fields", fieldsNode(c.Fields))
 		seq.Content = append(seq.Content, m)
 	}

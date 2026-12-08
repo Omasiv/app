@@ -30,6 +30,7 @@ import {
   ColorField,
   TagInput,
   Tabs,
+  OrderedList,
   PickList,
   StepBars,
   TextArea,
@@ -362,6 +363,7 @@ function Page() {
           <Button aria-pressed>Pressed</Button>
           <Button disabled>Disabled</Button>
           <Button variant="link">Link</Button>
+          <Button variant="heading">Heading</Button>
           <Chip pressed count={12}>
             Not used anywhere
           </Chip>
@@ -721,6 +723,7 @@ function FormSamples() {
   const [mode, setMode] = useState<"each" | "squash">("each");
   const [picked, setPicked] = useState<string[]>(["b"]);
   const [shortcut, setShortcut] = useState("Cmd+Alt+J");
+  const [columns, setColumns] = useState(["Date", "Tags", "Summary"]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 520 }}>
       <ShortcutField
@@ -737,6 +740,18 @@ function FormSamples() {
         description="Uses your git signing key."
       />
       <Switch checked={sw} onChange={setSw} label="Auto sync" />
+      <OrderedList
+        label="Columns in the entry list"
+        items={columns.map((label) => ({ id: label, label }))}
+        minItems={1}
+        onReorder={(from, to) => {
+          const next = [...columns];
+          const [moved] = next.splice(from, 1);
+          next.splice(to, 0, moved);
+          setColumns(next);
+        }}
+        onRemove={(id) => setColumns(columns.filter((c) => c !== id))}
+      />
       <Checkbox
         checked={on}
         onChange={setOn}

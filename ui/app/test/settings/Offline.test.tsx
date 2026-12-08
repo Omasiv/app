@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FeedStatus, SiteSummary } from "@omasiv/bridge";
 import { Collections } from "../../src/settings/Collections";
@@ -40,21 +40,18 @@ const feed: FeedStatus = {
 } as unknown as FeedStatus;
 
 describe("settings that write to the published site need a connection", () => {
-  it("Collections: Save is off and says why", async () => {
+  it("Collections: offline, Save stays on and no connection note shows", async () => {
     setOnline(false);
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     renderScreen(<Collections bridge={b} site={await siteOf(b)} onChanged={() => {}} />);
-    await screen.findByRole("button", { name: /^edit posts/i });
-    expect(screen.getByRole("note").textContent).toBe(
-      "You're offline. Saving the collections needs a connection.",
-    );
-    await user.click(screen.getByRole("button", { name: /^edit posts/i }));
+    await user.click(await screen.findByRole("button", { name: /^edit posts/i }));
     await user.click(screen.getAllByRole("button", { name: "Add field" })[0]);
+    expect(screen.queryByRole("note")).toBeNull();
     expect(screen.getByRole("button", { name: "Save collections" })).toHaveProperty(
       "disabled",
-      true,
-    ); // changed, but offline
+      false,
+    );
   });
 
   it("Collections: opened from Health, the collection's editor is open with its page address focused", async () => {
@@ -106,16 +103,21 @@ describe("settings that write to the published site need a connection", () => {
     );
   });
 
-  it("an offline failure that slipped through reads as a connection problem", async () => {
+  it("Collections: offline, a save is written on this device and says so", async () => {
+    setOnline(false);
     const b = createFakeBridge(sampleSeed());
-    b.fail("saveCollections", new Error("api: save collections: dial tcp: no such host [offline]"));
+    const saveSpy = vi.spyOn(b, "saveCollections");
     const user = userEvent.setup();
     renderScreen(<Collections bridge={b} site={await siteOf(b)} onChanged={() => {}} />);
     await user.click(await screen.findByRole("button", { name: /^edit posts/i }));
     await user.click(screen.getAllByRole("button", { name: "Add field" })[0]);
-    await user.click(screen.getByRole("button", { name: "Save collections" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "You're offline. Saving the collections needs a connection.",
+    await user.type(
+      within(screen.getByRole("group", { name: /^Field \d+$/ })).getByLabelText(/^name/i),
+      "extra",
     );
+    await user.click(screen.getByRole("button", { name: "Save collections" }));
+    expect(saveSpy).toHaveBeenCalled();
+    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
+    expect(screen.queryByText(/needs a connection/i)).toBeNull();
   });
 });

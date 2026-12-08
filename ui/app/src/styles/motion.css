@@ -109,10 +109,6 @@
   transform-origin: top;
 }
 
-/* The field table in the panel: columns wide enough for their headings. */
-.ss-panel-body .ss-ft {
-  grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 62px 52px 28px;
-}
 .ss-ft.h span {
   white-space: nowrap;
   overflow: hidden;

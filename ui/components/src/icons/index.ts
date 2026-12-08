@@ -10,6 +10,7 @@ export {
   ChevronsUpDownIcon,
   ChevronUpIcon,
   CloseIcon,
+  GripIcon,
   CloudIcon,
   CropIcon,
   ExportIcon,

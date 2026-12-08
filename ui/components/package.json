@@ -9,6 +9,7 @@
     "react": "*"
   },
   "dependencies": {
+    "@dnd-kit/react": "0.5.3",
     "@omasiv/theme": "workspace:*",
     "@tamagui/core": "3.3.1",
     "@tamagui/dialog": "3.3.1",

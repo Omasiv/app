@@ -107,49 +107,6 @@ body,
   padding: 0;
 }
 
-/* Cards: an even grid, every card as tall as its row, the checkbox clear of the title, tags above the size line. */
-.pr-list-cards .pr-cards {
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-  align-items: stretch;
-}
-
-.pr-list-cards .pr-card-cell {
-  display: flex;
-}
-
-.pr-list-cards .pr-card-check {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
-}
-
-.pr-list-cards .pr-card-head {
-  padding-right: 26px;
-}
-
-.pr-list-cards .pr-card-foot {
-  margin-top: auto;
-  padding-top: 4px;
-  gap: 4px;
-}
-
-.pr-list-cards .pr-card-foot .pr-entry-date {
-  flex-basis: 100%;
-  order: 2;
-  font-size: 11px;
-  color: var(--faint);
-  margin-top: 2px;
-}
-
-.pr-card-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 /* Neighbouring selected rows join up: only the ends of a run are rounded. */
 .pr-list-module .pr-entries .pr-draft-row.pr-sel-mid {
   border-radius: 0;

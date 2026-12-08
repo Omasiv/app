@@ -13,7 +13,7 @@ import {
 } from "@omasiv/components";
 import { useEffect, useRef, useState } from "react";
 import type { SiteStats } from "@omasiv/bridge";
-import { attention, repoOf, type SiteGroup, type SortKey } from "./homeModel";
+import { attention, type SiteGroup, type SortKey } from "./homeModel";
 import { timeAgo } from "../time";
 
 const SORTS: { key: SortKey; label: string }[] = [
@@ -76,7 +76,6 @@ const Star = ({ on }: { on: boolean }) => (
 export interface SitesPaneProps {
   groups: SiteGroup[];
   total: number;
-  view: "grid" | "list";
   pins: Set<string>;
   last: Map<string, string>;
   sort: SortKey;
@@ -98,7 +97,7 @@ export interface SitesPaneProps {
   onPin(siteId: string): void;
 }
 
-/** The sites column: filter and sort bar, then groups of cards or rows. */
+/** The sites column: filter and sort bar, then groups of rows. */
 export function SitesPane(p: SitesPaneProps) {
   const list = useRef<HTMLDivElement>(null);
   const below = useBelow("md");
@@ -160,9 +159,9 @@ export function SitesPane(p: SitesPaneProps) {
           </div>
         )}
         {p.loading && (
-          <div className="hm-cards" aria-busy="true">
+          <div className="hm-rows" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="hm-card hm-skel">
+              <div key={i} className="hm-row hm-skel">
                 <span className="hm-sk" />
                 <span className="hm-sk" />
               </div>
@@ -170,7 +169,7 @@ export function SitesPane(p: SitesPaneProps) {
           </div>
         )}
         {p.adding && (
-          <div className="hm-card hm-adding">
+          <div className="hm-adding">
             <RowButton flush onPress={p.adding.onOpen}>
               <SiteTile name={p.adding.label} busy={p.adding.running} />
               <b>{p.adding.label}</b>
@@ -204,108 +203,58 @@ export function SitesPane(p: SitesPaneProps) {
             <div className="hm-grp">
               <Divider title={g.title} count={g.items.length} />
             </div>
-            {p.view === "grid" ? (
-              <ul className="hm-cards">
-                {g.items.map((s) => (
-                  <li key={s.site.id}>
-                    <div className={`hm-card${tone(s)}${s.overview ? "" : " unav"}`}>
-                      <div className="hm-cardhd">
-                        <RowButton
-                          flush
-                          data-site={s.site.id}
-                          aria-label={s.site.name}
-                          onPress={() => p.onOpen(s.site.id)}
-                        >
-                          <SiteTile name={s.site.name} icon={s.site.icon} />
-                          <span className="hm-nm">
-                            <b>{s.site.name}</b>
-                            <span className="hm-mono">{repoOf(s)}</span>
-                          </span>
-                        </RowButton>
-                        <IconButton
-                          label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`}
-                          pressed={p.pins.has(s.site.id)}
-                          onPress={() => p.onPin(s.site.id)}
-                        >
-                          <Star on={p.pins.has(s.site.id)} />
-                        </IconButton>
-                      </div>
-                      <dl className="hm-st3">
-                        <div>
-                          <dd>{num(s, "d")}</dd>
-                          <dt>Drafts</dt>
-                        </div>
-                        <div className={cls(s, "c")}>
-                          <dd>{num(s, "c")}</dd>
-                          <dt>Conflicts</dt>
-                        </div>
-                        <div className={cls(s, "h")}>
-                          <dd>{num(s, "h")}</dd>
-                          <dt>Health</dt>
-                        </div>
-                      </dl>
-                      <div className="hm-bdg">
-                        <Badges s={s} />
-                      </div>
-                      <span className="hm-muted">{lastText(s.site.id)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="hm-rows" role="list">
-                <RowHeader
-                  columns={`${ROW} 28px`}
-                  narrowColumns={`${ROW_NARROW} 28px`}
-                  narrow={narrow}
+            <div className="hm-rows" role="list">
+              <RowHeader
+                columns={`${ROW} 28px`}
+                narrowColumns={`${ROW_NARROW} 28px`}
+                narrow={narrow}
+              >
+                <span />
+                <span>Site</span>
+                <span className="hm-r">Drafts</span>
+                <span className="hm-r">Conflicts</span>
+                <span className="hm-r">Health</span>
+                {!narrow && <span>Status</span>}
+                <span />
+              </RowHeader>
+              {g.items.map((s) => (
+                <div
+                  key={s.site.id}
+                  role="listitem"
+                  className={`hm-row${tone(s)}${s.overview ? "" : " unav"}`}
                 >
-                  <span />
-                  <span>Site</span>
-                  <span className="hm-r">Drafts</span>
-                  <span className="hm-r">Conflicts</span>
-                  <span className="hm-r">Health</span>
-                  {!narrow && <span>Status</span>}
-                  <span />
-                </RowHeader>
-                {g.items.map((s) => (
-                  <div
-                    key={s.site.id}
-                    role="listitem"
-                    className={`hm-row${tone(s)}${s.overview ? "" : " unav"}`}
+                  <RowButton
+                    columns={ROW}
+                    narrowColumns={ROW_NARROW}
+                    narrow={narrow}
+                    data-site={s.site.id}
+                    aria-label={s.site.name}
+                    onPress={() => p.onOpen(s.site.id)}
                   >
-                    <RowButton
-                      columns={ROW}
-                      narrowColumns={ROW_NARROW}
-                      narrow={narrow}
-                      data-site={s.site.id}
-                      aria-label={s.site.name}
-                      onPress={() => p.onOpen(s.site.id)}
-                    >
-                      <SiteTile name={s.site.name} icon={s.site.icon} />
-                      <span className="hm-nm">
-                        <b>{s.site.name}</b>
-                        <span>{lastText(s.site.id)}</span>
+                    <SiteTile name={s.site.name} icon={s.site.icon} />
+                    <span className="hm-nm">
+                      <b>{s.site.name}</b>
+                      <span>{lastText(s.site.id)}</span>
+                    </span>
+                    <span className="hm-num">{num(s, "d")}</span>
+                    <span className={`hm-num ${cls(s, "c")}`}>{num(s, "c")}</span>
+                    <span className={`hm-num ${cls(s, "h")}`}>{num(s, "h")}</span>
+                    {!narrow && (
+                      <span className="hm-bdg">
+                        <Badges s={s} />
                       </span>
-                      <span className="hm-num">{num(s, "d")}</span>
-                      <span className={`hm-num ${cls(s, "c")}`}>{num(s, "c")}</span>
-                      <span className={`hm-num ${cls(s, "h")}`}>{num(s, "h")}</span>
-                      {!narrow && (
-                        <span className="hm-bdg">
-                          <Badges s={s} />
-                        </span>
-                      )}
-                    </RowButton>
-                    <IconButton
-                      label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`}
-                      pressed={p.pins.has(s.site.id)}
-                      onPress={() => p.onPin(s.site.id)}
-                    >
-                      <Star on={p.pins.has(s.site.id)} />
-                    </IconButton>
-                  </div>
-                ))}
-              </div>
-            )}
+                    )}
+                  </RowButton>
+                  <IconButton
+                    label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`}
+                    pressed={p.pins.has(s.site.id)}
+                    onPress={() => p.onPin(s.site.id)}
+                  >
+                    <Star on={p.pins.has(s.site.id)} />
+                  </IconButton>
+                </div>
+              ))}
+            </div>
           </div>
         ))}
         {p.query && (

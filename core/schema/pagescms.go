@@ -131,6 +131,9 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 		if c.Fields, err = pagesCMSFields(n, c.Name, 1, w); err != nil {
 			return Schema{}, err
 		}
+		if c.View, err = readView(n, c.Name, c.Fields, false, w); err != nil {
+			return Schema{}, err
+		}
 		finishCollection(&c)
 		w.checkFilename(c)
 		s.Collections = append(s.Collections, c)

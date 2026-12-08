@@ -59,19 +59,12 @@ describe("Home at scale", () => {
     ).toBeTruthy();
   });
 
-  it("a few sites show as cards with no filter bar; many show as rows with one", async () => {
+  it("a few sites show as rows with no filter bar", async () => {
     show(4);
     await screen.findByRole("region", { name: "Site list" });
     expect(screen.queryByPlaceholderText(/Filter/)).toBeNull();
-    expect(screen.getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("over 12 sites default to rows, and a chosen layout is remembered", async () => {
-    const user = show(14);
-    await screen.findByPlaceholderText("Filter 14 sites");
-    expect(screen.getByRole("radio", { name: "Rows" }).getAttribute("aria-checked")).toBe("true");
-    await user.click(screen.getByRole("radio", { name: "Cards" }));
-    expect(localStorage.getItem("omasiv.home.view")).toBe('"grid"');
+    expect(screen.queryByRole("radio", { name: "Cards" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Rows" })).toBeNull();
   });
 
   it("filters by name and clears", async () => {

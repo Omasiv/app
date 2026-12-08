@@ -6,6 +6,7 @@ import {
 import type {
   Collection as BoundCollection,
   Field as BoundField,
+  ListView as BoundListView,
   Schema as BoundSchema,
 } from "../../../bindings/github.com/omasiv/app/core/schema";
 import type {
@@ -15,6 +16,7 @@ import type {
   FieldType,
   FileFormat,
   Format,
+  ListView,
   Schema,
   SchemaSource,
 } from "@omasiv/bridge";
@@ -40,6 +42,21 @@ export const toField = (f: BoundField): Field => ({
   ...(f.key ? { key: f.key } : {}),
 });
 
+// toView copies a bound view, leaving out what is not set.
+const toView = (v: BoundListView): ListView => ({
+  ...(v.fields?.length ? { fields: v.fields } : {}),
+  ...(v.sort?.length ? { sort: v.sort } : {}),
+  ...(v.search?.length ? { search: v.search } : {}),
+  ...(v.default?.sort || v.default?.order
+    ? {
+        default: {
+          ...(v.default.sort ? { sort: v.default.sort } : {}),
+          ...(v.default.order ? { order: v.default.order as "asc" | "desc" } : {}),
+        },
+      }
+    : {}),
+});
+
 const toCollection = (c: BoundCollection): Collection => ({
   name: c.name,
   ...(c.label ? { label: c.label } : {}),
@@ -50,6 +67,7 @@ const toCollection = (c: BoundCollection): Collection => ({
   ...(c.urlGuess ? { urlGuess: c.urlGuess } : {}),
   format: c.format as Format,
   fields: (c.fields ?? []).map(toField),
+  ...(c.view ? { view: toView(c.view) } : {}),
 });
 
 const toSchema = (s: BoundSchema): Schema => ({

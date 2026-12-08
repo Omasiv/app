@@ -137,3 +137,49 @@ func TestOmasivReadsACollectionIcon(t *testing.T) {
 		t.Fatalf("icons = %q, %q", s.Collections[0].Icon, s.Collections[1].Icon)
 	}
 }
+
+func TestOmasivReadsAndWritesView(t *testing.T) {
+	src := []byte(
+		"version: 1\ncollections:\n  - name: projects\n    path: content/projects\n    view:\n      fields: [date, tags]\n      sort: [date, title]\n      search: [tags]\n      default: {sort: date, order: desc}\n    fields:\n      - {name: title, type: string}\n      - {name: date, type: date}\n      - {name: tags, type: list}\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
+	)
+	s, err := ParseOmasiv(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := s.Collections[0].View
+	if v == nil || strings.Join(v.Fields, " ") != "date tags" || strings.Join(v.Sort, " ") != "date title" ||
+		strings.Join(v.Search, " ") != "tags" || v.Default == nil || v.Default.Sort != "date" || v.Default.Order != "desc" {
+		t.Fatalf("view = %+v", v)
+	}
+	if s.Collections[1].View != nil {
+		t.Fatalf("default view = %+v", s.Collections[1].View)
+	}
+	// Clearing the view removes the block; an unset view is not written.
+	cs := s.Collections
+	cs[0].View = nil
+	out, err := WriteOmasiv(src, cs, s.Media)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(out), "view:") {
+		t.Fatalf("empty view written:\n%s", out)
+	}
+	cs[0].View = &ListView{Fields: []string{"tags"}}
+	out, err = WriteOmasiv(src, cs, s.Media)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := ParseOmasiv(out)
+	if err != nil || back.Collections[0].View == nil || strings.Join(back.Collections[0].View.Fields, " ") != "tags" {
+		t.Fatalf("round trip: %v\n%s", err, out)
+	}
+	for _, bad := range []string{
+		strings.Replace(string(src), "[date, tags]", "[nope]", 1),
+		strings.Replace(string(src), "order: desc", "order: up", 1),
+		strings.Replace(string(src), "default: {sort: date", "default: {sort: nope", 1),
+	} {
+		if _, err := ParseOmasiv([]byte(bad)); err == nil {
+			t.Fatalf("an invalid view was accepted:\n%s", bad)
+		}
+	}
+}

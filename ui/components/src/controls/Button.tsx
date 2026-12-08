@@ -32,6 +32,18 @@ const Frame = styled(View, {
         // A text link starts at the left and wraps from there, not centred.
         justifyContent: "flex-start",
       },
+      // A column heading that sorts: the words only, muted, lit when pointed at, in the text's own size.
+      heading: {
+        backgroundColor: "transparent",
+        borderColor: "transparent",
+        height: "auto",
+        paddingHorizontal: 0,
+        borderRadius: 0,
+        justifyContent: "flex-start",
+        // The words and the sort arrow sit in one line, the arrow level with the words.
+        flexDirection: "row",
+        alignItems: "center",
+      },
     },
     size: {
       default: {},
@@ -63,6 +75,7 @@ const Label = styled(Text, {
       ghost: {},
       dangerQuiet: { color: "$red" },
       link: { color: "$accent", textAlign: "left" },
+      heading: { color: "$muted" },
     },
     size: { default: {}, small: { fontSize: "label" }, row: { fontSize: "label" }, pill: {} },
     engaged: { true: { color: "$accent" } },
@@ -71,7 +84,7 @@ const Label = styled(Text, {
 
 export interface ButtonProps {
   /** `dangerQuiet` is a destructive action that opens a confirm; `danger` is the confirm itself. `link` is a text action in the accent colour, for use inside a line of text. */
-  variant?: "default" | "primary" | "danger" | "dangerQuiet" | "ghost" | "link";
+  variant?: "default" | "primary" | "danger" | "dangerQuiet" | "ghost" | "link" | "heading";
   /** `row`: 28 px, to sit in a dense row of settings controls beside an IconButton. */
   size?: "default" | "small" | "row" | "pill";
   icon?: ReactNode;

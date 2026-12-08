@@ -240,6 +240,11 @@ export class Collection {
     "format": Format;
     "fields": Field[];
 
+    /**
+     * View sets up the entry list (nil = the default list: the tags as columns).
+     */
+    "view"?: ListView | null;
+
     /** Creates a new Collection instance. */
     constructor($$source: Partial<Collection> = {}) {
         if (!("name" in $$source)) {
@@ -266,9 +271,13 @@ export class Collection {
      */
     static createFrom($$source: any = {}): Collection {
         const $$createField8_0 = $$createType5;
+        const $$createField9_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
             $$parsedSource["fields"] = $$createField8_0($$parsedSource["fields"]);
+        }
+        if ("view" in $$parsedSource) {
+            $$parsedSource["view"] = $$createField9_0($$parsedSource["view"]);
         }
         return new Collection($$parsedSource as Partial<Collection>);
     }
@@ -317,7 +326,7 @@ export class Devto {
      * Creates a new Devto instance from a string or object.
      */
     static createFrom($$source: any = {}): Devto {
-        const $$createField3_0 = $$createType7;
+        const $$createField3_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -436,7 +445,7 @@ export class Fediverse {
      * Creates a new Fediverse instance from a string or object.
      */
     static createFrom($$source: any = {}): Fediverse {
-        const $$createField4_0 = $$createType9;
+        const $$createField4_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField4_0($$parsedSource["collections"]);
@@ -582,7 +591,7 @@ export class Field {
      * Creates a new Field instance from a string or object.
      */
     static createFrom($$source: any = {}): Field {
-        const $$createField9_0 = $$createType10;
+        const $$createField9_0 = $$createType12;
         const $$createField11_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
@@ -734,6 +743,85 @@ export enum Format {
 };
 
 /**
+ * ListDefault is the order a list opens in: a column name, and "asc" or "desc".
+ */
+export class ListDefault {
+    "sort"?: string;
+    "order"?: string;
+
+    /** Creates a new ListDefault instance. */
+    constructor($$source: Partial<ListDefault> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ListDefault instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ListDefault {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ListDefault($$parsedSource as Partial<ListDefault>);
+    }
+}
+
+/**
+ * ListView sets up a collection's entry list. It has the shape of Pages CMS's
+ * view block, so the same settings read from .pages.yml and are written to
+ * omasiv.yml unchanged.
+ */
+export class ListView {
+    /**
+     * columns shown, in order; empty = the tags
+     */
+    "fields"?: string[];
+
+    /**
+     * columns a reader may sort by; empty = all
+     */
+    "sort"?: string[];
+
+    /**
+     * fields the search box matches, besides the title
+     */
+    "search"?: string[];
+
+    /**
+     * the order the list opens in
+     */
+    "default"?: ListDefault | null;
+
+    /** Creates a new ListView instance. */
+    constructor($$source: Partial<ListView> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ListView instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ListView {
+        const $$createField0_0 = $$createType12;
+        const $$createField1_0 = $$createType12;
+        const $$createField2_0 = $$createType12;
+        const $$createField3_0 = $$createType14;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField0_0($$parsedSource["fields"]);
+        }
+        if ("sort" in $$parsedSource) {
+            $$parsedSource["sort"] = $$createField1_0($$parsedSource["sort"]);
+        }
+        if ("search" in $$parsedSource) {
+            $$parsedSource["search"] = $$createField2_0($$parsedSource["search"]);
+        }
+        if ("default" in $$parsedSource) {
+            $$parsedSource["default"] = $$createField3_0($$parsedSource["default"]);
+        }
+        return new ListView($$parsedSource as Partial<ListView>);
+    }
+}
+
+/**
  * Media is one place a site keeps images, and how pages refer to them. A site
  * may have several; the first is the default.
  */
@@ -788,7 +876,7 @@ export class Media {
      * Creates a new Media instance from a string or object.
      */
     static createFrom($$source: any = {}): Media {
-        const $$createField5_0 = $$createType12;
+        const $$createField5_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("s3" in $$parsedSource) {
             $$parsedSource["s3"] = $$createField5_0($$parsedSource["s3"]);
@@ -839,7 +927,7 @@ export class Micropub {
      * Creates a new Micropub instance from a string or object.
      */
     static createFrom($$source: any = {}): Micropub {
-        const $$createField3_0 = $$createType14;
+        const $$createField3_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -1052,15 +1140,15 @@ export class Schema {
      * Creates a new Schema instance from a string or object.
      */
     static createFrom($$source: any = {}): Schema {
-        const $$createField3_0 = $$createType16;
-        const $$createField4_0 = $$createType18;
-        const $$createField5_0 = $$createType20;
-        const $$createField7_0 = $$createType22;
-        const $$createField9_0 = $$createType24;
-        const $$createField11_0 = $$createType26;
-        const $$createField13_0 = $$createType28;
-        const $$createField15_0 = $$createType30;
-        const $$createField16_0 = $$createType10;
+        const $$createField3_0 = $$createType20;
+        const $$createField4_0 = $$createType22;
+        const $$createField5_0 = $$createType24;
+        const $$createField7_0 = $$createType26;
+        const $$createField9_0 = $$createType28;
+        const $$createField11_0 = $$createType30;
+        const $$createField13_0 = $$createType32;
+        const $$createField15_0 = $$createType34;
+        const $$createField16_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -1135,28 +1223,32 @@ const $$createType2 = BlueskyCollection.createFrom;
 const $$createType3 = $Create.Map($Create.Any, $$createType2);
 const $$createType4 = Field.createFrom;
 const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = DevtoCollection.createFrom;
-const $$createType7 = $Create.Map($Create.Any, $$createType6);
-const $$createType8 = FediverseCollection.createFrom;
+const $$createType6 = ListView.createFrom;
+const $$createType7 = $Create.Nullable($$createType6);
+const $$createType8 = DevtoCollection.createFrom;
 const $$createType9 = $Create.Map($Create.Any, $$createType8);
-const $$createType10 = $Create.Array($Create.Any);
-const $$createType11 = S3Config.createFrom;
-const $$createType12 = $Create.Nullable($$createType11);
-const $$createType13 = MicropubCollection.createFrom;
-const $$createType14 = $Create.Map($Create.Any, $$createType13);
-const $$createType15 = Collection.createFrom;
-const $$createType16 = $Create.Array($$createType15);
-const $$createType17 = File.createFrom;
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = Atproto.createFrom;
-const $$createType20 = $Create.Nullable($$createType19);
-const $$createType21 = Fediverse.createFrom;
-const $$createType22 = $Create.Nullable($$createType21);
-const $$createType23 = Bluesky.createFrom;
+const $$createType10 = FediverseCollection.createFrom;
+const $$createType11 = $Create.Map($Create.Any, $$createType10);
+const $$createType12 = $Create.Array($Create.Any);
+const $$createType13 = ListDefault.createFrom;
+const $$createType14 = $Create.Nullable($$createType13);
+const $$createType15 = S3Config.createFrom;
+const $$createType16 = $Create.Nullable($$createType15);
+const $$createType17 = MicropubCollection.createFrom;
+const $$createType18 = $Create.Map($Create.Any, $$createType17);
+const $$createType19 = Collection.createFrom;
+const $$createType20 = $Create.Array($$createType19);
+const $$createType21 = File.createFrom;
+const $$createType22 = $Create.Array($$createType21);
+const $$createType23 = Atproto.createFrom;
 const $$createType24 = $Create.Nullable($$createType23);
-const $$createType25 = Micropub.createFrom;
+const $$createType25 = Fediverse.createFrom;
 const $$createType26 = $Create.Nullable($$createType25);
-const $$createType27 = Devto.createFrom;
+const $$createType27 = Bluesky.createFrom;
 const $$createType28 = $Create.Nullable($$createType27);
-const $$createType29 = Media.createFrom;
-const $$createType30 = $Create.Array($$createType29);
+const $$createType29 = Micropub.createFrom;
+const $$createType30 = $Create.Nullable($$createType29);
+const $$createType31 = Devto.createFrom;
+const $$createType32 = $Create.Nullable($$createType31);
+const $$createType33 = Media.createFrom;
+const $$createType34 = $Create.Array($$createType33);

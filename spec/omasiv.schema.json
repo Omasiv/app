@@ -75,7 +75,24 @@
         "path": { "type": "string" },
         "filename": { "type": "string" },
         "format": { "enum": ["yaml-frontmatter", "toml-frontmatter", "json-frontmatter"] },
-        "sort": { "type": "string" },
+        "view": {
+          "type": "object",
+          "description": "How the entry list is set up. The same shape as Pages CMS's view block.",
+          "additionalProperties": false,
+          "properties": {
+            "fields": { "type": "array", "items": { "type": "string" } },
+            "sort": { "type": "array", "items": { "type": "string" } },
+            "search": { "type": "array", "items": { "type": "string" } },
+            "default": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sort": { "type": "string" },
+                "order": { "enum": ["asc", "desc"] }
+              }
+            }
+          }
+        },
         "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
       }
     },

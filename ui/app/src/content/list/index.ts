@@ -5,7 +5,3 @@ export { useSelection } from "./useSelection";
 export type { Selection } from "./useSelection";
 export { runBulk } from "./bulk";
 export type { BulkAction, BulkOutcome } from "./bulk";
-export { EntryCard } from "./EntryCard";
-export type { EntryCardProps } from "./EntryCard";
-export { ViewToggle } from "./ViewToggle";
-export type { EntryView, ViewToggleProps } from "./ViewToggle";

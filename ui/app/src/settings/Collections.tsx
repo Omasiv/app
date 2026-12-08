@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon } from "@omasiv/components";
+import { ArrowDownIcon, ArrowUpIcon, toast, type NavIconName } from "@omasiv/components";
 import {
   Badge,
   Button,
@@ -15,12 +15,14 @@ import {
   Sheet,
   TextField,
   Chip,
+  OrderedList,
+  Popover,
   RowButton,
 } from "@omasiv/components";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { FieldRules } from "./FieldRules";
 import { SaveContext, useHeaderSave } from "./headerSave";
-import { explain, OfflineNote, useOnline } from "../sync";
+import { explain } from "../sync";
 import {
   conflictOf,
   errorText,
@@ -34,6 +36,7 @@ import {
   type SiteSummary,
 } from "@omasiv/bridge";
 import { Busy, SkelSettings } from "../loading";
+import { listColumns } from "../content/list/query";
 
 const TYPES: FieldType[] = [
   "string",
@@ -87,11 +90,109 @@ function keyOf(o: object): number {
   if (k === undefined) keyed.set(o, (k = ++nextKey));
   return k;
 }
+
+const LISTABLE_TYPES: FieldType[] = [
+  "string",
+  "text",
+  "number",
+  "boolean",
+  "date",
+  "datetime",
+  "select",
+  "image",
+  "relation",
+  "ref",
+];
+
+/**
+ * Whether a field can be a column in the entry list: a single value or a list of single values.
+ * Objects, markdown bodies and raw blocks cannot, nor can a list of them.
+ */
+function listableField(f: Field): boolean {
+  if (f.type !== "list") return LISTABLE_TYPES.includes(f.type);
+  return !["object", "markdown", "raw", "list"].includes(f.of ?? "string");
+}
+
+/**
+ * The sidebar icon, shown alone. A press opens the choices; picking one closes it. Auto is the icon
+ * the name gives.
+ */
+function IconPicker({
+  value,
+  auto,
+  onChange,
+}: {
+  value?: NavIconName;
+  auto: NavIconName;
+  onChange(icon: NavIconName | undefined): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const pick = (icon: NavIconName | undefined) => {
+    onChange(icon);
+    setOpen(false);
+  };
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      label="Sidebar icon"
+      trigger={
+        <IconButton
+          label={`Sidebar icon: ${value ?? `Automatic (${auto})`}`}
+          title={`Sidebar icon: ${value ?? `automatic, ${auto}`}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+        >
+          <NavIcon name={value ?? auto} />
+        </IconButton>
+      }
+    >
+      <div className="ss-icon-pop">
+        <Chip
+          type="button"
+          role="radio"
+          checked={!value}
+          aria-label={`Automatic (${auto})`}
+          title={`Automatic: ${auto}, from the name`}
+          onPress={() => pick(undefined)}
+        >
+          Auto
+        </Chip>
+        {COLLECTION_ICONS.map((n) => (
+          <Chip
+            key={n}
+            role="radio"
+            checked={value === n}
+            aria-label={`Icon: ${n}`}
+            title={n}
+            onPress={() => pick(n)}
+          >
+            <NavIcon name={n} />
+          </Chip>
+        ))}
+      </div>
+    </Popover>
+  );
+}
+
 /** Returns a copy of next that keeps prev's row id. */
 function keep<T extends object>(prev: T, next: T): T {
   keyed.set(next, keyOf(prev));
   return next;
 }
+
+/** The list with the entries at a and b exchanged. */
+function swap<T>(xs: T[], a: number, b: number): T[] {
+  const out = [...xs];
+  [out[a], out[b]] = [out[b], out[a]];
+  return out;
+}
+
+/**
+ * The file's body is a markdown field named body; it is not edited as a field, so the table leaves
+ * it out. It stays in the collection, where it is.
+ */
+const isBody = (f: Field) => f.name === "body" && f.type === "markdown";
 
 function move<T>(xs: T[], i: number, d: number): T[] {
   const j = i + d;
@@ -147,21 +248,25 @@ function FieldsEditor({
   sub?: boolean;
 }) {
   const set = (i: number, f: Field) => onChange(fields.map((x, k) => (k === i ? keep(x, f) : x)));
+  // The rows the table shows, by their place in fields; the arrows move past hidden ones.
+  const shown = fields.flatMap((f, i) => (isBody(f) ? [] : [i]));
   return (
     <div className="pr-fields-editor">
       {!sub && (
         <div className="ss-ft h" aria-hidden="true">
-          <span></span>
+          <span className="ss-cc">ORDER</span>
           <span>NAME</span>
           <span>LABEL</span>
           <span>TYPE</span>
-          <span>REQUIRED</span>
-          <span>UNIQUE</span>
+          <span className="ss-cc">REQUIRED</span>
+          <span className="ss-cc">UNIQUE</span>
           <span></span>
         </div>
       )}
       {fields.map((f, i) => {
+        if (isBody(f)) return null;
         const id = `${path}.${keyOf(f)}`;
+        const pos = shown.indexOf(i);
         const nests = f.type === "object" || (f.type === "list" && f.of === "object");
         const kind = f.type === "list" ? f.of : f.type;
         const canUnique = f.type === "string" || f.type === "number";
@@ -172,16 +277,16 @@ function FieldsEditor({
                 <IconButton
                   size="small"
                   label={`Move ${f.name || "field"} up`}
-                  disabled={i === 0}
-                  onPress={() => onChange(move(fields, i, -1))}
+                  disabled={pos <= 0}
+                  onPress={() => onChange(swap(fields, i, shown[pos - 1]))}
                 >
                   <ArrowUpIcon size={14} strokeWidth={2} />
                 </IconButton>
                 <IconButton
                   size="small"
                   label={`Move ${f.name || "field"} down`}
-                  disabled={i === fields.length - 1}
-                  onPress={() => onChange(move(fields, i, 1))}
+                  disabled={pos === shown.length - 1}
+                  onPress={() => onChange(swap(fields, i, shown[pos + 1]))}
                 >
                   <ArrowDownIcon size={14} strokeWidth={2} />
                 </IconButton>
@@ -220,22 +325,24 @@ function FieldsEditor({
                   </option>
                 ))}
               </Select>
-              <Checkbox
-                label={null}
-                aria-label="Required"
-                checked={!!f.required}
-                onChange={(v) => set(i, { ...f, required: v || undefined })}
-              />
-              {canUnique ? (
+              <span className="ss-cc">
                 <Checkbox
                   label={null}
-                  aria-label="Unique: no other entry has the same value"
-                  checked={!!f.unique}
-                  onChange={(v) => set(i, { ...f, unique: v || undefined })}
+                  aria-label="Required"
+                  checked={!!f.required}
+                  onChange={(v) => set(i, { ...f, required: v || undefined })}
                 />
-              ) : (
-                <span />
-              )}
+              </span>
+              <span className="ss-cc">
+                {canUnique ? (
+                  <Checkbox
+                    label={null}
+                    aria-label="Unique: no other entry has the same value"
+                    checked={!!f.unique}
+                    onChange={(v) => set(i, { ...f, unique: v || undefined })}
+                  />
+                ) : null}
+              </span>
               <IconButton
                 label={`Remove field ${f.name || i + 1}`}
                 onPress={() => onChange(fields.filter((_, k) => k !== i))}
@@ -385,15 +492,11 @@ export function Collections({
   const [snapshot, setSnapshot] = useState<CollectionEdit | null>(null); // the row as it was when its panel opened; null for a new one
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [stale, setStale] = useState(false);
-  const [status, setStatus] = useState("");
-  const online = useOnline();
   const [focusUrl, setFocusUrl] = useState(false);
   const inShell = useContext(SaveContext) !== null;
 
   const load = useCallback(async () => {
     setError("");
-    setStale(false);
     try {
       const s = await bridge.getSchema(site.id);
       setSchema(s);
@@ -438,22 +541,28 @@ export function Collections({
     }
     setBusy(true);
     setError("");
-    setStatus("");
     try {
       const s = await bridge.saveCollections(site.id, schema.collections, list);
       setSchema(s);
       setList(s.collections.map((c) => ({ was: c.name, collection: c })));
-      setStatus("Collections saved to omasiv.yml");
+      toast({ title: "Collections saved on this device", kind: "success" });
       onChanged();
     } catch (e) {
-      setError(explain(e, "Saving the collections"));
-      setStale(conflictOf(e)?.kind === "stale");
+      const stale = conflictOf(e)?.kind === "stale";
+      toast({
+        title: "Couldn't save the collections",
+        body: explain(e, "Saving the collections"),
+        kind: "error",
+        action: stale
+          ? { label: "Reload (discards these edits)", onPress: () => void load() }
+          : undefined,
+      });
     } finally {
       setBusy(false);
     }
   };
 
-  useHeaderSave({ dirty: dirty && online, busy, save });
+  useHeaderSave({ dirty, busy, save });
   if (!schema)
     return error ? <Notice kind="error">{error}</Notice> : <SkelSettings sections={1} rows={4} />;
   const media = (schema.media ?? []).map((m) => m.name);
@@ -508,97 +617,79 @@ export function Collections({
             aria-label={`Collection ${c.name || "(new)"}`}
             role="group"
           >
-            <div className="ss-grid2">
-              <TextField
-                label="Label"
-                value={c.label ?? ""}
-                onChange={(v) => setAt(i, { ...c, label: v || undefined })}
-              />
-              <TextField
-                label="Name"
-                value={c.name}
-                onChange={(v) => setAt(i, { ...c, name: v })}
-                input={{ spellCheck: false }}
-              />
-              <TextField
-                label="Folder"
-                changed={
-                  !!e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path
-                }
-                value={c.path}
-                onChange={(v) => setAt(i, { ...c, path: v })}
-                placeholder="content/posts"
-                input={{ spellCheck: false }}
-              />
-              <TextField
-                label="New file names"
-                help={hasToken(c.filename) ? undefined : "Needs a token like {slug}"}
-                value={c.filename}
-                onChange={(v) => setAt(i, { ...c, filename: v })}
-                placeholder="{slug}.md"
-                input={{ spellCheck: false, "aria-invalid": !hasToken(c.filename) || undefined }}
-              />
-              <fieldset className="ss-icons" role="radiogroup" aria-label="Icon">
-                <legend>
-                  Icon <small>in the sidebar</small>
-                </legend>
-                <Chip
-                  type="button"
-                  role="radio"
-                  checked={!c.icon}
-                  aria-label={`Automatic (${collectionIcon({ ...c, icon: undefined })})`}
-                  title={`Automatic: ${collectionIcon({ ...c, icon: undefined })}, from the name`}
-                  onPress={() => setAt(i, { ...c, icon: undefined })}
-                >
-                  Auto
-                </Chip>
-                {COLLECTION_ICONS.map((n) => (
-                  <Chip
-                    key={n}
-                    role="radio"
-                    checked={c.icon === n}
-                    aria-label={`Icon: ${n}`}
-                    title={n}
-                    onPress={() => setAt(i, { ...c, icon: n })}
-                  >
-                    <NavIcon name={n} />
-                  </Chip>
-                ))}
-              </fieldset>
-              <div className="ss-cell">
-                <TextField
-                  label="Page address"
-                  value={c.url ?? ""}
-                  onChange={(v) => setAt(i, { ...c, url: v || undefined })}
-                  placeholder={c.urlGuess ? "Not set" : "/posts/{slug}/"}
-                  input={{ autoFocus: focusUrl, spellCheck: false }}
-                />
-                {!c.url && c.urlGuess && (
-                  <div className="ss-guess-menu">
-                    <RowButton
-                      appearance="suggestion"
-                      title="Use this address"
-                      // Pressed before the field loses focus, which would close the menu and swallow the click.
-                      onMouseDown={(ev) => {
-                        ev.preventDefault();
-                        setAt(i, { ...c, url: c.urlGuess });
-                      }}
-                      onPress={() => setAt(i, { ...c, url: c.urlGuess })}
-                    >
-                      <small>Guessed from the folder</small>
-                      <span className="ss-guess-row">
-                        <code>{c.urlGuess}</code>
-                        <span>Use it</span>
-                      </span>
-                    </RowButton>
+            <section className="ss-sec" aria-label="Details">
+              <h3 className="ss-sec-title">Details</h3>
+              <div className="ss-grid2">
+                <div className="ss-icon-label">
+                  <div className="ss-icon-slot">
+                    <IconPicker
+                      value={COLLECTION_ICONS.find((n) => n === c.icon)}
+                      auto={collectionIcon({ ...c, icon: undefined })}
+                      onChange={(icon) => setAt(i, { ...c, icon })}
+                    />
                   </div>
-                )}
-              </div>
-              <label>
-                Format
+                  <TextField
+                    label="Label"
+                    value={c.label ?? ""}
+                    onChange={(v) => setAt(i, { ...c, label: v || undefined })}
+                  />
+                </div>
+                <TextField
+                  label="Name"
+                  value={c.name}
+                  onChange={(v) => setAt(i, { ...c, name: v })}
+                  input={{ spellCheck: false }}
+                />
+                <TextField
+                  label="Folder"
+                  changed={
+                    !!e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path
+                  }
+                  value={c.path}
+                  onChange={(v) => setAt(i, { ...c, path: v })}
+                  placeholder="content/posts"
+                  input={{ spellCheck: false }}
+                />
+                <TextField
+                  label="New file names"
+                  help={hasToken(c.filename) ? undefined : "Needs a token like {slug}"}
+                  value={c.filename}
+                  onChange={(v) => setAt(i, { ...c, filename: v })}
+                  placeholder="{slug}.md"
+                  input={{ spellCheck: false, "aria-invalid": !hasToken(c.filename) || undefined }}
+                />
+                <div className="ss-cell">
+                  <TextField
+                    label="Page address"
+                    value={c.url ?? ""}
+                    onChange={(v) => setAt(i, { ...c, url: v || undefined })}
+                    placeholder={c.urlGuess ? "Not set" : "/posts/{slug}/"}
+                    input={{ autoFocus: focusUrl, spellCheck: false }}
+                  />
+                  {!c.url && c.urlGuess && (
+                    <div className="ss-guess-menu">
+                      <RowButton
+                        appearance="suggestion"
+                        title="Use this address"
+                        // Pressed before the field loses focus, which would close the menu and swallow the click.
+                        onMouseDown={(ev) => {
+                          ev.preventDefault();
+                          setAt(i, { ...c, url: c.urlGuess });
+                        }}
+                        onPress={() => setAt(i, { ...c, url: c.urlGuess })}
+                      >
+                        <small>Guessed from the folder</small>
+                        <span className="ss-guess-row">
+                          <code>{c.urlGuess}</code>
+                          <span>Use it</span>
+                        </span>
+                      </RowButton>
+                    </div>
+                  )}
+                </div>
                 <Select
-                  bare
-                  label=""
+                  label="Format"
+                  fill
                   value={c.format}
                   onChange={(picked) => setAt(i, { ...c, format: picked as Format })}
                 >
@@ -611,29 +702,89 @@ export function Collections({
                     <option value={c.format}>{c.format}</option>
                   )}
                 </Select>
-              </label>
-            </div>
-            {e.was &&
-              (e.was !== c.name ||
-                c.path !== schema.collections.find((x) => x.name === e.was)?.path) && (
-                <div className="ss-pad">
-                  <Notice kind="warn">
-                    Renaming or moving a collection doesn't move its files; move them in the
-                    repository yourself.
-                  </Notice>
+              </div>
+              {e.was &&
+                (e.was !== c.name ||
+                  c.path !== schema.collections.find((x) => x.name === e.was)?.path) && (
+                  <div className="ss-pad">
+                    <Notice kind="warn">
+                      Renaming or moving a collection doesn't move its files; move them in the
+                      repository yourself.
+                    </Notice>
+                  </div>
+                )}
+            </section>
+            <section className="ss-sec" aria-label="List page">
+              <h3 className="ss-sec-title">List page</h3>
+              <div className="ss-grid2">
+                <div className="ss-list-cols">
+                  <span className="ss-listed-head">Columns in the entry list</span>
+                  <OrderedList
+                    label="Columns in the entry list"
+                    items={listColumns(c).map((n) => ({
+                      id: n,
+                      label: c.fields.find((f) => f.name === n)?.label || n,
+                    }))}
+                    minItems={1}
+                    onReorder={(from, to) => {
+                      const names = [...listColumns(c)];
+                      const [moved] = names.splice(from, 1);
+                      names.splice(to, 0, moved);
+                      setAt(i, { ...c, view: { ...c.view, fields: names } });
+                    }}
+                    onRemove={(name) =>
+                      setAt(i, {
+                        ...c,
+                        view: {
+                          ...c.view,
+                          fields: listColumns(c).filter((n) => n !== name),
+                        },
+                      })
+                    }
+                  />
+                  <Select
+                    label="Add a column"
+                    value=""
+                    onChange={(name) =>
+                      name &&
+                      setAt(i, {
+                        ...c,
+                        view: { ...c.view, fields: [...listColumns(c), name] },
+                      })
+                    }
+                  >
+                    <option value="">Choose a field…</option>
+                    {c.fields
+                      .filter(
+                        (f) =>
+                          f.name &&
+                          f.name !== "title" &&
+                          listableField(f) &&
+                          !listColumns(c).includes(f.name),
+                      )
+                      .map((f) => (
+                        <option key={f.name} value={f.name}>
+                          {f.label || f.name}
+                        </option>
+                      ))}
+                  </Select>
                 </div>
-              )}
-            <FieldsEditor
-              bridge={bridge}
-              fields={c.fields}
-              media={media}
-              collections={collections}
-              path={`c${id}`}
-              onChange={(fields) => setAt(i, { ...c, fields })}
-            />
-            <p className="ss-hint">
-              A markdown field named <code>body</code> is the file's body.
-            </p>
+              </div>
+            </section>
+            <section className="ss-sec" aria-label="Fields">
+              <h3 className="ss-sec-title">Fields</h3>
+              <FieldsEditor
+                bridge={bridge}
+                fields={c.fields}
+                media={media}
+                collections={collections}
+                path={`c${id}`}
+                onChange={(fields) => setAt(i, { ...c, fields })}
+              />
+              <p className="ss-hint">
+                A markdown field named <code>body</code> is the file's body.
+              </p>
+            </section>
           </div>
         </Sheet>
       );
@@ -645,20 +796,7 @@ export function Collections({
       description="Folders of entries and the fields their front matter has."
     >
       {SOURCE_NOTE[schema.source] && <Notice kind="info">{SOURCE_NOTE[schema.source]}</Notice>}
-      {error && (
-        <Notice
-          kind="error"
-
-          actions={
-            stale ? (
-              <Button onPress={() => void load()}>Reload (discards these edits)</Button>
-            ) : undefined
-          }
-        >
-          {error}
-        </Notice>
-      )}
-      {status && <Notice kind="success">{status}</Notice>}
+      {error && <Notice kind="error">{error}</Notice>}
       <Panel>
         {list.map((e, i) => {
           const c = e.collection;
@@ -760,14 +898,13 @@ export function Collections({
         {!inShell && (
           <Button
             variant="primary"
-            disabled={!dirty || !!busy || !online}
+            disabled={!dirty || !!busy}
             onPress={() => void save()}
           >
             <Busy busy={!!busy} busyLabel="Saving…" label="Save collections" />
           </Button>
         )}
       </div>
-      <OfflineNote online={online} needs="Saving the collections" />
       <p className="ss-hint">
         Saving commits omasiv.yml straight to {site.branch}. Removing a collection keeps its files.
       </p>

@@ -76,6 +76,8 @@ type Collection struct {
 	URLGuess string  `json:"urlGuess,omitempty"` // set by Load when URL is "" and a rule can be inferred; never written
 	Format   Format  `json:"format"`
 	Fields   []Field `json:"fields"`
+	// View sets up the entry list (nil = the default list: the tags as columns).
+	View *ListView `json:"view,omitempty"`
 }
 
 // Source says where a schema came from.

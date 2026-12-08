@@ -1,4 +1,4 @@
-import { Button, GridIcon, ListIcon, Notice, Segmented } from "@omasiv/components";
+import { Button, Notice, Segmented } from "@omasiv/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -8,7 +8,7 @@ import { useAddSite } from "../onboarding";
 import { SitesPane } from "./SitesPane";
 import { ActivityPane } from "./ActivityPane";
 import { groupSites, lastActive, type SortKey } from "./homeModel";
-import { loadPins, loadSort, loadView, savePins, saveSort, saveView } from "./homePrefs";
+import { loadPins, loadSort, savePins, saveSort } from "./homePrefs";
 
 export interface HomeProps {
   bridge: Bridge;
@@ -32,7 +32,6 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
   const [stats, setStats] = useState<SiteStats[] | null>(null);
   const [activity, setActivity] = useState<ActivityItem[] | null>(null);
   const [error, setError] = useState("");
-  const [chosen, setChosen] = useState<"grid" | "list" | null>(loadView);
   const [sort, setSort] = useState<SortKey>(loadSort);
   const [pins, setPins] = useState<Set<string>>(() => new Set(loadPins()));
   const [query, setQuery] = useState("");
@@ -64,8 +63,6 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
   });
 
   const count = stats?.length ?? 0;
-  // Up to 12 sites show as cards, more as rows, until someone picks.
-  const view = chosen ?? (count > 12 ? "list" : "grid");
   const last = useMemo(() => lastActive(activity ?? []), [activity]);
   const groups = useMemo(
     () => groupSites(stats ?? [], { pins, sort, query, last }),
@@ -73,10 +70,6 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
   );
   const nameOf = (id: string) => stats?.find((s) => s.site.id === id)?.site.name ?? id;
 
-  const pick = (v: "grid" | "list") => {
-    setChosen(v);
-    saveView(v);
-  };
   const pin = (id: string) =>
     setPins((p) => {
       const n = new Set(p);
@@ -111,26 +104,6 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
         info={stats && <span className="pr-count-pill">{stats.length}</span>}
         actions={
           <>
-            <Segmented<"grid" | "list">
-              compact
-              label="Layout"
-              value={view}
-              onChange={pick}
-              options={[
-                {
-                  value: "grid",
-                  label: "Cards",
-                  iconOnly: true,
-                  icon: <GridIcon size={14} />,
-                },
-                {
-                  value: "list",
-                  label: "Rows",
-                  iconOnly: true,
-                  icon: <ListIcon size={14} />,
-                },
-              ]}
-            />
             <Button variant="primary" onPress={onAddSite}>
               Add site
             </Button>
@@ -169,7 +142,6 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
             <SitesPane
               groups={groups}
               total={count}
-              view={view}
               pins={pins}
               last={last}
               sort={sort}

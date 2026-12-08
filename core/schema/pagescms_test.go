@@ -206,3 +206,49 @@ func TestParsePagesCMSRawCollection(t *testing.T) {
 		t.Errorf("warnings = %q", s.Warnings)
 	}
 }
+
+// A Pages CMS view block sets the entry list. Names this app has no column for are
+// left out with a warning, and the list still loads.
+func TestPagesCMSViewSetsTheList(t *testing.T) {
+	s, err := ParsePagesCMS([]byte(`content:
+  - name: post
+    type: collection
+    path: content/posts
+    view:
+      fields: [title, publishedAt, draft, nope]
+      primary: title
+      sort: [publishedAt, title]
+      search: [title, summary, tags]
+      default:
+        sort: publishedAt
+        order: desc
+    fields:
+      - { name: title, type: string }
+      - { name: publishedAt, type: date }
+      - { name: draft, type: boolean }
+      - { name: summary, type: text }
+      - { name: tags, type: string, list: true }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := s.Collections[0].View
+	if v == nil {
+		t.Fatal("view not read")
+	}
+	if got := strings.Join(v.Fields, " "); got != "title publishedAt draft" {
+		t.Errorf("fields = %q", got)
+	}
+	if got := strings.Join(v.Sort, " "); got != "publishedAt title" {
+		t.Errorf("sort = %q", got)
+	}
+	if got := strings.Join(v.Search, " "); got != "title summary tags" {
+		t.Errorf("search = %q", got)
+	}
+	if v.Default == nil || v.Default.Sort != "publishedAt" || v.Default.Order != "desc" {
+		t.Errorf("default = %+v", v.Default)
+	}
+	if len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], `"nope"`) {
+		t.Errorf("warnings = %q", s.Warnings)
+	}
+}

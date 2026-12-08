@@ -15,6 +15,8 @@ export {
     FieldType,
     File,
     Format,
+    ListDefault,
+    ListView,
     Media,
     Micropub,
     MicropubCollection,

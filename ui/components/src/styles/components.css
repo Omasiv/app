@@ -710,3 +710,44 @@ body.ctl-resizing iframe {
 :root[data-theme="light"] .ow-brand-on-dark {
   display: none;
 }
+
+/* OrderedList: a column-style list of rows, each with a grip to drag and a remove button. */
+.om-ordered {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.om-ordered-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 2px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 13px;
+}
+
+.om-ordered-row[data-dragging] {
+  opacity: 0.6;
+  background: var(--sunk);
+}
+
+.om-ordered-grip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--faint);
+  cursor: grab;
+}
+
+.om-ordered-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}

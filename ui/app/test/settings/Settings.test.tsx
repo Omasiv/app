@@ -229,7 +229,7 @@ describe("Settings validation", () => {
     await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
     await user.type(fresh.getByLabelText(/^folder/i), "content/notes");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await sec.findByRole("status")).toBeTruthy();
+    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const saved = await b.getSchema("site1");
     expect(saved.source).toBe("omasiv.yml");
     expect(saved.collections.map((c) => c.name)).toContain("articles");
@@ -249,32 +249,28 @@ describe("Settings validation", () => {
     await screen.findByRole("region", { name: "Collections" });
     await user.click(screen.getByRole("button", { name: /^edit posts/i }));
     const card = within(screen.getByRole("group", { name: "Collection posts" }));
-    const icons = card.getByRole("radiogroup", { name: "Icon" });
-    // Nothing chosen: automatic, which says what the name gives.
-    expect(
-      within(icons)
-        .getByRole("radio", { name: /^Automatic \(pen\)$/ })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
-    await user.click(within(icons).getByRole("radio", { name: "Icon: briefcase" }));
-    expect(
-      within(icons).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked"),
-    ).toBe("true");
+    // Nothing chosen: the button shows the automatic icon, which the name gives.
+    await user.click(card.getByRole("button", { name: "Sidebar icon: Automatic (pen)" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Sidebar icon" })).getByRole("radio", {
+        name: "Icon: briefcase",
+      }),
+    );
+    expect(card.getByRole("button", { name: "Sidebar icon: briefcase" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await screen.findByRole("status");
+    await screen.findByText("Collections saved on this device");
     expect((await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon).toBe(
       "briefcase",
     );
     // Saving closed the panel: open it again to go back to automatic.
     await user.click(screen.getByRole("button", { name: /^edit posts/i }));
-    const again = within(screen.getByRole("group", { name: "Collection posts" })).getByRole(
-      "radiogroup",
-      { name: "Icon" },
+    const again = within(screen.getByRole("group", { name: "Collection posts" }));
+    await user.click(again.getByRole("button", { name: "Sidebar icon: briefcase" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Sidebar icon" })).getByRole("radio", {
+        name: /^Automatic/,
+      }),
     );
-    expect(
-      within(again).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked"),
-    ).toBe("true");
-    await user.click(within(again).getByRole("radio", { name: /^Automatic/ }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(async () =>
       expect(
@@ -306,7 +302,7 @@ describe("Settings validation", () => {
     await user.type(ref.getByLabelText(/^data file/i), "data/authors.yml");
     await user.type(ref.getByLabelText(/^records under/i), "people");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await sec.findByRole("status")).toBeTruthy();
+    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const fields = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields;
     expect(fields.find((f) => f.name === "series")).toMatchObject({
       type: "relation",
@@ -341,6 +337,7 @@ describe("Settings validation", () => {
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
     await user.type(f.getByLabelText(/^name/i), "slug");
+    await user.click(f.getByRole("button", { name: /^rules for slug/i }));
     expect(f.queryByLabelText(/^message/i)).toBeNull(); // nothing to explain yet
     await user.type(f.getByLabelText(/^min length/i), "3");
     await user.type(f.getByLabelText(/^max length/i), "40");
@@ -354,7 +351,7 @@ describe("Settings validation", () => {
     await waitFor(() => expect(f.getByRole("status").textContent).toBe("Doesn't match"));
     await user.type(f.getByLabelText(/^message/i), "Lower-case letters, digits and dashes");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await sec.findByRole("status", { name: "" })).toBeTruthy();
+    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const saved = (await b.getSchema("site1")).collections
       .find((c) => c.name === "posts")!
       .fields.find((x) => x.name === "slug");
@@ -366,6 +363,25 @@ describe("Settings validation", () => {
       pattern: "[a-z0-9-]+",
       message: "Lower-case letters, digits and dashes",
     });
+  });
+
+  it("leaves the body out of the field table, and keeps it when the collection is saved", async () => {
+    const { b, user } = await show("collections");
+    await screen.findByRole("region", { name: "Collections" });
+    await user.click(screen.getByRole("button", { name: /^edit posts/i }));
+    expect(screen.queryByDisplayValue("body")).toBeNull();
+    await user.click(screen.getAllByRole("button", { name: "Add field" })[0]);
+    await user.type(
+      within(screen.getByRole("group", { name: /^Field \d+$/ })).getByLabelText(/^name/i),
+      "extra",
+    );
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
+    const names = (await b.getSchema("site1")).collections
+      .find((c) => c.name === "posts")!
+      .fields.map((x) => x.name);
+    expect(names).toContain("body");
+    expect(names).toContain("extra");
   });
 
   it("shows the rules for the type: items for a list, a value for a number, nothing for a boolean", async () => {
@@ -394,6 +410,7 @@ describe("Settings validation", () => {
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
+    await user.click(f.getByRole("button", { name: /^rules for this field/i }));
     await user.click(f.getByLabelText(/^pattern/i));
     await user.paste("[a-");
     await user.type(f.getByLabelText(/^try a value/i), "x");
@@ -412,7 +429,7 @@ describe("Settings validation", () => {
     await user.selectOptions(f.getByLabelText(/^collection/i), "pages");
     await user.selectOptions(f.getByLabelText(/^type/i), "string");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await sec.findByRole("status")).toBeTruthy();
+    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const x = (await b.getSchema("site1")).collections
       .find((c) => c.name === "posts")!
       .fields.find((g) => g.name === "x");
@@ -435,7 +452,7 @@ describe("Settings validation", () => {
     await user.clear(input);
     await user.type(input, "/blog/{{slug}/");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await sec.findByRole("status")).toBeTruthy();
+    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     expect((await b.getSchema("site1")).collections[0].url).toBe("/blog/{slug}/");
   });
 

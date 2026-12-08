@@ -136,35 +136,6 @@
 .hm-grp {
   padding: 14px 4px 6px;
 }
-.hm-cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 8px;
-}
-.hm-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  /* Flat: no box; a fill only under the pointer. */
-  border-radius: 10px;
-  background: transparent;
-  height: 100%;
-  box-sizing: border-box;
-}
-.hm-card:hover {
-  background: var(--sunk);
-}
-.hm-cardhd {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
 .hm-nm {
   display: flex;
   flex-direction: column;
@@ -176,40 +147,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.hm-mono {
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 11.5px;
-  color: var(--faint);
-}
-.hm-st3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: 0;
-}
-/* Flat: label over number, no box. */
-.hm-st3 div {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 1px;
-}
-.hm-st3 dd {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.hm-st3 dt {
-  font-size: 11.5px;
-  color: var(--faint);
-}
-.hm-st3 .w dd {
-  color: var(--amber);
-}
-.hm-st3 .e dd {
-  color: var(--red);
 }
 .hm-bdg {
   display: flex;
@@ -243,7 +180,13 @@
   color: var(--faint);
 }
 .hm-adding {
-  border-style: dashed;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--hair);
+  border-radius: 10px;
 }
 .hm-prog {
   height: 4px;

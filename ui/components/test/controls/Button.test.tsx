@@ -31,6 +31,12 @@ describe("Button", () => {
     renderThemed(<Button variant="primary">Go</Button>, { scheme: "dark" });
     expect(css(screen.getByRole("button"), "background-color")).toBe(colors.dark.accent);
   });
+  it("a heading is words only: no fill, no border, no padding, muted", () => {
+    renderThemed(<Button variant="heading">Title</Button>);
+    const b = screen.getByRole("button");
+    expect(css(b, "background-color")).not.toBe(colors.light.panel);
+    expect(parseFloat(css(b, "padding-left"))).toBe(0);
+  });
   it("uses red for danger", () => {
     renderThemed(<Button variant="danger">Delete</Button>);
     expect(css(screen.getByRole("button"), "background-color")).toBe(colors.light.red);

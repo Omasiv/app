@@ -1,11 +1,13 @@
+import { Text } from "@tamagui/core";
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   Badge,
   Button,
   CheckboxGroup,
   Notice,
   PlusIcon,
   RowButton,
-  Select,
   Tooltip,
   WarnIcon,
 } from "@omasiv/components";
@@ -26,15 +28,16 @@ import {
 import { useCommands } from "@omasiv/commands";
 import {
   applyQuery,
-  EntryCard,
-  entryTags,
+  cellText,
+  listColumns,
   entryWarning,
+  openingOrder,
+  searchFields,
+  sortableBy,
   selectionRuns,
   recallList,
   rememberList,
   useSelection,
-  ViewToggle,
-  type EntryView,
   type Filters,
   type SortKey,
 } from "./list";
@@ -79,9 +82,13 @@ export function EntryList({
   // The last list shows at once (even after a restart); the fresh one replaces it when read.
   const [list, setList] = useState<List | null>(() => recallEntries(key));
   const [error, setError] = useState("");
-  const [filters, setFilters] = useState<Filters>(() => recallList(key).filters);
-  const [sort, setSort] = useState<SortKey>(() => recallList(key).sort);
-  const [view, setView] = useState<EntryView>(() => recallList(key).view ?? "list");
+  const [filters, setFilters] = useState<Filters>(
+    () => recallList(key, openingOrder(collection)).filters,
+  );
+  const [sort, setSort] = useState<SortKey>(() => recallList(key, openingOrder(collection)).sort);
+  const [desc, setDesc] = useState<boolean>(
+    () => recallList(key, openingOrder(collection)).desc ?? false,
+  );
   const [limit, setLimit] = useState(PAGE);
   const [reload, setReload] = useState(0);
   // Publish N: the selected rows' drafts, found when the button is pressed.
@@ -125,11 +132,11 @@ export function EntryList({
   }, [bridge, siteId, collection.name, generation, reload]);
   // Another collection: its own filters, from the top.
   useEffect(() => {
-    const m = recallList(key);
+    const m = recallList(key, openingOrder(collection));
     setList(recallEntries(key));
     setFilters(m.filters);
     setSort(m.sort);
-    setView(m.view ?? "list");
+    setDesc(m.desc ?? false);
     setLimit(PAGE);
   }, [key]);
 
@@ -140,21 +147,24 @@ export function EntryList({
   }, [key, term?.field, term?.value]);
 
   const change = useCallback(
-    (f: Filters, s: SortKey) => {
+    (f: Filters, s: SortKey, d = desc) => {
       setFilters(f);
       setSort(s);
+      setDesc(d);
       setLimit(PAGE);
-      rememberList(key, { filters: f, sort: s, view });
+      rememberList(key, { filters: f, sort: s, desc: d });
     },
-    [key, view],
+    [key, desc],
   );
-  const changeView = (v: EntryView) => {
-    setView(v);
-    rememberList(key, { filters, sort, view: v });
-  };
+  // A column header: a new column starts in its natural order (newest first for the date, A to Z
+  // for the rest); the column already sorted turns around.
+  const sortBy = (k: SortKey) => change(filters, k, k === sort ? !desc : k === "date");
 
   const rows = list?.entries ?? [];
-  const shown = useMemo(() => applyQuery(rows, filters, sort), [rows, filters, sort]);
+  const shown = useMemo(
+    () => applyQuery(rows, filters, sort, desc, searchFields(collection)),
+    [rows, filters, sort, desc, collection],
+  );
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
   // Rows picked for a bulk action; any change to what is shown starts the selection over.
   const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
@@ -215,7 +225,14 @@ export function EntryList({
     sel.has,
   );
   const hasDescription = collection.fields.some((f) => f.name === "description");
-  const SORT_LABELS: Record<SortKey, string> = { date: "date", title: "title", state: "state" };
+  const columns = listColumns(collection);
+  // The table's columns: the checkbox, title, state, one for each shown field, saved time.
+  // The title takes the most room but never less than 180px; the other columns share the rest.
+  const gridCols = `28px minmax(180px, 2fr) 72px ${columns
+    .map(() => "minmax(72px, 1fr)")
+    .join(" ")} 96px`;
+  const headers = tableColumns(collection);
+  const sortName = (headers.find((h) => h.key === sort)?.label ?? sort).toLowerCase();
 
   const publishSelected = async () => {
     const chosen = shown.filter((e) => sel.has(e.ref.path));
@@ -276,19 +293,6 @@ export function EntryList({
               state={outbox.state}
               always={Object.keys(cross).length > 0}
               onOpen={() => setOutboxOpen(true)}
-            />
-            <ViewToggle value={view} onChange={changeView} />
-            <Select
-              bare
-              size="pill"
-              label="Sort by"
-              value={sort}
-              onChange={(v) => change(filters, v as SortKey)}
-              options={[
-                { value: "date", label: "Sort: Date" },
-                { value: "title", label: "Sort: Title" },
-                { value: "state", label: "Sort: State" },
-              ]}
             />
             <Button
               variant="primary"
@@ -373,36 +377,24 @@ export function EntryList({
                 onClear={sel.clear}
               />
             )}
-            <div className={view === "cards" ? "pr-list-cards" : "pr-list-module"}>
+            <div className="pr-list-module">
               <p className="pr-list-line">
                 <span>
-                  Sorted by {SORT_LABELS[sort]} · <span className="pr-path">{collection.path}</span>
+                  Sorted by {sortName} · <span className="pr-path">{collection.path}</span>
                 </span>
                 <span>
                   {shown.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}
                 </span>
               </p>
-              {view === "cards" ? (
-                <CheckboxGroup {...boxGroup}>
-                  {({ box }) => (
-                    <ul className="pr-cards" aria-label="Entries">
-                      {visible.map((e) => (
-                        <li key={e.ref.path} className="pr-card-cell">
-                          <span className="pr-card-check">
-                            {box({ id: e.ref.path, label: `Select ${e.title}` })}
-                          </span>
-                          <EntryCard
-                            entry={e}
-                            hasDescription={hasDescription}
-                            selected={sel.has(e.ref.path)}
-                            onOpen={() => onOpen(e.ref)}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CheckboxGroup>
-              ) : (
+              <>
+                <TableHead
+                  columns={headers}
+                  gridCols={gridCols}
+                  sort={sort}
+                  desc={desc}
+                  canSort={(k) => sortableBy(collection, k)}
+                  onSort={sortBy}
+                />
                 <CheckboxGroup {...boxGroup}>
                   {({ box }) => (
                     <ul className="pr-entries" aria-label="Entries">
@@ -410,6 +402,8 @@ export function EntryList({
                         <li
                           key={e.ref.path}
                           className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}
+                          // One 140px column for each list column, between the date and the save time.
+                          style={{ gridTemplateColumns: gridCols }}
                         >
                           {box({ id: e.ref.path, label: `Select ${e.title}` })}
                           <RowButton flush quiet onPress={() => onOpen(e.ref)}>
@@ -439,8 +433,9 @@ export function EntryList({
                               <Badge state="draft">Draft</Badge>
                             ) : null}
                           </span>
-                          <span className="pr-entry-date pr-row-date">{e.date}</span>
-                          <RowTags tags={entryTags(e)} />
+                          {columns.map((n) => (
+                            <RowCell key={n} text={cellText(e.fields[n])} />
+                          ))}
                           <span className="pr-entry-date pr-row-saved">
                             {e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}
                           </span>
@@ -449,7 +444,7 @@ export function EntryList({
                     </ul>
                   )}
                 </CheckboxGroup>
-              )}
+              </>
             </div>
             {shown.length === 0 && <p className="pr-status">No entries match.</p>}
             {shown.length > limit && (
@@ -533,15 +528,83 @@ function keepEntries(key: string, l: List) {
 }
 
 /** A row's tags: the first two, then "+N" with the full list on hover. */
-function RowTags({ tags }: { tags: string[] }) {
-  const shown = tags.slice(0, 2);
-  const rest = tags.length - shown.length;
+/** A table column: sorted by `key`, or not sortable when it has none. */
+interface HeadCol {
+  key?: SortKey;
+  label: string;
+}
+
+/** The table's columns, in the order the rows show them. */
+function tableColumns(c: Collection): HeadCol[] {
+  return [
+    { key: "title", label: "Title" },
+    { key: "state", label: "State" },
+    ...listColumns(c).map((n) => ({
+      key: n,
+      label: c.fields.find((f) => f.name === n)?.label || n,
+    })),
+    { label: "Saved" },
+  ];
+}
+
+/** The list's column headers: a click sorts by that column, and a second click turns it round. */
+function TableHead({
+  columns,
+  gridCols,
+  sort,
+  desc,
+  canSort,
+  onSort,
+}: {
+  columns: HeadCol[];
+  gridCols: string;
+  sort: SortKey;
+  desc: boolean;
+  /** Whether the view lets a reader sort by this column. */
+  canSort(k: SortKey): boolean;
+  onSort(k: SortKey): void;
+}) {
   return (
-    <Tooltip content={tags.join(", ")}>
-      <span className="pr-row-tags">
-        {shown.join(", ")}
-        {rest > 0 && ` +${rest}`}
-      </span>
+    <div className="pr-table-head" style={{ gridTemplateColumns: gridCols }}>
+      <span aria-hidden="true" />
+      {columns.map((h, i) => {
+        // The words are set in the text colour themselves: a heading is not muted.
+        const words = (
+          <Text
+            className="pr-th-text"
+            fontFamily="body"
+            fontSize={12}
+            fontWeight="600"
+            color="$text"
+          >
+            {h.label}
+          </Text>
+        );
+        if (!h.key || !canSort(h.key)) return <span key={i}>{words}</span>;
+        const active = h.key === sort;
+        const k = h.key;
+        return (
+          <Button
+            key={i}
+            variant="heading"
+            aria-label={`Sort by ${h.label}${active ? (desc ? ", descending" : ", ascending") : ""}`}
+            onPress={() => onSort(k)}
+          >
+            {words}
+            {active && (desc ? <ArrowDownIcon size={12} /> : <ArrowUpIcon size={12} />)}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
+function RowCell({ text }: { text: string }) {
+  return text ? (
+    <Tooltip content={text}>
+      <span className="pr-row-tags">{text}</span>
     </Tooltip>
+  ) : (
+    <span className="pr-row-tags" />
   );
 }

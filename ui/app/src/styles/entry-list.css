@@ -71,6 +71,67 @@
   column-gap: 10px;
 }
 
+/* The column headers, over the rows: the same grid, so each heading sits over its column. */
+.pr-list-module .pr-table-head {
+  display: grid;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text);
+}
+/* A row's title and file name are one line each, cut short with an ellipsis, so the rows keep
+   the same height. */
+.pr-list-module .pr-entries .pr-draft-row .pr-entry-main {
+  min-width: 0;
+  overflow: hidden;
+}
+.pr-list-module .pr-entries .pr-draft-row .pr-entry-title,
+.pr-list-module .pr-entries .pr-draft-row .pr-entry-main .pr-path {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Headings cut short with an ellipsis rather than wrapping. */
+.pr-list-module .pr-table-head .pr-th-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-list-module .pr-table-head > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* The saved time is right-aligned in its rows, so its heading is too. */
+.pr-list-module .pr-table-head > span:last-child {
+  text-align: right;
+}
+.pr-list-module .pr-table-head button {
+  justify-self: stretch;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+/* The arrow sits beside the words, on their middle rather than their baseline. */
+.pr-list-module .pr-table-head button svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
 .pr-list-module .pr-entries .pr-draft-row:hover {
   background: var(--sunk);
 }
@@ -95,10 +156,6 @@
 .pr-list-module .pr-row-saved {
   padding-right: 8px;
   font-size: 12px;
-}
-
-.pr-list-cards .pr-list-line {
-  padding: 0 4px 8px;
 }
 
 .pr-fp-pop {

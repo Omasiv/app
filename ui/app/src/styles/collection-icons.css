@@ -1,21 +1,38 @@
-/* Settings > Collections: pick the sidebar icon, or leave it to the name. */
-.ss-icons {
-  grid-column: 1 / -1;
+/*
+ * Settings > Collections: the sidebar icon sits in the Label row. A button shows the current icon; a press opens the choices.
+ * The field keeps its place at the top of its cell; the icon sits at the bottom, level with the input box.
+ */
+.ss-icon-label {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.ss-icon-slot {
+  align-self: end;
+  height: 30px;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* The same height as a text input, so the icon and the box it sits beside match. */
+.ss-icon-slot button {
+  width: 30px;
+  height: 30px;
+}
+
+/* The choices: a grid of squares. Every choice is the same size, so "Auto" (a word) sits level with the icons. */
+.ss-icon-pop {
+  display: grid;
+  grid-template-columns: repeat(5, 34px);
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 8px;
 }
 
-.ss-icons legend {
+.ss-icon-pop [role="radio"] {
+  width: 34px;
+  height: 34px;
   padding: 0;
-  margin-bottom: 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.ss-icons legend small {
-  color: var(--faint);
+  justify-content: center;
 }

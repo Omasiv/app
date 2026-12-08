@@ -69,6 +69,9 @@ func ParseOmasiv(data []byte) (Schema, error) {
 		if c.Fields, err = omasivFields(n, 1, w); err != nil {
 			return Schema{}, err
 		}
+		if c.View, err = readView(n, c.Name, c.Fields, true, w); err != nil {
+			return Schema{}, err
+		}
 		finishCollection(&c)
 		s.Collections = append(s.Collections, c)
 	}

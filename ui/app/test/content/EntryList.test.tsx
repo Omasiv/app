@@ -6,12 +6,15 @@ import { EntryList } from "../../src/content/EntryList";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { resetListMemory } from "../../src/content/list";
+import { entryWarning, selectionRuns } from "../../src/content/list";
 
 const base: Collection = sampleSeed().schemas!.site1.collections[0];
 const posts: Collection = {
   ...base,
   fields: [...base.fields, { name: "tags", type: "list", of: "string" }],
 };
+// The same collection, with its date ticked for the list.
+const dated: Collection = { ...posts, view: { fields: ["date"] } };
 beforeEach(() => resetListMemory());
 const row = (i: number, extra: Partial<EntrySummary> = {}): EntrySummary => ({
   ref: { collection: "posts", path: `content/posts/p${i}.md` },
@@ -32,24 +35,26 @@ function withRows(rows: EntrySummary[], truncated = false) {
 }
 
 describe("EntryList", () => {
-  it("shows title, date and badges, newest first with undated last", async () => {
+  it("shows the ticked fields as columns, and badges; an empty field shows nothing", async () => {
+    // The date field's value is what the column shows, as the list reads it from the file.
     const b = withRows([
-      row(1, { date: "2026-02-01", hasDraft: true }),
+      row(1, { date: "2026-02-01", hasDraft: true, fields: { date: "2026-02-01" } }),
       row(2, { draftOnly: true, hasDraft: true }),
-      row(3, { date: "2025-01-01" }),
+      row(3, { date: "2025-01-01", fields: { date: "2025-01-01" } }),
     ]);
     renderScreen(
-      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
+      <EntryList bridge={b} siteId="site1" collection={dated} onOpen={() => {}} onNew={() => {}} />,
     );
     const items = within(await screen.findByRole("list", { name: /entries/i })).getAllByRole(
       "listitem",
     );
+    // Sorted by title, the default.
     expect(items.map((i) => i.textContent)).toEqual([
       expect.stringMatching(/Post 1.*Draft.*2026-02-01/),
-      expect.stringMatching(/Post 3.*2025-01-01/),
       expect.stringMatching(/Post 2.*New/),
+      expect.stringMatching(/Post 3.*2025-01-01/),
     ]);
-    expect(items[1].textContent).not.toMatch(/Draft|New/);
+    expect(items[2].textContent).not.toMatch(/Draft|New/);
   });
 
   it("truncated + filter", async () => {
@@ -187,7 +192,7 @@ describe("EntryList", () => {
     expect(titles()).toEqual(["Why git"]);
     expect(screen.getByText("tags: git")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Remove filter tags: git" }));
-    expect(titles()).toEqual(["Plain text", "Why git", "Archive"]);
+    expect(titles()).toEqual(["Archive", "Plain text", "Why git"]);
   });
 
   it("state chips toggle", async () => {
@@ -220,7 +225,12 @@ describe("EntryList", () => {
         onNew={() => {}}
       />,
     );
-    await user.selectOptions(await screen.findByLabelText("Sort by"), "title");
+    // Title is the default, A to Z; a click on its header turns the order round, and another back.
+    await screen.findByRole("list", { name: /entries/i });
+    expect(titles()).toEqual(["Archive", "Plain text", "Why git"]);
+    await user.click(await screen.findByRole("button", { name: /Sort by Title, ascending/ }));
+    expect(titles()).toEqual(["Why git", "Plain text", "Archive"]);
+    await user.click(screen.getByRole("button", { name: /Sort by Title, descending/ }));
     expect(titles()).toEqual(["Archive", "Plain text", "Why git"]);
   });
 
@@ -299,10 +309,11 @@ describe("EntryList", () => {
     const items = within(await screen.findByRole("list", { name: /entries/i })).getAllByRole(
       "listitem",
     );
-    expect(items[0].textContent).toMatch(/writing/);
-    expect(items[0].textContent).toMatch(/tools/);
-    expect(items[1].textContent).toMatch(/saved 4 minutes ago/);
-    expect(items[0].textContent).not.toMatch(/saved/);
+    // Sorted by title: Archive, Plain text, Why git.
+    expect(items[1].textContent).toMatch(/writing/);
+    expect(items[1].textContent).toMatch(/tools/);
+    expect(items[2].textContent).toMatch(/saved 4 minutes ago/);
+    expect(items[1].textContent).not.toMatch(/saved/);
   });
 
   it("says when nothing matches the filters", async () => {
@@ -359,9 +370,9 @@ describe("EntryList", () => {
       />,
     );
     await screen.findByRole("list", { name: /entries/i });
-    await user.click(check("Plain text"));
-    await user.keyboard("{Shift>}");
     await user.click(check("Archive"));
+    await user.keyboard("{Shift>}");
+    await user.click(check("Why git"));
     await user.keyboard("{/Shift}");
     expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/3 selected/);
   });
@@ -699,58 +710,27 @@ describe("EntryList", () => {
 
 describe("EntryList views", () => {
   const three = [
-    row(1, {
-      title: "First",
-      date: "2026-03-01",
-      fields: { description: "About the first" },
-      words: 400,
-    }),
+    row(1, { title: "First", date: "2026-03-01" }),
     row(2, { title: "Second" }),
     row(3, { title: "Third" }),
   ];
-  it("switches to cards, remembers the choice for the collection, and back", async () => {
-    const user = userEvent.setup();
-    const b = withRows(three);
-    const { unmount } = renderScreen(
-      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
-    );
-    await screen.findByRole("list", { name: /entries/i });
-    await user.click(screen.getByRole("radio", { name: "Cards" }));
-    expect(document.querySelector('button[data-appearance="card"]')).toBeTruthy();
-    unmount();
-    renderScreen(
-      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
-    );
-    await vi.waitFor(() =>
-      expect(document.querySelector('button[data-appearance="card"]')).toBeTruthy(),
-    );
-    await user.click(screen.getByRole("radio", { name: "List" }));
-    expect(document.querySelector('button[data-appearance="card"]')).toBeNull();
-  });
-
-  it("opens an entry from a card and selects cards for bulk actions", async () => {
-    const user = userEvent.setup();
-    const onOpen = vi.fn();
+  it("opens in the view's default order, and only its sort columns are buttons", async () => {
+    const view = { fields: ["date"], sort: ["date"], default: { sort: "date", order: "desc" } };
     renderScreen(
       <EntryList
         bridge={withRows(three)}
         siteId="site1"
-        collection={posts}
-        onOpen={onOpen}
+        collection={{ ...posts, view } as Collection}
+        onOpen={() => {}}
         onNew={() => {}}
       />,
     );
     await screen.findByRole("list", { name: /entries/i });
-    await user.click(screen.getByRole("radio", { name: "Cards" }));
-    await user.click(screen.getByRole("checkbox", { name: "Select First" }));
-    await user.click(screen.getByRole("checkbox", { name: "Select Second" }));
-    expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toContain("2 selected");
-    await user.click(screen.getByRole("button", { name: /^Third/ }));
-    expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p3.md" });
+    expect(screen.getByRole("button", { name: /Sort by date, descending/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Sort by Title/ })).toBeNull();
+    expect(screen.getAllByRole("listitem")[0].textContent).toContain("First");
   });
 });
-
-import { entryWarning, selectionRuns } from "../../src/content/list";
 
 describe("row details", () => {
   it("warns about a long or missing description", () => {
@@ -795,7 +775,7 @@ describe("row details", () => {
 
 describe("row interaction", () => {
   const some = [row(1, { title: "First", date: "2026-03-01" }), row(2, { title: "Second" })];
-  it("clicking the title opens the entry; the view switch is two icon buttons", async () => {
+  it("clicking the title opens the entry, and no detail panel opens", async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
     renderScreen(
@@ -809,8 +789,6 @@ describe("row interaction", () => {
     );
     await user.click(await screen.findByText("First"));
     expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p1.md" });
-    expect(screen.getByRole("radio", { name: "List" }).textContent).toBe("");
-    expect(screen.getByRole("radio", { name: "Cards" }).textContent).toBe("");
     expect(screen.queryByRole("button", { name: "Detail panel" })).toBeNull();
   });
 });

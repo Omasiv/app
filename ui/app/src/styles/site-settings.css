@@ -35,12 +35,30 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  /* The label's text lines up with the text typed in the box below it. */
+  padding-left: 10px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
 }
+/* A field's label sits 4px above its box, as the selects do (the text fields' own gap is 8px). */
+.ss-grid2 :has(> label) {
+  gap: 4px !important;
+}
 .ss-grid2 .ss-full {
   grid-column: 1 / -1;
+}
+/* The list page's columns: a heading, the ordered list, then the add control at the bottom. */
+.ss-grid2 .ss-list-cols {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ss-grid2 .ss-listed-head {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
 }
 .ss-inp {
   height: 30px;
@@ -81,9 +99,10 @@
   line-height: 1.6;
 }
 
+/* One column plan for the field table: order, name, label, type, required, unique, remove. */
 .ss-ft {
   display: grid;
-  grid-template-columns: 20px 1.1fr 1.1fr 1fr 64px 56px 52px;
+  grid-template-columns: 56px minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr) 72px 72px 32px;
   gap: 6px;
   align-items: center;
   padding: 5px 14px;
@@ -112,11 +131,9 @@
   color: var(--muted);
   align-items: center;
 }
+/* A field's rules, under its row: flat, indented to the row's content, opened from the disclosure. */
 .ss-rules {
-  margin: 4px 14px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
+  padding: 4px 14px 10px 40px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px 12px;
@@ -124,13 +141,23 @@
 .ss-rules .ss-full {
   grid-column: 1 / -1;
 }
+.ss-rules .ss-status {
+  font-size: 12px;
+  color: var(--muted);
+}
+/* Checkboxes and their headings share a centre line in the field table. */
+.ss-cc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 @media (max-width: 900px) {
   .ss-grid2,
   .ss-rules {
     grid-template-columns: 1fr;
   }
   .ss-ft {
-    grid-template-columns: 20px 1fr 1fr 52px;
+    grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr) 32px;
   }
   .ss-ft > *:nth-child(4),
   .ss-ft > *:nth-child(5),
@@ -167,11 +194,9 @@
 }
 .ss-move {
   display: inline-flex;
-  flex-direction: column;
-  gap: 0;
-}
-.ss-ft {
-  grid-template-columns: 22px 1.1fr 1.1fr 1fr 64px 56px 28px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 2px;
 }
 .ss-opt {
   display: inline-flex;
@@ -269,4 +294,16 @@
   object-fit: contain;
   border-radius: 4px;
   vertical-align: middle;
+}
+
+/* Settings > Collections: the edit panel's three sections, Details, List page and Fields. */
+.ss-sec + .ss-sec {
+  border-top: 1px solid var(--hair);
+}
+.ss-sec-title {
+  margin: 0;
+  padding: 16px 14px 4px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
 }

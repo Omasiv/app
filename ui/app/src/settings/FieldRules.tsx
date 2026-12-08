@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Bridge, Field, PatternTest } from "@omasiv/bridge";
-import { TextField } from "@omasiv/components";
+import { Disclosure, TextField } from "@omasiv/components";
 
 const LABELS: Record<string, [string, string]> = {
   string: ["Min length", "Max length"],
@@ -46,57 +46,70 @@ export function FieldRules({ bridge, field, onChange }: FieldRulesProps) {
   const [minLabel, maxLabel] = LABELS[field.type] ?? [];
   const canPattern = field.type === "string";
   if (!minLabel) return null;
-  const has =
-    field.required ||
-    field.min !== undefined ||
-    field.max !== undefined ||
-    !!field.pattern ||
-    field.unique;
+  // The rules that are set: the disclosure names how many, and a field with none starts closed.
+  const set = [
+    field.required,
+    field.unique,
+    field.min !== undefined,
+    field.max !== undefined,
+    !!field.pattern,
+  ].filter(Boolean).length;
+  // Limits on text count characters; the labels say so. Plain numeric text, so no spin buttons.
+  const unit = field.type === "string" || field.type === "text" ? " (characters)" : "";
+  const numeric = { inputMode: "numeric" as const };
   return (
-    <div className="ss-rules" role="group" aria-label="Rules">
-      <TextField
-        label={minLabel}
-        type="number"
-        value={field.min == null ? "" : String(field.min)}
-        onChange={(v) => onChange({ ...field, min: num(v) })}
-      />
-      <TextField
-        label={maxLabel}
-        type="number"
-        value={field.max == null ? "" : String(field.max)}
-        onChange={(v) => onChange({ ...field, max: num(v) })}
-      />
-      {canPattern && (
-        <>
-          <TextField
-            label="Pattern (Go syntax, matches the whole value)"
-            value={pattern}
-            input={{ spellCheck: false }}
-            onChange={(v) => onChange({ ...field, pattern: v || undefined })}
-          />
-          {pattern && (
-            <>
-              <TextField label="Try a value" value={sample} onChange={setSample} />
-              {result && (sample !== "" || !result.valid) && (
-                <span role="status">
-                  {!result.valid
-                    ? `Not a valid pattern: ${result.error ?? ""}`
-                    : result.matches
-                      ? "Matches"
-                      : "Doesn't match"}
-                </span>
-              )}
-            </>
-          )}
-        </>
-      )}
-      {has && (
+    <Disclosure
+      summary={`Rules for ${field.name || "this field"}${set ? ` · ${set} set` : ""}`}
+      defaultOpen={set > 0}
+    >
+      <div className="ss-rules" role="group" aria-label="Rules">
         <TextField
-          label="Message when it fails"
-          value={field.message ?? ""}
-          onChange={(v) => onChange({ ...field, message: v || undefined })}
+          label={`${minLabel}${unit}`}
+          value={field.min == null ? "" : String(field.min)}
+          input={numeric}
+          onChange={(v) => onChange({ ...field, min: num(v) })}
         />
-      )}
-    </div>
+        <TextField
+          label={`${maxLabel}${unit}`}
+          value={field.max == null ? "" : String(field.max)}
+          input={numeric}
+          onChange={(v) => onChange({ ...field, max: num(v) })}
+        />
+        {canPattern && (
+          <div className="ss-full">
+            <TextField
+              label="Pattern"
+              help="A regular expression the whole value must match."
+              value={pattern}
+              input={{ spellCheck: false }}
+              onChange={(v) => onChange({ ...field, pattern: v || undefined })}
+            />
+          </div>
+        )}
+        {canPattern && pattern && (
+          <div className="ss-full">
+            <TextField label="Try a value" value={sample} onChange={setSample} />
+            {result && (sample !== "" || !result.valid) && (
+              <span role="status" className="ss-status">
+                {!result.valid
+                  ? `Not a valid pattern: ${result.error ?? ""}`
+                  : result.matches
+                    ? "Matches"
+                    : "Doesn't match"}
+              </span>
+            )}
+          </div>
+        )}
+        {set > 0 && (
+          <div className="ss-full">
+            <TextField
+              label="Message when it fails"
+              value={field.message ?? ""}
+              onChange={(v) => onChange({ ...field, message: v || undefined })}
+            />
+          </div>
+        )}
+      </div>
+    </Disclosure>
   );
 }

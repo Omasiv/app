@@ -132,6 +132,19 @@ export interface Collection {
   urlGuess?: string;
   format: Format;
   fields: Field[];
+  /** How the entry list is set up; absent = the tags as columns. Same shape as Pages CMS's view. */
+  view?: ListView;
+}
+/** An entry list's setup: the columns, what can be sorted by, what search matches, and the opening order. */
+export interface ListView {
+  /** Columns shown, in order; absent = the tags. */
+  fields?: string[];
+  /** Columns a reader may sort by; absent = all. */
+  sort?: string[];
+  /** Fields the search box matches, besides the title. */
+  search?: string[];
+  /** The order the list opens in, until a reader changes it. */
+  default?: { sort?: string; order?: "asc" | "desc" };
 }
 /** One collection as the user left it; was is its name when the editor opened (absent = new). */
 export interface CollectionEdit {

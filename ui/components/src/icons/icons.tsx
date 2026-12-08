@@ -41,6 +41,7 @@ import {
   TriangleAlert,
   Upload,
   X,
+  GripVertical,
   Zap,
 } from "lucide-react";
 import { liftLucide } from "./createIcon";
@@ -64,6 +65,7 @@ export const ListIcon = liftLucide("ListIcon", List);
 export const FullscreenIcon = liftLucide("FullscreenIcon", Maximize);
 export const PlusIcon = liftLucide("PlusIcon", Plus);
 export const CloseIcon = liftLucide("CloseIcon", X);
+export const GripIcon = liftLucide("GripIcon", GripVertical);
 export const CheckIcon = liftLucide("CheckIcon", Check);
 export const TrashIcon = liftLucide("TrashIcon", Trash2);
 export const RefreshIcon = liftLucide("RefreshIcon", RefreshCw);
