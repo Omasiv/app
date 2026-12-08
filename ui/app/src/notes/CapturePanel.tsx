@@ -1,6 +1,6 @@
 import { formatKeys, usePlatform } from "@omasiv/commands";
 import { Button, IconButton, Kbd, Notice, TitleInput, TrashIcon } from "@omasiv/components";
-import { MarkdownEditor } from "@omasiv/editor";
+import { ENTRY_PLACEHOLDER, MarkdownEditor } from "@omasiv/editor";
 import { useState } from "react";
 
 export interface CaptureDraft {
@@ -80,6 +80,7 @@ export function CapturePanel({
       )}
       <div className="pr-capture-body">
         <MarkdownEditor
+          placeholder={ENTRY_PLACEHOLDER}
           value={body}
           readOnly={pending}
           persistentToolbar={formatting !== "selection"}

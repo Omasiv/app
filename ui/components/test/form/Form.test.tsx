@@ -590,8 +590,9 @@ it("a bare Select retains its accessible name and compact size without a label w
 });
 
 it.each([
-  [0, 12, 20, 148, "translate(-50%, 6px)"],
-  [950, 200, 220, 876, "translate(-50%, calc(-100% - 6px))"],
+  // The clamp keeps half the label's measured width (0 in jsdom) plus an 8px gap from each edge.
+  [0, 12, 20, 8, "translate(-50%, 6px)"],
+  [1020, 200, 220, 1016, "translate(-50%, calc(-100% - 6px))"],
 ])(
   "Tooltip flips and clamps at horizontal position %s",
   async (x, top, bottom, left, transform) => {

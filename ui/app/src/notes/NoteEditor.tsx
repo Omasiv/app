@@ -9,7 +9,7 @@ import {
   WritingFooter,
 } from "@omasiv/components";
 import { errorText, type Bridge, type LibraryNote } from "@omasiv/bridge";
-import { MarkdownEditor, Preview } from "@omasiv/editor";
+import { ENTRY_PLACEHOLDER, MarkdownEditor, Preview } from "@omasiv/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDirtyGuard } from "../shell/dirty";
 import { libraryChanged } from "../library/changed";
@@ -192,6 +192,7 @@ export function NoteEditor({
             />
           ) : (
             <MarkdownEditor
+              placeholder={ENTRY_PLACEHOLDER}
               key={note.id}
               value={snapshot.body}
               readOnly={false}

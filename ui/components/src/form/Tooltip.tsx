@@ -1,6 +1,13 @@
-import { useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
-import { styled, Text, View } from "@tamagui/core";
+import { styled, Text, View, type TamaguiElement } from "@tamagui/core";
 
 /** The widest a label bubble grows. */
 const BUBBLE_MAX = 280;
@@ -24,8 +31,8 @@ const Bubble = styled(View, {
   pointerEvents: "none",
 });
 
-/** A label centred on the pointer stays this far from either window edge: half its width, and a gap. */
-const EDGE = BUBBLE_MAX / 2 + 8;
+/** A label keeps this much room from either window edge, beyond its own half-width. */
+const EDGE_GAP = 8;
 /** Above this height from the top of the window, the header is in the way: labels go below. */
 const HEADER_BOTTOM = 56;
 
@@ -51,7 +58,21 @@ interface Placement {
  */
 export function useHoverLabel(content: string, side: "above" | "left" = "above") {
   const [at, setAt] = useState<Placement | null>(null);
-  const place = (el: HTMLElement, pointerX?: number) => {
+  // The bubble's left edge once it is measured: centred over the trigger, kept inside the window.
+  const [left, setLeft] = useState<number | null>(null);
+  const bubbleRef = useRef<TamaguiElement | null>(null);
+  useLayoutEffect(() => {
+    const el = bubbleRef.current;
+    if (!at || !el || at.at === "left") {
+      setLeft(null);
+      return;
+    }
+    // Clamp by the label's real width: a fixed margin pushed short labels far from their trigger.
+    const half = el.getBoundingClientRect().width / 2 + EDGE_GAP;
+    setLeft(Math.min(Math.max(at.x, half), window.innerWidth - half));
+  }, [at]);
+  // Centred over the trigger, always: a label that followed the pointer drifted off small controls.
+  const place = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     if (side === "left") {
       setAt({ x: r.left - 8, y: r.top + r.height / 2, at: "left" });
@@ -59,23 +80,20 @@ export function useHoverLabel(content: string, side: "above" | "left" = "above")
     }
     // Above the trigger, or below it when it sits under the header.
     const below = r.top < HEADER_BOTTOM;
-    const x = Math.min(Math.max(pointerX ?? r.left + r.width / 2, EDGE), window.innerWidth - EDGE);
-    setAt({ x, y: below ? r.bottom : r.top, at: below ? "below" : "above" });
+    setAt({ x: r.left + r.width / 2, y: below ? r.bottom : r.top, at: below ? "below" : "above" });
   };
   const bind = {
-    onMouseEnter: (e: MouseEvent<HTMLElement>) => place(e.currentTarget, e.clientX),
-    // Only a label that follows the pointer needs to move with it; a left-side one stays put.
-    onMouseMove:
-      side === "above"
-        ? (e: MouseEvent<HTMLElement>) => place(e.currentTarget, e.clientX)
-        : undefined,
+    onMouseEnter: (e: MouseEvent<HTMLElement>) => place(e.currentTarget),
     onMouseLeave: () => setAt(null),
     onFocus: (e: FocusEvent<HTMLElement>) => place(e.currentTarget),
     onBlur: () => setAt(null),
   };
   const bubble = at
     ? createPortal(
-        <Bubble style={{ left: at.x, top: at.y, transform: TRANSFORM[at.at] }}>
+        <Bubble
+          ref={bubbleRef}
+          style={{ left: left ?? at.x, top: at.y, transform: TRANSFORM[at.at] }}
+        >
           <Text fontFamily="body" fontSize={12} color="$text">
             {content}
           </Text>

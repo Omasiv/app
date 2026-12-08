@@ -10,6 +10,7 @@ import {
   highlightActiveLineGutter,
   keymap,
   lineNumbers as gutterNumbers,
+  placeholder as placeholderText,
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
@@ -53,6 +54,8 @@ export interface MarkdownEditorProps {
   readOnly: boolean;
   /** The text area's accessible name; "Body" when the host has no better one. */
   label?: string;
+  /** Shown while the text is empty: a line to start from, and a help line under it. */
+  placeholder?: { start: string; help: string };
   /** Place the shared formatting pill at the text's top or above the editor footer. */
   /** Show the formatting bar all the time. Off, formatting comes from the selection bar only. */
   persistentToolbar?: boolean;
@@ -155,11 +158,29 @@ function startUploads(
   }
 }
 
+/** The start-line copy for an empty entry body: the host passes it, so every entry says the same. */
+export const ENTRY_PLACEHOLDER = { start: "Start writing", help: "Type / for options" };
+
+/** The placeholder as two lines: the start, and a muted help line under it. */
+function placeholderNode({ start, help }: { start: string; help: string }) {
+  const el = document.createElement("span");
+  el.className = "pe-placeholder";
+  const first = document.createElement("span");
+  first.className = "pe-placeholder-start";
+  first.textContent = start;
+  const second = document.createElement("span");
+  second.className = "pe-placeholder-help";
+  second.textContent = help;
+  el.append(first, second);
+  return el;
+}
+
 /** CodeMirror 6 on the raw body text; it never rewrites what the user did not type. */
 export function MarkdownEditor({
   value,
   readOnly,
   label = "Body",
+  placeholder,
   persistentToolbar = true,
   lineNumbers = false,
   focusAction,
@@ -262,6 +283,7 @@ export function MarkdownEditor({
           markdown({ codeLanguages }),
           markdownHighlight,
           lineFlash,
+          ...(placeholder ? [placeholderText(placeholderNode(placeholder))] : []),
           EditorView.lineWrapping,
           ...(lineNumbers ? [gutterNumbers(), highlightActiveLineGutter()] : []),
           focusCompartment.of([]),

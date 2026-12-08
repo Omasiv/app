@@ -570,4 +570,18 @@ describe("palette actions", () => {
     );
     await waitFor(() => expect(actions).toEqual([]));
   });
+
+  it("shows its placeholder while the text is empty, and not once something is typed", async () => {
+    const user = userEvent.setup();
+    const placeholder = { start: "Start writing", help: "Type / for options" };
+    render(
+      <MarkdownEditor value="" readOnly={false} onChange={() => {}} placeholder={placeholder} />,
+    );
+    expect(screen.getByText("Start writing")).toBeTruthy();
+    expect(screen.getByText("Type / for options")).toBeTruthy();
+
+    await user.click(screen.getByRole("textbox", { name: "Body" }));
+    await user.keyboard("Hi");
+    await waitFor(() => expect(screen.queryByText("Start writing")).toBeNull());
+  });
 });

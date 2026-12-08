@@ -25,6 +25,7 @@ vi.mock("@omasiv/editor", () => ({
     />
   ),
   Preview: () => null,
+  ENTRY_PLACEHOLDER: { start: "Start writing", help: "Type / for options" },
 }));
 
 import { Scratchpad } from "../../src/notes/Scratchpad";

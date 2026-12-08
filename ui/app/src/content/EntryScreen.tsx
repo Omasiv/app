@@ -47,6 +47,7 @@ import {
 } from "@omasiv/forms";
 import { fileToBase64 } from "./media";
 import {
+  ENTRY_PLACEHOLDER,
   MarkdownEditor,
   OutlineRail,
   outline,
@@ -1659,6 +1660,7 @@ export function EntryScreen({
               />
             )}
             <MarkdownEditor
+              placeholder={ENTRY_PLACEHOLDER}
               key={editorKey}
               value={loadedBody}
               insertRequest={quote ?? undefined}

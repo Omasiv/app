@@ -13,6 +13,7 @@ import {
 } from "@omasiv/bridge";
 import { EntryForm, SuggestionsContext } from "@omasiv/forms";
 import {
+  ENTRY_PLACEHOLDER,
   MarkdownEditor,
   OutlineRail,
   outline,
@@ -414,6 +415,7 @@ export function NewEntry({
               />
             )}
             <MarkdownEditor
+              placeholder={ENTRY_PLACEHOLDER}
               value=""
               insertRequest={quote ?? undefined}
               readOnly={false}

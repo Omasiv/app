@@ -1,6 +1,6 @@
 import { Button, Dialog, DrawerPills, Notice, TextField, WritingFooter } from "@omasiv/components";
 import { errorText, type Bridge, type ScratchpadExtract } from "@omasiv/bridge";
-import { MarkdownEditor, Preview } from "@omasiv/editor";
+import { ENTRY_PLACEHOLDER, MarkdownEditor, Preview } from "@omasiv/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDirtyGuard } from "../shell/dirty";
 import { noteReferences, resolveNoteLink } from "./noteSource";
@@ -247,6 +247,7 @@ export function Scratchpad({
             />
           ) : (
             <MarkdownEditor
+              placeholder={ENTRY_PLACEHOLDER}
               key={`scratchpad-${editorKey}`}
               value={snapshot.body}
               readOnly={false}

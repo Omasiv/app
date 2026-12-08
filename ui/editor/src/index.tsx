@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Bridge } from "@omasiv/bridge";
 
-export { MarkdownEditor } from "./editor/MarkdownEditor";
+export { MarkdownEditor, ENTRY_PLACEHOLDER } from "./editor/MarkdownEditor";
 export type { MarkdownEditorProps, EditorCommand } from "./editor/MarkdownEditor";
 export type { ImageChoice, MediaPickerApi } from "./editor/images";
 export { Preview } from "./preview/Preview";
