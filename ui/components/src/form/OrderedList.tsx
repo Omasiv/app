@@ -35,6 +35,8 @@ export function OrderedList({ label, items, minItems = 0, onReorder, onRemove }:
   const [announcement, setAnnouncement] = useState("");
   return (
     <DragDropProvider
+      // Clearing on start makes an identical next announcement a change the live region reads out.
+      onDragStart={() => setAnnouncement("")}
       onDragEnd={(event) => {
         if (event.canceled || !isSortable(event.operation.source)) return;
         const { initialIndex, index } = event.operation.source;
