@@ -38,12 +38,32 @@ export function markText(root: HTMLElement, needle: string): boolean {
   return true;
 }
 
-/** A passage as a Markdown quote that names its source: what "Copy as quote" puts on the clipboard. */
-export function asQuote(text: string, title: string, url: string): string {
+/**
+ * A passage as a Markdown quote that names its source: what "Copy as quote" puts on the clipboard.
+ * The source is linked when it has an address, and named only when it does not.
+ */
+export function asQuote(text: string, title: string, url?: string): string {
   const body = text
     .trim()
     .split(/\n+/)
     .map((l) => `> ${l}`)
     .join("\n>\n");
-  return `${body}\n>\n> — [${title}](${url})\n`;
+  const cite = url ? `[${title}](${url})` : title;
+  return `${body}\n>\n> — ${cite}\n`;
+}
+
+/**
+ * The text selected inside box, and where its start sits in the box so a toolbar can float above
+ * it. Null when nothing is selected there.
+ */
+export function selectionIn(box: HTMLElement): { text: string; x: number; y: number } | null {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+  const range = sel.getRangeAt(0);
+  const text = sel.toString().trim();
+  if (!text || !box.contains(range.commonAncestorContainer)) return null;
+  const r = range.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  // 40px up: the toolbar sits above the selection.
+  return { text, x: Math.max(0, r.left - b.left), y: Math.max(0, r.top - b.top - 40) };
 }

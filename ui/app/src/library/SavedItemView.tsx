@@ -13,7 +13,7 @@ import { MarkdownEditor, Preview } from "@omasiv/editor";
 import { useCommands } from "@omasiv/commands";
 import { errorText, type Bridge, type SavedItem } from "@omasiv/bridge";
 import { CopyBadge, HnMarker, whenText } from "./badges";
-import { asQuote, markText } from "./copyText";
+import { asQuote, markText, selectionIn } from "./copyText";
 import { libraryChanged } from "./changed";
 import { Spinner } from "../loading";
 import { Icon } from "../reader/icons";
@@ -92,14 +92,7 @@ export function SavedItemView({
 
   const readSelection = () => {
     const box = copyRef.current;
-    const sel = window.getSelection();
-    if (!box || !sel || sel.rangeCount === 0 || sel.isCollapsed) return setSelection(null);
-    const range = sel.getRangeAt(0);
-    const text = sel.toString().trim();
-    if (!text || !box.contains(range.commonAncestorContainer)) return setSelection(null);
-    const r = range.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    setSelection({ text, x: Math.max(0, r.left - b.left), y: Math.max(0, r.top - b.top - 40) });
+    setSelection(box ? selectionIn(box) : null);
   };
 
   const addHighlight = () => {

@@ -4,6 +4,7 @@ import { errorText, type Bridge, type Highlight } from "@omasiv/bridge";
 import type { Screen } from "../shell/nav";
 import { collectionFor, parseEntryKey, PLAN_WORDS, type PlanResearchItem } from "./planDraft";
 import { isWebUrl } from "./mapOps";
+import { asQuote, selectionIn } from "../library/copyText";
 
 export interface ResearchItemDialogProps {
   bridge: Bridge;
@@ -60,19 +61,6 @@ async function pageOf(bridge: Bridge, item: PlanResearchItem): Promise<Screen> {
   const c = parts && schema ? collectionFor(parts.path, schema.collections) : undefined;
   if (!parts || !c) throw new Error(PLAN_WORDS.openFailed);
   return { kind: "entry", siteId: parts.siteId, ref: { collection: c.name, path: parts.path } };
-}
-
-/**
- * A quote as Markdown: the text as a blockquote, with its source under it. The editor starts a
- * quote on its own paragraph, so no leading blank line is needed.
- */
-export function quoteMarkdown(text: string, source: { title: string; url?: string }): string {
-  const lines = text
-    .trim()
-    .split("\n")
-    .map((line) => (line.trim() ? `> ${line.trim()}` : ">"));
-  const cite = source.url ? `[${source.title}](${source.url})` : source.title;
-  return `${lines.join("\n")}\n>\n> — ${cite}\n`;
 }
 
 /** A link on its own as a quote: the title, linked to where it goes. */
@@ -170,18 +158,7 @@ function ItemBody({
   // appears once picking is finished, not while the text is still being selected.
   const readSelection = () => {
     const box = cardRef.current;
-    const sel = window.getSelection();
-    if (!box || !sel || sel.rangeCount === 0 || sel.isCollapsed) return setPicked(null);
-    const range = sel.getRangeAt(0);
-    const selected = sel.toString().trim();
-    if (!selected || !box.contains(range.commonAncestorContainer)) return setPicked(null);
-    const r = range.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    setPicked({
-      text: selected,
-      x: Math.max(0, r.left - b.left),
-      y: Math.max(0, r.top - b.top - 40),
-    });
+    setPicked(box ? selectionIn(box) : null);
   };
 
   const insert = (markdown: string) => {
@@ -232,7 +209,7 @@ function ItemBody({
                   <Button
                     size="small"
                     variant="primary"
-                    onPress={() => insert(quoteMarkdown(picked.text, source))}
+                    onPress={() => insert(asQuote(picked.text, source.title, source.url))}
                   >
                     {PLAN_WORDS.quoteSelection}
                   </Button>
@@ -250,7 +227,10 @@ function ItemBody({
               <p className="pr-research-body">{h.text}</p>
               {h.note && <p className="pr-muted">{h.note}</p>}
               {onInsertQuote && (
-                <Button size="small" onPress={() => insert(quoteMarkdown(h.text, source))}>
+                <Button
+                  size="small"
+                  onPress={() => insert(asQuote(h.text, source.title, source.url))}
+                >
                   {PLAN_WORDS.insertQuote}
                 </Button>
               )}

@@ -162,7 +162,12 @@ export const appBridge = {
   saveExportFile: async ({ suggestedName, kind, data }) => ({
     ...(await ExportSaver.SaveExportAs(suggestedName, kind, data)),
   }),
-  openUrl: (url) => Browser.OpenURL(url),
+  // The one way a page reaches the browser, so the scheme is checked here for every caller: only
+  // web addresses leave the app (a javascript: or file: address is refused).
+  openUrl: (url) =>
+    /^https?:\/\//i.test(url.trim())
+      ? Browser.OpenURL(url)
+      : Promise.reject(new Error("Only web addresses open in the browser.")),
   setWindowVisible: (visible) => Service.SetWindowVisible(visible),
   toggleFullscreen: () => Window.ToggleFullscreen(),
   resetLocalData: () => Service.ResetLocalData(),
