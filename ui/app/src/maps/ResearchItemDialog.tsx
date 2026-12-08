@@ -3,6 +3,7 @@ import { ActionBar, Button, Dialog, Notice } from "@omasiv/components";
 import { errorText, type Bridge, type Highlight } from "@omasiv/bridge";
 import type { Screen } from "../shell/nav";
 import { collectionFor, parseEntryKey, PLAN_WORDS, type PlanResearchItem } from "./planDraft";
+import { isWebUrl } from "./mapOps";
 
 export interface ResearchItemDialogProps {
   bridge: Bridge;
@@ -190,7 +191,8 @@ function ItemBody({
 
   const openPage = async () => {
     if (isLink) {
-      await bridge.openUrl(item.url ?? "");
+      // Only web addresses leave the app; a link to anything else is not opened.
+      if (item.url && isWebUrl(item.url)) await bridge.openUrl(item.url);
       return;
     }
     try {

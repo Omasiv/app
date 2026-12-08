@@ -50,4 +50,4 @@ export function countChars(text: string): number {
 }
 
 /** Only http(s) addresses are opened or linked. */
-export const isWebUrl = (u: string) => /^https?:\/\//i.test(u);
+export { isWebUrl } from "../maps/mapOps";

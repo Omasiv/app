@@ -33,7 +33,6 @@ import type { Screen } from "../shell/nav";
 import { CreateMapDialog } from "../maps/CreateMapDialog";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-/** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
 /** What a pattern without {slug} comes to if the draft were made now: the date and time tokens
  *  filled in, a field token filled from what is typed so far. */
 function exampleName(pattern: string, values: Record<string, unknown>): string {
@@ -68,6 +67,7 @@ export function newEntryMediaPath(
   return `${collection.path}/${filename}`;
 }
 
+/** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
 export const slugTyping = (s: string) =>
   s
     .normalize("NFKD")

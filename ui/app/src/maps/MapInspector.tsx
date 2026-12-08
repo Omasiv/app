@@ -2,6 +2,7 @@ import { Badge, Button, IconButton, Notice } from "@omasiv/components";
 import type { MapEdge, MapGraphEdge, MapGraphNode, MapNodeType } from "@omasiv/bridge";
 import { useState } from "react";
 import { KindGlyph } from "./KindGlyph";
+import { isWebUrl } from "./mapOps";
 import type { MapFilter } from "./mapFilter";
 import { MapConnections } from "./MapConnections";
 import { PanelIcon } from "./MapIcons";
@@ -46,9 +47,6 @@ export interface MapInspectorProps {
   onOpenUrl(url: string): void;
   edits: InspectorEdits;
 }
-
-/** Only web addresses are opened from a map; anything else (javascript:, file:) is refused. */
-export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 
 /**
  * The side region of the map: what is selected, the connection being drawn, or an overview when

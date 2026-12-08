@@ -3,6 +3,9 @@ import type { MapEdge, MapGraph, MapNode, MapPosition } from "@omasiv/bridge";
 /** The identity of an entry: the site, then the path (core EntryKey). */
 export const entryKeyOf = (siteId: string, path: string) => `entry:${siteId}:${path}`;
 
+/** Only web addresses are opened from a map; anything else (javascript:, file:) is refused. */
+export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
+
 /**
  * A web address as a link node: the key is the core's URLKey (lowercase scheme and host, no
  * fragment, no trailing slash, "|" encoded), and url is the same address. Null when the text is

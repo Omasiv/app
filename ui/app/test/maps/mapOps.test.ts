@@ -5,10 +5,20 @@ import {
   planNode,
   positionsOf,
   toEdge,
+  isWebUrl,
   validColour,
   webAddress,
   type MapCandidate,
 } from "../../src/maps/mapOps";
+
+describe("isWebUrl", () => {
+  it("accepts http and https addresses only", () => {
+    expect(isWebUrl("https://example.com/x")).toBe(true);
+    expect(isWebUrl("http://example.com")).toBe(true);
+    expect(isWebUrl("javascript:alert(1)")).toBe(false);
+    expect(isWebUrl("file:///etc/passwd")).toBe(false);
+  });
+});
 
 describe("webAddress", () => {
   it("normalises an http or https address the way the core keys a link", () => {

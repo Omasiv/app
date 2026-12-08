@@ -95,17 +95,6 @@ export function collectionFor(path: string, collections: Collection[]): Collecti
   return best;
 }
 
-/**
- * Whether the app has a page for a research item: a note, a saved item, an entry, or a web
- * link. Other kinds and missing items are listed but not opened.
- */
-export function canOpenResearch(item: PlanResearchItem): boolean {
-  if (item.missing) return false;
-  const type = item.key.slice(0, item.key.indexOf(":"));
-  if (type === "url") return /^https?:\/\//i.test(item.key.slice("url:".length));
-  return type === "note" || type === "saved" || type === "entry";
-}
-
 /** The planned node named by key, as a context, or null when the map has no such planned node. */
 export function planContextOf(
   graph: MapGraph,

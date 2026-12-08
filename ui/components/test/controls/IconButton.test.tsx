@@ -21,7 +21,9 @@ describe("IconButton", () => {
       </IconButton>,
     );
     const b = screen.getByRole("button", { name: "Close" });
-    expect(b.getAttribute("title")).toBe("Close");
+    await userEvent.hover(b);
+    // The button's own text is the glyph, so "Close" appears only in its hover label.
+    expect(await screen.findByText("Close")).toBeTruthy();
     await userEvent.click(b);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

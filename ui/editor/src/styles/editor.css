@@ -214,17 +214,6 @@
   stroke-linejoin: round;
 }
 /* Reference picker: a palette over the editor. */
-.pe-refs-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding-top: 14vh;
-  background: rgb(0 0 0 / 0.28);
-  animation: pe-pop 100ms ease-out;
-}
 .pe-refs {
   width: min(600px, calc(100vw - 32px));
   max-height: 70vh;
