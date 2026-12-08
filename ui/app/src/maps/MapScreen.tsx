@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
 import { AddNodeDialog, type AddStart } from "./AddNodeDialog";
 import { StartDraftDialog } from "./StartDraftDialog";
-import { collectionFor, parseEntryKey } from "./planDraft";
+import { pageOfNode } from "./nodePage";
 import { edgeId, type MapCanvasHandle, type MapSelection } from "./MapCanvas";
 import { useMapCommands } from "./mapCommands";
 import { minimapVisible, useMapDisplay } from "./mapDisplay";
@@ -210,32 +210,9 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
 
   const open = async (n: MapGraphNode) => {
     setOpenError("");
-    if (n.type === "note") {
-      onNavigate({ kind: "library-notes", noteId: n.key.slice("note:".length) });
-      return;
-    }
-    if (n.type === "saved") {
-      onNavigate({ kind: "library", item: n.key.slice("saved:".length) });
-      return;
-    }
-    if (n.type !== "entry") return;
-    const parts = parseEntryKey(n.key);
-    if (!parts) {
-      setOpenError(W.openFailed);
-      return;
-    }
     try {
-      const schema = await bridge.getSchema(parts.siteId);
-      const c = collectionFor(parts.path, schema.collections);
-      if (!c) {
-        setOpenError(W.openNoCollection);
-        return;
-      }
-      onNavigate({
-        kind: "entry",
-        siteId: parts.siteId,
-        ref: { collection: c.name, path: parts.path },
-      });
+      const screen = await pageOfNode(bridge, n.key);
+      if (screen) onNavigate(screen);
     } catch (e) {
       setOpenError(errorText(e));
     }

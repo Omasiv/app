@@ -3,6 +3,7 @@ import { ActionBar, Button, Dialog, Notice } from "@omasiv/components";
 import { errorText, type Bridge, type Highlight } from "@omasiv/bridge";
 import type { Screen } from "../shell/nav";
 import { collectionFor, parseEntryKey, PLAN_WORDS, type PlanResearchItem } from "./planDraft";
+import { pageOfNode } from "./nodePage";
 import { isWebUrl } from "./mapOps";
 import { asQuote, selectionIn } from "../library/copyText";
 
@@ -49,18 +50,6 @@ async function readText(bridge: Bridge, item: PlanResearchItem): Promise<ItemTex
   if (!c) throw new Error(PLAN_WORDS.openFailed);
   const entry = await bridge.getEntry(parts.siteId, { collection: c.name, path: parts.path });
   return { ...NO_TEXT, body: entry.body };
-}
-
-/** The screen an item's page is on. Links have no screen: they open in the browser. */
-async function pageOf(bridge: Bridge, item: PlanResearchItem): Promise<Screen> {
-  const id = item.key.slice(item.key.indexOf(":") + 1);
-  if (item.key.startsWith("note:")) return { kind: "library-notes", noteId: id };
-  if (item.key.startsWith("saved:")) return { kind: "library", item: id };
-  const parts = parseEntryKey(item.key);
-  const schema = parts ? await bridge.getSchema(parts.siteId) : null;
-  const c = parts && schema ? collectionFor(parts.path, schema.collections) : undefined;
-  if (!parts || !c) throw new Error(PLAN_WORDS.openFailed);
-  return { kind: "entry", siteId: parts.siteId, ref: { collection: c.name, path: parts.path } };
 }
 
 /** A link on its own as a quote: the title, linked to where it goes. */
@@ -173,7 +162,8 @@ function ItemBody({
       return;
     }
     try {
-      const screen = await pageOf(bridge, item);
+      const screen = await pageOfNode(bridge, item.key);
+      if (!screen) return;
       onClose();
       onOpenPage?.(screen);
     } catch (e) {
