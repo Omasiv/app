@@ -1,5 +1,6 @@
 import { SelectionBar } from "./SelectionBar";
-import { ADD_ICONS, EditorPill, type AddItem, type FormatGroup } from "./EditorPill";
+import { EditorPill, type AddItem, type FormatGroup } from "./EditorPill";
+import { AttachIcon, DividerIcon, MediaIcon, ReferenceIcon, TableIcon } from "@omasiv/components";
 import { activeFormats, blocks as blockActions, inline as inlineActions } from "./actions";
 import { ContextMenu, type MenuExtra } from "./ContextMenu";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -570,11 +571,11 @@ export function MarkdownEditor({
     ...(uploadImage
       ? [
           pickMedia
-            ? { id: "media", label: "Media", icon: ADD_ICONS.media, run: () => openMedia() }
+            ? { id: "media", label: "Media", icon: MediaIcon, run: () => openMedia() }
             : {
                 id: "image",
                 label: "Add image",
-                icon: ADD_ICONS.media,
+                icon: MediaIcon,
                 run: () => fileInput.current?.click(),
               },
         ]
@@ -584,7 +585,7 @@ export function MarkdownEditor({
           {
             id: "attach",
             label: "Attach file",
-            icon: ADD_ICONS.attach,
+            icon: AttachIcon,
             run: () => (pickMedia ? openMedia(true) : attachmentInput.current?.click()),
           },
         ]
@@ -594,7 +595,7 @@ export function MarkdownEditor({
           {
             id: "reference",
             label: "Reference",
-            icon: ADD_ICONS.reference,
+            icon: ReferenceIcon,
             run: () => setPicking(true),
           },
         ]
@@ -602,13 +603,13 @@ export function MarkdownEditor({
     {
       id: "table",
       label: "Table",
-      icon: ADD_ICONS.table,
+      icon: TableIcon,
       run: (v: EditorView) => insertText(v, "| Column | Column |\n| --- | --- |\n|  |  |\n"),
     },
     {
       id: "divider",
       label: "Divider",
-      icon: ADD_ICONS.divider,
+      icon: DividerIcon,
       run: (v: EditorView) => insertText(v, "---\n"),
     },
   ];

@@ -23,6 +23,45 @@ export const FullscreenIcon = createIcon(
 
 export const PlusIcon = createIcon("PlusIcon", <path d="M12 5v14M5 12h14" />);
 
+/** The editor's Add menu: an image, an upload, a paperclip, a reference, a table and a rule. */
+export const MediaIcon = createIcon(
+  "MediaIcon",
+  <>
+    <path d="M3.5 4.5h17v15h-17z" />
+    <path d="M3.5 16l5-5 4 4 2.5-2.5 5.5 5.5M15 9.5h.01" />
+  </>,
+);
+export const UploadIcon = createIcon(
+  "UploadIcon",
+  <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v5h16v-5" />,
+);
+export const AttachIcon = createIcon(
+  "AttachIcon",
+  <path d="M8 12.5l6.2-6.2a3 3 0 0 1 4.2 4.2L9.2 19a4.5 4.5 0 0 1-6.4-6.4L10 5" />,
+);
+export const ReferenceIcon = createIcon("ReferenceIcon", <path d="M6.5 4h11v16l-5.5-4-5.5 4z" />);
+export const TableIcon = createIcon(
+  "TableIcon",
+  <path d="M3.5 4.5h17v15h-17zM3.5 9.5h17M3.5 14.5h17M9.5 4.5v15M15 4.5v15" />,
+);
+export const DividerIcon = createIcon("DividerIcon", <path d="M3 12h18" />);
+
+/** Focus mode: a faint line above and below a bold one, the page with its surroundings dimmed. */
+export function FocusIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true">
+      <path
+        d="M3 4.5h10M3 11.5h10"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        opacity="0.4"
+      />
+      <path d="M3 8h10" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export const CloseIcon = createIcon("CloseIcon", <path d="M6 6l12 12M18 6L6 18" />);
 
 // The image editor's icons, drawn on a 16-unit grid and scaled to this 24-unit box.

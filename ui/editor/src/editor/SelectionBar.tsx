@@ -72,9 +72,7 @@ export function SelectionBar({ view, tick, dragging, active }: SelectionBarProps
           title={a.keys ? `${a.label} (${a.keys})` : a.label}
           onClick={() => a.run(view)}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon">
-            <path d={a.icon} />
-          </svg>
+          {a.icon && <a.icon className="pe-icon" />}
         </button>
       ))}
     </div>

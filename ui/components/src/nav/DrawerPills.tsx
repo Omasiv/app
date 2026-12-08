@@ -1,3 +1,4 @@
+import { FocusIcon } from "../icons/icons";
 import { useHoverLabel } from "../form/Tooltip";
 
 export interface DrawerPill {
@@ -66,28 +67,13 @@ function PillButton({ pill, variant }: { pill: DrawerPill; variant: "footer" | "
         onClick={pill.onToggle}
         {...tip.bind}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          {pill.icon === "focus" ? (
-            <>
-              <path
-                d="M3 4.5h10M3 11.5h10"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                opacity="0.4"
-              />
-              <path
-                d="M3 8h10"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="2"
-              />
-            </>
-          ) : (
+        {pill.icon === "focus" ? (
+          <FocusIcon />
+        ) : (
+          <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d={ICONS[pill.icon]} fill="none" stroke="currentColor" strokeLinecap="round" />
-          )}
-        </svg>
+          </svg>
+        )}
         {variant === "footer" && pill.label}
         {variant === "rail" && pill.count ? (
           <span className="pr-rail-count" data-alert={pill.alert ? "" : undefined}>

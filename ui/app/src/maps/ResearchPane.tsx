@@ -110,14 +110,16 @@ export function ResearchPane({
         <h3 className="pr-research-head">{PLAN_WORDS.researchHeading}</h3>
         <div className="pr-research-tools">
           {mapChoices && mapChoices.length > 0 && onPickMap && (
-            <Select
-              label={PLAN_WORDS.mapPick}
-              hideLabel
-              size="small"
-              value={mapId ?? mapChoices[0]!.id}
-              onChange={onPickMap}
-              options={mapChoices.map((m) => ({ value: m.id, label: m.title }))}
-            />
+            <span className="pr-research-pick">
+              <Select
+                label={PLAN_WORDS.mapPick}
+                hideLabel
+                size="small"
+                value={mapId ?? mapChoices[0]!.id}
+                onChange={onPickMap}
+                options={mapChoices.map((m) => ({ value: m.id, label: m.title }))}
+              />
+            </span>
           )}
           {onCreateMap && (
             <IconButton label={PLAN_WORDS.researchCreateMap} size="small" onPress={onCreateMap}>

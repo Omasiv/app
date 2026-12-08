@@ -157,7 +157,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
           {h.url && (
             <>
               <span>·</span>
-              <Button variant="link" onPress={() => void bridge.openUrl(h.url!)}>
+              <Button variant="link" onPress={() => void bridge.openUrl(h.url!).catch(() => {})}>
                 Open the project in {h.hostName ?? "the host"}
               </Button>
             </>
@@ -289,7 +289,10 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                   </header>
                   <div className="dp-tools">
                     {sel.url && (
-                      <Button variant="link" onPress={() => void bridge.openUrl(sel.url!)}>
+                      <Button
+                        variant="link"
+                        onPress={() => void bridge.openUrl(sel.url!).catch(() => {})}
+                      >
                         View this build in {h?.hostName ?? "the host"}
                       </Button>
                     )}
@@ -352,7 +355,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                           ? `… ${loaded.total - loaded.lines.length} earlier lines`
                           : undefined
                       }
-                      onOpenUrl={(u) => void bridge.openUrl(u)}
+                      onOpenUrl={(u) => void bridge.openUrl(u).catch(() => {})}
                     />
                   )}
                 </section>

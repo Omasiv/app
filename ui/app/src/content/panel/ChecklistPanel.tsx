@@ -1,4 +1,5 @@
 import { Badge, Button } from "@omasiv/components";
+import { CHECK_BADGE } from "./words";
 
 export type CheckState = "ok" | "warn" | "pending";
 
@@ -11,12 +12,6 @@ export interface CheckRow {
   /** Offered when something needs doing here. */
   action?: { label: string; onPress(): void };
 }
-
-const BADGE: Record<CheckState, { state: "published" | "warn" | "neutral"; text: string }> = {
-  ok: { state: "published", text: "OK" },
-  warn: { state: "warn", text: "To fix" },
-  pending: { state: "neutral", text: "Checking" },
-};
 
 /** What to check before the entry is published. Each row says where its problem is. */
 export function ChecklistPanel({ rows }: { rows: CheckRow[] }) {
@@ -31,7 +26,7 @@ export function ChecklistPanel({ rows }: { rows: CheckRow[] }) {
               <span className="pr-muted">{r.detail}</span>
             </span>
             <span className="pr-check-side">
-              <Badge state={BADGE[r.state].state}>{BADGE[r.state].text}</Badge>
+              <Badge state={CHECK_BADGE[r.state].state}>{CHECK_BADGE[r.state].text}</Badge>
               {r.action && (
                 <Button size="small" variant="link" onPress={r.action.onPress}>
                   {r.action.label}
