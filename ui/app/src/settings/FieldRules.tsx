@@ -56,6 +56,7 @@ export function FieldRules({ bridge, field, onChange }: FieldRulesProps) {
   const numeric = { inputMode: "numeric" as const };
   return (
     <Disclosure
+      framed
       summary={`Rules for ${field.name || "this field"}${set ? ` · ${set} set` : ""}`}
       defaultOpen={set > 0}
     >

@@ -1,5 +1,15 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon, Dialog, toast, type NavIconName } from "@omasiv/components";
+import { View } from "@tamagui/core";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  Dialog,
+  PencilIcon,
+  SortableList,
+  toast,
+  TrashIcon,
+  type NavIconName,
+} from "@omasiv/components";
 import {
   Badge,
   Button,
@@ -194,11 +204,11 @@ function swap<T>(xs: T[], a: number, b: number): T[] {
  */
 const isBody = (f: Field) => f.name === "body" && f.type === "markdown";
 
-function move<T>(xs: T[], i: number, d: number): T[] {
-  const j = i + d;
-  if (j < 0 || j >= xs.length) return xs;
+/** The list with the item at `from` taken out and put back at `to`. */
+function reorder<T>(xs: T[], from: number, to: number): T[] {
   const out = [...xs];
-  [out[i], out[j]] = [out[j], out[i]];
+  const [moved] = out.splice(from, 1);
+  out.splice(to, 0, moved);
   return out;
 }
 
@@ -449,7 +459,7 @@ export function FieldsEditor({
             <FieldRules bridge={bridge} field={f} onChange={(next) => set(i, next)} />
             {nests && (
               <div className="pr-nested">
-                <Disclosure summary={`Fields of ${f.name || "this field"}`} defaultOpen>
+                <Disclosure framed summary={`Fields of ${f.name || "this field"}`} defaultOpen>
                   <FieldsEditor
                     bridge={bridge}
                     fields={f.fields ?? []}
@@ -671,73 +681,68 @@ export function Collections({
         </Dialog>
       )}
       <Panel>
-        {list.map((e, i) => {
-          const c = e.collection;
-          const id = keyOf(e);
-          const nField = c.fields.length;
-          return (
-            <div key={id} className={`ss-coll${open === id ? " sel" : ""}`}>
-              <SettingField
-                help={
-                  <span className="ss-mono">
-                    {c.path}
-                    {e.was && e.was !== c.name ? ` (was ${e.was})` : ""}
-                  </span>
-                }
-                action={
-                  <>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        flexDirection: "column",
-                        justifyContent: "center",
-                        height: 28,
-                      }}
-                    >
-                      <Badge state="neutral">
-                        {nField} {nField === 1 ? "field" : "fields"}
-                      </Badge>
+        <SortableList
+          label="Collections"
+          items={list}
+          idOf={(e) => String(keyOf(e))}
+          nameOf={(e) => e.collection.label || e.collection.name || "New collection"}
+          onReorder={(from, to) => setList(reorder(list, from, to))}
+          renderItem={(e, i) => {
+            const c = e.collection;
+            const id = keyOf(e);
+            const nField = c.fields.length;
+            return (
+              <div className={`ss-coll${open === id ? " sel" : ""}`}>
+                <SettingField
+                  help={
+                    <span className="ss-mono">
+                      {c.path}
+                      {e.was && e.was !== c.name ? ` (was ${e.was})` : ""}
                     </span>
-                    <Button
-                      size="row"
-                      onPress={() => {
-                        setSnapshot(e);
-                        setOpen(id);
-                      }}
-                      aria-expanded={open === id}
-                    >
-                      Edit {c.name}
-                    </Button>
-                    <IconButton
-                      label={`Move ${c.name} up`}
-                      disabled={i === 0}
-                      onPress={() => setList(move(list, i, -1))}
-                    >
-                      <ArrowUpIcon size={14} strokeWidth={2} />
-                    </IconButton>
-                    <IconButton
-                      label={`Move ${c.name} down`}
-                      disabled={i === list.length - 1}
-                      onPress={() => setList(move(list, i, 1))}
-                    >
-                      <ArrowDownIcon size={14} strokeWidth={2} />
-                    </IconButton>
-                    <Button
-                      variant="dangerQuiet"
-                      size="small"
-                      onPress={() => setRemoving(i)}
-                      aria-label={`Remove collection ${c.name}`}
-                    >
-                      Remove
-                    </Button>
-                  </>
-                }
-              >
-                <b>{c.label || c.name || "New collection"}</b>
-              </SettingField>
-            </div>
-          );
-        })}
+                  }
+                  action={
+                    <>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          flexDirection: "column",
+                          justifyContent: "center",
+                          height: 28,
+                        }}
+                      >
+                        <Badge state="neutral">
+                          {nField} {nField === 1 ? "field" : "fields"}
+                        </Badge>
+                      </span>
+                      <IconButton
+                        label={`Edit ${c.name}`}
+                        aria-expanded={open === id}
+                        onPress={() => {
+                          setSnapshot(e);
+                          setOpen(id);
+                        }}
+                      >
+                        <PencilIcon size={14} strokeWidth={2} />
+                      </IconButton>
+                      <IconButton
+                        label={`Remove collection ${c.name}`}
+                        danger
+                        onPress={() => setRemoving(i)}
+                      >
+                        <TrashIcon size={14} strokeWidth={2} />
+                      </IconButton>
+                    </>
+                  }
+                >
+                  {/* The help line is inset by the same padding; the title takes it too, so they align. */}
+                  <View paddingHorizontal="2.5">
+                    <b>{c.label || c.name || "New collection"}</b>
+                  </View>
+                </SettingField>
+              </div>
+            );
+          }}
+        />
       </Panel>
       <div className="ss-actions">
         <Button

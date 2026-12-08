@@ -253,12 +253,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+/* The nested fields' own framed disclosure is the box; this only spaces it from the row above. */
 .pr-settings .pr-nested {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px;
   margin: 6px 0;
-  background: none;
 }
 .pr-settings .pr-warning {
   color: var(--amber);
