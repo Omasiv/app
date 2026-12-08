@@ -171,4 +171,24 @@ describe("links to a collection", () => {
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
     expect(screen.queryByRole("button", { name: "Remove collection writing" })).toBeNull();
   });
+
+  it("keeps the collection when Keep it is pressed", async () => {
+    const { user } = await openLinked();
+    await user.click(await screen.findByRole("button", { name: "Remove collection writing" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Keep it" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove collection writing" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^edit writing/i })).toBeTruthy();
+  });
+
+  it("keeps the collection when Escape closes the removal dialog", async () => {
+    const { user } = await openLinked();
+    await user.click(await screen.findByRole("button", { name: "Remove collection writing" }));
+    await screen.findByRole("alertdialog");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove collection writing" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^edit writing/i })).toBeTruthy();
+  });
 });
