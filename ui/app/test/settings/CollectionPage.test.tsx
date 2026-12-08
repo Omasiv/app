@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SiteSummary } from "@omasiv/bridge";
@@ -12,7 +12,7 @@ async function open() {
   const user = userEvent.setup();
   renderScreen(<Collections bridge={b} site={site} onChanged={() => {}} />);
   await user.click(await screen.findByRole("button", { name: /^edit posts/i }));
-  return { user };
+  return { user, b };
 }
 
 describe("collection page", () => {
@@ -92,6 +92,20 @@ describe("collection page", () => {
         }) as HTMLInputElement
       ).value,
     ).toBe("Writing");
+  });
+
+  it("ignores Cmd+S while the discard dialog is open", async () => {
+    const { user, b } = await open();
+    const save = vi.spyOn(b, "saveCollections");
+    const label = within(screen.getByRole("region", { name: "Details" })).getByRole("textbox", {
+      name: "Label",
+    });
+    await user.clear(label);
+    await user.type(label, "Writing");
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Cancel" }));
+    await screen.findByRole("alertdialog", { name: "Discard changes to Writing?" });
+    await user.keyboard("{Control>}s{/Control}");
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("runs Done on Cmd+S", async () => {

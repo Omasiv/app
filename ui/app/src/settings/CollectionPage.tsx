@@ -62,7 +62,10 @@ export function CollectionPage({
       keys: "$mod+s",
       group: "Edit",
       allowInInputs: true,
-      run: () => void onDone(),
+      // Saving behind the discard dialog would keep the edits the user is about to throw away.
+      run: () => {
+        if (!confirming) void onDone();
+      },
     },
   ]);
   const renamed = !!entry.was && c.name !== entry.was;
