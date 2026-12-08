@@ -16,7 +16,7 @@ describe("linkedFrom", () => {
     col("projects", [
       { name: "series", type: "relation", to: "writing" },
       { name: "more", type: "list", of: "relation", to: "writing" },
-      { name: "data", type: "ref", file: "data/writing.yml" },
+      { name: "data", type: "ref", file: "data/writing.yml", to: "writing" },
       { name: "other", type: "relation", to: "pages" },
       { name: "meta", type: "object", fields: [{ name: "w", type: "relation", to: "writing" }] },
     ]),
@@ -35,5 +35,8 @@ describe("linkedFrom", () => {
       { collection: "pages", field: "self" },
     ]);
     expect(linkedFrom("nope", list)).toEqual([]);
+    // A link to another name is excluded; a link to "writing" is included.
+    expect(linkedFrom("pages", list).some((l) => l.field === "series")).toBe(false);
+    expect(linkedFrom("writing", list).some((l) => l.field === "series")).toBe(true);
   });
 });
