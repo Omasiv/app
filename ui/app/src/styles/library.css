@@ -445,10 +445,6 @@
   color: var(--faint);
   padding: 0 6px;
 }
-.lib-hseg {
-  display: inline-flex;
-  gap: 2px;
-}
 .lib-grow {
   flex: 1;
 }

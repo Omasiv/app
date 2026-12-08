@@ -152,7 +152,8 @@ describe("LibraryScreen", () => {
     expect((await b.getSaved(item.id)).highlights).toBe(1);
 
     await user.click(screen.getByRole("button", { name: "Paste the copy yourself" }));
-    const paste = screen.getByLabelText("Pasted copy");
+    // The label wraps the editor's toolbar, so its name lands on the first button, not the text box.
+    const paste = within(document.querySelector(".lib-paste") as HTMLElement).getByRole("textbox");
     await user.type(paste, "My own text");
     await user.click(screen.getByRole("button", { name: "Save copy" }));
     await waitFor(async () => expect((await b.getSaved(item.id)).copy).toBe("pasted"));
@@ -300,7 +301,7 @@ describe("LibraryScreen list and item", () => {
   it("sorts oldest first", async () => {
     const { user } = open(seeded());
     const before = (await titles())[0];
-    await user.click(screen.getByRole("button", { name: "Oldest" }));
+    await user.click(screen.getByRole("radio", { name: "Oldest" }));
     expect((await titles())[0]).not.toBe(before);
   });
 

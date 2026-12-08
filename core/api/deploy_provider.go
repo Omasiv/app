@@ -81,7 +81,7 @@ func (cloudflareProvider) ID() string           { return DeployHostCloudflare }
 func (cloudflareProvider) Name() string         { return "Cloudflare" }
 func (cloudflareProvider) AccountLabel() string { return "Account ID" }
 func (cloudflareProvider) AccountHelp() string {
-	return "A token with only Pages: Read can't list accounts. Paste the account ID (the first part of your dashboard URL, dash.cloudflare.com/<id>)."
+	return "Only if the token can't list accounts. The ID is in your dashboard URL."
 }
 
 func (cloudflareProvider) TokenHelp() string {

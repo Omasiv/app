@@ -1,4 +1,12 @@
-import { Button, Checkbox, Dialog, Notice, RowButton, toast } from "@omasiv/components";
+import {
+  Button,
+  ChevronRightIcon,
+  Checkbox,
+  Dialog,
+  Notice,
+  RowButton,
+  toast,
+} from "@omasiv/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@omasiv/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
@@ -150,17 +158,25 @@ export function RepositorySettings({
         {status && !status.set && !picking && (
           <div className="rp-choices">
             <RowButton disabled={busy} onPress={() => void run(() => api.create())}>
-              <span className="rp-choice-text">
-                <b>Start on this device</b>
-                <span>
-                  Keep it in a folder on this Mac. You can sync it with a repository later.
+              <span className="rp-choice">
+                <span className="rp-choice-text">
+                  <b>Start on this device</b>
+                  <span>
+                    Keep it in a folder on this Mac. You can sync it with a repository later.
+                  </span>
                 </span>
+                <ChevronRightIcon className="rp-choice-go" aria-hidden="true" />
               </span>
             </RowButton>
             <RowButton disabled={busy} onPress={() => setPicking("set")}>
-              <span className="rp-choice-text">
-                <b>Use a repository I already have</b>
-                <span>Pick one from a connected account. We download it and keep it in sync.</span>
+              <span className="rp-choice">
+                <span className="rp-choice-text">
+                  <b>Use a repository I already have</b>
+                  <span>
+                    Pick one from a connected account. We download it and keep it in sync.
+                  </span>
+                </span>
+                <ChevronRightIcon className="rp-choice-go" aria-hidden="true" />
               </span>
             </RowButton>
           </div>

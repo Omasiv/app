@@ -265,11 +265,23 @@
 .rp-choices > * {
   border-bottom: 1px solid var(--hair);
 }
+/* Each choice reads as an action: its text, then a chevron at the right edge. */
+.rp-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
 .rp-choice-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+.rp-choice-go {
+  flex-shrink: 0;
+  color: var(--muted);
 }
 .rp-choice-text > span {
   font-size: 12px;

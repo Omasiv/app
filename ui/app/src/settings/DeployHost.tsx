@@ -276,7 +276,7 @@ export function DeployHostAccounts({
                   label="Name"
                   value={label[h.id] ?? ""}
                   placeholder="e.g. Work"
-                  help="Shown for this token here. Leave empty to use the account's name."
+                  help="Leave empty to use the account's name."
                   onChange={(v) => setLabel({ ...label, [h.id]: v })}
                 />
                 {h.accountLabel && (

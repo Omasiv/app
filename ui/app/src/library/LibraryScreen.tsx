@@ -1,4 +1,13 @@
-import { Button, Dialog, Divider, Kbd, Notice, RowButton, SearchPill } from "@omasiv/components";
+import {
+  Button,
+  Dialog,
+  Divider,
+  Kbd,
+  Notice,
+  RowButton,
+  SearchPill,
+  Segmented,
+} from "@omasiv/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OfflineNote, useOnline } from "../sync";
 import {
@@ -170,14 +179,17 @@ export function LibraryScreen({
           <>
             <LibrarySync bridge={bridge} />
             {items?.length !== 0 && (
-              <span className="lib-hseg" role="group" aria-label="Order">
-                <Button aria-pressed={newest} onPress={() => setNewest(true)}>
-                  Newest
-                </Button>
-                <Button aria-pressed={!newest} onPress={() => setNewest(false)}>
-                  Oldest
-                </Button>
-              </span>
+              <Segmented
+                compact
+                tall
+                label="Order"
+                value={newest ? "newest" : "oldest"}
+                onChange={(v) => setNewest(v === "newest")}
+                options={[
+                  { value: "newest", label: "Newest" },
+                  { value: "oldest", label: "Oldest" },
+                ]}
+              />
             )}
           </>
         }

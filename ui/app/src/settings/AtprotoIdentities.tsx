@@ -43,15 +43,14 @@ export function AtprotoIdentities({
       pageHelp="Accounts that publish Standard.site documents and post to Bluesky."
       emptyTitle="No Bluesky account yet"
       emptyText="Sign in with your Bluesky handle to publish Standard.site documents for your sites and post entries to Bluesky, from this device. Sign-in opens your browser."
-      description="Post entries to Bluesky and publish Standard.site documents, from this device."
+      description="Post to Bluesky and publish Standard.site documents."
       addLabel="Add account"
       dialogTitle="Add a Bluesky account"
       stepTitle="Your Bluesky handle"
-      signInText="Sign-in opens bsky.social. omasiv never sees your password."
+      signInText="Opens bsky.social. omasiv never sees your password."
       signInHost="bsky.social"
       fieldLabel="Bluesky handle"
       placeholder="e.g. alice.bsky.social"
-      help="Your handle, or the domain you use as one."
     />
   );
 }

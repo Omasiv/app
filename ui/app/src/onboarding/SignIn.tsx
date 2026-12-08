@@ -104,17 +104,15 @@ export function useDeviceSignIn({
 export function SignInGrants({ name }: { name: string }) {
   return (
     <>
-      <p className="as-lede">
-        {name} shows a page asking you to approve this app. You&apos;ll type a short code there.
-      </p>
+      <p className="as-lede">Approve on {name}, then type the short code it shows.</p>
       <ul className="as-perm" role="list">
         <li>
           <Check />
-          It reaches only the repositories you choose.
+          Only the repositories you choose.
         </li>
         <li>
           <Check />
-          You stay signed in; no tokens to paste.
+          No tokens to paste.
         </li>
       </ul>
     </>

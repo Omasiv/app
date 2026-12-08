@@ -305,7 +305,7 @@ export function StorageIdentities({
             help={
               endpointHasPlaceholder
                 ? "Replace the <account> placeholder with your account ID."
-                : "Filled in for the provider you pick. Change it if your bucket is elsewhere."
+                : undefined
             }
           />
         </AddStep>

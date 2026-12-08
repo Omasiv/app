@@ -77,7 +77,7 @@ export function DeviceSignInDialog({
     <AddDialog
       open={open}
       title={`Sign in with ${name}`}
-      description="Connects this device to your account. The sign-in stays in the keychain."
+      description="Connects this device to your account."
       primaryLabel={primary}
       primaryDisabled={!signedIn && (!!pending || starting)}
       needs="Signing in"

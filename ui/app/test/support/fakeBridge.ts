@@ -2271,7 +2271,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
             connections: clone(deployConns),
             tokenHelp: "The token needs Pages: Read.",
             accountLabel: "Account ID",
-            accountHelp: "A token with only Pages: Read can't list accounts.",
+            accountHelp: "Only if the token can't list accounts. The ID is in your dashboard URL.",
           },
         ],
         ...(l ? { link: clone(l) } : {}),

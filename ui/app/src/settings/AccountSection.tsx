@@ -58,7 +58,8 @@ export interface AccountSectionProps<T extends { id: string }> {
   fieldLabel: string;
   /** The example, shown in the empty field: "e.g. alice.bsky.social". */
   placeholder: string;
-  help: string;
+  /** A hint under the field; omitted when the placeholder says enough. */
+  help?: string;
   /** The first step's title: "Your Bluesky handle", "Your server". */
   stepTitle: string;
   /** Step 2 before sign-in: what happens in the browser, in the design's words. */
@@ -406,7 +407,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
         open={open || waiting !== null}
         title={p.dialogTitle}
         description={p.description}
-        footNote="The sign-in is kept in the keychain on this device."
+        footNote="Kept in the keychain on this device."
         needs="Signing in"
         primaryLabel={
           waiting ? (waiting.needsCode ? "Continue" : "Waiting…") : "Continue in browser"
