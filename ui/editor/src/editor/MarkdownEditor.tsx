@@ -51,6 +51,8 @@ export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
   value: string;
   readOnly: boolean;
+  /** The text area's accessible name; "Body" when the host has no better one. */
+  label?: string;
   /** Place the shared formatting pill at the text's top or above the editor footer. */
   /** Show the formatting bar all the time. Off, formatting comes from the selection bar only. */
   persistentToolbar?: boolean;
@@ -157,6 +159,7 @@ function startUploads(
 export function MarkdownEditor({
   value,
   readOnly,
+  label = "Body",
   persistentToolbar = true,
   lineNumbers = false,
   focusAction,
@@ -265,7 +268,7 @@ export function MarkdownEditor({
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
           EditorView.contentAttributes.of({
-            "aria-label": "Body",
+            "aria-label": label,
             "aria-multiline": "true",
             role: "textbox",
             spellcheck: "true",

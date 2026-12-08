@@ -365,10 +365,15 @@ export function SavedItemView({
 
         {pasting ? (
           <div className="lib-paste">
-            <label className="pr-field">
+            <div className="pr-field">
               <span>Pasted copy</span>
-              <MarkdownEditor value={pasted} readOnly={false} onChange={setPasted} />
-            </label>
+              <MarkdownEditor
+                label="Pasted copy"
+                value={pasted}
+                readOnly={false}
+                onChange={setPasted}
+              />
+            </div>
             <div className="lib-row-btns end">
               <Button disabled={busy} onPress={() => setPasting(false)}>
                 Cancel
