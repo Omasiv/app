@@ -46,14 +46,11 @@ export function FieldRules({ bridge, field, onChange }: FieldRulesProps) {
   const [minLabel, maxLabel] = LABELS[field.type] ?? [];
   const canPattern = field.type === "string";
   if (!minLabel) return null;
-  // The rules that are set: the disclosure names how many, and a field with none starts closed.
-  const set = [
-    field.required,
-    field.unique,
-    field.min !== undefined,
-    field.max !== undefined,
-    !!field.pattern,
-  ].filter(Boolean).length;
+  // The limits that are set: the disclosure names how many, and a field with none starts closed.
+  // Required and unique are column settings (shown in the field row), not part of this count.
+  const set = [field.min !== undefined, field.max !== undefined, !!field.pattern].filter(
+    Boolean,
+  ).length;
   // Limits on text count characters; the labels say so. Plain numeric text, so no spin buttons.
   const unit = field.type === "string" || field.type === "text" ? " (characters)" : "";
   const numeric = { inputMode: "numeric" as const };

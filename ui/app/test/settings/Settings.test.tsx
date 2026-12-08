@@ -403,6 +403,25 @@ describe("Settings validation", () => {
     expect(f.queryByLabelText(/^unique/i)).toBeNull();
   });
 
+  it("counts only min, max and pattern in the rules disclosure", async () => {
+    const { user } = await show("collections");
+    await screen.findByRole("region", { name: "Collections" });
+    await user.click(screen.getByRole("button", { name: /^edit posts/i }));
+    await user.click(screen.getAllByRole("button", { name: "Add field" })[0]);
+    const f = within(screen.getByRole("group", { name: /^Field \d+$/ }));
+    await user.type(f.getByLabelText(/^name/i), "title");
+    await user.click(f.getByLabelText("Required"));
+    const summary = () => f.getByRole("button", { name: /^rules for title/i });
+    expect(summary().getAttribute("aria-expanded")).toBe("false");
+    expect(summary().textContent).toBe("Rules for title");
+    await user.click(f.getByLabelText(/^unique/i));
+    expect(summary().getAttribute("aria-expanded")).toBe("false");
+    expect(summary().textContent).toBe("Rules for title");
+    await user.click(summary());
+    await user.type(f.getByLabelText(/^min length/i), "2");
+    expect(summary().textContent).toBe("Rules for title · 1 set");
+  });
+
   it("says when a pattern is not valid", async () => {
     const { user } = await show("collections");
     await screen.findByRole("region", { name: "Collections" });
