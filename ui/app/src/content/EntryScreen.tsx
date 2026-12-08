@@ -55,7 +55,15 @@ import {
   type EditorCommand,
   type MediaPickerApi,
 } from "@omasiv/editor";
-import { Inspector, LivePreviewPane, PreviewTab, RelationsPanel, type InspectorTab } from "./panel";
+import {
+  ChecklistPanel,
+  Inspector,
+  LivePreviewPane,
+  PreviewTab,
+  RelationsPanel,
+  type CheckRow,
+  type InspectorTab,
+} from "./panel";
 import { useCommands } from "@omasiv/commands";
 import { usePaletteSource } from "@omasiv/palette";
 import { PageHeader } from "../shell/PageHeader";
@@ -146,6 +154,18 @@ const skipsOf = (fields: Record<string, unknown>): Record<string, unknown> =>
 const INSPECTOR_RAIL = [
   { id: "preview", label: "Preview", icon: "preview", title: "Show or hide the preview" },
   {
+    id: "checklist",
+    label: "Checklist",
+    icon: "checklist",
+    title: "What to check before publishing",
+  },
+  {
+    id: "crosspost",
+    label: "Cross-post",
+    icon: "crosspost",
+    title: "Where this entry is cross-posted",
+  },
+  {
     id: "links",
     label: "Links",
     icon: "links",
@@ -157,7 +177,12 @@ const INSPECTOR_RAIL = [
     icon: "relations",
     title: "Entries related to this one",
   },
-  { id: "history", label: "History", icon: "history", title: "Earlier versions of this entry" },
+  {
+    id: "info",
+    label: "Info",
+    icon: "info",
+    title: "Properties and earlier versions of this entry",
+  },
 ] as const;
 
 export function EntryScreen({
@@ -218,7 +243,6 @@ export function EntryScreen({
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [inspector, setInspector] = useState<InspectorTab>("preview");
-  const [crossOpen, setCrossOpen] = useState(false);
   const [cursorLine, setCursorLine] = useState(1);
   const [readingLine, setReadingLine] = useState<number | undefined>();
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -1006,6 +1030,81 @@ export function EntryScreen({
     entry.keys.some(
       (k) => k !== "body" && !collection.fields.some((f) => f.name === k) && !ownedKeys.includes(k),
     );
+  // What to check before publishing. Each row says what is wrong and offers its fix where it can.
+  const checks: CheckRow[] = [
+    {
+      id: "fields",
+      label: "Fields are valid",
+      state: issues.length > 0 ? "warn" : "ok",
+      detail:
+        issues.length > 0
+          ? `${issues.length} ${issues.length === 1 ? "thing" : "things"} to fix`
+          : "Nothing to fix in the fields",
+      action:
+        issues.length > 0 && hasFields
+          ? {
+              label: "Show fields",
+              onPress: () => {
+                setShowFields(true);
+                setShowInspector(false);
+              },
+            }
+          : undefined,
+    },
+    {
+      id: "links",
+      label: "Links work",
+      state: linksError ? "warn" : !links ? "pending" : brokenLinks > 0 ? "warn" : "ok",
+      detail: linksError
+        ? "Could not check the links"
+        : !links
+          ? "Checking the links"
+          : brokenLinks > 0
+            ? `${brokenLinks} broken`
+            : "No broken links",
+      action:
+        brokenLinks > 0
+          ? { label: "Show links", onPress: () => openInspector("links") }
+          : undefined,
+    },
+    {
+      id: "images",
+      label: "Images load",
+      state: brokenImages > 0 ? "warn" : "ok",
+      detail: brokenImages > 0 ? `${brokenImages} broken` : "No broken images",
+      action:
+        brokenImages > 0 && !entry.readOnly && !dirty && !busy
+          ? { label: "Repair…", onPress: () => setRepairRequest((n) => n + 1) }
+          : undefined,
+    },
+    {
+      id: "saved",
+      label: "Saved",
+      state: dirty ? "warn" : "ok",
+      detail: dirty ? "Unsaved changes" : "Nothing waiting to be saved",
+    },
+    ...(hasCross
+      ? [
+          {
+            id: "cross",
+            label: "Cross-posts sent",
+            state: crossNeeds > 0 ? ("warn" as const) : ("ok" as const),
+            detail: crossNeeds > 0 ? `${crossNeeds} waiting to be sent` : "Nothing waiting",
+            action:
+              crossNeeds > 0
+                ? { label: "Show cross-posts", onPress: () => openInspector("crosspost") }
+                : undefined,
+          },
+        ]
+      : []),
+  ];
+  const checksToFix = checks.filter((c) => c.state === "warn").length;
+  // The counts beside the rail's icons; a panel with no count shows none.
+  const railCounts: Partial<Record<InspectorTab, number>> = {
+    links: brokenLinks,
+    checklist: checksToFix,
+    crosspost: crossNeeds,
+  };
   return (
     <section className="pr-entry" aria-label={title}>
       <PageHeader
@@ -1119,15 +1218,6 @@ export function EntryScreen({
                               label: "Discard draft",
                               disabled: busy,
                               onSelect: () => setConfirm("discard"),
-                            },
-                          ]
-                        : []),
-                      ...(hasCross
-                        ? [
-                            {
-                              label: crossNeeds > 0 ? `Cross-post… (${crossNeeds})` : "Cross-post…",
-                              title: "Where this entry is cross-posted",
-                              onSelect: () => setCrossOpen(true),
                             },
                           ]
                         : []),
@@ -1279,43 +1369,6 @@ export function EntryScreen({
         onKeepEditing={() => setConfirm("overwrite")}
         onLoadNewer={() => void reload()}
       />
-      {crossOpen && hasCross && (
-        <Dialog
-          open
-          width={560}
-          title="Cross-posts"
-          description="Where this entry has been announced, and where it can go."
-          onOpenChange={(o) => !o && setCrossOpen(false)}
-          actions={<Button onPress={() => setCrossOpen(false)}>Close</Button>}
-        >
-          <CrossPostCards
-            bridge={bridge}
-            siteId={siteId}
-            entryRef={entry.ref}
-            draftInProgress={entry.source === "draft" || dirty}
-            refreshKey={`${entryKey}:${JSON.stringify(skipsOf(entry.fields))}`}
-            onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
-            onOpenServices={onOpenServices}
-            onChanged={() => {
-              onChanged?.();
-              void load();
-              void loadBluesky(entry);
-            }}
-            untitled
-            detail={(d) =>
-              d.id === "fediverse" && entry.source === "main" ? (
-                <FediversePanel
-                  compact
-                  bridge={bridge}
-                  siteId={siteId}
-                  entryRef={entry.ref}
-                  onChanged={onChanged}
-                />
-              ) : null
-            }
-          />
-        </Dialog>
-      )}
       {reviewing && (
         <PublishReview
           bridge={bridge}
@@ -1705,11 +1758,49 @@ export function EntryScreen({
                 onOpen={(r) => onOpen?.(r)}
               />
             }
-            history={
+            checklist={<ChecklistPanel rows={checks} />}
+            crosspost={
+              hasCross ? (
+                <div className="pr-crosspost">
+                  <h3>Cross-posts</h3>
+                  <p className="pr-muted">
+                    Where this entry has been announced, and where it can go.
+                  </p>
+                  <CrossPostCards
+                    bridge={bridge}
+                    siteId={siteId}
+                    entryRef={entry.ref}
+                    draftInProgress={entry.source === "draft" || dirty}
+                    refreshKey={`${entryKey}:${JSON.stringify(skipsOf(entry.fields))}`}
+                    onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
+                    onOpenServices={onOpenServices}
+                    onChanged={() => {
+                      onChanged?.();
+                      void load();
+                      void loadBluesky(entry);
+                    }}
+                    untitled
+                    detail={(d) =>
+                      d.id === "fediverse" && entry.source === "main" ? (
+                        <FediversePanel
+                          compact
+                          bridge={bridge}
+                          siteId={siteId}
+                          entryRef={entry.ref}
+                          onChanged={onChanged}
+                        />
+                      ) : null
+                    }
+                  />
+                </div>
+              ) : null
+            }
+            info={
               <EntryHistory
                 bridge={bridge}
                 siteId={siteId}
                 entry={entry}
+                collectionLabel={collection.label || collection.name}
                 onRestored={() => {
                   setInspector("preview");
                   onChanged?.();
@@ -1751,7 +1842,7 @@ export function EntryScreen({
             variant="rail"
             pills={[
               {
-                icon: "research" as const,
+                icon: "map" as const,
                 label: PLAN_WORDS.researchLabel,
                 title: PLAN_WORDS.researchPillTitle,
                 open: showResearch,
@@ -1771,13 +1862,13 @@ export function EntryScreen({
                     },
                   ]
                 : []),
-              ...INSPECTOR_RAIL.map((t) => ({
+              ...INSPECTOR_RAIL.filter((t) => t.id !== "crosspost" || hasCross).map((t) => ({
                 icon: t.icon,
                 label: t.label,
                 title: t.title,
                 open: showInspector && inspector === t.id,
-                count: t.id === "links" ? brokenLinks : undefined,
-                alert: t.id === "links",
+                count: railCounts[t.id],
+                alert: t.id === "links" || t.id === "checklist",
                 onToggle: () => openInspector(t.id),
               })),
             ]}

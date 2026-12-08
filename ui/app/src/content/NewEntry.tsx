@@ -474,7 +474,7 @@ export function NewEntry({
             variant="rail"
             pills={[
               {
-                icon: "research" as const,
+                icon: "map" as const,
                 label: PLAN_WORDS.researchLabel,
                 title: PLAN_WORDS.researchPillTitle,
                 open: showResearch,

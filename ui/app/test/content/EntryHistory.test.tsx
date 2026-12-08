@@ -17,6 +17,7 @@ describe("EntryHistory offline", () => {
         bridge={b}
         siteId="site1"
         entry={entry}
+        collectionLabel="Posts"
         onRestored={() => {}}
         onClose={() => {}}
       />,
@@ -35,6 +36,7 @@ describe("EntryHistory offline", () => {
         bridge={b}
         siteId="site1"
         entry={entry}
+        collectionLabel="Posts"
         onRestored={() => {}}
         onClose={() => {}}
       />,

@@ -14,17 +14,28 @@ import { type Bridge, type Entry, type EntryCommit } from "@omasiv/bridge";
 import { Busy, SkelRows } from "../loading";
 import { hunks, lineDiff } from "./lineDiff";
 
-/** The entry's changes on the publish branch; view one and restore it as a draft. */
+/** Where the entry stands: a pending delete or move in a draft, a draft, or published. */
+function statusOf(entry: Entry): string {
+  if (entry.pending) return entry.pending === "delete" ? "Deleted in a draft" : "Moved in a draft";
+  return entry.source === "draft" ? "Draft, not published" : "Published";
+}
+
+/**
+ * The entry's properties and its changes on the publish branch; view one and restore it as a draft.
+ * Created, updated and author come from those changes.
+ */
 export function EntryHistory({
   bridge,
   siteId,
   entry,
+  collectionLabel,
   onRestored,
   onClose,
 }: {
   bridge: Bridge;
   siteId: string;
   entry: Entry;
+  collectionLabel: string;
   onRestored(): void;
   onClose?(): void;
 }) {
@@ -81,11 +92,16 @@ export function EntryHistory({
     });
   const time = (iso: string) =>
     new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const who = (c: EntryCommit) => (c.login ? `@${c.login}` : c.author);
+  // The oldest change shown is the creation only when the list is complete.
+  const oldest = commits && commits.length > 0 ? commits[commits.length - 1]! : null;
+  const newest = commits && commits.length > 0 ? commits[0]! : null;
+  const status = statusOf(entry);
 
   return (
-    <section className="pr-history" aria-label="History">
+    <section className="pr-history">
       <h3>
-        History
+        Info
         {onClose && (
           <>
             {" "}
@@ -95,6 +111,39 @@ export function EntryHistory({
           </>
         )}
       </h3>
+      <dl className="hs-props">
+        <dt>Status</dt>
+        <dd>{status}</dd>
+        <dt>Created</dt>
+        <dd>
+          {!commits && !error && <span className="pr-muted">Loading…</span>}
+          {commits && !oldest && <span className="pr-muted">Not published yet</span>}
+          {oldest && more && <>Before {day(oldest.when)}</>}
+          {oldest && !more && (
+            <>
+              {day(oldest.when)} by {who(oldest)}
+            </>
+          )}
+        </dd>
+        <dt>Updated</dt>
+        <dd>
+          {!commits && !error && <span className="pr-muted">Loading…</span>}
+          {commits && !newest && <span className="pr-muted">Not published yet</span>}
+          {newest && (
+            <>
+              {day(newest.when)}, {time(newest.when)} by {who(newest)}
+            </>
+          )}
+        </dd>
+        <dt>Collection</dt>
+        <dd>{collectionLabel}</dd>
+        <dt>File</dt>
+        <dd className="pr-path">{entry.ref.path}</dd>
+      </dl>
+      {entry.source === "draft" && (
+        <p className="pr-muted hs-note">Created and updated count published changes only.</p>
+      )}
+      <h4 className="hs-sub">History</h4>
       {error && <Notice kind="error">{error}</Notice>}
       {!commits && !error && <SkelRows n={4} label="Loading the history" />}
       {commits?.length === 0 && <p className="pr-muted">No published changes yet.</p>}
@@ -116,7 +165,7 @@ export function EntryHistory({
                 <span className="hs-main">
                   <span className="hs-msg">{c.message.split("\n")[0]}</span>
                   <span className="hs-meta">
-                    {day(c.when)} · {time(c.when)} · {c.login ? `@${c.login}` : c.author}
+                    {day(c.when)} · {time(c.when)} · {who(c)}
                   </span>
                 </span>
                 {i === 0 && <Badge state="neutral">Current</Badge>}
@@ -142,10 +191,7 @@ export function EntryHistory({
                 </h2>
                 <p>
                   {viewing.commit.message.split("\n")[0]}
-                  <span>
-                    {" "}
-                    · {viewing.commit.login ? `@${viewing.commit.login}` : viewing.commit.author}
-                  </span>
+                  <span> · {who(viewing.commit)}</span>
                 </p>
               </div>
               <Segmented

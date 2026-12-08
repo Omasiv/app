@@ -98,8 +98,8 @@ describe("Entry operations", () => {
       await x.saveDirect("site1", { ref: hello, base: e.base, fields: { title: "Hello v2" } });
     });
     await user.click(screen.getByRole("button", { name: "Preview" }));
-    await user.click(await screen.findByRole("button", { name: "History" }));
-    const h = within(await screen.findByRole("region", { name: "History" }));
+    await user.click(await screen.findByRole("button", { name: "Info" }));
+    const h = within(await screen.findByRole("region", { name: "Info" }));
     const rows = await h.findAllByRole("listitem");
     expect(rows).toHaveLength(2);
     await user.click(within(rows[1]).getAllByRole("button")[0]);

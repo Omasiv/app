@@ -5,22 +5,29 @@ export interface DrawerPill {
   title: string;
   open: boolean;
   onToggle(): void;
-  icon: "fields" | "preview" | "focus" | "research" | "links" | "relations" | "history";
+  icon: PillIcon;
   /** A count shown beside the label (rail variant), e.g. broken links. Zero or unset shows none. */
   count?: number;
   /** The count is a problem: shown in the alert colour. */
   alert?: boolean;
 }
 
-const ICONS: Record<Exclude<DrawerPill["icon"], "focus">, string> = {
+/** The icons a pill can show: the outlined ones below, and focus, drawn apart. */
+export type PillIcon = keyof typeof ICONS | "focus";
+
+const ICONS = {
   fields: "M2.5 4h11M2.5 8h11M2.5 12h7",
   preview: "M10 2.5v11M3.5 2.5h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z",
-  research: "M4 3v10M4 5.5h6M4 10.5h6M10 5.5h.01M10 10.5h.01",
+  // A folded map: the outline, and the two folds that split it into three panels.
+  map: "M1.5 4L5.5 2.5L10.5 4L14.5 2.5V12L10.5 13.5L5.5 12L1.5 13.5ZM5.5 2.5V12M10.5 4V13.5",
   links:
     "M6.5 9.5l3-3M7 5.5l1.5-1.5a2.1 2.1 0 0 1 3 3L10 8.5M9 10.5L7.5 12a2.1 2.1 0 0 1-3-3L6 7.5",
   relations:
     "M4 4.5a1.5 1.5 0 1 0 0 .01M12 4.5a1.5 1.5 0 1 0 0 .01M8 12a1.5 1.5 0 1 0 0 .01M5.2 5.7l1.8 4.6M10.8 5.7L9 10.3",
-  history: "M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6M8 5v3.2l2 1.3",
+  info: "M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM8 7.5v4M8 5h.01",
+  checklist: "M2.5 4.5l1.5 1.5 2.5-2.5M2.5 10.5l1.5 1.5 2.5-2.5M9 4.5h4.5M9 10.5h4.5",
+  // An arrow leaving a box: sent on to other places.
+  crosspost: "M9.5 2.5h4v4M13.5 2.5l-6 6M7 4H3.5v8.5H12V9",
 };
 
 /**

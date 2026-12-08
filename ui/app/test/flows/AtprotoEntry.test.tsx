@@ -6,7 +6,6 @@ import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { closeReview, publishThroughReview } from "../support/review";
-import { pick } from "../support/menu";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -105,7 +104,7 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /^Cross-post/);
+    await user.click(await screen.findByRole("button", { name: "Cross-post" }));
     await user.click(await screen.findByRole("button", { name: "Post to Bluesky…" }));
     await user.click(await screen.findByRole("button", { name: "Post" }));
     expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
@@ -120,7 +119,7 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /^Cross-post/);
+    await user.click(await screen.findByRole("button", { name: "Cross-post" }));
     await user.click(await screen.findByRole("button", { name: "Post to Bluesky…" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(box.value).toMatch(/https:/);

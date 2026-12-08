@@ -2,6 +2,8 @@ export { LinksPanel } from "./LinksPanel";
 export type { LinksPanelProps } from "./LinksPanel";
 export { Inspector } from "./Inspector";
 export type { InspectorProps, InspectorTab } from "./Inspector";
+export { ChecklistPanel } from "./ChecklistPanel";
+export type { CheckRow, CheckState } from "./ChecklistPanel";
 export { RelationsPanel } from "./RelationsPanel";
 export type { RelationsPanelProps } from "./RelationsPanel";
 export { LivePreviewPane } from "./LivePreviewPane";

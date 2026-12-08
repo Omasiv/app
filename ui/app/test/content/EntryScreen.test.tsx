@@ -508,7 +508,7 @@ describe("NewEntry", () => {
     await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "My First Post");
     await user.click(screen.getByRole("button", { name: "Fields" }));
     expect((screen.getByLabelText(/slug/i) as HTMLInputElement).value).toBe("my-first-post");
-    await user.click(screen.getByRole("button", { name: /create/i }));
+    await user.click(screen.getByRole("button", { name: "Create draft" }));
     await vi.waitFor(() =>
       expect(onCreated).toHaveBeenCalledWith({
         collection: "posts",
@@ -642,7 +642,7 @@ describe("NewEntry", () => {
     const user = userEvent.setup();
     render(<NewEntry bridge={b} siteId="site1" collection={posts} onCreated={() => {}} />);
     await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "Hello");
-    await user.click(screen.getByRole("button", { name: /create/i }));
+    await user.click(screen.getByRole("button", { name: "Create draft" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/already exists/);
   });
 });
@@ -755,9 +755,8 @@ describe("NewEntry (review fixes)", () => {
     };
     const { user } = open(s);
     await screen.findByRole("textbox", { name: /^Title$/ });
-    await pick(user, "More actions", /^Cross-post/);
-    expect(await screen.findByRole("dialog", { name: "Cross-posts" })).toBeTruthy();
-    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "Cross-post" }));
+    expect(await screen.findByRole("region", { name: "Cross-post" })).toBeTruthy();
     await user.type(screen.getByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
     await screen.findByText("Draft");

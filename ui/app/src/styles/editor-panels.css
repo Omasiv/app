@@ -88,3 +88,52 @@ button.pr-link-title {
   justify-content: flex-start;
   text-align: left;
 }
+
+/* ===== Cross-posts: where the entry goes, in the right pane ===== */
+.pr-crosspost h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.pr-crosspost > .pr-muted {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+/* ===== Checklist: what to check before publishing ===== */
+.pr-checklist h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.pr-checklist ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Rows are separated by the page's hairline, not boxed. */
+.pr-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+}
+.pr-check:first-child {
+  border-top: 0;
+}
+.pr-check-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+.pr-check-label {
+  font-weight: 600;
+}
+.pr-check-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}

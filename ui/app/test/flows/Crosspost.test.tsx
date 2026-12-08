@@ -7,7 +7,6 @@ import { PublishReview } from "../../src/content/PublishReview";
 import { createFakeBridge, sampleSeed, type FakeBridge } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { closeReview, publishThroughReview } from "../support/review";
-import { pick } from "../support/menu";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
 
@@ -257,7 +256,7 @@ describe("cross-posting from the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /^Cross-post/);
+    await user.click(await screen.findByRole("button", { name: "Cross-post" }));
     const bsky = within(await screen.findByRole("listitem", { name: "Bluesky" }));
     expect(bsky.getByText("Not posted")).toBeTruthy();
     await user.click(bsky.getByRole("button", { name: "Post to Bluesky…" }));
@@ -283,7 +282,7 @@ describe("cross-posting from the entry screen", () => {
     await publishThroughReview(user);
     expect(await screen.findByText("Not posted to the fediverse yet.")).toBeTruthy();
     await closeReview(user);
-    await pick(user, "More actions", /^Cross-post/);
+    await user.click(await screen.findByRole("button", { name: "Cross-post" }));
     const fedi = within(await screen.findByRole("listitem", { name: "Fediverse" }));
     expect(fedi.getByText("Not posted")).toBeTruthy();
     await user.click(fedi.getByRole("button", { name: "Post to Fediverse…" }));
@@ -295,17 +294,18 @@ describe("cross-posting from the entry screen", () => {
 });
 
 describe("the Outbox pill", () => {
-  it("opens the entry's cross-posts in a modal and closes it", async () => {
+  it("opens the entry's cross-posts in the right pane, and the rail closes it", async () => {
     const { user } = await openEntry("explicit", "off");
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
+    expect(screen.queryByRole("region", { name: "Cross-post" })).toBeNull();
+    await user.click(await screen.findByRole("button", { name: "Cross-post" }));
+    const panel = within(await screen.findByRole("region", { name: "Cross-post" }));
+    expect(panel.getByRole("listitem", { name: "Bluesky" })).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Cross-posts" })).toBeNull();
-    await pick(user, "More actions", /^Cross-post/);
-    const modal = within(await screen.findByRole("dialog", { name: "Cross-posts" }));
-    expect(modal.getByRole("listitem", { name: "Bluesky" })).toBeTruthy();
-    await user.click(modal.getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cross-posts" })).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Cross-post" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Cross-post" })).toBeNull());
   });
 
   it("is not there when no destination posts", async () => {

@@ -58,6 +58,7 @@
 }
 .xc-pill {
   font-size: 11.5px;
+  white-space: nowrap;
   padding: 1px 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -95,6 +96,15 @@
     grid-column: 1 / -1;
     justify-content: flex-start;
   }
+}
+
+/* In the editor's right pane the card is narrow: its actions go under the text, not beside it. */
+.pr-crosspost .xc-card {
+  grid-template-columns: 28px 1fr;
+}
+.pr-crosspost .xc-acts {
+  grid-column: 2 / -1;
+  justify-content: flex-start;
 }
 
 /* The publish dialog's per-destination rows (ADR 0060). */
