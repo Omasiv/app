@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { LoadingLine } from "../loading";
 import { Outlet } from "react-router";
+import { createPortal } from "react-dom";
 import { PaletteProvider } from "@omasiv/palette";
 import {
   Header,
@@ -72,6 +73,10 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
   const newIn = (name: string) => () =>
     c.go({ kind: "new-entry", siteId: c.siteId, collection: name });
   const target = c.collection ?? c.collections[0];
+  // The sidebar's dock holds Push changes; with the sidebar hidden (a narrow window, the editor,
+  // or folded by choice) the same pill rides in the header actions instead, never in both.
+  const heldSite = mode === "site" && !!c.siteId && !localSite;
+  const heldInHeader = heldSite && !c.sidebarShown && !!actionsSlot;
   useCommands([
     {
       id: "entry.new",
@@ -157,6 +162,8 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
                 sidebarShown={c.sidebarShown}
                 onToggleSidebar={c.toggleSidebar}
               />
+              {heldInHeader &&
+                createPortal(<HeldControls status={c.status} pillOnly />, actionsSlot!)}
               <Sidebar
                 bridge={c.bridge}
                 mode={mode}
@@ -183,7 +190,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
                   localSite ? (
                     <LocalDock site={localSite} />
                   ) : (
-                    <SyncDock status={c.status} held={mode === "site" && !!c.siteId} />
+                    <SyncDock status={c.status} held={heldSite && !heldInHeader} />
                   )
                 }
               />
@@ -241,7 +248,7 @@ function SyncIcon() {
   return <RefreshIcon size={12} strokeWidth={2} className="pr-sync-ic" />;
 }
 
-function HeldControls({ status }: { status: string }) {
+function HeldControls({ status, pillOnly }: { status: string; pillOnly?: boolean }) {
   const c = useShell();
   const held = useHeld(c.bridge, c.siteId);
   const [open, setOpen] = useState(false);
@@ -259,6 +266,7 @@ function HeldControls({ status }: { status: string }) {
         // Changes wait on this device: say so where the sync status goes, not "Synced".
         <HeldPill count={held.count} status={status} onOpen={() => setOpen(true)} />
       ) : (
+        !pillOnly &&
         status && (
           <span role="status" className="pr-sync-status" title={status}>
             <SyncIcon />
