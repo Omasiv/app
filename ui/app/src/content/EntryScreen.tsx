@@ -79,8 +79,8 @@ import { explain, useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
-import { CrossPostCards, statusOf } from "../crosspost";
-import { FediversePanel } from "./FediversePanel";
+import { statusOf } from "../crosspost";
+import { CrossPostPanel, skipsOf } from "./CrossPostPanel";
 import { librarySource } from "../library/source";
 import { notifyHeld } from "../held";
 import { Busy, SkelEditor } from "../loading";
@@ -142,12 +142,6 @@ export interface EntryScreenProps {
   /** Opens a research item's own screen. */
   onOpenResearchPage?(screen: Screen): void;
 }
-
-/** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
-const skipsOf = (fields: Record<string, unknown>): Record<string, unknown> =>
-  typeof fields.crosspost === "object" && fields.crosspost !== null
-    ? (fields.crosspost as Record<string, unknown>)
-    : {};
 
 /** Edit one entry: the form, the body and its preview, Save draft. */
 /** The inspector's panels, as the editor's right rail lists them. */
@@ -1761,38 +1755,20 @@ export function EntryScreen({
             checklist={<ChecklistPanel rows={checks} />}
             crosspost={
               hasCross ? (
-                <div className="pr-crosspost">
-                  <h3>Cross-posts</h3>
-                  <p className="pr-muted">
-                    Where this entry has been announced, and where it can go.
-                  </p>
-                  <CrossPostCards
-                    bridge={bridge}
-                    siteId={siteId}
-                    entryRef={entry.ref}
-                    draftInProgress={entry.source === "draft" || dirty}
-                    refreshKey={`${entryKey}:${JSON.stringify(skipsOf(entry.fields))}`}
-                    onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
-                    onOpenServices={onOpenServices}
-                    onChanged={() => {
-                      onChanged?.();
-                      void load();
-                      void loadBluesky(entry);
-                    }}
-                    untitled
-                    detail={(d) =>
-                      d.id === "fediverse" && entry.source === "main" ? (
-                        <FediversePanel
-                          compact
-                          bridge={bridge}
-                          siteId={siteId}
-                          entryRef={entry.ref}
-                          onChanged={onChanged}
-                        />
-                      ) : null
-                    }
-                  />
-                </div>
+                <CrossPostPanel
+                  bridge={bridge}
+                  siteId={siteId}
+                  entry={entry}
+                  dirty={dirty}
+                  entryKey={entryKey}
+                  onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
+                  onOpenServices={onOpenServices}
+                  onChanged={onChanged}
+                  onReload={() => {
+                    void load();
+                    void loadBluesky(entry);
+                  }}
+                />
               ) : null
             }
             info={
