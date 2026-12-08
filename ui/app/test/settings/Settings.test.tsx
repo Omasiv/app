@@ -224,13 +224,21 @@ describe("Settings validation", () => {
       within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i),
       "happy, sad",
     );
+    // Done saves to the device and returns to the list.
     await user.click(sec.getByRole("button", { name: "Done" }));
-    await user.click(sec.getByRole("button", { name: "Add collection" }));
+    expect((await screen.findAllByText("Collections saved on this device")).length).toBeGreaterThan(
+      0,
+    );
+    await user.click(await sec.findByRole("button", { name: "Add collection" }));
     const fresh = within(sec.getByRole("group", { name: "Collection (new)" }));
     await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
     await user.type(fresh.getByLabelText(/^folder/i), "content/notes");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
+    await user.click(
+      within(screen.getByRole("banner")).getByRole("button", { name: "Add collection" }),
+    );
+    await waitFor(async () =>
+      expect((await b.getSchema("site1")).collections.map((c) => c.name)).toContain("notes"),
+    );
     const saved = await b.getSchema("site1");
     expect(saved.source).toBe("omasiv.yml");
     expect(saved.collections.map((c) => c.name)).toContain("articles");
@@ -240,7 +248,7 @@ describe("Settings validation", () => {
       .fields.find((f) => f.name === "mood");
     expect(mood).toMatchObject({ type: "select", options: ["happy", "sad"] });
     expect(
-      (b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0]
+      (b.calls.filter((c) => c.method === "saveCollections")[0]?.args[2] as { was?: string }[])[0]
         .was,
     ).toBe("posts");
   });

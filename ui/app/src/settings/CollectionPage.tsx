@@ -1,4 +1,14 @@
-import { Button, Notice, OrderedList, RowButton, Select, TextField } from "@omasiv/components";
+import {
+  Button,
+  Dialog,
+  Notice,
+  OrderedList,
+  RowButton,
+  Select,
+  TextField,
+} from "@omasiv/components";
+import { useState } from "react";
+import { useCommands } from "@omasiv/commands";
 import type { Bridge, Collection, CollectionEdit, Format } from "@omasiv/bridge";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { listColumns } from "../content/list/query";
@@ -37,6 +47,19 @@ export function CollectionPage({
 }: CollectionPageProps) {
   const c = entry.collection;
   const id = keyOf(entry);
+  const [confirming, setConfirming] = useState(false);
+  const unsaved = isNew || JSON.stringify(c) !== JSON.stringify(original);
+  // The page has no Escape handler: the Dialog closes itself, and Escape otherwise does nothing here.
+  useCommands([
+    {
+      id: "collection.done",
+      title: "Save collections",
+      keys: "$mod+s",
+      group: "Edit",
+      allowInInputs: true,
+      run: () => void onDone(),
+    },
+  ]);
   const moved = !!entry.was && c.path !== original?.path;
   return (
     <div className="cp-page">
@@ -55,12 +78,35 @@ export function CollectionPage({
           )}
         </div>
         <div className="cp-actions">
-          <Button onPress={onCancel}>Cancel</Button>
+          <Button onPress={() => (unsaved ? setConfirming(true) : onCancel())}>Cancel</Button>
           <Button variant="primary" onPress={() => void onDone()}>
             {isNew ? "Add collection" : "Done"}
           </Button>
         </div>
       </header>
+      <Dialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        alert
+        focusAction="first"
+        title={`Discard changes to ${c.label || c.name || "this collection"}?`}
+        actions={
+          <>
+            <Button onPress={() => setConfirming(false)}>Keep editing</Button>
+            <Button
+              variant="primary"
+              onPress={() => {
+                setConfirming(false);
+                onCancel();
+              }}
+            >
+              Discard
+            </Button>
+          </>
+        }
+      >
+        Your edits to this collection will be lost.
+      </Dialog>
       <div className="ss-panel-body" aria-label={`Collection ${c.name || "(new)"}`} role="group">
         <section className="ss-sec" aria-label="Details">
           <h3 className="ss-sec-title">Details</h3>

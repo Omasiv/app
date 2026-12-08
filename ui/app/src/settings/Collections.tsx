@@ -524,8 +524,18 @@ export function Collections({
   const setAt = (i: number, c: Collection) =>
     setList(list.map((e, k) => (k === i ? keep(e, { ...e, collection: c }) : e)));
 
-  const save = async () => {
-    if (!schema) return;
+  const save = async (): Promise<boolean> => {
+    if (!schema) return false;
+    // Names are compared trimmed; another collection with the same name would overwrite it.
+    const names = list.map((e) => e.collection.name.trim());
+    const dup = names.find((n, i) => n && names.indexOf(n) !== i);
+    if (dup) {
+      setError(`Another collection is already called ${dup}. Names must be unique.`);
+      return false;
+    }
+    const trimmed = list.map((e) =>
+      keep(e, { ...e, collection: { ...e.collection, name: e.collection.name.trim() } }),
+    );
     // A file name pattern without {slug} would give every entry the same file: catch it here and show where.
     const bad = list.find((e) => !hasToken(e.collection.filename));
     if (bad) {
@@ -534,16 +544,17 @@ export function Collections({
       );
       setSnapshot(bad);
       setOpen(keyOf(bad));
-      return;
+      return false;
     }
     setBusy(true);
     setError("");
     try {
-      const s = await bridge.saveCollections(site.id, schema.collections, list);
+      const s = await bridge.saveCollections(site.id, schema.collections, trimmed);
       setSchema(s);
       setList(s.collections.map((c) => ({ was: c.name, collection: c })));
       toast({ title: "Collections saved on this device", kind: "success" });
       onChanged();
+      return true;
     } catch (e) {
       const stale = conflictOf(e)?.kind === "stale";
       toast({
@@ -554,12 +565,13 @@ export function Collections({
           ? { label: "Reload (discards these edits)", onPress: () => void load() }
           : undefined,
       });
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  useHeaderSave({ dirty, busy, save });
+  useHeaderSave({ dirty, busy, save: async () => void (await save()) });
   if (!schema)
     return error ? <Notice kind="error">{error}</Notice> : <SkelSettings sections={1} rows={4} />;
   const media = (schema.media ?? []).map((m) => m.name);
@@ -593,8 +605,9 @@ export function Collections({
           dirty={dirty}
           onChange={(c) => setAt(openIdx, c)}
           onDone={async () => {
-            closePanel(false);
-            return true;
+            const ok = !dirty || (await save());
+            if (ok) closePanel(false);
+            return ok;
           }}
           onCancel={() => closePanel(true)}
         />
