@@ -1,14 +1,19 @@
 import {
   Button,
+  CheckIcon,
+  CloseIcon,
   Dialog,
+  IconButton,
   Notice,
   OrderedList,
   RowButton,
   Select,
   TextField,
 } from "@omasiv/components";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useCommands } from "@omasiv/commands";
+import { PageHeader } from "../shell/PageHeader";
+import { EditorContext, useHeaderEditor } from "./headerSave";
 import type { Bridge, Collection, CollectionEdit, Format } from "@omasiv/bridge";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { listColumns } from "../content/list/query";
@@ -71,29 +76,41 @@ export function CollectionPage({
   const renamed = !!entry.was && c.name !== entry.was;
   const links = renamed ? linkedFrom(entry.was!, saved) : [];
   const moved = !!entry.was && c.path !== original?.path;
+  // The settings header shows the editor's title, Cancel and Done while it is open.
+  const title = isNew ? "New collection" : `Edit ${c.label || c.name}`;
+  const subtitle = isNew ? "A folder of entries with the same fields" : c.path;
+  const doneLabel = isNew ? "Add collection" : "Done";
+  const cancel = () => (unsaved ? setConfirming(true) : onCancel());
+  const done = () => void onDone();
+  useHeaderEditor({ title, subtitle, doneLabel, back: done, cancel, done });
+  const inShell = useContext(EditorContext) !== null;
   return (
     <div className="cp-page">
-      <header className="cp-head">
-        <div className="cp-crumb">
-          <Button variant="ghost" size="small" onPress={() => void onDone()}>
-            Collections
-          </Button>
-        </div>
-        <div className="cp-titles">
-          <h2 className="cp-title">{isNew ? "New collection" : `Edit ${c.label || c.name}`}</h2>
-          {isNew ? (
-            <span className="ss-hint">A folder of entries with the same fields</span>
-          ) : (
-            <span className="ss-mono">{c.path}</span>
-          )}
-        </div>
-        <div className="cp-actions">
-          <Button onPress={() => (unsaved ? setConfirming(true) : onCancel())}>Cancel</Button>
-          <Button variant="primary" onPress={() => void onDone()}>
-            {isNew ? "Add collection" : "Done"}
-          </Button>
-        </div>
-      </header>
+      {!inShell && (
+        <header>
+          <PageHeader
+            title={title}
+            info={
+              <>
+                <Button variant="ghost" size="small" onPress={done}>
+                  Collections
+                </Button>
+                <span className={isNew ? "ss-hint" : "ss-mono"}>{subtitle}</span>
+              </>
+            }
+            actions={
+              <>
+                <IconButton label="Cancel" size="pill" tone="filled" onPress={cancel}>
+                  <CloseIcon size={16} />
+                </IconButton>
+                <IconButton label={doneLabel} size="pill" tone="primary" onPress={done}>
+                  <CheckIcon size={16} />
+                </IconButton>
+              </>
+            }
+          />
+        </header>
+      )}
       <Dialog
         open={confirming}
         onOpenChange={setConfirming}

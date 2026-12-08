@@ -218,7 +218,7 @@ describe("Settings validation", () => {
     const newField = sec.getByRole("group", { name: /^Field \d+$/ });
     await user.type(within(newField).getByLabelText(/^name/i), "mood");
     await user.selectOptions(within(newField).getByLabelText(/^type/i), "select");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     expect((await sec.findByRole("alert")).textContent).toMatch(/needs options/);
     await user.type(
       within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i),
@@ -233,9 +233,7 @@ describe("Settings validation", () => {
     const fresh = within(sec.getByRole("group", { name: "Collection (new)" }));
     await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
     await user.type(fresh.getByLabelText(/^folder/i), "content/notes");
-    await user.click(
-      within(screen.getByRole("banner")).getByRole("button", { name: "Add collection" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add collection" }));
     await waitFor(async () =>
       expect((await b.getSchema("site1")).collections.map((c) => c.name)).toContain("notes"),
     );
@@ -266,7 +264,7 @@ describe("Settings validation", () => {
       }),
     );
     expect(card.getByRole("button", { name: "Sidebar icon: briefcase" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     await screen.findByText("Collections saved on this device");
     expect((await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon).toBe(
       "briefcase",
@@ -280,7 +278,7 @@ describe("Settings validation", () => {
         name: /^Automatic/,
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     await vi.waitFor(async () =>
       expect(
         (await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon,
@@ -310,7 +308,7 @@ describe("Settings validation", () => {
     await user.selectOptions(ref.getByLabelText(/^items/i), "ref");
     await user.type(ref.getByLabelText(/^data file/i), "data/authors.yml");
     await user.type(ref.getByLabelText(/^records under/i), "people");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const fields = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields;
     expect(fields.find((f) => f.name === "series")).toMatchObject({
@@ -332,8 +330,8 @@ describe("Settings validation", () => {
     const pattern = screen.getByLabelText(/^new file names/i);
     await user.clear(pattern);
     await user.type(pattern, "posts.md");
+    // Done refuses the name and keeps the editor open, showing the reason in place.
     await user.click(screen.getByRole("button", { name: "Done" }));
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/needs a token/);
     expect(screen.getByRole("heading", { name: /^Edit / })).toBeTruthy();
   });
@@ -359,7 +357,7 @@ describe("Settings validation", () => {
     await user.type(f.getByLabelText(/^try a value/i), "No Good");
     await waitFor(() => expect(f.getByRole("status").textContent).toBe("Doesn't match"));
     await user.type(f.getByLabelText(/^message/i), "Lower-case letters, digits and dashes");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const saved = (await b.getSchema("site1")).collections
       .find((c) => c.name === "posts")!
@@ -384,7 +382,7 @@ describe("Settings validation", () => {
       within(screen.getByRole("group", { name: /^Field \d+$/ })).getByLabelText(/^name/i),
       "extra",
     );
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const names = (await b.getSchema("site1")).collections
       .find((c) => c.name === "posts")!
@@ -456,7 +454,7 @@ describe("Settings validation", () => {
     await user.selectOptions(f.getByLabelText(/^type/i), "relation");
     await user.selectOptions(f.getByLabelText(/^collection/i), "pages");
     await user.selectOptions(f.getByLabelText(/^type/i), "string");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     const x = (await b.getSchema("site1")).collections
       .find((c) => c.name === "posts")!
@@ -479,7 +477,7 @@ describe("Settings validation", () => {
     expect(card.queryByRole("button", { name: /guessed from the folder/i })).toBeNull();
     await user.clear(input);
     await user.type(input, "/blog/{{slug}/");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /^(Done|Add collection)$/ }));
     expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
     expect((await b.getSchema("site1")).collections[0].url).toBe("/blog/{slug}/");
   });

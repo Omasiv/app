@@ -77,7 +77,8 @@ describe("Health flow", () => {
     expect(
       (await screen.findByRole("tab", { name: "Collections" })).getAttribute("aria-selected"),
     ).toBe("true");
-    expect(await screen.findByRole("region", { name: "Collections" })).toBeTruthy();
+    // The collection's editor opens with its page address in reach (its heading names the collection).
+    expect(await screen.findByRole("heading", { name: /^Edit / })).toBeTruthy();
   });
 
   it("opens from the sidebar and opens an entry from a row", async () => {

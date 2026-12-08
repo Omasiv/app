@@ -5,6 +5,7 @@ import {
   ArrowUpIcon,
   Dialog,
   PencilIcon,
+  PlusIcon,
   SortableList,
   toast,
   TrashIcon,
@@ -31,7 +32,7 @@ import { CollectionPage } from "./CollectionPage";
 import { CollectionLinks } from "./CollectionLinks";
 import { linkedFrom } from "./collectionRefs";
 import { FieldRules } from "./FieldRules";
-import { SaveContext, useHeaderSave } from "./headerSave";
+import { ActionContext, SaveContext, useHeaderAction, useHeaderSave } from "./headerSave";
 import { explain } from "../sync";
 import {
   conflictOf,
@@ -484,6 +485,20 @@ export function FieldsEditor({
   );
 }
 
+/** The changes between the saved collections and the list, one line each, for the changes bar. */
+function pendingChanges(saved: Collection[], list: { was?: string; collection: Collection }[]) {
+  const out: string[] = [];
+  for (const e of list) {
+    const name = e.collection.name.trim() || "New collection";
+    if (!e.was) out.push(`Add ${name}`);
+    else if (e.was !== e.collection.name) out.push(`Rename ${e.was} to ${e.collection.name}`);
+    else if (JSON.stringify(e.collection) !== JSON.stringify(saved.find((c) => c.name === e.was)))
+      out.push(`Change ${name}`);
+  }
+  for (const c of saved) if (!list.some((e) => e.was === c.name)) out.push(`Remove ${c.name}`);
+  return out;
+}
+
 /** Settings > Collections: the site's content model, written to omasiv.yml. */
 export function Collections({
   bridge,
@@ -505,6 +520,7 @@ export function Collections({
   const [error, setError] = useState("");
   const [focusUrl, setFocusUrl] = useState(false);
   const inShell = useContext(SaveContext) !== null;
+  const inActions = useContext(ActionContext) !== null;
 
   const load = useCallback(async () => {
     setError("");
@@ -537,6 +553,24 @@ export function Collections({
       list.some((e, i) => e.was !== schema.collections[i]?.name));
   const setAt = (i: number, c: Collection) =>
     setList(list.map((e, k) => (k === i ? keep(e, { ...e, collection: c }) : e)));
+  // The Add button's new collection: an empty editor, opened straight away.
+  const addCollection = () => {
+    const fresh: CollectionEdit = {
+      collection: {
+        name: "",
+        path: "",
+        filename: "{slug}.md",
+        format: "yaml-frontmatter",
+        fields: [
+          { name: "title", type: "string" },
+          { name: "body", type: "markdown" },
+        ],
+      },
+    };
+    setList([...list, fresh]);
+    setSnapshot(null);
+    setOpen(keyOf(fresh));
+  };
 
   const save = async (): Promise<boolean> => {
     if (!schema) return false;
@@ -585,7 +619,19 @@ export function Collections({
     }
   };
 
-  useHeaderSave({ dirty, busy, save: async () => void (await save()) });
+  useHeaderSave({
+    dirty,
+    busy,
+    save: async () => void (await save()),
+    changes: schema ? pendingChanges(schema.collections, list) : [],
+    discard: () => void load(),
+  });
+  // In the settings page the Add button is the header's primary action; alone, it sits in the section.
+  useHeaderAction(
+    inActions
+      ? { label: "Add collection", icon: <PlusIcon size={16} />, onPress: addCollection }
+      : null,
+  );
   if (!schema)
     return error ? <Notice kind="error">{error}</Notice> : <SkelSettings sections={1} rows={4} />;
   const media = (schema.media ?? []).map((m) => m.name);
@@ -639,7 +685,14 @@ export function Collections({
   return (
     <Section
       title="Collections"
-      description="Folders of entries and the fields their front matter has."
+      description="The folders your entries live in, and the fields each one holds."
+      action={
+        inActions ? undefined : (
+          <IconButton label="Add collection" size="pill" tone="primary" onPress={addCollection}>
+            <PlusIcon size={16} />
+          </IconButton>
+        )
+      }
     >
       {SOURCE_NOTE[schema.source] && <Notice kind="info">{SOURCE_NOTE[schema.source]}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
@@ -744,41 +797,16 @@ export function Collections({
           }}
         />
       </Panel>
-      <div className="ss-actions">
-        <Button
-          size="small"
-          onPress={() => {
-            const fresh: CollectionEdit = {
-              collection: {
-                name: "",
-                path: "",
-                filename: "{slug}.md",
-                format: "yaml-frontmatter",
-                fields: [
-                  { name: "title", type: "string" },
-                  { name: "body", type: "markdown" },
-                ],
-              },
-            };
-            setList([...list, fresh]);
-            setSnapshot(null);
-            setOpen(keyOf(fresh));
-          }}
-        >
-          Add collection
-        </Button>
-        <Button variant="ghost" size="small" disabled={!dirty || busy} onPress={() => void load()}>
-          Discard changes
-        </Button>
-        {!inShell && (
+      {!inShell && (
+        <div className="ss-actions">
           <Button variant="primary" disabled={!dirty || !!busy} onPress={() => void save()}>
             <Busy busy={!!busy} busyLabel="Saving…" label="Save collections" />
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <p className="ss-hint">
-        Saving on this device; Push sends it to {site.branch}. Removing a collection keeps its
-        files.
+        Changes save on this device. Push sends them to {site.branch}. Removing a collection leaves
+        its files in place.
       </p>
     </Section>
   );
