@@ -446,7 +446,7 @@ export function NewEntry({
             {dirty && <span className="pr-foot-item">Not created yet</span>}
           </div>
         </section>
-        {showResearch && (
+        {showResearch && !focusMode && (
           <ResearchPane
             bridge={bridge}
             context={plan ?? null}

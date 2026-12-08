@@ -79,8 +79,8 @@ import { explain, useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
-import { statusOf } from "../crosspost";
-import { CrossPostPanel, skipsOf } from "./CrossPostPanel";
+import { skipsOf, statusOf } from "../crosspost";
+import { CrossPostPanel } from "./CrossPostPanel";
 import { librarySource } from "../library/source";
 import { notifyHeld } from "../held";
 import { Busy, SkelEditor } from "../loading";
@@ -143,7 +143,6 @@ export interface EntryScreenProps {
   onOpenResearchPage?(screen: Screen): void;
 }
 
-/** Edit one entry: the form, the body and its preview, Save draft. */
 /** The inspector's panels, as the editor's right rail lists them. */
 const INSPECTOR_RAIL = [
   { id: "preview", label: "Preview", icon: "preview", title: "Show or hide the preview" },
@@ -179,6 +178,7 @@ const INSPECTOR_RAIL = [
   },
 ] as const;
 
+/** Edit one entry: the form, the body and its preview, Save draft. */
 export function EntryScreen({
   bridge,
   siteId,
@@ -258,13 +258,22 @@ export function EntryScreen({
   const [researchMaps, setResearchMaps] = useState<EntryResearch[] | null | undefined>(undefined);
   // The map the pane shows when the entry is on several; falls back to the first.
   const [pickedMapId, setPickedMapId] = useState<string | null>(null);
-  const entryResearch =
-    researchMaps === undefined || researchMaps === null
-      ? researchMaps
-      : (researchMaps.find((r) => r.mapId === pickedMapId) ?? researchMaps[0] ?? null);
+  const entryResearch = useMemo(
+    () =>
+      researchMaps === undefined || researchMaps === null
+        ? researchMaps
+        : (researchMaps.find((r) => r.mapId === pickedMapId) ?? researchMaps[0] ?? null),
+    [researchMaps, pickedMapId],
+  );
   const [researchVersion, setResearchVersion] = useState(0);
   const [creatingMap, setCreatingMap] = useState(false);
+  // The maps are read only while the pane is open; a closed pane holds nothing, so reopening it
+  // never shows the previous entry's research.
   useEffect(() => {
+    if (!showResearch) {
+      setResearchMaps(undefined);
+      return;
+    }
     let live = true;
     setResearchMaps(undefined);
     findEntryResearch(bridge, siteId, entryRef.path).then(
@@ -274,7 +283,7 @@ export function EntryScreen({
     return () => {
       live = false;
     };
-  }, [bridge, siteId, entryRef.path, researchVersion]);
+  }, [bridge, siteId, entryRef.path, researchVersion, showResearch]);
   useTempDrawer(
     showInspector || showFields,
     useCallback(() => {

@@ -17,15 +17,20 @@ export function connectedPart(graph: MapGraph, key: string): ConnectedPart | nul
   if (!graph.nodes.some((n) => n.key === key)) return null;
   const live = graph.edges.filter((e) => !e.excluded && !e.vanished);
   const adj = new Map<string, string[]>();
+  const link = (a: string, b: string) => {
+    const list = adj.get(a);
+    if (list) list.push(b);
+    else adj.set(a, [b]);
+  };
   for (const e of live) {
-    adj.set(e.from, [...(adj.get(e.from) ?? []), e.to]);
-    adj.set(e.to, [...(adj.get(e.to) ?? []), e.from]);
+    link(e.from, e.to);
+    link(e.to, e.from);
   }
   const seen = new Set<string>([key]);
   const queue = [key];
-  while (queue.length > 0) {
-    const cur = queue.shift()!;
-    for (const next of adj.get(cur) ?? []) {
+  // Walks by index: a queue popped from the front would copy the rest of the array at each step.
+  for (let i = 0; i < queue.length; i++) {
+    for (const next of adj.get(queue[i]!) ?? []) {
       if (seen.has(next)) continue;
       seen.add(next);
       queue.push(next);

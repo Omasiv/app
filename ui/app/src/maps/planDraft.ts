@@ -153,16 +153,13 @@ export async function findEntryResearch(
 ): Promise<EntryResearch[]> {
   const key = entryKeyOf(siteId, path);
   const list = await bridge.listMaps();
+  // The maps load together; one that cannot be read is skipped, and the order of the list is kept.
+  const views = await Promise.all(list.maps.map((m) => bridge.getMap(m.id).then(null, () => null)));
   const found: EntryResearch[] = [];
-  for (const m of list.maps) {
-    let view;
-    try {
-      view = await bridge.getMap(m.id);
-    } catch {
-      continue;
-    }
+  for (const [i, view] of views.entries()) {
+    if (!view) continue;
     const context = researchAround(view.graph, key, view.title, view.id);
-    if (context) found.push({ mapId: m.id, context });
+    if (context) found.push({ mapId: list.maps[i]!.id, context });
   }
   return found;
 }

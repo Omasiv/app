@@ -32,7 +32,8 @@ const ICONS = {
 
 /**
  * Toggles for secondary editor panels. `footer` (default) is the quiet row of pills under the
- * editor; `rail` stacks each icon over its label down the right edge, beside the panels it opens.
+ * editor; `rail` is a column of icons down the right edge, beside the panels it opens, each named
+ * by its hover label.
  */
 export function DrawerPills({
   pills,

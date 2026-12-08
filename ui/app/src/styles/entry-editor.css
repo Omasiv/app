@@ -18,7 +18,6 @@
   padding: 14px;
 }
 
-/* A planned idea's research, beside the draft: scrolls on its own, and is never part of the file. */
 /* The right rail: the panel switches, a column at the window's right edge. Always last. */
 .pr-rail {
   flex: 0 0 auto;
@@ -33,11 +32,8 @@
   border-left-color: transparent;
 }
 
-/* Writing mode leaves only the page: the research pane waits outside it. */
-.pr-focus .pr-research {
-  display: none;
-}
-
+/* A planned idea's research, beside the draft: scrolls on its own, and is never part of the file.
+   Writing mode hides it in the views' JSX, not here. */
 .pr-research {
   position: relative;
   flex: 0 0 340px;

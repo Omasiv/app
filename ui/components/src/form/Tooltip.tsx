@@ -51,7 +51,11 @@ export function useHoverLabel(content: string, side: "above" | "left" = "above")
   };
   const bind = {
     onMouseEnter: (e: MouseEvent<HTMLElement>) => place(e.currentTarget, e.clientX),
-    onMouseMove: (e: MouseEvent<HTMLElement>) => place(e.currentTarget, e.clientX),
+    // Only a label that follows the pointer needs to move with it; a left-side one stays put.
+    onMouseMove:
+      side === "above"
+        ? (e: MouseEvent<HTMLElement>) => place(e.currentTarget, e.clientX)
+        : undefined,
     onMouseLeave: () => setAt(null),
     onFocus: (e: FocusEvent<HTMLElement>) => place(e.currentTarget),
     onBlur: () => setAt(null),

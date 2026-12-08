@@ -92,7 +92,8 @@
   color: var(--text, currentColor);
 }
 
-/* DrawerPills, variant "rail": a column of icon-over-label tabs down the editor's right edge. */
+/* DrawerPills, variant "rail": a column of icon tabs down the editor's right edge; each is named by
+   its hover label. */
 .pr-rail-tabs {
   display: flex;
   flex-direction: column;
