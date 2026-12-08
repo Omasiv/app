@@ -39,7 +39,7 @@ const feed: FeedStatus = {
   },
 } as unknown as FeedStatus;
 
-describe("settings that write to the published site need a connection", () => {
+describe("offline: Push and publish need a connection, saving on this device does not", () => {
   it("Collections: offline, Save stays on and no connection note shows", async () => {
     setOnline(false);
     const b = createFakeBridge(sampleSeed());
