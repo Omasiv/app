@@ -541,7 +541,7 @@ export function Collections({
       keep(e, { ...e, collection: { ...e.collection, name: e.collection.name.trim() } }),
     );
     // A file name pattern without {slug} would give every entry the same file: catch it here and show where.
-    const bad = list.find((e) => !hasToken(e.collection.filename));
+    const bad = trimmed.find((e) => !hasToken(e.collection.filename));
     if (bad) {
       setError(
         `${bad.collection.label || bad.collection.name || "A collection"}: the new file name pattern needs a token such as {slug} or a field like {date}.`,
