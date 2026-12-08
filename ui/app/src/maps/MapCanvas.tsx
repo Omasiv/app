@@ -71,6 +71,8 @@ export interface MapCanvasHandle {
   actualSize(): void;
   /** Eases to a node at a readable zoom (100% at least), so it sits in the middle. */
   focusOn(key: string): void;
+  /** Eases so a node is in the middle, one step in from the map's fit zoom (never past 100%). */
+  centerOnNode(key: string): void;
   /** Pans, at once, so a map point is in the middle (the minimap drags this). */
   centerAt(p: { x: number; y: number }): void;
   /** The view and canvas size now. */
@@ -183,7 +185,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
    * Frames the core cluster (the largest group of linked nodes, at no less than CORE_FIT_ZOOM), or
    * with `all` every node. Far-off small groups and orphans are left out of the core fit.
    */
-  const fit = (ease = false, all = false) => {
+  const fitOf = (all = false) => {
     const { nodes: ns, positions: ps, display: d, edges: es } = latest.current;
     const shown = ns.filter((n) => ps[n.key] && (d.showTags || n.type !== "tag"));
     const keys = new Set(
@@ -212,9 +214,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       60,
       all ? MIN_ZOOM : CORE_FIT_ZOOM,
     );
-    lastFit.current = { view: v, all: all || keys.size === shown.length };
-    if (ease) cv.animateTo(v);
-    else cv.jump(v);
+    return { view: v, all: all || keys.size === shown.length };
+  };
+  const fit = (ease = false, all = false) => {
+    const f = fitOf(all);
+    lastFit.current = f;
+    if (ease) cv.animateTo(f.view);
+    else cv.jump(f.view);
   };
 
   // The canvas is measured before the first paint, so the graph opens fitted, centred and whole;
@@ -259,6 +265,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     const s = sizeRef.current ?? FALLBACK_SIZE;
     return { x: s.width / 2, y: s.height / 2 };
   };
+  /** Eases so a node is in the middle, at the zoom `zoomFor` gives (asked only if the node exists). */
+  const glideTo = (key: string, zoomFor: () => number) => {
+    const p = latest.current.positions[key];
+    if (!p) return;
+    autoFit.current = false;
+    moved.current = true;
+    cv.animateTo(centerOn(p, sizeRef.current ?? FALLBACK_SIZE, zoomFor()));
+  };
   useImperativeHandle(handle, () => ({
     zoomIn: () => zoomTo((v) => zoomAt(v, middle(), ZOOM_STEP)),
     zoomOut: () => zoomTo((v) => zoomAt(v, middle(), 1 / ZOOM_STEP)),
@@ -270,14 +284,10 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       cv.live(centerOn(p, sizeRef.current ?? FALLBACK_SIZE, viewRef.current.zoom));
     },
     frame: () => ({ view: viewRef.current, size: sizeRef.current ?? FALLBACK_SIZE }),
-    focusOn: (key) => {
-      const p = latest.current.positions[key];
-      if (!p) return;
-      autoFit.current = false;
-      moved.current = true;
-      const s = sizeRef.current ?? FALLBACK_SIZE;
-      cv.animateTo(centerOn(p, s, Math.max(viewRef.current.zoom, JUMP_ZOOM)));
-    },
+    focusOn: (key) => glideTo(key, () => Math.max(viewRef.current.zoom, JUMP_ZOOM)),
+    centerOnNode: (key) =>
+      // A step in from the fit, never past 100%.
+      glideTo(key, () => Math.min(JUMP_ZOOM, fitOf().view.zoom * 1.5)),
     // Fit frames the core cluster; pressed again while there, it shows everything.
     fit: () => {
       const last = lastFit.current;

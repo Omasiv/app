@@ -61,7 +61,7 @@ describe("Library maps", () => {
     await user.click(await screen.findByRole("button", { name: "New map" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Garden");
-    await user.click(within(dialog).getByRole("button", { name: site!.name }));
+    await user.click(within(dialog).getByRole("checkbox", { name: site!.name }));
     await user.click(within(dialog).getByRole("checkbox", { name: "Notes" }));
     await user.click(within(dialog).getByRole("button", { name: "Create map" }));
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith(expect.any(String)));
@@ -85,9 +85,9 @@ describe("Library maps", () => {
     await user.click(await screen.findByRole("button", { name: "New map" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Posts");
-    await user.click(within(dialog).getByRole("button", { name: site!.name }));
+    await user.click(within(dialog).getByRole("checkbox", { name: site!.name }));
     await user.click(
-      await within(dialog).findByRole("button", { name: collection.label || collection.name }),
+      await within(dialog).findByRole("checkbox", { name: collection.label || collection.name }),
     );
     await user.click(within(dialog).getByRole("button", { name: "Create map" }));
     await waitFor(() => expect(createMap).toHaveBeenCalledOnce());

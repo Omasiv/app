@@ -221,7 +221,7 @@ export function MapsScreen({
         sites={sites}
         open={creating}
         onClose={() => onCreating(false)}
-        onCreated={onCreated ?? onOpen}
+        onCreated={(id) => (onCreated ?? onOpen)(id)}
       />
       {scoping && (
         <ScopeDialog

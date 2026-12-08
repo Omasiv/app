@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, FullscreenIcon, IconButton, PlusIcon, Select } from "@omasiv/components";
 import {
   PLAN_WORDS,
@@ -6,7 +6,7 @@ import {
   type PlanContext,
   type PlanResearchItem,
 } from "./planDraft";
-import { MapCanvas } from "./MapCanvas";
+import { MapCanvas, type MapCanvasHandle } from "./MapCanvas";
 import { MAP_DISPLAY_DEFAULTS } from "./mapDisplay";
 import type { MapSelection } from "./mapFocus";
 import { connectedPart } from "./researchMap";
@@ -76,6 +76,13 @@ export function ResearchPane({
     () => (context ? connectedPart(context.graph, context.key) : null),
     [context],
   );
+  const canvas = useRef<MapCanvasHandle>(null);
+  // Centre the entry or draft's own node when the pane opens and whenever the map changes. Keyed on
+  // the part, so selecting or panning does not move the view back.
+  useEffect(() => {
+    if (context) canvas.current?.centerOnNode(context.key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [part]);
 
   if (!context || !part) {
     return (
@@ -126,6 +133,7 @@ export function ResearchPane({
       </div>
       <div className="pr-research-map">
         <MapCanvas
+          ref={canvas}
           nodes={part.nodes}
           edges={part.edges}
           positions={part.positions}
