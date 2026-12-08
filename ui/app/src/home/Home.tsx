@@ -1,4 +1,4 @@
-import { Button, Notice, Segmented } from "@omasiv/components";
+import { Button, Notice, PlusIcon, Segmented } from "@omasiv/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -104,7 +104,7 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
         info={stats && <span className="pr-count-pill">{stats.length}</span>}
         actions={
           <>
-            <Button variant="primary" onPress={onAddSite}>
+            <Button variant="primary" size="pill" icon={<PlusIcon size={14} />} onPress={onAddSite}>
               Add site
             </Button>
           </>

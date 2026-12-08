@@ -75,6 +75,7 @@ export function Overview({
         title={<span id="pr-overview-title">Overview</span>}
         actions={
           <IconButton
+            size="pill"
             label="Refresh status"
             title="Refresh status"
             disabled={loading}

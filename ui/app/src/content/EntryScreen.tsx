@@ -1179,10 +1179,10 @@ export function EntryScreen({
           <>
             {entry.pending === "delete" && draftName ? (
               <>
-                <Button disabled={busy} onPress={() => setConfirm("discard")}>
+                <Button size="pill" disabled={busy} onPress={() => setConfirm("discard")}>
                   Keep the entry
                 </Button>
-                <Button variant="danger" disabled={busy} onPress={openReview}>
+                <Button variant="danger" size="pill" disabled={busy} onPress={openReview}>
                   Publish the deletion
                 </Button>
               </>
@@ -1190,6 +1190,7 @@ export function EntryScreen({
               !entry.readOnly && (
                 <>
                   <Button
+                    size="pill"
                     variant={entry.source === "draft" ? "default" : "primary"}
                     onPress={() => void save()}
                     disabled={!dirty || !!saving}

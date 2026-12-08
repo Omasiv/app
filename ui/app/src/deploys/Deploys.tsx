@@ -131,6 +131,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
         actions={
           h?.linked ? (
             <IconButton
+              size="pill"
               label="Refresh deploys"
               title="Refresh deploys"
               disabled={busy}

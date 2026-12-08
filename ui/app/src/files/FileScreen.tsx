@@ -209,11 +209,12 @@ export function FileScreen({
           !doc.readOnly && (
             <>
               {onDraft && (
-                <Button disabled={busy} onPress={() => setConfirm(true)}>
+                <Button size="pill" disabled={busy} onPress={() => setConfirm(true)}>
                   Discard draft
                 </Button>
               )}
               <Button
+                size="pill"
                 variant={onDraft ? "default" : "primary"}
                 onPress={save}
                 disabled={!dirty || !!busy}
@@ -224,6 +225,7 @@ export function FileScreen({
               {onDraft && (
                 <Button
                   variant="primary"
+                  size="pill"
                   disabled={dirty || busy}
                   title={dirty ? "Save first" : "Publish this draft"}
                   onPress={publish}

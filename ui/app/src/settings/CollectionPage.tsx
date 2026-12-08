@@ -1,9 +1,6 @@
 import {
   Button,
-  CheckIcon,
-  CloseIcon,
   Dialog,
-  IconButton,
   Notice,
   OrderedList,
   RowButton,
@@ -100,12 +97,12 @@ export function CollectionPage({
             }
             actions={
               <>
-                <IconButton label="Cancel" size="pill" tone="filled" onPress={cancel}>
-                  <CloseIcon size={16} />
-                </IconButton>
-                <IconButton label={doneLabel} size="pill" tone="primary" onPress={done}>
-                  <CheckIcon size={16} />
-                </IconButton>
+                <Button size="pill" onPress={cancel}>
+                  Cancel
+                </Button>
+                <Button size="pill" variant="primary" onPress={done}>
+                  {doneLabel}
+                </Button>
               </>
             }
           />

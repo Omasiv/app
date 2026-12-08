@@ -772,10 +772,16 @@ export function ReaderScreen({
           )}
           {!managing && sources.length > 0 && (
             <>
-              <IconButton label="Refresh" disabled={busy} onPress={() => void refresh()}>
+              <IconButton
+                size="pill"
+                label="Refresh"
+                disabled={busy}
+                onPress={() => void refresh()}
+              >
                 <Icon name="refresh" />
               </IconButton>
               <IconButton
+                size="pill"
                 label={reading ? "Leave reading mode" : "Reading mode"}
                 title={reading ? "Leave reading mode (⌘⇧F)" : "Reading mode (⌘⇧F)"}
                 disabled={!detail && !reading}
@@ -787,6 +793,7 @@ export function ReaderScreen({
             </>
           )}
           <IconButton
+            size="pill"
             label="Manage feeds"
             pressed={managing}
             onPress={() => setManaging((v) => !v)}
@@ -796,13 +803,13 @@ export function ReaderScreen({
           <span className="rd-add-btn">
             <Button
               variant="primary"
-              size="small"
+              size="pill"
               icon={<Icon name="plus" />}
-              aria-label="Add a feed"
-              title="Add a feed"
               aria-expanded={adding}
               onPress={() => setAdding((v) => !v)}
-            />
+            >
+              Add a feed
+            </Button>
           </span>
         </>
       }

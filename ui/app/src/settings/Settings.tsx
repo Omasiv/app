@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@omasiv/bridge";
-import { Button, ChangesBar, CheckIcon, CloseIcon, IconButton, Tabs } from "@omasiv/components";
+import { Button, ChangesBar, Tabs } from "@omasiv/components";
 import { PageHeader } from "../shell/PageHeader";
 import { SiteSettings } from "./SiteSettings";
 import { Seo } from "./Seo";
@@ -111,17 +111,12 @@ function SiteSettingsPage(p: SettingsProps) {
                 }
                 actions={
                   <>
-                    <IconButton label="Cancel" size="pill" tone="filled" onPress={editor.cancel}>
-                      <CloseIcon size={16} />
-                    </IconButton>
-                    <IconButton
-                      label={editor.doneLabel}
-                      size="pill"
-                      tone="primary"
-                      onPress={editor.done}
-                    >
-                      <CheckIcon size={16} />
-                    </IconButton>
+                    <Button size="pill" onPress={editor.cancel}>
+                      Cancel
+                    </Button>
+                    <Button size="pill" variant="primary" onPress={editor.done}>
+                      {editor.doneLabel}
+                    </Button>
                   </>
                 }
               />
@@ -131,14 +126,14 @@ function SiteSettingsPage(p: SettingsProps) {
                 info={tabBar}
                 actions={
                   action && (
-                    <IconButton
-                      label={action.label}
+                    <Button
                       size="pill"
-                      tone="primary"
+                      variant="primary"
+                      icon={action.icon}
                       onPress={action.onPress}
                     >
-                      {action.icon}
-                    </IconButton>
+                      {action.label}
+                    </Button>
                   )
                 }
               />

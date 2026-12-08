@@ -476,7 +476,12 @@ export function Health({
         title="Health"
         info={tabBar}
         actions={
-          <Button variant="primary" disabled={running} onPress={() => setRun((n) => n + 1)}>
+          <Button
+            variant="primary"
+            size="pill"
+            disabled={running}
+            onPress={() => setRun((n) => n + 1)}
+          >
             Run check
           </Button>
         }

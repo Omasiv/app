@@ -688,9 +688,14 @@ export function Collections({
       description="The folders your entries live in, and the fields each one holds."
       action={
         inActions ? undefined : (
-          <IconButton label="Add collection" size="pill" tone="primary" onPress={addCollection}>
-            <PlusIcon size={16} />
-          </IconButton>
+          <Button
+            size="pill"
+            variant="primary"
+            icon={<PlusIcon size={16} />}
+            onPress={addCollection}
+          >
+            Add collection
+          </Button>
         )
       }
     >

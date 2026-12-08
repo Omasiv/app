@@ -457,6 +457,7 @@ export function MediaLibrary({
             />
             <Button
               variant="primary"
+              size="pill"
               disabled={!online}
               title={offTip}
               onPress={() => picker.current?.click()}

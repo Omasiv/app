@@ -1,6 +1,6 @@
 import { DrawerPills } from "@omasiv/components";
 import { useTempDrawer } from "./useTempDrawer";
-import { Button, Notice, TextField, TitleInput, Tooltip } from "@omasiv/components";
+import { Button, Notice, PlusIcon, TextField, TitleInput, Tooltip } from "@omasiv/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -335,6 +335,8 @@ export function NewEntry({
             {nameReady ? (
               <Button
                 variant="primary"
+                size="pill"
+                icon={<PlusIcon size={14} />}
                 onPress={() => void create()}
                 disabled={!!busy || !nameReady}
               >
@@ -346,6 +348,8 @@ export function NewEntry({
               <Tooltip content="Title required">
                 <Button
                   variant="primary"
+                  size="pill"
+                  icon={<PlusIcon size={14} />}
                   onPress={() => void create()}
                   disabled={!!busy || !nameReady}
                 >
