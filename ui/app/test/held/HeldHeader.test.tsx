@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { HeldChange } from "@omasiv/bridge";
 import { App } from "../../src/App";
@@ -74,7 +74,14 @@ describe("a refused push keeps the device's collection edit", () => {
     const dialog = await screen.findByRole("dialog", { name: "Changes to push" });
     await user.click(within(dialog).getByRole("button", { name: "Push" }));
     expect(await within(dialog).findByText("Push failed")).toBeTruthy();
-    await b.sync("site1");
+    // The refusal reason is on screen as well as the title.
+    expect(within(dialog).getByText(/changed remotely/)).toBeTruthy();
+    const before = b.calls.filter((c) => c.method === "sync").length;
+    // There is no Pull button in the push dialog; Sync now (the app's pull) runs from its shortcut.
+    await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
+    await waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(before),
+    );
     await user.keyboard("{Escape}");
     expect(within(await screen.findByRole("main")).getAllByText("Writing").length).toBeGreaterThan(
       0,
