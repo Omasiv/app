@@ -3,6 +3,22 @@ import { styled, View } from "@tamagui/core";
 import { Label } from "../form/parts";
 import { ChevronRightIcon } from "../icons";
 
+const Root = styled(View, {
+  name: "Disclosure",
+  variants: {
+    framed: {
+      true: {
+        borderWidth: 1,
+        borderColor: "$hair",
+        borderRadius: 14,
+        overflow: "hidden",
+      },
+    },
+  } as const,
+});
+
+// Framed, the summary loses the button chrome (its border, fill and round corners) so it reads as
+// the box's own header line rather than a pill inside it.
 const Toggle = styled(View, {
   name: "DisclosureToggle",
   flexDirection: "row",
@@ -12,6 +28,18 @@ const Toggle = styled(View, {
   cursor: "pointer",
   outlineWidth: 0,
   paddingVertical: "1",
+  variants: {
+    framed: {
+      true: {
+        borderWidth: 0,
+        borderRadius: 0,
+        backgroundColor: "transparent",
+        paddingHorizontal: "3",
+        paddingVertical: "2",
+        minHeight: 34,
+      },
+    },
+  } as const,
 });
 
 const Chevron = styled(View, {
@@ -33,6 +61,11 @@ export interface DisclosureProps {
   open?: boolean;
   /** The starting state when uncontrolled. */
   defaultOpen?: boolean;
+  /**
+   * One hairline box around the summary and the section, so the contents read as part of the
+   * summary. Without it the summary keeps the plain button look.
+   */
+  framed?: boolean;
   onOpenChange?(open: boolean): void;
   children?: ReactNode;
 }
@@ -46,6 +79,7 @@ export function Disclosure({
   summary,
   open,
   defaultOpen = false,
+  framed = false,
   onOpenChange,
   children,
 }: DisclosureProps) {
@@ -54,8 +88,9 @@ export function Disclosure({
   const isOpen = open ?? own;
   const regionId = `${id}-region`;
   return (
-    <View>
+    <Root framed={framed}>
       <Toggle
+        framed={framed}
         render={<button type="button" aria-expanded={isOpen} aria-controls={regionId} />}
         onPress={() => {
           if (open === undefined) setOwn(!isOpen);
@@ -67,9 +102,15 @@ export function Disclosure({
         </Chevron>
         <Label>{summary}</Label>
       </Toggle>
-      <View id={regionId} display={isOpen ? "flex" : "none"} paddingTop="2" paddingLeft={14}>
+      <View
+        id={regionId}
+        display={isOpen ? "flex" : "none"}
+        paddingTop="2"
+        paddingLeft={framed ? 0 : 14}
+        paddingBottom={framed && isOpen ? "2" : undefined}
+      >
         {children}
       </View>
-    </View>
+    </Root>
   );
 }

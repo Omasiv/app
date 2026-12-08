@@ -764,3 +764,22 @@ body.ctl-resizing iframe {
   white-space: nowrap;
   border: 0;
 }
+
+/* A sortable list: each row is its own content with a grip in front. */
+.om-sortable {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.om-sortable-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.om-sortable-row[data-dragging] {
+  opacity: 0.5;
+}
+.om-sortable-content {
+  flex: 1;
+  min-width: 0;
+}

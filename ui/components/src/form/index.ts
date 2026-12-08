@@ -16,5 +16,6 @@ export * from "./Tooltip";
 export * from "./Slider";
 export * from "./PickList";
 export * from "./OrderedList";
+export * from "./SortableList";
 export * from "./shortcut";
 export * from "./ShortcutField";

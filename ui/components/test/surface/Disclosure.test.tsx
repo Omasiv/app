@@ -47,6 +47,29 @@ describe("Disclosure", () => {
     );
   });
 
+  it("frames the summary and its section in one box, and only when asked", () => {
+    const { unmount } = renderThemed(
+      <Disclosure summary="Plain" defaultOpen>
+        <span>body</span>
+      </Disclosure>,
+    );
+    const plain = screen.getByRole("button", { name: "Plain" });
+    expect(css(plain.parentElement!, "border-top-width")).not.toBe("1px");
+    unmount();
+
+    renderThemed(
+      <Disclosure summary="Boxed" framed defaultOpen>
+        <span>body</span>
+      </Disclosure>,
+    );
+    const boxed = screen.getByRole("button", { name: "Boxed" });
+    const box = boxed.parentElement!;
+    expect(css(box, "border-top-width")).toBe("1px");
+    expect(box.contains(document.getElementById(boxed.getAttribute("aria-controls")!))).toBe(true);
+    // The summary has no chrome of its own: the box's border is the only one.
+    expect(css(boxed, "border-top-width")).not.toBe("1px");
+  });
+
   it("starts open when defaultOpen is set", () => {
     renderThemed(
       <Disclosure summary="Open" defaultOpen>
