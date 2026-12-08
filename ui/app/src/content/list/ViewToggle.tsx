@@ -11,6 +11,7 @@ export function ViewToggle({ value, onChange }: ViewToggleProps) {
   return (
     <Segmented<EntryView>
       compact
+      tall
       label="View"
       value={value}
       onChange={(v) => v !== value && onChange(v)}

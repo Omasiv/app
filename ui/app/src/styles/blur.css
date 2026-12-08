@@ -53,7 +53,6 @@
 
 /* The header pills look like the other floating pills: frosted panel, hairline, shadow. */
 .pr-header-where,
-.pr-header-actions,
 .pr-search {
   background: color-mix(in srgb, var(--panel) 62%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);

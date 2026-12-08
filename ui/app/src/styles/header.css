@@ -35,15 +35,12 @@
   margin-left: 0;
 }
 
+/* No box of its own: each action sets its own chrome and height. */
 .pr-header-actions {
   justify-self: end;
-  height: 36px;
-  padding: 0 6px;
-  border-radius: 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 0 0 1px var(--hair);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .pr-header-actions:empty {

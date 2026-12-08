@@ -280,7 +280,7 @@ export function EntryList({
             <ViewToggle value={view} onChange={changeView} />
             <Select
               bare
-              size="small"
+              size="pill"
               label="Sort by"
               value={sort}
               onChange={(v) => change(filters, v as SortKey)}
@@ -290,7 +290,12 @@ export function EntryList({
                 { value: "state", label: "Sort: State" },
               ]}
             />
-            <Button variant="primary" onPress={onNew} icon={<PlusIcon className="pr-plus" />}>
+            <Button
+              variant="primary"
+              size="pill"
+              onPress={onNew}
+              icon={<PlusIcon className="pr-plus" />}
+            >
               New entry
             </Button>
           </>

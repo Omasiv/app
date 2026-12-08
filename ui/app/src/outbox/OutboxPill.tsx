@@ -25,7 +25,7 @@ export function OutboxPill({
         ? `Outbox, ${bad} need you`
         : "Outbox, all done";
   return (
-    <Button size="small" aria-label={label} title="Cross-posts waiting to go out" onPress={onOpen}>
+    <Button size="pill" aria-label={label} title="Cross-posts waiting to go out" onPress={onOpen}>
       Outbox
       {!empty && <span className="pr-seg-count">{left > 0 ? left : bad > 0 ? bad : "✓"}</span>}
     </Button>
