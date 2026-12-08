@@ -12,6 +12,8 @@ import { useCommands } from "@omasiv/commands";
 import type { Bridge, Collection, CollectionEdit, Format } from "@omasiv/bridge";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { listColumns } from "../content/list/query";
+import { CollectionLinks } from "./CollectionLinks";
+import { linkedFrom } from "./collectionRefs";
 import { FieldsEditor, FORMATS, IconPicker, hasToken, keyOf, listableField } from "./Collections";
 
 export interface CollectionPageProps {
@@ -22,6 +24,8 @@ export interface CollectionPageProps {
   original: Collection | undefined;
   media: string[];
   collections: string[];
+  /** The saved collections, for the links to this one. */
+  saved: Collection[];
   bridge: Bridge;
   focusUrl: boolean;
   dirty: boolean;
@@ -39,6 +43,7 @@ export function CollectionPage({
   original,
   media,
   collections,
+  saved,
   bridge,
   focusUrl,
   onChange,
@@ -60,6 +65,8 @@ export function CollectionPage({
       run: () => void onDone(),
     },
   ]);
+  const renamed = !!entry.was && c.name !== entry.was;
+  const links = renamed ? linkedFrom(entry.was!, saved) : [];
   const moved = !!entry.was && c.path !== original?.path;
   return (
     <div className="cp-page">
@@ -192,6 +199,15 @@ export function CollectionPage({
               )}
             </Select>
           </div>
+          {links.length > 0 && (
+            <div className="ss-pad">
+              <Notice kind="warn">
+                {entry.was} is linked from these fields. They keep the old name until you change
+                them, and Health will report them.
+                <CollectionLinks links={links} collections={saved} self={entry.was!} />
+              </Notice>
+            </div>
+          )}
           {entry.was && (entry.was !== c.name || moved) && (
             <div className="ss-pad">
               <Notice kind="warn">

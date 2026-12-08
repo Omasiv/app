@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon, toast, type NavIconName } from "@omasiv/components";
+import { ArrowDownIcon, ArrowUpIcon, Dialog, toast, type NavIconName } from "@omasiv/components";
 import {
   Badge,
   Button,
@@ -18,6 +18,8 @@ import {
 } from "@omasiv/components";
 import { COLLECTION_ICONS } from "../shell/collectionIcon";
 import { CollectionPage } from "./CollectionPage";
+import { CollectionLinks } from "./CollectionLinks";
+import { linkedFrom } from "./collectionRefs";
 import { FieldRules } from "./FieldRules";
 import { SaveContext, useHeaderSave } from "./headerSave";
 import { explain } from "../sync";
@@ -487,6 +489,7 @@ export function Collections({
   const [list, setList] = useState<CollectionEdit[]>([]);
   const [open, setOpen] = useState<number | null>(null); // row id
   const [snapshot, setSnapshot] = useState<CollectionEdit | null>(null); // the row as it was when its panel opened; null for a new one
+  const [removing, setRemoving] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [focusUrl, setFocusUrl] = useState(false);
@@ -600,6 +603,7 @@ export function Collections({
           original={schema.collections.find((x) => x.name === openEntry.was)}
           media={media}
           collections={collections}
+          saved={schema.collections}
           bridge={bridge}
           focusUrl={focusUrl}
           dirty={dirty}
@@ -628,6 +632,43 @@ export function Collections({
     >
       {SOURCE_NOTE[schema.source] && <Notice kind="info">{SOURCE_NOTE[schema.source]}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
+      {removing !== null && list[removing] && (
+        <Dialog
+          open
+          onOpenChange={(o) => !o && setRemoving(null)}
+          alert
+          focusAction="first"
+          title={`Remove ${list[removing].collection.label || list[removing].collection.name}?`}
+          actions={
+            <>
+              <Button onPress={() => setRemoving(null)}>Keep it</Button>
+              <Button
+                variant="primary"
+                onPress={() => {
+                  setList(list.filter((_, k) => k !== removing));
+                  setOpen(null);
+                  setRemoving(null);
+                }}
+              >
+                Remove
+              </Button>
+            </>
+          }
+        >
+          The entries stay on disk; only the collection is removed from the schema.
+          {(() => {
+            const was = list[removing].was ?? list[removing].collection.name;
+            const links = linkedFrom(was, schema.collections);
+            return links.length > 0 ? (
+              <>
+                {" "}
+                These fields link to it and will be reported by Health:
+                <CollectionLinks links={links} collections={schema.collections} self={was} />
+              </>
+            ) : null;
+          })()}
+        </Dialog>
+      )}
       <Panel>
         {list.map((e, i) => {
           const c = e.collection;
@@ -683,10 +724,7 @@ export function Collections({
                     <Button
                       variant="dangerQuiet"
                       size="small"
-                      onPress={() => {
-                        setList(list.filter((_, k) => k !== i));
-                        setOpen(null);
-                      }}
+                      onPress={() => setRemoving(i)}
                       aria-label={`Remove collection ${c.name}`}
                     >
                       Remove

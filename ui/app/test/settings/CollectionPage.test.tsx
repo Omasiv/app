@@ -105,3 +105,56 @@ describe("collection page", () => {
     expect(await screen.findByText("Collections saved on this device")).toBeTruthy();
   });
 });
+
+describe("links to a collection", () => {
+  async function openLinked() {
+    const seed = sampleSeed();
+    const s = seed.schemas!.site1!;
+    s.collections = [
+      {
+        name: "writing",
+        label: "Writing",
+        path: "content/writing",
+        filename: "{slug}.md",
+        format: "yaml-frontmatter",
+        fields: [{ name: "title", type: "string" }],
+      },
+      {
+        name: "projects",
+        label: "Projects",
+        path: "content/projects",
+        filename: "{slug}.md",
+        format: "yaml-frontmatter",
+        fields: [{ name: "series", label: "Series", type: "relation", to: "writing" }],
+      },
+    ];
+    const b = createFakeBridge(seed);
+    const site: SiteSummary = (await b.listSites())[0];
+    const user = userEvent.setup();
+    renderScreen(<Collections bridge={b} site={site} onChanged={() => {}} />);
+    return { user };
+  }
+
+  it("warns on rename and names the links", async () => {
+    const { user } = await openLinked();
+    await user.click(await screen.findByRole("button", { name: /^edit writing/i }));
+    const name = within(screen.getByRole("region", { name: "Details" })).getByRole("textbox", {
+      name: "Name",
+    });
+    await user.clear(name);
+    await user.type(name, "articles");
+    expect(await screen.findByText(/Projects → Series/)).toBeTruthy();
+  });
+
+  it("asks before removing and names the links", async () => {
+    const { user } = await openLinked();
+    await user.click(await screen.findByRole("button", { name: "Remove collection writing" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/Projects → Series/)).toBeTruthy();
+    const keep = within(dialog).getByRole("button", { name: "Keep it" });
+    expect(document.activeElement).toBe(keep);
+    expect(screen.getByRole("button", { name: "Remove collection writing" })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect(screen.queryByRole("button", { name: "Remove collection writing" })).toBeNull();
+  });
+});
