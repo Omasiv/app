@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { IconButton } from "../controls/IconButton";
@@ -6,6 +7,16 @@ import { CloseIcon, GripIcon } from "../icons";
 export interface OrderedItem {
   id: string;
   label: string;
+}
+
+/** What a screen reader says after a row moves: `to` is the row's new zero-based index. */
+export function orderedAnnouncement(
+  label: string,
+  item: string,
+  to: number,
+  count: number,
+): string {
+  return `${label}: ${item} moved to position ${to + 1} of ${count}`;
 }
 
 export interface OrderedListProps {
@@ -21,12 +32,15 @@ export interface OrderedListProps {
 
 /** A list whose rows are reordered by dragging their grip, or from the keyboard. */
 export function OrderedList({ label, items, minItems = 0, onReorder, onRemove }: OrderedListProps) {
+  const [announcement, setAnnouncement] = useState("");
   return (
     <DragDropProvider
       onDragEnd={(event) => {
         if (event.canceled || !isSortable(event.operation.source)) return;
         const { initialIndex, index } = event.operation.source;
-        if (initialIndex !== index) onReorder(initialIndex, index);
+        if (initialIndex === index) return;
+        onReorder(initialIndex, index);
+        setAnnouncement(orderedAnnouncement(label, items[initialIndex].label, index, items.length));
       }}
     >
       <ol aria-label={label} className="om-ordered">
@@ -40,6 +54,9 @@ export function OrderedList({ label, items, minItems = 0, onReorder, onRemove }:
           />
         ))}
       </ol>
+      <div aria-live="polite" className="om-ordered-announce">
+        {announcement}
+      </div>
     </DragDropProvider>
   );
 }

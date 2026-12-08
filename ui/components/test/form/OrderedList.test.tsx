@@ -2,7 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OrderedList } from "../../src/form";
+import { orderedAnnouncement } from "../../src/form/OrderedList";
 import { renderThemed as render } from "../support/render";
+
+describe("orderedAnnouncement", () => {
+  it("names the item and its new position out of the count", () => {
+    expect(orderedAnnouncement("Entry list columns", "Beta", 0, 3)).toBe(
+      "Entry list columns: Beta moved to position 1 of 3",
+    );
+    expect(orderedAnnouncement("Entry list columns", "Gamma", 2, 3)).toBe(
+      "Entry list columns: Gamma moved to position 3 of 3",
+    );
+  });
+});
 
 const items = [
   { id: "a", label: "Alpha" },
@@ -44,6 +56,15 @@ describe("OrderedList", () => {
     expect(
       (screen.getByRole("button", { name: "Remove Alpha" }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  it("keeps a polite live region for move announcements, empty until a move", () => {
+    const { container } = render(
+      <OrderedList label="Columns" items={items} onReorder={() => {}} onRemove={() => {}} />,
+    );
+    const region = container.querySelector('[aria-live="polite"]');
+    expect(region).not.toBeNull();
+    expect(region?.textContent).toBe("");
   });
 
   it("is named for screen readers", () => {
