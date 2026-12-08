@@ -7,6 +7,9 @@ const Bubble = styled(View, {
   position: "fixed" as "absolute",
   // Above every overlay (dialogs sit above 1000), so a tooltip inside a dialog is never under it.
   zIndex: 2147483000,
+  // Sized to its words (up to 280), not to the room left beside its trigger: a label at the
+  // window's edge, like a rail's, would otherwise wrap word by word.
+  width: "max-content",
   maxWidth: 280,
   paddingVertical: 5,
   paddingHorizontal: 10,

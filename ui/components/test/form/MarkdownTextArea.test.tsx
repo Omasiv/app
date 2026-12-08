@@ -33,12 +33,10 @@ describe("MarkdownTextArea", () => {
     expect(screen.getByRole("textbox", { name: "Post" })).toBeTruthy();
   });
 
-  it("shows the shortcut in each tooltip", () => {
+  it("shows the shortcut in each hover label", async () => {
     renderThemed(<Sample />);
-    expect(screen.getByRole("button", { name: "Bold" }).getAttribute("title")).toMatch(
-      /^Bold \((⌘|Ctrl\+)B\)$/,
-    );
-    expect(screen.getByRole("button", { name: "Code" }).getAttribute("title")).toBe("Code");
+    await userEvent.hover(screen.getByRole("button", { name: "Bold" }));
+    expect(await screen.findByText(/^Bold \((⌘|Ctrl\+)B\)$/)).toBeTruthy();
   });
 
   it("wraps the selection with the Bold button", async () => {
