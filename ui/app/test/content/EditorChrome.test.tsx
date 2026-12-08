@@ -24,9 +24,9 @@ async function open() {
   return user;
 }
 
-test("the footer shows the cursor line and, after a save, when it was saved", async () => {
+test("the footer shows the word count and, after a save, when it was saved", async () => {
   const user = await open();
-  expect(screen.getByText("Ln 1")).toBeTruthy();
+  expect(screen.getByText(/min read/)).toBeTruthy();
   await user.click(await screen.findByRole("textbox", { name: /body/i }));
   await user.keyboard("{Control>}{End}{/Control} more");
   expect(screen.getByText("Not saved yet")).toBeTruthy();
@@ -43,8 +43,10 @@ test("drawers start closed, switch between fields and preview, and Focus hides t
   await user.click(screen.getByRole("button", { name: "Preview" }));
   expect(screen.queryByRole("region", { name: "Fields" })).toBeNull();
   expect(insp().hidden).toBe(false);
-  await user.click(screen.getByRole("button", { name: "Focus" }));
-  expect(screen.getByRole("button", { name: "Focus" }).getAttribute("aria-pressed")).toBe("true");
+  await user.click(screen.getByRole("button", { name: "Focus mode" }));
+  expect(screen.getByRole("button", { name: "Focus mode" }).getAttribute("aria-pressed")).toBe(
+    "true",
+  );
   expect(document.querySelector(".pr-work")!.classList.contains("pr-focus")).toBe(true);
 });
 
@@ -57,7 +59,6 @@ test("Focus mode lights the current paragraph, has a shortcut, and Esc leaves it
   // Two paragraphs; the cursor is in the last one, so the first one recedes.
   await user.keyboard("{Control>}{End}{/Control}{Enter}{Enter}Second paragraph");
   expect(document.querySelectorAll(".cm-line.cm-dim").length).toBeGreaterThan(0);
-  expect(screen.getByRole("button", { name: "Focus" }).title).toMatch(/Esc leaves/);
   await user.keyboard("{Escape}");
   await vi.waitFor(() => expect(work().classList.contains("pr-focus")).toBe(false));
   await vi.waitFor(() => expect(document.querySelectorAll(".cm-line.cm-dim").length).toBe(0));

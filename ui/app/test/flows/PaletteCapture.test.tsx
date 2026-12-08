@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CommandProvider } from "@omasiv/commands";
@@ -357,7 +357,9 @@ describe("Library capture from the command palette", () => {
     openPalette();
     await user.click(await screen.findByRole("option", { name: /^Write to Scratchpad/ }));
     await user.type(await screen.findByRole("textbox", { name: /body/i }), "Quick capture");
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    // The capture's own Add, not the editor pill's Add menu.
+    const actions = document.querySelector(".pr-capture-actions") as HTMLElement;
+    await user.click(within(actions).getByRole("button", { name: "Add" }));
     await waitFor(async () => expect((await bridge.getScratchpad()).body).toBe("Quick capture\n"));
     expect(go).not.toHaveBeenCalled();
     expect(screen.getByText("Current route stays here")).toBeTruthy();

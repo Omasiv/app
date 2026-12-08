@@ -379,7 +379,8 @@ describe("EntryScreen references", () => {
         onSaved={() => {}}
       />,
     );
-    await user.click(await screen.findByRole("button", { name: "Reference" }));
+    await user.click(await screen.findByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("menuitem", { name: "Reference" }));
     expect(await screen.findByText("Saved https://example.com/a")).toBeTruthy();
   });
 });

@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+
+/** Opens the editor pill's Add menu and picks Media from it. */
+async function pickMediaFromAdd(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  await user.click(screen.getByRole("menuitem", { name: "Media" }));
+}
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
 const jpeg = (name = "Cover.jpg") =>
@@ -233,7 +239,7 @@ describe("images", () => {
       ],
     };
     const { user } = await openEntry(seed);
-    await user.click(screen.getByRole("button", { name: "Add image" }));
+    await pickMediaFromAdd(user);
     const dialog = await screen.findByRole("dialog", { name: /add an image/i });
     const remote = await within(dialog).findByRole("button", { name: "a.jpg" });
     expect(within(remote).getByText("Object storage")).toBeTruthy();
@@ -246,11 +252,11 @@ describe("images", () => {
   it("the dialog can send you to the file picker, and Cancel leaves the text alone", async () => {
     const { user } = await openEntry();
     const before = body();
-    await user.click(screen.getByRole("button", { name: "Add image" }));
+    await pickMediaFromAdd(user);
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: /add an image/i })).toBeNull();
     expect(body()).toBe(before);
-    await user.click(screen.getByRole("button", { name: "Add image" }));
+    await pickMediaFromAdd(user);
     const click = vi.spyOn(
       screen.getByLabelText("Choose images to add") as HTMLInputElement,
       "click",

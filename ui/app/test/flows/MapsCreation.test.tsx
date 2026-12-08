@@ -23,7 +23,7 @@ describe("maps creation flow", () => {
     await screen.findByRole("navigation", { name: "Site" });
     const dialog = await openNewMapDialog(user);
     await user.type(dialog.getByRole("textbox", { name: "Title" }), "Garden");
-    await user.click(dialog.getByRole("button", { name: site!.name }));
+    await user.click(dialog.getByRole("checkbox", { name: site!.name }));
     await user.click(dialog.getByRole("button", { name: "Create map" }));
     expect(await screen.findByRole("heading", { name: "Garden" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

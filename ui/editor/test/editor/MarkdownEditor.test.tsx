@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MarkdownEditor, type EditorCommand } from "../../src/editor/MarkdownEditor";
 import { Preview } from "../../src/preview/Preview";
+
+/** Opens one of the editor pill's menus (Add or Format) and picks an item from it. */
+async function pickFrom(user: UserEvent, menu: "Add" | "Format", item: string) {
+  await user.click(screen.getByRole("button", { name: menu }));
+  // A menu item's name also carries its shortcut ("BoldCtrl+B"), so match the start only.
+  await user.click(screen.getByRole("menuitem", { name: new RegExp(`^${item}`) }));
+}
 
 describe("MarkdownEditor", () => {
   it("shows the text and does not change it on mount", () => {
@@ -105,7 +112,7 @@ describe("MarkdownEditor references", () => {
     );
     await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}{End}{/Control}");
-    await user.click(screen.getByRole("button", { name: "Reference" }));
+    await pickFrom(user, "Add", "Reference");
     await user.click(await screen.findByText("Go generics"));
     await user.click(screen.getByRole("button", { name: "Insert link" }));
     expect(onChange).toHaveBeenLastCalledWith("See [Go generics](https://go.dev/a)");
@@ -126,7 +133,7 @@ describe("MarkdownEditor references", () => {
     );
     await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}{End}{/Control}");
-    await user.click(screen.getByRole("button", { name: "Reference" }));
+    await pickFrom(user, "Add", "Reference");
     await user.click(await screen.findByText("Go generics"));
     await user.click(screen.getByRole("button", { name: "Quote" }));
     await user.click(await screen.findByRole("button", { name: /quote highlight/i }));
@@ -249,9 +256,9 @@ describe("MarkdownEditor formatting", () => {
     render(<MarkdownEditor value="Hi" readOnly={false} onChange={onChange} />);
     await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}a{/Control}");
-    await user.click(screen.getByRole("button", { name: "Bold" }));
+    await pickFrom(user, "Format", "Bold");
     expect(onChange).toHaveBeenLastCalledWith("**Hi**");
-    await user.click(screen.getByRole("button", { name: "Bold" }));
+    await pickFrom(user, "Format", "Bold");
     expect(onChange).toHaveBeenLastCalledWith("Hi");
   });
 
@@ -260,12 +267,13 @@ describe("MarkdownEditor formatting", () => {
     const user = userEvent.setup();
     render(<MarkdownEditor value="Title" readOnly={false} onChange={onChange} />);
     await user.click(screen.getByRole("textbox", { name: /body/i }));
-    await user.click(screen.getByRole("button", { name: "Heading" }));
+    await pickFrom(user, "Format", "Heading");
     expect(onChange).toHaveBeenLastCalledWith("## Title");
-    await user.click(screen.getByRole("button", { name: "Heading" }));
+    await pickFrom(user, "Format", "Heading");
     expect(onChange).toHaveBeenLastCalledWith("Title");
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}a{/Control}");
-    await user.click(screen.getByRole("button", { name: "Link" }));
+    await pickFrom(user, "Format", "Link");
     expect(onChange).toHaveBeenLastCalledWith("[Title](url)");
   });
 
@@ -419,14 +427,17 @@ describe("MarkdownEditor image button", () => {
       screen.getByLabelText("Choose images to add") as HTMLInputElement,
       "click",
     );
-    await userEvent.setup().click(screen.getByRole("button", { name: "Add image" }));
+    await pickFrom(userEvent.setup(), "Add", "Media");
     expect(pickMedia).toHaveBeenCalledOnce();
     expect(click).not.toHaveBeenCalled();
   });
 
   it("is there only when images are taken, and uploads what is chosen at the cursor", async () => {
     const { rerender } = render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} />);
-    expect(screen.queryByRole("button", { name: "Add image" })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.queryByRole("menuitem", { name: "Add image" })).toBeNull();
+    await user.keyboard("{Escape}");
     const onChange = vi.fn();
     rerender(
       <MarkdownEditor
@@ -436,7 +447,8 @@ describe("MarkdownEditor image button", () => {
         uploadImage={async () => "/images/a.png"}
       />,
     );
-    expect(screen.getByRole("button", { name: "Add image" })).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByRole("menuitem", { name: "Add image" })).toBeTruthy();
     const file = new File([new Uint8Array([1, 2, 3])], "A shot.png", { type: "image/png" });
     await userEvent.setup().upload(screen.getByLabelText("Choose images to add"), file);
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("![A shot](/images/a.png)\n"));
@@ -444,7 +456,7 @@ describe("MarkdownEditor image button", () => {
 });
 
 describe("MarkdownEditor attachments", () => {
-  it("has one paperclip button, with no text buttons between the icons", async () => {
+  it("keeps the paperclip in the Add menu, with icons only in the bar", async () => {
     const pickMedia = vi.fn();
     render(
       <MarkdownEditor
@@ -456,11 +468,16 @@ describe("MarkdownEditor attachments", () => {
         pickMedia={pickMedia}
       />,
     );
+    const user = userEvent.setup();
     const bar = screen.getByRole("toolbar");
-    expect(within(bar).getAllByRole("button", { name: /attach/i })).toHaveLength(1);
+    expect(within(bar).queryByRole("button", { name: /attach/i })).toBeNull();
     expect(within(bar).queryByText("Choose attachment")).toBeNull();
-    for (const b of within(bar).getAllByRole("button")) expect(b.textContent?.trim()).toBe(""); // icons only
-    await userEvent.click(within(bar).getByRole("button", { name: "Attach file" }));
+    // Icons only, except the Format button's "Aa".
+    for (const b of within(bar).getAllByRole("button"))
+      expect(b.textContent?.trim()).toMatch(/^(Aa)?$/);
+    await user.click(within(bar).getByRole("button", { name: "Add" }));
+    expect(screen.getAllByRole("menuitem", { name: /attach/i })).toHaveLength(1);
+    await user.click(screen.getByRole("menuitem", { name: "Attach file" }));
     expect(pickMedia).toHaveBeenCalledOnce();
     expect(pickMedia.mock.calls[0][0].attachment).toBe(true);
   });
@@ -476,7 +493,7 @@ describe("MarkdownEditor attachments", () => {
     );
     const input = screen.getByLabelText("Choose attachment to upload") as HTMLInputElement;
     const click = vi.spyOn(input, "click");
-    await userEvent.click(screen.getByRole("button", { name: "Attach file" }));
+    await pickFrom(userEvent.setup(), "Add", "Attach file");
     expect(click).toHaveBeenCalledOnce();
   });
 
