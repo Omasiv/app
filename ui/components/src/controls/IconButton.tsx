@@ -28,6 +28,16 @@ const Square = styled(View, {
     danger: {
       true: { color: "$red", backgroundColor: { default: "transparent", hover: "$redBg" } },
     },
+    // A filled round button: a panel fill (filled) or the accent (primary), for a page's own actions.
+    tone: {
+      plain: {},
+      filled: { backgroundColor: { default: "$panel", hover: "$sunk" }, borderColor: "$hair" },
+      primary: {
+        backgroundColor: { default: "$accent", hover: "$accent" },
+        borderColor: "$accent",
+        color: "$accentInk",
+      },
+    },
     pressed: { true: { backgroundColor: "$sunk", color: "$text" } },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
@@ -43,6 +53,8 @@ export interface IconButtonProps {
   /** A toggle: whether it is on. */
   pressed?: boolean;
   size?: "default" | "small" | "field" | "pill";
+  /** Filled, round fills: `filled` for a neutral action, `primary` for the page's main one. */
+  tone?: "plain" | "filled" | "primary";
   /** A destructive action: red icon, red wash on hover. */
   danger?: boolean;
   /** Overrides the hover text (defaults to label). */
@@ -74,6 +86,7 @@ export function IconButton({
   disabled,
   pressed,
   size = "default",
+  tone = "plain",
   danger,
   title,
   ...aria
@@ -84,6 +97,7 @@ export function IconButton({
     <>
       <Square
         size={size}
+        tone={tone}
         danger={!!danger}
         pressed={!!pressed}
         disabled={disabled}

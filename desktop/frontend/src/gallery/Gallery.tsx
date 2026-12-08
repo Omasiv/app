@@ -12,6 +12,7 @@ import {
   Chip,
   Field,
   Fab,
+  ChangesBar,
   IconButton,
   RowButton,
   RowHeader,
@@ -413,6 +414,18 @@ function Page() {
           <IconButton label="Focus mode" pressed>
             ◎
           </IconButton>
+          <IconButton label="Cancel" size="pill" tone="filled">
+            ✕
+          </IconButton>
+          <IconButton label="Done" size="pill" tone="primary">
+            ✓
+          </IconButton>
+          <ChangesBar
+            summary="2 changes to save"
+            changes={["Add posts", "Rename notes to journal"]}
+            onSave={() => {}}
+            onDiscard={() => {}}
+          />
           <Fab label="Reading settings">Aa</Fab>
           <Fab label="Your quotes (3)" pressed count={3}>
             ❝

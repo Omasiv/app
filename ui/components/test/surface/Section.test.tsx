@@ -21,9 +21,21 @@ describe("Section", () => {
         <span>body</span>
       </Section>,
     );
-    const head = screen.getByRole("heading", { name: "Site" }).parentElement!;
+    // The heading sits in a column, inside the row that carries the inset and the action.
+    const row = screen.getByRole("heading", { name: "Site" }).parentElement!.parentElement!;
     // jsdom can't read Tamagui's padding values; Tamagui padding classes start "_p".
-    expect(head.className.split(" ").some((c) => c.startsWith("_p"))).toBe(true);
+    expect(row.className.split(" ").some((c) => c.startsWith("_p"))).toBe(true);
+  });
+
+  it("puts its action beside the heading", () => {
+    renderThemed(
+      <Section title="Collections" action={<button type="button">Add collection</button>}>
+        <span>body</span>
+      </Section>,
+    );
+    const heading = screen.getByRole("heading", { name: "Collections" });
+    const action = screen.getByRole("button", { name: "Add collection" });
+    expect(heading.parentElement!.parentElement!.contains(action)).toBe(true);
   });
 });
 

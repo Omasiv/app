@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IconButton, RowButton, RowHeader } from "../../src";
-import { renderThemed } from "../support/render";
+import { css, renderThemed } from "../support/render";
 
 // Tamagui's atomic padding classes start with "_p".
 const paddingClass = (name: string) =>
@@ -207,5 +207,27 @@ describe("IconButton field size", () => {
     const b = screen.getByRole("button", { name: "Icon" });
     expect(getComputedStyle(b).width).toBe("30px");
     expect(getComputedStyle(b).height).toBe("30px");
+  });
+});
+
+describe("IconButton tone", () => {
+  it("fills a filled or primary button and leaves a plain one open", () => {
+    renderThemed(
+      <>
+        <IconButton label="Plain" size="pill">
+          <svg viewBox="0 0 16 16" aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Filled" size="pill" tone="filled">
+          <svg viewBox="0 0 16 16" aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Main" size="pill" tone="primary">
+          <svg viewBox="0 0 16 16" aria-hidden="true" />
+        </IconButton>
+      </>,
+    );
+    const bg = (name: string) => css(screen.getByRole("button", { name }), "background-color");
+    expect(bg("Filled")).not.toBe(bg("Plain"));
+    expect(bg("Main")).not.toBe(bg("Plain"));
+    expect(bg("Main")).not.toBe(bg("Filled"));
   });
 });
