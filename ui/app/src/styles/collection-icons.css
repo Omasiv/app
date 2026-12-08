@@ -16,12 +16,6 @@
   align-items: center;
 }
 
-/* The same height as a text input, so the icon and the box it sits beside match. */
-.ss-icon-slot button {
-  width: 30px;
-  height: 30px;
-}
-
 /* The choices: a grid of squares. Every choice is the same size, so "Auto" (a word) sits level with the icons. */
 .ss-icon-pop {
   display: grid;

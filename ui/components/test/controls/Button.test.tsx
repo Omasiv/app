@@ -134,3 +134,12 @@ describe("Button row size and open state", () => {
     );
   });
 });
+
+describe("Button heading fills its cell", () => {
+  it("is full width and may shrink, so a long heading is cut short", () => {
+    renderThemed(<Button variant="heading">Title</Button>);
+    const s = getComputedStyle(screen.getByRole("button"));
+    expect(s.width).toBe("100%");
+    expect(s.overflow).toBe("hidden");
+  });
+});

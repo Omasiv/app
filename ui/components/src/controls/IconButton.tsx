@@ -19,6 +19,8 @@ const Square = styled(View, {
     size: {
       default: {},
       small: { width: 22, height: 22, borderRadius: 6 },
+      // The height of a text input, to sit beside one in a form row.
+      field: { width: 30, height: 30 },
       // The height of SearchPill and the pill Select, with a hairline edge like them.
       pill: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: "$hair" },
     },
@@ -40,7 +42,7 @@ export interface IconButtonProps {
   disabled?: boolean;
   /** A toggle: whether it is on. */
   pressed?: boolean;
-  size?: "default" | "small" | "pill";
+  size?: "default" | "small" | "field" | "pill";
   /** A destructive action: red icon, red wash on hover. */
   danger?: boolean;
   /** Overrides the hover text (defaults to label). */

@@ -196,3 +196,16 @@ describe("RowButton", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("IconButton field size", () => {
+  it("is 30px square, the height of a text input", () => {
+    renderThemed(
+      <IconButton label="Icon" size="field">
+        ✕
+      </IconButton>,
+    );
+    const b = screen.getByRole("button", { name: "Icon" });
+    expect(getComputedStyle(b).width).toBe("30px");
+    expect(getComputedStyle(b).height).toBe("30px");
+  });
+});

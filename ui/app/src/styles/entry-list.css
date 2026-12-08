@@ -114,17 +114,6 @@
 .pr-list-module .pr-table-head > span:last-child {
   text-align: right;
 }
-.pr-list-module .pr-table-head button {
-  justify-self: stretch;
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  white-space: nowrap;
-}
 /* The arrow sits beside the words, on their middle rather than their baseline. */
 .pr-list-module .pr-table-head button svg {
   display: inline-block;

@@ -139,6 +139,7 @@ export function IconPicker({
         <IconButton
           label={`Sidebar icon: ${value ?? `Automatic (${auto})`}`}
           title={`Sidebar icon: ${value ?? `automatic, ${auto}`}`}
+          size="field"
           aria-haspopup="dialog"
           aria-expanded={open}
         >

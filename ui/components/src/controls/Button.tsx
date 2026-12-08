@@ -43,6 +43,11 @@ const Frame = styled(View, {
         // The words and the sort arrow sit in one line, the arrow level with the words.
         flexDirection: "row",
         alignItems: "center",
+        // It fills its column and shrinks with it, so a long heading is cut short, not wrapped.
+        width: "100%",
+        minWidth: 0,
+        overflow: "hidden",
+        gap: 4,
       },
     },
     size: {
