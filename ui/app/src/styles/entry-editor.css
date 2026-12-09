@@ -595,7 +595,7 @@
 /* ===== A page to read while you write =====
    Prose in the app face, roomier lines; code stays monospace (highlight.ts). */
 .pr-main-editor .pr-body-module .pe-editor .cm-editor {
-  font: 17px / 1.7 var(--font-ui);
+  font: var(--editor-size, 17px) / 1.7 var(--font-ui);
 }
 /* The page fades out under the bar and the pills, so they read as layers over it. */
 .pr-body-module::after {

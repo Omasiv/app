@@ -1,10 +1,11 @@
 import { SelectionBar } from "./SelectionBar";
 import { EditorPill, type AddItem, type FormatGroup } from "./EditorPill";
+import { EDITOR_PREF_DEFAULTS, type EditorPrefs, type LineNumbers } from "./editorPrefs";
 import { AttachIcon, DividerIcon, MediaIcon, ReferenceIcon, TableIcon } from "@omasiv/components";
 import { activeFormats, blocks as blockActions, inline as inlineActions } from "./actions";
 import { ContextMenu, type MenuExtra } from "./ContextMenu";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { EditorState, Prec } from "@codemirror/state";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Compartment, EditorState, Prec } from "@codemirror/state";
 import {
   EditorView,
   highlightActiveLineGutter,
@@ -48,6 +49,14 @@ function insertText(view: EditorView, text: string) {
   view.focus();
 }
 
+const gutterCompartment = new Compartment();
+/** "never" has no gutter; "hover" keeps it and lets CSS fade it in and out (it keeps its width). */
+const gutterFor = (mode: LineNumbers) =>
+  mode === "never" ? [] : [gutterNumbers(), highlightActiveLineGutter()];
+
+const wrapCompartment = new Compartment();
+const wrapFor = (wrap: boolean) => (wrap ? EditorView.lineWrapping : []);
+
 export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
   value: string;
@@ -59,8 +68,10 @@ export interface MarkdownEditorProps {
   /** Place the shared formatting pill at the text's top or above the editor footer. */
   /** Show the formatting bar all the time. Off, formatting comes from the selection bar only. */
   persistentToolbar?: boolean;
-  /** A line-number gutter, as in a code editor. Read when the editor opens. */
-  lineNumbers?: boolean;
+  /** The editor's settings from its cog; the defaults when the host has none. */
+  prefs?: EditorPrefs;
+  /** Set when the host keeps the settings; without it there is no cog. */
+  onPrefsChange?(next: EditorPrefs): void;
   /** The focus action in the pill; absent when the host has no focus mode. */
   focusAction?: { active: boolean; onToggle(): void };
   /** Use the flat, full-height writing surface and floating controls layout. */
@@ -182,7 +193,8 @@ export function MarkdownEditor({
   label = "Body",
   placeholder,
   persistentToolbar = true,
-  lineNumbers = false,
+  prefs = EDITOR_PREF_DEFAULTS,
+  onPrefsChange,
   focusAction,
   writingSurface = false,
   focus,
@@ -203,6 +215,7 @@ export function MarkdownEditor({
   focusEnd,
   insertRequest,
 }: MarkdownEditorProps) {
+  const { lineNumbers, size, wrap, spellcheck, dimOthers } = prefs;
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
@@ -284,8 +297,8 @@ export function MarkdownEditor({
           markdownHighlight,
           lineFlash,
           ...(placeholder ? [placeholderText(placeholderNode(placeholder))] : []),
-          EditorView.lineWrapping,
-          ...(lineNumbers ? [gutterNumbers(), highlightActiveLineGutter()] : []),
+          wrapCompartment.of(wrapFor(wrap)),
+          gutterCompartment.of(gutterFor(lineNumbers)),
           focusCompartment.of([]),
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
@@ -293,7 +306,7 @@ export function MarkdownEditor({
             "aria-label": label,
             "aria-multiline": "true",
             role: "textbox",
-            spellcheck: "true",
+            spellcheck: spellcheck ? "true" : "false",
           }),
           EditorView.domEventHandlers({
             contextmenu(e, view) {
@@ -398,8 +411,22 @@ export function MarkdownEditor({
   }, [readOnly]);
 
   useEffect(() => {
-    viewRef.current?.dispatch({ effects: focusCompartment.reconfigure(focusWriting(!!focus)) });
-  }, [focus, readOnly]);
+    viewRef.current?.dispatch({
+      effects: focusCompartment.reconfigure(focusWriting(!!focus, dimOthers)),
+    });
+  }, [focus, readOnly, dimOthers]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: gutterCompartment.reconfigure(gutterFor(lineNumbers)) });
+  }, [lineNumbers]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: wrapCompartment.reconfigure(wrapFor(wrap)) });
+  }, [wrap]);
+
+  useEffect(() => {
+    if (viewRef.current) viewRef.current.contentDOM.spellcheck = spellcheck;
+  }, [spellcheck]);
 
   useEffect(() => {
     const view = viewRef.current;
@@ -640,7 +667,12 @@ export function MarkdownEditor({
   ];
 
   return (
-    <div className="pe-editor-wrap" data-writing-surface={writingSurface ? "true" : undefined}>
+    <div
+      className="pe-editor-wrap"
+      data-writing-surface={writingSurface ? "true" : undefined}
+      data-line-numbers={lineNumbers}
+      style={{ "--editor-size": `${size}px` } as CSSProperties}
+    >
       {!readOnly && persistentToolbar && (
         <EditorPill
           getView={() => viewRef.current}
@@ -648,6 +680,14 @@ export function MarkdownEditor({
           groups={formatGroups}
           add={addItems}
           focus={focusAction}
+          settings={
+            onPrefsChange
+              ? {
+                  prefs: { lineNumbers, size, wrap, spellcheck, dimOthers },
+                  onChange: onPrefsChange,
+                }
+              : undefined
+          }
         />
       )}
       <input

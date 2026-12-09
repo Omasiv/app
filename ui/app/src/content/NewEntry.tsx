@@ -27,6 +27,7 @@ import { explain } from "../sync";
 import { fileToBase64 } from "./media";
 import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
+import { useEditorPrefs } from "./editorPrefs";
 import { Busy } from "../loading";
 import { PLAN_WORDS, type PlanContext } from "../maps/planDraft";
 import { ResearchPane } from "../maps/ResearchPane";
@@ -132,13 +133,14 @@ export function NewEntry({
   const [cursorLine, setCursorLine] = useState(1);
   const [readingLine, setReadingLine] = useState<number | undefined>();
   const [focusMode, setFocusMode] = useState(false);
+  const [editorPrefs, setEditorPrefs] = useEditorPrefs();
   // Fields and the preview are drawers beside the page, closed so the writing comes first.
   const [showPreview, setShowPreview] = useState(false);
   const [showFields, setShowFields] = useState(false);
-  // The research column opens with the draft and can be hidden and shown again from the footer.
-  // The research pane opens with a planned draft and can be hidden from the rail. Without a planned
-  // idea it can make a map; the draft joins that map when the draft is first created.
-  const [showResearch, setShowResearch] = useState(true);
+  // The research pane opens only with a planned draft, and can be hidden and shown again from the
+  // footer. Without a planned idea it stays closed and can make a map; the draft joins that map
+  // when the draft is first created.
+  const [showResearch, setShowResearch] = useState(() => !!plan);
   const [creatingMap, setCreatingMap] = useState(false);
   const [pendingMap, setPendingMap] = useState<{ id: string; title: string } | null>(null);
   useTempDrawer(
@@ -425,7 +427,8 @@ export function NewEntry({
               readOnly={false}
               writingSurface
               focus={focusMode}
-              lineNumbers
+              prefs={editorPrefs}
+              onPrefsChange={setEditorPrefs}
               focusAction={{ active: focusMode, onToggle: () => setFocusMode(!focusMode) }}
               onExitFocus={() => setFocusMode(false)}
               onChange={setBody}

@@ -42,6 +42,7 @@ import {
   Upload,
   X,
   GripVertical,
+  Settings,
   Zap,
 } from "lucide-react";
 import { liftLucide } from "./createIcon";
@@ -108,4 +109,5 @@ export const FrameIcon = liftLucide("FrameIcon", Frame);
 export const FillIcon = liftLucide("FillIcon", PaintBucket);
 export const ExportIcon = liftLucide("ExportIcon", FileOutput);
 export const PencilIcon = liftLucide("PencilIcon", Pencil);
+export const SettingsIcon = liftLucide("SettingsIcon", Settings);
 export const SplitIcon = liftLucide("SplitIcon", Columns2);

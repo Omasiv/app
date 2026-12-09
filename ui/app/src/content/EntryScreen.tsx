@@ -95,6 +95,7 @@ import {
   PLAN_WORDS,
 } from "../maps/planDraft";
 import { ResearchPane } from "../maps/ResearchPane";
+import { useEditorPrefs } from "./editorPrefs";
 import type { Screen } from "../shell/nav";
 import { CreateMapDialog } from "../maps/CreateMapDialog";
 
@@ -249,6 +250,7 @@ export function EntryScreen({
     setOpRequest((r) => ({ op, n: (r?.n ?? 0) + 1 }));
   const [brokenImages, setBrokenImages] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
+  const [editorPrefs, setEditorPrefs] = useEditorPrefs();
   // Fields and the preview are drawers beside the page, closed so the writing comes first; one at a
   // time.
   const [showInspector, setShowInspector] = useState(false);
@@ -1668,7 +1670,8 @@ export function EntryScreen({
               readOnly={entry.readOnly}
               writingSurface
               focus={focusMode}
-              lineNumbers
+              prefs={editorPrefs}
+              onPrefsChange={setEditorPrefs}
               focusAction={{ active: focusMode, onToggle: () => setFocusMode(!focusMode) }}
               onExitFocus={() => setFocusMode(false)}
               revealLine={reveal}

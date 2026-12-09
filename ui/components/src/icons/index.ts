@@ -38,6 +38,7 @@ export {
   FullscreenIcon,
   MoreVerticalIcon,
   PencilIcon,
+  SettingsIcon,
   PlusIcon,
   RefreshIcon,
   ResizeIcon,

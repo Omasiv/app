@@ -1,4 +1,4 @@
-import { Compartment, RangeSetBuilder, type Extension } from "@codemirror/state";
+import { Compartment, Facet, RangeSetBuilder, type Extension } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -56,18 +56,23 @@ function centre(view: EditorView, pos: number) {
   box.scrollTop += (at.top + at.bottom) / 2 - (r.top + r.height / 2);
 }
 
+/** Whether focus mode dims the other paragraphs. Set by `focusWriting`. */
+const dimFlag = Facet.define<boolean, boolean>({ combine: (v) => v[v.length - 1] ?? true });
+const decorate = (view: EditorView): DecorationSet =>
+  view.state.facet(dimFlag) ? dimOthers(view) : Decoration.none;
+
 const plugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
     constructor(view: EditorView) {
-      this.decorations = dimOthers(view);
+      this.decorations = decorate(view);
       // Turning focus on centres the line you were on.
       const head = view.state.selection.main.head;
       setTimeout(() => centre(view, head), 0);
     }
     update(u: ViewUpdate) {
       if (u.docChanged || u.selectionSet) {
-        this.decorations = dimOthers(u.view);
+        this.decorations = decorate(u.view);
         // Typewriter scrolling: keep the line being written in the middle (after this update has finished).
         const view = u.view;
         const head = u.state.selection.main.head;
@@ -81,7 +86,10 @@ const plugin = ViewPlugin.fromClass(
 /** Compartment holding the focus-writing extension; empty until turned on. */
 export const focusCompartment = new Compartment();
 
-/** Dims everything but the current paragraph and keeps the cursor line centred. */
-export function focusWriting(on: boolean): Extension {
-  return on ? [plugin] : [];
+/**
+ * Keeps the cursor line centred, and (unless `dim` is off) dims everything but the current
+ * paragraph.
+ */
+export function focusWriting(on: boolean, dim = true): Extension {
+  return on ? [plugin, dimFlag.of(dim)] : [];
 }

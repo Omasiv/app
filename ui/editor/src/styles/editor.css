@@ -32,7 +32,7 @@
 .pe-editor-wrap[data-writing-surface="true"] .cm-editor {
   height: 100%;
   min-height: 0;
-  font: 17px / 1.7 var(--font-ui, var(--text-md));
+  font: var(--editor-size, 17px) / 1.7 var(--font-ui, var(--text-md));
 }
 .pe-editor-wrap[data-writing-surface="true"] .cm-scroller {
   overflow: auto;
@@ -72,7 +72,7 @@
   background: transparent;
   padding: 14px 12px 96px;
   color: var(--text, var(--color-text));
-  font: 17px / 1.7 var(--font-ui, var(--text-md));
+  font: var(--editor-size, 17px) / 1.7 var(--font-ui, var(--text-md));
   overscroll-behavior: contain;
 }
 .pe-preview img {
@@ -157,6 +157,23 @@
   padding: 0 12px 0 0;
   text-align: right;
 }
+/* "On hover": the gutter stays in place, so the text never moves, and fades in while the pointer
+   is over the editor or the cursor is in it. */
+.pe-editor-wrap[data-line-numbers="hover"] .cm-gutters {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.pe-editor-wrap[data-line-numbers="hover"]:hover .cm-gutters,
+.pe-editor-wrap[data-line-numbers="hover"]:focus-within .cm-gutters {
+  opacity: 1;
+}
+/* The editor settings in the pill's cog menu: label and control rows (Field) in one column. */
+.pe-settings {
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  padding: 4px 4px 2px;
+}
 .pe-editor .cm-activeLineGutter {
   background: transparent;
   color: var(--text, var(--color-text));
@@ -166,16 +183,12 @@
   padding-bottom: 48px;
 }
 /* The Format list and the Add menu: icon rows under a small heading per group. */
+/* The list inside a pill popover: the popover is the one floating surface, so the list has no box. */
 .pe-menu {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 210px;
-  padding: 6px;
-  border: 1px solid var(--hair, var(--color-border));
-  border-radius: 12px;
-  background: var(--panel, var(--color-surface));
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
 }
 .pe-menu-group + .pe-menu-group {
   margin-top: 4px;
