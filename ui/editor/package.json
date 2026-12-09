@@ -29,7 +29,7 @@
     "@lezer/highlight": "1.2.5",
     "@omasiv/bridge": "workspace:*",
     "@omasiv/components": "workspace:*",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "lucide-react": "1.84.0",
     "marked": "18.1.2"
   }
