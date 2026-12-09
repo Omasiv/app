@@ -33,9 +33,10 @@ async function app(width: number, held: HeldChange[]) {
 }
 
 describe("Push changes below the sidebar breakpoint", () => {
-  it("is in the header actions when the sidebar is hidden (under 980px)", async () => {
+  it("stays in the sidebar, as its icon, when the sidebar is hidden (under 980px)", async () => {
     const { banner } = await app(900, [change()]);
-    expect(await within(banner).findByRole("button", { name: "Push changes (1)" })).toBeTruthy();
+    await screen.findByRole("button", { name: "Push changes (1)" });
+    expect(within(banner).queryByRole("button", { name: /push changes/i })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Push changes (1)" })).toHaveLength(1);
   });
 
