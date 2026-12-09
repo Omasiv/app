@@ -50,6 +50,9 @@ describe("object storage (Settings > Services)", () => {
     render(<StorageIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add storage" }));
     const dialog = within(await screen.findByRole("dialog"));
+    // The dialog's focus trap moves focus to its first field a moment after it opens; typing before
+    // that lands in the wrong field.
+    await waitFor(() => expect(document.activeElement).toBe(dialog.getByLabelText("Provider")));
     await user.type(await dialog.findByLabelText("Label"), "Backups");
     await user.type(dialog.getByLabelText("Endpoint"), "https://s3.example.com");
     await user.type(dialog.getByLabelText("Access key"), "AKIAXXXX1234");
@@ -66,6 +69,9 @@ describe("object storage (Settings > Services)", () => {
     await user.click(await screen.findByRole("button", { name: "Add storage" }));
     const dialog = within(await screen.findByRole("dialog"));
     const add = () => dialog.getByRole("button", { name: "Add storage" }) as HTMLButtonElement;
+    // The dialog's focus trap moves focus to its first field a moment after it opens; typing before
+    // that lands in the wrong field.
+    await waitFor(() => expect(document.activeElement).toBe(dialog.getByLabelText("Provider")));
     await user.type(await dialog.findByLabelText("Label"), "Backups");
     await user.type(dialog.getByLabelText("Access key"), "AKIAXXXX1234");
     await user.type(dialog.getByLabelText("Secret"), "shh");
@@ -90,6 +96,8 @@ describe("object storage (Settings > Services)", () => {
     const user = userEvent.setup();
     render(<StorageIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Add storage" }));
+    // Let the focus trap settle on the first field before typing (see the tests above).
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Provider")));
     await user.type(screen.getByLabelText("Label"), "Backups");
     await user.type(screen.getByLabelText("Endpoint"), "https://s3.example.com");
     await user.type(screen.getByLabelText("Access key"), "AKIAXXXX1234");
