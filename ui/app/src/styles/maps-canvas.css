@@ -73,6 +73,13 @@
   display: block;
   width: 100%;
   height: 100%;
+  /* A faint dot grid, so the canvas reads as a surface apart from the panel behind it. */
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--line) 100%, transparent) 1.2px,
+    transparent 1.5px
+  );
+  background-size: 24px 24px;
   touch-action: none;
   cursor: grab;
   user-select: none;

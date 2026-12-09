@@ -1727,7 +1727,6 @@ export function EntryScreen({
             work={workRef}
             onResize={setInspectorWidth}
             onReset={() => setInspectorWidth(0)}
-            onClose={() => setShowInspector(false)}
           />
         )}
         <aside

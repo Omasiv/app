@@ -7,19 +7,10 @@ export interface ResizeSeparatorProps {
   min: number;
   onChange(value: number): void;
   onReset(): void;
-  /** Called once a gesture ends (pointer released, or one arrow-key step). */
-  onEnd?(): void;
 }
 
 /** Keyboard and pointer resizing for the trailing pane in a horizontal split. */
-export function ResizeSeparator({
-  label,
-  measure,
-  min,
-  onChange,
-  onReset,
-  onEnd,
-}: ResizeSeparatorProps) {
+export function ResizeSeparator({ label, measure, min, onChange, onReset }: ResizeSeparatorProps) {
   const cleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => cleanup.current?.(), []);
   const clamp = (value: number, max: number) => Math.round(Math.min(Math.max(value, min), max));
@@ -38,7 +29,6 @@ export function ResizeSeparator({
         event.preventDefault();
         const { value, max } = measure();
         onChange(clamp(value + (event.key === "ArrowLeft" ? 40 : -40), max));
-        onEnd?.();
       }}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -61,7 +51,6 @@ export function ResizeSeparator({
           element.removeEventListener("lostpointercapture", stop);
           document.body.classList.remove("ctl-resizing");
           cleanup.current = null;
-          onEnd?.();
         };
         cleanup.current = stop;
         element.addEventListener("pointermove", move);

@@ -1,5 +1,5 @@
 import { ResizeSeparator } from "@omasiv/components";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 const INSPECTOR_KEY = "pr-inspector-width";
 
@@ -34,38 +34,16 @@ export function ResizeHandle({
   work,
   onResize,
   onReset,
-  onClose,
 }: {
   work: React.RefObject<HTMLDivElement | null>;
   onResize(w: number): void;
   onReset(): void;
-  /** Dragged narrower than the minimum: the pane closes. */
-  onClose(): void;
 }) {
-  // The width while a drag is under way, and the last width that was at least MIN_WIDTH. Dropping
-  // below MIN_WIDTH only narrows the pane; releasing there closes it and restores the wide width.
-  const last = useRef<number | null>(null);
-  const lastWide = useRef<number | null>(null);
   return (
     <ResizeSeparator
       label="Resize the inspector"
-      // The separator caps only the maximum; a drag can narrow the pane to 1px and back out.
-      min={0}
-      onChange={(w) => {
-        last.current = w;
-        if (w >= MIN_WIDTH) lastWide.current = w;
-        onResize(Math.max(w, 1));
-      }}
-      onEnd={() => {
-        const w = last.current;
-        const wide = lastWide.current;
-        last.current = null;
-        lastWide.current = null;
-        if (w !== null && w < MIN_WIDTH) {
-          onResize(wide ?? 0);
-          onClose();
-        }
-      }}
+      min={MIN_WIDTH}
+      onChange={onResize}
       onReset={onReset}
       measure={() => {
         const bounds = work.current?.getBoundingClientRect();
@@ -76,7 +54,11 @@ export function ResizeHandle({
           ?.getBoundingClientRect();
         return {
           value: pane?.width ?? 360,
-          max: bounds?.width ? Math.max(MIN_WIDTH, bounds.width - 420) : 1200,
+          // The pane takes at most 40% of the work area, so the text keeps at least 60%, and never
+          // more than leaves 420px for the text.
+          max: bounds?.width
+            ? Math.max(MIN_WIDTH, Math.min(bounds.width * 0.4, bounds.width - 420))
+            : 1200,
         };
       }}
     />
