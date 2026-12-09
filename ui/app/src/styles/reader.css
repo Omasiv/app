@@ -462,6 +462,7 @@
   flex: none;
   margin-top: 3px;
   box-sizing: border-box;
+  border-radius: 4px;
 }
 .rd-cb svg {
   width: 12px;
@@ -1008,6 +1009,7 @@
   backdrop-filter: blur(14px) saturate(1.4);
   max-width: calc(100vw - 32px);
   box-shadow: var(--float);
+  border-radius: 22px;
 }
 .rd-readpos {
   min-width: 56px;

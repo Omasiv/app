@@ -1,6 +1,10 @@
 /* The bar only holds the repair panel and the confirmation now; it takes no row of its own. */
 .pr-entry-bar {
   display: contents;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  flex: none;
 }
 /* The line the editor just jumped to glows, then fades. */
 .cm-line.pe-flash {

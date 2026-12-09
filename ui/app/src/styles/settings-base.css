@@ -25,6 +25,10 @@
   place-items: center;
   font-size: 12px;
   font-weight: 600;
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 .pr-muted {
   color: var(--color-muted);

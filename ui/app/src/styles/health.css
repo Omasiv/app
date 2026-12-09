@@ -6,11 +6,17 @@
 }
 .pr-health {
   padding-top: calc(56px + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 56px;
 }
 /* The summary: figures in a row, a rule under the one being shown. */
 .pr-hl-sum {
   gap: 0;
   border-bottom: 1px solid var(--hair);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 /* Issue groups and lists: no boxes, hairlines between the rows. */
 .pr-hl-group,
@@ -23,12 +29,25 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--faint);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .pr-hl-list {
   padding: 0;
+  list-style: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
 }
 .pr-hl-row {
   border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 8px;
 }
 .pr-hl-row + .pr-hl-row {
   border-top: 1px solid var(--hair);

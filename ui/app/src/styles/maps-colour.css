@@ -58,6 +58,8 @@
 .pr-map-node,
 .pr-map-edge {
   transition: opacity 0.15s ease;
+  cursor: pointer;
+  outline: none;
 }
 /* An edge: a colour and a dash per kind. */
 .pr-map-edge-line {
@@ -126,6 +128,12 @@
   stroke-width: 3px;
   stroke-linejoin: round;
   transition: opacity 0.2s ease;
+  margin: 0;
+  font-weight: 600;
+  fill: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  pointer-events: none;
 }
 .pr-map-label-off {
   opacity: 0;
@@ -146,7 +154,13 @@
 }
 .pr-map-legend {
   --link-w: 1.8;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
   padding-bottom: 8px;
+  list-style: none;
 }
 /* The display settings popover. */
 .pr-map-display {

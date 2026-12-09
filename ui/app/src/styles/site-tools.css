@@ -195,6 +195,7 @@
   align-items: center;
   gap: 7px;
   position: static;
+  border-radius: 15px;
 }
 .pr-hl-links {
   display: flex;
@@ -223,6 +224,7 @@
   align-items: center;
   gap: 7px;
   position: static;
+  border-radius: 15px;
 }
 .pr-hl-when {
   font-size: 12px;
@@ -287,6 +289,7 @@
   align-items: center;
   gap: 7px;
   position: static;
+  border-radius: 15px;
 }
 .pr-hl-cap::before {
   content: "";
@@ -489,6 +492,7 @@
   align-items: center;
   gap: 7px;
   position: static;
+  border-radius: 15px;
 }
 /* ===== Taxonomies on the flat page ===== */
 .pr-terms-wrap {

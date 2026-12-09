@@ -2,6 +2,10 @@
    fades into this tint (the old window colour), instead of being cut off at a hard line. */
 :root {
   --pblur-tint: color-mix(in srgb, var(--frost) 45%, transparent);
+  --blue: #2252b8;
+  --blue-bg: #e5edfb;
+  --violet: #6a3db5;
+  --violet-bg: #efe8fa;
 }
 /* 1. The sidebar dock: when the settings view hides the account button and nothing else is in it,
    the empty card goes too. */

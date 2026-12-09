@@ -146,6 +146,7 @@
   cursor: pointer;
   width: 300px;
   justify-self: end;
+  border-radius: 18px;
 }
 .pr-search > span {
   flex: 1;
@@ -156,5 +157,6 @@
   }
   .pr-search {
     width: auto;
+    border-radius: 18px;
   }
 }

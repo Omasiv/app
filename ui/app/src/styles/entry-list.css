@@ -3,6 +3,8 @@
   gap: 6px;
   align-items: center;
   margin: 4px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
 }
 .pr-fp {
   height: 28px;
@@ -27,6 +29,7 @@
 }
 .pr-chips {
   gap: 6px;
+  display: flex;
 }
 .pr-fp-text {
   width: 180px;
@@ -55,10 +58,9 @@
   border-bottom: 1px solid var(--hair);
   border-radius: 0;
   padding: 10px 4px;
-  grid-template-columns:
-    22px minmax(0, 1fr) max-content max-content 96px minmax(0, 150px)
-    max-content;
   column-gap: 10px;
+  display: grid;
+  align-items: center;
 }
 /* The column headers, over the rows: the same grid, so each heading sits over its column. */
 .pr-list-module .pr-table-head {
@@ -175,6 +177,7 @@
 }
 .pr-list-layout {
   padding-top: calc(56px + 4px);
+  display: block;
 }
 /* Shown once the filter bar has scrolled out of view. It sticks just under the header, centred
    on the list (not the window), and takes no room of its own. */

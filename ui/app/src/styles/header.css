@@ -141,6 +141,7 @@
   overflow: auto;
   border: 1px solid var(--color-border);
   padding: var(--space-2);
+  overflow-wrap: anywhere;
 }
 /* A page that sets no title leaves the "where you are" box empty: don't draw an empty pill. */
 .pr-header-where:not(:has(.pr-crumb)):has(.pr-crumb-title:empty):has(.pr-header-info:empty) {

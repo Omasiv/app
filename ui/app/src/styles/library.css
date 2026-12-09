@@ -335,6 +335,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 0 1 auto;
+  overflow-wrap: anywhere;
 }
 .lib-copyhead {
   display: flex;

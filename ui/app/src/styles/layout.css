@@ -84,12 +84,6 @@ body,
   text-align: left;
   flex: none;
 }
-/* Narrow: the columns that fold away give their room to the title. */
-@media (max-width: 900px) {
-  .pr-list-module .pr-entries .pr-draft-row {
-    grid-template-columns: 22px minmax(0, 1fr) max-content max-content;
-  }
-}
 /* Hide the scrollbar while keeping room at the ends of the navigation list. */
 .pr-sidebar-scroll::-webkit-scrollbar {
   display: none;
