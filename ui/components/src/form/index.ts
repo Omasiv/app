@@ -9,6 +9,7 @@ export * from "./TitleInput";
 export * from "./FilePicker";
 export * from "./MarkdownTextArea";
 export * from "./Select";
+export * from "./SearchableSelect";
 export * from "./Segmented";
 export * from "./RadioGroup";
 export * from "./Field";

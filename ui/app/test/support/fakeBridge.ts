@@ -122,6 +122,8 @@ export interface FakeSeed {
   pickedFolder?: string | null;
   /** Where saveExportFile "saves"; absent = the person cancels the dialog. */
   savePath?: string | null;
+  /** The installed font families installedFonts returns. */
+  installedFonts?: string[];
   /** Warnings the map renders carry, per format. */
   mapWarnings?: { svg?: string[]; mermaid?: string[] };
   /** saveExportFile fails with this message after the dialog. */
@@ -4064,6 +4066,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return clone({ ...next, ...(liveUrls[siteId] ? { liveUrl: liveUrls[siteId] } : {}) });
     },
     pickFolder: async () => seed.pickedFolder ?? null,
+    installedFonts: async () => [...(seed.installedFonts ?? [])],
     saveExportFile: async (file) => {
       if (!seed.savePath) return { name: "", cancelled: true };
       if (seed.saveError) throw new Error(seed.saveError);

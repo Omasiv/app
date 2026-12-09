@@ -27,7 +27,7 @@ import { explain } from "../sync";
 import { fileToBase64 } from "./media";
 import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
-import { useEditorPrefs } from "./editorPrefs";
+import { useEditorPrefs, useInstalledFonts } from "./editorPrefs";
 import { Busy } from "../loading";
 import { PLAN_WORDS, type PlanContext } from "../maps/planDraft";
 import { ResearchPane } from "../maps/ResearchPane";
@@ -134,6 +134,7 @@ export function NewEntry({
   const [readingLine, setReadingLine] = useState<number | undefined>();
   const [focusMode, setFocusMode] = useState(false);
   const [editorPrefs, setEditorPrefs] = useEditorPrefs();
+  const installedFonts = useInstalledFonts(bridge);
   // Fields and the preview are drawers beside the page, closed so the writing comes first.
   const [showPreview, setShowPreview] = useState(false);
   const [showFields, setShowFields] = useState(false);
@@ -429,6 +430,7 @@ export function NewEntry({
               focus={focusMode}
               prefs={editorPrefs}
               onPrefsChange={setEditorPrefs}
+              installedFonts={installedFonts}
               focusAction={{ active: focusMode, onToggle: () => setFocusMode(!focusMode) }}
               onExitFocus={() => setFocusMode(false)}
               onChange={setBody}
@@ -451,7 +453,7 @@ export function NewEntry({
           )}
           <div className="pr-foot">
             <span className="pr-spacer" />
-            <StatusLine body={body} />
+            <StatusLine body={body} prefs={editorPrefs} />
             {dirty && <span className="pr-foot-item">Not created yet</span>}
           </div>
         </section>

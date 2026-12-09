@@ -1,6 +1,11 @@
 import { SelectionBar } from "./SelectionBar";
 import { EditorPill, type AddItem, type FormatGroup } from "./EditorPill";
-import { EDITOR_PREF_DEFAULTS, type EditorPrefs, type LineNumbers } from "./editorPrefs";
+import {
+  EDITOR_PREF_DEFAULTS,
+  familyStack,
+  type EditorPrefs,
+  type LineNumbers,
+} from "./editorPrefs";
 import { AttachIcon, DividerIcon, MediaIcon, ReferenceIcon, TableIcon } from "@omasiv/components";
 import { activeFormats, blocks as blockActions, inline as inlineActions } from "./actions";
 import { ContextMenu, type MenuExtra } from "./ContextMenu";
@@ -49,10 +54,21 @@ function insertText(view: EditorView, text: string) {
   view.focus();
 }
 
+/** The mask for the sides of an unwrapped line with more text out of view. The left fade starts after
+ * the line-number column (gw px wide), which stays clear. */
+function fadeAcross(left: boolean, right: boolean, gw: number): string {
+  const leftStop = `#000 ${gw}px, transparent ${gw}px, #000 ${gw + 24}px`;
+  if (left && right) {
+    return `linear-gradient(to right, ${leftStop}, #000 calc(100% - 24px), transparent)`;
+  }
+  if (left) return `linear-gradient(to right, ${leftStop})`;
+  return "linear-gradient(to right, #000 calc(100% - 24px), transparent)";
+}
+
 const gutterCompartment = new Compartment();
-/** "never" has no gutter; "hover" keeps it and lets CSS fade it in and out (it keeps its width). */
-const gutterFor = (mode: LineNumbers) =>
-  mode === "never" ? [] : [gutterNumbers(), highlightActiveLineGutter()];
+/** The gutter is always there, so the text keeps its place in every mode: "never" hides the numbers
+ * with CSS, and "hover" and "focus" fade them in and out. */
+const gutterFor = (_mode: LineNumbers) => [gutterNumbers(), highlightActiveLineGutter()];
 
 const wrapCompartment = new Compartment();
 const wrapFor = (wrap: boolean) => (wrap ? EditorView.lineWrapping : []);
@@ -72,6 +88,8 @@ export interface MarkdownEditorProps {
   prefs?: EditorPrefs;
   /** Set when the host keeps the settings; without it there is no cog. */
   onPrefsChange?(next: EditorPrefs): void;
+  /** The fonts installed on this computer, for the font picker. */
+  installedFonts?: readonly string[];
   /** The focus action in the pill; absent when the host has no focus mode. */
   focusAction?: { active: boolean; onToggle(): void };
   /** Use the flat, full-height writing surface and floating controls layout. */
@@ -195,6 +213,7 @@ export function MarkdownEditor({
   persistentToolbar = true,
   prefs = EDITOR_PREF_DEFAULTS,
   onPrefsChange,
+  installedFonts,
   focusAction,
   writingSurface = false,
   focus,
@@ -215,7 +234,7 @@ export function MarkdownEditor({
   focusEnd,
   insertRequest,
 }: MarkdownEditorProps) {
-  const { lineNumbers, size, wrap, spellcheck, dimOthers } = prefs;
+  const { lineNumbers, size, family, wrap, spellcheck, dimOthers } = prefs;
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
@@ -378,7 +397,61 @@ export function MarkdownEditor({
     });
     viewRef.current = view;
     const scrolled = () => setTick((n) => n + 1);
-    view.scrollDOM.addEventListener("scroll", scrolled, { passive: true });
+    // The boxes that can scroll the text: the editor's own scroller, its pane, and the entry page.
+    const scrollers = [
+      view.scrollDOM,
+      view.dom.closest<HTMLElement>(".pe-editor"),
+      view.dom.closest<HTMLElement>(".pr-page-scroll"),
+    ].filter((el): el is HTMLElement => !!el);
+    // Which sides have more text out of view, and the fades that show them. The fades sit on the box
+    // that really scrolls, so they stay at its edges while the text moves under them, and the line
+    // numbers (fixed at the left) stay clear of the left fade.
+    const sideways = () => {
+      const wrapper = view.dom.closest<HTMLElement>(".pe-editor-wrap");
+      if (!wrapper) return;
+      const across = scrollers.find((el) => el.scrollWidth > el.clientWidth + 1) ?? view.scrollDOM;
+      const down = scrollBoxOf(view);
+      const max = across.scrollWidth - across.clientWidth;
+      const left = across.scrollLeft > 1;
+      const right = across.scrollLeft < max - 1;
+      const top = down.scrollTop > 1;
+      wrapper.dataset.more = left && right ? "both" : left ? "left" : right ? "right" : "none";
+      wrapper.dataset.moreY = top ? "top" : "none";
+      // The left fade starts after the number column only while the numbers show. Hidden, the fade
+      // starts at the edge, so there is no gap.
+      const mode = wrapper.dataset.lineNumbers;
+      const showing =
+        mode === "always" ||
+        (mode === "hover" && wrapper.matches(":hover")) ||
+        (mode === "focus" && wrapper.matches(":focus-within"));
+      const gw = showing
+        ? (view.dom.querySelector<HTMLElement>(".cm-gutters")?.offsetWidth ?? 0)
+        : 0;
+      const x =
+        wrapper.dataset.wrap === "off" && (left || right) ? fadeAcross(left, right, gw) : "";
+      const y = top ? "linear-gradient(to bottom, transparent, #000 24px)" : "";
+      for (const el of scrollers) {
+        const layers = [el === across ? x : "", el === down ? y : ""].filter(Boolean);
+        if (layers.length === 0 && !el.dataset.fades) continue;
+        el.dataset.fades = layers.length ? "on" : "";
+        const mask = layers.join(", ");
+        el.style.maskImage = mask;
+        el.style.webkitMaskImage = mask;
+        el.style.maskComposite = layers.length > 1 ? "intersect" : "";
+        el.style.webkitMaskComposite = layers.length > 1 ? "source-in" : "";
+      }
+    };
+    const scrolledAcross = () => {
+      scrolled();
+      sideways();
+    };
+    for (const el of scrollers) el.addEventListener("scroll", scrolledAcross, { passive: true });
+    // Hovering or focusing the editor shows the numbers in those modes, so the fade follows.
+    const wrapperEl = view.dom.closest<HTMLElement>(".pe-editor-wrap");
+    const showChanged = () => sideways();
+    const showEvents = ["mouseenter", "mouseleave", "focusin", "focusout"] as const;
+    for (const type of showEvents) wrapperEl?.addEventListener(type, showChanged);
+    sideways();
     // On an entry page the title and text scroll together in the page's box, not the editor's.
     const page = view.dom.closest<HTMLElement>(".pr-page-scroll");
     const pane = view.dom.closest<HTMLElement>(".pe-editor");
@@ -403,7 +476,8 @@ export function MarkdownEditor({
       page?.removeEventListener("scroll", pageScrolled);
       pane?.removeEventListener("scroll", pageScrolled);
       view.scrollDOM.removeEventListener("scroll", readingLine);
-      view.scrollDOM.removeEventListener("scroll", scrolled);
+      for (const el of scrollers) el.removeEventListener("scroll", scrolledAcross);
+      for (const type of showEvents) wrapperEl?.removeEventListener(type, showChanged);
       viewRef.current = null;
       view.destroy();
     };
@@ -671,7 +745,13 @@ export function MarkdownEditor({
       className="pe-editor-wrap"
       data-writing-surface={writingSurface ? "true" : undefined}
       data-line-numbers={lineNumbers}
-      style={{ "--editor-size": `${size}px` } as CSSProperties}
+      data-wrap={wrap ? "on" : "off"}
+      style={
+        {
+          "--editor-size": `${size}px`,
+          "--editor-family": familyStack(family),
+        } as CSSProperties
+      }
     >
       {!readOnly && persistentToolbar && (
         <EditorPill
@@ -683,7 +763,8 @@ export function MarkdownEditor({
           settings={
             onPrefsChange
               ? {
-                  prefs: { lineNumbers, size, wrap, spellcheck, dimOthers },
+                  prefs,
+                  fonts: installedFonts,
                   onChange: onPrefsChange,
                 }
               : undefined

@@ -11,7 +11,7 @@ describe("pane and comparison adjustment", () => {
       <ResizeSeparator
         label="Pane width"
         min={300}
-        measure={() => ({ value: 320, max: 350, end: 900 })}
+        measure={() => ({ value: 320, max: 350 })}
         onChange={change}
         onReset={reset}
       />,

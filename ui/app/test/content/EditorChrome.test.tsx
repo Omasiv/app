@@ -66,6 +66,14 @@ test("Focus mode lights the current paragraph, has a shortcut, and Esc leaves it
 
 test("the inspector resizes from its edge, is remembered, and the wide preview folds the fields", async () => {
   localStorage.removeItem("pr-inspector-width");
+  // jsdom has no layout: give the pane a real width so the arrow key resizes it, not closes it.
+  const measured = Element.prototype.getBoundingClientRect;
+  const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: Element,
+  ) {
+    const rect = measured.call(this);
+    return this.matches(".pr-inspector") ? { ...rect, width: 420, right: 900 } : rect;
+  });
   const user = await open();
   const insp = () => screen.getByLabelText("Inspector", { selector: "aside" });
   await user.click(screen.getByRole("button", { name: "Preview" }));
@@ -84,4 +92,5 @@ test("the inspector resizes from its edge, is remembered, and the wide preview f
   expect(screen.queryByRole("separator", { name: "Resize the inspector" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Back to the normal layout" }));
   expect(document.querySelector(".pr-wide-preview")).toBeNull();
+  spy.mockRestore();
 });

@@ -74,6 +74,7 @@ export function SiteIdentity({
         <LiveAddress bridge={bridge} site={site} onChanged={onChanged} bare />
         <Field
           label="Icon"
+          plain
           help={
             site.liveUrl
               ? `The favicon of ${site.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}.`

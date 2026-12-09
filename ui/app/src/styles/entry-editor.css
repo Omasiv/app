@@ -11,6 +11,21 @@
   box-sizing: border-box;
   min-width: 0;
 }
+/* The right pane's default width grows with the window. The person can still drag the pane's edge. */
+.pr-main-editor .pr-inspector {
+  flex-basis: clamp(360px, 20vw, 600px);
+}
+/* The research map is the inspector's Map panel: it takes the panel's width, with no edge of its own. */
+.pr-inspector .pr-research {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-left: 0;
+}
+/* The Map panel's body is a column, so the map pane fills the height the inspector gives it. */
+.pr-inspector-body:has(> .pr-research) {
+  display: flex;
+  flex-direction: column;
+}
 .pr-fields {
   flex: 0 0 282px;
   padding: 14px;
@@ -312,6 +327,18 @@
   flex-grow: 0;
   flex-shrink: 0;
 }
+/* The resize handle sits between the text and the right pane. */
+.pr-main-editor .pr-work > .ctl-resize {
+  order: 3;
+}
+/* The whole edge is the grab area, so its hover line runs the full height, not just the grip. */
+.pr-main-editor .pr-work > .ctl-resize::after {
+  top: 0;
+  height: 100%;
+  border-radius: 0;
+  width: 2px;
+  transform: translateX(-50%);
+}
 /* Wide preview: the fields fold away; the body and the inspector share the window. */
 .pr-wide-preview .pr-fields {
   display: none;
@@ -334,7 +361,7 @@
    toolbar pill and stops above the status pills, with the same 20px sides as the pills' edge. */
 /* The text starts right under the title; the bottom leaves room for the bar and the pills. */
 .pr-body-module .pe-editor .cm-content {
-  padding: 58px 20px 60px;
+  padding: 58px 20px 50vh;
   padding-top: 10px;
 }
 .pr-body-module .pr-foot {
@@ -389,7 +416,7 @@
 .pr-body-module .pe-editor-wrap,
 .pr-body-module .pe-editor {
   width: 100%;
-  max-width: 46rem;
+  max-width: var(--page-column, 46rem);
 }
 /* The drawers: a hairline on their left edge, on the page like everything else. */
 .pr-main-editor .pr-fields,
@@ -404,7 +431,7 @@
   order: 2;
 }
 .pr-main-editor .pr-inspector {
-  order: 2;
+  order: 4;
 }
 .pr-main-editor .pr-body-module {
   overflow: hidden;
@@ -443,6 +470,8 @@
    The title and the text scroll together as a single page, so the title leaves with the first
    lines instead of the text running under it. The pills stay put over it. */
 .pr-main-editor .pr-page-scroll {
+  container-type: inline-size;
+  --page-column: clamp(46rem, 52cqi, 72rem);
   flex: 1;
   min-height: 0;
   width: 100%;
@@ -457,10 +486,19 @@
 .pr-main-editor .pr-page-scroll > * {
   flex: none;
 }
+/* The page title starts where the text does: past the number column, at its own 26px inset. */
+.pr-main-editor .pr-page-scroll .ctl-title {
+  padding-left: calc(var(--editor-gutter) + 26px);
+}
 .pr-main-editor .pr-page-scroll .pe-editor-wrap {
   flex: 1 0 auto;
   width: 100%;
-  max-width: 46rem;
+  max-width: var(--page-column, 46rem);
+}
+/* The text column follows the room the page has: wider on a large window, and it grows or shrinks as
+   the side nav and the right pane open and close. The page is the size container. */
+.pr-main-editor .pr-page-scroll .ctl-title {
+  max-width: var(--page-column, 46rem);
 }
 .pr-main-editor .pr-body-module .pe-editor,
 .pr-main-editor .pr-body-module .cm-editor,
@@ -473,8 +511,13 @@
    toolbar pill and stops above the status pills, with the same 20px sides as the pills' edge. */
 /* The text starts right under the title; the bottom leaves room for the bar and the pills. */
 .pr-body-module .pe-editor .cm-content {
-  padding: 58px 20px 60px;
+  padding: 58px 20px 50vh;
   padding-top: 10px;
+}
+/* The room below the last line, so it can scroll up to the middle. The editor's own rule sets 48px
+   with the same class count as the block above, so this one adds a class to win. */
+.pr-body-module .pe-editor-wrap .pe-editor .cm-content {
+  padding-bottom: 50vh;
 }
 /* ===== Drawer pills, at the foot of the page ===== */
 .pr-foot-pills {
@@ -521,7 +564,7 @@
 /* ===== A page to read while you write =====
    Prose in the app face, roomier lines; code stays monospace (highlight.ts). */
 .pr-main-editor .pr-body-module .pe-editor .cm-editor {
-  font: var(--editor-size, 17px) / 1.7 var(--font-ui);
+  font: var(--editor-size, 17px) / 1.7 var(--editor-family, var(--font-ui));
 }
 /* The page fades out under the bar and the pills, so they read as layers over it. */
 .pr-body-module::after {
@@ -537,7 +580,7 @@
 }
 /* CodeMirror sets its own monospace on the scroller, so the prose face goes there. */
 .pr-main-editor .pr-body-module .pe-editor .cm-scroller {
-  font-family: var(--font-ui);
+  font-family: var(--editor-family, var(--font-ui));
 }
 /* The top edge fades and blurs like the bottom, so text leaving the page doesn't hit a hard line.
    Short, so the title at rest (44px down) sits clear of it. */

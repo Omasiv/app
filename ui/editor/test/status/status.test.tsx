@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { EDITOR_PREF_DEFAULTS } from "../../src/editor/editorPrefs";
 import { readingStats } from "../../src/status/stats";
 import { StatusLine } from "../../src/status/StatusLine";
 
@@ -21,6 +22,11 @@ describe("readingStats", () => {
 });
 
 describe("StatusLine", () => {
+  it("drops a count the editor's settings switch off", () => {
+    const prefs = { ...EDITOR_PREF_DEFAULTS, showWords: false };
+    render(<StatusLine body="hello" prefs={prefs} />);
+    expect(screen.getByRole("status").textContent).toBe("1 min read");
+  });
   it("shows words and reading time, with thousands separators", () => {
     render(<StatusLine body={"w ".repeat(1500)} />);
     expect(screen.getByRole("status").textContent).toBe("1,500 words · 8 min read");

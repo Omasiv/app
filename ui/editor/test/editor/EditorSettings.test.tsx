@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MarkdownEditor } from "../../src/editor/MarkdownEditor";
 import { EDITOR_PREF_DEFAULTS, type EditorPrefs } from "../../src/editor/editorPrefs";
@@ -33,20 +33,71 @@ describe("the editor's settings from its cog", () => {
     const user = userEvent.setup();
     const { onPrefsChange } = editor(prefs());
     await user.click(screen.getByRole("button", { name: "Editor settings" }));
-    expect(screen.getByRole("combobox", { name: "Text size" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Font size" })).toBeTruthy();
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Line numbers" }), "hover");
     expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ lineNumbers: "hover" }));
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Text size" }), "19");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Line numbers" }), "focus");
+    expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ lineNumbers: "focus" }));
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Font size" }), "19");
     expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ size: 19 }));
+
+    await user.click(screen.getByRole("button", { name: "Font family" }));
+    await user.click(screen.getByRole("option", { name: "Mono" }));
+    expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ family: "mono" }));
 
     await user.click(screen.getByRole("switch", { name: "Wrap lines" }));
     expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ wrap: false }));
-    await user.click(screen.getByRole("switch", { name: "Spellcheck" }));
+    await user.click(screen.getByRole("switch", { name: "Spell check" }));
     expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ spellcheck: false }));
-    await user.click(screen.getByRole("switch", { name: "Dim others" }));
+    const focus = screen.getByText("Focus mode").closest<HTMLElement>(".pe-menu-group")!;
+    expect(within(focus).getByRole("switch", { name: "Dim other paragraphs" })).toBeTruthy();
+    await user.click(screen.getByRole("switch", { name: "Dim other paragraphs" }));
     expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ dimOthers: false }));
+
+    const status = screen.getByText("Status line").closest<HTMLElement>(".pe-menu-group")!;
+    await user.click(within(status).getByRole("switch", { name: "Word count" }));
+    expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ showWords: false }));
+    await user.click(within(status).getByRole("switch", { name: "Reading time" }));
+    expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ showReadingTime: false }));
+  });
+
+  it("fades the side that has text out of view, as the line is scrolled", () => {
+    const { container } = editor(prefs({ wrap: false }));
+    const scroller = container.querySelector<HTMLElement>(".cm-scroller")!;
+    const wrapper = wrapOf(container);
+    Object.defineProperty(scroller, "scrollWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 300 });
+
+    scroller.scrollLeft = 0;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(wrapper.dataset.more).toBe("right");
+
+    scroller.scrollLeft = 350;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(wrapper.dataset.more).toBe("both");
+
+    scroller.scrollLeft = 700;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(wrapper.dataset.more).toBe("left");
+
+    scroller.scrollTop = 40;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(wrapper.dataset.moreY).toBe("top");
+    scroller.scrollTop = 0;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(wrapper.dataset.moreY).toBe("none");
+  });
+
+  it("offers the fonts installed on the computer after the built-in faces", async () => {
+    const user = userEvent.setup();
+    const { onPrefsChange } = editor(prefs(), { installedFonts: ["Avenir Next", "Charter Pro"] });
+    await user.click(screen.getByRole("button", { name: "Editor settings" }));
+    await user.click(screen.getByRole("button", { name: "Font family" }));
+    await user.click(screen.getByRole("option", { name: "Avenir Next" }));
+    expect(onPrefsChange).toHaveBeenLastCalledWith(prefs({ family: "installed:Avenir Next" }));
   });
 
   it("has no cog when the host does not keep the settings", () => {
@@ -59,7 +110,7 @@ describe("the editor's settings from its cog", () => {
     expect(wrapOf(container).style.getPropertyValue("--editor-size")).toBe("21px");
   });
 
-  it("shows the line numbers always, fades them on hover, or leaves them out", () => {
+  it("shows the line numbers always, fades them on hover, or hides them, keeping the column", () => {
     const { container, rerender } = editor(prefs({ lineNumbers: "always" }));
     expect(wrapOf(container).getAttribute("data-line-numbers")).toBe("always");
     expect(container.querySelector(".cm-gutters")).not.toBeNull();
@@ -84,7 +135,8 @@ describe("the editor's settings from its cog", () => {
       />,
     );
     expect(wrapOf(container).getAttribute("data-line-numbers")).toBe("never");
-    expect(container.querySelector(".cm-gutters")).toBeNull();
+    // The column stays, so the text keeps its place; CSS hides the numbers.
+    expect(container.querySelector(".cm-gutters")).not.toBeNull();
   });
 
   it("wraps long lines, or lets them run on when wrapping is off", () => {
@@ -94,6 +146,7 @@ describe("the editor's settings from its cog", () => {
 
     const off = editor(prefs({ wrap: false }));
     expect(off.container.querySelector(".cm-lineWrapping")).toBeNull();
+    expect(wrapOf(off.container).getAttribute("data-wrap")).toBe("off");
   });
 
   it("turns spellcheck off on the text", () => {

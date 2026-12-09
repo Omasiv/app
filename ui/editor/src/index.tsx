@@ -3,8 +3,13 @@ import type { Bridge } from "@omasiv/bridge";
 
 export { MarkdownEditor, ENTRY_PLACEHOLDER } from "./editor/MarkdownEditor";
 export type { MarkdownEditorProps, EditorCommand } from "./editor/MarkdownEditor";
-export type { EditorPrefs, LineNumbers } from "./editor/editorPrefs";
-export { EDITOR_PREF_DEFAULTS, LINE_NUMBER_OPTIONS, SIZE_OPTIONS } from "./editor/editorPrefs";
+export type { EditorPrefs, FontFamily, LineNumbers } from "./editor/editorPrefs";
+export {
+  EDITOR_PREF_DEFAULTS,
+  FAMILY_OPTIONS,
+  LINE_NUMBER_OPTIONS,
+  SIZE_OPTIONS,
+} from "./editor/editorPrefs";
 export type { ImageChoice, MediaPickerApi } from "./editor/images";
 export { Preview } from "./preview/Preview";
 export { CodeBlock } from "./code/CodeBlock";

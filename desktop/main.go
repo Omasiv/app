@@ -19,6 +19,7 @@ import (
 	"github.com/omasiv/app/core/api"
 	"github.com/omasiv/app/core/hosts"
 	"github.com/omasiv/app/desktop/capture"
+	"github.com/omasiv/app/desktop/fonts"
 	"github.com/omasiv/app/desktop/imageeditor"
 	"github.com/omasiv/app/desktop/notify"
 	"github.com/omasiv/app/desktop/platform"
@@ -216,6 +217,9 @@ func main() {
 		},
 	})
 
+	// The installed fonts for the editor's picker: read in the background, as the listing is slow.
+	fontList := fonts.NewLister()
+	fontList.Warm()
 	app := application.New(application.Options{
 		Name:        "omasiv",
 		Description: "Git-backed Markdown CMS for static sites",
@@ -223,6 +227,7 @@ func main() {
 			application.NewService(svc),
 			// The shell owns the save dialog and the path; the page supplies only the bytes.
 			application.NewService(platform.NewExportSaver(pickExportPath)),
+			application.NewService(fontList),
 			application.NewService(updates.NewPage(updateSvc)),
 			application.NewService(ns),
 			application.NewService(

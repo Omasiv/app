@@ -45,13 +45,13 @@ export function SiteSettings({
           description="Where this site lives. Set when the site was added."
         >
           <Panel>
-            <Field label="Repository" action={<Badge state="neutral">Read only</Badge>}>
+            <Field label="Repository" plain action={<Badge state="neutral">Read only</Badge>}>
               <span className="ss-mono">{site.repoUrl}</span>
             </Field>
-            <Field label="Branch">
+            <Field label="Branch" plain>
               <span className="ss-mono">{site.branch}</span>
             </Field>
-            <Field label="Folder">
+            <Field label="Folder" plain>
               {site.root ? <code>{site.root}</code> : "Whole repository"}
             </Field>
           </Panel>
@@ -60,11 +60,14 @@ export function SiteSettings({
       <Section title="Git identity" description="The account used to sync and publish this site.">
         <Panel>
           {account ? (
-            <Field help={`${account.host}${account.username ? ` · ${account.username}` : ""}`}>
+            <Field
+              plain
+              help={`${account.host}${account.username ? ` · ${account.username}` : ""}`}
+            >
               <b>{account.label}</b>
             </Field>
           ) : (
-            <Field>
+            <Field plain>
               <span className="pr-muted">
                 {site.kind === "local"
                   ? "No sign-in: commits use your repository's own name and email."

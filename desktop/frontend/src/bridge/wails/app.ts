@@ -1,5 +1,6 @@
 import { Browser, Dialogs, Events, Window } from "@wailsio/runtime";
 import { ExportSaver } from "../../../bindings/github.com/omasiv/app/desktop/platform";
+import { Lister as FontLister } from "../../../bindings/github.com/omasiv/app/desktop/fonts";
 import { Page as CapturePage } from "../../../bindings/github.com/omasiv/app/desktop/capture";
 import { Page as ImageEditorPage } from "../../../bindings/github.com/omasiv/app/desktop/imageeditor";
 import { Page as NotifyPage } from "../../../bindings/github.com/omasiv/app/desktop/notify";
@@ -158,6 +159,8 @@ export const appBridge = {
     });
     return dir || null;
   },
+  // The shell reads the platform's font list; a web page cannot.
+  installedFonts: async () => FontLister.Families(),
   // The shell shows the dialog and writes the file; the page supplies only the bytes.
   saveExportFile: async ({ suggestedName, kind, data }) => ({
     ...(await ExportSaver.SaveExportAs(suggestedName, kind, data)),

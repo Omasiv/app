@@ -32,7 +32,7 @@
 .pe-editor-wrap[data-writing-surface="true"] .cm-editor {
   height: 100%;
   min-height: 0;
-  font: var(--editor-size, 17px) / 1.7 var(--font-ui, var(--text-md));
+  font: var(--editor-size, 17px) / 1.7 var(--editor-family, var(--font-ui, var(--text-md)));
 }
 .pe-editor-wrap[data-writing-surface="true"] .cm-scroller {
   overflow: auto;
@@ -72,7 +72,7 @@
   background: transparent;
   padding: 14px 12px 96px;
   color: var(--text, var(--color-text));
-  font: var(--editor-size, 17px) / 1.7 var(--font-ui, var(--text-md));
+  font: var(--editor-size, 17px) / 1.7 var(--editor-family, var(--font-ui, var(--text-md)));
   overscroll-behavior: contain;
 }
 .pe-preview img {
@@ -144,8 +144,16 @@
 }
 /* The line-number gutter (an option): always shown, dimmed so it is barely there. Only the line the
    cursor is on is bright. It keeps its width, so the text never moves. */
+/* The number column: a fixed margin left of the text, so the text and the page title line up
+   whether or not the numbers show. */
+:root {
+  --editor-gutter: 40px;
+}
 .pe-editor .cm-gutters {
-  background: transparent;
+  width: var(--editor-gutter);
+  min-width: var(--editor-gutter);
+  box-sizing: border-box;
+  background: var(--color-bg);
   border: 0;
   color: color-mix(in srgb, var(--muted, var(--color-text)) 35%, transparent);
   font-size: 12px;
@@ -158,12 +166,19 @@
 }
 /* "On hover": the gutter stays in place, so the text never moves, and fades in while the pointer
    is over the editor or the cursor is in it. */
-.pe-editor-wrap[data-line-numbers="hover"] .cm-gutters {
+.pe-editor-wrap[data-line-numbers="never"] .cm-gutters {
+  visibility: hidden;
+}
+.pe-editor-wrap[data-line-numbers="hover"] .cm-gutters,
+.pe-editor-wrap[data-line-numbers="focus"] .cm-gutters {
   opacity: 0;
   transition: opacity 120ms ease;
 }
+/* Wrap off: a line longer than the editor runs past its right edge, so the edge fades out, which
+   reads as "the text carries on". */
+/* The fades are set on the scrolling box from the editor (MarkdownEditor: sideways). */
 .pe-editor-wrap[data-line-numbers="hover"]:hover .cm-gutters,
-.pe-editor-wrap[data-line-numbers="hover"]:focus-within .cm-gutters {
+.pe-editor-wrap[data-line-numbers="focus"]:focus-within .cm-gutters {
   opacity: 1;
 }
 /* The editor settings in the pill's cog menu: label and control rows (Field) in one column. */
@@ -171,7 +186,19 @@
   display: flex;
   flex-direction: column;
   min-width: 260px;
-  padding: 4px 4px 2px;
+  padding: 4px 8px 4px;
+}
+/* A settings section's heading: a muted caps title. The setting names under it are the bright
+   ones (strongLabel). It sits at the row's 12px (space 3); its rows are flushLabel, so their labels
+   start there too. */
+.pe-settings-title {
+  margin: 0;
+  padding: 6px 12px 2px;
+  color: var(--muted, var(--color-text));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .pe-editor .cm-activeLineGutter {
   background: transparent;
@@ -189,8 +216,22 @@
   gap: 2px;
   min-width: 210px;
 }
+/* The font size and family, as two pills side by side in the settings panel. */
+.pe-font-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.pe-font-family {
+  flex: 1;
+  min-width: 0;
+}
+/* One hairline between sections; the rows inside a section have none. */
 .pe-menu-group + .pe-menu-group {
-  margin-top: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
 }
 .pe-menu-title {
   margin: 0;

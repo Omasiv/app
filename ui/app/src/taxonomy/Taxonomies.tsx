@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { errorText, type Bridge, type Collection, type Field, type TermList } from "@omasiv/bridge";
-import { Button, Notice, Select, TextField } from "@omasiv/components";
+import { Button, Notice, SearchPill, Select, TextField } from "@omasiv/components";
 import { PageHeader } from "../shell/PageHeader";
 import { TermTable } from "./TermTable";
 import { MergeDialog } from "./MergeDialog";
@@ -135,18 +135,10 @@ export function Taxonomies({
         }
       />
       <div className="pr-terms-bar">
-        <TextField
-          type="search"
-          label="Filter terms"
-          hideLabel
-          placeholder="Filter terms"
-          value={search}
-          onChange={setSearch}
-        />
         {withTerms.length > 1 && (
           <Select
             bare
-            size="small"
+            size="pill"
             label="Collection"
             value={collection.name}
             onChange={(v) => {
@@ -159,13 +151,14 @@ export function Taxonomies({
         {fields.length > 1 && (
           <Select
             bare
-            size="small"
+            size="pill"
             label="Field"
             value={field.name}
             onChange={setFieldName}
             options={fields.map((f) => ({ value: f.name, label: f.label || f.name }))}
           />
         )}
+        <SearchPill label="Filter terms" value={search} onChange={setSearch} />
       </div>
       {error && <Notice kind="error">{error}</Notice>}
       {done && (

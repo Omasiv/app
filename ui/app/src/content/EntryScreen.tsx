@@ -95,7 +95,7 @@ import {
   PLAN_WORDS,
 } from "../maps/planDraft";
 import { ResearchPane } from "../maps/ResearchPane";
-import { useEditorPrefs } from "./editorPrefs";
+import { useEditorPrefs, useInstalledFonts } from "./editorPrefs";
 import type { Screen } from "../shell/nav";
 import { CreateMapDialog } from "../maps/CreateMapDialog";
 
@@ -251,13 +251,13 @@ export function EntryScreen({
   const [brokenImages, setBrokenImages] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [editorPrefs, setEditorPrefs] = useEditorPrefs();
+  const installedFonts = useInstalledFonts(bridge);
   // Fields and the preview are drawers beside the page, closed so the writing comes first; one at a
   // time.
   const [showInspector, setShowInspector] = useState(false);
   const [showFields, setShowFields] = useState(false);
   // The map this entry is on and what it links to: undefined while loading, null when on no map.
   // The rail's Research icon opens the pane; without a map the pane offers to make one.
-  const [showResearch, setShowResearch] = useState(false);
   const [researchMaps, setResearchMaps] = useState<EntryResearch[] | null | undefined>(undefined);
   // The map the pane shows when the entry is on several; falls back to the first.
   const [pickedMapId, setPickedMapId] = useState<string | null>(null);
@@ -272,8 +272,9 @@ export function EntryScreen({
   const [creatingMap, setCreatingMap] = useState(false);
   // The maps are read only while the pane is open; a closed pane holds nothing, so reopening it
   // never shows the previous entry's research.
+  const mapOpen = showInspector && inspector === "map";
   useEffect(() => {
-    if (!showResearch) {
+    if (!mapOpen) {
       setResearchMaps(undefined);
       return;
     }
@@ -286,7 +287,7 @@ export function EntryScreen({
     return () => {
       live = false;
     };
-  }, [bridge, siteId, entryRef.path, researchVersion, showResearch]);
+  }, [bridge, siteId, entryRef.path, researchVersion, mapOpen]);
   useTempDrawer(
     showInspector || showFields,
     useCallback(() => {
@@ -1672,6 +1673,7 @@ export function EntryScreen({
               focus={focusMode}
               prefs={editorPrefs}
               onPrefsChange={setEditorPrefs}
+              installedFonts={installedFonts}
               focusAction={{ active: focusMode, onToggle: () => setFocusMode(!focusMode) }}
               onExitFocus={() => setFocusMode(false)}
               revealLine={reveal}
@@ -1710,7 +1712,7 @@ export function EntryScreen({
               </Chip>
             )}
             <span className="pr-spacer" />
-            <StatusLine body={body} />
+            <StatusLine body={body} prefs={editorPrefs} />
             {(dirty || savedAt) && (
               <span className="pr-foot-item">
                 {dirty
@@ -1720,27 +1722,12 @@ export function EntryScreen({
             )}
           </div>
         </section>
-        {showResearch && entryResearch !== undefined && !focusMode && (
-          <ResearchPane
-            bridge={bridge}
-            context={entryResearch?.context ?? null}
-            noMap={PLAN_WORDS.researchNoMapEntry}
-            onInsertQuote={entry.readOnly ? undefined : (text) => setQuote({ text })}
-            onOpenPage={onOpenResearchPage}
-            onCreateMap={() => setCreatingMap(true)}
-            onOpenMap={
-              entryResearch && onOpenMap ? () => onOpenMap(entryResearch.mapId) : undefined
-            }
-            mapChoices={researchMaps?.map((r) => ({ id: r.mapId, title: r.context.mapTitle }))}
-            mapId={entryResearch?.mapId}
-            onPickMap={setPickedMapId}
-          />
-        )}
         {showInspector && !focusMode && !widePreview && (
           <ResizeHandle
             work={workRef}
             onResize={setInspectorWidth}
             onReset={() => setInspectorWidth(0)}
+            onClose={() => setShowInspector(false)}
           />
         )}
         <aside
@@ -1751,6 +1738,25 @@ export function EntryScreen({
         >
           <Inspector
             tab={inspector}
+            map={
+              <ResearchPane
+                bridge={bridge}
+                context={entryResearch?.context ?? null}
+                noMap={PLAN_WORDS.researchNoMapEntry}
+                onInsertQuote={entry.readOnly ? undefined : (text) => setQuote({ text })}
+                onOpenPage={onOpenResearchPage}
+                onCreateMap={() => setCreatingMap(true)}
+                onOpenMap={
+                  entryResearch && onOpenMap ? () => onOpenMap(entryResearch.mapId) : undefined
+                }
+                mapChoices={researchMaps?.map((r) => ({
+                  id: r.mapId,
+                  title: r.context.mapTitle,
+                }))}
+                mapId={entryResearch?.mapId}
+                onPickMap={setPickedMapId}
+              />
+            }
             links={links}
             linksError={linksError}
             onReveal={(line) => setReveal({ line })}
@@ -1827,7 +1833,7 @@ export function EntryScreen({
         <nav
           className="pr-rail"
           aria-label="Panels"
-          data-open={showFields || showInspector || showResearch ? "" : undefined}
+          data-open={showFields || showInspector ? "" : undefined}
         >
           <DrawerPills
             variant="rail"
@@ -1836,8 +1842,8 @@ export function EntryScreen({
                 icon: "map" as const,
                 label: PLAN_WORDS.researchLabel,
                 title: PLAN_WORDS.researchPillTitle,
-                open: showResearch,
-                onToggle: () => setShowResearch(!showResearch),
+                open: mapOpen,
+                onToggle: () => openInspector("map"),
               },
               ...(hasFields || issues.length > 0
                 ? [

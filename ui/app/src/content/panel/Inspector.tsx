@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import type { EntryLinks, EntryRef } from "@omasiv/bridge";
 import { LinksPanel } from "./LinksPanel";
 
-export type InspectorTab = "preview" | "checklist" | "crosspost" | "links" | "relations" | "info";
+export type InspectorTab =
+  "map" | "preview" | "checklist" | "crosspost" | "links" | "relations" | "info";
 
 /** The panels the inspector shows. The editor's right rail picks one; the names label the panel. */
 export const INSPECTOR_TABS: { id: InspectorTab; label: string }[] = [
+  { id: "map", label: "Map" },
   { id: "preview", label: "Preview" },
   { id: "checklist", label: "Checklist" },
   { id: "crosspost", label: "Cross-post" },
@@ -29,6 +31,8 @@ export interface InspectorProps {
   relations: ReactNode;
   /** Properties of the entry, and its earlier versions. */
   info: ReactNode;
+  /** The research map of a planned idea, when the entry has one. */
+  map?: ReactNode;
 }
 
 /**
@@ -46,6 +50,7 @@ export function Inspector({
   crosspost,
   relations,
   info,
+  map,
 }: InspectorProps) {
   return (
     <div className="pr-inspector-in">
@@ -55,6 +60,7 @@ export function Inspector({
         aria-label={INSPECTOR_TABS.find((t) => t.id === tab)?.label}
         className="pr-inspector-body"
       >
+        {tab === "map" && map}
         {tab === "preview" && preview}
         {tab === "checklist" && checklist}
         {tab === "crosspost" && crosspost}

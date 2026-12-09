@@ -5,7 +5,7 @@ import {
   FocusIcon,
   IconButton,
   PlusIcon,
-  Popover,
+  SearchableSelect,
   Select,
   SettingsIcon,
   Switch,
@@ -13,10 +13,13 @@ import {
 } from "@omasiv/components";
 import type { ComponentType } from "react";
 import type { EditAction } from "./actions";
+import { Menu, PillMenu } from "./PillMenu";
 import {
+  fontOptions,
   LINE_NUMBER_OPTIONS,
   SIZE_OPTIONS,
   type EditorPrefs,
+  type FontFamily,
   type LineNumbers,
 } from "./editorPrefs";
 
@@ -42,41 +45,15 @@ export interface EditorPillProps {
   /** The focus action: absent when the host has no focus mode. */
   focus?: { active: boolean; onToggle(): void };
   /** The editor's own settings, behind the cog; absent when the host does not set them. */
-  settings?: { prefs: EditorPrefs; onChange(next: EditorPrefs): void };
+  settings?: {
+    prefs: EditorPrefs;
+    onChange(next: EditorPrefs): void;
+    /** The fonts installed on this computer; the picker offers them after the built-in faces. */
+    fonts?: readonly string[];
+  };
 }
 
 type Menu = "format" | "add" | "settings";
-
-/** A pill button that opens a menu of its own; pressing it again closes the menu. */
-function PillMenu({
-  label,
-  open,
-  onOpenChange,
-  trigger,
-  children,
-}: {
-  label: string;
-  open: boolean;
-  onOpenChange(open: boolean): void;
-  trigger: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Popover
-      label={label}
-      placement="bottom"
-      open={open}
-      onOpenChange={onOpenChange}
-      trigger={
-        <IconButton label={label} size="small" pressed={open} onPress={() => onOpenChange(!open)}>
-          {trigger}
-        </IconButton>
-      }
-    >
-      <Menu>{children}</Menu>
-    </Popover>
-  );
-}
 
 /** The editor's top-right pill: a Format list, a focus toggle and an Add menu. */
 export function EditorPill({ getView, active, groups, add, focus, settings }: EditorPillProps) {
@@ -144,64 +121,107 @@ export function EditorPill({ getView, active, groups, add, focus, settings }: Ed
           trigger={<SettingsIcon size={16} />}
         >
           <div className="pe-settings">
-            <p className="pe-menu-title">Editor</p>
-            <Field label="Text size">
-              <Select
-                label="Text size"
-                hideLabel
-                size="small"
-                fill
-                value={String(settings.prefs.size)}
-                onChange={(v) => settings.onChange({ ...settings.prefs, size: Number(v) })}
-                options={SIZE_OPTIONS}
-              />
-            </Field>
-            <Field label="Line numbers">
-              <Select
-                label="Line numbers"
-                hideLabel
-                size="small"
-                fill
-                value={settings.prefs.lineNumbers}
-                onChange={(v) =>
-                  settings.onChange({ ...settings.prefs, lineNumbers: v as LineNumbers })
-                }
-                options={LINE_NUMBER_OPTIONS}
-              />
-            </Field>
-            <Field label="Wrap lines">
-              <Switch
-                label="Wrap lines"
-                hideLabel
-                checked={settings.prefs.wrap}
-                onChange={(wrap) => settings.onChange({ ...settings.prefs, wrap })}
-              />
-            </Field>
-            <Field label="Spellcheck">
-              <Switch
-                label="Spellcheck"
-                hideLabel
-                checked={settings.prefs.spellcheck}
-                onChange={(spellcheck) => settings.onChange({ ...settings.prefs, spellcheck })}
-              />
-            </Field>
-            <Field label="Dim others">
-              <Switch
-                label="Dim others"
-                hideLabel
-                checked={settings.prefs.dimOthers}
-                onChange={(dimOthers) => settings.onChange({ ...settings.prefs, dimOthers })}
-              />
-            </Field>
+            <div className="pe-menu-group">
+              <p className="pe-settings-title">Font</p>
+              <div className="pe-font-pills">
+                <div className="pe-font-size">
+                  <Select
+                    label="Font size"
+                    hideLabel
+                    size="compact"
+                    value={String(settings.prefs.size)}
+                    onChange={(v) => settings.onChange({ ...settings.prefs, size: Number(v) })}
+                    options={SIZE_OPTIONS}
+                  />
+                </div>
+                <div className="pe-font-family">
+                  <SearchableSelect
+                    label="Font family"
+                    fill
+                    value={settings.prefs.family}
+                    onChange={(v) =>
+                      settings.onChange({ ...settings.prefs, family: v as FontFamily })
+                    }
+                    options={fontOptions(settings.fonts ?? [])}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="pe-menu-group">
+              <p className="pe-settings-title">Editing</p>
+              <Field label="Spell check" divider={false} flushLabel strongLabel controlsEnd dense>
+                <Switch
+                  label="Spell check"
+                  hideLabel
+                  checked={settings.prefs.spellcheck}
+                  onChange={(spellcheck) => settings.onChange({ ...settings.prefs, spellcheck })}
+                />
+              </Field>
+              <Field label="Line numbers" divider={false} flushLabel strongLabel controlsEnd dense>
+                <Select
+                  label="Line numbers"
+                  hideLabel
+                  size="compact"
+                  value={settings.prefs.lineNumbers}
+                  onChange={(v) =>
+                    settings.onChange({ ...settings.prefs, lineNumbers: v as LineNumbers })
+                  }
+                  options={LINE_NUMBER_OPTIONS}
+                />
+              </Field>
+              <Field label="Wrap lines" divider={false} flushLabel strongLabel controlsEnd dense>
+                <Switch
+                  label="Wrap lines"
+                  hideLabel
+                  checked={settings.prefs.wrap}
+                  onChange={(wrap) => settings.onChange({ ...settings.prefs, wrap })}
+                />
+              </Field>
+            </div>
+            <div className="pe-menu-group">
+              <p className="pe-settings-title">Focus mode</p>
+              <Field
+                label="Dim other paragraphs"
+                divider={false}
+                flushLabel
+                strongLabel
+                controlsEnd
+                dense
+              >
+                <Switch
+                  label="Dim other paragraphs"
+                  hideLabel
+                  checked={settings.prefs.dimOthers}
+                  onChange={(dimOthers) => settings.onChange({ ...settings.prefs, dimOthers })}
+                />
+              </Field>
+            </div>
+            <div className="pe-menu-group">
+              <p className="pe-settings-title">Status line</p>
+              <Field label="Word count" divider={false} flushLabel strongLabel controlsEnd dense>
+                <Switch
+                  label="Word count"
+                  hideLabel
+                  checked={settings.prefs.showWords}
+                  onChange={(showWords) => settings.onChange({ ...settings.prefs, showWords })}
+                />
+              </Field>
+              <Field label="Reading time" divider={false} flushLabel strongLabel controlsEnd dense>
+                <Switch
+                  label="Reading time"
+                  hideLabel
+                  checked={settings.prefs.showReadingTime}
+                  onChange={(showReadingTime) =>
+                    settings.onChange({ ...settings.prefs, showReadingTime })
+                  }
+                />
+              </Field>
+            </div>
           </div>
         </PillMenu>
       )}
     </div>
   );
-}
-
-function Menu({ children }: { children: ReactNode }) {
-  return <div className="pe-menu">{children}</div>;
 }
 
 function Row({

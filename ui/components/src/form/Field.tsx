@@ -26,22 +26,62 @@ export interface FieldProps {
    * as a RadioGroup, and that has no action.
    */
   align?: "center" | "start";
+  /** The hairline under the row. Turn it off where a group's rows sit under one divider of their own. */
+  divider?: boolean;
+  /**
+   * The label's text starts at the row's edge, not inset by the label's own 10px to line up with
+   * the text inside a control. Use it where the row sits under a heading that is flush with the row.
+   */
+  flushLabel?: boolean;
+  /** The setting's name in the primary text colour, brighter than the muted default. */
+  strongLabel?: boolean;
+  /** The control sits at the row's right edge, not its left. */
+  controlsEnd?: boolean;
+  /** Tighter rows: 8px above and below instead of 10px. */
+  dense?: boolean;
+  /** A text value rather than a control (an element, not a string): inset it to line up with the help line. */
+  plain?: boolean;
   children?: ReactNode;
 }
 
 /** A settings row: label | control and help | action. Put rows in a Panel. */
-export function Field({ label, help, action, align = "center", children }: FieldProps) {
+export function Field({
+  label,
+  help,
+  action,
+  align = "center",
+  divider = true,
+  flushLabel = false,
+  strongLabel = false,
+  controlsEnd = false,
+  dense = false,
+  plain = false,
+  children,
+}: FieldProps) {
   const top = align === "start";
   return (
-    <Row alignItems={top ? "flex-start" : "center"}>
+    <Row
+      alignItems={top ? "flex-start" : "center"}
+      borderBottomWidth={divider ? 1 : 0}
+      {...(dense ? { paddingVertical: "2" } : {})}
+    >
       {label != null && (
         <View width={140} flexShrink={0} minHeight={top ? 20 : undefined} justifyContent="center">
-          <Label color="$muted">{label}</Label>
+          <Label
+            color={strongLabel ? "$text" : "$muted"}
+            {...(flushLabel ? { paddingLeft: 0 } : {})}
+          >
+            {label}
+          </Label>
         </View>
       )}
-      <View flex={1} gap="1" minWidth={0}>
+      <View flex={1} gap="1" minWidth={0} {...(controlsEnd ? { alignItems: "flex-end" } : {})}>
         {/* Plain text lines up with the help line below; controls pad themselves. */}
-        {typeof children === "string" ? <View paddingHorizontal="2.5">{children}</View> : children}
+        {plain || typeof children === "string" ? (
+          <View paddingHorizontal="2.5">{children}</View>
+        ) : (
+          children
+        )}
         {help && <Help>{help}</Help>}
       </View>
       {action && (

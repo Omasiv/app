@@ -263,6 +263,11 @@ export interface Bridge {
     kind: "svg" | "mermaid";
     data: string;
   }): Promise<SavedExport>;
+  /**
+   * The font families installed on this computer, sorted; the editor's font picker offers them.
+   * Empty when the computer's font list cannot be read.
+   */
+  installedFonts(): Promise<string[]>;
   /** Describes the repository that holds a folder on this computer (local sites). */
   probeLocalFolder(folder: string): Promise<LocalFolder>;
   /** Adds a folder the user already has as a site; branch "" = the one checked out. */

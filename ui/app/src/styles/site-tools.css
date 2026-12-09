@@ -5,6 +5,14 @@
   flex-wrap: wrap;
   align-items: center;
 }
+/* The pickers keep their width; the search takes the rest of the row. */
+.pr-terms-bar > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.pr-terms-bar > [data-search-pill] {
+  flex: 1 1 240px;
+}
 /* Rounded rows, like every other list: a table row can't round its own corners, so its first and
    last cells do, and the fills and hairlines sit on the cells. */
 .pr-terms {

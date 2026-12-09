@@ -17,6 +17,7 @@ import {
   RowButton,
   RowHeader,
   Segmented,
+  SearchableSelect,
   Select,
   Slider,
   Progress,
@@ -736,6 +737,7 @@ function FormSamples() {
   const [note, setNote] = useState("");
   const [markdown, setMarkdown] = useState("## Notes\n\nSome **bold** text.\n- one\n- two");
   const [branch, setBranch] = useState("main");
+  const [installedFont, setInstalledFont] = useState("Charter");
   const [mode, setMode] = useState<"each" | "squash">("each");
   const [picked, setPicked] = useState<string[]>(["b"]);
   const [shortcut, setShortcut] = useState("Cmd+Alt+J");
@@ -844,6 +846,16 @@ function FormSamples() {
         value={branch}
         onChange={setBranch}
         options={["main", "work", "dev"].map((b) => ({ value: b, label: b }))}
+      />
+      <SearchableSelect
+        label="Font"
+        value={installedFont}
+        onChange={setInstalledFont}
+        options={["Avenir Next", "Charter", "Georgia", "Palatino"].map((f) => ({
+          value: f,
+          label: f,
+          style: { fontFamily: `'${f}', serif` },
+        }))}
       />
       <RadioGroup
         label="Branch to publish from"
