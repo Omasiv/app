@@ -8,7 +8,6 @@
 @import "./home.css";
 @import "./lists.css";
 @import "./overview.css";
-@import "./chrome.css";
 @import "./settings.css";
 @import "./entry-list.css";
 @import "./drafts.css";
@@ -26,13 +25,10 @@
 @import "./onboarding-scenes.css";
 @import "./controls.css";
 @import "./library.css";
-@import "./library-flat.css";
 @import "./notes.css";
 @import "./reader.css";
-@import "./reader-flat.css";
 @import "./reader-cleanup.css";
 @import "./explore.css";
-@import "./explore-flat.css";
 @import "./repo-settings.css";
 @import "./account-sections.css";
 @import "./deploys.css";
@@ -44,7 +40,6 @@
 @import "./publish-review.css";
 @import "./blur.css";
 @import "./loading.css";
-@import "./settings-flat.css";
 @import "./dev.css";
 @import "./start.css";
 @import "./maps.css";

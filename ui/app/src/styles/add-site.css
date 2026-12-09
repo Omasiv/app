@@ -381,19 +381,6 @@
     animation: none !important;
   }
 }
-.as-ghost {
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 14px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-.as-ghost:hover {
-  background: var(--hair);
-}
 @media (max-width: 900px) {
   .as-steps {
     display: none;
@@ -426,12 +413,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.as-kicker {
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 13px;
-  margin: 0 0 4px !important;
 }
 .as-sr {
   position: absolute;
@@ -478,22 +459,6 @@
 }
 .as-back {
   margin-top: 20px;
-}
-
-/* Welcome and sign-in details sit on the page between hairlines. */
-.as-details {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-}
-.as-details > li {
-  padding: 8px 0;
-  border-top: 1px solid var(--hair);
-  line-height: 1.45;
-}
-.as-details strong {
-  color: var(--text);
 }
 /* First-run welcome column (not the sheet), left aligned. Every vertical gap lives in these
    properties; the scene, the text and the folder row all read them. */
@@ -569,7 +534,6 @@
   gap: 10px;
   color: var(--muted);
 }
-
 /* Indeterminate bar: for work git can't measure */
 .as-bar {
   display: inline-block;
@@ -580,7 +544,6 @@
   animation: md-sh 1s linear infinite;
   flex: none;
 }
-
 /* Repository */
 /* The search field with its icon-only reload button beside it. */
 .as-search {
@@ -635,17 +598,6 @@
   flex-direction: column;
   gap: 12px;
 }
-
-.as-fail {
-  color: var(--text);
-}
-
-/* Set up */
-.as-row2 {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
 .as-chips {
   display: flex;
   align-items: center;
@@ -655,7 +607,6 @@
   font-size: 13px;
   margin-top: 10px !important;
 }
-
 /* Adding */
 .as-rows {
   list-style: none;
@@ -703,7 +654,6 @@
 .as-rows [data-state="waiting"] {
   color: var(--muted);
 }
-
 /* What we found */
 .as-found {
   border-top: 1px solid var(--hair);
@@ -741,7 +691,6 @@
   text-align: right;
   color: var(--muted);
 }
-
 @keyframes as-in {
   from {
     opacity: 0;
@@ -774,41 +723,6 @@
     animation: none;
   }
 }
-
-/* Add site as a sheet over the app (the design's centred card on a light blur), and the capsule that follows it. */
-.as-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.as-scrim {
-  position: fixed;
-  inset: 0;
-  background: rgba(20, 20, 19, 0.28);
-  backdrop-filter: blur(2px);
-}
-.as-sheet .as-flow {
-  position: relative;
-  width: min(640px, 100%);
-  margin: auto;
-}
-.as-sheet .as-stage {
-  padding: 0;
-}
-.as-sheet .as-card {
-  max-width: none;
-  padding: 20px 26px 22px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  box-shadow: var(--float);
-}
 /* In the dialog (90vh tall at most) the list takes what the header and the footer leave, so the
    footer links and Cancel stay in view in a short window; the list scrolls instead. */
 .as-sheet-content .as-repos {
@@ -840,7 +754,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .as-capsule {
     animation: none;
@@ -851,7 +764,6 @@
   flex-direction: column;
   gap: 4px;
 }
-
 /* GitHub and GitLab sign-in (SignIn.tsx): the grants with check marks, the code box, the wait line. */
 .as-signin .as-lede {
   margin: 0;

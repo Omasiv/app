@@ -5,30 +5,27 @@
   flex-wrap: wrap;
   align-items: center;
 }
-.pr-term-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
+/* Rounded rows, like every other list: a table row can't round its own corners, so its first and
+   last cells do, and the fills and hairlines sit on the cells. */
 .pr-terms {
   width: 100%;
-  border-collapse: collapse;
   font-size: 13px;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 .pr-terms th,
 .pr-terms td {
-  padding: 9px 14px;
   text-align: left;
   font-weight: 400;
+  padding: 9px 8px;
 }
 .pr-terms thead th {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
   border-bottom: 1px solid var(--line);
-  padding: 10px 14px;
+  border-bottom-color: var(--hair);
+  padding: 8px;
 }
 .pr-terms thead th[aria-sort="ascending"],
 .pr-terms thead th[aria-sort="descending"] {
@@ -41,12 +38,13 @@
 }
 .pr-terms tbody tr + tr {
   border-top: 1px solid var(--line);
+  border-top-color: var(--hair);
 }
 .pr-terms tbody tr:hover {
   background: var(--sunk);
 }
 .pr-terms tbody tr[data-selected] {
-  background: var(--accent-weak);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .pr-terms tbody th[scope="row"] {
   font-weight: 550;
@@ -60,17 +58,28 @@
 .pr-terms-blocked {
   color: var(--faint);
 }
+/* The rename/merge card follows the scroll, so it is always in reach while terms are picked. */
+/* The panel is as tall as its content, whatever the page around it does. */
 .pr-term-action {
-  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.pr-term-action-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
+  z-index: 15;
+  position: sticky;
+  bottom: 16px;
+  width: min(560px, 100%);
+  margin: 16px auto 0;
+  padding: 12px 14px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--float);
+  flex: none;
+  align-self: center;
+  height: max-content;
 }
 .pr-term-target {
   display: flex;
@@ -103,59 +112,32 @@
   color: var(--amber) !important;
 }
 /* The rename/merge card follows the scroll, so it is always in reach while terms are picked. */
+/* The panel is as tall as its content, whatever the page around it does. */
 .pr-term-action {
-  position: sticky;
-  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   z-index: 15;
-  background: var(--glass);
+  position: sticky;
+  bottom: 16px;
+  width: min(560px, 100%);
+  margin: 16px auto 0;
+  padding: 12px 14px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
   box-shadow:
     0 0 0 1px var(--hair),
     var(--float);
-}
-
-/* Health: summary tiles, a pill of checks, and grouped issue modules. */
-.pr-health {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.pr-hl-sum {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-}
-.pr-hl-group,
-.pr-hl-list {
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-.pr-hl-head {
-  margin: 0;
-  padding: 12px 14px 6px;
-  font-size: 13px;
-  font-weight: 600;
+  flex: none;
+  align-self: center;
+  height: max-content;
 }
 .pr-hl-head span {
   color: var(--muted);
   font-weight: 400;
   margin-left: 4px;
-}
-.pr-hl-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 6px 6px;
-  display: flex;
-  flex-direction: column;
-}
-.pr-hl-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 9px 8px;
-  border-radius: 10px;
 }
 .pr-hl-row:hover {
   background: var(--sunk);
@@ -200,14 +182,19 @@
   flex-wrap: wrap;
 }
 .pr-hl-cap {
-  align-self: flex-end;
   margin: 0;
   padding: 5px 12px;
-  border-radius: 15px;
   background: var(--glass);
   border: 1px solid var(--hair);
   font-size: 11.5px;
   color: var(--muted);
+  bottom: 12px;
+  z-index: 19;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  position: static;
 }
 .pr-hl-links {
   display: flex;
@@ -222,18 +209,25 @@
 .pr-hl-links > .pr-hl-group {
   margin-bottom: 0;
 }
-.pr-health {
-  padding-bottom: 56px;
-}
 .pr-hl-cap {
+  margin: 0;
+  padding: 5px 12px;
+  background: var(--glass);
+  border: 1px solid var(--hair);
+  font-size: 11.5px;
+  color: var(--muted);
+  bottom: 12px;
+  z-index: 19;
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  position: static;
 }
-
 .pr-hl-when {
   font-size: 12px;
   color: var(--faint);
 }
-
 .pr-set-facts {
   display: flex;
   flex-direction: column;
@@ -246,7 +240,6 @@
 .pr-set-danger p {
   margin: 0 0 8px;
 }
-
 .pr-settings .pr-row {
   display: flex;
   align-items: center;
@@ -260,11 +253,6 @@
 .pr-settings .pr-warning {
   color: var(--amber);
   font-size: 12px;
-}
-.pr-hl-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .pr-hl-head > span:last-child {
   margin-left: 0;
@@ -286,13 +274,19 @@
   color: var(--red);
 }
 .pr-hl-cap {
-  position: sticky;
+  margin: 0;
+  padding: 5px 12px;
+  background: var(--glass);
+  border: 1px solid var(--hair);
+  font-size: 11.5px;
+  color: var(--muted);
   bottom: 12px;
   z-index: 19;
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  position: static;
 }
 .pr-hl-cap::before {
   content: "";
@@ -303,9 +297,9 @@
 }
 .pr-hl-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 12px;
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
 }
 .pr-hl-cols > .pr-hl-group {
   margin-bottom: 0;
@@ -319,6 +313,10 @@
   align-items: center;
   gap: 8px;
   font-weight: 400;
+  flex: none;
+  padding: 0;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
 }
 .pr-hl-head-actions .pr-row {
   display: inline-flex;
@@ -337,43 +335,70 @@
   align-items: center;
   gap: 8px;
   padding-right: 12px;
-}
-.pr-hl-headbar .pr-hl-head {
-  flex: 1;
-}
-.pr-hl-headbar {
-  flex-wrap: wrap;
   row-gap: 0;
+  flex-wrap: nowrap;
+  min-height: 44px;
 }
 .pr-hl-headbar .pr-hl-head {
   flex: 1 1 auto;
   white-space: nowrap;
+  padding: 0 0 0 14px;
 }
-.pr-hl-head-actions {
-  flex: 1 1 auto;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  padding: 0 0 6px 14px;
-}
-.pr-hl-head-actions .pr-hl-when {
-  flex: 1 1 auto;
-  text-align: right;
-}
-
 .pr-hl-headbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+  row-gap: 0;
   flex-wrap: nowrap;
+  min-height: 44px;
+}
+.pr-hl-headbar .pr-hl-head {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding: 0 0 0 14px;
 }
 .pr-hl-head-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
   flex: none;
   padding: 0;
   justify-content: flex-end;
   flex-wrap: nowrap;
 }
 .pr-hl-head-actions .pr-hl-when {
+  text-align: right;
   flex: none;
   white-space: nowrap;
 }
-
+.pr-hl-headbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+  row-gap: 0;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+.pr-hl-head-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  flex: none;
+  padding: 0;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+.pr-hl-head-actions .pr-hl-when {
+  text-align: right;
+  flex: none;
+  white-space: nowrap;
+}
 /* Checks get their own pill beside the title pill. */
 .pr-header-where:has([role="tablist"], [data-tabs-root]) {
   background: none;
@@ -400,7 +425,6 @@
   min-width: 0;
   flex: 0 1 auto;
 }
-
 /* On narrower windows the search is just a key hint. */
 @media (max-width: 1180px) {
   .pr-header {
@@ -417,7 +441,10 @@
   }
 }
 .pr-hl-cols {
+  display: grid;
+  gap: 12px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
 }
 .pr-hl-cols > [data-group="internal"],
 .pr-hl-cols > [data-group="other"] {
@@ -429,31 +456,60 @@
   }
 }
 .pr-hl-cols {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
 }
 .pr-hl-headbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+  row-gap: 0;
+  flex-wrap: nowrap;
   min-height: 44px;
 }
 .pr-hl-headbar .pr-hl-head {
+  flex: 1 1 auto;
+  white-space: nowrap;
   padding: 0 0 0 14px;
 }
 .pr-hl-cap {
+  margin: 0;
+  padding: 5px 12px;
+  background: var(--glass);
+  border: 1px solid var(--hair);
+  font-size: 11.5px;
+  color: var(--muted);
+  bottom: 12px;
+  z-index: 19;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   position: static;
 }
-
 /* ===== Taxonomies on the flat page ===== */
 .pr-terms-wrap {
   margin-top: 4px;
 }
 .pr-terms th,
 .pr-terms td {
+  text-align: left;
+  font-weight: 400;
   padding: 9px 8px;
 }
 .pr-terms thead th {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
   border-bottom-color: var(--hair);
   padding: 8px;
 }
 .pr-terms tbody tr + tr {
+  border-top: 1px solid var(--line);
   border-top-color: var(--hair);
 }
 .pr-terms thead th.pr-terms-num:last-child {
@@ -462,13 +518,18 @@
 .pr-terms tbody tr[data-selected] {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-
 /* The rename / merge panel floats at the foot of the page while terms are picked: a frosted pill
    that is a layer over the list, not a box in it. */
 .pr-home:has(.pr-term-action) {
   padding-bottom: 150px;
 }
+/* The rename/merge card follows the scroll, so it is always in reach while terms are picked. */
+/* The panel is as tall as its content, whatever the page around it does. */
 .pr-term-action {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 15;
   position: sticky;
   bottom: 16px;
   width: min(560px, 100%);
@@ -481,6 +542,9 @@
   box-shadow:
     0 0 0 1px var(--hair),
     var(--float);
+  flex: none;
+  align-self: center;
+  height: max-content;
 }
 .pr-term-action-head {
   display: flex;
@@ -489,10 +553,11 @@
   font-size: 12.5px;
   font-weight: 600;
 }
-
 /* Rounded rows, like every other list: a table row can't round its own corners, so its first and
    last cells do, and the fills and hairlines sit on the cells. */
 .pr-terms {
+  width: 100%;
+  font-size: 13px;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -524,14 +589,29 @@
 .pr-terms tbody tr > :last-child {
   border-radius: 0 8px 8px 0;
 }
-
+/* The rename/merge card follows the scroll, so it is always in reach while terms are picked. */
 /* The panel is as tall as its content, whatever the page around it does. */
 .pr-term-action {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 15;
+  position: sticky;
+  bottom: 16px;
+  width: min(560px, 100%);
+  margin: 16px auto 0;
+  padding: 12px 14px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--float);
   flex: none;
   align-self: center;
   height: max-content;
 }
-
 /* Neighbouring selected rows join into one block: no corners, no notches between them. */
 .pr-terms tbody tr[data-selected]:has(+ tr[data-selected]) > :first-child {
   border-bottom-left-radius: 0;
@@ -545,7 +625,6 @@
 .pr-terms tbody tr[data-selected] + tr[data-selected] > :last-child {
   border-top-right-radius: 0;
 }
-
 /* The target field's 260px basis was a width in the old row; in the panel's column it was a
    height. */
 .pr-term-action .pr-term-target {

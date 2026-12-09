@@ -17,7 +17,6 @@
     transform: rotate(360deg);
   }
 }
-
 .pl-line {
   display: flex;
   align-items: center;
@@ -27,14 +26,12 @@
   color: var(--muted);
   font-size: 13px;
 }
-
 /* A busy button keeps one line: spinner, then text. */
 .pl-busy {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-
 .pl-skel {
   display: block;
   flex: none;
@@ -57,7 +54,6 @@
     background-position: 0 0;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .pl-spin {
     animation-duration: 2.4s;
@@ -66,7 +62,6 @@
     animation: none;
   }
 }
-
 /* Layouts */
 .pl-shell {
   display: flex;
@@ -173,7 +168,6 @@
     display: none;
   }
 }
-
 /* The screen while the app starts: the name, a quiet bar, one line. */
 .pl-splash {
   min-height: 100vh;

@@ -1,31 +1,9 @@
-/* ===== Shared controls from the Reader / Repository / Quick-save boards (CS_L): one size, one focus ring ===== */
-:root {
-  --blue: #2252b8;
-  --blue-bg: #e5edfb;
-  --violet: #6a3db5;
-  --violet-bg: #efe8fa;
-}
 :root[data-theme="dark"] {
   --blue: #9dbcff;
   --blue-bg: #1a2742;
   --violet: #c9aff7;
   --violet-bg: #2a2040;
 }
-.ctl-inp {
-  height: 32px;
-  box-sizing: border-box;
-  font: inherit;
-  font-size: 13px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--text);
-  padding: 0 10px;
-  min-width: 0;
-  outline: 0;
-  width: 100%;
-}
-.ctl-inp::placeholder,
 .ctl-field input::placeholder {
   color: var(--faint);
 }
@@ -53,38 +31,13 @@
   box-shadow: none;
   padding: 0;
 }
-.ctl-field:focus-within,
-.ctl-inp:focus {
+.ctl-field:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-weak);
 }
 .ctl-field.err {
   border-color: var(--red);
   box-shadow: 0 0 0 3px var(--red-bg);
-}
-.ctl-ta {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 10px;
-  font: inherit;
-  color: var(--text);
-  background: var(--panel);
-  resize: vertical;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 54px;
-  outline: 0;
-}
-.ctl-ta:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-weak);
-}
-.ctl-flab {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--faint);
-  display: block;
-  margin: 0 0 4px;
 }
 .ctl-msg {
   display: flex;
@@ -105,29 +58,6 @@
 .ctl-msg.info {
   color: var(--muted);
 }
-
-.ctl-kind {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 7px;
-  border-radius: 9px;
-  font-size: 10.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ctl-kind.feed {
-  color: var(--amber);
-  background: var(--amber-bg);
-}
-.ctl-kind.bluesky {
-  color: var(--blue);
-  background: var(--blue-bg);
-}
-.ctl-kind.standard-site {
-  color: var(--violet);
-  background: var(--violet-bg);
-}
 .ctl-ftile {
   width: 18px;
   height: 18px;
@@ -140,7 +70,6 @@
   justify-content: center;
   flex: none;
 }
-
 .ctl-svg {
   width: 14px;
   height: 14px;

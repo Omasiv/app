@@ -196,12 +196,16 @@ export function LibraryScreen({
       />
       {error && <Notice kind="error">{error}</Notice>}
       {!status.repoUrl && !attaching && (
-        <p className="lib-sync" role="status">
-          <span>
-            Saved on this device only. Sync with a repository to have your library on every device.
-          </span>
-          <Button onPress={() => setAttaching(true)}>Sync with a repository…</Button>
-        </p>
+        <Notice
+          kind="info"
+          actions={
+            <Button size="small" variant="primary" onPress={() => setAttaching(true)}>
+              Sync with a repository…
+            </Button>
+          }
+        >
+          Saved on this device only. Sync with a repository to have your library on every device.
+        </Notice>
       )}
       {!status.repoUrl && attaching && (
         <Dialog

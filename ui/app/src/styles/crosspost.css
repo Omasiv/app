@@ -97,7 +97,6 @@
     justify-content: flex-start;
   }
 }
-
 /* In the editor's right pane the card is narrow: its actions go under the text, not beside it. */
 .pr-crosspost .xc-card {
   grid-template-columns: 28px 1fr;
@@ -106,7 +105,6 @@
   grid-column: 2 / -1;
   justify-content: flex-start;
 }
-
 /* The publish dialog's per-destination rows (ADR 0060). */
 .xp-rows {
   display: grid;
@@ -154,11 +152,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.xp-edit {
-  width: 100%;
-  font: inherit;
-  font-size: 12.5px;
-}
 .xp-meta {
   display: flex;
   align-items: center;
@@ -175,9 +168,7 @@
   font-size: 12px;
   color: var(--warn, #9a6700);
 }
-
 /* The header pill that opens an entry's cross-posts (ADR 0060). */
-
 /* A posted card: removing its link asks first, in the card. */
 .xc-link {
   white-space: nowrap;
@@ -229,7 +220,6 @@
   display: grid;
   gap: 8px;
 }
-
 .pp-field {
   display: flex;
   flex-direction: column;
@@ -270,7 +260,6 @@
 .pp-attach {
   gap: 10px;
 }
-
 .pp-check {
   display: flex;
   align-items: center;
@@ -379,7 +368,6 @@
 .pp-foot .pp-hint {
   margin-right: auto;
 }
-
 .pp-hint code {
   overflow-wrap: anywhere;
 }

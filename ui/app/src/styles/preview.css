@@ -68,7 +68,6 @@
   border-radius: 3px;
   padding: 0 2px;
 }
-
 /* A quote: a rule down its left edge, the words softer. No indent standing in for it. */
 :is(.pr-preview-tab, .hs-col) .pe-preview blockquote {
   padding: 2px 0 2px 16px;
@@ -81,7 +80,6 @@
 :is(.pr-preview-tab, .hs-col) .pe-preview blockquote blockquote {
   margin: 0.6em 0 0;
 }
-
 :is(.pr-preview-tab, .hs-col) .pe-preview ul,
 :is(.pr-preview-tab, .hs-col) .pe-preview ol {
   padding-left: 1.5em;
@@ -122,14 +120,12 @@
   border-color: var(--accent);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-
 :is(.pr-preview-tab, .hs-col) .pe-preview hr {
   height: 0;
   margin: 1.8em 0;
   border: 0;
   border-top: 1px solid var(--hair);
 }
-
 /* Code: inline on a tint, blocks on their own panel. */
 :is(.pr-preview-tab, .hs-col) .pe-preview code {
   font-family: var(--font-mono);
@@ -151,7 +147,6 @@
   background: none;
   font-size: 0.85em;
 }
-
 :is(.pr-preview-tab, .hs-col) .pe-preview img {
   display: block;
   max-width: 100%;
@@ -194,12 +189,6 @@
   border-radius: 5px;
   font: 0.85em var(--font-mono);
 }
-
-/* Full window: one centred column of prose on the page, scrolling inside itself. */
-.pr-preview-tab.full .pr-preview-stage {
-  overflow-y: auto;
-  align-items: center;
-}
 .pr-preview-tab.full .pe-preview {
   box-sizing: border-box;
   width: 100%;
@@ -211,7 +200,6 @@
   background: none;
   font-size: 17px;
 }
-
 /* ===== Info: properties, then a timeline of changes ===== */
 .pr-history h3 {
   margin: 0 0 12px;
@@ -374,7 +362,6 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-
 /* ===== History: changes since a version ===== */
 .hs-diff {
   display: grid;

@@ -4,30 +4,25 @@
   justify-content: flex-end;
   margin-bottom: -6px;
 }
-
 .pr-map-inspector-collapsed {
   flex-basis: auto;
   align-items: center;
   margin-left: 8px;
   padding-left: 8px;
 }
-
 .pr-map-glyph {
   flex: 0 0 auto;
   overflow: visible;
 }
-
 .pr-map-glyph .pr-map-shape {
   stroke-width: 1.5;
 }
-
 .pr-map-overview {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
-
 .pr-map-tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -36,24 +31,20 @@
   padding: 0;
   list-style: none;
 }
-
 .pr-map-tiles li {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-
 .pr-map-tiles strong {
   font-size: var(--text-xl, 1.5rem);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-
 .pr-map-tiles span {
   color: var(--muted);
   font-size: 0.85em;
 }
-
 .pr-map-kind-rows {
   display: flex;
   flex-direction: column;
@@ -61,7 +52,6 @@
   padding: 0;
   list-style: none;
 }
-
 .pr-map-kind-row {
   display: flex;
   align-items: center;
@@ -69,12 +59,10 @@
   width: 100%;
   min-width: 0;
 }
-
 .pr-map-kind-row.pr-map-off {
   opacity: 0.45;
   text-decoration: line-through;
 }
-
 .pr-map-kind-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -82,29 +70,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .pr-map-kind-count {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-
 .pr-map-node-head {
   display: flex;
   align-items: flex-start;
   gap: 8px;
 }
-
 .pr-map-node-head .pr-map-glyph {
   margin-top: 5px;
 }
-
 .pr-map-node-head .pr-map-detail-title {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
 .pr-map-subtitle {
   display: flex;
   flex-direction: column;
@@ -112,31 +95,26 @@
   color: var(--muted);
   font-size: 0.9em;
 }
-
 .pr-map-path {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.85em;
   overflow-wrap: anywhere;
 }
-
 .pr-map-note {
   margin: 0;
   overflow-wrap: anywhere;
 }
-
 .pr-map-ends {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
-
 .pr-map-conn-group {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-
 .pr-map-conn-kind {
   margin: 4px 0 0;
   color: var(--muted);
@@ -145,20 +123,17 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
-
 .pr-map-conn-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
 .pr-map-conn {
   display: flex;
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
 }
-
 .pr-map-conn-body {
   display: flex;
   flex-direction: column;
@@ -166,25 +141,21 @@
   min-width: 0;
   width: 100%;
 }
-
 .pr-map-conn-name {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
-
 .pr-map-conn-reason {
   color: var(--muted);
   font-size: 0.85em;
   overflow-wrap: anywhere;
 }
-
 .pr-map-targets {
   max-height: 40vh;
   overflow-y: auto;
 }
-
 /* Over the canvas, under the toolbox: what to do while a connection is drawn. */
 .pr-map-banner {
   position: absolute;
@@ -200,17 +171,14 @@
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
   pointer-events: none;
 }
-
 /* Every other node can be the far end: they stay strong while the rest of the page is quiet. */
 .pr-map-node.pr-map-connect-target {
   cursor: copy;
 }
-
 .pr-map-node.pr-map-connect-target:hover .pr-map-shape {
   stroke: var(--accent);
   stroke-width: 3.5;
 }
-
 .pr-map-hint {
   margin-top: 4px;
 }

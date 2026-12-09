@@ -1,5 +1,4 @@
 /* Mind maps: colour by kind. Colour never works alone: shapes, dashes and labels say it too. */
-
 /* A node: a tint of its kind's colour, outlined in it. */
 .pr-map-shape {
   --kind: var(--map-link);
@@ -7,7 +6,6 @@
   stroke: var(--node-stroke, var(--kind));
   stroke-width: 2;
 }
-
 .pr-map-k-entry {
   --kind: var(--map-entry);
 }
@@ -27,21 +25,17 @@
 .pr-map-k-plan {
   --kind: var(--map-plan);
 }
-
 /* A missing node is a warning colour, dashed and faded. */
 .pr-map-missing .pr-map-shape {
   --kind: var(--map-missing);
   stroke-dasharray: 5 4;
 }
-
 .pr-map-dashed {
   stroke-dasharray: 5 4;
 }
-
 .pr-map-node.pr-map-missing {
   opacity: 0.8;
 }
-
 /* The selected node is outlined thicker with a stronger tint and a glow; its neighbours stay at
    full strength and everything else steps back. */
 .pr-map-node.pr-map-selected .pr-map-shape {
@@ -49,27 +43,22 @@
   stroke-width: 3.5;
   filter: drop-shadow(0 0 5px var(--kind));
 }
-
 .pr-map-node.pr-map-connect-from .pr-map-shape {
   stroke: var(--accent);
   stroke-width: 3.5;
 }
-
 .pr-map-node:focus-visible .pr-map-shape {
   stroke: var(--color-focus);
   stroke-width: 4;
 }
-
 .pr-map-node.pr-map-dim,
 .pr-map-edge.pr-map-dim {
   opacity: 0.18;
 }
-
 .pr-map-node,
 .pr-map-edge {
   transition: opacity 0.15s ease;
 }
-
 /* An edge: a colour and a dash per kind. */
 .pr-map-edge-line {
   --edge: var(--muted);
@@ -79,16 +68,8 @@
   stroke-linecap: round;
   opacity: 0.8;
 }
-
 .pr-map-edge-link {
   --edge: var(--muted);
-}
-.pr-map-edge-note-link {
-  --edge: var(--map-note);
-}
-.pr-map-edge-note-link .pr-map-edge-line {
-  stroke-dasharray: 8 4;
-  stroke-linecap: butt;
 }
 .pr-map-edge-relation {
   --edge: var(--map-entry);
@@ -102,7 +83,6 @@
 .pr-map-edge-tag .pr-map-edge-line {
   stroke-dasharray: 0.1 3;
 }
-
 /* A line you drew is brighter and heavier. */
 .pr-map-edge-manual {
   --edge: var(--accent);
@@ -111,30 +91,23 @@
   stroke-width: calc(var(--link-w) * 1.6);
   opacity: 1;
 }
-
 /* A connection discovery no longer finds is faint and dashed. */
 .pr-map-edge-vanished .pr-map-edge-line {
   stroke-dasharray: 4 4;
   stroke-linecap: butt;
   opacity: 0.45;
 }
-
 .pr-map-edge.pr-map-selected .pr-map-edge-line {
   opacity: 1;
   stroke: var(--text);
   stroke-width: calc(var(--link-w) * 2);
 }
-
 .pr-map-edge:focus-visible .pr-map-edge-line {
   stroke: var(--color-focus);
   stroke-width: calc(var(--link-w) * 2.5);
 }
-
 .pr-map-arrowhead {
   fill: var(--muted);
-}
-.pr-map-arrow-note-link {
-  fill: var(--map-note);
 }
 .pr-map-arrow-relation {
   fill: var(--map-entry);
@@ -145,7 +118,6 @@
 .pr-map-arrow-manual {
   fill: var(--accent);
 }
-
 /* Labels: a halo keeps them readable over lines; ones without room fade out, and in as the zoom
    opens space. The hovered node's label is always shown in full. */
 .pr-map-label {
@@ -155,33 +127,27 @@
   stroke-linejoin: round;
   transition: opacity 0.2s ease;
 }
-
 .pr-map-label-off {
   opacity: 0;
 }
-
 .pr-map-label-hover {
   font-weight: 600;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .pr-map-label {
     transition: none;
   }
 }
-
 /* The legend pill: a row of swatches that opens into the full legend. */
 .pr-map-legend-row {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-
 .pr-map-legend {
   --link-w: 1.8;
   padding-bottom: 8px;
 }
-
 /* The display settings popover. */
 .pr-map-display {
   display: flex;
@@ -190,7 +156,6 @@
   width: 260px;
   padding: 10px;
 }
-
 /* Reset stays reachable at the foot while the settings scroll. */
 .pr-map-display-reset {
   position: sticky;
@@ -200,33 +165,27 @@
   background: var(--panel);
   border-top: 1px solid var(--hair);
 }
-
 .pr-map-display-toggles {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-
 .pr-map-display-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 8px;
   align-items: center;
 }
-
 .pr-map-display-slider {
   grid-column: 1 / -1;
 }
-
 .pr-map-display-label {
   font-size: var(--text-sm);
 }
-
 .pr-map-display-value {
   color: var(--muted);
   font-size: var(--text-sm);
 }
-
 @media (prefers-reduced-motion: reduce) {
   .pr-map-node,
   .pr-map-edge {

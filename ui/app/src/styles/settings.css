@@ -2,7 +2,6 @@
 .pr-sidebar-foot[hidden] {
   display: none;
 }
-
 .pr-sidebar-me {
   display: flex;
   align-items: center;
@@ -13,14 +12,12 @@
   background: var(--panel);
   box-shadow: 0 0 0 1px var(--hair);
 }
-
 .pr-avatar-lg {
   width: 34px;
   height: 34px;
   border-radius: 17px;
   font-size: 13px;
 }
-
 .pr-set-ic {
   width: 22px;
   height: 22px;
@@ -31,89 +28,48 @@
   color: #fff;
   flex: none;
 }
-
 .pr-set-ic svg {
   width: 13px;
   height: 13px;
 }
-
+/* Settings polish: the canvas's 13px rhythm, one card per section, rows with a bold line over a small one. */
 .pr-settings {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  font-size: 13px;
+  line-height: 1.45;
 }
-
 .pr-settings h2 {
   font-size: 13px;
   font-weight: 650;
   margin: 0 0 2px 14px;
 }
-
 .pr-set-section > p {
   margin: 0 0 8px 14px;
   color: var(--muted);
   font-size: 12px;
 }
-
 .pr-set-card {
   padding: 12px 14px;
 }
-
-.pr-settings .pr-identity-list {
-  list-style: none;
-  margin: 0;
-  padding: 4px 0;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-}
-
-.pr-settings .pr-identity-list > li {
-  padding: 9px 14px;
-}
-
-.pr-settings .pr-identity-list > li + li {
-  border-top: 1px solid var(--line);
-}
-
-.pr-settings .pr-storage-form {
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  padding: 12px 14px;
-}
-
 .pr-rows {
   padding: 4px 0;
 }
-
-.pr-row-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 14px;
-  flex-wrap: wrap;
-}
-
-.pr-row-item + .pr-row-item {
-  border-top: 1px solid var(--line);
-}
-
 .pr-row-main {
   flex: 1;
   min-width: 200px;
   display: flex;
   flex-direction: column;
 }
-
 .pr-avatar-md {
   width: 32px;
   height: 32px;
   border-radius: 16px;
   object-fit: cover;
 }
-
 .pr-chip {
+  border: 1px solid var(--color-border);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -124,7 +80,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-
 .pr-chip::before {
   content: "";
   width: 6px;
@@ -132,72 +87,52 @@
   border-radius: 3px;
   background: currentColor;
 }
-
-.pr-account-settings {
-  padding-bottom: 24px;
-}
-
 /* Settings polish: the canvas's 13px rhythm, one card per section, rows with a bold line over a small one. */
 .pr-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   font-size: 13px;
   line-height: 1.45;
 }
-
 .pr-settings strong,
 .pr-settings b {
   font-weight: 600;
 }
-
 .pr-settings .pr-muted {
   font-size: 12px;
 }
-
 .pr-sub {
   font: 11px var(--font-mono, ui-monospace, monospace);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-
 .pr-sub-plain {
   font-size: 11.5px;
   color: var(--muted);
 }
-
 .pr-rows {
   padding: 4px 0;
 }
-
-.pr-rows > .pr-identity-list {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 0;
-}
-
 .pr-identity-list > li {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
-
 .pr-identity-list .pr-row-main {
   flex: 1;
   min-width: 200px;
   display: flex;
   flex-direction: column;
 }
-
 .pr-row-note {
   padding: 9px 14px;
   margin: 0;
 }
-
 .pr-avatar-at {
   background: #1d4ed8;
 }
-
 .pr-row-form {
   flex-basis: 100%;
   display: grid;
@@ -208,7 +143,6 @@
   border: 0;
   min-width: 0;
 }
-
 .pr-row-form legend {
   position: absolute;
   width: 1px;
@@ -216,60 +150,46 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
-
-.pr-form-wide,
 .pr-form-actions {
   grid-column: 1 / -1;
 }
-
 .pr-form-actions {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  align-items: center;
 }
-
-.pr-rows > .pr-storage-form {
-  padding: 12px 14px;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  border-left: 0;
-  border-right: 0;
-  border-bottom: 0;
-}
-
 /* Settings: the extra pieces from the canvas. */
-
 .pr-chip-bad {
   color: var(--red);
   background: var(--red-bg);
 }
-
 .pr-uses {
   font-size: 11.5px;
   color: var(--muted);
 }
-
 .pr-row-result {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex-basis: 100%;
 }
-
 .pr-bad-dot {
   width: 7px;
   height: 7px;
   border-radius: 4px;
   display: inline-block;
   flex: none;
-}
-
-.pr-bad-dot {
   background: var(--amber);
 }
-
+.pr-bad-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  display: inline-block;
+  flex: none;
+  background: var(--amber);
+}
 .pr-field-static {
   display: flex;
   flex-direction: column;
@@ -277,39 +197,27 @@
   font-size: 12px;
   min-height: 48px;
 }
-
 .pr-field-static > span:first-child {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
 }
-
 .pr-field-static code {
   font: 12px var(--font-mono, ui-monospace, monospace);
   padding: 6px 0;
 }
-
-.pr-link {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-}
-
 .pr-form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
   align-items: center;
 }
-
 .pr-sidebar-me .pr-sidebar-site-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-
 /* Deploy check: the live address row fills the card. */
 .ss-rw.dc-address {
   flex-direction: column;
@@ -332,24 +240,11 @@
   color: var(--faint);
   font-size: 12px;
 }
-
 /* Settings > Sync & offline: the draft cadence as one card of choices. */
 .pr-sync-settings {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.pr-sync-settings > p {
-  margin: 0;
-  padding: 0 14px;
-}
-/* Drafts, live-site changes and offline sit side by side when there is room, else stack. Each
-   section's title, description and card share rows with its neighbours, so the cards start and
-   end on one line however long each description is. */
-.pr-sync-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 0 18px;
 }
 .pr-sync-card {
   display: grid;
@@ -358,10 +253,6 @@
   row-gap: 0;
   margin-bottom: 14px;
   overflow: hidden;
-}
-.pr-sync-card > header {
-  padding: 12px 14px 10px;
-  border-bottom: 1px solid var(--hair);
 }
 .pr-sync-card h3 {
   margin: 0;
@@ -379,29 +270,8 @@
   align-items: flex-start;
   gap: 2px;
 }
-
-/* Settings > Preferences > Keyboard: groups side by side, each shortcut on one short line. */
-.pr-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 14px 28px;
-}
-.pr-sc-group h4 {
-  margin: 0 0 4px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--faint);
-}
 .pr-sc-group dl {
   margin: 0;
-}
-.pr-sc-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 28px;
-  font-size: 12.5px;
 }
 .pr-sc-row dt {
   min-width: 0;
@@ -413,7 +283,6 @@
   display: inline-flex;
   gap: 3px;
 }
-
 /* Appearance: the colour palettes as a 2 by 2 grid of cards. Each card's preview is split down the
    middle: the palette's light half on the left, its dark half on the right. */
 .ts-palettes {
@@ -476,4 +345,370 @@
   gap: 8px;
   margin-top: 8px;
   font-size: 13px;
+}
+/* Site settings on the flat page: sections run under the header, rows sit between hairlines, the
+   destination list and its detail are two regions of the page, not a boxed card. */
+.pr-pane > .pr-main:has(.pr-ss-page) {
+  padding-top: 0;
+}
+.pr-ss-page {
+  padding-top: calc(56px + 8px);
+}
+/* The open collection is a quiet fill, not a blue band with an accent edge. */
+.ss-coll.sel {
+  background: var(--sunk);
+  box-shadow: none;
+  border-left: 0;
+}
+/* Publish and cross-post: a list on the left with a hairline, the open destination beside it. */
+.xs-split {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.xs-list {
+  border-right-color: var(--hair);
+}
+.xs-detail {
+  padding: 4px 4px 14px 20px;
+}
+.xs-card {
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-radius: 0;
+  background: none;
+  padding: 14px 0 4px;
+}
+.xs-pane .ss-pre {
+  border: 0;
+  background: var(--sunk);
+}
+/* A row's actions share one height and one centre line: count, edit, move, remove. */
+.ss-coll [role="group"] > * {
+  height: 28px;
+  min-height: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  margin: 0;
+  box-sizing: border-box;
+}
+/* Whatever a row's action area holds sits on one centre line. */
+.pr-field-actions {
+  align-items: center;
+}
+.pr-field-actions > * {
+  align-self: center !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+/* Publish and cross-post: the page is as tall as the window, and the list and the open
+   destination scroll inside it. */
+.pr-ss-page {
+  box-sizing: border-box;
+}
+.pr-ss-page:has(.xs-split) {
+  height: 100%;
+}
+.pr-ss-col:has(.xs-split) > .xs-split,
+.pr-ss-col:has(.xs-split) > * > .xs-split {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.xs-list,
+.xs-detail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pr-ss-col:has(.xs-split) > section {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* Nothing in the open destination pushes it wider than its pane: rows shrink, and a stray wide
+   element is cut instead of scrolling the pane sideways. */
+.xs-detail {
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.xs-detail > * {
+  min-width: 0;
+}
+.xs-pane .ow-coll {
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 220px);
+}
+.xs-pane .ow-coll-wide {
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 190px) minmax(110px, 1fr);
+}
+/* Sections stack with one even gap: the section's own bottom margin and the column's gap were
+   both applied, which left a wide empty band between them. */
+.pr-ss-col {
+  gap: 28px;
+}
+.pr-ss-col > section {
+  margin-bottom: 0 !important;
+}
+.pr-ss-col .ss-site-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: block;
+}
+/* Choosing a site icon: each one the site offers, with what it is and how big. */
+.ss-icon-choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ss-icon-choices > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+}
+.ss-icon-choices > li:first-child {
+  border-top: 0;
+}
+.ss-icon-choice-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex: none;
+}
+.ss-icon-choice-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ss-icon-choice-info b {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ss-icon-choice-info small {
+  color: var(--muted);
+}
+.ss-icon-choice-flag {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+}
+/* Preferences on the flat page: sections are separated by a hairline, no cards. */
+.pr-account-settings {
+  gap: 0;
+}
+.pr-account-settings > .pr-set-section {
+  padding: 22px 0 26px;
+  border-top: 1px solid var(--hair);
+}
+.pr-account-settings > .pr-set-section:first-of-type {
+  border-top: 0;
+  padding-top: 8px;
+}
+.pr-account-settings .pr-set-section > h2 {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+.pr-account-settings .pr-set-section > p {
+  margin: 0 0 14px;
+}
+/* The Appearance column: full width, so the palette grid has the room; the mode row keeps its own width. */
+.pr-pref-theme {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* Capped so the two columns stay card-sized on a wide window instead of stretching across it. */
+.pr-pref-theme > .ts-palettes {
+  align-self: stretch;
+  max-width: 560px;
+}
+/* Keyboard: groups in columns, each shortcut a hairline row with its keys on the right. */
+.pr-shortcuts {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 22px 40px;
+  align-items: start;
+}
+.pr-sc-group h4 {
+  margin: 0 0 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-sc-row {
+  min-height: 34px;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-sc-row:last-child {
+  border-bottom: 0;
+}
+/* Sync & offline: columns divided by hairlines, options and rows between hairlines. */
+.pr-sync-grid {
+  gap: 0 40px;
+}
+.pr-sync-card > header {
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-sync-settings > p {
+  padding: 0;
+}
+/* Library & Reader repositories: no card or emblem, the section heading already names it. */
+.rp-card {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  gap: 14px;
+}
+.rp-lede {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.rp-kv {
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+/* Repository choices: a flat list of RowButtons, a hairline under each, the title over its
+   description. */
+.rp-choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  border-top: 1px solid var(--hair);
+}
+.rp-choices > * {
+  border-bottom: 1px solid var(--hair);
+}
+/* Each choice reads as an action: its text, then a chevron at the right edge. */
+.rp-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.rp-choice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.rp-choice-go {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.rp-choice-text > span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* A section title can lead with its icon, at the title's size and colour. */
+.pr-set-section > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pr-set-h-ic {
+  display: inline-flex;
+  color: var(--muted);
+}
+.pr-set-h-ic svg {
+  width: 15px;
+  height: 15px;
+}
+.pr-acct-row {
+  padding: 12px 0;
+}
+.pr-acct-row + .pr-acct-row {
+  border-top-color: var(--hair);
+}
+.pr-acct-list {
+  border-bottom: 1px solid var(--hair);
+}
+.pr-acct-add {
+  margin-top: 12px;
+}
+.pr-settings .pr-identity-list {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  border-top: 1px solid var(--hair);
+}
+.pr-settings .pr-identity-list > li {
+  padding: 10px 0;
+}
+.pr-settings .pr-identity-list > li + li {
+  border-top-color: var(--hair);
+}
+.pr-settings .pr-storage-form {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 0;
+  border-top: 1px solid var(--hair);
+}
+/* A status sits right after the name it describes; on a narrow page it becomes a dot. */
+.pr-set-section {
+  container-type: inline-size;
+}
+.pr-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pr-status-full {
+  display: inline-flex;
+}
+.pr-status-dot {
+  display: none;
+  padding: 4px;
+  border-radius: 8px;
+}
+@container (max-width: 520px) {
+  .pr-status-full {
+    display: none;
+  }
+  .pr-status-dot {
+    display: inline-flex;
+  }
+}
+/* Rows start at the page's left edge, in line with the Add buttons under them. */
+.pr-row-item {
+  padding: 10px 0;
+}
+.pr-row-item + .pr-row-item {
+  border-top-color: var(--hair);
+}
+.pr-row-item,
+.pr-acct-row {
+  align-items: center;
+}
+/* A few controls stacked in one settings row (the feed's collection list). */
+.pr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+/* Code shown in a dialog: the dialog's body scrolls; long lines scroll sideways. */
+[data-dialog-body] .ss-pre {
+  margin: 0;
+  overflow-x: auto;
 }

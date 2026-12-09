@@ -104,7 +104,6 @@
   width: 24px;
   height: 24px;
 }
-
 .dp-notice {
   display: flex;
   align-items: flex-start;
@@ -169,7 +168,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-
 .dp-split-on .dp-t {
   display: none;
 }
@@ -277,7 +275,6 @@
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-
 .dp-skel em {
   font-style: normal;
   font-size: 12px;
@@ -318,7 +315,6 @@
     display: inline;
   }
 }
-
 /* Build log (also used, compact, in the deploy panel). Highlight tones are the app's tokens. */
 .lg {
   --lg-link: var(--accent);
@@ -427,7 +423,6 @@
 .lg-warn .lg-num {
   color: inherit;
 }
-
 /* The selected build stays in view: it sticks to the top or the bottom of the list when scrolled past. */
 .dp-list > li.dp-sel {
   position: sticky;
@@ -441,7 +436,6 @@
     0 4px 14px rgba(0, 0, 0, 0.18);
   border-top-color: transparent;
 }
-
 /* Deploy status after a publish: a pill in the header; its checks open in a popover below. */
 .pr-deploy {
   position: relative;
@@ -519,7 +513,6 @@
   padding: 12px 0 0 24px;
   border-top: 1px solid var(--hair);
 }
-
 /* Settings > Services: the tokens saved for a deploy host, one row each. */
 .dh-conns {
   list-style: none;
@@ -555,7 +548,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 /* ===== Flat page =====
    The builds sit on the page between hairlines; the open build's log is a pane with one hairline
    on its left, not a second box. */
@@ -591,7 +583,6 @@
 .dp-center {
   border-top: 1px solid var(--hair);
 }
-
 /* ===== Builds beside a log: a compact list =====
    The state shrinks to its icon, the title gets the room, and the details stay on one line. */
 .dp-split-on .dp-list .dp-st {
@@ -619,7 +610,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
 /* The open build is a quiet fill, pinned at the edge of the list when it is scrolled past. */
 .dp-list > li.dp-sel {
   box-shadow: 0 0 0 1px var(--hair);
@@ -627,7 +617,6 @@
 .dp-list > li.dp-sel .dp-msg b {
   font-weight: 600;
 }
-
 /* A toggle shows its state: the word beside its name, brighter when on. */
 .dp-toggle-state {
   margin-left: 6px;

@@ -101,9 +101,6 @@
   font-size: 0.95em;
   margin: 12px 0 6px;
 }
-.pr-held-discard-all {
-  margin-top: 10px;
-}
 .pr-dock-status:has(.pr-held-pill) {
   padding: 0;
 }

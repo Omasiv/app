@@ -48,14 +48,12 @@
   flex-direction: column;
   min-width: 0;
 }
-
 /* The add dialog's fields: one column with room between each field, its help and its error. */
 .svc-add-form {
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
-
 /* The Cloudflare token's permissions: a short list above the token field. */
 .svc-perms {
   display: flex;
@@ -78,7 +76,6 @@
 .svc-perms-note {
   color: var(--muted);
 }
-
 /* The add dialog's steps: a numbered circle, the step's title and its field or link beside it. */
 .svc-step {
   display: grid;
@@ -118,7 +115,6 @@
   font-size: 12px;
   color: var(--muted);
 }
-
 /* Fields that can stay empty, folded under one line. */
 .svc-more {
   border-top: 1px solid var(--line);
@@ -152,14 +148,12 @@
   gap: 18px;
   margin-top: 14px;
 }
-
 /* Common values a field can be filled with in one tap. */
 .svc-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-
 /* The footer's left note, away from Cancel and the primary action. */
 .svc-foot-note {
   flex: 1;
@@ -167,7 +161,6 @@
   font-size: 12px;
   color: var(--muted);
 }
-
 /* The sign-in wait: a spinner and one line while the browser is open. */
 .svc-wait {
   display: flex;
@@ -178,7 +171,6 @@
   background: var(--sunk);
   font-size: 12.5px;
 }
-
 /* The GitHub sign-in code, as the dialog shows it: large, monospace, selectable. */
 .svc-code {
   align-self: flex-start;

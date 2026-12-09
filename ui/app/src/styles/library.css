@@ -7,9 +7,11 @@
   --mark: #fff0b3;
   display: flex;
   flex-direction: column;
-  gap: 10px;
   min-height: 0;
   height: 100%;
+  box-sizing: border-box;
+  gap: 0;
+  padding-top: 56px;
 }
 :root[data-theme="dark"] .lib,
 .dark .lib {
@@ -19,76 +21,27 @@
   --violet-bg: #2a2040;
   --mark: #4a3f14;
 }
-.lib-vh {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .lib-save {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
-  padding: 6px;
-  border-radius: 14px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-}
-.lib-fld {
-  display: flex;
-  align-items: center;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--sunk);
-  padding: 0 10px;
-  box-sizing: border-box;
-  border: 1px solid transparent;
-  position: relative;
-}
-.lib-fld:focus-within {
-  border-color: var(--accent);
-  background: var(--panel);
-  box-shadow: 0 0 0 3px var(--accent-weak);
-}
-.lib-fld.err {
-  border-color: var(--red);
-  background: var(--panel);
-  box-shadow: 0 0 0 3px var(--red-bg);
-}
-.lib-url {
-  flex: 3 1 300px;
-}
-.lib-savebtn {
-  height: 36px;
-  border-radius: 18px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 4px 14px 14px;
+  margin-bottom: 6px;
   border: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-  padding: 0 16px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--hair);
 }
-.lib-savebtn:disabled {
-  opacity: 0.6;
-}
-.lib-msg {
-  flex: 1 1 100%;
-  margin: 0;
-  padding: 0 8px 2px;
-  font-size: 12px;
-}
-.lib-msg.err {
-  color: var(--red);
-}
-
 .lib-split {
   display: flex;
-  gap: 10px;
   flex: 1;
   min-height: 0;
+  gap: 0;
+  margin: 0 -10px 0 -12px;
 }
 @media (max-width: 640px) {
   .lib-split {
@@ -100,18 +53,21 @@
   }
 }
 .lib-panel {
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
   overflow: auto;
   min-width: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 .lib-list {
   flex: 0 0 clamp(250px, 36%, 420px);
+  border-right: 1px solid var(--hair);
+  padding-top: 10px;
 }
 .lib-detail {
   flex: 1 1 0;
-  padding: 18px 22px;
+  padding: 20px 28px 40px;
 }
 .lib-none {
   padding: 18px;
@@ -120,10 +76,10 @@
 .lib-rows {
   list-style: none;
   margin: 0;
-  padding: 4px 6px 6px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  padding: 0 8px 12px;
+  gap: 0;
 }
 .lib-t {
   font-weight: 600;
@@ -165,6 +121,7 @@
   color: var(--hn);
   background: var(--hn-bg);
   padding: 0 6px;
+  gap: 0;
 }
 .lib-b-fetched {
   color: var(--green);
@@ -195,13 +152,12 @@
 .lib-empty p {
   margin: 0;
 }
-
 .lib-item {
   display: flex;
   flex-direction: column;
-  gap: 18px;
   position: relative;
-  max-width: 680px;
+  max-width: 720px;
+  gap: 22px;
 }
 .lib-dh h2 {
   margin: 0 0 6px;
@@ -210,24 +166,11 @@
 }
 .lib-links {
   display: flex;
-  gap: 6px;
   flex-wrap: wrap;
   margin: 8px 0 0;
-}
-.lib-lk {
-  height: 28px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 0 11px;
-}
-.lib-lk.hnl {
-  color: var(--hn);
-  background: var(--hn-bg);
-  border-color: transparent;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
 }
 .lib-sect h3 {
   margin: 0 0 8px;
@@ -239,43 +182,32 @@
   align-items: center;
   gap: 8px;
 }
-.lib-ta {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 10px;
-  padding: 8px 10px;
-  resize: vertical;
-}
-.lib-ta.mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
 .lib-hls {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
 }
 .lib-hl {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 10px 10px 10px 14px;
-  border-radius: 10px;
-  background: var(--sunk);
   position: relative;
+  background: none;
+  border-radius: 0;
+  padding: 10px 0 10px 16px;
 }
 .lib-hl::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 8px;
-  bottom: 8px;
   width: 3px;
   border-radius: 2px;
   background: var(--accent);
+  top: 10px;
+  bottom: 10px;
 }
 .lib-hl q {
   flex: 1;
@@ -284,7 +216,6 @@
   line-height: 1.5;
   quotes: none;
 }
-
 .lib-copy.dim {
   opacity: 0.45;
 }
@@ -297,25 +228,6 @@
 .lib-row-btns.end {
   justify-content: flex-end;
 }
-.lib-btn {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-}
-.lib-btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-.lib-btn.danger {
-  color: var(--red);
-}
-
 .lib-notice {
   display: flex;
   align-items: flex-start;
@@ -338,12 +250,6 @@
   background: var(--accent-weak);
   color: var(--accent);
 }
-
-.lib-dfoot {
-  border-top: 1px solid var(--hair);
-  padding-top: 12px;
-}
-
 /* Setup: pick the repository that holds the library */
 .lib-setup {
   max-width: 640px;
@@ -393,57 +299,18 @@
   flex-direction: column;
   gap: 12px;
 }
-.lib-sync {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: var(--accent-weak);
-  color: var(--accent);
-  font-size: 12.5px;
-}
-.lib-sync span {
-  flex: 1;
-  min-width: 220px;
-}
-
-/* Bar: order and search */
-.lib-fld svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex: none;
-  color: var(--faint);
-}
-.lib-savebtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.lib-fld {
-  gap: 8px;
-}
-.lib-msg.ok {
-  color: var(--green);
-}
-
 /* List */
 .lib-lh {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 8px 4px;
+  padding: 0 14px 6px;
 }
 .lib-lcount {
   font-size: 11.5px;
   color: var(--faint);
   padding: 0 6px;
+  padding-left: 2px;
 }
 .lib-grow {
   flex: 1;
@@ -457,22 +324,18 @@
   stroke-linejoin: round;
   margin-right: 3px;
 }
-.lib-hn {
-  gap: 0;
-}
-
 /* Item */
-.lib-links {
-  align-items: center;
-}
 .lib-url-text {
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--faint);
   margin-left: 6px;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
 }
-
 .lib-copyhead {
   display: flex;
   align-items: center;
@@ -487,20 +350,6 @@
   display: inline-flex;
   gap: 2px;
 }
-.lib-ghost {
-  height: 26px;
-  padding: 0 9px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-  border-radius: 13px;
-}
-.lib-ghost:hover {
-  background: var(--hair);
-  color: var(--text);
-}
 .lib-copywrap {
   position: relative;
 }
@@ -509,9 +358,6 @@
   font-size: 15.5px;
   line-height: 1.65;
   max-width: 620px;
-}
-.lib-copy.dim {
-  opacity: 0.45;
 }
 .lib-copy .pe-preview {
   font: inherit;
@@ -530,7 +376,6 @@
   color: inherit;
   border-radius: 2px;
 }
-
 /* Quick save (⌘⇧L): the form's layout; the scrim, panel and title are the library Dialog's. */
 .qs {
   display: flex;
@@ -541,4 +386,94 @@
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 12.5px;
+}
+/* Library layout: a capture bar on top, the collection on the left, one item open on the
+   right. No boxes: panes are separated by hairlines, the open row is a quiet fill. */
+.pr-pane > .pr-main:has(> .lib) {
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+/* Rows between hairlines; the open one is a quiet fill, not a blue outline. */
+.lib-rows > li + li {
+  border-top: 1px solid var(--hair);
+}
+/* The open item: title, then a line of links with Delete at its end. */
+.lib-links > :last-child {
+  margin-left: auto;
+}
+.lib-sect {
+  border-top: 1px solid var(--hair);
+  padding-top: 16px;
+}
+/* Quotes: a bar, the words, and actions that show when you point at one. */
+.lib-hl + .lib-hl {
+  border-top: 1px solid var(--hair);
+}
+.lib-hl-acts {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.lib-hl:hover .lib-hl-acts,
+.lib-hl:focus-within .lib-hl-acts {
+  opacity: 1;
+}
+.lib-addq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+/* Save to Library: progress while it works, then what was saved. */
+.qs-progress {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sunk);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.qs-done {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 4px 0 8px;
+}
+.qs-ok {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+  background: var(--green-bg);
+  color: var(--green);
+  flex: none;
+}
+.qs-ok svg {
+  width: 15px;
+  height: 15px;
+}
+.qs-done-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.qs-done-title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.qs-done-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
 }

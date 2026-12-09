@@ -4,18 +4,11 @@
   flex-direction: column;
   gap: var(--space-4);
 }
-
-.pr-home-heading {
-  font-size: var(--text-md, 1rem);
-  margin: 0 0 var(--space-2);
-}
-
 .pr-activity {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-
 /* The rows (RowButton) open something: they light on hover and show where they lead. */
 .pr-activity-go {
   flex: none;
@@ -41,7 +34,6 @@
 .pr-activity li:hover b {
   color: var(--accent);
 }
-
 /* A hairline between rows, inset so the hover fill keeps its rounded edge. */
 .pr-activity li + li {
   border-top: 1px solid var(--hair);
@@ -50,14 +42,12 @@
 .pr-activity li:hover + li {
   border-top-color: transparent;
 }
-
 .pr-activity time {
   margin-left: auto;
   color: var(--color-muted);
   font-size: var(--text-sm);
   white-space: nowrap;
 }
-
 /* Home at scale: sites beside activity, each scrolling on its own (design: HM_* boards). */
 .pr-home {
   height: 100%;
@@ -68,7 +58,6 @@
 .pr-pane > .pr-main:has(> .pr-home .hm) {
   padding-top: 0;
 }
-
 .hm {
   flex: 1;
   display: flex;
@@ -271,7 +260,6 @@
 .hm-acthead .hm-sort {
   margin-left: auto;
 }
-
 .hm-day {
   padding: 14px 6px 4px;
 }
@@ -309,19 +297,6 @@
   justify-content: center;
   padding: 12px;
 }
-.hm-empty {
-  padding: 40px 16px;
-  text-align: center;
-}
-.hm-empty h2 {
-  font-size: 14px;
-  margin: 0 0 6px;
-}
-.hm-empty p {
-  font-size: 12px;
-  margin: 0;
-  color: var(--muted);
-}
 .hm-tabs {
   display: none;
   align-self: flex-start;
@@ -349,7 +324,6 @@
     border-left: 0;
   }
 }
-
 /* ===== Activity as a quiet timeline =====
    A thin line down the left with a dot per event; the words are soft until you hover. */
 .pr-activity {

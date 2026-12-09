@@ -1,28 +1,18 @@
-/* Mind maps: editing. The add and connect controls, the inspector's edit forms, and the picker. */
-.pr-map-head-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
 .pr-map-connect-from .pr-map-shape {
   stroke: var(--accent);
   stroke-dasharray: 4 3;
 }
-
 .pr-map-edit,
 .pr-map-search {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-
 .pr-map-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
 .pr-map-results {
   list-style: none;
   margin: 0;
@@ -32,7 +22,6 @@
   max-height: 320px;
   overflow-y: auto;
 }
-
 .pr-map-result {
   display: flex;
   flex-direction: column;
@@ -40,12 +29,10 @@
   min-width: 0;
   text-align: left;
 }
-
 .pr-map-result span {
   color: var(--color-muted);
   font-size: 0.9em;
 }
-
 .pr-map-hidden {
   list-style: none;
   margin: 0;
@@ -54,24 +41,20 @@
   flex-direction: column;
   gap: 10px;
 }
-
 .pr-map-hidden-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 10px;
   align-items: center;
 }
-
 .pr-map-hidden-row p {
   margin: 0;
   grid-column: 1;
 }
-
 .pr-map-hidden-action {
   grid-row: 1 / span 2;
   grid-column: 2;
 }
-
 .pr-map-hidden-kind {
   font-weight: 600;
   grid-column: 1;

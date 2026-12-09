@@ -8,14 +8,12 @@
   gap: 8px;
   align-items: start;
 }
-
 .ss-icon-slot {
   align-self: end;
   height: 30px;
   display: flex;
   align-items: center;
 }
-
 /* The choices: a grid of squares. Every choice is the same size, so "Auto" (a word) sits level with the icons. */
 .ss-icon-pop {
   display: grid;
@@ -23,7 +21,6 @@
   gap: 4px;
   padding: 8px;
 }
-
 .ss-icon-pop [role="radio"] {
   width: 34px;
   height: 34px;

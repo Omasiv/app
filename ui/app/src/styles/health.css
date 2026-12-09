@@ -7,7 +7,6 @@
 .pr-health {
   padding-top: calc(56px + 8px);
 }
-
 /* The summary: figures in a row, a rule under the one being shown. */
 .pr-hl-sum {
   gap: 0;

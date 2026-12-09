@@ -1,24 +1,20 @@
 /* Mind maps: the canvas and its inspector. Layout and the map's own parts only; the page is flat. */
 .pr-map-screen {
   gap: 10px;
-  /* The map fills the pane: the notices above take what they need, the canvas the rest. */
   height: 100%;
   min-height: 0;
 }
-
 .pr-map-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-
 .pr-map-head h2 {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
 .pr-map-view {
   display: flex;
   flex: 1 1 auto;
@@ -26,7 +22,6 @@
   min-width: 0;
   min-height: 360px;
 }
-
 /* The canvas and what floats over it: the toolbox on top, the legend at the bottom left. */
 .pr-map-stage {
   position: relative;
@@ -34,7 +29,6 @@
   min-width: 0;
   min-height: 0;
 }
-
 .pr-map-toolbox {
   position: absolute;
   top: 8px;
@@ -42,14 +36,12 @@
   transform: translateX(-50%);
   max-width: calc(100% - 16px);
 }
-
 .pr-map-legend-pill {
   position: absolute;
   left: 8px;
   bottom: 8px;
   max-width: calc(100% - 16px);
 }
-
 /* The empty map's guide: centred over the canvas, clear of the toolbox and the legend. The canvas
    under it still takes pointer input; only the guide's own text and button do. */
 .pr-map-empty {
@@ -64,22 +56,18 @@
   text-align: center;
   pointer-events: none;
 }
-
 .pr-map-empty > * {
   pointer-events: auto;
 }
-
 .pr-map-empty-title {
   margin: 0;
   font-size: 1.1em;
 }
-
 .pr-map-empty-help {
   margin: 0 0 6px;
   max-width: 340px;
   color: var(--muted);
 }
-
 .pr-map-canvas {
   --link-w: 1.8;
   display: block;
@@ -90,37 +78,20 @@
   user-select: none;
   -webkit-user-select: none;
 }
-
 .pr-map-canvas:active {
   cursor: grabbing;
 }
-
-.pr-map-node,
-.pr-map-edge {
-  cursor: pointer;
-  outline: none;
-}
-
-.pr-map-label {
-  fill: var(--text);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  pointer-events: none;
-}
-
 .pr-map-missing-label {
   fill: var(--muted);
   font-family: var(--font-ui);
   font-size: 10px;
   pointer-events: none;
 }
-
 .pr-map-edge-hit {
   fill: none;
   stroke: transparent;
   stroke-width: 12;
 }
-
 .pr-map-inspector {
   flex: 0 0 260px;
   display: flex;
@@ -131,56 +102,39 @@
   padding-left: 16px;
   border-left: 1px solid var(--hair);
 }
-
 .pr-map-detail {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
 }
-
 .pr-map-detail-title {
   margin: 0;
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
-
 .pr-map-counts {
   margin: 0;
   font-weight: 600;
 }
-
 .pr-map-facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 12px;
   margin: 0;
 }
-
 .pr-map-facts dt {
   color: var(--muted);
 }
-
 .pr-map-facts dd {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
 .pr-map-break {
   margin: 0;
   overflow-wrap: anywhere;
 }
-
-.pr-map-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .pr-map-legend li {
   display: flex;
   align-items: center;
@@ -188,12 +142,10 @@
   color: var(--muted);
   font-size: 0.9em;
 }
-
 .pr-map-legend svg {
   flex: 0 0 28px;
   overflow: visible;
 }
-
 @media (max-width: 720px) {
   .pr-map-view {
     flex-direction: column;

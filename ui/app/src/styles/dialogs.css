@@ -1,5 +1,4 @@
 /* Confirmations are a centred card over a dimmed window, not a strip over the content. */
-
 .pe-icon {
   width: 15px;
   height: 15px;
@@ -10,14 +9,12 @@
   stroke-linejoin: round;
   display: block;
 }
-
 .pr-fields-file {
   margin-top: auto;
   padding-top: 10px;
   font-size: 10.5px;
   color: var(--faint);
 }
-
 /* A screen that threw: a calm card with the ways on, inside the window's frame. */
 .pr-crash {
   flex: 1;

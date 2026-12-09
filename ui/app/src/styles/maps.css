@@ -4,22 +4,18 @@
   flex-direction: column;
   gap: 12px;
 }
-
 .pr-maps-tools {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-
 .pr-maps-tools [data-search-pill] {
   flex: 1 1 auto;
   max-width: 360px;
 }
-
 .pr-maps-tools > :last-child {
   margin-left: auto;
 }
-
 /* A map card: the picture on a sunk ground, then title and facts. */
 .pr-thumb-box {
   display: flex;
@@ -29,52 +25,37 @@
   background: var(--sunk);
   border-bottom: 1px solid var(--hair);
 }
-
 .pr-thumb {
   width: 100%;
   height: 100%;
 }
-
 .pr-thumb-line {
   stroke: var(--line);
   stroke-width: 1;
 }
-
 .pr-thumb .pr-map-dot {
   fill: var(--kind);
 }
-
 .pr-thumb-note,
 .pr-card-line {
   color: var(--muted);
   font-size: 12px;
 }
-
 .pr-card-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .pr-card-foot {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-
-.pr-map-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .pr-map-form {
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
-
 /* The start-a-draft dialog: its site and collection pickers sit side by side, with the error above. */
 .pr-map-draft-form {
   display: flex;
@@ -83,22 +64,18 @@
   gap: 14px 18px;
   padding-top: 4px;
 }
-
 .pr-map-draft-error {
   flex-basis: 100%;
 }
-
 .pr-map-scope {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
 /* A section's heading sits tight over its help, and its choices a step below. */
 .pr-map-scope > .pr-map-label + .pr-map-help {
   margin-top: -6px;
 }
-
 /* The live line above the buttons: what the scope covers now. */
 .pr-map-summary {
   margin: 0;
@@ -107,43 +84,32 @@
   color: var(--text);
   font-size: 0.9em;
 }
-
-.pr-map-label {
-  margin: 0;
-  font-weight: 600;
-}
-
 .pr-map-help {
   margin: 0;
   color: var(--color-muted);
   font-size: 0.9em;
 }
-
 .pr-map-meta {
   display: flex;
   gap: 8px;
 }
-
 .pr-map-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-
 /* Choices that are on or off, side by side: a box each, wrapping on a narrow dialog. */
 .pr-map-checks {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
 }
-
 /* Why the map is being made here, above the form. */
 .pr-map-intro {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
 }
-
 .pr-map-seeds {
   display: flex;
   flex-direction: column;
@@ -152,7 +118,6 @@
   padding: 0;
   list-style: none;
 }
-
 .pr-map-seeds li {
   display: flex;
   align-items: center;

@@ -1,41 +1,13 @@
-/* Service account sections (Settings > Services): one card of account rows, an "Add …" row, a footer form. */
-.pr-acct {
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.pr-acct-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.pr-acct-row {
-  display: grid;
-  grid-template-columns: 32px 1fr auto auto auto;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 12px 14px;
-}
-
-.pr-acct-row + .pr-acct-row {
-  border-top: 1px solid var(--line);
-}
-
 .pr-acct-main {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-
 .pr-acct-main strong {
   font-size: 13px;
   font-weight: 600;
 }
-
 .pr-acct-main .pr-sub {
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 11px;
@@ -43,16 +15,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .pr-acct-uses {
   font-size: 12px;
   color: var(--muted);
 }
-
 .pr-acct-warn {
   color: var(--amber);
 }
-
 .pr-acct-strip {
   grid-column: 1 / -1;
   display: flex;
@@ -63,89 +32,31 @@
   border-radius: 10px;
   font-size: 12.5px;
 }
-
 .pr-acct-strip p {
   margin: 0;
 }
-
 .pr-acct-strip-warn {
   background: var(--amber-bg);
   color: var(--amber);
 }
-
 .pr-acct-strip-bad {
   background: var(--red-bg);
   color: var(--red);
 }
-
-.pr-acct-strip-actions,
-.pr-acct-actions {
+.pr-acct-strip-actions {
   display: flex;
   gap: 8px;
   margin-top: 6px;
 }
-
-.pr-acct-foot {
-  padding: 12px 14px;
-  background: var(--sunk);
-  border-top: 1px solid var(--line);
-}
-
-.pr-acct > .pr-acct-foot:first-child {
-  border-top: 0;
-}
-
-.pr-acct-foot-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.pr-acct-form {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 460px;
-}
-
-.pr-acct-help {
-  margin: 0;
-  font-size: 12px;
-}
-
-/* Deploy hosts: the host's name and note, then token rows and site rows, all edge to edge. */
-.dh-head {
-  padding: 12px 14px;
-}
-.dh-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-.dh-title b {
-  font-weight: 600;
-}
-.dh-note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
 /* The sites deploying to the host: a captioned band of rows in the same card, not a card inside it. */
 .pr-host-sub {
   border-top: 1px solid var(--line);
 }
-
 .pr-host-sites {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-
 .pr-host-sites li {
   display: flex;
   align-items: center;
@@ -153,11 +64,9 @@
   padding: 8px 14px;
   font-size: 12.5px;
 }
-
 .pr-host-sites li + li {
   border-top: 1px solid var(--line);
 }
-
 .pr-host-sites li .pr-muted {
   flex: 1;
   min-width: 0;
@@ -165,34 +74,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .pr-host-empty {
   padding: 10px 14px;
   font-size: 12.5px;
   color: var(--muted);
-}
-
-/* An edit form under its row, and the add form in the footer: no second card inside the card. */
-.pr-acct-edit {
-  grid-column: 1 / -1;
-  margin-top: 8px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--sunk);
-}
-
-.pr-acct-foot .pr-storage-form {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-/* "Add another …" sits under its card, not inside it. */
-.pr-acct-add {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
 }

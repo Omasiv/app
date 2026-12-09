@@ -1,5 +1,4 @@
 /* Onboarding scenes: SVG pictures that play beside the add-site steps. Colours are tokens only. */
-
 .sc-welcome {
   display: block;
   width: 100%;
@@ -8,95 +7,76 @@
   font-family: var(--font-ui);
   font-size: 11.5px;
 }
-
 .sc-welcome .sc-mono {
   font-family: var(--font-mono);
   font-size: 10.5px;
 }
-
 .sc-welcome .sc-box {
   fill: var(--sunk);
   stroke: var(--line);
   stroke-width: 1.5;
 }
-
 .sc-welcome .sc-screen {
   fill: var(--panel);
   stroke: var(--line);
 }
-
 .sc-welcome .sc-hair {
   stroke: var(--line);
   stroke-width: 1.5;
 }
-
 .sc-welcome .sc-node {
   fill: var(--sunk);
   stroke: var(--line);
   stroke-width: 1.5;
 }
-
 .sc-welcome .sc-text {
   fill: var(--text);
 }
-
 .sc-welcome .sc-muted {
   fill: var(--muted);
   font-size: 10px;
 }
-
 .sc-welcome .sc-mono .sc-muted {
   font-size: inherit;
 }
-
 .sc-welcome .sc-accent {
   fill: var(--accent);
 }
-
 .sc-welcome .sc-accent-text {
   fill: var(--accent);
 }
-
 .sc-welcome .sc-chip {
   fill: var(--accent-weak);
 }
-
 .sc-welcome .sc-line {
   fill: var(--muted);
 }
-
 .sc-welcome .sc-flow {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
   stroke-dasharray: 5 7;
 }
-
 .sc-welcome .sc-dashed {
   fill: none;
   stroke: var(--muted);
   stroke-dasharray: 3 3;
 }
-
 .sc-welcome .sc-strike {
   stroke: var(--red);
   stroke-width: 1.5;
 }
-
 .sc-welcome .sc-ok-bg {
   fill: var(--green-bg);
 }
-
 .sc-welcome .sc-ok {
   fill: none;
   stroke: var(--green);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
-
 /* Step beats (sign in, repository, setup): 130-unit-tall pictures on a 6 s loop. The art is
    left-aligned by preserveAspectRatio, so it shares its left edge with the caption. */
-
 .sc-beat {
   display: block;
   width: 100%;
@@ -104,22 +84,18 @@
   font-family: var(--font-ui);
   font-size: 11px;
 }
-
 .sc-beat .sc-box {
   fill: var(--sunk);
   stroke: var(--line);
   stroke-width: 1.5;
 }
-
 .sc-beat .sc-text {
   fill: var(--text);
 }
-
 .sc-beat .sc-muted {
   fill: var(--muted);
   font-size: 10px;
 }
-
 .sc-beat .sc-line {
   fill: var(--muted);
 }
@@ -130,47 +106,38 @@
   stroke-width: 1.5;
   stroke-dasharray: 4 5;
 }
-
 .sc-beat .sc-person {
   fill: var(--muted);
 }
-
 .sc-beat .sc-shackle {
   fill: none;
   stroke: var(--muted);
   stroke-width: 3;
 }
-
 .sc-beat .sc-accent {
   fill: var(--accent);
 }
-
 .sc-beat .sc-accent-text {
   fill: var(--accent);
 }
-
 .sc-beat .sc-on-accent {
   fill: var(--accent-ink);
   font-size: 11.5px;
   font-weight: 600;
 }
-
 .sc-beat .sc-ring-track {
   fill: none;
   stroke: var(--line);
   stroke-width: 3;
 }
-
 .sc-beat .sc-ring {
   fill: none;
   stroke: var(--accent);
   stroke-width: 3;
 }
-
 .sc-beat .sc-chip {
   fill: var(--accent-weak);
 }
-
 /* The selected row in the repository beat: a soft tint, not an outline, so it doesn't look like the
    keyboard focus ring. */
 .sc-beat .sc-highlight {
@@ -178,48 +145,39 @@
   fill-opacity: 0.16;
   stroke: none;
 }
-
 .sc-beat .sc-ok-bg {
   fill: var(--green-bg);
 }
-
 .sc-beat .sc-ok {
   fill: none;
   stroke: var(--green);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
-
 .sc-beat .sc-tree {
   font-family: var(--font-mono);
   font-size: 10.5px;
   fill: var(--muted);
 }
-
 .sc-beat .sc-pop,
 .sc-welcome .sc-pop {
   transform-box: fill-box;
   transform-origin: center;
 }
-
 /* Step map: the pinned beat beside the add-site steps on the first-run page (art over caption). */
-
 .sc-map {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
 .sc-map-stage {
   position: relative;
 }
-
 .sc-map-frame {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
 .sc-map .sc-caption {
   margin: 0;
   font-size: 13px;
@@ -228,12 +186,10 @@
   /* Reserve three lines so a longer caption on the next step does not move the form. */
   min-height: calc(3 * 1.45em);
 }
-
 /* In the side column the art is centred, so its caption is too. */
 .sc-map[data-variant="side"] .sc-caption {
   text-align: center;
 }
-
 /* Add-site stage: the map persists beside (first run, wide) or above (sheet, narrow) the card. */
 .as-guide {
   width: 100%;
@@ -242,12 +198,10 @@
   align-items: center;
   gap: 20px;
 }
-
 .as-guide > .sc-map {
   width: 100%;
   max-width: 600px;
 }
-
 @media (min-width: 901px) {
   .as-guide[data-entry="first-run"][data-map="on"] {
     display: grid;
@@ -271,7 +225,6 @@
     padding-left: 40px;
   }
 }
-
 /* First run, stacked above the card: the picture is shorter and the caption reserves one line, so
    the map and the form's actions fit a short window (760 x 720) without scrolling far. */
 @media (max-width: 900px) {

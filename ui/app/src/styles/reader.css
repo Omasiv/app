@@ -2,41 +2,45 @@
 .rd {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   min-height: 0;
   height: 100%;
+  box-sizing: border-box;
+  gap: 0;
+  padding-top: 56px;
 }
 .rd-panes {
   display: flex;
-  gap: 10px;
   flex: 1;
   min-height: 0;
+  gap: 0;
 }
 .rd-plist {
-  flex: 0 1 340px;
-  min-width: 280px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-right: 1px solid var(--hair);
+  flex: 0 1 300px;
+  min-width: 220px;
 }
 .rd-lh {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px 6px;
   font-size: 12px;
   color: var(--muted);
+  flex-wrap: nowrap;
+  padding: 6px 12px 8px 14px;
 }
 .rd-posts {
   overflow: auto;
-  padding: 4px 6px 6px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
   margin: 0;
   list-style: none;
   flex: 1;
+  padding: 0 8px 12px;
+  gap: 0;
 }
 /* The loading placeholder row; real rows are RowButtons. */
 .rd-post {
@@ -46,12 +50,12 @@
   align-items: flex-start;
 }
 .rd-ud {
-  width: 7px;
-  height: 7px;
   border-radius: 4px;
-  background: var(--accent);
   flex: none;
   margin-top: 6px;
+  width: 6px;
+  height: 6px;
+  background: var(--muted);
 }
 .rd-ud.r {
   background: transparent;
@@ -64,20 +68,20 @@
   gap: 3px;
 }
 .rd-t {
-  font-weight: 600;
   line-height: 1.3;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
+  font-weight: 550;
 }
 .rd-ex {
-  font-size: 12px;
   color: var(--muted);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-size: 12.5px;
 }
 .rd-meta {
   display: flex;
@@ -106,25 +110,30 @@
   color: var(--accent-ink);
 }
 .rd-posts [aria-current] .rd-ud {
-  background: var(--accent-ink);
+  background: var(--accent);
 }
 .rd-posts [aria-current] .rd-ud.r {
   background: transparent;
 }
 .rd-art {
-  flex: 1 1 420px;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  container-type: inline-size;
+  container-name: art;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 340px;
 }
 .rd-ascroll {
   overflow: auto;
   flex: 1;
-  padding: 28px 32px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 88px clamp(24px, 6vw, 72px) 56px;
+  padding-left: clamp(20px, 5vw, 72px);
+  padding-right: clamp(20px, 5vw, 72px);
 }
 .rd-ahead {
   max-width: 640px;
@@ -137,8 +146,19 @@
   gap: 8px;
   font-size: 12px;
   color: var(--muted);
-  margin-bottom: 10px;
-  flex-wrap: wrap;
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 3;
+  max-width: calc(100% - 220px);
+  margin: 0;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--hair);
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 14px 0 6px;
 }
 .rd-ahead h1 {
   font-family: "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif;
@@ -182,14 +202,21 @@
   background: var(--sunk);
 }
 .rd-abar {
-  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-top: 1px solid var(--line);
   flex-wrap: wrap;
+  position: absolute;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--hair);
+  top: 12px;
+  bottom: auto;
+  padding: 0 4px;
 }
-
 .rd-center {
   flex: 1;
   display: flex;
@@ -225,8 +252,11 @@
 .rd-addbar {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  gap: 16px;
 }
 .rd-addrow {
   display: flex;
@@ -243,26 +273,27 @@
 .rd-found {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  border-top: 1px solid var(--line);
-  padding-top: 6px;
+  gap: 0;
   margin: 0;
+  padding: 0;
+  border-top: 0;
   list-style: none;
 }
 .rd-frow {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+  border-radius: 0;
+  border-top: 1px solid var(--hair);
 }
 .rd-frow:hover {
-  background: var(--sunk);
+  background: none;
 }
 .rd-frow .grow {
   flex: 1;
-  min-width: 180px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -285,8 +316,9 @@
 .rd-mh {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px 4px;
+  gap: 12px;
+  padding: 6px 22px 10px;
+  border-bottom: 1px solid var(--hair);
 }
 .rd-mh h2 {
   margin: 0;
@@ -298,10 +330,10 @@
 .rd-opml {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: 10px;
 }
 .rd-opml h3 {
   margin: 0;
@@ -324,6 +356,7 @@
   overflow: auto;
   max-height: 150px;
   color: var(--text);
+  border-color: transparent;
 }
 @media (max-width: 760px) {
   .rd-panes {
@@ -417,12 +450,10 @@
 .rd-repo.local .rd-repo-dot {
   background: var(--faint);
 }
-
 /* Selecting posts for a bulk action; the bar is the library ActionBar, as on the site list. The checkbox sits where the unread dot was, and a picked row is the open row's shape in the quieter tint. */
 .rd-cb {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
   border: 1.5px solid var(--faint);
   background: var(--panel);
   display: inline-flex;
@@ -442,7 +473,6 @@
   border-color: var(--accent);
   color: var(--accent-ink);
 }
-
 /* Like and Comment under a Bluesky or Standard.site post. */
 .rd-react {
   flex: none;
@@ -514,44 +544,8 @@
   width: 20px;
   height: 20px;
 }
-
 /* The post's actions float over the article, icons only (each has a tooltip). */
-.rd-art {
-  position: relative;
-}
-.rd-abar {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  z-index: 3;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--hair);
-}
-.rd-ascroll {
-  padding-bottom: 72px; /* room to read the last lines past the floating actions */
-}
-
 /* Where the post comes from floats top left; the actions float top right. */
-.rd-src {
-  position: absolute;
-  top: 12px;
-  left: 16px;
-  z-index: 3;
-  max-width: calc(100% - 220px);
-  margin: 0;
-  padding: 4px 12px 4px 4px;
-  border-radius: 999px;
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--hair);
-  flex-wrap: nowrap;
-  overflow: hidden;
-  white-space: nowrap;
-}
 .rd-src > * {
   flex: none;
 }
@@ -561,34 +555,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rd-abar {
-  top: 12px;
-  bottom: auto;
-}
-.rd-ascroll {
-  padding-top: 64px;
-  padding-bottom: 24px;
-}
 /* Both floating pills are 36px tall. */
 .rd-src,
 .rd-abar {
   box-sizing: border-box;
   height: 36px;
   align-items: center;
-}
-.rd-src {
-  padding: 0 14px 0 6px;
-}
-.rd-abar {
-  padding: 0 4px;
-}
-/* Frosted: the article shows through, blurred. */
-.rd-src,
-.rd-abar {
   background: color-mix(in srgb, var(--panel) 62%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
 }
+/* Frosted: the article shows through, blurred. */
 /* The post's text sits on the page, not in a box. */
 .rd-body .pe-preview {
   border: 0;
@@ -607,35 +584,27 @@
   z-index: 3;
   box-sizing: border-box;
   height: 60px;
-  padding: 0 16px;
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  border-bottom: 1px solid transparent;
+  background: none;
+  border-bottom: 0;
+  pointer-events: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 0 12px;
 }
 /* In the bar, the pills sit in its grid rather than floating on their own. */
 .rd-topbar > .rd-src,
 .rd-topbar > .rd-abar {
   position: static;
   max-width: none;
+  pointer-events: auto;
 }
-.rd-ascroll {
-  padding-top: 68px;
-}
-
 /* Add a feed, in its dialog: the fields stacked, the button on its own line. */
-.rd-addbar {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
 .rd-addbar .rd-addrow {
   flex-direction: column;
   align-items: stretch;
 }
-
 /* No post open. */
 .rd-empty p {
   margin: 0;
@@ -646,6 +615,7 @@
 /* In the Add a feed dialog the fields are one line tall, not stretched. */
 .rd-addbar .rd-addrow > .ctl-field {
   flex: none;
+  height: 40px;
 }
 /* Add a feed: the folder as one-click choices. */
 .rd-folderpick {
@@ -653,49 +623,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-.rd-fp-lab {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-right: 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.rd-fp,
-.rd-fp-new {
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 12.5px;
-}
-.rd-fp {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-.rd-fp:hover {
-  background: var(--sunk);
-}
-.rd-fp.on {
-  border-color: var(--accent);
-  background: var(--accent-weak);
-  color: var(--accent);
-  font-weight: 600;
-}
-.rd-fp.add {
-  border-style: dashed;
-  color: var(--muted);
-}
-.rd-fp-new {
-  width: 160px;
-  border-color: var(--accent);
-  outline: none;
 }
 /* Add a feed: what the address looks like, the footer, the new-folder box. */
 .rd-guess {
@@ -723,22 +650,15 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
 }
 .rd-explore {
   margin-right: auto;
   font-size: 12px;
   color: var(--muted);
 }
-
-.rd-fp-newwrap {
-  position: relative;
-  display: inline-flex;
-}
-.rd-fp-newwrap .rd-fp-new {
-  padding-right: 28px;
-}
-
 /* A Hacker News story. */
 .rd-hn {
   display: flex;
@@ -853,18 +773,12 @@
   font-size: 12px;
   color: var(--muted);
 }
-.rd-art {
-  container-type: inline-size;
-  container-name: art;
-}
-
 @keyframes rd-toast-in {
   from {
     opacity: 0;
     transform: translate(-50%, 8px);
   }
 }
-
 /* Save quote: a pill above the selected passage. */
 .rd-quotebox {
   display: contents;
@@ -875,9 +789,7 @@
   transform: translate(-50%, calc(-100% - 8px));
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   height: 32px;
-  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: color-mix(in srgb, var(--panel) 82%, transparent);
@@ -888,6 +800,8 @@
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
   cursor: pointer;
   white-space: nowrap;
+  padding: 0 4px;
+  gap: 0;
 }
 .rd-quotepill:hover:not(:disabled) {
   color: var(--accent);
@@ -904,37 +818,10 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
-/* Manage: a feed's options and health. */
-.rd-mopts {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  font-size: 12.5px;
-}
-.rd-mopt {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-}
-.rd-health {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--amber, #d69e2e) 18%, transparent);
-  color: var(--amber, #d69e2e);
-  font-size: 11px;
-  font-weight: 600;
-}
-.rd-health.bad {
-  background: color-mix(in srgb, var(--red, #e5484d) 18%, transparent);
-  color: var(--red, #e5484d);
-}
 .rd-filters label {
-  display: flex;
   flex-direction: column;
   gap: 4px;
+  display: block;
 }
 /* Reading settings: size, line length and font come from the article's own variables. */
 .rd-art .rd-body {
@@ -990,11 +877,7 @@
   text-align: center;
   color: var(--text);
 }
-
 /* The list's search and Mark read menu. */
-.rd-lh {
-  flex-wrap: wrap;
-}
 .rd-search {
   flex: 1;
   min-width: 120px;
@@ -1004,40 +887,25 @@
   color: var(--muted);
   font-size: 12.5px;
 }
-
 /* The end of a post: what's next. */
 .rd-end {
   max-width: var(--rd-measure, 640px);
   width: 100%;
   margin: 28px auto 8px;
   padding-top: 16px;
-  border-top: 1px solid var(--line);
   font-size: 12.5px;
+  border-top: 1px solid var(--hair);
 }
 .rd-next {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.rd-next-in {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  gap: 12px;
   min-width: 0;
 }
-.rd-next-in span {
-  color: var(--muted);
-  font-size: 11.5px;
-}
-.rd-next-in b {
-  font-weight: 600;
-}
-
 /* Quotes: the pill's two choices, the note form, the drawer. */
-.rd-quotepill {
-  padding: 0 4px;
-  gap: 0;
-}
 .rd-quotenote {
   position: fixed;
   z-index: 50;
@@ -1065,9 +933,6 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-.rd-art {
-  position: relative;
 }
 .rd-qdrawer {
   position: absolute;
@@ -1117,11 +982,9 @@
   color: var(--muted);
   font-size: 11px;
 }
-
 ::highlight(rd-quote-flash) {
   background-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
-
 /* Reading mode: the list goes, the post takes the pane, and a floating pill moves between posts. */
 .rd-reading > .rd-plist {
   display: none;
@@ -1139,13 +1002,12 @@
   align-items: center;
   gap: 2px;
   padding: 5px 6px;
-  border-radius: 22px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 72%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: var(--float);
   max-width: calc(100vw - 32px);
+  box-shadow: var(--float);
 }
 .rd-readpos {
   min-width: 56px;
@@ -1160,7 +1022,6 @@
   margin: 0 4px;
   background: var(--line);
 }
-
 /* Reading mode dims everything but the post: the folded sidebar and the header fade back, and
    come up again under the pointer or keyboard focus. */
 .pr-reading .pr-sidebar,
@@ -1171,4 +1032,466 @@
 .pr-reading .pr-sidebar:is(:hover, :focus-within),
 .pr-reading .pr-header:is(:hover, :focus-within) {
   opacity: 1;
+}
+/* Reader on the flat page, built to be calm: no boxes, no colour but the one accent, nothing that
+   counts or pulls. The list is a quiet column of titles; the open post gets the room. */
+.pr-pane > .pr-main:has(> .rd) {
+  padding: 0;
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .rd-plist {
+    border-right: 0;
+    border-bottom: 1px solid var(--hair);
+  }
+}
+/* Rows: a title, one muted line, a hairline between. The open one is a quiet fill. */
+.rd-posts > li + li {
+  border-top: 1px solid var(--hair);
+}
+.rd-posts > li:has([aria-current]),
+.rd-posts > li:has([aria-current]) + li {
+  border-top-color: transparent;
+}
+.rd-posts [aria-current] {
+  background: var(--sunk);
+}
+.rd-posts [aria-current] .rd-t {
+  color: var(--text);
+}
+.rd-posts [aria-current] .rd-ex,
+.rd-posts [aria-current] .rd-meta {
+  color: var(--muted);
+}
+/* Unread is a small quiet dot; read posts simply recede. */
+/* The post: more air, no frame. */
+/* The top of a post is two plain pills, the source and the actions. They never change: no title
+   appears there and the bar has no background of its own, so the text scrolls under them. */
+.rd-topbar > .rd-src {
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+}
+/* The post comes first: the list takes what it needs and no more, and gives way when the window
+   narrows. The source pill shrinks (its name is cut) before it can run into the actions. */
+@container art (max-width: 520px) {
+  .rd-art .rd-ahead h1 {
+    font-size: 26px;
+  }
+}
+/* After the post: a plain line to the next one, and a quiet loading line for the discussion. */
+.rd-next-label {
+  flex: none;
+  font-size: 12px;
+  color: var(--faint);
+}
+.rd-next-action {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.rd-next > kbd {
+  flex: none;
+}
+.rd-hn-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+/* Manage feeds: feeds as hairline rows, fields as plain underlines, sections under titled dividers. */
+.pr-pane > .pr-main:has(> .rd > .rd-manage) {
+  overflow: hidden;
+}
+/* Manage feeds, redesigned: tabs on top; Feeds is a list grouped by folder and one feed open beside
+   it, as settings rows. Filters and OPML are single columns. */
+.mf {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.mf-list {
+  flex: 0 0 300px;
+  overflow: auto;
+  padding: 10px 12px 20px 16px;
+  border-right: 1px solid var(--hair);
+}
+.mf-search {
+  padding-bottom: 6px;
+}
+.mf-attn {
+  padding: 4px 0 6px;
+}
+.mf-none {
+  margin: 10px 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.mf-group ul {
+  list-style: none;
+  margin: 2px 0 8px;
+  padding: 0;
+}
+.mf-group {
+  padding-top: 10px;
+}
+.mf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.mf-pane,
+.mf-tab {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px 28px 40px;
+}
+.mf-tab {
+  max-width: 680px;
+}
+.mf-detail {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.mf-dh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mf-dh .ctl-ftile {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font-size: 13px;
+  flex: none;
+}
+.mf-dt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mf-dt h2 {
+  margin: 0;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-dm {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-dsave {
+  display: flex;
+  gap: 6px;
+}
+.mf-fields {
+  border-top: 1px solid var(--hair);
+}
+.mf-fields > * {
+  padding-left: 0;
+  padding-right: 0;
+}
+.mf-danger {
+  padding-top: 4px;
+}
+.mf-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+/* Add a feed: an address, a folder, then the buttons; what was found sits between hairlines. */
+.rd-addbar .rd-addrow,
+.rd-folderpick {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.rd-addlab {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.rd-fp-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rd-fp-controls > *:last-child:not(:first-child) {
+  flex: 1;
+  min-width: 160px;
+}
+.rd-found .ctl-msg {
+  padding: 4px 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-found .ctl-msg + .rd-frow {
+  border-top: 0;
+  padding-top: 0;
+}
+.rd-frow .rd-u2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-frow > * {
+  align-self: center;
+}
+/* A video in a post: the poster is a PosterButton (ui/components); a video file gets a plain player. */
+.rd-video {
+  margin: 0 0 20px;
+}
+.rd-video-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--sunk);
+}
+.rd-audio {
+  margin: 0 0 24px;
+}
+/* An episode's header: cover (Cover) beside the show, title and one row of controls and a Slider. */
+.rd-ep {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  margin: 0 0 8px;
+}
+.rd-ep-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rd-ep-show {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.rd-ep-main h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.22;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rd-art .rd-ep-main h1 {
+  font-family: var(--rd-font, "Newsreader Variable", Newsreader, "Source Serif 4", Georgia, serif);
+}
+.rd-ep-meta {
+  font-size: 12px;
+  color: var(--faint);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.rd-ep-ctl {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  margin-top: 12px;
+}
+.rd-ep-ctl > * {
+  flex: none;
+}
+.rd-ep-ctl > :first-child {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin-right: 6px;
+  border-radius: 20px;
+}
+.rd-ep-seekrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.rd-ep-main > [role="alert"] {
+  margin-top: 12px;
+}
+.rd-ep-seekrow .ctl-slider {
+  flex: 1;
+}
+.rd-ep + .rd-body {
+  margin-top: 8px;
+}
+.rd-ep + .rd-body > :first-child {
+  margin-bottom: 16px;
+}
+@media (max-width: 560px) {
+  .rd-ep {
+    flex-direction: column;
+  }
+}
+@container (max-width: 640px) {
+  .rd-ep-ctl {
+    flex-wrap: wrap;
+  }
+}
+/* A podcast row: a small cover on the right and a listened line under the text. */
+.rd-posts .rd-cov {
+  order: 2;
+  flex: none;
+}
+.rd-prog {
+  display: block;
+  margin-top: 6px;
+}
+/* The floating player's contents (the panel is FloatingPanel in ui/components). */
+.rd-float-top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.rd-float-top > :first-child {
+  margin-right: 8px;
+}
+.rd-float-seek,
+.rd-float-prog {
+  margin-top: 6px;
+}
+.rd-float-prog {
+  padding: 0 4px;
+}
+.rd-float-seek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+.rd-float-seek .ctl-slider {
+  flex: 1;
+  min-width: 0;
+}
+.rd-queue {
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  width: 280px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.rd-queue li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rd-queue-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rd-queue-t b,
+.rd-queue-t span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.rd-queue-t span {
+  color: var(--faint);
+  font-size: 11px;
+}
+/* A short post has no headline: the author stands in, quieter than a title, and the text is the post. */
+.rd-ahead h1.rd-short {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rd-posts .rd-t + .rd-ex {
+  -webkit-line-clamp: 3;
+}
+/* A picture's hover text shown under it (comics): a caption, set apart from the text. */
+.pe-preview figure.pe-figure {
+  margin: 1.2em 0;
+}
+.pe-preview figure.pe-figure img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.pe-preview figure.pe-figure figcaption {
+  margin-top: 8px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+  font-style: italic;
+  color: var(--muted);
+  text-align: center;
+}
+/* A found feed: the kind badge sits right after its name. */
+.rd-ftitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rd-ftitle b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-ftitle > * {
+  align-self: center;
+  flex: none;
+}
+.rd-ftitle > b {
+  flex: 0 1 auto;
+}
+/* A picture post (comic, photo): the picture can be enlarged, so it shows a zoom cursor. */
+.rd-art .pe-preview img {
+  cursor: zoom-in;
+}
+.rd-art .pe-preview a img {
+  cursor: pointer;
+}
+/* A link post (Lobsters, Tildes): the host, its tags, and the two ways in. */
+.rd-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.rd-link-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rd-link .rd-hn-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

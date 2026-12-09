@@ -3,12 +3,10 @@
   padding: 0;
   overflow: hidden;
 }
-
 .ow-dest + .ow-dest,
 .ow-card > .ow-add {
   border-top: 1px solid var(--line);
 }
-
 .ow-row {
   display: flex;
   align-items: center;
@@ -16,13 +14,11 @@
   min-height: 52px;
   padding: 8px 14px;
 }
-
 /* The link row belongs to Standard.site above it: smaller and indented. */
 .ow-sm .ow-row {
   min-height: 40px;
   padding-left: 58px;
 }
-
 .ow-ico {
   flex: none;
   display: grid;
@@ -34,7 +30,6 @@
   font-size: 12px;
   font-weight: 700;
 }
-
 .ow-main {
   flex: 1;
   min-width: 0;
@@ -42,11 +37,9 @@
   flex-direction: column;
   gap: 2px;
 }
-
 .ow-name {
   font-size: 13px;
 }
-
 .ow-fact {
   font-size: 11.5px;
   color: var(--muted);
@@ -54,7 +47,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .ow-pill {
   flex: none;
   height: 20px;
@@ -64,59 +56,48 @@
   font-weight: 600;
   line-height: 20px;
 }
-
 .ow-ok {
   color: var(--green);
   background: var(--green-bg);
 }
-
 .ow-off {
   color: var(--muted);
   background: var(--sunk);
 }
-
 .ow-warn {
   color: var(--amber);
   background: var(--amber-bg);
 }
-
 .ow-chev {
   width: 10px;
   height: 10px;
   transition: transform 0.15s ease;
 }
-
 .ow-add .ow-fact {
   white-space: normal;
 }
-
 .ow-add[aria-disabled="true"] {
   opacity: 0.6;
 }
-
 /* The unfolded settings: a sunk panel under the row. */
 .ow-panel {
   background: var(--sunk);
   border-top: 1px solid var(--line);
 }
-
 .ow-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 14px 14px 14px 58px;
 }
-
 .ow-sm .ow-body {
   padding-left: 58px;
 }
-
 .ow-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-
 .ow-grid label,
 .ow-text {
   display: flex;
@@ -126,7 +107,6 @@
   font-weight: 600;
   color: var(--muted);
 }
-
 .ow-check {
   flex-direction: row !important;
   align-items: center;
@@ -135,7 +115,6 @@
   color: var(--text) !important;
   font-weight: 500 !important;
 }
-
 .ow-colls {
   display: flex;
   flex-direction: column;
@@ -144,14 +123,12 @@
   padding: 0;
   border: 0;
 }
-
 .ow-colls legend {
   padding: 0 0 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
-
 .ow-coll {
   display: grid;
   grid-template-columns: 1fr minmax(160px, 220px);
@@ -161,46 +138,38 @@
   border-top: 1px solid var(--line);
   font-size: 12.5px;
 }
-
 .ow-coll-wide {
   grid-template-columns: 1fr minmax(160px, 200px) minmax(140px, 1fr);
 }
-
 .ow-prev {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
 }
-
 .ow-prev p {
   margin: 6px 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 13px;
 }
-
 .ow-prev.over {
   border-color: var(--red);
   box-shadow: 0 0 0 1px var(--red);
 }
-
 /* The count says near and over with a mark as well as a colour. */
 .ow-cnt {
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
-
 .ow-cnt.near {
   color: var(--amber);
 }
-
 .ow-cnt.over {
   color: var(--red);
   font-weight: 600;
 }
-
 .ow-foot {
   display: flex;
   align-items: center;
@@ -209,11 +178,9 @@
   gap: 8px;
   font-size: 12px;
 }
-
 .ow-foot > .pr-muted {
   margin-right: auto;
 }
-
 @media (max-width: 760px) {
   .ow-grid,
   .ow-coll,
@@ -228,7 +195,6 @@
     padding-left: 14px;
   }
 }
-
 /* Cross-post collections: one card each, its name, a plain summary and the mode in the header. */
 .ow-ccard {
   border: 1px solid var(--line);
@@ -236,7 +202,6 @@
   background: var(--panel);
   overflow: hidden;
 }
-
 .ow-chd {
   display: flex;
   align-items: center;
@@ -246,24 +211,20 @@
   padding: 8px 12px;
   box-sizing: border-box;
 }
-
 .ow-cn {
   font-size: 13px;
   font-weight: 600;
 }
-
 .ow-ccard.off .ow-cn {
   color: var(--muted);
   font-weight: 500;
 }
-
 .ow-cs {
   flex: 1;
   min-width: 120px;
   font-size: 12px;
   color: var(--faint);
 }
-
 .ow-mseg {
   display: inline-flex;
   gap: 2px;
@@ -272,14 +233,12 @@
   border-radius: 9px;
   background: var(--sunk);
 }
-
 .ow-bolt {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
-
 .ow-cbody {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -287,7 +246,6 @@
   padding: 14px 14px 16px;
   border-top: 1px solid var(--line);
 }
-
 .ow-wcol,
 .ow-pcol {
   display: flex;
@@ -295,17 +253,14 @@
   gap: 14px;
   min-width: 0;
 }
-
 .ow-pcol {
   gap: 8px;
 }
-
 .ow-vals {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
 .ow-auto {
   grid-column: 1 / -1;
   display: flex;
@@ -314,58 +269,48 @@
   font-size: 12px;
   color: var(--muted);
 }
-
 .ow-auto .ow-bolt {
   color: var(--accent);
 }
-
 .ow-text {
   gap: 6px;
 }
-
 .ow-lab {
   font-size: 11px;
   font-weight: 600;
   color: var(--faint);
 }
-
 .ow-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
-
 .ow-chips .ow-lab {
   margin-right: 2px;
   white-space: nowrap;
 }
-
 .ow-none,
 .ow-hint {
   font-size: 12px;
   color: var(--faint);
 }
-
 .ow-opt {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
 }
-
 .ow-opt.col {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
 }
-
 .ow-opt label {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-
 .ow-seg {
   display: inline-flex;
   gap: 2px;
@@ -373,7 +318,6 @@
   border-radius: 8px;
   background: var(--sunk);
 }
-
 /* The preview looks like the post it will become. */
 .ow-post {
   display: flex;
@@ -384,28 +328,23 @@
   border-radius: 12px;
   background: var(--panel);
 }
-
 .ow-post.err {
   border-style: dashed;
   color: var(--muted);
 }
-
 .ow-perr {
   font-size: 12.5px;
   color: var(--red);
 }
-
 .ow-ph {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
 }
-
 .ow-when {
   color: var(--faint);
 }
-
 .ow-av {
   display: grid;
   place-items: center;
@@ -416,19 +355,15 @@
   font-size: 9px;
   font-weight: 700;
 }
-
 .ow-av.bluesky {
   background: #2252b8;
 }
-
 .ow-av.micropub {
   background: #b5532a;
 }
-
 .ow-av.fediverse {
   background: #5b4b8a;
 }
-
 .ow-badge {
   padding: 0 7px;
   border-radius: 9px;
@@ -438,23 +373,18 @@
   font-weight: 600;
   line-height: 18px;
 }
-
 .ow-pt {
   font-size: 13px;
   line-height: 1.45;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  /* A long preview is clipped to ten lines, ending in an ellipsis; the count below stays true. */
   display: -webkit-box;
   -webkit-line-clamp: 10;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
 .ow-link {
   color: var(--accent);
 }
-
 .ow-lcard {
   display: flex;
   overflow: hidden;
@@ -462,23 +392,19 @@
   border-radius: 10px;
   font-size: 12px;
 }
-
 .ow-im {
   width: 72px;
   background: linear-gradient(135deg, #2f6f5e, #5b54c8);
 }
-
 .ow-tx {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px;
 }
-
 .ow-tx span {
   color: var(--muted);
 }
-
 .ow-lim {
   display: flex;
   align-items: center;
@@ -487,11 +413,9 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-
 .ow-lim b {
   font-weight: 650;
 }
-
 .ow-bar {
   flex: 1;
   height: 4px;
@@ -499,35 +423,28 @@
   background: var(--sunk);
   overflow: hidden;
 }
-
 .ow-bar i {
   display: block;
   height: 100%;
   background: var(--green);
 }
-
 .ow-lim.near {
   color: var(--amber);
 }
-
 .ow-lim.near .ow-bar i {
   background: var(--amber);
 }
-
 .ow-lim.over {
   color: var(--red);
 }
-
 .ow-lim.over .ow-bar i {
   background: var(--red);
 }
-
 @media (max-width: 760px) {
   .ow-cbody {
     grid-template-columns: 1fr;
   }
 }
-
 /* Cross-post settings: one list, one detail pane (ADR 0060). The card fills the page from where it
    starts to the bottom, and only its list and pane scroll: every container from the scrolling
    main area down to the card becomes a flex column that passes the height on. */
@@ -545,31 +462,6 @@
 }
 .pr-ss-col:has(.xs-split) {
   padding-bottom: 8px;
-}
-
-.xs-split {
-  display: grid;
-  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  overflow: hidden;
-}
-.xs-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px;
-  min-height: 0;
-  border-right: 1px solid var(--line);
-  overflow-y: auto;
-}
-.xs-detail {
-  min-width: 0;
-  min-height: 0;
-  padding: 14px 16px;
-  overflow-y: auto;
 }
 .xs-dot {
   flex: none;
@@ -620,7 +512,7 @@
 }
 .xs-head {
   position: sticky;
-  top: -14px; /* the pane's top padding: it sticks flush with the card's edge */
+  top: -14px;
   z-index: 2;
   margin: -14px -16px 0;
   padding: 14px 16px 10px;
@@ -639,15 +531,6 @@
   min-width: 0;
   font-size: 12px;
   color: var(--muted);
-}
-.xs-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--sunk);
 }
 .xs-card h4 {
   margin: 0;
@@ -688,7 +571,6 @@
   color: var(--muted);
   font-weight: 500;
 }
-
 @media (max-width: 760px) {
   .xs-split {
     grid-template-columns: 1fr;
@@ -699,22 +581,10 @@
     border-bottom: 1px solid var(--line);
   }
 }
-
 /* The link step inside the Standard.site pane. */
 .xs-card .ow-body p {
   margin: 0;
   line-height: 1.55;
-}
-.xs-pane .ss-pre {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 12px;
-  white-space: pre-wrap;
-  word-break: break-all;
 }
 .xs-pane code {
   font-family: var(--mono, ui-monospace, monospace);

@@ -4,21 +4,18 @@
   display: grid;
   gap: var(--space-3);
 }
-
 .pr-identity-list li {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
-
 .pr-identity-list form,
 .pr-storage-form {
   display: grid;
   gap: var(--space-2);
   flex-basis: 100%;
 }
-
 .pr-avatar {
   width: 32px;
   height: 32px;
@@ -29,22 +26,9 @@
   font-size: 12px;
   font-weight: 600;
 }
-
 .pr-muted {
   color: var(--color-muted);
 }
-
-.pr-history-list {
-  padding-left: 1.25rem;
-}
-
-.pr-history-fields,
-.pr-history-body {
-  max-height: 16rem;
-  overflow: auto;
-  white-space: pre-wrap;
-}
-
 .pr-deploy-log {
   display: block;
   margin: 4px 0 0;

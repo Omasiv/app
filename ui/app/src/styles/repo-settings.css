@@ -5,55 +5,10 @@
   align-items: flex-start;
   flex-wrap: wrap;
 }
-.rp-card {
-  flex: 1 1 520px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.rp-head {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.rp-head h2 {
-  margin: 0 0 2px;
-  font-size: 15px;
-}
-.rp-head p {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.rp-emark {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--accent-weak);
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-.rp-emark .ctl-svg {
-  width: 20px;
-  height: 20px;
-}
 .rp-state {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.rp-kv {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--sunk);
 }
 .rp-kv .ctl-mono {
   overflow: hidden;

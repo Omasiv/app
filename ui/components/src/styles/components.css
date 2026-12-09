@@ -91,7 +91,6 @@
 .pr-foot-toggle:hover {
   color: var(--text, currentColor);
 }
-
 /* DrawerPills, variant "rail": a column of icon tabs down the editor's right edge; each is named by
    its hover label. */
 .pr-rail-tabs {
@@ -146,7 +145,6 @@
   background: var(--red);
   color: var(--danger-ink);
 }
-
 /* ExpandPill: a floating pill that opens into a panel on hover, focus or pin. */
 .ctl-expand {
   display: inline-flex;
@@ -384,7 +382,6 @@
   font-size: 9px;
   flex: none;
 }
-
 /* The shared Select (ui/components): hover and focus; its base look is set inline. */
 .ctl-select:hover:not(:disabled) {
   border-color: var(--line) !important;
@@ -393,7 +390,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-
 /* Slider (ui/components): a line filled to the handle. */
 .ctl-slider {
   -webkit-appearance: none;
@@ -432,7 +428,6 @@
   opacity: 0.4;
   cursor: default;
 }
-
 /* PosterButton (ui/components): a picture with a badge in the middle. */
 .ctl-poster {
   position: relative;
@@ -468,7 +463,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-
 /* FloatingPanel & ActionBar (ui/components): frosted, fixed, translucent over the active theme. */
 .ctl-floating,
 .ctl-action-bar {
@@ -478,7 +472,6 @@
   backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: var(--float, 0 8px 28px rgb(0 0 0 / 0.35));
 }
-
 .ctl-floating {
   position: fixed;
   z-index: 40;
@@ -493,7 +486,6 @@
 .ctl-floating:active {
   cursor: grabbing;
 }
-
 /* While a floating panel is dragged, nothing under it can be selected. */
 body.pr-dragging,
 body.pr-dragging * {
@@ -501,7 +493,6 @@ body.pr-dragging * {
   -webkit-user-select: none !important;
   cursor: grabbing !important;
 }
-
 /* Lightbox (ui/components): the picture as large as the dialog allows. */
 .ctl-lightbox {
   display: flex;
@@ -536,7 +527,6 @@ body.pr-dragging * {
   text-align: center;
   color: var(--muted);
 }
-
 /* The inspector's edge: drag to resize. It sits in the gap, taking no room of its own. */
 .ctl-resize {
   flex: none;
@@ -578,7 +568,6 @@ body.ctl-resizing * {
 body.ctl-resizing iframe {
   pointer-events: none;
 }
-
 .ctl-comparison {
   position: absolute;
   top: 0;
@@ -610,7 +599,6 @@ body.ctl-resizing iframe {
   outline: 0;
   box-shadow: 0 0 0 3px var(--accent);
 }
-
 /* CropBox (ui/components): a box over a picture, with a ring, corner handles and thirds. */
 .ctl-cropbox {
   position: absolute;
@@ -621,7 +609,6 @@ body.ctl-resizing iframe {
   cursor: move;
   touch-action: none;
 }
-
 .ctl-cropbox:focus-visible {
   outline: 0;
   box-shadow:
@@ -629,26 +616,22 @@ body.ctl-resizing iframe {
     0 0 0 2px var(--accent),
     0 0 0 5px var(--accent-weak);
 }
-
 .ctl-cropbox-third {
   position: absolute;
   background: var(--panel);
   opacity: 0.45;
   pointer-events: none;
 }
-
 .ctl-cropbox-third-v {
   top: 0;
   bottom: 0;
   width: 1px;
 }
-
 .ctl-cropbox-third-h {
   left: 0;
   right: 0;
   height: 1px;
 }
-
 .ctl-cropbox-corner {
   position: absolute;
   width: 14px;
@@ -657,7 +640,6 @@ body.ctl-resizing iframe {
   border-style: solid;
   border-width: 0;
 }
-
 .ctl-cropbox-corner-tl {
   left: -4px;
   top: -4px;
@@ -665,7 +647,6 @@ body.ctl-resizing iframe {
   border-top-width: 4px;
   cursor: nwse-resize;
 }
-
 .ctl-cropbox-corner-tr {
   right: -4px;
   top: -4px;
@@ -673,7 +654,6 @@ body.ctl-resizing iframe {
   border-top-width: 4px;
   cursor: nesw-resize;
 }
-
 .ctl-cropbox-corner-bl {
   left: -4px;
   bottom: -4px;
@@ -681,7 +661,6 @@ body.ctl-resizing iframe {
   border-bottom-width: 4px;
   cursor: nesw-resize;
 }
-
 .ctl-cropbox-corner-br {
   right: -4px;
   bottom: -4px;
@@ -689,7 +668,6 @@ body.ctl-resizing iframe {
   border-bottom-width: 4px;
   cursor: nwse-resize;
 }
-
 .ctl-cropbox-size {
   position: absolute;
   left: 50%;
@@ -703,21 +681,18 @@ body.ctl-resizing iframe {
   white-space: nowrap;
   pointer-events: none;
 }
-
 /* Brand marks with a light and a dark form (GitHub, Jekyll, Astro): the one for the current theme
    shows. data-theme is always resolved to light or dark on <html> (ThemeProvider). */
 :root[data-theme="dark"] .ow-brand-on-light,
 :root[data-theme="light"] .ow-brand-on-dark {
   display: none;
 }
-
 /* OrderedList: a column-style list of rows, each with a grip to drag and a remove button. */
 .om-ordered {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-
 .om-ordered-row {
   display: flex;
   align-items: center;
@@ -726,12 +701,10 @@ body.ctl-resizing iframe {
   border-bottom: 1px solid var(--hair);
   font-size: 13px;
 }
-
 .om-ordered-row[data-dragging] {
   opacity: 0.6;
   background: var(--sunk);
 }
-
 .om-ordered-grip {
   display: inline-flex;
   align-items: center;
@@ -742,7 +715,6 @@ body.ctl-resizing iframe {
   color: var(--faint);
   cursor: grab;
 }
-
 .om-ordered-label {
   flex: 1;
   min-width: 0;
@@ -751,7 +723,6 @@ body.ctl-resizing iframe {
   white-space: nowrap;
   color: var(--text);
 }
-
 /* The live region for move announcements: read aloud, never shown. */
 .om-ordered-announce {
   position: absolute;
@@ -764,7 +735,6 @@ body.ctl-resizing iframe {
   white-space: nowrap;
   border: 0;
 }
-
 /* A sortable list: each row is its own content with a grip in front. */
 .om-sortable {
   list-style: none;

@@ -20,7 +20,6 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--sunk) 50%, transparent);
 }
-
 @keyframes pr-skel-pulse {
   50% {
     opacity: 0.45;

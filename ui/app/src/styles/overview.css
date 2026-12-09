@@ -2,14 +2,12 @@
   border-bottom: 1px solid var(--hair);
   margin-bottom: 20px;
 }
-
 .pr-overview-status > p {
   margin: 0;
   padding: 12px 8px;
   color: var(--muted);
   font-size: var(--text-sm);
 }
-
 .pr-overview-stat {
   display: grid;
   grid-template-columns: 96px minmax(0, auto) 1fr;
@@ -17,17 +15,14 @@
   column-gap: 16px;
   padding: 12px 8px;
 }
-
 .pr-overview-stat + .pr-overview-stat {
   border-top: 1px solid var(--hair);
 }
-
 .pr-ov-label {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
-
 .pr-ov-value {
   font-size: 15px;
   font-weight: 650;
@@ -37,17 +32,14 @@
   text-align: left;
   color: var(--accent);
 }
-
 strong.pr-ov-value {
   color: var(--text);
 }
-
 .pr-ov-note {
   font-size: 12px;
   color: var(--muted);
   text-align: right;
 }
-
 /* The flat page: the status lines sit on it between hairlines, not in a box. The page runs up
    under the header like the lists do. */
 .pr-pane > .pr-main:has(> .pr-overview) {
@@ -63,7 +55,6 @@ strong.pr-ov-value {
 .pr-activity-section > p {
   margin-top: 8px;
 }
-
 .pr-count-pill {
   font-size: 11px;
   font-weight: 650;

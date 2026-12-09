@@ -29,18 +29,11 @@
     transform: none;
   }
 }
-
-/* A section's content eases in when its tab is chosen. */
-.pr-ss-col {
-  animation: ss-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
 /* Notices and dialogs arrive instead of snapping in. */
 .pr-ss-col .pr-error {
   animation: ss-in 180ms ease-out;
 }
-
 /* Controls respond to touch. */
-.ss-inp,
 .ss-rw,
 .ss-coll {
   transition:
@@ -50,17 +43,12 @@
     color 140ms ease,
     left 160ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
-
 .ss-rw:hover {
   background: color-mix(in srgb, var(--sunk) 55%, transparent);
 }
 .ss-coll.sel .ss-rw:hover {
   background: transparent;
 }
-.ss-details[open] > .ss-pre {
-  animation: ss-in 160ms ease-out;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pr-ss-col,
   .ss-details[open] > .ss-pre {
@@ -71,15 +59,20 @@
     transition: none !important;
   }
 }
-
+/* The guess drops down under the field while it is focused. */
 .ss-cell {
   display: flex;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
+  position: relative;
 }
 /* The guess drops down under the field while it is focused. */
 .ss-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
   position: relative;
 }
 .ss-guess-menu {
@@ -108,24 +101,11 @@
   animation: ss-pop 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
   transform-origin: top;
 }
-
 .ss-ft.h span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip;
 }
-.ss-inp[type="number"] {
-  appearance: textfield;
-  -moz-appearance: textfield;
-  background-image: none;
-  padding-right: 10px;
-}
-.ss-inp[type="number"]::-webkit-inner-spin-button,
-.ss-inp[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
 /* Dialogs are centred with a transform, so their entrance must keep it. */
 @keyframes pr-dlg-pop {
   from {
@@ -137,14 +117,33 @@
     transform: translate(-50%, -50%);
   }
 }
-
+/* Header bar across the top of the window. */
 /* Point to: a bounded dialog whose list scrolls, instead of a page-tall column. */
-
 /* The search always sits at the right, just left of the page's actions. */
 .pr-header {
-  grid-template-columns: auto minmax(0, 1fr) auto auto; /* toggle, title, search, actions */
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  flex: none;
+  padding: 0 10px 0 12px;
+  box-sizing: border-box;
+  background: none;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 .pr-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-column: 3;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
   width: 300px;
   justify-self: end;
 }

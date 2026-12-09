@@ -1,44 +1,15 @@
-/* Content list (functional; the UI sprint restyles it) */
-.pr-filterbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: end;
-  margin-bottom: var(--space-3);
-}
-
-.pr-chips {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.pr-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 0 var(--space-2);
-}
-
-.pr-list-layout {
-  display: block;
-}
-
 /* Bulk actions float over the list, bottom centre. */
 .pr-bulk-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-
 .pr-bulk-results {
   margin: var(--space-2) 0 0;
   padding-left: var(--space-4);
   max-height: 240px;
   overflow: auto;
 }
-
 .pr-media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

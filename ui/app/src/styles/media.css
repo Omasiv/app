@@ -15,7 +15,6 @@
   stroke-linejoin: round;
   flex: none;
 }
-
 .md-banner {
   display: flex;
   align-items: center;
@@ -29,7 +28,6 @@
 .md-banner span {
   flex: 1;
 }
-
 .md-bar {
   display: flex;
   align-items: center;
@@ -49,7 +47,6 @@
   font-size: 12px;
   color: var(--muted);
 }
-
 .md-body {
   display: flex;
   gap: 10px;
@@ -191,7 +188,6 @@
   background: var(--accent-weak);
   color: var(--accent);
 }
-
 .md-tn {
   font-weight: 600;
   font-size: 12.5px;
@@ -213,7 +209,6 @@
   margin-top: -4px;
   padding: 0 2px 2px;
 }
-
 @keyframes md-sh {
   from {
     background-position: 200% 0;
@@ -222,7 +217,6 @@
     background-position: -200% 0;
   }
 }
-
 .md-table {
   flex: 1;
   min-width: 0;
@@ -252,7 +246,6 @@
   font-weight: 600;
   color: var(--faint);
 }
-
 .md-panel {
   width: 360px;
   flex: none;
@@ -297,7 +290,6 @@
   background: var(--accent);
   flex: none;
 }
-
 .md-pb {
   flex: 1;
   overflow: auto;
@@ -338,7 +330,6 @@
   padding: 10px 14px;
   border-top: 1px solid var(--hair);
 }
-
 .md-detail {
   display: flex;
   flex-direction: column;
@@ -365,7 +356,6 @@
   color: var(--faint);
   font-size: 11.5px;
 }
-
 .md-h {
   margin: 0;
   font-size: 12px;
@@ -471,7 +461,6 @@
   align-items: center;
   gap: 8px;
 }
-
 @media (max-width: 1000px) {
   .md-body.has-panel {
     flex-direction: column;
@@ -501,7 +490,6 @@
 .md-tm.big {
   color: var(--red);
 }
-
 /* The Media page fills the window: the files scroll beside the panel, and the panel stays inside it. */
 .pr-main:has(> .md-lib) {
   display: flex;
@@ -557,7 +545,6 @@
   gap: 6px;
   padding: 0 14px 12px;
 }
-
 /* Adding images */
 .md-lib.dragging .md-body {
   outline: 2px dashed var(--accent);
@@ -578,7 +565,6 @@
   box-shadow: var(--float);
   pointer-events: none;
 }
-
 .md-files {
   list-style: none;
   margin: 0;
@@ -602,7 +588,6 @@
   color: var(--faint);
   white-space: nowrap;
 }
-
 .md-dfoot {
   display: flex;
   justify-content: flex-end;
@@ -695,7 +680,6 @@
   background: var(--accent-weak);
   color: var(--accent);
 }
-
 /* Picking files, and what you can do with them */
 .md-cell {
   position: relative;
@@ -792,37 +776,6 @@
 .md-table .md-tr.h {
   padding-left: 38px;
 }
-
-/* Image editor */
-/* Inside the library's full-screen Dialog, which draws the frame. */
-.md-ed {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  border-radius: inherit;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.md-ed-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px 10px 16px;
-  border-bottom: 1px solid var(--hair);
-}
-.md-ed-head b {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.md-ed-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
 .md-stage-area {
   flex: 1;
   min-width: 0;
@@ -848,33 +801,8 @@
   background: repeating-conic-gradient(var(--sunk) 0% 25%, var(--panel) 0% 50%) 0 0 / 14px 14px;
   box-shadow: 0 0 0 1px var(--hair);
 }
-.md-crop-box {
-  position: absolute;
-  border: 2px solid #fff;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.5),
-    0 0 0 100vmax rgba(0, 0, 0, 0.45);
-  cursor: move;
-  box-sizing: border-box;
-}
-.md-crop-grip {
-  position: absolute;
-  right: -8px;
-  bottom: -8px;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
-  cursor: nwse-resize;
-}
 .md-stage {
   clip-path: inset(0);
-}
-.md-crop-start {
-  position: absolute;
-  right: 8px;
-  top: 8px;
 }
 .md-busy {
   position: absolute;
@@ -885,64 +813,6 @@
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
   background-size: 200% 100%;
   animation: md-sh 1s linear infinite;
-}
-.md-ed-side {
-  width: 300px;
-  flex: none;
-  overflow-y: auto;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  border-left: 1px solid var(--hair);
-}
-.md-ed-side h4 {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-}
-.md-ed-side section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.md-slide {
-  display: grid;
-  grid-template-columns: auto 34px 1fr;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.md-tools {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.md-ed-foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--hair);
-}
-.md-sizes {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.md-sizes .good {
-  color: var(--green);
-  font-weight: 600;
-}
-.md-sizes .bad {
-  color: var(--amber);
-  font-weight: 600;
-}
-.md-ed > .pr-error {
-  margin: 0 14px;
 }
 @media (max-width: 900px) {
   .md-ed-body {
@@ -960,31 +830,25 @@
     animation: none;
   }
 }
-
 /* The media dialog for the editor: previews you can pick from. */
-
 .md-picker-bar {
   display: flex;
   gap: 8px;
 }
-
 .md-picker-search {
   flex: 1;
   min-width: 0;
 }
-
 .md-picker-grid {
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   overflow-y: auto;
   min-height: 120px;
 }
-
 /* A row of choices centred across the card. */
 .md-center {
   display: flex;
   justify-content: center;
 }
-
 .md-gpre {
   display: flex;
   flex-wrap: wrap;
@@ -1052,11 +916,6 @@
   flex: 1;
   min-width: 0;
 }
-.md-stopc {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 .md-angle {
   display: flex;
   align-items: center;
@@ -1089,9 +948,6 @@
 .md-addstop > * {
   width: 100%;
   justify-content: center;
-}
-.md-num {
-  width: 76px;
 }
 .md-dial {
   position: relative;
@@ -1131,33 +987,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.md-ed-title {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-.md-ed-title b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.md-ed-title small {
-  color: var(--faint);
-  font-size: 11.5px;
-}
-.md-sizes-head {
-  white-space: nowrap;
-}
-.md-foot-note {
-  flex: 1;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.md-ed-head {
-  flex-wrap: nowrap;
-}
 /* Compare slider over the edited picture. */
 .md-stage .md-cmp-a {
   pointer-events: none;
@@ -1173,10 +1002,6 @@
   font-weight: 600;
   pointer-events: none;
 }
-.md-cropbtn {
-  align-self: flex-start;
-}
-
 /* ===== Flat page =====
    The filters sit just under the header; the files are pictures with their names below, no card
    around each; the list is rows between hairlines; the detail panel is the one floating layer. */
@@ -1200,7 +1025,6 @@
   background: none;
   box-shadow: none;
 }
-
 /* The open file's details are a pane on the page, with one hairline on its left, not a floating
    card. */
 .md-panel {
@@ -1219,44 +1043,4 @@
 .md-body > [role="group"] > .md-grid,
 .md-body > [role="group"] > .md-table {
   padding-right: 12px;
-}
-
-/* Option rows in the editor's side column wrap instead of running past it. */
-.md-ed-side [role="radiogroup"] {
-  flex-wrap: wrap;
-  max-width: 100%;
-  border-radius: 16px;
-}
-
-/* Editor: one task per tab, and the picture's own tools float over it. */
-.md-ed-side > [role="radiogroup"] {
-  flex-wrap: nowrap;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-.md-stagewrap {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-}
-.md-stage-pill {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--panel) 72%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--float);
-}
-.md-ed-side h4 {
-  gap: 8px;
 }

@@ -1,5 +1,4 @@
 /* Mind maps: search results, filters, minimap and cluster tints over the canvas. */
-
 .pr-map-search-results {
   list-style: none;
   margin: 6px auto 0;
@@ -10,12 +9,10 @@
   border-radius: 12px;
   box-shadow: var(--float);
 }
-
 .pr-map-search-none {
   padding: 6px 8px;
   color: var(--muted);
 }
-
 .pr-map-dot {
   --kind: var(--map-link);
   flex: none;
@@ -24,12 +21,10 @@
   border-radius: 50%;
   background: var(--kind);
 }
-
 .pr-map-filter-group {
   display: grid;
   gap: 4px;
 }
-
 .pr-map-filter-head {
   display: flex;
   align-items: center;
@@ -38,12 +33,10 @@
   color: var(--muted);
   font-size: 12px;
 }
-
 .pr-map-filter-bulk {
   display: inline-flex;
   gap: 4px;
 }
-
 /* A cluster's tint: the hull of its nodes, softened. Behind everything, and never clickable. */
 .pr-map-tint {
   fill: var(--kind);
@@ -53,14 +46,12 @@
   opacity: 0.1;
   pointer-events: none;
 }
-
 /* The minimap sits bottom right, a floating layer. */
 .pr-map-minimap {
   position: absolute;
   right: 8px;
   bottom: 8px;
 }
-
 .pr-map-mini {
   position: relative;
   background: var(--panel);
@@ -69,30 +60,25 @@
   box-shadow: var(--float);
   overflow: hidden;
 }
-
 .pr-map-mini svg {
   display: block;
   cursor: crosshair;
   touch-action: none;
 }
-
 .pr-map-mini .pr-map-dot {
   fill: var(--kind);
 }
-
 .pr-map-mini-view {
   fill: color-mix(in srgb, var(--accent) 12%, transparent);
   stroke: var(--accent);
   stroke-width: 1.5;
   pointer-events: none;
 }
-
 .pr-map-mini-hide {
   position: absolute;
   top: 2px;
   right: 2px;
 }
-
 .pr-map-node.pr-map-match .pr-map-shape {
   stroke-width: 3.5;
   filter: drop-shadow(0 0 4px var(--kind));

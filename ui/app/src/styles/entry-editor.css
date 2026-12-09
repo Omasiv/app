@@ -5,19 +5,16 @@
   gap: 10px;
   align-items: stretch;
 }
-
 .pr-fields,
 .pr-body-module,
 .pr-inspector {
   box-sizing: border-box;
   min-width: 0;
 }
-
 .pr-fields {
   flex: 0 0 282px;
   padding: 14px;
 }
-
 /* The right rail: the panel switches, a column at the window's right edge. Always last. */
 .pr-rail {
   flex: 0 0 auto;
@@ -25,13 +22,11 @@
   border-left: 1px solid var(--hair);
   align-self: stretch;
 }
-
 /* With a panel open, the rail's own divider goes. The panel keeps its left divider, which sets it
    apart from the editor. */
 .pr-work:has(> .pr-rail[data-open]) > .pr-rail {
   border-left-color: transparent;
 }
-
 /* A planned idea's research, beside the draft: scrolls on its own, and is never part of the file.
    Writing mode hides it in the views' JSX, not here. */
 .pr-research {
@@ -45,14 +40,12 @@
   flex-direction: column;
   gap: 12px;
 }
-
 /* The map fills the pane below its heading, with no frame of its own. */
 .pr-research-map {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
 }
-
 /* The selected node: a floating pill over the foot of the map. It is a floating layer, so it has
    elevation. */
 .pr-research-pill {
@@ -72,12 +65,10 @@
   background: var(--panel);
   box-shadow: var(--float);
 }
-
 .pr-research-head {
   margin: 0;
   font-size: 13px;
 }
-
 /* The pane's title row: the heading, and the map picker and open-map button at its right. */
 .pr-research-top {
   display: flex;
@@ -85,7 +76,6 @@
   justify-content: space-between;
   gap: 8px;
 }
-
 /* A research item's text sits on a sunken card, so it reads as a block apart from the dialog. */
 .pr-research-card {
   position: relative;
@@ -94,12 +84,10 @@
   background: var(--sunk);
   padding: 12px 14px;
 }
-
 .pr-research-foot {
   justify-content: flex-end;
   margin-top: 4px;
 }
-
 /* The read-only text of a research item in its dialog: scrolls inside the dialog. */
 .pr-research-body {
   margin: 0;
@@ -108,70 +96,28 @@
   white-space: pre-wrap;
   line-height: 1.5;
 }
-
 .pr-research-address {
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--muted);
   font-size: 13px;
 }
-
 .pr-research-tools {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
-
 /* The map picker is the one wide control in the heading; the icon buttons keep their size. */
 .pr-research-pick {
   min-width: 0;
   max-width: 180px;
 }
-
-/* Rows are separated by hairlines, not boxes. Each row leads with the title, and its distance sits
-   in a quiet right-hand column so the steps line up down the list. */
-.pr-research-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.pr-research-list li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 0;
-  border-top: 1px solid var(--hair);
-}
-
-.pr-research-list li:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.pr-research-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .pr-research-title {
   min-width: 0;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-
-.pr-research-steps {
-  flex: none;
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
 /* A map note under its row: three lines unless opened, then all of it. Line breaks are kept. */
 .pr-research-note {
   margin: 4px 0 0;
@@ -184,24 +130,14 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
 .pr-research-note-open {
   display: block;
   overflow: visible;
 }
-
-.pr-research-limit {
-  margin: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--hair);
-  font-size: 12px;
-}
-
 /* Beside the body, after the fields: the body keeps the room. */
 .pr-main-editor .pr-research {
   order: 2;
 }
-
 /* Says which idea and map the draft comes from. It sits in the title's column and gutter, so the
    two read as one piece, and its link goes back to the idea. */
 .pr-plan-context {
@@ -216,25 +152,19 @@
   color: var(--muted);
   font-size: 13px;
 }
-
 .pr-plan-context p {
   margin: 0;
 }
-
+/* The formatting bar and the status line float over the text as frosted pills, so the body gets
+   the module's whole height; the text leaves room for them at its top and bottom. */
 .pr-body-module {
   flex: 1 1 400px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  position: relative;
+  align-items: center;
 }
-
-.pr-body-module .pe-editor {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  flex: 1;
-}
-
 .pr-foot {
   display: flex;
   gap: 6px;
@@ -242,7 +172,6 @@
   padding: 8px 12px;
   border-top: 1px solid var(--hair);
 }
-
 .pr-foot-item,
 .pr-foot .pe-status {
   height: 24px;
@@ -255,16 +184,13 @@
   color: var(--muted);
   margin: 0;
 }
-
 .pr-focus .pr-fields,
 .pr-focus .pr-inspector {
   display: none;
 }
-
 .pr-no-inspector .pr-inspector {
   display: none;
 }
-
 .pr-inspector {
   flex: 0 1 360px;
   min-width: 300px;
@@ -272,7 +198,6 @@
   flex-direction: column;
   overflow: hidden;
 }
-
 .pr-inspector-in {
   display: flex;
   flex-direction: column;
@@ -281,18 +206,15 @@
   min-height: 0;
   flex: 1;
 }
-
 .pr-inspector-body {
   overflow: auto;
   min-height: 240px;
 }
-
 .pr-inspector-body .pe-preview {
   border: 0;
   background: none;
   padding: 0;
 }
-
 .pr-seg-count {
   font-size: 10px;
   font-weight: 700;
@@ -301,14 +223,12 @@
   border-radius: 7px;
   padding: 0 5px;
 }
-
 @media (max-width: 900px) {
   .pr-fields,
   .pr-inspector {
     flex-basis: 100%;
   }
 }
-
 /* The editor fills the window; each module scrolls on its own, so the body and the preview never push the form away. */
 .pr-main-editor {
   overflow: hidden;
@@ -316,7 +236,6 @@
   flex-direction: column;
   padding: 10px;
 }
-
 .pr-main-editor .pr-entry {
   flex: 1;
   min-height: 0;
@@ -324,60 +243,55 @@
   gap: 8px;
   overflow: hidden;
 }
-
 .pr-main-editor .pr-entry > *:not(.pr-work) {
   flex: none;
 }
-
 .pr-main-editor .pr-path {
   padding: 0 4px;
 }
-
+/* ===== The writing page (flat design language) =====
+   The text comes first: one centred column, the title written on the page, and the fields and
+   the preview are drawers on the right, closed until asked for. */
 .pr-main-editor .pr-work {
   flex: 1;
   min-height: 0;
   flex-wrap: nowrap;
+  gap: 0;
 }
-
 .pr-main-editor :is(.pr-fields, .pr-body-module, .pr-inspector) {
   max-height: 100%;
   min-height: 0;
 }
-
 .pr-main-editor .pr-fields {
   overflow-y: auto;
   overscroll-behavior: contain;
+  flex: 0 0 360px;
+  order: 2;
 }
-
 .pr-main-editor .pr-body-module {
   overflow: hidden;
+  order: 1;
 }
-
 .pr-main-editor .pr-body-module .pe-editor {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
 }
-
 .pr-main-editor .pr-body-module .cm-editor {
   height: 100%;
 }
-
 .pr-main-editor .pr-body-module .cm-scroller {
   overflow: auto;
 }
-
 .pr-main-editor .pr-inspector-in {
   min-height: 0;
 }
-
 .pr-main-editor .pr-inspector-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-
 @media (max-width: 900px) {
   .pr-main-editor {
     overflow-y: auto;
@@ -387,7 +301,6 @@
     flex-wrap: wrap;
   }
 }
-
 /* Focus mode: a narrow, centred column. */
 .pr-focus .cm-content {
   max-width: 46rem;
@@ -395,12 +308,10 @@
   padding-top: 12vh;
   padding-bottom: 50vh;
 }
-
 .pr-inspector[style*="flex-basis"] {
   flex-grow: 0;
   flex-shrink: 0;
 }
-
 /* Wide preview: the fields fold away; the body and the inspector share the window. */
 .pr-wide-preview .pr-fields {
   display: none;
@@ -409,26 +320,32 @@
 .pr-wide-preview .pr-inspector {
   flex: 1 1 0;
 }
-
 /* The formatting bar and the status line float over the text as frosted pills, so the body gets
    the module's whole height; the text leaves room for them at its top and bottom. */
 .pr-body-module {
+  flex: 1 1 400px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   position: relative;
+  align-items: center;
 }
 /* More specific than the editor's own .pe-editor .cm-content padding. The text starts under the
    toolbar pill and stops above the status pills, with the same 20px sides as the pills' edge. */
+/* The text starts right under the title; the bottom leaves room for the bar and the pills. */
 .pr-body-module .pe-editor .cm-content {
   padding: 58px 20px 60px;
+  padding-top: 10px;
 }
 .pr-body-module .pr-foot {
   position: absolute;
   left: 14px;
   right: 14px;
   bottom: 10px;
-  z-index: 5;
   padding: 0;
   border-top: 0;
   pointer-events: none;
+  z-index: 9;
 }
 .pr-body-module .pr-foot > * {
   pointer-events: auto;
@@ -450,26 +367,29 @@
   padding-top: 12vh;
   padding-bottom: 50vh;
 }
-
 /* ===== The writing page (flat design language) =====
    The text comes first: one centred column, the title written on the page, and the fields and
    the preview are drawers on the right, closed until asked for. */
 .pr-main-editor .pr-work {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
   gap: 0;
 }
+/* The formatting bar and the status line float over the text as frosted pills, so the body gets
+   the module's whole height; the text leaves room for them at its top and bottom. */
 .pr-body-module {
+  flex: 1 1 400px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
   align-items: center;
 }
 .pr-body-module .pe-editor-wrap,
 .pr-body-module .pe-editor {
   width: 100%;
   max-width: 46rem;
-}
-.pr-body-module .pe-editor-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
 }
 /* The drawers: a hairline on their left edge, on the page like everything else. */
 .pr-main-editor .pr-fields,
@@ -478,6 +398,8 @@
   padding-left: 14px;
 }
 .pr-main-editor .pr-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
   flex: 0 0 360px;
   order: 2;
 }
@@ -485,9 +407,9 @@
   order: 2;
 }
 .pr-main-editor .pr-body-module {
+  overflow: hidden;
   order: 1;
 }
-
 /* Narrow windows: the page keeps the whole width and the drawers float over it from the right when
    toggled (they're closed until then). */
 @media (max-width: 900px) {
@@ -517,7 +439,6 @@
     display: none;
   }
 }
-
 /* ===== One page that scrolls =====
    The title and the text scroll together as a single page, so the title leaves with the first
    lines instead of the text running under it. The pills stay put over it. */
@@ -526,8 +447,6 @@
   min-height: 0;
   width: 100%;
   box-sizing: border-box;
-  /* A gutter each side (the same on both, so the column stays centred): the outline rail lives in
-     the left one and the text never runs under it, even with a drawer open. */
   padding: 0 48px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -550,18 +469,27 @@
   min-height: 100%;
   overflow: visible;
 }
+/* More specific than the editor's own .pe-editor .cm-content padding. The text starts under the
+   toolbar pill and stops above the status pills, with the same 20px sides as the pills' edge. */
 /* The text starts right under the title; the bottom leaves room for the bar and the pills. */
 .pr-body-module .pe-editor .cm-content {
+  padding: 58px 20px 60px;
   padding-top: 10px;
 }
-
 /* ===== Drawer pills, at the foot of the page ===== */
 .pr-foot-pills {
   display: inline-flex;
   gap: 6px;
 }
 .pr-body-module .pr-foot {
-  z-index: 9; /* above a floating drawer, so its toggle stays reachable */
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  padding: 0;
+  border-top: 0;
+  pointer-events: none;
+  z-index: 9;
 }
 .pr-foot-toggle {
   gap: 6px;
@@ -586,12 +514,10 @@
     padding-bottom: 52px; /* clear of the pills */
   }
 }
-
 /* The shortcut hint sits apart from the button's label. */
 .pr-header button kbd {
   margin-left: 8px;
 }
-
 /* ===== A page to read while you write =====
    Prose in the app face, roomier lines; code stays monospace (highlight.ts). */
 .pr-main-editor .pr-body-module .pe-editor .cm-editor {
@@ -609,7 +535,6 @@
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--panel) 85%);
 }
-
 /* CodeMirror sets its own monospace on the scroller, so the prose face goes there. */
 .pr-main-editor .pr-body-module .pe-editor .cm-scroller {
   font-family: var(--font-ui);
@@ -677,13 +602,11 @@
     display: none;
   }
 }
-
 /* A collection with no title field starts straight on the text: it gets the same room above it
    the title would have, so the first line and the caret clear the header's blur. */
 .pr-main-editor .pr-page-scroll:not(:has([data-page-title])) {
   padding-top: 40px;
 }
-
 /* The file name a collection builds for itself: the name it would get now, then how it is made. */
 .pr-filename {
   display: flex;

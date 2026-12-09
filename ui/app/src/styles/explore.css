@@ -2,31 +2,34 @@
 .ex {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   min-height: 0;
   height: 100%;
+  box-sizing: border-box;
+  gap: 0;
+  padding-top: 56px;
 }
 .ex-panes {
   display: flex;
-  gap: 10px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  gap: 0;
 }
 .ex-grow {
   flex: 1;
 }
 .ex-lists {
-  flex: 0 0 300px;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  flex: 0 0 280px;
+  border-right: 1px solid var(--hair);
 }
 .ex-lsearch {
   flex: none;
-  margin: 8px 8px 0;
+  margin: 6px 12px 4px;
 }
 .ex-none {
   margin: 0;
@@ -38,10 +41,10 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 4px 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  padding: 4px 8px 12px;
+  gap: 0;
 }
 .ex-lscroll > div {
   display: contents;
@@ -51,7 +54,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--faint);
-  padding: 10px 6px 4px;
+  padding: 14px 2px 6px;
 }
 .ex-lt {
   display: flex;
@@ -80,10 +83,10 @@
   position: relative;
 }
 .ex-h {
-  padding: 16px 18px 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 8px 22px 12px;
   border-bottom: 1px solid var(--hair);
 }
 .ex-ht {
@@ -118,21 +121,25 @@
   overflow: auto;
   flex: 1;
   min-height: 0;
-  padding: 4px 8px 8px;
+  padding: 0 14px 16px 18px;
 }
 .ex-row {
   display: grid;
   grid-template-columns: 28px 28px minmax(0, 1fr) auto;
   gap: 4px 10px;
   align-items: center;
-  padding: 8px;
-  border-radius: 10px;
+  border-radius: 0;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--hair);
 }
 .ex-row:hover {
-  background: var(--sunk);
+  border-radius: 8px;
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 .ex-row.sel {
-  background: var(--accent-weak);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  box-shadow: none;
 }
 .ex-row .ctl-ftile {
   width: 28px;
@@ -178,10 +185,10 @@
   padding: 0 10px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--green);
   min-width: 96px;
   justify-content: center;
   box-sizing: border-box;
+  color: var(--muted);
 }
 .ex-ferr {
   grid-column: 3 / -1;
@@ -212,7 +219,6 @@
   justify-content: center;
   padding: 12px;
 }
-
 .ex-folder {
   flex: 1 1 200px;
   max-width: 280px;
@@ -240,17 +246,18 @@
   line-height: 1.5;
 }
 .ex-welcome {
-  padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   overflow: auto;
   flex: 1;
   min-height: 0;
+  padding: 28px 28px 32px;
+  gap: 18px;
+  max-width: 680px;
 }
 .ex-welcome h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 20px;
 }
 .ex-welcome p {
   margin: 0;
@@ -259,23 +266,27 @@
   max-width: 560px;
 }
 .ex-sugg {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px;
-}
-.ex-sg {
-  border: 1px solid var(--hair);
-  border-radius: 12px;
-  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  background: var(--panel);
-  align-items: flex-start;
+  gap: 0;
+  border-bottom: 1px solid var(--hair);
+}
+.ex-sg {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-radius: 0;
+  background: none;
 }
 .ex-hint {
   font-size: 12px;
   color: var(--faint);
+  margin: 0;
 }
 @media (max-width: 900px) {
   .ex-panes {
@@ -285,4 +296,36 @@
     flex: 0 0 auto;
     max-height: 220px;
   }
+}
+/* Explore on the flat page: lists on the left, the open list on the right, one hairline between. */
+.pr-pane > .pr-main:has(> .ex) {
+  padding: 0;
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .ex-lists {
+    border-right: 0;
+    border-bottom: 1px solid var(--hair);
+  }
+}
+/* A list is a title and a line, the open one a quiet fill. */
+/* Each list row keeps its height in the scrolling column; without this the rows shrink and their text overlaps. */
+.ex-lscroll [role="option"] {
+  flex: none;
+}
+/* The open list: a header, then feeds between hairlines. */
+/* Hover is a faint wash; the open or selected one is a clearly stronger fill. No edge or outline. */
+.ex-row.sel:hover {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+/* Welcome: a short explanation and three places to start, as rows between hairlines. */
+.ex-sg-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ex-sg-text b {
+  font-weight: 600;
 }

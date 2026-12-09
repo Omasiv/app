@@ -3,13 +3,11 @@
 :root {
   --pblur-tint: color-mix(in srgb, var(--frost) 45%, transparent);
 }
-
 /* 1. The sidebar dock: when the settings view hides the account button and nothing else is in it,
    the empty card goes too. */
 .pr-sidebar-dock:not(:has(> :not([hidden]):not(:empty))) {
   display: none;
 }
-
 /* 2. The header runs across the top of the window. The sidebar starts below it; the work area
    runs up under it (shell.css), so the page scrolls under the header, blurred. */
 .pr-app > .pr-header {
@@ -50,7 +48,6 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 65%);
   mask-image: linear-gradient(to bottom, #000 25%, transparent 65%);
 }
-
 /* The header pills look like the other floating pills: frosted panel, hairline, shadow. */
 .pr-header-where,
 .pr-search {

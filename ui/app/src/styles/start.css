@@ -37,9 +37,6 @@
   color: var(--muted);
   font-size: 12.5px;
 }
-.pr-start .lib-fld.lib-url {
-  height: 40px;
-}
 .pr-start-row {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
