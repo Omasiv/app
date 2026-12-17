@@ -1,0 +1,505 @@
+// Spike for ADR 0007: does go-git v6 beta.2 express a leased, atomic, expected-old-value push
+// against a real smart-HTTP server? Runs against a dummy omasiv site repository served by
+// `git http-backend`. Not product code; lives outside the repo.
+package main
+
+import (
+	"bytes"
+	"compress/gzip"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	git "github.com/go-git/go-git/v6"
+	"github.com/go-git/go-git/v6/config"
+	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v6/plumbing/filemode"
+	"github.com/go-git/go-git/v6/plumbing/object"
+	"github.com/go-git/go-git/v6/plumbing/protocol/packp"
+)
+
+const (
+	draftRef   = "refs/heads/omasiv/drafts/posts/hello"
+	publishRef = "refs/heads/main"
+	sig        = "Spike <spike@example.invalid>"
+)
+
+var sigTime = time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
+
+// ---- server -------------------------------------------------------------------------------
+
+type server struct {
+	root string // GIT_PROJECT_ROOT
+	srv  *httptest.Server
+	// beforeReceive runs once, after the client's receive-pack request arrives and before the
+	// server reads its commands: it simulates another device pushing in between.
+	beforeReceive func()
+	receiveCalls  int
+}
+
+func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	if r.Header.Get("Content-Encoding") == "gzip" {
+		zr, err := gzip.NewReader(bytes.NewReader(body))
+		if err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		body, _ = io.ReadAll(zr)
+	}
+	if strings.HasSuffix(r.URL.Path, "/git-receive-pack") && r.Method == http.MethodPost {
+		s.receiveCalls++
+		if s.beforeReceive != nil {
+			f := s.beforeReceive
+			s.beforeReceive = nil
+			f()
+		}
+	}
+	cmd := exec.Command("git", "http-backend")
+	cmd.Env = append(os.Environ(),
+		"GIT_PROJECT_ROOT="+s.root,
+		"GIT_HTTP_EXPORT_ALL=1",
+		"PATH_INFO="+r.URL.Path,
+		"REQUEST_METHOD="+r.Method,
+		"QUERY_STRING="+r.URL.RawQuery,
+		"CONTENT_TYPE="+r.Header.Get("Content-Type"),
+		"CONTENT_LENGTH="+strconv.Itoa(len(body)),
+		"REMOTE_USER=spike",
+		"REMOTE_ADDR=127.0.0.1",
+	)
+	cmd.Stdin = bytes.NewReader(body)
+	out, err := cmd.Output()
+	if err != nil {
+		http.Error(w, "http-backend: "+err.Error(), 500)
+		return
+	}
+	headerEnd := bytes.Index(out, []byte("\r\n\r\n"))
+	sepLen := 4
+	if headerEnd < 0 {
+		headerEnd = bytes.Index(out, []byte("\n\n"))
+		sepLen = 2
+	}
+	if headerEnd < 0 {
+		http.Error(w, "bad cgi output", 500)
+		return
+	}
+	status := 200
+	for _, line := range strings.Split(string(out[:headerEnd]), "\n") {
+		line = strings.TrimSpace(line)
+		k, v, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		if k == "Status" {
+			status, _ = strconv.Atoi(strings.Fields(v)[0])
+			continue
+		}
+		w.Header().Set(k, v)
+	}
+	w.WriteHeader(status)
+	w.Write(out[headerEnd+sepLen:])
+}
+
+// ---- dummy site repository ----------------------------------------------------------------
+
+func run(dir string, args ...string) string {
+	cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=Spike", "-c", "user.email=spike@example.invalid"}, args...)...)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		panic(fmt.Sprintf("git %v in %s: %v\n%s", args, dir, err, out))
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// buildSite creates a bare repo served at root/site.git: a publish branch with a site config and
+// two entries, plus one draft branch whose commit carries the trailers from ADR 0008.
+func buildSite(base string) (root string) {
+	root = filepath.Join(base, "served")
+	bare := filepath.Join(root, "site.git")
+	src := filepath.Join(base, "site-src")
+	must(os.MkdirAll(src, 0o755))
+	run(src, "init", "-q", "-b", "main")
+	write(filepath.Join(src, "omasiv.yml"), "name: Dummy Site\ngenerator: hugo\n")
+	write(filepath.Join(src, "hello.md"), "---\ntitle: Hello\n---\nFirst post.\n")
+	write(filepath.Join(src, "about.md"), "---\ntitle: About\n---\nAbout.\n")
+	run(src, "add", ".")
+	run(src, "commit", "-q", "-m", "Initial site")
+	base0 := run(src, "rev-parse", "HEAD")
+	run(src, "checkout", "-q", "-b", "omasiv/drafts/posts/hello")
+	write(filepath.Join(src, "hello.md"), "---\ntitle: Hello\n---\nFirst post, drafted.\n")
+	run(src, "commit", "-q", "-am", "Save draft\n\nDraft-Base: "+base0+"\nDraft-Touched: hello.md")
+	run(src, "checkout", "-q", "main")
+	must(os.MkdirAll(root, 0o755))
+	run(base, "clone", "-q", "--bare", src, bare)
+	run(bare, "config", "http.receivepack", "true")
+	run(bare, "config", "uploadpack.allowFilter", "true")
+	return root
+}
+
+// ---- helpers for building commits without a worktree --------------------------------------
+
+func writeObj(r *git.Repository, t plumbing.ObjectType, enc func(plumbing.EncodedObject) error) plumbing.Hash {
+	o := r.Storer.NewEncodedObject()
+	o.SetType(t)
+	must(enc(o))
+	h, err := r.Storer.SetEncodedObject(o)
+	must(err)
+	return h
+}
+
+// commitFile makes a commit on top of parent (zero = root) that sets one top-level file,
+// keeping every other entry of parent's tree. Flat trees only: this is a spike.
+func commitFile(r *git.Repository, parent plumbing.Hash, name, content, msg string) plumbing.Hash {
+	blob := writeObj(r, plumbing.BlobObject, func(o plumbing.EncodedObject) error {
+		w, err := o.Writer()
+		if err != nil {
+			return err
+		}
+		defer w.Close()
+		_, err = w.Write([]byte(content))
+		return err
+	})
+	var entries []object.TreeEntry
+	var parents []plumbing.Hash
+	if !parent.IsZero() {
+		parents = []plumbing.Hash{parent}
+		pc, err := object.GetCommit(r.Storer, parent)
+		must(err)
+		pt, err := pc.Tree()
+		must(err)
+		for _, e := range pt.Entries {
+			if e.Name != name {
+				entries = append(entries, e)
+			}
+		}
+	}
+	entries = append(entries, object.TreeEntry{Name: name, Mode: filemode.Regular, Hash: blob})
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
+	tree := writeObj(r, plumbing.TreeObject, (&object.Tree{Entries: entries}).Encode)
+	s := object.Signature{Name: "Spike", Email: "spike@example.invalid", When: sigTime}
+	c := &object.Commit{Author: s, Committer: s, Message: msg, TreeHash: tree, ParentHashes: parents}
+	return writeObj(r, plumbing.CommitObject, c.Encode)
+}
+
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func write(path, content string) {
+	must(os.MkdirAll(filepath.Dir(path), 0o755))
+	must(os.WriteFile(path, []byte(content), 0o644))
+}
+
+// ---- scenarios ----------------------------------------------------------------------------
+
+type result struct {
+	name    string
+	outcome string
+	pass    bool
+}
+
+func remoteRef(bare, ref string) string {
+	cmd := exec.Command("git", "--git-dir", bare, "rev-parse", "--verify", "-q", ref)
+	out, err := cmd.Output()
+	if err != nil {
+		return "<absent>"
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func clone(url, dir string) *git.Repository {
+	r, err := git.PlainClone(dir, &git.CloneOptions{URL: url, Filter: packp.FilterBlobNone(), SingleBranch: false, Tags: git.NoTags, NoCheckout: true})
+	if err != nil {
+		panic(fmt.Sprintf("clone %s: %v", url, err))
+	}
+	return r
+}
+
+
+func main() {
+	if len(os.Args) > 2 && os.Args[1] == "serve" {
+		srv := &server{root: os.Args[2]}
+		panic(http.ListenAndServe(os.Args[3], srv))
+	}
+	base, err := filepath.Abs("work")
+	must(err)
+	os.RemoveAll(base)
+	must(os.MkdirAll(base, 0o755))
+	root := buildSite(base)
+	bare := filepath.Join(root, "site.git")
+	srv := &server{root: root}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	url := ts.URL + "/site.git"
+
+	fmt.Println("dummy site:", bare)
+	fmt.Println("publish main:", remoteRef(bare, publishRef))
+	fmt.Println("draft:       ", remoteRef(bare, draftRef))
+	fmt.Println()
+
+	var results []result
+	add := func(name, outcome string, pass bool) {
+		results = append(results, result{name, outcome, pass})
+		fmt.Printf("[%s] %s\n    %s\n", map[bool]string{true: "PASS", false: "FAIL"}[pass], name, outcome)
+	}
+
+	// S0: clone with blob:none and full history works over HTTP.
+	{
+		dir := filepath.Join(base, "dev-a-0")
+		r := clone(url, dir)
+		cfg, _ := r.Storer.Config()
+		_ = cfg
+		h, herr := r.Reference(plumbing.ReferenceName("refs/remotes/origin/omasiv/drafts/posts/hello"), true)
+		must(herr)
+		n := 0
+		iter, _ := r.Log(&git.LogOptions{From: h.Hash()})
+		iter.ForEach(func(*object.Commit) error { n++; return nil })
+		// S0b: a blob that a blob:none clone did not fetch is absent locally.
+		_, berr := r.Storer.EncodedObject(plumbing.BlobObject, plumbing.NewHash(run(bare, "rev-parse", draftRef+":hello.md")))
+		add("S0b read a blob not fetched by blob:none clone", fmt.Sprintf("local read err=%v", berr), berr != nil)
+		add("S0 clone with blob:none, full history", fmt.Sprintf("draft log has %d commits (history local)", n), n >= 2)
+	}
+
+	// S1: lease matches what the device believes; push succeeds.
+	{
+		dir := filepath.Join(base, "dev-a-1")
+		r := clone(url, dir)
+		tip := remoteRef(bare, draftRef)
+		newc := commitFile(r, plumbing.NewHash(tip), "hello.md", "---\ntitle: Hello\n---\nSecond draft.\n", "Save draft\n\nDraft-Base: x\nDraft-Touched: hello.md")
+		err := r.Push(&git.PushOptions{
+			RemoteName:     "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(newc.String() + ":" + draftRef)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef), Hash: plumbing.NewHash(tip)},
+		})
+		got := remoteRef(bare, draftRef)
+		add("S1 lease = current remote, push succeeds", fmt.Sprintf("err=%v remote=%s want=%s", err, got, newc), err == nil && got == newc.String())
+	}
+
+	// S2: remote moved (device B pushed); device A's tracking ref is stale; lease is the zero hash
+	// (go-git's "not set" value) so go-git falls back to the tracking ref. Expect rejection.
+	{
+		dir := filepath.Join(base, "dev-a-2")
+		r := clone(url, dir)
+		stale := remoteRef(bare, draftRef)
+		// device B: a git CLI clone that pushes a new draft commit
+		b := filepath.Join(base, "dev-b-2")
+		run(base, "clone", "-q", url, b)
+		run(b, "switch", "-q", "omasiv/drafts/posts/hello")
+		write(filepath.Join(b, "hello.md"), "device B edit\n")
+		run(b, "commit", "-q", "-am", "B edit")
+		run(b, "push", "-q", "origin", "omasiv/drafts/posts/hello")
+		bTip := remoteRef(bare, draftRef)
+
+		newc := commitFile(r, plumbing.NewHash(stale), "hello.md", "device A edit\n", "A edit")
+		err := r.Push(&git.PushOptions{
+			RemoteName:     "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(newc.String() + ":" + draftRef)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef)},
+		})
+		got := remoteRef(bare, draftRef)
+		add("S2 stale tracking ref, lease unset (zero hash)", fmt.Sprintf("err=%v remote=%s (B tip=%s)", err, got, bTip), err != nil && got == bTip)
+	}
+
+	// S3: device A names the hash it believes (stale), explicit lease. Expect rejection.
+	{
+		dir := filepath.Join(base, "dev-a-3")
+		r := clone(url, dir)
+		believed := remoteRef(bare, draftRef)
+		b := filepath.Join(base, "dev-b-3")
+		run(base, "clone", "-q", url, b)
+		run(b, "switch", "-q", "omasiv/drafts/posts/hello")
+		write(filepath.Join(b, "hello.md"), "device B again\n")
+		run(b, "commit", "-q", "-am", "B again")
+		run(b, "push", "-q", "origin", "omasiv/drafts/posts/hello")
+		bTip := remoteRef(bare, draftRef)
+		newc := commitFile(r, plumbing.NewHash(believed), "hello.md", "device A again\n", "A again")
+		err := r.Push(&git.PushOptions{
+			RemoteName:     "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(newc.String() + ":" + draftRef)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef), Hash: plumbing.NewHash(believed)},
+		})
+		got := remoteRef(bare, draftRef)
+		add("S3 explicit stale lease hash", fmt.Sprintf("err=%v remote=%s (B tip=%s)", err, got, bTip), err != nil && got == bTip)
+	}
+
+	// S4: race between advertisement and receive. The client reads the remote (lease = X), then
+	// device B moves the ref to Y before the server processes the commands. The server must reject
+	// because the command's old value (X) no longer matches. This is the case client checks cannot
+	// catch.
+	{
+		dir := filepath.Join(base, "dev-a-4")
+		r := clone(url, dir)
+		tip := remoteRef(bare, draftRef)
+		newc := commitFile(r, plumbing.NewHash(tip), "hello.md", "device A race\n", "A race")
+		b := filepath.Join(base, "dev-b-4")
+		run(base, "clone", "-q", url, b)
+		run(b, "switch", "-q", "omasiv/drafts/posts/hello")
+		write(filepath.Join(b, "hello.md"), "device B race\n")
+		run(b, "commit", "-q", "-am", "B race")
+		bRaceCommit := run(b, "rev-parse", "HEAD")
+		run(b, "push", "-q", "origin", "HEAD:refs/heads/race-tmp-4")
+		srv.beforeReceive = func() {
+			// Move the ref on the server directly, as a concurrent push would.
+			run(bare, "update-ref", draftRef, bRaceCommit, tip)
+		}
+		err := r.Push(&git.PushOptions{
+			RemoteName:     "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(newc.String() + ":" + draftRef)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef), Hash: plumbing.NewHash(tip)},
+		})
+		got := remoteRef(bare, draftRef)
+		add("S4 server-side race after advertisement", fmt.Sprintf("err=%v remote=%s (race tip=%s)", err, got, bRaceCommit), err != nil && got == bRaceCommit)
+	}
+
+	// S5: atomic two-ref push (publish branch + draft), where the draft lease is stale. Expect
+	// neither ref to move.
+	{
+		dir := filepath.Join(base, "dev-a-5")
+		r := clone(url, dir)
+		mainTip := remoteRef(bare, publishRef)
+		draftTip := remoteRef(bare, draftRef)
+		mainNew := commitFile(r, plumbing.NewHash(mainTip), "about.md", "---\ntitle: About\n---\nAbout, updated.\n", "Publish")
+		draftNew := commitFile(r, plumbing.NewHash(draftTip), "hello.md", "stale draft\n", "Draft")
+		b := filepath.Join(base, "dev-b-5")
+		run(base, "clone", "-q", url, b)
+		run(b, "switch", "-q", "omasiv/drafts/posts/hello")
+		write(filepath.Join(b, "hello.md"), "B moved the draft\n")
+		run(b, "commit", "-q", "-am", "B moved")
+		run(b, "push", "-q", "origin", "omasiv/drafts/posts/hello")
+		bDraft := remoteRef(bare, draftRef)
+		err := r.Push(&git.PushOptions{
+			RemoteName: "origin",
+			RefSpecs: []config.RefSpec{
+				config.RefSpec(mainNew.String() + ":" + publishRef),
+				config.RefSpec(draftNew.String() + ":" + draftRef),
+			},
+			Atomic:         true,
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef), Hash: plumbing.NewHash(draftTip)},
+		})
+		gotMain := remoteRef(bare, publishRef)
+		gotDraft := remoteRef(bare, draftRef)
+		add("S5 atomic two-ref push, one lease stale", fmt.Sprintf("err=%v main=%s (unchanged=%v) draft=%s (B=%s)", err, gotMain, gotMain == mainTip, gotDraft, bDraft), err != nil && gotMain == mainTip && gotDraft == bDraft)
+	}
+
+	// S6: atomic two-ref push, race on the second ref after advertisement (server side). Expect
+	// neither ref to move.
+	{
+		dir := filepath.Join(base, "dev-a-6")
+		r := clone(url, dir)
+		mainTip := remoteRef(bare, publishRef)
+		draftTip := remoteRef(bare, draftRef)
+		mainNew := commitFile(r, plumbing.NewHash(mainTip), "about.md", "---\ntitle: About\n---\nAbout, v6.\n", "Publish 6")
+		draftNew := commitFile(r, plumbing.NewHash(draftTip), "hello.md", "draft v6\n", "Draft 6")
+		b := filepath.Join(base, "dev-b-6")
+		run(base, "clone", "-q", url, b)
+		run(b, "switch", "-q", "omasiv/drafts/posts/hello")
+		write(filepath.Join(b, "hello.md"), "B race 6\n")
+		run(b, "commit", "-q", "-am", "B race 6")
+		bRace := run(b, "rev-parse", "HEAD")
+		run(b, "push", "-q", "origin", "HEAD:refs/heads/race-tmp-6")
+		srv.beforeReceive = func() { run(bare, "update-ref", draftRef, bRace, draftTip) }
+		err := r.Push(&git.PushOptions{
+			RemoteName: "origin",
+			RefSpecs: []config.RefSpec{
+				config.RefSpec(mainNew.String() + ":" + publishRef),
+				config.RefSpec(draftNew.String() + ":" + draftRef),
+			},
+			Atomic:         true,
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef), Hash: plumbing.NewHash(draftTip)},
+		})
+		gotMain := remoteRef(bare, publishRef)
+		gotDraft := remoteRef(bare, draftRef)
+		add("S6 server-side race on one ref of an atomic push", fmt.Sprintf("err=%v main unchanged=%v draft=%s (race=%s)", err, gotMain == mainTip, gotDraft, bRace), err != nil && gotMain == mainTip && gotDraft == bRace)
+	}
+
+	// S7: create-only ("must not exist"). The draft does not exist; lease with the zero hash.
+	// go-git cannot express "absent" through the zero-hash default, so this checks what happens.
+	{
+		dir := filepath.Join(base, "dev-a-7")
+		r := clone(url, dir)
+		newBranch := "refs/heads/omasiv/drafts/posts/new"
+		newc := commitFile(r, plumbing.ZeroHash, "new.md", "new\n", "New draft")
+		err := r.Push(&git.PushOptions{
+			RemoteName:     "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(newc.String() + ":" + newBranch)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(newBranch)},
+		})
+		got := remoteRef(bare, newBranch)
+		add("S7 create-only lease on an absent ref", fmt.Sprintf("err=%v remote=%s want=%s", err, got, newc), err == nil && got == newc.String())
+	}
+
+	// S8: create-only race. Device B creates the ref after A's advertisement; A's push should be
+	// rejected by the server (cmd old = zero).
+	{
+		dir := filepath.Join(base, "dev-a-8")
+		r := clone(url, dir)
+		raceRef := "refs/heads/omasiv/drafts/posts/raced"
+		newc := commitFile(r, plumbing.ZeroHash, "raced.md", "A creates\n", "A creates")
+		b := filepath.Join(base, "dev-b-8")
+		run(base, "clone", "-q", url, b)
+		run(b, "switch", "-q", "-c", "omasiv/drafts/posts/raced")
+		write(filepath.Join(b, "raced.md"), "B creates\n")
+		run(b, "add", "-A")
+		run(b, "commit", "-q", "-m", "B creates")
+		bCreate := run(b, "rev-parse", "HEAD")
+		run(b, "push", "-q", "origin", "HEAD:refs/heads/race-tmp-8")
+		srv.beforeReceive = func() { run(bare, "update-ref", raceRef, bCreate, "0000000000000000000000000000000000000000") }
+		err := r.Push(&git.PushOptions{
+			RemoteName:     "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(newc.String() + ":" + raceRef)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(raceRef)},
+		})
+		got := remoteRef(bare, raceRef)
+		add("S8 create-only race (ref created by another device)", fmt.Sprintf("err=%v remote=%s (B=%s)", err, got, bCreate), err != nil && got == bCreate)
+	}
+
+	// S9: retry after a rejected lease: fetch, rebuild on the new tip, push again with the new
+	// lease. Expect success. This is the retry loop from ADR 0007.
+	{
+		dir := filepath.Join(base, "dev-a-9")
+		r := clone(url, dir)
+		stale := remoteRef(bare, draftRef)
+		b := filepath.Join(base, "dev-b-9")
+		run(base, "clone", "-q", url, b)
+		run(b, "switch", "-q", "omasiv/drafts/posts/hello")
+		write(filepath.Join(b, "hello.md"), "B nine\n")
+		run(b, "commit", "-q", "-am", "B nine")
+		run(b, "push", "-q", "origin", "omasiv/drafts/posts/hello")
+		// first attempt: stale, rejected
+		first := commitFile(r, plumbing.NewHash(stale), "hello.md", "A nine first\n", "A nine")
+		err1 := r.Push(&git.PushOptions{RemoteName: "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(first.String() + ":" + draftRef)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef), Hash: plumbing.NewHash(stale)}})
+		// retry: fetch, rebuild on the new tip, push with that tip as the lease
+		must(r.Fetch(&git.FetchOptions{RemoteName: "origin", Force: true}))
+		fresh := remoteRef(bare, draftRef)
+		second := commitFile(r, plumbing.NewHash(fresh), "hello.md", "A nine retry\n", "A nine retry")
+		err2 := r.Push(&git.PushOptions{RemoteName: "origin",
+			RefSpecs:       []config.RefSpec{config.RefSpec(second.String() + ":" + draftRef)},
+			ForceWithLease: &git.ForceWithLease{RefName: plumbing.ReferenceName(draftRef), Hash: plumbing.NewHash(fresh)}})
+		got := remoteRef(bare, draftRef)
+		add("S9 retry: fetch, rebuild, push with new lease", fmt.Sprintf("first err=%v; retry err=%v remote=%s", err1, err2, got), err1 != nil && err2 == nil && got == second.String())
+	}
+
+	fmt.Println()
+	pass := 0
+	for _, r := range results {
+		if r.pass {
+			pass++
+		}
+	}
+	fmt.Printf("%d/%d scenarios as expected\n", pass, len(results))
+	_ = time.Second
+	_ = strings.TrimSpace
+}

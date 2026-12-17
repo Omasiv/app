@@ -1,0 +1,28 @@
+dummy site: /private/tmp/claude-501/s/074954090540/scratchpad/leasespike/work/served/site.git
+publish main: 022a583ad2a1870ee6d792470cb403fcdd154f3e
+draft:        ea594acb8512b09a6b68f213faec472f6925e26c
+
+[PASS] S0b read a blob not fetched by blob:none clone
+    local read err=object not found
+[PASS] S0 clone with blob:none, full history
+    draft log has 2 commits (history local)
+[PASS] S1 lease = current remote, push succeeds
+    err=<nil> remote=5d79935087dba6b808a40976095efd220f774c3d want=5d79935087dba6b808a40976095efd220f774c3d
+[PASS] S2 stale tracking ref, lease unset (zero hash)
+    err=non-fast-forward update: refs/heads/omasiv/drafts/posts/hello remote=986d38fae248eb9d2487c1bf987beeecced6fad3 (B tip=986d38fae248eb9d2487c1bf987beeecced6fad3)
+[PASS] S3 explicit stale lease hash
+    err=non-fast-forward update: refs/heads/omasiv/drafts/posts/hello remote=46140e86be599617877cb93a420bca42126f8512 (B tip=46140e86be599617877cb93a420bca42126f8512)
+[PASS] S4 server-side race after advertisement
+    err=command error on refs/heads/omasiv/drafts/posts/hello: failed to update ref remote=ab4a72b67f85a4c072835855062a0030cedadf24 (race tip=ab4a72b67f85a4c072835855062a0030cedadf24)
+[PASS] S5 atomic two-ref push, one lease stale
+    err=non-fast-forward update: refs/heads/omasiv/drafts/posts/hello main=022a583ad2a1870ee6d792470cb403fcdd154f3e (unchanged=true) draft=db6924be2e92407e447e50d0ab9a6c921ebbd34c (B=db6924be2e92407e447e50d0ab9a6c921ebbd34c)
+[PASS] S6 server-side race on one ref of an atomic push
+    err=command error on refs/heads/main: atomic transaction failed main unchanged=true draft=c2a29bb614cc58f24e4769b002ad7f3c940d5751 (race=c2a29bb614cc58f24e4769b002ad7f3c940d5751)
+[PASS] S7 create-only lease on an absent ref
+    err=<nil> remote=573fe2154691c17bb34c3d20ef08b6f18606c46b want=573fe2154691c17bb34c3d20ef08b6f18606c46b
+[PASS] S8 create-only race (ref created by another device)
+    err=command error on refs/heads/omasiv/drafts/posts/raced: failed to update ref remote=29bddbc43d0e335bcd1e2bb024a569ba14ebcb6b (B=29bddbc43d0e335bcd1e2bb024a569ba14ebcb6b)
+[PASS] S9 retry: fetch, rebuild, push with new lease
+    first err=non-fast-forward update: refs/heads/omasiv/drafts/posts/hello; retry err=<nil> remote=e6b371e1bf9c0ee04281ab5954e574e58ed35403
+
+11/11 scenarios as expected

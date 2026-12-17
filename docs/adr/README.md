@@ -1,0 +1,20 @@
+# Architecture decisions
+
+Each ADR records one decision: the context, what was decided, the consequences and how to
+check it. Use [TEMPLATE.md](TEMPLATE.md) for a new one. The number is permanent; never reuse
+one. A decision that changes is a new ADR that supersedes the old one.
+
+| # | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-go-core-native-swift-shells.md) | One Go core, native Swift shells | accepted | 2026-12-16 |
+| [0002](0002-module-path-and-product-name.md) | Module path `github.com/Omasiv/app/core` and product name omasiv | accepted | 2026-12-16 |
+| [0003](0003-git-is-the-sync-layer.md) | Git is the sync layer, with no worktree | accepted | 2026-12-16 |
+| [0004](0004-partial-clone-with-full-history.md) | Partial clone with full history (`blob:none`), not depth 1 | accepted | 2026-12-16 |
+| [0005](0005-two-layer-git-design.md) | Two layers: a git-terms layer under a product layer | accepted | 2026-12-16 |
+| [0006](0006-merge-free-path-scoped-conflicts.md) | Merge-free sync with path-scoped conflicts | accepted | 2026-12-16 |
+| [0007](0007-leased-atomic-ref-updates.md) | Every ref update states the value it replaces (leased, atomic) | accepted (verified) | 2026-12-16 |
+| [0008](0008-drafts-as-branches-with-trailers.md) | Drafts are branches, described by commit trailers | accepted | 2026-12-16 |
+| [0009](0009-v1-scope-single-clone-mode.md) | v1 scope: one clone mode | accepted | 2026-12-16 |
+| [0010](0010-swift-bridge-basic-types-and-typed-errors.md) | Go-to-Swift boundary: basic types, typed errors, events | accepted | 2026-12-16 |
+| [0011](0011-host-os-pieces-as-core-interfaces.md) | OS pieces are interfaces defined by the core | accepted | 2026-12-16 |
+| [0012](0012-tests-use-in-process-git-server.md) | Tests use an in-process git server; no network in unit tests | accepted | 2026-12-16 |
