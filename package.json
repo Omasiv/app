@@ -1,0 +1,18 @@
+{
+  "name": "omasiv",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "core:build": "cd core && CGO_ENABLED=0 go build ./...",
+    "core:vet": "cd core && go vet ./...",
+    "core:test": "cd core && go test ./...",
+    "core:format:check": "cd core && test -z \"$(gofmt -l .)\"",
+    "apple:build": "xcodebuild -project apple/apple.xcodeproj -scheme Omasiv -configuration Debug CODE_SIGNING_ALLOWED=NO build",
+    "site:dev": "pnpm --filter ./site dev",
+    "site:build": "pnpm --filter ./site build",
+    "site:preview": "pnpm --filter ./site preview",
+    "build": "pnpm core:build && pnpm site:build",
+    "test": "pnpm core:vet && pnpm core:test",
+    "check": "pnpm core:format:check && pnpm test && pnpm site:build"
+  }
+}

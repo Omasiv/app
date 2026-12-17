@@ -1,0 +1,56 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+export async function getStaticPaths() {
+  const posts = (await getCollection("posts")).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+  );
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, older: posts[i + 1], newer: posts[i - 1] },
+  }));
+}
+
+const { post, older, newer } = Astro.props;
+const { Content } = await render(post);
+const formatDate = (date: Date) =>
+  date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const iso = post.data.date.toISOString().slice(0, 10);
+---
+
+<Base title={post.data.title} description={post.data.description ?? post.data.title} active="blog">
+  <main id="main" class="wrap-essay">
+    <article>
+      <div class="post-head">
+        <a class="quiet" href="/blog/" style="min-height: 44px;"><svg class="ico" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12 5l-5 5 5 5"></path></svg>Blog</a>
+        <h1 class="h1">{post.data.title}</h1>
+        {post.data.description && <p class="lede">{post.data.description}</p>}
+        <div class="meta"><time datetime={iso}>{formatDate(post.data.date)}</time></div>
+      </div>
+
+      <div class="prose essay">
+        <Content />
+      </div>
+
+      <footer class="post-end">
+        <div class="links" style="margin-top: 0;">
+          <a class="quiet" href="https://github.com/Omasiv/app/discussions">Reply in Discussions</a>
+          <a class="quiet" href="/rss.xml">Subscribe by RSS</a>
+        </div>
+        {
+          (older || newer) && (
+            <nav class="pn" aria-label="More posts">
+              {older && (
+                <a href={`/blog/${older.id}/`}><span>Older</span><b>{older.data.title}</b></a>
+              )}
+              {newer && (
+                <a class="next" href={`/blog/${newer.id}/`}><span>Newer</span><b>{newer.data.title}</b></a>
+              )}
+            </nav>
+          )
+        }
+      </footer>
+    </article>
+  </main>
+</Base>

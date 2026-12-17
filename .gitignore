@@ -1,0 +1,5 @@
+*.p8
+.env
+.env.*
+Brand
+node_modules/

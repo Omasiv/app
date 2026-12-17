@@ -1,0 +1,68 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  docs: CollectionEntry<"docs">[];
+  active?: string;
+}
+
+const { docs, active } = Astro.props;
+
+const groups: { title: string; items: CollectionEntry<"docs">[] }[] = [];
+for (const doc of docs) {
+  let group = groups.find((g) => g.title === doc.data.group);
+  if (!group) {
+    group = { title: doc.data.group, items: [] };
+    groups.push(group);
+  }
+  group.items.push(doc);
+}
+
+const activeDoc = docs.find((d) => d.id === active);
+const activeLabel = activeDoc?.data.title;
+---
+
+<nav aria-label="Documentation">
+  <div class="docnav-d">
+    {
+      groups.map((g) => (
+        <div>
+          <h2>{g.title}</h2>
+          <ul>
+            {g.items.map((doc) => {
+              const on = doc.id === active;
+              return (
+                <li>
+                  <a href={`/docs/${doc.id}/`} class={on ? "on" : undefined} aria-current={on ? "page" : undefined}>
+                    {doc.data.title}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+  <details class="docnav-m">
+    <summary>
+      <span>Docs</span>
+      {activeLabel && <> {activeLabel}</>}
+      <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5"></path></svg>
+    </summary>
+    <div style="padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 16px;">
+      {
+        groups.map((g) => (
+          <div class="docnav-list">
+            <h2>{g.title}</h2>
+            {g.items.map((doc) => (
+              <a href={`/docs/${doc.id}/`} class={doc.id === active ? "on" : undefined}>
+                {doc.data.title}
+              </a>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </details>
+</nav>

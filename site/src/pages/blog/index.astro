@@ -1,0 +1,54 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+const posts = (await getCollection("posts")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const formatDate = (date: Date) =>
+  date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+const years: { year: number; items: typeof posts }[] = [];
+for (const post of posts) {
+  const year = post.data.date.getUTCFullYear();
+  let group = years.find((y) => y.year === year);
+  if (!group) {
+    group = { year, items: [] };
+    years.push(group);
+  }
+  group.items.push(post);
+}
+---
+
+<Base title="Blog" description="Notes on building omasiv, written as it happens." active="blog">
+  <main id="main" class="wrap-prose">
+    <div class="page-head">
+      <h1 class="h1">Blog</h1>
+      <p class="lede">Notes on building omasiv, written as it happens.</p>
+      <div class="links" style="margin-top: 0;">
+        <a class="quiet" href="/rss.xml"><svg class="ico" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.5 4.5a11 11 0 0 1 11 11M4.5 9.5a6 6 0 0 1 6 6"></path><circle cx="5" cy="15" r="1"></circle></svg>RSS feed</a>
+        <a class="quiet" href="https://github.com/Omasiv/app/discussions">Discuss on GitHub</a>
+      </div>
+    </div>
+
+    {
+      years.map((y) => (
+        <>
+          <h2 class="year">{y.year}</h2>
+          <ol class="posts">
+            {y.items.map((post) => (
+              <li class="post">
+                <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+                <div>
+                  <h2><a href={`/blog/${post.id}/`}>{post.data.title}</a></h2>
+                  {post.data.description && <p>{post.data.description}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      ))
+    }
+  </main>
+</Base>
