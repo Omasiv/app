@@ -18,6 +18,8 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case noDraft = "noDraft"
     case noPublishBranch = "noPublishBranch"
     case unknown = "unknown"
+    case entryConflict = "entryConflict"
+    case readOnly = "readOnly"
 }
 
 struct Collection: Codable, Equatable {
@@ -101,4 +103,14 @@ struct DraftDetail: Codable, Equatable {
 
 struct SyncDetail: Codable, Equatable {
     let drafts: [DraftDetail]
+}
+
+struct EntryConflictDetail: Codable, Equatable {
+    let kind: String
+}
+
+struct Saved: Codable, Equatable {
+    let draft: String
+    let rev: String
+    let changed: Bool
 }

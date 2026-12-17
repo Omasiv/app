@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/wire"
@@ -47,6 +48,17 @@ func failureReply(err error) *Reply {
 	if errors.As(err, &re) {
 		r.Path = re.Path
 		r.Ref = re.Ref
+	}
+	var ec *content.ConflictError
+	if errors.As(err, &ec) {
+		r.Code = wire.CodeEntryConflict
+		r.Path = ec.Path
+		r.DetailJSON = encode(wire.EntryConflictDetail{Kind: ec.Kind})
+		return r
+	}
+	if errors.Is(err, content.ErrReadOnly) {
+		r.Code = wire.CodeReadOnly
+		return r
 	}
 	var c *site.Conflict
 	var sc *site.SyncConflict

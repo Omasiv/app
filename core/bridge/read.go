@@ -15,9 +15,10 @@ import (
 // its result as JSON in Value. None of them writes to the clone or to the network, except that a clone that is
 // missing blobs fetches the files it reads from origin.
 
-// openRead opens the clone at dir as the site with the given publish branch and draft prefix.
-func openRead(dir, branch, prefix string) (*site.Site, error) {
-	r, err := repo.Open(dir, repo.Options{})
+// openRead opens the clone at dir as the site with the given publish branch and draft prefix. Credentials are needed
+// because a blob-free clone fetches the files it reads from origin, and a private origin refuses without them.
+func openRead(dir, branch, prefix, username, token string) (*site.Site, error) {
+	r, err := repo.Open(dir, options(username, token, nil))
 	if err != nil {
 		return nil, err
 	}
@@ -31,8 +32,8 @@ type readState struct {
 	sch  schema.Schema
 }
 
-func loadState(dir, branch, prefix string) (readState, error) {
-	s, err := openRead(dir, branch, prefix)
+func loadState(dir, branch, prefix, username, token string) (readState, error) {
+	s, err := openRead(dir, branch, prefix, username, token)
 	if err != nil {
 		return readState{}, err
 	}
@@ -51,8 +52,8 @@ func loadState(dir, branch, prefix string) (readState, error) {
 }
 
 // Collections lists the collections the site's schema declares.
-func Collections(dir, branch, prefix string) *Reply {
-	st, err := loadState(dir, branch, prefix)
+func Collections(dir, branch, prefix, username, token string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -66,8 +67,8 @@ func Collections(dir, branch, prefix string) *Reply {
 }
 
 // Entries lists the entries of one collection, with their draft state. limit 0 means the default cap.
-func Entries(dir, branch, prefix, collection string, limit int) *Reply {
-	st, err := loadState(dir, branch, prefix)
+func Entries(dir, branch, prefix, username, token, collection string, limit int) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -109,8 +110,8 @@ func Entries(dir, branch, prefix, collection string, limit int) *Reply {
 }
 
 // Entry reads one entry: its draft version when a draft has one, else the publish branch's.
-func Entry(dir, branch, prefix, collection, path string) *Reply {
-	st, err := loadState(dir, branch, prefix)
+func Entry(dir, branch, prefix, username, token, collection, path string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -142,8 +143,8 @@ func Entry(dir, branch, prefix, collection, path string) *Reply {
 }
 
 // Drafts lists the site's unpublished drafts, oldest first as the site reports them.
-func Drafts(dir, branch, prefix string) *Reply {
-	s, err := openRead(dir, branch, prefix)
+func Drafts(dir, branch, prefix, username, token string) *Reply {
+	s, err := openRead(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -164,8 +165,8 @@ func Drafts(dir, branch, prefix string) *Reply {
 }
 
 // EntryLinks lists the links in one entry and the links to it from other entries.
-func EntryLinks(dir, branch, prefix, path string) *Reply {
-	st, err := loadState(dir, branch, prefix)
+func EntryLinks(dir, branch, prefix, username, token, path string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -183,8 +184,8 @@ func EntryLinks(dir, branch, prefix, path string) *Reply {
 }
 
 // BrokenLinks lists the internal links across the site that do not resolve.
-func BrokenLinks(dir, branch, prefix string) *Reply {
-	st, err := loadState(dir, branch, prefix)
+func BrokenLinks(dir, branch, prefix, username, token string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}

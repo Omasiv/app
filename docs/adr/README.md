@@ -49,3 +49,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0041](0041-links-and-backlinks.md) | Links, backlinks and broken links | accepted | 2026-12-17 |
 | [0042](0042-external-link-checks.md) | External link checks | accepted | 2026-12-17 |
 | [0043](0043-read-api-for-the-shells.md) | The read API for the shells | accepted | 2026-12-17 |
+| [0044](0044-write-api-for-the-shells.md) | The write API for the shells: edits, drafts and discard | accepted | 2026-12-17 |

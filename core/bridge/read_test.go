@@ -89,13 +89,13 @@ func TestCollectionsAndEntriesAreListed(t *testing.T) {
 	dir := cloneFor(t, readSite(t, srv, readFiles()))
 
 	var cs []wire.Collection
-	mustValue(t, Collections(dir, "main", "omasiv"), &cs)
+	mustValue(t, Collections(dir, "main", "omasiv", "", ""), &cs)
 	if len(cs) != 1 || cs[0].Name != "posts" || cs[0].URL != "/blog/{slug}/" || cs[0].Format != "yaml-frontmatter" {
 		t.Fatalf("collections = %+v", cs)
 	}
 
 	var list wire.EntryList
-	mustValue(t, Entries(dir, "main", "omasiv", "posts", 0), &list)
+	mustValue(t, Entries(dir, "main", "omasiv", "", "", "posts", 0), &list)
 	if len(list.Entries) != 2 || list.Truncated {
 		t.Fatalf("entries = %+v", list)
 	}
@@ -103,7 +103,7 @@ func TestCollectionsAndEntriesAreListed(t *testing.T) {
 		t.Fatalf("first entry = %+v", list.Entries[0])
 	}
 
-	if r := Entries(dir, "main", "omasiv", "nope", 0); r.Code != "notFound" {
+	if r := Entries(dir, "main", "omasiv", "", "", "nope", 0); r.Code != "notFound" {
 		t.Fatalf("unknown collection code = %q", r.Code)
 	}
 }
@@ -113,7 +113,7 @@ func TestEntryReadsTheBodyAndFieldsAsJSON(t *testing.T) {
 	dir := cloneFor(t, readSite(t, srv, readFiles()))
 
 	var e wire.Entry
-	mustValue(t, Entry(dir, "main", "omasiv", "posts", "content/posts/hello.md"), &e)
+	mustValue(t, Entry(dir, "main", "omasiv", "", "", "posts", "content/posts/hello.md"), &e)
 	if e.Source != "main" || e.Format != "yaml-frontmatter" || e.Ref.Collection != "posts" {
 		t.Fatalf("entry = %+v", e)
 	}
@@ -124,7 +124,7 @@ func TestEntryReadsTheBodyAndFieldsAsJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(e.FieldsJSON), &fields); err != nil || fields["title"] != "Hello" {
 		t.Fatalf("fields = %q (%v)", e.FieldsJSON, err)
 	}
-	if r := Entry(dir, "main", "omasiv", "posts", "content/posts/gone.md"); r.Code != "notFound" {
+	if r := Entry(dir, "main", "omasiv", "", "", "posts", "content/posts/gone.md"); r.Code != "notFound" {
 		t.Fatalf("missing entry code = %q (%s)", r.Code, r.Message)
 	}
 }
@@ -134,7 +134,7 @@ func TestLinksAndBrokenLinksAreListed(t *testing.T) {
 	dir := cloneFor(t, readSite(t, srv, readFiles()))
 
 	var el wire.EntryLinks
-	mustValue(t, EntryLinks(dir, "main", "omasiv", "content/posts/hello.md"), &el)
+	mustValue(t, EntryLinks(dir, "main", "omasiv", "", "", "content/posts/hello.md"), &el)
 	if len(el.Outgoing) != 2 || len(el.Incoming) != 1 {
 		t.Fatalf("links = out %d in %d", len(el.Outgoing), len(el.Incoming))
 	}
@@ -146,12 +146,12 @@ func TestLinksAndBrokenLinksAreListed(t *testing.T) {
 	}
 
 	var broken []wire.Link
-	mustValue(t, BrokenLinks(dir, "main", "omasiv"), &broken)
+	mustValue(t, BrokenLinks(dir, "main", "omasiv", "", ""), &broken)
 	if len(broken) != 1 || broken[0].URL != "/blog/nope/" {
 		t.Fatalf("broken = %+v", broken)
 	}
 
-	if r := EntryLinks(dir, "main", "omasiv", "content/posts/gone.md"); r.Code != "notFound" {
+	if r := EntryLinks(dir, "main", "omasiv", "", "", "content/posts/gone.md"); r.Code != "notFound" {
 		t.Fatalf("links of a missing entry code = %q", r.Code)
 	}
 }
@@ -162,13 +162,13 @@ func TestDraftsAreListedWithTheirTouchedPaths(t *testing.T) {
 	dir := cloneFor(t, url)
 
 	var none []wire.Draft
-	mustValue(t, Drafts(dir, "main", "omasiv"), &none)
+	mustValue(t, Drafts(dir, "main", "omasiv", "", ""), &none)
 	if len(none) != 0 {
 		t.Fatalf("drafts before any save = %+v", none)
 	}
 
 	// Save a draft through the content layer, from the clone the read operations use.
-	s, err := openRead(dir, "main", "omasiv")
+	s, err := openRead(dir, "main", "omasiv", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,11 +202,30 @@ func TestDraftsAreListedWithTheirTouchedPaths(t *testing.T) {
 	}
 
 	var drafts []wire.Draft
-	mustValue(t, Drafts(dir, "main", "omasiv"), &drafts)
+	mustValue(t, Drafts(dir, "main", "omasiv", "", ""), &drafts)
 	if len(drafts) != 1 || len(drafts[0].Touched) != 1 || drafts[0].Touched[0] != "content/posts/other.md" {
 		t.Fatalf("drafts = %+v", drafts)
 	}
 	if drafts[0].When == "" || drafts[0].Base == "" {
 		t.Fatalf("draft is missing its time or base: %+v", drafts[0])
+	}
+}
+
+// A private site refuses a read that has no credentials, and serves the same read with them (ADR 0044).
+func TestReadsNeedCredentialsForAPrivateSite(t *testing.T) {
+	srv := testgit.New(t)
+	url := readSite(t, srv, readFiles())
+	srv.RequireAuth("sid", "secret")
+	dir := filepath.Join(t.TempDir(), "private.git")
+	if r := Clone(url, dir, "sid", "secret", nil); r.Code != "" {
+		t.Fatalf("Clone with credentials: %s", r.Code)
+	}
+	if r := Entries(dir, "main", "omasiv", "", "", "posts", 0); r.Code != "auth" {
+		t.Fatalf("Entries without credentials = %q, want auth", r.Code)
+	}
+	var list wire.EntryList
+	mustValue(t, Entries(dir, "main", "omasiv", "sid", "secret", "posts", 0), &list)
+	if len(list.Entries) != 2 {
+		t.Fatalf("entries with credentials = %+v", list)
 	}
 }

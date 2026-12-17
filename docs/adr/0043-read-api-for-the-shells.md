@@ -31,6 +31,11 @@ through `core/bridge` (ADR 0010), so the layer is built there, in slices: this A
 The operations: `Collections`, `Entries` (with `limit`, 0 for the default), `Entry`, `Drafts`, `EntryLinks` (a missing
 entry is `notFound`), and `BrokenLinks`.
 
+## Correction (ADR 0044)
+
+The first version opened the clone without credentials, so reads of a private site failed with `auth` once a blob was
+fetched. Every read now takes a username and a token (see ADR 0044).
+
 ## Consequences
 
 - The shells can show a site from a clone with no write path, which makes the first slice of a shell testable.

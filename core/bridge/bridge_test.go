@@ -3,6 +3,8 @@ package bridge
 import (
 	"errors"
 	"fmt"
+	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/wire"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -162,5 +164,17 @@ func TestFetchOnMissingCloneIsNotFound(t *testing.T) {
 	r := Fetch(filepath.Join(t.TempDir(), "nothing.git"), "", "", nil)
 	if r.Code == "" {
 		t.Fatal("Fetch on a missing clone succeeded")
+	}
+}
+
+// The write codes are part of the contract too (ADR 0044).
+func TestWriteCodeStrings(t *testing.T) {
+	conflict := &content.ConflictError{Kind: content.ConflictStale, Path: "content/posts/a.md"}
+	r := failureReply(conflict)
+	if r.Code != wire.CodeEntryConflict || r.Path != "content/posts/a.md" || r.DetailJSON != `{"kind":"stale"}` {
+		t.Fatalf("conflict reply = %+v", r)
+	}
+	if got := failureReply(content.ErrReadOnly).Code; got != wire.CodeReadOnly {
+		t.Fatalf("read-only code = %q", got)
 	}
 }
