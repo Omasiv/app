@@ -1,0 +1,329 @@
+package publish
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path"
+	"sort"
+	"time"
+
+	"github.com/Omasiv/app/core/atproto"
+	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/frontmatter"
+	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/schema"
+	"github.com/Omasiv/app/core/site"
+	"github.com/Omasiv/app/core/standardsite"
+	"github.com/go-git/go-git/v6/plumbing"
+)
+
+// Outcome states, for what happened to an entry's record.
+const (
+	Published = "published"
+	Pending   = "pending"   // the record could not be written; Retry writes it again
+	SignedOut = "signedOut" // no atproto session; Retry writes it once signed in
+	Deleted   = "deleted"
+)
+
+// Plan is a draft's publish, worked out before anything is written.
+type Plan struct {
+	Draft     string
+	Tip       plumbing.Hash
+	Overrides map[string][]byte // entry files as the publish commit must have them (links written in)
+	Puts      []Put
+	Deletes   []Delete
+}
+
+// Put is one document record to write. Err is set when the record cannot be built (for example, the site
+// has no publication record yet); the entry still publishes, and its record is pending.
+type Put struct {
+	Entry  content.Ref
+	RKey   string
+	Record map[string]any
+	Err    error
+}
+
+// Delete is a document record to remove, because the draft removes its entry.
+type Delete struct {
+	Entry content.Ref
+	URI   string
+}
+
+// Outcome is what happened to an entry's record.
+type Outcome struct {
+	Entry  content.Ref `json:"entry"`
+	URI    string      `json:"uri,omitempty"`
+	State  string      `json:"state"`
+	Detail string      `json:"detail,omitempty"`
+}
+
+// Result is a completed publish: the publish branch's new revision, and the record outcomes.
+type Result struct {
+	Rev      plumbing.Hash
+	Outcomes []Outcome
+}
+
+// Target is where a publish goes: the site, and the atproto account its records go to. A nil Session means
+// the user is signed out: entries publish, and their records wait.
+type Target struct {
+	Site    *site.Site
+	Client  *atproto.Client
+	Session *atproto.Session
+}
+
+// Prepare plans the publish of draft from snap. Nothing is written. A site with no settings file has no
+// records: the plan only publishes the draft.
+func Prepare(snap content.Snapshot, draft string, now time.Time, tids *atproto.TIDClock) (Plan, error) {
+	var d *site.View
+	for i := range snap.Drafts {
+		if snap.Drafts[i].Name == draft {
+			d = &snap.Drafts[i]
+		}
+	}
+	if d == nil {
+		return Plan{}, fmt.Errorf("publish: draft %s: %w", draft, repo.ErrNotFound)
+	}
+	plan := Plan{Draft: draft, Tip: d.Tip}
+	settings, found, err := standardsite.LoadSettings(snap.Main)
+	if err != nil {
+		return Plan{}, err
+	}
+	if !found {
+		return plan, nil
+	}
+	sc, err := schema.Load(snap.Main)
+	if err != nil {
+		return Plan{}, err
+	}
+	if err := settings.Validate(collectionNames(sc.Collections)); err != nil {
+		return Plan{}, fmt.Errorf("%s: %w", standardsite.SettingsFile, err)
+	}
+	touched := append([]string(nil), d.Touched...)
+	sort.Strings(touched)
+	for _, p := range touched {
+		c, ok := collectionFor(sc.Collections, settings, p)
+		if !ok {
+			continue
+		}
+		ref := content.Ref{Collection: c.Name, Path: p}
+		if deletedIn(d.FS, p) {
+			if uri, ok := linkOnMain(snap.Main, settings, p); ok {
+				plan.Deletes = append(plan.Deletes, Delete{Entry: ref, URI: uri})
+			}
+			continue
+		}
+		data, err := fs.ReadFile(d.FS, p)
+		if err != nil {
+			return Plan{}, fmt.Errorf("publish: %s: %w", p, err)
+		}
+		lp, err := standardsite.PlanEntry(settings, c.Name, p, data, nil, now, tids)
+		if err != nil {
+			return Plan{}, err
+		}
+		if lp == nil {
+			continue // this entry does not publish to atproto
+		}
+		if lp.Changed {
+			if plan.Overrides == nil {
+				plan.Overrides = map[string][]byte{}
+			}
+			plan.Overrides[p] = lp.Data
+		}
+		if !lp.WillPut() {
+			continue
+		}
+		record, err := documentFor(settings, c.Name, p, lp.Data, now)
+		plan.Puts = append(plan.Puts, Put{Entry: ref, RKey: lp.RKey, Record: record, Err: err})
+	}
+	return plan, nil
+}
+
+// Publish publishes the plan: the draft on the publish branch (with the links in its entries), then the
+// records. A conflict or a moved draft is returned as the site returns it, and nothing is written.
+func Publish(ctx context.Context, t Target, plan Plan, author repo.Signature, message string) (Result, error) {
+	if t.Site == nil {
+		return Result{}, errors.New("publish: no site")
+	}
+	rev, err := t.Site.Publish(ctx, plan.Draft, site.PublishOptions{
+		Author: author, Message: message, Override: plan.Overrides, ExpectTip: plan.Tip,
+	})
+	if err != nil {
+		return Result{}, err
+	}
+	out := Result{Rev: rev}
+	for _, p := range plan.Puts {
+		out.Outcomes = append(out.Outcomes, put(ctx, t, p))
+	}
+	for _, d := range plan.Deletes {
+		out.Outcomes = append(out.Outcomes, remove(ctx, t, d))
+	}
+	return out, nil
+}
+
+// Retry writes the document record of an entry that is already linked: after a pending or signed-out
+// outcome. An entry with no link needs a publish first, since its link has to reach the publish branch.
+func Retry(ctx context.Context, t Target, snap content.Snapshot, ref content.Ref, now time.Time, tids *atproto.TIDClock) (Outcome, error) {
+	settings, found, err := standardsite.LoadSettings(snap.Main)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if !found {
+		return Outcome{}, errors.New("publish: this site does not publish to atproto")
+	}
+	sc, err := schema.Load(snap.Main)
+	if err != nil {
+		return Outcome{}, err
+	}
+	c, err := findCollection(sc.Collections, ref.Collection)
+	if err != nil {
+		return Outcome{}, err
+	}
+	p, err := content.CheckPath(c, ref.Path)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if !settings.Enabled(c.Name) {
+		return Outcome{}, fmt.Errorf("publish: collection %q does not publish to atproto", c.Name)
+	}
+	data, err := fs.ReadFile(snap.Main, p)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("publish: %s: %w", p, repo.ErrNotFound)
+	}
+	lp, err := standardsite.PlanEntry(settings, c.Name, p, data, nil, now, tids)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if lp == nil || !lp.WillPut() {
+		return Outcome{}, fmt.Errorf("publish: %s does not publish to atproto", p)
+	}
+	if lp.Changed {
+		return Outcome{}, fmt.Errorf("publish: %s has no atproto link yet; publish the entry first", p)
+	}
+	record, err := documentFor(settings, c.Name, p, data, now)
+	return put(ctx, t, Put{Entry: ref, RKey: lp.RKey, Record: record, Err: err}), nil
+}
+
+// put writes one record and says how it went. A missing session or a failed write is not an error of the
+// publish: the outcome says the record is waiting.
+func put(ctx context.Context, t Target, p Put) Outcome {
+	out := Outcome{Entry: p.Entry}
+	if p.Err != nil {
+		out.State, out.Detail = Pending, p.Err.Error()
+		return out
+	}
+	if t.Session == nil || t.Client == nil {
+		out.State, out.Detail = SignedOut, "not signed in to atproto"
+		return out
+	}
+	res, sess, err := standardsite.PutDocument(ctx, t.Client, *t.Session, p.RKey, p.Record)
+	keepSession(t.Session, sess)
+	if err != nil {
+		out.State, out.Detail = Pending, err.Error()
+		return out
+	}
+	out.State, out.URI = Published, res.URI
+	return out
+}
+
+// remove deletes one record. A missing record is not an error (standardsite's DeleteDocument).
+func remove(ctx context.Context, t Target, d Delete) Outcome {
+	out := Outcome{Entry: d.Entry, URI: d.URI}
+	if t.Session == nil || t.Client == nil {
+		out.State, out.Detail = Pending, "not signed in: the record stays until it is deleted"
+		return out
+	}
+	_, rkey, err := rkeyOf(d.URI)
+	if err != nil {
+		out.State, out.Detail = Pending, err.Error()
+		return out
+	}
+	sess, err := standardsite.DeleteDocument(ctx, t.Client, *t.Session, rkey)
+	keepSession(t.Session, sess)
+	if err != nil {
+		out.State, out.Detail = Pending, err.Error()
+		return out
+	}
+	out.State = Deleted
+	return out
+}
+
+// keepSession stores a refreshed session, so the next call uses it. A zero session (from an error that
+// returned none) is not stored.
+func keepSession(dst *atproto.Session, s atproto.Session) {
+	if s.Metadata().Identity.DID != "" {
+		*dst = s
+	}
+}
+
+// documentFor builds the record for an entry from its file as the publish commit will have it.
+func documentFor(s standardsite.Settings, collection, p string, data []byte, now time.Time) (map[string]any, error) {
+	doc, err := frontmatter.Parse(data)
+	if err != nil {
+		return nil, err
+	}
+	d := standardsite.DocumentFromEntry(content.Slug(p), doc.Fields(), string(doc.Body()), now, "")
+	return standardsite.DocumentRecord(s, collection, d)
+}
+
+// linkOnMain is the document record URI the entry's file on the publish branch links to, when it links to
+// this site's document record.
+func linkOnMain(main fs.FS, s standardsite.Settings, p string) (string, bool) {
+	data, err := fs.ReadFile(main, p)
+	if err != nil {
+		return "", false
+	}
+	doc, err := frontmatter.Parse(data)
+	if err != nil {
+		return "", false
+	}
+	l := standardsite.ReadLink(doc.Fields(), s.Key)
+	did, coll, _, err := atproto.ParseRecordURI(l.URI)
+	if err != nil || did != s.DID || coll != standardsite.CollectionDocument {
+		return "", false
+	}
+	return l.URI, true
+}
+
+// rkeyOf splits a record URI into its DID and record key.
+func rkeyOf(uri string) (string, string, error) {
+	did, _, rkey, err := atproto.ParseRecordURI(uri)
+	return did, rkey, err
+}
+
+// collectionFor is the enabled collection that holds p, if one does.
+func collectionFor(cs []schema.Collection, s standardsite.Settings, p string) (schema.Collection, bool) {
+	for _, c := range cs {
+		if !s.Enabled(c.Name) {
+			continue
+		}
+		if _, err := content.CheckPath(c, p); err == nil {
+			return c, true
+		}
+	}
+	return schema.Collection{}, false
+}
+
+func findCollection(cs []schema.Collection, name string) (schema.Collection, error) {
+	for _, c := range cs {
+		if c.Name == name {
+			return c, nil
+		}
+	}
+	return schema.Collection{}, fmt.Errorf("publish: collection %q: %w", name, repo.ErrNotFound)
+}
+
+// deletedIn reports whether the draft's files lack p.
+func deletedIn(files fs.FS, p string) bool {
+	_, err := fs.Stat(files, path.Clean(p))
+	return err != nil
+}
+
+func collectionNames(cs []schema.Collection) []string {
+	out := make([]string, len(cs))
+	for i, c := range cs {
+		out[i] = c.Name
+	}
+	return out
+}

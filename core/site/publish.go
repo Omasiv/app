@@ -2,6 +2,7 @@ package site
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -29,7 +30,16 @@ type PublishOptions struct {
 	// Resolve gives a side for each conflicting path, keyed by path. Paths that do not conflict
 	// need no entry.
 	Resolve map[string]Side
+	// Override replaces the draft's content for a path the draft touches, in the publish commit
+	// (the draft itself is unchanged). A path that is not touched by the draft is an error.
+	Override map[string][]byte
+	// ExpectTip, when set, is the draft tip the caller planned against. A draft that has moved since
+	// is ErrDraftMoved, and nothing is published.
+	ExpectTip plumbing.Hash
 }
+
+// ErrDraftMoved: the draft changed after the caller read it; read it again and plan again.
+var ErrDraftMoved = errors.New("site: the draft changed since it was read")
 
 // PathConflict is one path that changed on the publish branch since the draft started, and that
 // the draft also changes. Both versions are here so the caller can show them before a choice.
@@ -77,6 +87,9 @@ func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (p
 		if err != nil {
 			return nil, err
 		}
+		if !opts.ExpectTip.IsZero() && tip != opts.ExpectTip {
+			return nil, ErrDraftMoved
+		}
 		msg, err := s.r.Message(tip.String())
 		if err != nil {
 			return nil, err
@@ -86,6 +99,15 @@ func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (p
 			return nil, err
 		}
 
+		touched := map[string]bool{}
+		for _, p := range meta.Touched {
+			touched[p] = true
+		}
+		for p := range opts.Override {
+			if !touched[p] {
+				return nil, fmt.Errorf("site: override for %s, which the draft does not change", p)
+			}
+		}
 		var changes []repo.Change
 		var conflicts []PathConflict
 		for _, p := range meta.Touched {
@@ -104,8 +126,16 @@ func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (p
 					continue
 				}
 				if side == Theirs {
+					if _, linked := opts.Override[p]; linked {
+						// The override is what makes the record's link true on the publish branch.
+						return nil, fmt.Errorf("site: %s has a planned link that must go in; choose the draft's version", p)
+					}
 					continue // keep the publish branch's version of the path
 				}
+			}
+			if content, ok := opts.Override[p]; ok {
+				changes = append(changes, repo.Change{Path: p, Content: content})
+				continue
 			}
 			ch, ok, err := s.draftChange(ctx, tip, host, p)
 			if err != nil {
