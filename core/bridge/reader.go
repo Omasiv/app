@@ -71,8 +71,8 @@ func ReaderRemoveSource(readerDir, dataDir, id string) *Reply {
 	return &Reply{}
 }
 
-// ReaderRefresh fetches sources and returns what each did. idsJSON is a JSON array of source ids; "" or "[]" means every
-// subscription that is not paused. A source that fails keeps its items and records its error; one failure never fails
+// ReaderRefresh fetches sources and returns what each did. idsJSON is a JSON array of source ids, which are always
+// fetched; "" or "[]" means refreshing everything, which fetches only the sources that are due. A source that fails keeps its items and records its error; one failure never fails
 // the refresh. Sources this build does not fetch come back with an error.
 func ReaderRefresh(readerDir, dataDir, idsJSON string) *Reply {
 	sources, err := reader.LoadSubscriptions(readerDir)
@@ -85,16 +85,22 @@ func ReaderRefresh(readerDir, dataDir, idsJSON string) *Reply {
 			return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 		}
 	}
+	st := reader.NewStore(dataDir)
+	now := time.Now()
 	var chosen []reader.Source
-	for _, s := range sources {
-		switch {
-		case len(ids) > 0 && containsString(ids, s.ID):
-			chosen = append(chosen, s)
-		case len(ids) == 0 && !s.Paused:
-			chosen = append(chosen, s)
+	if len(ids) == 0 {
+		// Refreshing everything fetches only the sources that are due (ADR 0068).
+		if chosen, err = reader.DueSources(sources, st, now); err != nil {
+			return failureReply(err)
+		}
+	} else {
+		for _, s := range sources {
+			if containsString(ids, s.ID) {
+				chosen = append(chosen, s)
+			}
 		}
 	}
-	outcomes, err := reader.RefreshSources(context.Background(), reader.NewStore(dataDir), &reader.Fetcher{}, chosen, time.Now())
+	outcomes, err := reader.RefreshSources(context.Background(), st, &reader.Fetcher{}, chosen, now)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -195,4 +201,38 @@ func ReaderAddSource(readerDir, dataDir, kind, address, title, folder string) *R
 		return failureReply(err)
 	}
 	return &Reply{Value: encode(row)}
+}
+
+// ReaderSetOptions changes a subscription's pause, its refresh interval in minutes (0 for every refresh) and whether its
+// posts are read in full. An unknown id is "notFound"; a negative interval is "invalid".
+func ReaderSetOptions(readerDir, id string, paused bool, everyMinutes int, readable bool) *Reply {
+	o := reader.Options{Paused: paused, Readable: readable, Every: time.Duration(everyMinutes) * time.Minute}
+	if everyMinutes < 0 {
+		return failureReply(reader.ErrOptions)
+	}
+	if err := reader.SetOptions(readerDir, id, o); err != nil {
+		return failureReply(err)
+	}
+	return &Reply{}
+}
+
+// ReaderSchedule says what a refresh of everything would do now: the sources due, and when the next one becomes due.
+// NextAt is "" when no source is waiting on its interval.
+func ReaderSchedule(readerDir, dataDir string) *Reply {
+	sources, err := reader.LoadSubscriptions(readerDir)
+	if err != nil {
+		return failureReply(err)
+	}
+	sched, err := reader.ScheduleOf(sources, reader.NewStore(dataDir), time.Now())
+	if err != nil {
+		return failureReply(err)
+	}
+	out := wire.ReaderSchedule{Due: sched.Due}
+	if out.Due == nil {
+		out.Due = []string{}
+	}
+	if !sched.Next.IsZero() {
+		out.NextAt = sched.Next.UTC().Format(time.RFC3339)
+	}
+	return &Reply{Value: encode(out)}
 }

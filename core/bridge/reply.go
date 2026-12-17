@@ -195,6 +195,10 @@ func productCode(err error) string {
 		return wire.CodeInvalid
 	case errors.Is(err, reader.ErrNoFeed):
 		return wire.CodeNotFound
+	case errors.Is(err, reader.ErrNoSource):
+		return wire.CodeNotFound
+	case errors.Is(err, reader.ErrOptions):
+		return wire.CodeInvalid
 	case errors.Is(err, search.ErrQuery):
 		return wire.CodeInvalid
 	case errors.Is(err, maps.ErrInvalid):

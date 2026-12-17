@@ -695,6 +695,11 @@ struct ReaderCandidate: Codable, Equatable {
     let title: String
 }
 
+struct ReaderSchedule: Codable, Equatable {
+    let due: [String]
+    let nextAt: String
+}
+
 struct SearchHit: Codable, Equatable {
     let kind: String
     let title: String

@@ -98,3 +98,37 @@ func TestReaderDiscoverThenAdd(t *testing.T) {
 		t.Fatalf("nothing found: code = %q, want notFound", r.Code)
 	}
 }
+
+func TestReaderScheduleAndOptions(t *testing.T) {
+	readerDir, dataDir := t.TempDir(), t.TempDir()
+	srv := readerServer(t)
+	var src wire.ReaderSource
+	mustValue(t, ReaderAddFeed(readerDir, dataDir, srv.URL+"/feed.xml", "Bridge", ""), &src)
+	var sched wire.ReaderSchedule
+	mustValue(t, ReaderSchedule(readerDir, dataDir), &sched)
+	if len(sched.Due) != 1 || sched.NextAt != "" {
+		t.Fatalf("a new source is due at once: %+v", sched)
+	}
+	if r := ReaderSetOptions(readerDir, src.ID, false, 60, false); r.Code != "" {
+		t.Fatalf("set options: %s", r.Code)
+	}
+	var outcomes []wire.ReaderOutcome
+	mustValue(t, ReaderRefresh(readerDir, dataDir, ""), &outcomes)
+	if len(outcomes) != 1 {
+		t.Fatalf("refresh of everything fetched %d sources, want the one that is due", len(outcomes))
+	}
+	mustValue(t, ReaderSchedule(readerDir, dataDir), &sched)
+	if len(sched.Due) != 0 || sched.NextAt == "" {
+		t.Fatalf("after a fetch with a 60-minute interval: %+v", sched)
+	}
+	mustValue(t, ReaderRefresh(readerDir, dataDir, ""), &outcomes)
+	if len(outcomes) != 0 {
+		t.Fatalf("refresh of everything fetched a source still inside its interval: %+v", outcomes)
+	}
+	if r := ReaderSetOptions(readerDir, src.ID, false, -5, false); r.Code != "invalid" {
+		t.Fatalf("negative interval: code = %q, want invalid", r.Code)
+	}
+	if r := ReaderSetOptions(readerDir, "nope", true, 0, false); r.Code != "notFound" {
+		t.Fatalf("unknown source: code = %q, want notFound", r.Code)
+	}
+}

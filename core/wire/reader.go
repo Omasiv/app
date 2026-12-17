@@ -52,3 +52,10 @@ type ReaderCandidate struct {
 	URL   string `json:"url"`
 	Title string `json:"title"`
 }
+
+// ReaderSchedule is what a refresh of everything would do now (ADR 0068). NextAt is when the next source that is waiting on
+// its interval becomes due; "" when none is waiting.
+type ReaderSchedule struct {
+	Due    []string `json:"due"`
+	NextAt string   `json:"nextAt"`
+}
