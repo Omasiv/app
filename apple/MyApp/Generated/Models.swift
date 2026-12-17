@@ -553,6 +553,30 @@ struct MicropubSignedIn: Codable, Equatable {
     let label: String
 }
 
+struct OverviewIssue: Codable, Equatable {
+    let check: String
+    let hasRef: Bool
+    let ref: EntryRef
+    let file: String
+    let title: String
+    let detail: String
+    let draft: String
+    let size: Int64
+}
+
+struct SiteOverview: Codable, Equatable {
+    let rev: String
+    let checkedAt: String
+    let draftCount: Int64
+    let conflictCount: Int64
+    let conflicts: [String]
+    let issues: [OverviewIssue]
+    let entries: Int64
+    let skipped: Int64
+    let unmeasured: Int64
+    let truncated: Bool
+}
+
 struct Collection: Codable, Equatable {
     let name: String
     let label: String
