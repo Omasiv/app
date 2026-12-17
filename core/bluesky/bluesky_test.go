@@ -342,3 +342,73 @@ func TestPostToAPublishedEntryRefreshesItsDocumentRecord(t *testing.T) {
 	}
 	_ = f
 }
+
+// mediaFiles adds an entry whose body has two images (one missing) and a cover, to the blog.
+func mediaFiles() map[string]string {
+	files := base()
+	files["content/posts/pics.md"] = "---\ntitle: Pics\nsummary: Some pictures\nimage: cover.png\n---\n![A view](view.png)\n\n![Gone](gone.png)\n"
+	files["content/posts/view.png"] = string(png)
+	files["cover.png"] = string(png)
+	return files
+}
+
+var png = []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 64))
+
+func TestPostAttachesTheImagesAndSaysWhichWereLeftOut(t *testing.T) {
+	srv := testgit.New(t)
+	s := open(t, seed(t, srv, mediaFiles()))
+	_, client, sess := signedIn(t)
+	target := Target{Site: s, Client: client, Session: sess}
+	var tids atproto.TIDClock
+
+	pv, err := Suggest(snap(t, s), "posts", "content/posts/pics.md", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pv.Image != "cover.png" || len(pv.Images) != 2 || pv.Images[0].Problem != "" || pv.Images[1].Problem == "" {
+		t.Fatalf("preview = %+v", pv)
+	}
+
+	out, err := Post(context.Background(), target, snap(t, s), "posts", "content/posts/pics.md",
+		Input{Text: "Pictures", LinkCard: true, Images: true}, author, now, &tids)
+	if err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	if !strings.Contains(out.LeftOut, "gone.png") {
+		t.Fatalf("left out = %q", out.LeftOut)
+	}
+	rec, _, err := client.GetRecord(context.Background(), *target.Session, fakepds.DID, standardsite.PostCollection,
+		postKey(fakepds.DID, "content/posts/pics.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := string(rec.Value)
+	if !strings.Contains(v, "app.bsky.embed.images") || strings.Contains(v, "app.bsky.embed.external") {
+		t.Fatalf("the images should take the card's place: %s", v)
+	}
+	if !strings.Contains(v, "https://example.com/blog/pics/") {
+		t.Fatalf("the link should go in the text when the images take the card: %s", v)
+	}
+}
+
+func TestPostAsACardCarriesTheThumbnail(t *testing.T) {
+	srv := testgit.New(t)
+	s := open(t, seed(t, srv, mediaFiles()))
+	_, client, sess := signedIn(t)
+	target := Target{Site: s, Client: client, Session: sess}
+	var tids atproto.TIDClock
+
+	if _, err := Post(context.Background(), target, snap(t, s), "posts", "content/posts/pics.md",
+		Input{Text: "A card", LinkCard: true}, author, now, &tids); err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	rec, _, err := client.GetRecord(context.Background(), *target.Session, fakepds.DID, standardsite.PostCollection,
+		postKey(fakepds.DID, "content/posts/pics.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := string(rec.Value)
+	if !strings.Contains(v, "app.bsky.embed.external") || !strings.Contains(v, `"thumb"`) {
+		t.Fatalf("the card should carry its thumbnail: %s", v)
+	}
+}

@@ -2,6 +2,7 @@ package schema
 
 import (
 	"fmt"
+	"github.com/Omasiv/app/core/standardsite"
 	"io/fs"
 )
 
@@ -9,14 +10,15 @@ import (
 const MaxConfigBytes = 1 << 20
 
 // configFiles lists where a schema can come from, highest precedence first (ADR 0004).
-// ConfigPaths are the files Load reads for the schema, and the app's own settings file. A caller that reads a
-// schema from a blob-free clone fetches these first.
+// ConfigPaths are the files Load reads: the site's config, and the settings files of every product section. A
+// caller that reads a schema from a blob-free clone fetches these first: an unfetched section file is not an error
+// that stops the load, it is recorded as the section's error, so it would go unseen.
 func ConfigPaths() []string {
-	out := make([]string, 0, len(configFiles)+1)
+	out := make([]string, 0, len(configFiles)+5)
 	for _, c := range configFiles {
 		out = append(out, c.path)
 	}
-	return append(out, BlueskyFile)
+	return append(out, standardsite.SettingsFile, BlueskyFile, FediverseFile, MicropubFile, DevtoFile)
 }
 
 var configFiles = []struct {

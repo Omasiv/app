@@ -10,7 +10,6 @@ import (
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
-	"github.com/Omasiv/app/core/standardsite"
 	"github.com/go-git/go-git/v6/plumbing"
 )
 
@@ -32,7 +31,7 @@ func Current(s *site.Site) (Snapshot, error) {
 		return Snapshot{}, err
 	}
 	// The config and settings are read on every snapshot, so they are fetched here, not on first use.
-	if err := s.Fetch(context.Background(), rev, append(schema.ConfigPaths(), standardsite.SettingsFile)...); err != nil {
+	if err := s.Fetch(context.Background(), rev, schema.ConfigPaths()...); err != nil {
 		return Snapshot{}, err
 	}
 	drafts, err := s.Drafts()

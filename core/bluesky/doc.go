@@ -10,12 +10,14 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 	"time"
 
 	"github.com/Omasiv/app/core/atproto"
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/frontmatter"
+	"github.com/Omasiv/app/core/postmedia"
 	"github.com/Omasiv/app/core/publish"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
@@ -48,17 +50,33 @@ type Preview struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Limit       int    `json:"limit"` // graphemes
+	// Image is the site path of the card's thumbnail, "" when there is none.
+	Image string `json:"image,omitempty"`
+	// Images are the body's images, which go with the post as attachments instead of the card.
+	Images []PreviewImage `json:"images,omitempty"`
 }
 
-// Input is what the user posts: the text, and whether a card linking the entry is attached.
+// PreviewImage is one of the body's images, with why it will be left out ("" = it goes).
+type PreviewImage struct {
+	Src     string `json:"src"`
+	Alt     string `json:"alt,omitempty"`
+	Problem string `json:"problem,omitempty"`
+}
+
+// Input is what the user posts: the text, whether a card linking the entry is attached, and whether the body's
+// images are attached instead (a post has one embed: the images take the card's place, and the link goes in the
+// text).
 type Input struct {
 	Text     string
 	LinkCard bool
+	Images   bool
 }
 
 // Posted is a post made for an entry, and what became of its document record.
 type Posted struct {
 	URI, CID string
+	// LeftOut says which of the body's images the post went without, and why; "" when none were left out.
+	LeftOut string
 	// Document is the outcome of writing the entry's document record again with the reference; zero when the
 	// entry has no document record yet (it is published later, and carries the reference then).
 	Document publish.Outcome
@@ -82,10 +100,66 @@ func Suggest(snap content.Snapshot, collection, p string, now time.Time) (Previe
 		standardsite.MaxPostGraphemes,
 		len([]rune(link)),
 	)
-	return Preview{
+	imgs := postmedia.Images(ent.doc.Body())
+	problems, err := postmedia.Problems(snap.Main, snap.Ensure, ent.path, imgs, postmedia.MaxBlueskyImage)
+	if err != nil {
+		return Preview{}, err
+	}
+	thumb, err := postmedia.Thumb(snap.Main, snap.Ensure, fields, standardsite.MaxThumbBytes)
+	if err != nil {
+		return Preview{}, err
+	}
+	pv := Preview{
 		Text: text, Link: link, Title: d.Title, Description: d.Description,
-		Limit: standardsite.MaxPostGraphemes,
-	}, nil
+		Limit: standardsite.MaxPostGraphemes, Image: thumb,
+	}
+	for i, im := range imgs {
+		pv.Images = append(pv.Images, PreviewImage{Src: im.Src, Alt: im.Alt, Problem: problems[i]})
+	}
+	return pv, nil
+}
+
+// attachImages reads the entry's images, uploads them to the account, and returns them for the post with the
+// images the post went without. An upload that fails stops the post: a post without an image it promised is not
+// what the user asked for.
+func attachImages(ctx context.Context, t Target, snap content.Snapshot, ent entry) ([]standardsite.Image, string, error) {
+	fetched, skipped, err := postmedia.Fetch(ctx, nil, snap.Main, snap.Ensure, ent.path,
+		postmedia.Images(ent.doc.Body()), postmedia.MaxBlueskyImage)
+	if err != nil {
+		return nil, "", err
+	}
+	var out []standardsite.Image
+	for _, f := range fetched {
+		blob, sess, err := t.Client.UploadBlob(ctx, *t.Session, f.Data, f.MIME)
+		*t.Session = sess
+		if err != nil {
+			return nil, "", fmt.Errorf("bluesky: upload an image: %w", err)
+		}
+		out = append(out, standardsite.Image{Alt: f.Alt, Blob: blob})
+	}
+	return out, postmedia.LeftOut(skipped), nil
+}
+
+// thumbFor uploads the entry's card thumbnail, or returns nil when there is none or it cannot be used. A card
+// without its thumbnail is still a card, so a failed upload does not stop the post.
+func thumbFor(ctx context.Context, t Target, snap content.Snapshot, ent entry) *atproto.Blob {
+	p, err := postmedia.Thumb(snap.Main, snap.Ensure, ent.doc.Fields(), standardsite.MaxThumbBytes)
+	if err != nil || p == "" {
+		return nil
+	}
+	if err := snap.Ensure(p); err != nil {
+		return nil
+	}
+	b, err := fs.ReadFile(snap.Main, p)
+	if err != nil {
+		return nil
+	}
+	blob, sess, err := standardsite.UploadThumb(ctx, t.Client, *t.Session, b)
+	*t.Session = sess
+	if err != nil {
+		return nil
+	}
+	return blob
 }
 
 // Post writes the post for a published entry, commits its reference to the entry's file, and writes the entry's
@@ -129,11 +203,27 @@ func Post(
 	}
 	d := standardsite.DocumentFromEntry(content.Slug(ent.path), ent.doc.Fields(), string(ent.doc.Body()), now, "")
 	link := ent.link(d.Published)
+	text := in.Text
 	var card *standardsite.Card
-	if in.LinkCard {
-		card = &standardsite.Card{URI: link, Title: d.Title, Description: d.Description}
+	var images []standardsite.Image
+	var leftOut string
+	if in.Images {
+		images, leftOut, err = attachImages(ctx, t, snap, ent)
+		if err != nil {
+			return Posted{}, err
+		}
 	}
-	record, err := standardsite.PostRecord(in.Text, now, card, nil)
+	switch {
+	case len(images) > 0:
+		// The images take the card's place; the link goes at the end of the text instead.
+		if in.LinkCard && !strings.Contains(text, link) {
+			text += "\n\n" + link
+		}
+	case in.LinkCard:
+		card = &standardsite.Card{URI: link, Title: d.Title, Description: d.Description}
+		card.Thumb = thumbFor(ctx, t, snap, ent)
+	}
+	record, err := standardsite.PostRecord(text, now, card, images)
 	if err != nil {
 		return Posted{}, err
 	}
@@ -144,7 +234,7 @@ func Post(
 		return Posted{}, fmt.Errorf("bluesky: write the post: %w", err)
 	}
 	if err := ent.doc.Set(key, map[string]any{"uri": res.URI, "cid": res.CID}); err != nil {
-		return Posted{URI: res.URI, CID: res.CID}, ErrReadOnly
+		return Posted{URI: res.URI, CID: res.CID, LeftOut: leftOut}, ErrReadOnly
 	}
 	// The reference goes on the publish branch on top of the revision the post was planned from. If the branch
 	// moved, the post exists but is not linked: posting again links it, since the post's key does not change.
@@ -156,7 +246,7 @@ func Post(
 		}
 		return Posted{}, err
 	}
-	out := Posted{URI: res.URI, CID: res.CID}
+	out := Posted{URI: res.URI, CID: res.CID, LeftOut: leftOut}
 	// A published entry's document record carries the reference too: write it again from the new file.
 	fresh, err := content.Current(t.Site)
 	if err != nil {

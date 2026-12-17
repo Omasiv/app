@@ -35,3 +35,6 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0027](0027-bluesky-settings-and-config-fetch.md) | Bluesky cross-posting settings in the schema, and fetching config before it is read | accepted | 2026-12-17 |
 | [0028](0028-bluesky-posting.md) | Posting an entry to Bluesky, and fetching entries before they are read | accepted | 2026-12-17 |
 | [0029](0029-product-sections-in-the-schema.md) | The product sections in the schema | accepted | 2026-12-17 |
+| [0030](0030-post-media-and-card-thumbnails.md) | Post images and card thumbnails | accepted | 2026-12-17 |
+| [0031](0031-fediverse-posting.md) | Posting an entry to the fediverse, and reading its replies | accepted | 2026-12-17 |
+| [0032](0032-fediverse-settings.md) | The fediverse settings flow, and where the sign-in lives | accepted | 2026-12-17 |
