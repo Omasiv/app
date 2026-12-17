@@ -37,7 +37,7 @@ with a generic one for everything else.
 - A site with no config shows a proposed schema with its warnings. The shell can offer to save it.
 - Adapters that read a generator's own source of truth (Astro's Zod schemas, Hugo archetypes, Jekyll `defaults`)
   plug in behind the same interface later. Astro already warns when its content config exists and is not read.
-- Saving the proposal as `omasiv.yml` (`SaveSchema`) is not ported yet. Until it is, the proposal lives only in memory.
+- Saving the proposal as `omasiv.yml` is ADR 0022. Until the shell saves it, the proposal lives only in memory.
 
 ## Verification
 

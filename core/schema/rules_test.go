@@ -48,6 +48,32 @@ func TestParseRules(t *testing.T) {
 	}
 }
 
+func TestRulesSurviveWriting(t *testing.T) {
+	s, err := ParseOmasiv([]byte(rulesConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := WriteOmasiv(nil, s.Collections, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := ParseOmasiv(out)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if !reflect.DeepEqual(back.Collections[0].Fields, s.Collections[0].Fields) {
+		t.Errorf(
+			"round trip:\n%s\n%+v\n%+v",
+			out,
+			back.Collections[0].Fields,
+			s.Collections[0].Fields,
+		)
+	}
+	if strings.Contains(string(out), "min: 0\n") && !strings.Contains(string(out), "rating") {
+		t.Error("odd output")
+	}
+}
+
 func TestRulesAreChecked(t *testing.T) {
 	n := func(v float64) *float64 { return &v }
 	post := func(f Field) []Collection {

@@ -27,3 +27,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0019](0019-frontmatter-line-patching.md) | Frontmatter line patching, and an entry's atproto link | accepted | 2026-12-17 |
 | [0020](0020-schema-config-readers.md) | Reading the site's config: omasiv.yml, .pages.yml and Decap | accepted | 2026-12-17 |
 | [0021](0021-schema-inference-adapters.md) | Inferring a schema from a site's files: generator adapters | accepted | 2026-12-17 |
+| [0022](0022-schema-writer-preserves-the-file.md) | Writing the schema back to its config file, preserving the rest | accepted | 2026-12-17 |

@@ -28,7 +28,7 @@ product sections (atproto, Bluesky, fediverse, Micropub, dev.to). Those are sepa
 4. **`core/datafile` is the YAML, TOML and JSON editor for data files**, ported with its tests. Single-file fields
    need it.
 5. **Inference comes in ADR 0021.** With no config, or a config with no collections, `Load` infers a schema.
-   Writing `omasiv.yml` (`SaveSchema`) is not ported yet.
+   Writing `omasiv.yml` is ADR 0022.
 6. **Product sections are out of the struct.** `Atproto`, `Fediverse`, `Bluesky`, `Micropub` and `Devto` are not in
    `Schema` yet. Each comes with its own ADR, and each has its own `.omasiv/*.yml` file read through the same
    pattern: a valid file sets the section, an invalid one sets its error, and content keeps working.

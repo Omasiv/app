@@ -139,3 +139,32 @@ func readView(n *yaml.Node, name string, fields []Field, strict bool, w *walk) (
 	}
 	return out, nil
 }
+
+// viewNode renders a view block for omasiv.yml, with only the parts that are set.
+func viewNode(v *ListView) *yaml.Node {
+	m := &yaml.Node{Kind: yaml.MappingNode}
+	for _, p := range []struct {
+		key   string
+		names []string
+	}{{"fields", v.Fields}, {"sort", v.Sort}, {"search", v.Search}} {
+		if len(p.names) == 0 {
+			continue
+		}
+		list := &yaml.Node{Kind: yaml.SequenceNode}
+		for _, s := range p.names {
+			list.Content = append(list.Content, scalar(s))
+		}
+		pair(m, p.key, list)
+	}
+	if d := v.Default; d != nil && (d.Sort != "" || d.Order != "") {
+		dm := &yaml.Node{Kind: yaml.MappingNode}
+		if d.Sort != "" {
+			pair(dm, "sort", scalar(d.Sort))
+		}
+		if d.Order != "" {
+			pair(dm, "order", scalar(d.Order))
+		}
+		pair(m, "default", dm)
+	}
+	return m
+}
