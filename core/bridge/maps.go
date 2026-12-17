@@ -233,3 +233,35 @@ func MapEdit(dir, branch, prefix, username, token, id, revision, opsJSON, name, 
 	}
 	return &Reply{Value: encode(mapViewWire(v))}
 }
+
+// MapRender draws map id as SVG and Mermaid without writing anything, for saving a copy outside the site.
+func MapRender(dir, branch, prefix, username, token, id string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	r, err := maps.RenderOf(context.Background(), st.snap, id)
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.MapRenders{
+		Svg: string(r.SVG), Mermaid: string(r.Mermaid),
+		SvgWarnings: r.SVGWarnings, MermaidWarnings: r.MermaidWarnings,
+	})}
+}
+
+// MapExport stores map id's renders in the site as renders/map.svg and renders/map.mmd, in one commit, when they changed.
+func MapExport(dir, branch, prefix, username, token, id, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	e, err := maps.ExportMap(context.Background(), maps.Target{Site: st.s}, st.snap, id, signature(name, email))
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.MapExportResult{
+		Files: e.Files, Svg: e.Svg, Mermaid: e.Mermaid, Changed: e.Changed,
+		Warnings: e.Warnings, SvgWarnings: e.SvgWarnings, MermaidWarnings: e.MermaidWarnings,
+	})}
+}

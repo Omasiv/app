@@ -44,10 +44,21 @@ func invalidOp(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrInvalid}, args...)...)
 }
 
-// knownEdgeKind reports whether k is an edge kind a map can name.
+// knownEdgeKind reports whether k is an edge kind a map can name. Kinds this build does not create are still named: an
+// edge of one can be excluded, labelled or dismissed.
 func knownEdgeKind(k EdgeKind) bool {
 	switch k {
-	case KindLink, KindRelation, KindTag, KindManual:
+	case KindLink, KindNoteLink, KindRelation, KindTag, KindManual:
+		return true
+	}
+	return false
+}
+
+// creatableNodeType reports whether an author may add a node of type t. Note, saved and reader nodes come from their own
+// slices and are not added by hand here.
+func creatableNodeType(t NodeType) bool {
+	switch t {
+	case Entry, Tag, URL, Plan:
 		return true
 	}
 	return false
@@ -117,6 +128,9 @@ func (st *mapEdit) addNode(in *Node) error {
 	typ, ok := TypeOf(n.Key)
 	if !ok {
 		return invalidOp("node key %q has no known type", n.Key)
+	}
+	if !creatableNodeType(typ) {
+		return invalidOp("a %s node cannot be added by hand", typ)
 	}
 	if typ != n.Type {
 		return invalidOp("node key %q is a %s key, not a %s", n.Key, typ, n.Type)

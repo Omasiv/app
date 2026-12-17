@@ -342,6 +342,23 @@ struct MapOp: Codable, Equatable {
     let text: String
 }
 
+struct MapRenders: Codable, Equatable {
+    let svg: String
+    let mermaid: String
+    let svgWarnings: [String]
+    let mermaidWarnings: [String]
+}
+
+struct MapExportResult: Codable, Equatable {
+    let files: [String]
+    let svg: String
+    let mermaid: String
+    let changed: Bool
+    let warnings: [String]
+    let svgWarnings: [String]
+    let mermaidWarnings: [String]
+}
+
 struct MediaDraftState: Codable, Equatable {
     let name: String
     let deleted: Bool

@@ -139,10 +139,8 @@ func TestCreateWritesOneMapFileAndTheListShowsIt(t *testing.T) {
 			t.Fatalf("%s not written: %v", p, err)
 		}
 	}
-	for _, p := range []string{"maps/" + view.ID + "/index.md"} {
-		if _, err := fs.Stat(snap.Main, p); err == nil {
-			t.Fatalf("%s written before its slice exists", p)
-		}
+	if _, err := fs.Stat(snap.Main, "maps/"+view.ID+"/index.md"); err != nil {
+		t.Fatalf("index.md not written: %v", err)
 	}
 	list, err := List(ctx, snap)
 	if err != nil {

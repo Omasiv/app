@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -38 530 96" width="530" height="96" role="img" font-family='-apple-system, BlinkMacSystemFont, &#34;Segoe UI&#34;, Roboto, Helvetica, Arial, sans-serif'>
+<title>Stacked</title>
+<defs>
+<marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#55554f"/></marker>
+<marker id="arrow-note-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#00785a"/></marker>
+<marker id="arrow-relation" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#0b62b5"/></marker>
+<marker id="arrow-manual" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#3451b2"/></marker>
+</defs>
+<g fill="none">
+<path d="M-2 -10 C-16 -36 36 -36 22 -10" stroke="#55554f" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow-link)"><title>link: same spot</title></path>
+<line x1="102" y1="10" x2="208" y2="10" stroke="#55554f" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow-link)"><title>link</title></line>
+</g>
+<text x="10" y="-32" text-anchor="middle" font-size="11" fill="#1b1b1a" stroke="#ffffff" stroke-width="3" paint-order="stroke">same spot</text>
+<g transform="translate(10 10)">
+<title>note: A</title>
+<path d="M-92 -20 H80 L92 -8 V20 H-92 Z" fill="#dbece8" stroke="#00785a" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">A</text>
+</g>
+<g transform="translate(10 10)">
+<title>note: B</title>
+<path d="M-92 -20 H80 L92 -8 V20 H-92 Z" fill="#dbece8" stroke="#00785a" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">B</text>
+</g>
+<g transform="translate(300 10)">
+<title>note: C</title>
+<path d="M-92 -20 H80 L92 -8 V20 H-92 Z" fill="#dbece8" stroke="#00785a" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">C</text>
+</g>
+</svg>

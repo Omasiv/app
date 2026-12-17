@@ -150,3 +150,23 @@ type MapOp struct {
 	NewKey  string     `json:"newKey"`
 	Text    string     `json:"text"`
 }
+
+// MapRenders is a map drawn as an SVG and a Mermaid flowchart, with the warnings of each render alone (ADR 0062).
+type MapRenders struct {
+	Svg             string   `json:"svg"`
+	Mermaid         string   `json:"mermaid"`
+	SvgWarnings     []string `json:"svgWarnings"`
+	MermaidWarnings []string `json:"mermaidWarnings"`
+}
+
+// MapExportResult is the result of exporting a map: where the renders are stored, their contents, and whether this call
+// changed them. Warnings is both renders' warnings, SVG first.
+type MapExportResult struct {
+	Files           []string `json:"files"`
+	Svg             string   `json:"svg"`
+	Mermaid         string   `json:"mermaid"`
+	Changed         bool     `json:"changed"`
+	Warnings        []string `json:"warnings"`
+	SvgWarnings     []string `json:"svgWarnings"`
+	MermaidWarnings []string `json:"mermaidWarnings"`
+}

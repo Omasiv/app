@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-320 -48 740 460" width="740" height="460" role="img" font-family='-apple-system, BlinkMacSystemFont, &#34;Segoe UI&#34;, Roboto, Helvetica, Arial, sans-serif'>
+<title>Spring &lt;series&gt;</title>
+<defs>
+<marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#55554f"/></marker>
+<marker id="arrow-note-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#00785a"/></marker>
+<marker id="arrow-relation" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#0b62b5"/></marker>
+<marker id="arrow-manual" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#3451b2"/></marker>
+</defs>
+<g fill="none">
+<line x1="0" y1="20" x2="0" y2="100" stroke="#55554f" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow-link)"><title>link</title></line>
+<line x1="300" y1="20" x2="300" y2="100" stroke="#55554f" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4" marker-end="url(#arrow-link)"><title>link (no longer found)</title></line>
+<line x1="92" y1="120" x2="208" y2="120" stroke="#00785a" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="8 4" marker-end="url(#arrow-note-link)"><title>note-link</title></line>
+<line x1="-165.25" y1="344" x2="-14.75" y2="140" stroke="#55554f" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow-link)"><title>link</title></line>
+<line x1="-150" y1="180" x2="-50" y2="140" stroke="#3451b2" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow-manual)"><title>manual: draft &lt;from&gt; this</title></line>
+<line x1="275" y1="140" x2="165.62" y2="227.51" stroke="#0b62b5" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0.1 5" marker-end="url(#arrow-relation)"><title>relation: same author</title></line>
+<line x1="-133.33" y1="40" x2="-66.67" y2="20" stroke="#7a6a00" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0.1 3" stroke-opacity="0.6"><title>tag</title></line>
+</g>
+<text x="-100" y="160" text-anchor="middle" font-size="11" fill="#1b1b1a" stroke="#ffffff" stroke-width="3" paint-order="stroke">draft &lt;from&gt; this</text>
+<g transform="translate(0 0)">
+<title>entry: Hello &lt;World&gt; &amp; &#34;friends&#34;</title>
+<rect x="-92" y="-20" width="184" height="40" rx="10" fill="#dde9f5" stroke="#0b62b5" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">Hello &lt;World&gt; &amp; &#34;friends&#34;</text>
+</g>
+<g transform="translate(300 0)" opacity="0.8">
+<title>entry: Gone (source missing)</title>
+<rect x="-92" y="-20" width="184" height="40" rx="10" fill="#f5e7dd" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">Gone</text>
+</g>
+<g transform="translate(0 120)">
+<title>note: A note with a rather long title that overflows</title>
+<path d="M-92 -20 H80 L92 -8 V20 H-92 Z" fill="#dbece8" stroke="#00785a" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">A note with a rather long t…</text>
+</g>
+<g transform="translate(-180 364)">
+<title>note: Loose</title>
+<path d="M-92 -20 H80 L92 -8 V20 H-92 Z" fill="#dbece8" stroke="#00785a" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">Loose</text>
+</g>
+<g transform="translate(-200 200)">
+<title>plan: Write intro</title>
+<rect x="-92" y="-20" width="184" height="40" rx="4" fill="#eae4f5" stroke="#d33682" stroke-width="2" stroke-dasharray="5 4"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">Write intro</text>
+</g>
+<g transform="translate(300 120)">
+<title>saved: Saved thing</title>
+<path d="M-92 -20 H92 V20 L0 8 L-92 20 Z" fill="#f3e2eb" stroke="#a8316f" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">Saved thing</text>
+</g>
+<g transform="translate(-200 60)">
+<title>tag: go</title>
+<rect x="-92" y="-20" width="184" height="40" rx="20" fill="#eceadb" stroke="#7a6a00" stroke-width="2"/>
+<text y="4" text-anchor="middle" font-size="12" fill="#1b1b1a">go</text>
+</g>
+<g transform="translate(150 240)">
+<title>url: example.com/blog/post</title>
+<circle r="20" fill="#e6e6e7" stroke="#4a4f57" stroke-width="2"/>
+<text y="36" text-anchor="middle" font-size="12" fill="#1b1b1a">example.com/blog/post</text>
+</g>
+</svg>

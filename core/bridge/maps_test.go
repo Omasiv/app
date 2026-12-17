@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -123,5 +124,24 @@ func TestMapEditOverTheBridge(t *testing.T) {
 	if r := MapEdit(dir, "main", "omasiv", "", "", bridgeMapID, edited.Revision,
 		`[{"name":"removeEdge","hasEdge":true,"edge":{"from":"plan:a","to":"plan:b","kind":"link"}}]`, writeName, writeEmail); r.Code != "invalid" {
 		t.Fatalf("invalid edit: code = %q (%s), want invalid", r.Code, r.Message)
+	}
+}
+
+func TestMapRenderAndExport(t *testing.T) {
+	dir := mapSite(t)
+	var r wire.MapRenders
+	mustValue(t, MapRender(dir, "main", "omasiv", "", "", bridgeMapID), &r)
+	if !strings.Contains(r.Svg, "<svg") || !strings.Contains(r.Mermaid, "flowchart") {
+		t.Fatalf("renders: svg=%.40q mermaid=%.40q", r.Svg, r.Mermaid)
+	}
+	var first wire.MapExportResult
+	mustValue(t, MapExport(dir, "main", "omasiv", "", "", bridgeMapID, writeName, writeEmail), &first)
+	if !first.Changed || len(first.Files) != 2 {
+		t.Fatalf("first export = %+v", first)
+	}
+	var second wire.MapExportResult
+	mustValue(t, MapExport(dir, "main", "omasiv", "", "", bridgeMapID, writeName, writeEmail), &second)
+	if second.Changed {
+		t.Fatal("an export with nothing changed committed again")
 	}
 }

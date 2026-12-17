@@ -346,10 +346,15 @@ func Create(ctx context.Context, t Target, snap content.Snapshot, in NewMap, aut
 	if err != nil {
 		return View{}, err
 	}
+	idx, err := indexBytes(id, f, snap)
+	if err != nil {
+		return View{}, err
+	}
 	changes := []repo.Change{
 		{Path: path.Join(dir, "map.yml"), Content: f.mapYML},
 		{Path: path.Join(dir, "layout.yml"), Content: f.layoutYML},
 		{Path: path.Join(dir, "discovered.yml"), Content: f.discoveredYML},
+		{Path: path.Join(dir, "index.md"), Content: idx},
 	}
 	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Create map "+in.Title, author); err != nil {
 		return View{}, err
@@ -484,14 +489,29 @@ func Refresh(ctx context.Context, t Target, snap content.Snapshot, id string, au
 	if err != nil {
 		return View{}, err
 	}
+	next := f
+	next.discoveredYML = data
+	idx, err := indexBytes(id, next, snap)
+	if err != nil {
+		return View{}, err
+	}
+	stored, err := readOptional(snap, path.Join(dir, "index.md"))
+	if err != nil {
+		return View{}, err
+	}
+	var changes []repo.Change
 	if !bytes.Equal(data, f.discoveredYML) {
-		changes := []repo.Change{{Path: path.Join(dir, "discovered.yml"), Content: data}}
+		changes = append(changes, repo.Change{Path: path.Join(dir, "discovered.yml"), Content: data})
+	}
+	if !bytes.Equal(idx, stored) {
+		changes = append(changes, repo.Change{Path: path.Join(dir, "index.md"), Content: idx})
+	}
+	if len(changes) > 0 {
 		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Refresh map", author); err != nil {
 			return View{}, err
 		}
-		f.discoveredYML = data
 	}
-	return viewOfFiles(id, f, snap)
+	return viewOfFiles(id, next, snap)
 }
 
 // UpdateScope replaces the scope of map id and rebuilds its discovery, in one publish-branch commit. expectedRevision
@@ -529,13 +549,25 @@ func UpdateScope(ctx context.Context, t Target, snap content.Snapshot, id, expec
 	if !bytes.Equal(data, f.discoveredYML) {
 		changes = append(changes, repo.Change{Path: path.Join(dir, "discovered.yml"), Content: data})
 	}
+	next := f
+	next.mapYML, next.discoveredYML = mapYML, data
+	idx, err := indexBytes(id, next, snap)
+	if err != nil {
+		return View{}, err
+	}
+	stored, err := readOptional(snap, path.Join(dir, "index.md"))
+	if err != nil {
+		return View{}, err
+	}
+	if !bytes.Equal(idx, stored) {
+		changes = append(changes, repo.Change{Path: path.Join(dir, "index.md"), Content: idx})
+	}
 	if len(changes) > 0 {
 		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Update map scope", author); err != nil {
 			return View{}, err
 		}
 	}
-	f.mapYML, f.discoveredYML = mapYML, data
-	return viewOfFiles(id, f, snap)
+	return viewOfFiles(id, next, snap)
 }
 
 // encodeLayers is the three files of a new map, with discovery built from the site as snap shows it.
@@ -557,6 +589,19 @@ func encodeLayers(m MapFile, l Layout, scope Scope, snap content.Snapshot) (mapF
 		return mapFiles{}, err
 	}
 	return mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML}, nil
+}
+
+// indexBytes is the index.md of a map built from files, with the titles the snapshot shows.
+func indexBytes(id string, f mapFiles, snap content.Snapshot) ([]byte, error) {
+	p, err := parseFiles(id, f)
+	if err != nil {
+		return nil, err
+	}
+	titles, err := titlesOf(snap)
+	if err != nil {
+		return nil, err
+	}
+	return RenderIndex(p.m, p.view(titles).Graph), nil
 }
 
 // viewOfFiles draws a map from the files it is about to be, with the titles the snapshot shows.

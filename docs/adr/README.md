@@ -67,3 +67,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0059](0059-maps-foundation.md) | Maps, first slice: the map file, and list, get, create and delete | accepted | 2026-12-17 |
 | [0060](0060-maps-layout-and-discovery.md) | Maps, second slice: layout, discovery and the drawn graph | accepted | 2026-12-17 |
 | [0061](0061-maps-edit.md) | Editing a map | accepted | 2026-12-17 |
+| [0062](0062-maps-render-and-export.md) | Rendering and exporting a map | accepted | 2026-12-17 |
