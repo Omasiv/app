@@ -48,10 +48,12 @@ and interfaces with simple methods. The old bridge used a generic dispatcher
   (every repo code, every site code, and `unknown`), 2026-12-17.
 - `gomobile bind -target=macos ./core/bridge` succeeds, and the generated header exposes
   `BridgeReply` with its fields, `BridgeEventCallback`, `BridgeClone` and `BridgeFetch`
-  (2026-12-17). gomobile's generated header is the model source for now; a checked-in
-  generator and its CI check come with the first Swift build.
+  (2026-12-17). The Swift models are generated from core/wire by
+  `core/cmd/gen-swift` into `apple/MyApp/Generated/Models.swift`; `go test ./cmd/gen-swift`
+  fails when that file is out of date, which is the CI check (2026-12-17). The file typechecks with
+  `swiftc`, and the bridge JSON decodes into the generated structs.
 - `core/platform` interfaces use only bindable types (`Secrets`, `PDFRenderer`), so the
   shell can implement them. `PreviewRunner` still takes a `context.Context` and is not yet
   bindable; it is a macOS-only interface and waits for that shell.
-- The Swift build fails if a generated model is out of date (CI check, to add with the
-  first generator).
+- The generated models are checked for freshness by `go test ./cmd/gen-swift` (run as part of
+  `pnpm test`), so a stale model fails the test run before the Swift build starts.

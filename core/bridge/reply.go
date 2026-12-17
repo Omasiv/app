@@ -12,6 +12,7 @@ import (
 
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
+	"github.com/Omasiv/app/core/wire"
 )
 
 // Reply is the result of one operation (ADR 0010).
@@ -34,19 +35,6 @@ type Reply struct {
 	Value string
 }
 
-type conflictDetail struct {
-	Paths []string `json:"paths"`
-}
-
-type syncDetail struct {
-	Drafts []draftDetail `json:"drafts"`
-}
-
-type draftDetail struct {
-	Draft string   `json:"draft"`
-	Paths []string `json:"paths"`
-}
-
 // failureReply turns err into a Reply with a stable code and the fields the UI needs. A nil err
 // gives a success Reply.
 func failureReply(err error) *Reply {
@@ -65,11 +53,11 @@ func failureReply(err error) *Reply {
 	switch {
 	case errors.As(err, &c):
 		r.Draft = c.Draft
-		r.DetailJSON = encode(conflictDetail{Paths: pathNames(c.Paths)})
+		r.DetailJSON = encode(wire.ConflictDetail{Paths: pathNames(c.Paths)})
 	case errors.As(err, &sc):
-		d := syncDetail{Drafts: []draftDetail{}}
+		d := wire.SyncDetail{Drafts: []wire.DraftDetail{}}
 		for _, dc := range sc.Drafts {
-			d.Drafts = append(d.Drafts, draftDetail{Draft: dc.Draft, Paths: pathNames(dc.Paths)})
+			d.Drafts = append(d.Drafts, wire.DraftDetail{Draft: dc.Draft, Paths: pathNames(dc.Paths)})
 		}
 		r.DetailJSON = encode(d)
 	}

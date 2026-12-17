@@ -7,6 +7,8 @@
     "core:vet": "cd core && go vet ./...",
     "core:test": "cd core && go test ./...",
     "core:format:check": "cd core && test -z \"$(gofmt -l .)\"",
+    "core:gen": "cd core && go run ./cmd/gen-swift",
+    "core:gen:check": "cd core && go run ./cmd/gen-swift -check",
     "apple:build": "xcodebuild -project apple/apple.xcodeproj -scheme Omasiv -configuration Debug CODE_SIGNING_ALLOWED=NO build",
     "site:dev": "pnpm --filter ./site dev",
     "site:build": "pnpm --filter ./site build",
