@@ -9,6 +9,16 @@ import (
 const MaxConfigBytes = 1 << 20
 
 // configFiles lists where a schema can come from, highest precedence first (ADR 0004).
+// ConfigPaths are the files Load reads for the schema, and the app's own settings file. A caller that reads a
+// schema from a blob-free clone fetches these first.
+func ConfigPaths() []string {
+	out := make([]string, 0, len(configFiles)+1)
+	for _, c := range configFiles {
+		out = append(out, c.path)
+	}
+	return append(out, BlueskyFile)
+}
+
 var configFiles = []struct {
 	path  string
 	parse func([]byte) (Schema, error)
@@ -43,6 +53,22 @@ func Load(site fs.FS) (Schema, error) {
 		if verr := validateFiles(s.Files); verr != nil {
 			return Schema{}, verr
 		}
+		if aerr := loadAtproto(site, &s); aerr != nil {
+			s.Atproto, s.AtprotoError = nil, aerr.Error()
+		}
+		if ferr := loadFediverse(site, &s); ferr != nil {
+			s.Fediverse, s.FediverseError = nil, ferr.Error()
+		}
+		if berr := loadBluesky(site, &s); berr != nil {
+			s.Bluesky, s.BlueskyError = nil, berr.Error()
+		}
+		if merr := loadMicropub(site, &s); merr != nil {
+			s.Micropub, s.MicropubError = nil, merr.Error()
+		}
+		if derr := loadDevto(site, &s); derr != nil {
+			s.Devto, s.DevtoError = nil, derr.Error()
+		}
+		s.checkKeys()
 		s.finishURLs()
 		if len(s.Media) == 0 {
 			s.Media = guessMedia(site)

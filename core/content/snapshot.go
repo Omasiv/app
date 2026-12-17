@@ -1,13 +1,16 @@
 package content
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"path"
 	"strings"
 
 	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
+	"github.com/Omasiv/app/core/standardsite"
 	"github.com/go-git/go-git/v6/plumbing"
 )
 
@@ -18,6 +21,8 @@ type Snapshot struct {
 	Main   fs.FS
 	Rev    string
 	Drafts []site.View
+	// fetch makes files of Main readable (see Ensure); nil for a snapshot built in memory.
+	fetch func(paths ...string) error
 }
 
 // Current reads the site as this device sees it. It needs no network.
@@ -26,11 +31,30 @@ func Current(s *site.Site) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
+	// The config and settings are read on every snapshot, so they are fetched here, not on first use.
+	if err := s.Fetch(context.Background(), rev, append(schema.ConfigPaths(), standardsite.SettingsFile)...); err != nil {
+		return Snapshot{}, err
+	}
 	drafts, err := s.Drafts()
 	if err != nil {
 		return Snapshot{}, err
 	}
-	return Snapshot{Main: main, Rev: rev.String(), Drafts: drafts}, nil
+	return Snapshot{
+		Main: main, Rev: rev.String(), Drafts: drafts,
+		fetch: func(paths ...string) error {
+			return s.Fetch(context.Background(), rev, paths...)
+		},
+	}, nil
+}
+
+// Ensure makes files of the publish branch readable before they are read. A blob-free clone lists every
+// file but holds the contents of only the ones fetched, so a read of an entry fetches it first. Listing does
+// not fetch: it reads names, and titles from the entries that are already local.
+func (s Snapshot) Ensure(paths ...string) error {
+	if s.fetch == nil {
+		return nil
+	}
+	return s.fetch(paths...)
 }
 
 // Store is where edits go: a site's drafts, and the files at any revision it holds. *site.Site is one.

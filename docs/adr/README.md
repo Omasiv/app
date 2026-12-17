@@ -32,3 +32,6 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0024](0024-content-drafts-saves-deletes.md) | Entries in drafts: draft rows, edits and deletes over the site's drafts | accepted | 2026-12-17 |
 | [0025](0025-publish-with-atproto-records.md) | Publishing a draft with its atproto document records | accepted | 2026-12-17 |
 | [0026](0026-atproto-site-enable-disable.md) | Turning a site's atproto publishing on, changing it, and off | accepted | 2026-12-17 |
+| [0027](0027-bluesky-settings-and-config-fetch.md) | Bluesky cross-posting settings in the schema, and fetching config before it is read | accepted | 2026-12-17 |
+| [0028](0028-bluesky-posting.md) | Posting an entry to Bluesky, and fetching entries before they are read | accepted | 2026-12-17 |
+| [0029](0029-product-sections-in-the-schema.md) | The product sections in the schema | accepted | 2026-12-17 |

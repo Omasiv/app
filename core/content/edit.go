@@ -81,6 +81,9 @@ func openForSave(store Store, snap Snapshot, c schema.Collection, p, base string
 		src, err = fs.ReadFile(d.FS, p)
 		return d.Name, src, err
 	}
+	if err := snap.Ensure(p); err != nil {
+		return "", nil, err
+	}
 	src, err = fs.ReadFile(snap.Main, p)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil, fmt.Errorf("content: entry %s: %w", p, repo.ErrNotFound)

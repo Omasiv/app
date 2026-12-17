@@ -26,6 +26,9 @@ func Delete(store Store, snap Snapshot, c schema.Collection, ref Ref, base strin
 	if base == "" {
 		return Saved{}, fmt.Errorf("content: the entry's base revision is required; open the entry first: %w", repo.ErrInvalid)
 	}
+	if err := snap.Ensure(p); err != nil {
+		return Saved{}, err
+	}
 	src, err := fs.ReadFile(snap.Main, p)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Saved{}, fmt.Errorf("content: entry %s: %w", p, repo.ErrNotFound)

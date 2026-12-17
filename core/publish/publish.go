@@ -110,6 +110,9 @@ func Prepare(snap content.Snapshot, draft string, now time.Time, tids *atproto.T
 		}
 		ref := content.Ref{Collection: c.Name, Path: p}
 		if deletedIn(d.FS, p) {
+			if err := snap.Ensure(p); err != nil {
+				return Plan{}, err
+			}
 			if uri, ok := linkOnMain(snap.Main, settings, p); ok {
 				plan.Deletes = append(plan.Deletes, Delete{Entry: ref, URI: uri})
 			}
@@ -135,7 +138,7 @@ func Prepare(snap content.Snapshot, draft string, now time.Time, tids *atproto.T
 		if !lp.WillPut() {
 			continue
 		}
-		record, err := documentFor(settings, c.Name, p, lp.Data, now)
+		record, err := documentFor(settings, bskyKey(sc), c.Name, p, lp.Data, now)
 		plan.Puts = append(plan.Puts, Put{Entry: ref, RKey: lp.RKey, Record: record, Err: err})
 	}
 	return plan, nil
@@ -188,6 +191,9 @@ func Retry(ctx context.Context, t Target, snap content.Snapshot, ref content.Ref
 	if !settings.Enabled(c.Name) {
 		return Outcome{}, fmt.Errorf("publish: collection %q does not publish to atproto", c.Name)
 	}
+	if err := snap.Ensure(p); err != nil {
+		return Outcome{}, err
+	}
 	data, err := fs.ReadFile(snap.Main, p)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("publish: %s: %w", p, repo.ErrNotFound)
@@ -202,7 +208,7 @@ func Retry(ctx context.Context, t Target, snap content.Snapshot, ref content.Ref
 	if lp.Changed {
 		return Outcome{}, fmt.Errorf("publish: %s has no atproto link yet; publish the entry first", p)
 	}
-	record, err := documentFor(settings, c.Name, p, data, now)
+	record, err := documentFor(settings, bskyKey(sc), c.Name, p, data, now)
 	return put(ctx, t, Put{Entry: ref, RKey: lp.RKey, Record: record, Err: err}), nil
 }
 
@@ -293,12 +299,21 @@ func keepSession(dst *atproto.Session, s atproto.Session) {
 }
 
 // documentFor builds the record for an entry from its file as the publish commit will have it.
-func documentFor(s standardsite.Settings, collection, p string, data []byte, now time.Time) (map[string]any, error) {
+// bskyKey is the frontmatter key the entry's Bluesky post reference is read from, "" when the site does not
+// post to Bluesky.
+func bskyKey(sc schema.Schema) string {
+	if sc.Bluesky == nil {
+		return ""
+	}
+	return sc.Bluesky.Key
+}
+
+func documentFor(s standardsite.Settings, bsky, collection, p string, data []byte, now time.Time) (map[string]any, error) {
 	doc, err := frontmatter.Parse(data)
 	if err != nil {
 		return nil, err
 	}
-	d := standardsite.DocumentFromEntry(content.Slug(p), doc.Fields(), string(doc.Body()), now, "")
+	d := standardsite.DocumentFromEntry(content.Slug(p), doc.Fields(), string(doc.Body()), now, bsky)
 	return standardsite.DocumentRecord(s, collection, d)
 }
 

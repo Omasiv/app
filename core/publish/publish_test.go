@@ -18,6 +18,7 @@ import (
 	"github.com/Omasiv/app/core/internal/fakepds"
 	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/standardsite"
 )
@@ -449,5 +450,64 @@ func TestPublishKeepsTheBlueskyReferenceOnTheRecord(t *testing.T) {
 	}
 	if !strings.Contains(string(rec.Value), "bafyposted") || !strings.Contains(string(rec.Value), "Edited again") {
 		t.Fatalf("the republished record lost its Bluesky reference or its edit: %s", rec.Value)
+	}
+}
+
+// commitFiles commits files to origin's publish branch, as another device would.
+func commitFiles(t *testing.T, url string, files map[string]string) {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "w")
+	if out, err := exec.Command("git", "clone", "-q", "-b", "main", url, dir).CombinedOutput(); err != nil {
+		t.Fatalf("clone: %v\n%s", err, out)
+	}
+	for p, c := range files {
+		full := filepath.Join(dir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitIn(t, dir, "add", "-A")
+	gitIn(t, dir, "commit", "-q", "-m", "another device")
+	gitIn(t, dir, "push", "-q", url, "main")
+}
+
+func gitIn(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=Test", "-c", "user.email=test@example.invalid"}, args...)...)
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+func TestPublishTakesTheBlueskyReferenceFromTheEntry(t *testing.T) {
+	srv := testgit.New(t)
+	url := seedOrigin(t, srv, true)
+	commitFiles(t, url, map[string]string{
+		schema.BlueskyFile:       "did: " + fakepds.DID + "\nurl: https://example.com\n",
+		"content/posts/hello.md": "---\ntitle: Hello\nbluesky:\n  uri: at://" + fakepds.DID + "/app.bsky.feed.post/3post\n  cid: bafyposted\n---\nHello body\n",
+	})
+	s := open(t, url)
+	_, client, sess := signedIn(t)
+	var tids atproto.TIDClock
+	target := Target{Site: s, Client: client, Session: &sess}
+
+	editHello(t, s, "With post")
+	plan, err := Prepare(current(t, s), "posts/hello", now, &tids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Publish(context.Background(), target, plan, author, ""); err != nil {
+		t.Fatal(err)
+	}
+	rec, _, err := client.GetRecord(context.Background(), *target.Session, fakepds.DID, standardsite.CollectionDocument, plan.Puts[0].RKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rec.Value), `"bafyposted"`) {
+		t.Fatalf("the record does not carry the entry's Bluesky reference: %s", rec.Value)
 	}
 }

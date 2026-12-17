@@ -4,6 +4,7 @@ package schema
 import (
 	"errors"
 	"fmt"
+	"github.com/Omasiv/app/core/standardsite"
 	"io/fs"
 	"regexp"
 	"strings"
@@ -99,6 +100,20 @@ type Schema struct {
 	Files       []File       `json:"files"`              // single files: pages and data files
 	Media       []Media      `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
 	Warnings    []string     `json:"warnings,omitempty"` // things skipped or not understood
+	// Atproto is the site's atproto publishing settings, read by standardsite; nil when atproto is off.
+	Atproto *standardsite.Settings `json:"atproto,omitempty"`
+	// Cross-posting settings per destination, nil when the site does not post there (ADR 0055-0058).
+	Bluesky   *Bluesky   `json:"bluesky,omitempty"`
+	Fediverse *Fediverse `json:"fediverse,omitempty"`
+	Micropub  *Micropub  `json:"micropub,omitempty"`
+	Devto     *Devto     `json:"devto,omitempty"`
+	// Each section's *Error is set when its file exists but is invalid, and the section is nil. An invalid
+	// file never stops the schema from loading, so the editor still opens.
+	AtprotoError   string `json:"atprotoError,omitempty"`
+	FediverseError string `json:"fediverseError,omitempty"`
+	BlueskyError   string `json:"blueskyError,omitempty"`
+	MicropubError  string `json:"micropubError,omitempty"`
+	DevtoError     string `json:"devtoError,omitempty"`
 }
 
 // ErrConfig: a config file is not valid.

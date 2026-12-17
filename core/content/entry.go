@@ -43,6 +43,9 @@ func Open(snap Snapshot, c schema.Collection, p string) (Entry, error) {
 		return Entry{}, err
 	}
 	src, source, base := snap.Main, "main", snap.Rev
+	if err := snap.Ensure(p); err != nil {
+		return Entry{}, err
+	}
 	pending := ""
 	if d, has := snap.owner(p); has {
 		switch {
