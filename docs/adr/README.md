@@ -52,3 +52,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0044](0044-write-api-for-the-shells.md) | The write API for the shells: edits, drafts and discard | accepted | 2026-12-17 |
 | [0045](0045-publish-and-sync-api.md) | The publish and sync API: sending drafts to origin, and choosing sides | accepted | 2026-12-17 |
 | [0046](0046-history-api.md) | The history API: earlier versions of an entry | accepted | 2026-12-17 |
+| [0047](0047-bluesky-settings-and-posting-api.md) | The Bluesky API: settings, previews and posts | accepted | 2026-12-17 |

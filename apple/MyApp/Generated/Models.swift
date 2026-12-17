@@ -5,6 +5,13 @@ import Foundation
 
 /// Stable error codes (ADR 0010). Switch on these, never on the message.
 enum ReplyCode: String, Codable, CaseIterable, Equatable {
+    case signedOut = "signedOut"
+    case wrongAccount = "wrongAccount"
+    case draftPending = "draftPending"
+    case alreadyPosted = "alreadyPosted"
+    case featureOff = "featureOff"
+    case collectionOff = "collectionOff"
+    case invalidSettings = "invalidSettings"
     case auth = "auth"
     case repoNotFound = "repoNotFound"
     case stale = "stale"
@@ -21,6 +28,52 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case unknown = "unknown"
     case entryConflict = "entryConflict"
     case readOnly = "readOnly"
+}
+
+struct BlueskyCollection: Codable, Equatable {
+    let name: String
+    let post: String
+    let url: String
+    let template: String
+    let linkCard: Bool
+}
+
+struct BlueskyStatus: Codable, Equatable {
+    let on: Bool
+    let settings: BlueskySettings
+    let suggestion: BlueskySettings
+    let problem: String
+}
+
+struct BlueskySettings: Codable, Equatable {
+    let did: String
+    let url: String
+    let key: String
+    let collections: [BlueskyCollection]
+}
+
+struct BlueskyPreviewImage: Codable, Equatable {
+    let src: String
+    let alt: String
+    let problem: String
+}
+
+struct BlueskyPreview: Codable, Equatable {
+    let text: String
+    let link: String
+    let title: String
+    let description: String
+    let limit: Int64
+    let image: String
+    let images: [BlueskyPreviewImage]
+}
+
+struct BlueskyPosted: Codable, Equatable {
+    let uri: String
+    let cid: String
+    let leftOut: String
+    let metadata: String
+    let credentials: String
 }
 
 struct Revision: Codable, Equatable {

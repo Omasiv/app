@@ -12,6 +12,9 @@ import (
 	"errors"
 	"unicode/utf8"
 
+	"github.com/Omasiv/app/core/atproto"
+	"github.com/Omasiv/app/core/atprotosite"
+	"github.com/Omasiv/app/core/bluesky"
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
@@ -50,6 +53,10 @@ func failureReply(err error) *Reply {
 	if errors.As(err, &re) {
 		r.Path = re.Path
 		r.Ref = re.Ref
+	}
+	if code := productCode(err); code != "" {
+		r.Code = code
+		return r
 	}
 	var ec *content.ConflictError
 	if errors.As(err, &ec) {
@@ -127,4 +134,27 @@ func encode(v any) string {
 		return ""
 	}
 	return string(b)
+}
+
+// productCode maps the sentinel errors of the product layers (Bluesky, sign-in) to their codes, "" for none.
+func productCode(err error) string {
+	switch {
+	case errors.Is(err, bluesky.ErrSignedOut), errors.Is(err, atprotosite.ErrSignedOut), errors.Is(err, atproto.ErrSessionRefused):
+		return wire.CodeSignedOut
+	case errors.Is(err, bluesky.ErrWrongAccount):
+		return wire.CodeWrongAccount
+	case errors.Is(err, bluesky.ErrDraft):
+		return wire.CodeDraftPending
+	case errors.Is(err, bluesky.ErrAlreadyPosted):
+		return wire.CodeAlreadyPosted
+	case errors.Is(err, bluesky.ErrOff):
+		return wire.CodeFeatureOff
+	case errors.Is(err, bluesky.ErrCollectionOff):
+		return wire.CodeCollectionOff
+	case errors.Is(err, bluesky.ErrSettings):
+		return wire.CodeInvalidSettings
+	case errors.Is(err, bluesky.ErrReadOnly):
+		return wire.CodeReadOnly
+	}
+	return ""
 }
