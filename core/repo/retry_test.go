@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"github.com/Omasiv/app/core/platform"
 	"strings"
 	"testing"
 
@@ -46,7 +47,7 @@ func TestPushWithRetryRebuildsOnTheNewTip(t *testing.T) {
 	r, url := cloneSite(t, srv, "site")
 
 	calls := 0
-	rec := &recorder{}
+	rec := &platform.MemoryEvents{}
 	r.opts.Events = rec
 	// The first attempt loses a race: another device moves the draft after this device fetched.
 	build := draftBuild(r, "mine", &calls, func(attempt int) {
@@ -70,13 +71,13 @@ func TestPushWithRetryRebuildsOnTheNewTip(t *testing.T) {
 		t.Fatalf("parent subject = %q, want the other device's commit", got)
 	}
 	sawRetry := false
-	for _, ev := range rec.evs {
+	for _, ev := range rec.Events() {
 		if ev.Phase == "retrying" {
 			sawRetry = true
 		}
 	}
 	if !sawRetry {
-		t.Fatalf("no retrying event in %+v", rec.evs)
+		t.Fatalf("no retrying event in %+v", rec.Events())
 	}
 }
 

@@ -5,22 +5,17 @@ import (
 	"io"
 	"regexp"
 	"strconv"
+
+	"github.com/Omasiv/app/core/platform"
 )
 
 // Event is one step of a long operation, for the shell to show (ADR 0010). Done and Total are
 // counts of the phase's objects; Total is 0 when the server did not say.
-type Event struct {
-	Operation string // "clone", "fetch", "fetchObject" or "push"
-	Phase     string // "started", "finished", or the server's phase name, for example "Receiving objects"
-	Done      int64
-	Total     int64
-}
+// Event and EventSink are defined by core/platform (ADR 0011); repo keeps the names.
+type Event = platform.Event
 
-// EventSink receives events. It is called from the goroutine running the operation and must not
-// block for long. A nil sink receives nothing.
-type EventSink interface {
-	OnEvent(Event)
-}
+// EventSink receives events from git operations.
+type EventSink = platform.EventSink
 
 // emit sends an event to the sink, if there is one.
 func emit(s EventSink, ev Event) {
