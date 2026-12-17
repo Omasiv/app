@@ -86,10 +86,34 @@ func (r *Repo) Push(ctx context.Context, updates []Update) error {
 			Progress:          progress,
 		})
 	})
-	if err == nil || errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return nil
+	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
+		return classifyPush(a.classify(err, r.url), err, updates)
 	}
-	return classifyPush(a.classify(err, r.url), err, updates)
+	return r.moveTracking(updates)
+}
+
+// moveTracking makes the remote-tracking refs match what was just pushed, so the next read sees
+// the change without a fetch. Only refs/heads/* have tracking refs (Fetch maps that namespace).
+// The remote has already moved when this runs, so a local failure here is returned as a plain
+// error: it has no code, and the next Fetch brings the tracking refs back in line.
+func (r *Repo) moveTracking(updates []Update) error {
+	for _, u := range updates {
+		branch, ok := strings.CutPrefix(u.Ref, "refs/heads/")
+		if !ok {
+			continue
+		}
+		tracking := plumbing.ReferenceName("refs/remotes/" + remoteName + "/" + branch)
+		if u.New.IsZero() {
+			if err := r.git.Storer.RemoveReference(tracking); err != nil {
+				return fmt.Errorf("remove tracking ref %s: %w", tracking, err)
+			}
+			continue
+		}
+		if err := r.git.Storer.SetReference(plumbing.NewHashReference(tracking, u.New)); err != nil {
+			return fmt.Errorf("update tracking ref %s: %w", tracking, err)
+		}
+	}
+	return nil
 }
 
 func needsCreateCheck(updates []Update) bool {

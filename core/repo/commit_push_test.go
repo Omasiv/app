@@ -312,3 +312,47 @@ func TestFetchUpdatesRemoteTrackingRefs(t *testing.T) {
 		t.Fatalf("local main missing after fetch")
 	}
 }
+
+// trackingHash reads the local remote-tracking ref for the draft branch, without fetching.
+func trackingHash(t *testing.T, r *Repo) (plumbing.Hash, bool) {
+	t.Helper()
+	ref, err := r.git.Storer.Reference("refs/remotes/origin/omasiv/drafts/posts/hello")
+	if err != nil {
+		return plumbing.ZeroHash, false
+	}
+	return ref.Hash(), true
+}
+
+func TestPushMovesTrackingRefWithoutFetch(t *testing.T) {
+	srv := testgit.New(t)
+	r, _ := cloneSite(t, srv, "site")
+	old := plumbing.NewHash(draftTip(t, srv))
+
+	n, err := r.Commit(old, []Change{{Path: "posts/hello.md", Content: []byte("v2")}}, "v2", testSig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Push(context.Background(), []Update{{Ref: draftRef, Old: old, New: n}}); err != nil {
+		t.Fatalf("Push: %v", err)
+	}
+	// No Fetch here: the push itself must have moved the tracking ref.
+	if got, ok := trackingHash(t, r); !ok || got != n {
+		t.Fatalf("tracking ref = %s (present %v), want %s", got, ok, n)
+	}
+}
+
+func TestPushDeleteRemovesTrackingRef(t *testing.T) {
+	srv := testgit.New(t)
+	r, _ := cloneSite(t, srv, "site")
+	old := plumbing.NewHash(draftTip(t, srv))
+
+	if err := r.Push(context.Background(), []Update{{Ref: draftRef, Old: old}}); err != nil {
+		t.Fatalf("Push delete: %v", err)
+	}
+	if _, ok := trackingHash(t, r); ok {
+		t.Fatal("tracking ref still present after delete")
+	}
+	if got := draftTip(t, srv); got != "" {
+		t.Fatalf("remote draft still at %s after delete", got)
+	}
+}
