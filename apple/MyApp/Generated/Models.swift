@@ -689,6 +689,12 @@ struct ReaderOutcome: Codable, Equatable {
     let error: String
 }
 
+struct ReaderCandidate: Codable, Equatable {
+    let kind: String
+    let url: String
+    let title: String
+}
+
 struct SearchHit: Codable, Equatable {
     let kind: String
     let title: String

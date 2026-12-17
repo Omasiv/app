@@ -160,3 +160,28 @@ func TestRemoveSubscriptionForgetsItsItems(t *testing.T) {
 		t.Fatalf("items after remove = %d, %v", len(views), err)
 	}
 }
+
+func TestAddSourceKeepsAtprotoSourcesAndRefusesEmptyActors(t *testing.T) {
+	dir := t.TempDir()
+	for _, c := range []struct {
+		kind Kind
+		addr string
+	}{
+		{KindBluesky, "@jo.example"},
+		{KindStandard, "at://did:plc:jo/site.standard.publication/pub1"},
+	} {
+		if _, err := AddSource(dir, c.kind, c.addr, "", ""); err != nil {
+			t.Fatalf("%s %q: %v", c.kind, c.addr, err)
+		}
+	}
+	if _, err := AddSource(dir, KindBluesky, "@", "", ""); !errors.Is(err, ErrAddress) {
+		t.Fatalf("empty handle: err = %v, want ErrAddress", err)
+	}
+	if _, err := AddSource(dir, KindFeed, "@jo.example", "", ""); !errors.Is(err, ErrAddress) {
+		t.Fatalf("a handle is not a feed address: err = %v", err)
+	}
+	got, err := LoadSubscriptions(dir)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("subscriptions = %+v, %v", got, err)
+	}
+}

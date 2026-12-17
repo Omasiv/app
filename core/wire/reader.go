@@ -45,3 +45,10 @@ type ReaderOutcome struct {
 	SiteURL     string `json:"siteUrl"`
 	Error       string `json:"error"`
 }
+
+// ReaderCandidate is a source that discovery found for what the author typed. Kind and URL are what to subscribe to.
+type ReaderCandidate struct {
+	Kind  string `json:"kind"`
+	URL   string `json:"url"`
+	Title string `json:"title"`
+}

@@ -193,6 +193,8 @@ func productCode(err error) string {
 		return wire.CodeAlreadyExists
 	case errors.Is(err, reader.ErrAddress):
 		return wire.CodeInvalid
+	case errors.Is(err, reader.ErrNoFeed):
+		return wire.CodeNotFound
 	case errors.Is(err, search.ErrQuery):
 		return wire.CodeInvalid
 	case errors.Is(err, maps.ErrInvalid):

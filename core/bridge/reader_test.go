@@ -65,3 +65,36 @@ func TestReaderAddRefreshReadAndRemove(t *testing.T) {
 		t.Fatalf("after remove: %+v", sources)
 	}
 }
+
+func TestReaderDiscoverThenAdd(t *testing.T) {
+	readerDir, dataDir := t.TempDir(), t.TempDir()
+	srv := readerServer(t)
+	var found []wire.ReaderCandidate
+	mustValue(t, ReaderDiscover(srv.URL+"/feed.xml"), &found)
+	if len(found) != 1 || found[0].Kind != "feed" || found[0].Title != "Bridge Blog" {
+		t.Fatalf("discovered = %+v", found)
+	}
+	var src wire.ReaderSource
+	mustValue(t, ReaderAddSource(readerDir, dataDir, found[0].Kind, found[0].URL, found[0].Title, ""), &src)
+	if !src.Supported {
+		t.Fatalf("source = %+v", src)
+	}
+	var handle []wire.ReaderCandidate
+	mustValue(t, ReaderDiscover("@jo.example"), &handle)
+	if len(handle) != 1 || handle[0].Kind != "bluesky" {
+		t.Fatalf("handle = %+v", handle)
+	}
+	var kept wire.ReaderSource
+	mustValue(t, ReaderAddSource(readerDir, dataDir, handle[0].Kind, handle[0].URL, handle[0].Title, ""), &kept)
+	if kept.Supported {
+		t.Fatal("an atproto source must be kept but not marked supported")
+	}
+	bare := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = fmt.Fprint(w, "<html><body>nothing</body></html>")
+	}))
+	t.Cleanup(bare.Close)
+	if r := ReaderDiscover(bare.URL + "/"); r.Code != "notFound" {
+		t.Fatalf("nothing found: code = %q, want notFound", r.Code)
+	}
+}

@@ -168,3 +168,31 @@ func nonNilStrings(list []string) []string {
 	}
 	return list
 }
+
+// ReaderDiscover finds the sources an author's input names: a feed address, a web page that names feeds or has one at a
+// usual path, a Bluesky handle, or a Standard.site publication. It subscribes to nothing. No feed found is "notFound".
+func ReaderDiscover(input string) *Reply {
+	found, err := (&reader.Fetcher{}).Discover(context.Background(), input)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := []wire.ReaderCandidate{}
+	for _, c := range found {
+		out = append(out, wire.ReaderCandidate{Kind: string(c.Kind), URL: c.URL, Title: c.Title})
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// ReaderAddSource subscribes to a source of any kind, as discovery names it. kind is "feed", "bluesky" or
+// "standard-site"; the address must suit the kind.
+func ReaderAddSource(readerDir, dataDir, kind, address, title, folder string) *Reply {
+	s, err := reader.AddSource(readerDir, reader.Kind(kind), address, title, folder)
+	if err != nil {
+		return failureReply(err)
+	}
+	row, err := readerSourceWire(s, reader.NewStore(dataDir))
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(row)}
+}

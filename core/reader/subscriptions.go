@@ -63,16 +63,21 @@ func SaveSubscriptions(dir string, sources []Source) error {
 // AddFeed subscribes to a feed at address, in folder ("" for none). It is ErrDuplicate when the address is already in
 // dir, and ErrAddress unless the address is http or https.
 func AddFeed(dir, address, title, folder string) (Source, error) {
+	return AddSource(dir, KindFeed, address, title, folder)
+}
+
+// AddSource subscribes to a source of any kind. A feed needs an http or https address; a Bluesky or Standard.site source
+// needs an at:// address or handle that names an actor (ErrAddress otherwise). A source already in dir is ErrDuplicate.
+func AddSource(dir string, kind Kind, address, title, folder string) (Source, error) {
 	address = strings.TrimSpace(address)
-	u, err := url.Parse(address)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return Source{}, ErrAddress
+	if err := checkAddress(kind, address); err != nil {
+		return Source{}, err
 	}
 	sources, err := LoadSubscriptions(dir)
 	if err != nil {
 		return Source{}, err
 	}
-	s := NewSource(KindFeed, address, strings.TrimSpace(title))
+	s := NewSource(kind, address, strings.TrimSpace(title))
 	s.Folder = strings.TrimSpace(folder)
 	if slices.ContainsFunc(sources, func(x Source) bool { return x.ID == s.ID }) {
 		return Source{}, ErrDuplicate
@@ -81,6 +86,24 @@ func AddFeed(dir, address, title, folder string) (Source, error) {
 		return Source{}, err
 	}
 	return s, nil
+}
+
+// checkAddress is the address rule for a kind of source.
+func checkAddress(kind Kind, address string) error {
+	switch kind {
+	case KindFeed:
+		u, err := url.Parse(address)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return ErrAddress
+		}
+	case KindBluesky, KindStandard:
+		if actor, _ := atAddress(address); actor == "" {
+			return ErrAddress
+		}
+	default:
+		return ErrAddress
+	}
+	return nil
 }
 
 // RemoveSubscription unsubscribes from source id: it leaves the subscriptions file and its items and state are forgotten

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -188,4 +189,13 @@ func capItems(items []Item) []Item {
 		return items[:maxItems]
 	}
 	return items
+}
+
+// atAddress splits a Bluesky handle, DID or at:// address into its actor and the rest of the path.
+func atAddress(s string) (actor, rest string) {
+	s = strings.TrimSpace(s)
+	s = strings.TrimPrefix(s, "at://")
+	s = strings.TrimPrefix(s, "@")
+	actor, rest, _ = strings.Cut(s, "/")
+	return actor, rest
 }
