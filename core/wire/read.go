@@ -54,6 +54,7 @@ type Entry struct {
 // Draft is one unpublished draft.
 type Draft struct {
 	Name    string   `json:"name"`
+	Tip     string   `json:"tip"` // the draft's latest commit; publish can be asked to refuse if it has moved
 	Base    string   `json:"base"`
 	Touched []string `json:"touched"`
 	When    string   `json:"when"`

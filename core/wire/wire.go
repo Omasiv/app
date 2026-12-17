@@ -21,18 +21,37 @@ const (
 	CodeSyncConflict    = "syncConflict"    // Sync needs a choice for a path in one or more drafts
 	CodeNoDraft         = "noDraft"         // the draft exists neither here nor on origin
 	CodeNoPublishBranch = "noPublishBranch" // origin has no publish branch to build on
+	CodeDraftMoved      = "draftMoved"      // the draft changed after the caller read it; read it again
 	CodeUnknown         = "unknown"         // no typed code applies
 )
 
-// ConflictDetail is Reply.DetailJSON for "conflict".
+// ConflictDetail is Reply.DetailJSON for "conflict": each path the caller must choose a side for, with both
+// versions so the choice can be shown (ADR 0045).
 type ConflictDetail struct {
-	Paths []string `json:"paths"`
+	Paths []PathChoice `json:"paths"`
+}
+
+// PathChoice is one conflicting path and its two versions.
+type PathChoice struct {
+	Path   string      `json:"path"`
+	Mine   PathVersion `json:"mine"`   // the draft's version
+	Theirs PathVersion `json:"theirs"` // the version on the publish branch (publish) or origin's draft (sync)
+}
+
+// PathVersion is one side of a conflicting path. Text is empty for a binary file, and Truncated says a long text
+// was cut to the size the bridge sends.
+type PathVersion struct {
+	Exists    bool   `json:"exists"`
+	Binary    bool   `json:"binary"`
+	Size      int    `json:"size"`
+	Text      string `json:"text"`
+	Truncated bool   `json:"truncated"`
 }
 
 // DraftDetail is one draft in a SyncDetail.
 type DraftDetail struct {
-	Draft string   `json:"draft"`
-	Paths []string `json:"paths"`
+	Draft string       `json:"draft"`
+	Paths []PathChoice `json:"paths"`
 }
 
 // SyncDetail is Reply.DetailJSON for "syncConflict".

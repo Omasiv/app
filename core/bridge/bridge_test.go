@@ -59,14 +59,15 @@ func TestRepoErrorCarriesPathAndRef(t *testing.T) {
 	}
 }
 
-func TestConflictDetailIsPaths(t *testing.T) {
+func TestConflictDetailCarriesBothVersions(t *testing.T) {
 	r := failureReply(&site.Conflict{Draft: "posts/a", Paths: []site.PathConflict{
-		{Path: "posts/a.md"}, {Path: "about.md"},
+		{Path: "posts/a.md", Mine: []byte("A"), MineExists: true, Theirs: []byte("B"), TheirsExists: true},
+		{Path: "about.md", Mine: []byte("x"), MineExists: true},
 	}})
 	if r.Draft != "posts/a" {
 		t.Fatalf("Draft = %q", r.Draft)
 	}
-	want := `{"paths":["posts/a.md","about.md"]}`
+	want := `{"paths":[{"path":"posts/a.md","mine":{"exists":true,"binary":false,"size":1,"text":"A","truncated":false},"theirs":{"exists":true,"binary":false,"size":1,"text":"B","truncated":false}},{"path":"about.md","mine":{"exists":true,"binary":false,"size":1,"text":"x","truncated":false},"theirs":{"exists":false,"binary":false,"size":0,"text":"","truncated":false}}]}`
 	if r.DetailJSON != want {
 		t.Fatalf("DetailJSON = %s, want %s", r.DetailJSON, want)
 	}
@@ -74,9 +75,9 @@ func TestConflictDetailIsPaths(t *testing.T) {
 
 func TestSyncConflictDetailListsDrafts(t *testing.T) {
 	r := failureReply(&site.SyncConflict{Drafts: []site.Conflict{
-		{Draft: "posts/a", Paths: []site.PathConflict{{Path: "posts/a.md"}}},
+		{Draft: "posts/a", Paths: []site.PathConflict{{Path: "posts/a.md", Mine: []byte("A"), MineExists: true}}},
 	}})
-	want := `{"drafts":[{"draft":"posts/a","paths":["posts/a.md"]}]}`
+	want := `{"drafts":[{"draft":"posts/a","paths":[{"path":"posts/a.md","mine":{"exists":true,"binary":false,"size":1,"text":"A","truncated":false},"theirs":{"exists":false,"binary":false,"size":0,"text":"","truncated":false}}]}]}`
 	if r.DetailJSON != want {
 		t.Fatalf("DetailJSON = %s, want %s", r.DetailJSON, want)
 	}

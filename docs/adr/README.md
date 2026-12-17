@@ -50,3 +50,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0042](0042-external-link-checks.md) | External link checks | accepted | 2026-12-17 |
 | [0043](0043-read-api-for-the-shells.md) | The read API for the shells | accepted | 2026-12-17 |
 | [0044](0044-write-api-for-the-shells.md) | The write API for the shells: edits, drafts and discard | accepted | 2026-12-17 |
+| [0045](0045-publish-and-sync-api.md) | The publish and sync API: sending drafts to origin, and choosing sides | accepted | 2026-12-17 |

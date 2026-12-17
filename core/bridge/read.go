@@ -156,6 +156,7 @@ func Drafts(dir, branch, prefix, username, token string) *Reply {
 	for _, v := range views {
 		out = append(out, wire.Draft{
 			Name:    v.Name,
+			Tip:     v.Tip.String(),
 			Base:    v.Base.String(),
 			Touched: v.Touched,
 			When:    v.When.UTC().Format(time.RFC3339),

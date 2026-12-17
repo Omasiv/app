@@ -17,6 +17,7 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case syncConflict = "syncConflict"
     case noDraft = "noDraft"
     case noPublishBranch = "noPublishBranch"
+    case draftMoved = "draftMoved"
     case unknown = "unknown"
     case entryConflict = "entryConflict"
     case readOnly = "readOnly"
@@ -67,6 +68,7 @@ struct Entry: Codable, Equatable {
 
 struct Draft: Codable, Equatable {
     let name: String
+    let tip: String
     let base: String
     let touched: [String]
     let when: String
@@ -93,12 +95,26 @@ struct EntryLinks: Codable, Equatable {
 }
 
 struct ConflictDetail: Codable, Equatable {
-    let paths: [String]
+    let paths: [PathChoice]
+}
+
+struct PathChoice: Codable, Equatable {
+    let path: String
+    let mine: PathVersion
+    let theirs: PathVersion
+}
+
+struct PathVersion: Codable, Equatable {
+    let exists: Bool
+    let binary: Bool
+    let size: Int64
+    let text: String
+    let truncated: Bool
 }
 
 struct DraftDetail: Codable, Equatable {
     let draft: String
-    let paths: [String]
+    let paths: [PathChoice]
 }
 
 struct SyncDetail: Codable, Equatable {

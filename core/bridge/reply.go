@@ -7,8 +7,10 @@
 package bridge
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"unicode/utf8"
 
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
@@ -29,7 +31,7 @@ type Reply struct {
 	Ref string
 	// Draft is the draft the error is about, when it is about one draft.
 	Draft string
-	// DetailJSON carries the fields a list needs, as JSON. For "conflict" it is {"paths":[...]};
+	// DetailJSON carries the fields a list needs, as JSON. For "conflict" it is {"paths":[{path, mine, theirs}]};
 	// for "syncConflict" it is {"drafts":[{"draft":"...","paths":[...]}]}.
 	DetailJSON string
 	// Value is the result of a successful operation: the site directory for Clone.
@@ -56,6 +58,10 @@ func failureReply(err error) *Reply {
 		r.DetailJSON = encode(wire.EntryConflictDetail{Kind: ec.Kind})
 		return r
 	}
+	if errors.Is(err, site.ErrDraftMoved) {
+		r.Code = wire.CodeDraftMoved
+		return r
+	}
 	if errors.Is(err, content.ErrReadOnly) {
 		r.Code = wire.CodeReadOnly
 		return r
@@ -65,23 +71,54 @@ func failureReply(err error) *Reply {
 	switch {
 	case errors.As(err, &c):
 		r.Draft = c.Draft
-		r.DetailJSON = encode(wire.ConflictDetail{Paths: pathNames(c.Paths)})
+		r.DetailJSON = encode(wire.ConflictDetail{Paths: pathChoices(c.Paths)})
 	case errors.As(err, &sc):
 		d := wire.SyncDetail{Drafts: []wire.DraftDetail{}}
 		for _, dc := range sc.Drafts {
-			d.Drafts = append(d.Drafts, wire.DraftDetail{Draft: dc.Draft, Paths: pathNames(dc.Paths)})
+			d.Drafts = append(d.Drafts, wire.DraftDetail{Draft: dc.Draft, Paths: pathChoices(dc.Paths)})
 		}
 		r.DetailJSON = encode(d)
 	}
 	return r
 }
 
-func pathNames(ps []site.PathConflict) []string {
-	out := make([]string, 0, len(ps))
+// pathChoices turns conflicting paths into what the shell shows: each path with both of its versions.
+func pathChoices(ps []site.PathConflict) []wire.PathChoice {
+	out := make([]wire.PathChoice, 0, len(ps))
 	for _, p := range ps {
-		out = append(out, p.Path)
+		out = append(out, wire.PathChoice{
+			Path:   p.Path,
+			Mine:   versionOf(p.Mine, p.MineExists),
+			Theirs: versionOf(p.Theirs, p.TheirsExists),
+		})
 	}
 	return out
+}
+
+// maxVersionText is the longest text version the bridge sends; a longer one is cut, and says so.
+const maxVersionText = 64 << 10
+
+// versionOf describes one side of a path. Binary content (a NUL byte, or bytes that are not UTF-8) is not sent
+// as text.
+func versionOf(b []byte, exists bool) wire.PathVersion {
+	v := wire.PathVersion{Exists: exists, Size: len(b)}
+	if !exists {
+		return v
+	}
+	if bytes.IndexByte(b, 0) >= 0 || !utf8.Valid(b) {
+		v.Binary = true
+		return v
+	}
+	if len(b) > maxVersionText {
+		cut := maxVersionText
+		for cut > 0 && !utf8.Valid(b[:cut]) {
+			cut-- // do not split a character
+		}
+		v.Text, v.Truncated = string(b[:cut]), true
+		return v
+	}
+	v.Text = string(b)
+	return v
 }
 
 func encode(v any) string {
