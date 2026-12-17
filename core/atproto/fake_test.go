@@ -1,0 +1,347 @@
+package atproto
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math/big"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// The fake is one account on one PDS, which is also its authorization server. Every host is served
+// through the client's transport, so the https URLs the validators require hold and nothing touches
+// the network (ADR 0012).
+const (
+	testHandle = "alice.example.com"
+	testDID    = "did:plc:alicetestuserabcdefghijk"
+	testPDS    = "https://pds.example.com"
+	testIssuer = testPDS
+	testRedir  = "http://127.0.0.1:50000/callback"
+)
+
+type fakePDS struct {
+	t  *testing.T
+	mu sync.Mutex
+
+	nonce      string
+	expired    bool // the next XRPC call is refused as ExpiredToken once the token is marked so
+	access     map[string]bool
+	refreshTok map[string]bool
+	pars       map[string]par // request_uri -> the authorization request and its DPoP key
+	codes      map[string]par
+	records    map[string]json.RawMessage
+	blobs      int
+	nextTok    int
+	// proofs counts DPoP proofs the fake verified, so tests can see the client signed them.
+	proofs int
+}
+
+type par struct {
+	form url.Values
+	jwk  map[string]string
+}
+
+func newFakePDS(t *testing.T) *fakePDS {
+	t.Helper()
+	return &fakePDS{
+		t: t, nonce: "nonce-1", access: map[string]bool{}, refreshTok: map[string]bool{},
+		pars: map[string]par{}, codes: map[string]par{}, records: map[string]json.RawMessage{},
+	}
+}
+
+// client returns a client that serves every host from the fake, and a DNS fake for the handle.
+func (f *fakePDS) client() *Client {
+	return New(Options{
+		HTTP: &http.Client{Transport: handlerTransport{f}},
+		LookupTXT: func(_ context.Context, name string) ([]string, error) {
+			if name == "_atproto."+testHandle {
+				return []string{"did=" + testDID}, nil
+			}
+			return nil, fmt.Errorf("no record for %s", name)
+		},
+	})
+}
+
+type handlerTransport struct{ f *fakePDS }
+
+func (h handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	rec := httptest.NewRecorder()
+	h.f.ServeHTTP(rec, r)
+	return rec.Result(), nil
+}
+
+func (f *fakePDS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	writeJSON := func(status int, v any) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	switch {
+	case r.URL.Host == "plc.directory" && r.URL.Path == "/"+testDID:
+		writeJSON(200, map[string]any{
+			"id": testDID, "alsoKnownAs": []string{"at://" + testHandle},
+			"service": []map[string]string{{"id": "#atproto_pds", "type": "AtprotoPersonalDataServer", "serviceEndpoint": testPDS}},
+		})
+	case r.URL.Path == "/.well-known/oauth-protected-resource":
+		writeJSON(200, map[string]any{"authorization_servers": []string{testIssuer}})
+	case r.URL.Path == "/.well-known/oauth-authorization-server":
+		writeJSON(200, map[string]any{
+			"issuer": testIssuer, "authorization_endpoint": testPDS + "/oauth/authorize",
+			"token_endpoint": testPDS + "/oauth/token", "pushed_authorization_request_endpoint": testPDS + "/oauth/par",
+			"code_challenge_methods_supported": []string{"S256"}, "dpop_signing_alg_values_supported": []string{"ES256"},
+		})
+	case r.URL.Path == "/oauth/par":
+		f.handlePAR(w, r, writeJSON)
+	case r.URL.Path == "/oauth/authorize":
+		f.handleAuthorize(w, r)
+	case r.URL.Path == "/oauth/token":
+		f.handleToken(w, r, writeJSON)
+	case strings.HasPrefix(r.URL.Path, "/xrpc/"):
+		f.handleXRPC(w, r, writeJSON)
+	default:
+		writeJSON(404, map[string]string{"error": "NotFound"})
+	}
+}
+
+// verifyProof checks a DPoP proof: its signature under the JWK it carries, the method, the URL, the
+// nonce and, when given, the access-token hash. It returns the JWK so a caller can compare keys.
+func (f *fakePDS) verifyProof(r *http.Request, nonce, ath string) (map[string]string, bool) {
+	parts := strings.Split(r.Header.Get("DPoP"), ".")
+	if len(parts) != 3 {
+		return nil, false
+	}
+	var hdr struct {
+		JWK map[string]string `json:"jwk"`
+	}
+	var claims struct {
+		HTM, HTU, Nonce, Ath string
+	}
+	hb, _ := base64.RawURLEncoding.DecodeString(parts[0])
+	cb, _ := base64.RawURLEncoding.DecodeString(parts[1])
+	sig, _ := base64.RawURLEncoding.DecodeString(parts[2])
+	if json.Unmarshal(hb, &hdr) != nil || json.Unmarshal(cb, &claims) != nil || len(sig) != 64 {
+		return nil, false
+	}
+	x, _ := base64.RawURLEncoding.DecodeString(hdr.JWK["x"])
+	y, _ := base64.RawURLEncoding.DecodeString(hdr.JWK["y"])
+	pub := &ecdsa.PublicKey{Curve: elliptic.P256(), X: new(big.Int).SetBytes(x), Y: new(big.Int).SetBytes(y)}
+	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
+	if !ecdsa.Verify(pub, digest[:], new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])) {
+		return nil, false
+	}
+	target := "https://" + r.URL.Host + r.URL.Path
+	if claims.HTM != r.Method || claims.HTU != target || claims.Nonce != nonce {
+		return nil, false
+	}
+	if ath != "" {
+		sum := sha256.Sum256([]byte(ath))
+		if claims.Ath != base64.RawURLEncoding.EncodeToString(sum[:]) {
+			return nil, false
+		}
+	}
+	f.proofs++
+	return hdr.JWK, true
+}
+
+func (f *fakePDS) handlePAR(w http.ResponseWriter, r *http.Request, writeJSON func(int, any)) {
+	_ = r.ParseForm()
+	jwk, ok := f.verifyProof(r, f.nonce, "")
+	if !ok {
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		writeJSON(400, map[string]string{"error": "use_dpop_nonce"})
+		return
+	}
+	uri := fmt.Sprintf("urn:ietf:params:oauth:request_uri:%d", len(f.pars)+1)
+	f.pars[uri] = par{form: r.PostForm, jwk: jwk}
+	w.Header().Set("DPoP-Nonce", f.nonce)
+	writeJSON(201, map[string]any{"request_uri": uri, "expires_in": 90})
+}
+
+func (f *fakePDS) handleAuthorize(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	p, ok := f.pars[q.Get("request_uri")]
+	if !ok || q.Get("client_id") != p.form.Get("client_id") {
+		http.Error(w, "no such request", http.StatusBadRequest)
+		return
+	}
+	code := fmt.Sprintf("code-%d", len(f.codes)+1)
+	f.codes[code] = p
+	loc, _ := url.Parse(p.form.Get("redirect_uri"))
+	lq := loc.Query()
+	lq.Set("code", code)
+	lq.Set("state", p.form.Get("state"))
+	lq.Set("iss", testIssuer)
+	loc.RawQuery = lq.Encode()
+	http.Redirect(w, r, loc.String(), http.StatusFound)
+}
+
+func (f *fakePDS) handleToken(w http.ResponseWriter, r *http.Request, writeJSON func(int, any)) {
+	_ = r.ParseForm()
+	grant := r.PostForm.Get("grant_type")
+	var key map[string]string
+	var sub string
+	switch grant {
+	case "authorization_code":
+		p, ok := f.codes[r.PostForm.Get("code")]
+		if !ok {
+			writeJSON(400, map[string]string{"error": "invalid_grant"})
+			return
+		}
+		sum := sha256.Sum256([]byte(r.PostForm.Get("code_verifier")))
+		if base64.RawURLEncoding.EncodeToString(sum[:]) != p.form.Get("code_challenge") ||
+			r.PostForm.Get("redirect_uri") != p.form.Get("redirect_uri") {
+			writeJSON(400, map[string]string{"error": "invalid_grant"})
+			return
+		}
+		key, sub = p.jwk, testDID
+	case "refresh_token":
+		if !f.refreshTok[r.PostForm.Get("refresh_token")] {
+			writeJSON(400, map[string]string{"error": "invalid_grant"})
+			return
+		}
+		key, sub = nil, testDID
+	default:
+		writeJSON(400, map[string]string{"error": "unsupported_grant_type"})
+		return
+	}
+	jwk, ok := f.verifyProof(r, f.nonce, "")
+	if !ok {
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		writeJSON(400, map[string]string{"error": "use_dpop_nonce"})
+		return
+	}
+	if key != nil && jwk["x"] != key["x"] {
+		writeJSON(400, map[string]string{"error": "invalid_dpop_proof"})
+		return
+	}
+	f.nextTok++
+	tok := fmt.Sprintf("access-%d", f.nextTok)
+	ref := fmt.Sprintf("refresh-%d", f.nextTok)
+	f.access[tok], f.refreshTok[ref] = true, true
+	w.Header().Set("DPoP-Nonce", f.nonce)
+	writeJSON(200, map[string]any{
+		"access_token": tok, "refresh_token": ref, "token_type": "DPoP", "scope": "atproto",
+		"sub": sub, "expires_in": 3600,
+	})
+}
+
+func (f *fakePDS) handleXRPC(w http.ResponseWriter, r *http.Request, writeJSON func(int, any)) {
+	auth := r.Header.Get("Authorization")
+	tok, _ := strings.CutPrefix(auth, "DPoP ")
+	refuse := func(code string) {
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		w.Header().Set("WWW-Authenticate", `DPoP error="invalid_token"`)
+		writeJSON(401, map[string]string{"error": code})
+	}
+	if _, ok := f.verifyProof(r, f.nonce, tok); !ok {
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		w.Header().Set("WWW-Authenticate", `DPoP error="use_dpop_nonce"`)
+		writeJSON(401, map[string]string{"error": "use_dpop_nonce"})
+		return
+	}
+	if !f.access[tok] {
+		refuse("InvalidToken")
+		return
+	}
+	if f.expired {
+		f.expired = false
+		delete(f.access, tok)
+		refuse("ExpiredToken")
+		return
+	}
+	nsid := strings.TrimPrefix(r.URL.Path, "/xrpc/")
+	switch nsid {
+	case "com.atproto.repo.putRecord", "com.atproto.repo.createRecord":
+		var body struct {
+			Collection string          `json:"collection"`
+			RKey       string          `json:"rkey"`
+			Record     json.RawMessage `json:"record"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		rkey := body.RKey
+		if rkey == "" {
+			rkey = fmt.Sprintf("tid%d", len(f.records)+1)
+		}
+		uri := RecordURI(testDID, body.Collection, rkey)
+		f.records[uri] = body.Record
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		writeJSON(200, map[string]string{"uri": uri, "cid": "bafy" + rkey})
+	case "com.atproto.repo.getRecord":
+		uri := RecordURI(r.URL.Query().Get("repo"), r.URL.Query().Get("collection"), r.URL.Query().Get("rkey"))
+		v, ok := f.records[uri]
+		if !ok {
+			writeJSON(400, map[string]string{"error": "RecordNotFound"})
+			return
+		}
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		writeJSON(200, map[string]any{"uri": uri, "cid": "bafy", "value": v})
+	case "com.atproto.repo.deleteRecord":
+		var body struct {
+			Collection string `json:"collection"`
+			RKey       string `json:"rkey"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		delete(f.records, RecordURI(testDID, body.Collection, body.RKey))
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		writeJSON(200, map[string]any{})
+	case "com.atproto.repo.uploadBlob":
+		data, _ := io.ReadAll(r.Body)
+		f.blobs++
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		writeJSON(200, map[string]any{"blob": map[string]any{
+			"$type": "blob", "ref": map[string]string{"$link": fmt.Sprintf("bafkblob%d", f.blobs)},
+			"mimeType": r.Header.Get("Content-Type"), "size": len(data),
+		}})
+	default:
+		writeJSON(404, map[string]string{"error": "MethodNotImplemented"})
+	}
+}
+
+// signIn runs the whole flow against the fake: begin, the browser's approval, then finish.
+func signIn(t *testing.T, f *fakePDS, c *Client, scope string) Session {
+	t.Helper()
+	ctx := context.Background()
+	id, err := c.ResolveHandle(ctx, testHandle)
+	if err != nil {
+		t.Fatalf("ResolveHandle: %v", err)
+	}
+	p, authURL, err := c.Begin(ctx, id, testRedir, scope)
+	if err != nil {
+		t.Fatalf("Begin: %v", err)
+	}
+	cb := approve(t, f, authURL)
+	s, err := c.Finish(ctx, p, cb)
+	if err != nil {
+		t.Fatalf("Finish: %v", err)
+	}
+	return s
+}
+
+// approve plays the browser: it follows the authorize URL and returns the callback the redirect carries.
+func approve(t *testing.T, f *fakePDS, authURL string) Callback {
+	t.Helper()
+	u, err := url.Parse(authURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	f.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, u.String(), nil))
+	loc, err := url.Parse(rec.Header().Get("Location"))
+	if err != nil {
+		t.Fatalf("no redirect from the authorize page: %v", err)
+	}
+	q := loc.Query()
+	return Callback{Code: q.Get("code"), State: q.Get("state"), Issuer: q.Get("iss")}
+}
