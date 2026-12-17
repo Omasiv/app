@@ -1,7 +1,7 @@
-// Package micropub holds a site's Micropub settings: turning posting on, changing it, and turning it off (ADR
-// 0033). The settings are one file on the publish branch, .omasiv/micropub.yml, written as a commit with the base
-// check every publish-branch write has. Sending entries to a Micropub endpoint is a later slice; nothing here talks
-// to a server. The account is the shell's: it names the endpoint it signed in to.
+// Package micropub holds a site's Micropub settings (ADR 0033) and posting to a Micropub endpoint (ADR 0034). The
+// settings are one file on the publish branch, .omasiv/micropub.yml, written as a commit with the base check every
+// publish-branch write has. A post is created through a Client the shell builds from the endpoint and token it holds;
+// the core keeps neither.
 package micropub
 
 import (
@@ -40,9 +40,11 @@ type Input struct {
 	Collections map[string]schema.MicropubCollection
 }
 
-// Target is the site the settings are written to.
+// Target is the site, and the client for the endpoint the settings name. The client is nil when the shell is signed
+// out, which only posting needs.
 type Target struct {
-	Site *site.Site
+	Site   *site.Site
+	Client *Client
 }
 
 // SiteStatus reads the site's Micropub settings and suggests some for a site that has none.
