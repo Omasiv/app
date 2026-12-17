@@ -1,7 +1,6 @@
 // Package devto holds a site's dev.to settings: turning article posting on, changing it, and turning it off (ADR
 // 0034). The settings are one file on the publish branch, .omasiv/devto.yml, written as a commit with the base check
-// every publish-branch write has. Sending articles to dev.to is a later slice; nothing here talks to the server. The
-// account is the shell's: the username it signed in to, since the core holds no account list and no key.
+// every publish-branch write has. An article is created through a Client the shell builds from the key it holds; the core keeps none.
 package devto
 
 import (
@@ -40,9 +39,11 @@ type Input struct {
 	Collections map[string]schema.DevtoCollection
 }
 
-// Target is the site the settings are written to.
+// Target is the site, and the client for the account the settings name. The client is nil when the shell is signed
+// out, which only posting needs.
 type Target struct {
-	Site *site.Site
+	Site   *site.Site
+	Client *Client
 }
 
 // SiteStatus reads the site's dev.to settings and suggests some for a site that has none.
