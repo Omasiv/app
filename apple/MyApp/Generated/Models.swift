@@ -648,6 +648,28 @@ struct EntryLinks: Codable, Equatable {
     let incoming: [Link]
 }
 
+struct SearchHit: Codable, Equatable {
+    let kind: String
+    let title: String
+    let snippet: String
+    let ref: EntryRef
+    let collection: String
+    let field: String
+    let draft: Bool
+    let score: Int64
+}
+
+struct SearchCoverage: Codable, Equatable {
+    let complete: Bool
+    let skipped: Int64
+    let reason: String
+}
+
+struct SearchPage: Codable, Equatable {
+    let hits: [SearchHit]
+    let coverage: SearchCoverage
+}
+
 struct ConflictDetail: Codable, Equatable {
     let paths: [PathChoice]
 }

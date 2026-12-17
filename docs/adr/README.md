@@ -69,3 +69,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0061](0061-maps-edit.md) | Editing a map | accepted | 2026-12-17 |
 | [0062](0062-maps-render-and-export.md) | Rendering and exporting a map | accepted | 2026-12-17 |
 | [0063](0063-site-overview.md) | Site overview | accepted | 2026-12-17 |
+| [0064](0064-search.md) | Search | accepted | 2026-12-17 |

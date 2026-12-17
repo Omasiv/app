@@ -46,9 +46,7 @@ func summarise(site fs.FS, p string, fields []schema.Field) Summary {
 		return s
 	}
 	f := doc.Fields()
-	if t := firstText(f, "title", "name", "heading"); t != "" {
-		s.Title = t
-	}
+	s.Title = TitleOf(f, s.Slug)
 	s.Date = firstText(f, "date", "pubDate", "published", "publishDate")
 	s.Words = len(strings.Fields(string(doc.Body())))
 	for _, sf := range fields {
@@ -59,6 +57,14 @@ func summarise(site fs.FS, p string, fields []schema.Field) Summary {
 		}
 	}
 	return s
+}
+
+// TitleOf is an entry's title: its title, name or heading field, else its slug. The same rule titles every list row.
+func TitleOf(fields map[string]any, slug string) string {
+	if t := firstText(fields, "title", "name", "heading"); t != "" {
+		return t
+	}
+	return slug
 }
 
 // listable says whether a field's value is shown in list rows: scalars and lists of scalars.

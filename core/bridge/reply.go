@@ -23,6 +23,7 @@ import (
 	"github.com/Omasiv/app/core/media"
 	"github.com/Omasiv/app/core/micropub"
 	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/search"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/wire"
 )
@@ -187,6 +188,8 @@ func productCode(err error) string {
 		return wire.CodeStale
 	case errors.Is(err, maps.ErrExists):
 		return wire.CodeAlreadyExists
+	case errors.Is(err, search.ErrQuery):
+		return wire.CodeInvalid
 	case errors.Is(err, maps.ErrInvalid):
 		return wire.CodeInvalid
 	case errors.Is(err, media.ErrInUse):
