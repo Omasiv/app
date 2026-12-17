@@ -42,8 +42,9 @@ func OpenAt(ctx context.Context, s *site.Site, c schema.Collection, p, rev strin
 	return e, nil
 }
 
-// Restore records an edit to entry p that puts back the bytes it had at revision rev, in its draft (as Save does).
-// base is Entry.Base as it was opened. Publish the draft to make the restore live.
+// Restore records an edit that puts back entry p as it was at revision rev, in its draft (as Save does): the file,
+// and for a page bundle every file in its folder, with files the bundle has since gained removed. base is Entry.Base
+// as it was opened. Publish the draft to make the restore live.
 func Restore(ctx context.Context, s *site.Site, snap Snapshot, c schema.Collection, p, rev, base string, author repo.Signature) (Saved, error) {
 	p, err := CheckPath(c, p)
 	if err != nil {
@@ -52,25 +53,84 @@ func Restore(ctx context.Context, s *site.Site, snap Snapshot, c schema.Collecti
 	if mdxRefused(p) {
 		return Saved{}, ErrReadOnly
 	}
-	fsys, err := fetchAt(ctx, s, rev, p)
+	h, err := revHash(rev)
 	if err != nil {
 		return Saved{}, err
 	}
-	old, err := fs.ReadFile(fsys, p)
-	if errors.Is(err, fs.ErrNotExist) {
+	old, err := s.Revision(rev)
+	if err != nil {
+		return Saved{}, err
+	}
+	if _, err := fs.Stat(old, p); errors.Is(err, fs.ErrNotExist) {
 		return Saved{}, fmt.Errorf("content: entry %s at %s: %w", p, rev, repo.ErrNotFound)
+	} else if err != nil {
+		return Saved{}, err
 	}
+	revFiles, err := entryFiles(c, old, p)
 	if err != nil {
 		return Saved{}, err
 	}
-	name, src, err := openForSave(s, snap, c, p, base)
+	if err := s.Fetch(ctx, h, revFiles...); err != nil {
+		return Saved{}, err
+	}
+	name, _, err := openForSave(s, snap, c, p, base)
 	if err != nil {
 		return Saved{}, err
 	}
-	if bytes.Equal(old, src) {
+	cur, onMain := snap.Main, true
+	if d, has := snap.owner(p); has {
+		cur, onMain = d.FS, false
+	}
+	curFiles, err := entryFiles(c, cur, p)
+	if err != nil {
+		return Saved{}, err
+	}
+	if onMain {
+		if err := ensureFiles(snap, curFiles...); err != nil {
+			return Saved{}, err
+		}
+	}
+	// A file another draft changes cannot be restored here.
+	owned := func(f string) error {
+		if d, has := snap.owner(f); has && d.Name != name {
+			return &ConflictError{Kind: ConflictHasDraft, Path: f,
+				Msg: f + " has a draft (" + d.Name + "); publish or discard it first"}
+		}
+		return nil
+	}
+	var changes []repo.Change
+	inRev := map[string]bool{}
+	for _, f := range revFiles {
+		inRev[f] = true
+		want, err := fs.ReadFile(old, f)
+		if err != nil {
+			return Saved{}, err
+		}
+		have, err := fs.ReadFile(cur, f)
+		if err == nil && bytes.Equal(want, have) {
+			continue
+		}
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return Saved{}, err
+		}
+		if err := owned(f); err != nil {
+			return Saved{}, err
+		}
+		changes = append(changes, repo.Change{Path: f, Content: want})
+	}
+	for _, f := range curFiles {
+		if inRev[f] {
+			continue
+		}
+		if err := owned(f); err != nil {
+			return Saved{}, err
+		}
+		changes = append(changes, repo.Change{Path: f, Delete: true})
+	}
+	if len(changes) == 0 {
 		return Saved{Draft: name, Rev: base}, nil
 	}
-	r, err := s.Save(name, []repo.Change{{Path: p, Content: old}}, author)
+	r, err := s.Save(name, changes, author)
 	if err != nil {
 		return Saved{}, err
 	}

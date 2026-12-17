@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"strings"
 	"time"
 
@@ -40,9 +41,9 @@ func New(store Store, snap Snapshot, c schema.Collection, slug string, fields ma
 	return Saved{Draft: name, Rev: rev.String(), Changed: true}, nil
 }
 
-// Move records a draft that moves entry from to path to: the file is written at to and removed from from. A page
-// bundle (a folder of files) is not moved yet, and is refused. base is Entry.Base as it was opened. Links to the
-// entry from other entries are not rewritten.
+// Move records a draft that moves entry from to path to, in one commit. A page bundle moves as a folder: to is the
+// new index file's path, in a new folder that keeps the index file's name. base is Entry.Base as it was opened. Links
+// to the entry from other entries are not rewritten.
 func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string, author repo.Signature) (Saved, error) {
 	from, err := CheckPath(c, from)
 	if err != nil {
@@ -70,7 +71,7 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 	}
 	src, err := fs.ReadFile(snap.Main, from)
 	if errors.Is(err, fs.ErrNotExist) {
-		return Saved{}, fmt.Errorf("content: entry %s: %w", from, repo.ErrNotFound)
+		return Saved{}, notExist(from)
 	}
 	if err != nil {
 		return Saved{}, err
@@ -78,21 +79,47 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 	if err := sameAt(store, snap, base, from, src); err != nil {
 		return Saved{}, err
 	}
-	files, err := entryFiles(c, snap.Main, from)
-	if err != nil {
-		return Saved{}, err
+	bundle := isBundleEntry(c, from)
+	if bundle != isBundleEntry(c, to) {
+		return Saved{}, fmt.Errorf("content: a page bundle moves to a folder with its index file, and a page to a file: %w", repo.ErrInvalid)
 	}
-	if len(files) != 1 {
-		return Saved{}, fmt.Errorf("content: %s is a page bundle; moving bundles is not supported yet: %w", from, repo.ErrInvalid)
+	var changes []repo.Change
+	var msgPath string
+	if bundle {
+		if path.Base(to) != path.Base(from) {
+			return Saved{}, fmt.Errorf("content: a page bundle's index file keeps its name (%s): %w", path.Base(from), repo.ErrInvalid)
+		}
+		files, err := bundleFiles(c, snap, snap.Main, from)
+		if err != nil {
+			return Saved{}, err
+		}
+		oldDir, newDir := path.Dir(from), path.Dir(to)
+		if err := checkFreeFolder(snap, newDir); err != nil {
+			return Saved{}, err
+		}
+		for _, f := range files {
+			if d, has := snap.owner(f); has {
+				return Saved{}, &ConflictError{Kind: ConflictHasDraft, Path: f,
+					Msg: f + " has a draft (" + d.Name + "); publish or discard it first"}
+			}
+			data, err := fs.ReadFile(snap.Main, f)
+			if err != nil {
+				return Saved{}, err
+			}
+			changes = append(changes,
+				repo.Change{Path: path.Join(newDir, strings.TrimPrefix(f, oldDir+"/")), Content: data},
+				repo.Change{Path: f, Delete: true})
+		}
+		msgPath = newDir
+	} else {
+		if err := checkFree(snap, to); err != nil {
+			return Saved{}, err
+		}
+		changes = []repo.Change{{Path: to, Content: src}, {Path: from, Delete: true}}
+		msgPath = to
 	}
-	if err := checkFree(snap, to); err != nil {
-		return Saved{}, err
-	}
-	name := uniqueDraftName(draftName(c.Name, Slug(to)), snap.Drafts)
-	rev, err := store.Save(name, []repo.Change{
-		{Path: to, Content: src},
-		{Path: from, Delete: true},
-	}, author)
+	name := uniqueDraftName(draftName(c.Name, Slug(msgPath)), snap.Drafts)
+	rev, err := store.Save(name, changes, author)
 	if err != nil {
 		return Saved{}, err
 	}

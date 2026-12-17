@@ -83,6 +83,12 @@ type ConflictError struct {
 
 func (e *ConflictError) Error() string { return e.Msg }
 
+// Touched reports whether a draft changes p.
+func (s Snapshot) Touched(p string) bool {
+	_, has := s.owner(p)
+	return has
+}
+
 // owner returns the draft that changes p, if one does.
 func (s Snapshot) owner(p string) (site.View, bool) {
 	for _, d := range s.Drafts {

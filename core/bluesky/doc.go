@@ -285,7 +285,7 @@ func load(snap content.Snapshot, collection, p string) (entry, error) {
 	if !ok || c.Post == schema.PostOff {
 		return entry{}, ErrCollectionOff
 	}
-	col, err := findCollection(sc.Collections, collection)
+	col, err := content.CollectionNamed(sc.Collections, collection)
 	if err != nil {
 		return entry{}, err
 	}
@@ -367,13 +367,4 @@ func linked(snap content.Snapshot, p string) bool {
 func postKey(did, p string) string {
 	h := sha256.Sum256([]byte(did + "\x00" + p))
 	return "omasiv-" + hex.EncodeToString(h[:12])
-}
-
-func findCollection(cs []schema.Collection, name string) (schema.Collection, error) {
-	for _, c := range cs {
-		if c.Name == name {
-			return c, nil
-		}
-	}
-	return schema.Collection{}, fmt.Errorf("bluesky: no collection %q: %w", name, repo.ErrNotFound)
 }

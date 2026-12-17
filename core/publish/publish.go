@@ -180,7 +180,7 @@ func Retry(ctx context.Context, t Target, snap content.Snapshot, ref content.Ref
 	if err != nil {
 		return Outcome{}, err
 	}
-	c, err := findCollection(sc.Collections, ref.Collection)
+	c, err := content.CollectionNamed(sc.Collections, ref.Collection)
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -353,15 +353,6 @@ func collectionFor(cs []schema.Collection, s standardsite.Settings, p string) (s
 		}
 	}
 	return schema.Collection{}, false
-}
-
-func findCollection(cs []schema.Collection, name string) (schema.Collection, error) {
-	for _, c := range cs {
-		if c.Name == name {
-			return c, nil
-		}
-	}
-	return schema.Collection{}, fmt.Errorf("publish: collection %q: %w", name, repo.ErrNotFound)
 }
 
 // deletedIn reports whether the draft's files lack p.

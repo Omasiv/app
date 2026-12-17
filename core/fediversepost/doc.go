@@ -118,7 +118,7 @@ func load(snap content.Snapshot, collection, p string, now time.Time) (entry, er
 	if !ok || c.Post == schema.PostOff {
 		return entry{}, ErrCollectionOff
 	}
-	col, err := findCollection(sc.Collections, collection)
+	col, err := content.CollectionNamed(sc.Collections, collection)
 	if err != nil {
 		return entry{}, err
 	}
@@ -179,11 +179,11 @@ func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 	if err != nil {
 		return Posted{}, err
 	}
-	if draftTouches(snap, ent.path) {
+	if snap.Touched(ent.path) {
 		return Posted{}, ErrDraft
 	}
 	key := ent.settings.Key
-	if l := linkOf(ent.fields, key); l.URL != "" {
+	if l := linkOfEntry(ent.fields, key); l.URL != "" {
 		return Posted{}, ErrAlreadyPosted
 	}
 	// The reference must be writable before the post exists: a post nothing points to is a mess.
@@ -284,7 +284,7 @@ func Read(ctx context.Context, provider fediverse.Provider, snap content.Snapsho
 		return Status{}, err
 	}
 	out := Status{State: "ready"}
-	if l := linkOf(ent.fields, ent.settings.Key); l.URL != "" {
+	if l := linkOfEntry(ent.fields, ent.settings.Key); l.URL != "" {
 		out.State, out.Post = "posted", &l
 	}
 	if out.Post == nil {
@@ -318,15 +318,6 @@ func idempotencyKey(instance, p, vis, text string) string {
 	return hex.EncodeToString(h[:16])
 }
 
-func linkOf(fields map[string]any, key string) Posted {
-	m, _ := fields[key].(map[string]any)
-	var l Posted
-	l.URL, _ = m["url"].(string)
-	l.ID, _ = m["id"].(string)
-	l.Instance, _ = m["instance"].(string)
-	return l
-}
-
 func language(fields map[string]any) string {
 	for _, k := range []string{"lang", "language"} {
 		if v, _ := fields[k].(string); v != "" {
@@ -354,25 +345,14 @@ func textFields(col schema.Collection, fields map[string]any, d standardsite.Doc
 	return f
 }
 
-func draftTouches(snap content.Snapshot, p string) bool {
-	for _, d := range snap.Drafts {
-		for _, t := range d.Touched {
-			if t == p {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func findCollection(cs []schema.Collection, name string) (schema.Collection, error) {
-	for _, c := range cs {
-		if c.Name == name {
-			return c, nil
-		}
-	}
-	return schema.Collection{}, fmt.Errorf("fediversepost: no collection %q: %w", name, repo.ErrNotFound)
-}
-
 // snapHash is the publish-branch revision a snapshot was read from, for the base check of a publish-branch commit.
 func snapHash(snap content.Snapshot) plumbing.Hash { return plumbing.NewHash(snap.Rev) }
+
+// linkOfEntry reads the fediverse link the app keeps in an entry: its address, ID and instance.
+func linkOfEntry(fields map[string]any, key string) Posted {
+	return Posted{
+		URL:      content.LinkField(fields, key, "url"),
+		ID:       content.LinkField(fields, key, "id"),
+		Instance: content.LinkField(fields, key, "instance"),
+	}
+}

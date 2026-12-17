@@ -44,3 +44,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0036](0036-devto-posting.md) | Posting entries to dev.to | accepted | 2026-12-17 |
 | [0037](0037-entry-history-restore-new-move.md) | Entry history, restore, new entries and moves | accepted | 2026-12-17 |
 | [0038](0038-held-work.md) | Held work: Bluesky replies and reactions, and auto posting on publish | accepted | 2026-12-17 |
+| [0039](0039-entry-gaps-duplicate-bundles.md) | Entry gaps: duplicate, page bundles in moves and restores, and a shared draft check | accepted | 2026-12-17 |

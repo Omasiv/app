@@ -130,3 +130,22 @@ func FindCollection(site fs.FS, name string) (schema.Collection, error) {
 	}
 	return schema.Collection{}, fmt.Errorf("content: collection %q: %w", name, repo.ErrNotFound)
 }
+
+// CollectionNamed returns the collection called name from cs, or a notFound error. It is for a schema the caller has
+// already loaded; FindCollection loads one itself.
+func CollectionNamed(cs []schema.Collection, name string) (schema.Collection, error) {
+	for _, c := range cs {
+		if c.Name == name {
+			return c, nil
+		}
+	}
+	return schema.Collection{}, fmt.Errorf("content: no collection %q: %w", name, repo.ErrNotFound)
+}
+
+// LinkField reads one value of a link the app keeps in an entry's front matter: the map at key, its field name. ""
+// when the entry has no such link or the field is not text.
+func LinkField(fields map[string]any, key, name string) string {
+	m, _ := fields[key].(map[string]any)
+	s, _ := m[name].(string)
+	return s
+}

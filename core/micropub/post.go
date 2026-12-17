@@ -92,7 +92,7 @@ func load(snap content.Snapshot, collection, p string, now time.Time) (entry, er
 	if !ok || c.Post == schema.MicropubPostOff {
 		return entry{}, ErrCollectionOff
 	}
-	col, err := findCollection(sc.Collections, collection)
+	col, err := content.CollectionNamed(sc.Collections, collection)
 	if err != nil {
 		return entry{}, err
 	}
@@ -155,11 +155,11 @@ func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 	if err != nil {
 		return Posted{}, err
 	}
-	if draftTouches(snap, ent.path) {
+	if snap.Touched(ent.path) {
 		return Posted{}, ErrDraft
 	}
 	key := ent.settings.Key
-	if l := linkOf(ent.fields, key); l != "" {
+	if l := content.LinkField(ent.fields, key, "url"); l != "" {
 		return Posted{}, ErrAlreadyPosted
 	}
 	// The reference must be writable before the post exists: a post nothing points to is a mess.
@@ -255,12 +255,6 @@ func photoURL(siteURL, entryURL, src string) string {
 	return base.ResolveReference(ref).String()
 }
 
-func linkOf(fields map[string]any, key string) string {
-	m, _ := fields[key].(map[string]any)
-	u, _ := m["url"].(string)
-	return u
-}
-
 func textFields(col schema.Collection, fields map[string]any, d standardsite.Document, link string) fediverse.TextFields {
 	f := fediverse.TextFields{
 		Title:   d.Title,
@@ -277,24 +271,4 @@ func textFields(col schema.Collection, fields map[string]any, d standardsite.Doc
 		}
 	}
 	return f
-}
-
-func draftTouches(snap content.Snapshot, p string) bool {
-	for _, d := range snap.Drafts {
-		for _, t := range d.Touched {
-			if t == p {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func findCollection(cs []schema.Collection, name string) (schema.Collection, error) {
-	for _, c := range cs {
-		if c.Name == name {
-			return c, nil
-		}
-	}
-	return schema.Collection{}, fmt.Errorf("micropub: no collection %q: %w", name, repo.ErrNotFound)
 }
