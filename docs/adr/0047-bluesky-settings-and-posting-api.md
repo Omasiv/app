@@ -36,6 +36,11 @@ return the one it leaves behind.
 7. **Tests reach a fake PDS through one variable.** `newATProto` makes the client. The shell uses the default, which
    reaches the real network; the tests replace it with the in-process fake (`internal/fakepds`).
 
+## Correction (ADR 0051)
+
+This ADR said the bridge had no sign-in call, so a shell had no way to get the account. Bluesky sign-in is now in the
+bridge (ADR 0051), and it returns the account in the form this ADR takes.
+
 ## Consequences
 
 - Each Bluesky call restores the session, so a bad or stale account pair is `signedOut` before anything is written.

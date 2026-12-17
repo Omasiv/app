@@ -70,3 +70,22 @@ type BlueskyPosted struct {
 	Metadata    string `json:"metadata"`
 	Credentials string `json:"credentials"`
 }
+
+// BlueskySignInStart is Value for BlueskyBeginSignIn: the page the user approves, and the sign-in's pending state.
+// Pending holds the sign-in's verifier and proof key: the shell keeps it in its secrets store until the sign-in
+// finishes or is abandoned, then drops it.
+type BlueskySignInStart struct {
+	Handle       string `json:"handle"`
+	DID          string `json:"did"`
+	AuthorizeURL string `json:"authorizeURL"`
+	Pending      string `json:"pending"`
+}
+
+// BlueskySignedIn is Value for BlueskyFinishSignIn: the account, as the two strings posting takes (Metadata and
+// Credentials, ADR 0047). The shell stores both as it stores any Bluesky account.
+type BlueskySignedIn struct {
+	DID         string `json:"did"`
+	Handle      string `json:"handle"`
+	Metadata    string `json:"metadata"`
+	Credentials string `json:"credentials"`
+}

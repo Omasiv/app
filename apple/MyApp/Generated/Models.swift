@@ -79,6 +79,20 @@ struct BlueskyPosted: Codable, Equatable {
     let credentials: String
 }
 
+struct BlueskySignInStart: Codable, Equatable {
+    let handle: String
+    let did: String
+    let authorizeURL: String
+    let pending: String
+}
+
+struct BlueskySignedIn: Codable, Equatable {
+    let did: String
+    let handle: String
+    let metadata: String
+    let credentials: String
+}
+
 struct FediverseCollection: Codable, Equatable {
     let name: String
     let post: String
