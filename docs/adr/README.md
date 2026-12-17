@@ -42,3 +42,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0034](0034-devto-settings.md) | The dev.to settings flow | accepted | 2026-12-17 |
 | [0035](0035-micropub-posting.md) | Posting entries to Micropub | accepted | 2026-12-17 |
 | [0036](0036-devto-posting.md) | Posting entries to dev.to | accepted | 2026-12-17 |
+| [0037](0037-entry-history-restore-new-move.md) | Entry history, restore, new entries and moves | accepted | 2026-12-17 |
+| [0038](0038-held-work.md) | Held work: Bluesky replies and reactions, and auto posting on publish | accepted | 2026-12-17 |
