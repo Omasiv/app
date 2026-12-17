@@ -767,6 +767,42 @@ struct ReaderArticle: Codable, Equatable {
     let markdown: String
 }
 
+struct SavedHighlight: Codable, Equatable {
+    let text: String
+    let added: String
+    let note: String
+}
+
+struct SavedItemSummary: Codable, Equatable {
+    let id: String
+    let url: String
+    let title: String
+    let site: String
+    let discussion: String
+    let note: String
+    let saved: String
+    let copy: String
+    let highlights: Int64
+}
+
+struct SavedItem: Codable, Equatable {
+    let id: String
+    let url: String
+    let title: String
+    let site: String
+    let discussion: String
+    let note: String
+    let saved: String
+    let copy: String
+    let copyError: String
+    let copyText: String
+    let highlightList: [SavedHighlight]
+}
+
+struct SavedList: Codable, Equatable {
+    let items: [SavedItemSummary]
+}
+
 struct ScratchpadExtraction: Codable, Equatable {
     let note: Note
     let scratchpad: Note
