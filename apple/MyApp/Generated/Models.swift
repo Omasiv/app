@@ -28,6 +28,7 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case noPublishBranch = "noPublishBranch"
     case draftMoved = "draftMoved"
     case unknown = "unknown"
+    case redirectRefused = "redirectRefused"
     case entryConflict = "entryConflict"
     case readOnly = "readOnly"
 }
@@ -121,6 +122,23 @@ struct FediversePosted: Codable, Equatable {
     let id: String
     let instance: String
     let leftOut: String
+}
+
+struct FediverseSignInStart: Codable, Equatable {
+    let instance: String
+    let clientID: String
+    let clientSecret: String
+    let authorizeURL: String
+    let verifier: String
+    let state: String
+}
+
+struct FediverseSignedIn: Codable, Equatable {
+    let instance: String
+    let acct: String
+    let displayName: String
+    let avatar: String
+    let accessToken: String
 }
 
 struct Revision: Codable, Equatable {

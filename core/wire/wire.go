@@ -58,3 +58,6 @@ type DraftDetail struct {
 type SyncDetail struct {
 	Drafts []DraftDetail `json:"drafts"`
 }
+
+// CodeRedirectRefused: the server would not register the redirect address given. Retry with the out-of-band address.
+const CodeRedirectRefused = "redirectRefused"

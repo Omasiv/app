@@ -176,6 +176,8 @@ func productCode(err error) string {
 		return wire.CodeFeatureOff
 	case errors.Is(err, micropub.ErrSettings):
 		return wire.CodeInvalidSettings
+	case errors.Is(err, fediverse.ErrRedirectRefused):
+		return wire.CodeRedirectRefused
 	case errors.Is(err, fediverse.ErrUnauthorized):
 		return wire.CodeSignedOut
 	case errors.Is(err, fediversepost.ErrSignedOut):

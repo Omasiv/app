@@ -54,3 +54,25 @@ type FediversePosted struct {
 	Instance string `json:"instance"`
 	LeftOut  string `json:"leftOut"`
 }
+
+// FediverseSignInStart is Value for FediverseBeginSignIn: what the shell keeps while the user approves the app in a
+// browser. ClientSecret, Verifier and State are secrets for that short time only: the shell keeps them in its secrets
+// store and passes them back to FediverseFinishSignIn, then drops them.
+type FediverseSignInStart struct {
+	Instance     string `json:"instance"` // the server's origin, normalized
+	ClientID     string `json:"clientID"`
+	ClientSecret string `json:"clientSecret"`
+	AuthorizeURL string `json:"authorizeURL"` // open this in the browser
+	Verifier     string `json:"verifier"`
+	State        string `json:"state"`
+}
+
+// FediverseSignedIn is Value for FediverseFinishSignIn: the account the token belongs to. The shell stores AccessToken
+// in its secrets and Acct, which the settings name.
+type FediverseSignedIn struct {
+	Instance    string `json:"instance"`
+	Acct        string `json:"acct"`
+	DisplayName string `json:"displayName"`
+	Avatar      string `json:"avatar"`
+	AccessToken string `json:"accessToken"`
+}
