@@ -193,3 +193,43 @@ func MapUpdateScope(dir, branch, prefix, username, token, id, revision, scopeJSO
 	}
 	return &Reply{Value: encode(mapViewWire(v))}
 }
+
+// mapOpsFromWire is the core's ops for a list of wire ops.
+func mapOpsFromWire(ws []wire.MapOp) []maps.Op {
+	out := make([]maps.Op, 0, len(ws))
+	for _, w := range ws {
+		op := maps.Op{Name: w.Name, Key: w.Key, NewKey: w.NewKey, Text: w.Text}
+		if w.HasNode {
+			op.Node = &maps.Node{
+				Key: w.Node.Key, Type: maps.NodeType(w.Node.Type), Title: w.Node.Title,
+				Note: w.Node.Note, Color: w.Node.Color, URL: w.Node.URL,
+			}
+		}
+		if w.HasEdge {
+			op.Edge = &maps.Edge{
+				From: w.Edge.From, To: w.Edge.To, Kind: maps.EdgeKind(w.Edge.Kind),
+				Reason: w.Edge.Reason, Label: w.Edge.Label,
+			}
+		}
+		out = append(out, op)
+	}
+	return out
+}
+
+// MapEdit applies ops (a JSON array of wire.MapOp) to a map in order, in one commit. revision is the Revision the caller
+// read. An invalid op refuses the whole edit as "invalid", and writes nothing.
+func MapEdit(dir, branch, prefix, username, token, id, revision, opsJSON, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	var ws []wire.MapOp
+	if err := json.Unmarshal([]byte(opsJSON), &ws); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
+	v, err := maps.Edit(context.Background(), maps.Target{Site: st.s}, st.snap, id, revision, mapOpsFromWire(ws), signature(name, email), time.Now())
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(mapViewWire(v))}
+}

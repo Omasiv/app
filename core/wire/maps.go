@@ -127,3 +127,26 @@ type MapLayout struct {
 	Positions []MapPosition `json:"positions"`
 	View      MapCanvas     `json:"view"`
 }
+
+// MapNodeRow is a manual node as the author writes it.
+type MapNodeRow struct {
+	Key   string `json:"key"`
+	Type  string `json:"type"`
+	Title string `json:"title"`
+	Note  string `json:"note"`
+	Color string `json:"color"`
+	URL   string `json:"url"`
+}
+
+// MapOp is one edit to a map (ADR 0061). Name says which change. HasNode and HasEdge say whether Node and Edge are set;
+// Key, NewKey and Text are used by the ops that name them.
+type MapOp struct {
+	Name    string     `json:"name"`
+	HasNode bool       `json:"hasNode"`
+	Node    MapNodeRow `json:"node"`
+	HasEdge bool       `json:"hasEdge"`
+	Edge    MapEdge    `json:"edge"`
+	Key     string     `json:"key"`
+	NewKey  string     `json:"newKey"`
+	Text    string     `json:"text"`
+}

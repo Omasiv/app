@@ -322,6 +322,26 @@ struct MapLayout: Codable, Equatable {
     let view: MapCanvas
 }
 
+struct MapNodeRow: Codable, Equatable {
+    let key: String
+    let type: String
+    let title: String
+    let note: String
+    let color: String
+    let url: String
+}
+
+struct MapOp: Codable, Equatable {
+    let name: String
+    let hasNode: Bool
+    let node: MapNodeRow
+    let hasEdge: Bool
+    let edge: MapEdge
+    let key: String
+    let newKey: String
+    let text: String
+}
+
 struct MediaDraftState: Codable, Equatable {
     let name: String
     let deleted: Bool

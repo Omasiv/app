@@ -102,3 +102,16 @@ func URLKey(raw string) string {
 func PlanKey(id string) string {
 	return "plan:" + id
 }
+
+// TypeOf returns the node type named by a key's prefix, and false when the prefix is not a node type this build knows.
+func TypeOf(key string) (NodeType, bool) {
+	prefix, _, found := strings.Cut(key, ":")
+	if !found {
+		return "", false
+	}
+	switch t := NodeType(prefix); t {
+	case Entry, Tag, URL, Plan:
+		return t, true
+	}
+	return "", false
+}

@@ -105,3 +105,23 @@ func TestMapRefreshAndUpdateScope(t *testing.T) {
 		t.Fatalf("scope = %+v", updated.Scope)
 	}
 }
+
+func TestMapEditOverTheBridge(t *testing.T) {
+	dir := mapSite(t)
+	var view wire.MapView
+	mustValue(t, MapGet(dir, "main", "omasiv", "", "", bridgeMapID), &view)
+	var edited wire.MapView
+	mustValue(t, MapEdit(dir, "main", "omasiv", "", "", bridgeMapID, view.Revision,
+		`[{"name":"addNode","hasNode":true,"node":{"key":"","type":"plan","title":"Idea"}}]`, writeName, writeEmail), &edited)
+	if edited.Revision == view.Revision || len(edited.Graph.Nodes) < 2 {
+		t.Fatalf("edited = %+v", edited.Graph.Nodes)
+	}
+	if r := MapEdit(dir, "main", "omasiv", "", "", bridgeMapID, view.Revision,
+		`[{"name":"addNode","hasNode":true,"node":{"key":"","type":"plan","title":"Late"}}]`, writeName, writeEmail); r.Code != "stale" {
+		t.Fatalf("stale edit: code = %q, want stale", r.Code)
+	}
+	if r := MapEdit(dir, "main", "omasiv", "", "", bridgeMapID, edited.Revision,
+		`[{"name":"removeEdge","hasEdge":true,"edge":{"from":"plan:a","to":"plan:b","kind":"link"}}]`, writeName, writeEmail); r.Code != "invalid" {
+		t.Fatalf("invalid edit: code = %q (%s), want invalid", r.Code, r.Message)
+	}
+}
