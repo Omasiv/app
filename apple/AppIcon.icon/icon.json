@@ -1,0 +1,154 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.98231,0.97305,0.95155,1.00000",
+          "display-p3:0.88469,0.85995,0.80592,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 1
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 0
+          }
+        }
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.11567,0.10631,0.14586,1.00000",
+          "display-p3:0.08886,0.08261,0.11867,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "display-p3:0.63003,0.60835,0.96688,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:1.00000,1.00000"
+              }
+            }
+          ],
+          "hidden" : false,
+          "image-name" : "Rounded Rectangle.svg",
+          "name" : "Rounded Rectangle",
+          "position" : {
+            "scale" : 0.7,
+            "translation-in-points" : [
+              208,
+              150.15110668160014
+            ]
+          }
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "display-p3:0.60774,0.58918,0.66395,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:0.75000,1.00000"
+              }
+            }
+          ],
+          "hidden" : false,
+          "image-name" : "Rounded Rectangle 2.svg",
+          "name" : "Rounded Rectangle 2",
+          "position" : {
+            "scale" : 0.7,
+            "translation-in-points" : [
+              176.85007840000003,
+              54.57933061280005
+            ]
+          }
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "display-p3:0.60774,0.58918,0.66395,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:0.75000,1.00000"
+              }
+            }
+          ],
+          "hidden" : false,
+          "image-name" : "Rounded Rectangle 1.svg",
+          "name" : "Rounded Rectangle 1",
+          "position" : {
+            "scale" : 0.7,
+            "translation-in-points" : [
+              147.45046060000004,
+              245.15110668160014
+            ]
+          }
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "display-p3:0.94180,0.92597,0.89018,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:1.00000,1.00000"
+              }
+            }
+          ],
+          "image-name" : "Curve 2.svg",
+          "name" : "Curve 2",
+          "position" : {
+            "scale" : 0.7,
+            "translation-in-points" : [
+              -30.001264281600015,
+              0.1986455184000988
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

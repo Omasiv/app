@@ -4,6 +4,7 @@ go 1.26.1
 
 require (
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
+	github.com/pelletier/go-toml/v2 v2.4.3
 	gopkg.in/yaml.v3 v3.0.1
 )
 

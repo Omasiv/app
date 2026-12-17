@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 539 124" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g transform="matrix(1,0,0,1,-690.398304,-1053.470469)">
+        <g transform="matrix(0.803279,0,0,1.377778,72.676992,-310.529531)">
+            <path d="M1440,1035C1440,1059.836 1405.415,1080 1362.816,1080L846.184,1080C803.585,1080 769,1059.836 769,1035C769,1010.164 803.585,990 846.184,990L1362.816,990C1405.415,990 1440,1010.164 1440,1035Z" style="fill:rgb(66,66,79);"/>
+        </g>
+    </g>
+</svg>

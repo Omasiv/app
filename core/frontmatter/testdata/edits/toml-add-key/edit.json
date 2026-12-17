@@ -1,0 +1,14 @@
+[
+  {
+    "op": "set",
+    "key": "authors",
+    "value": [
+      "Sid"
+    ]
+  },
+  {
+    "op": "set",
+    "key": "weight",
+    "value": 2
+  }
+]

@@ -1,0 +1,36 @@
+media:
+  input: static/images
+  output: /images
+content:
+  - name: posts
+    label: Blog posts
+    type: collection
+    path: content/posts
+    filename: '{year}-{month}-{day}-{primary}.md'
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: date, type: date, options: { time: true } }
+      - { name: published, type: date }
+      - { name: draft, type: boolean }
+      - { name: cover, type: image }
+      - { name: tags, type: string, list: true }
+      - { name: status, type: select, options: { values: [draft, { value: live, label: Live }] } }
+      - { name: author, type: reference, options: { collection: authors } }
+      - name: seo
+        type: object
+        fields:
+          - { name: description, type: text }
+      - { name: body, type: rich-text }
+  - name: authors
+    type: collection
+    path: content/authors
+    filename: '{primary}.md'
+    fields:
+      - { name: name, type: string }
+      - { name: weight, type: number }
+  - name: settings
+    label: Site settings
+    type: file
+    path: data/settings.yml
+    fields:
+      - { name: title, type: string }

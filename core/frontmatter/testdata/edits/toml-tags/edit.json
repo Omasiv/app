@@ -1,0 +1,11 @@
+[
+  {
+    "op": "set",
+    "key": "tags",
+    "value": [
+      "hugo",
+      "ci",
+      "actions"
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "op": "set",
+    "key": "tags",
+    "value": [
+      "hugo",
+      "static-sites",
+      "how-to",
+      "go"
+    ]
+  }
+]

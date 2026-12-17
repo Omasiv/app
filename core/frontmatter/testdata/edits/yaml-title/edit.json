@@ -1,0 +1,7 @@
+[
+  {
+    "op": "set",
+    "key": "title",
+    "value": "Hugo: from zero to deployed"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "op": "delete",
+    "key": "cover"
+  },
+  {
+    "op": "delete",
+    "key": "x_legacy_id"
+  }
+]
