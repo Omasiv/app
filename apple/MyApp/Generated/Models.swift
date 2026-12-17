@@ -78,6 +78,51 @@ struct BlueskyPosted: Codable, Equatable {
     let credentials: String
 }
 
+struct FediverseCollection: Codable, Equatable {
+    let name: String
+    let post: String
+    let url: String
+    let template: String
+    let visibility: String
+}
+
+struct FediverseSettings: Codable, Equatable {
+    let acct: String
+    let instance: String
+    let url: String
+    let key: String
+    let collections: [FediverseCollection]
+}
+
+struct FediverseStatus: Codable, Equatable {
+    let on: Bool
+    let settings: FediverseSettings
+    let suggestion: FediverseSettings
+    let problem: String
+}
+
+struct FediverseImage: Codable, Equatable {
+    let src: String
+    let alt: String
+}
+
+struct FediversePreview: Codable, Equatable {
+    let text: String
+    let visibility: String
+    let link: String
+    let limit: Int64
+    let used: Int64
+    let images: [FediverseImage]
+    let problems: [String]
+}
+
+struct FediversePosted: Codable, Equatable {
+    let url: String
+    let id: String
+    let instance: String
+    let leftOut: String
+}
+
 struct Revision: Codable, Equatable {
     let rev: String
     let message: String

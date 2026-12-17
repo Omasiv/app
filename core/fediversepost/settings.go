@@ -15,6 +15,9 @@ import (
 	"github.com/Omasiv/app/core/site"
 )
 
+// ErrSettings: the fediverse settings would not be valid for this site. The message says why; the error wraps this.
+var ErrSettings = errors.New("fediversepost: the settings are not valid for this site")
+
 // ErrSettingsOff: the site has no fediverse settings to turn off.
 var ErrSettingsOff = errors.New("fediversepost: fediverse posting is not turned on for this site")
 
@@ -106,7 +109,7 @@ func SaveSettings(ctx context.Context, t SettingsTarget, snap content.Snapshot, 
 		f.Instance = in.Instance
 	}
 	if f.Acct == "" {
-		return schema.Fediverse{}, errors.New("choose the account to post as")
+		return schema.Fediverse{}, fmt.Errorf("%w: choose the account to post as", ErrSettings)
 	}
 	if u := strings.TrimSuffix(strings.TrimSpace(in.URL), "/"); u != "" {
 		f.URL = u
@@ -115,7 +118,7 @@ func SaveSettings(ctx context.Context, t SettingsTarget, snap content.Snapshot, 
 		f.URL = sc.Atproto.URL
 	}
 	if f.URL == "" {
-		return schema.Fediverse{}, errors.New("enter the site's address (https://…), so posts can link to entries")
+		return schema.Fediverse{}, fmt.Errorf("%w: enter the site's address (https://…), so posts can link to entries", ErrSettings)
 	}
 	switch {
 	case f.Key == "" && in.Key == "":
@@ -123,7 +126,7 @@ func SaveSettings(ctx context.Context, t SettingsTarget, snap content.Snapshot, 
 	case f.Key == "":
 		f.Key = in.Key
 	case in.Key != "" && in.Key != f.Key:
-		return schema.Fediverse{}, fmt.Errorf("the frontmatter key %q can't be changed once fediverse posting is on", f.Key)
+		return schema.Fediverse{}, fmt.Errorf("%w: the frontmatter key %q can't be changed once fediverse posting is on", ErrSettings, f.Key)
 	}
 	for name, c := range in.Collections {
 		if c.Post == "" {
@@ -153,13 +156,13 @@ func SaveSettings(ctx context.Context, t SettingsTarget, snap content.Snapshot, 
 	// Check exactly as Load will, against the site as it is.
 	parsed, err := schema.ParseFediverse(data)
 	if err != nil {
-		return schema.Fediverse{}, err
+		return schema.Fediverse{}, fmt.Errorf("%w: %v", ErrSettings, err)
 	}
 	if err := schema.CheckFediverse(parsed, sc.Collections); err != nil {
-		return schema.Fediverse{}, err
+		return schema.Fediverse{}, fmt.Errorf("%w: %v", ErrSettings, err)
 	}
 	if owner := sc.KeyOwner(parsed.Key, "fediverse"); owner != "" {
-		return schema.Fediverse{}, fmt.Errorf("key %q is already the %s key", parsed.Key, owner)
+		return schema.Fediverse{}, fmt.Errorf("%w: key %q is already the %s key", ErrSettings, parsed.Key, owner)
 	}
 	if old, err := fs.ReadFile(snap.Main, schema.FediverseFile); err == nil && bytes.Equal(old, data) {
 		return *parsed, nil
