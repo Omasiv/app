@@ -23,6 +23,18 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case readOnly = "readOnly"
 }
 
+struct Revision: Codable, Equatable {
+    let rev: String
+    let message: String
+    let author: String
+    let when: String
+}
+
+struct History: Codable, Equatable {
+    let revisions: [Revision]
+    let more: Bool
+}
+
 struct Collection: Codable, Equatable {
     let name: String
     let label: String

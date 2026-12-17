@@ -123,11 +123,16 @@ func Entry(dir, branch, prefix, username, token, collection, path string) *Reply
 	if err != nil {
 		return failureReply(err)
 	}
+	return &Reply{Value: encode(entryValue(e))}
+}
+
+// entryValue is the wire shape of an entry, shared by the reads of the draft and of an earlier version.
+func entryValue(e content.Entry) wire.Entry {
 	fields := e.Fields
 	if fields == nil {
 		fields = map[string]any{}
 	}
-	return &Reply{Value: encode(wire.Entry{
+	return wire.Entry{
 		Ref:            entryRef(e.Ref),
 		Slug:           e.Slug,
 		FieldsJSON:     encode(fields),
@@ -139,7 +144,7 @@ func Entry(dir, branch, prefix, username, token, collection, path string) *Reply
 		ReadOnly:       e.ReadOnly,
 		ReadOnlyReason: e.ReadOnlyReason,
 		Pending:        e.Pending,
-	})}
+	}
 }
 
 // Drafts lists the site's unpublished drafts, oldest first as the site reports them.
