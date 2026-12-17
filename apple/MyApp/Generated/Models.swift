@@ -767,6 +767,13 @@ struct ReaderArticle: Codable, Equatable {
     let markdown: String
 }
 
+struct ReaderRepo: Codable, Equatable {
+    let set: Bool
+    let repoURL: String
+    let branch: String
+    let accountID: String
+}
+
 struct SavedHighlight: Codable, Equatable {
     let text: String
     let added: String
