@@ -19,6 +19,9 @@ import (
 	"github.com/go-git/go-git/v6/plumbing"
 )
 
+// ErrSettings: the Micropub settings would not be valid for this site. The message says why; the error wraps this.
+var ErrSettings = errors.New("micropub: the settings are not valid for this site")
+
 // ErrOff: the site has no Micropub settings to turn off.
 var ErrOff = errors.New("micropub: Micropub posting is not turned on for this site")
 
@@ -111,7 +114,7 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 		m.Endpoint = in.Endpoint
 	}
 	if m.Endpoint == "" {
-		return schema.Micropub{}, errors.New("choose the account to post as")
+		return schema.Micropub{}, fmt.Errorf("%w: choose the account to post as", ErrSettings)
 	}
 	if u := strings.TrimSuffix(strings.TrimSpace(in.URL), "/"); u != "" {
 		m.URL = u
@@ -120,7 +123,7 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 		m.URL = suggest(sc).URL
 	}
 	if m.URL == "" {
-		return schema.Micropub{}, errors.New("enter the site's address (https://…), so posts can link to entries")
+		return schema.Micropub{}, fmt.Errorf("%w: enter the site's address (https://…), so posts can link to entries", ErrSettings)
 	}
 	switch {
 	case m.Key == "" && in.Key == "":
@@ -128,7 +131,7 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 	case m.Key == "":
 		m.Key = in.Key
 	case in.Key != "" && in.Key != m.Key:
-		return schema.Micropub{}, fmt.Errorf("the frontmatter key %q can't be changed once Micropub posting is on", m.Key)
+		return schema.Micropub{}, fmt.Errorf("%w: the frontmatter key %q can't be changed once Micropub posting is on", ErrSettings, m.Key)
 	}
 	for name, c := range in.Collections {
 		if c.Post == "" {
@@ -146,13 +149,13 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 	// Check exactly as Load will, against the site as it is.
 	parsed, err := schema.ParseMicropub(data)
 	if err != nil {
-		return schema.Micropub{}, err
+		return schema.Micropub{}, fmt.Errorf("%w: %v", ErrSettings, err)
 	}
 	if err := schema.CheckMicropub(parsed, sc.Collections); err != nil {
-		return schema.Micropub{}, err
+		return schema.Micropub{}, fmt.Errorf("%w: %v", ErrSettings, err)
 	}
 	if owner := sc.KeyOwner(parsed.Key, "micropub"); owner != "" {
-		return schema.Micropub{}, fmt.Errorf("key %q is already the %s key", parsed.Key, owner)
+		return schema.Micropub{}, fmt.Errorf("%w: key %q is already the %s key", ErrSettings, parsed.Key, owner)
 	}
 	if old, err := fs.ReadFile(snap.Main, schema.MicropubFile); err == nil && bytes.Equal(old, data) {
 		return *parsed, nil

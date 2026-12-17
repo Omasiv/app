@@ -12,6 +12,8 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case featureOff = "featureOff"
     case collectionOff = "collectionOff"
     case invalidSettings = "invalidSettings"
+    case notLinked = "notLinked"
+    case wrongEndpoint = "wrongEndpoint"
     case auth = "auth"
     case repoNotFound = "repoNotFound"
     case stale = "stale"
@@ -86,6 +88,49 @@ struct Revision: Codable, Equatable {
 struct History: Codable, Equatable {
     let revisions: [Revision]
     let more: Bool
+}
+
+struct MicropubCollection: Codable, Equatable {
+    let name: String
+    let post: String
+    let url: String
+    let template: String
+    let title: Bool
+    let tags: Bool
+}
+
+struct MicropubSettings: Codable, Equatable {
+    let endpoint: String
+    let url: String
+    let key: String
+    let collections: [MicropubCollection]
+}
+
+struct MicropubStatus: Codable, Equatable {
+    let on: Bool
+    let settings: MicropubSettings
+    let suggestion: MicropubSettings
+    let problem: String
+}
+
+struct MicropubImage: Codable, Equatable {
+    let src: String
+    let alt: String
+}
+
+struct MicropubPreview: Codable, Equatable {
+    let text: String
+    let link: String
+    let title: String
+    let name: Bool
+    let tags: [String]
+    let images: [MicropubImage]
+    let problems: [String]
+}
+
+struct MicropubPosted: Codable, Equatable {
+    let url: String
+    let leftOut: String
 }
 
 struct Collection: Codable, Equatable {

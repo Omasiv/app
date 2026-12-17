@@ -16,6 +16,7 @@ import (
 	"github.com/Omasiv/app/core/atprotosite"
 	"github.com/Omasiv/app/core/bluesky"
 	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/micropub"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/wire"
@@ -155,6 +156,24 @@ func productCode(err error) string {
 		return wire.CodeInvalidSettings
 	case errors.Is(err, bluesky.ErrReadOnly):
 		return wire.CodeReadOnly
+	case errors.Is(err, micropub.ErrSignedOut), errors.Is(err, micropub.ErrUnauthorized):
+		return wire.CodeSignedOut
+	case errors.Is(err, micropub.ErrWrongEndpoint):
+		return wire.CodeWrongEndpoint
+	case errors.Is(err, micropub.ErrCollectionOff):
+		return wire.CodeCollectionOff
+	case errors.Is(err, micropub.ErrAlreadyPosted):
+		return wire.CodeAlreadyPosted
+	case errors.Is(err, micropub.ErrDraft):
+		return wire.CodeDraftPending
+	case errors.Is(err, micropub.ErrReadOnly):
+		return wire.CodeReadOnly
+	case errors.Is(err, micropub.ErrNotLinked):
+		return wire.CodeNotLinked
+	case errors.Is(err, micropub.ErrOff):
+		return wire.CodeFeatureOff
+	case errors.Is(err, micropub.ErrSettings):
+		return wire.CodeInvalidSettings
 	}
 	return ""
 }
