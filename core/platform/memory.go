@@ -16,11 +16,10 @@ type MemorySecrets struct {
 
 var _ Secrets = (*MemorySecrets)(nil)
 
-func (s *MemorySecrets) Get(key string) (string, bool, error) {
+func (s *MemorySecrets) Get(key string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v, ok := s.m[key]
-	return v, ok, nil
+	return s.m[key], nil
 }
 
 func (s *MemorySecrets) Set(key, value string) error {
@@ -50,7 +49,7 @@ type FakePDF struct {
 
 var _ PDFRenderer = (*FakePDF)(nil)
 
-func (f *FakePDF) RenderFirstPage(_ context.Context, _ []byte) ([]byte, error) {
+func (f *FakePDF) RenderFirstPage(_ []byte) ([]byte, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++

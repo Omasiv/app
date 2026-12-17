@@ -19,12 +19,12 @@ func TestCapabilitiesReportNilAsUnavailable(t *testing.T) {
 
 func TestFakePDF(t *testing.T) {
 	ok := &FakePDF{Out: []byte("png")}
-	got, err := ok.RenderFirstPage(context.Background(), []byte("pdf"))
+	got, err := ok.RenderFirstPage([]byte("pdf"))
 	if err != nil || string(got) != "png" || ok.Calls() != 1 {
 		t.Fatalf("render = %q, %v, calls %d", got, err, ok.Calls())
 	}
 	bad := &FakePDF{Err: errors.New("corrupt")}
-	if _, err := bad.RenderFirstPage(context.Background(), nil); err == nil {
+	if _, err := bad.RenderFirstPage(nil); err == nil {
 		t.Fatal("error not returned")
 	}
 }

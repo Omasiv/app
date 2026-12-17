@@ -44,6 +44,14 @@ and interfaces with simple methods. The old bridge used a generic dispatcher
 
 ## Verification
 
-- A test in `core/` for each error code's `code` string.
+- A test in `core/` for each error code's `code` string: `core/bridge/bridge_test.go`
+  (every repo code, every site code, and `unknown`), 2026-12-17.
+- `gomobile bind -target=macos ./core/bridge` succeeds, and the generated header exposes
+  `BridgeReply` with its fields, `BridgeEventCallback`, `BridgeClone` and `BridgeFetch`
+  (2026-12-17). gomobile's generated header is the model source for now; a checked-in
+  generator and its CI check come with the first Swift build.
+- `core/platform` interfaces use only bindable types (`Secrets`, `PDFRenderer`), so the
+  shell can implement them. `PreviewRunner` still takes a `context.Context` and is not yet
+  bindable; it is a macOS-only interface and waits for that shell.
 - The Swift build fails if a generated model is out of date (CI check, to add with the
   first generator).
