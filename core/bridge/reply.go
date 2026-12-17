@@ -187,6 +187,8 @@ func productCode(err error) string {
 		return wire.CodeStale
 	case errors.Is(err, maps.ErrExists):
 		return wire.CodeAlreadyExists
+	case errors.Is(err, maps.ErrInvalid):
+		return wire.CodeInvalid
 	case errors.Is(err, media.ErrInUse):
 		return wire.CodeInUse
 	case errors.Is(err, media.ErrUsageUnknown):

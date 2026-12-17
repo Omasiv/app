@@ -90,12 +90,23 @@ func storeSnap(t *testing.T, s *site.Site) content.Snapshot {
 // storeSite is a site with the given map files, and the minimal site config.
 func storeSite(t *testing.T, files map[string][]byte) *site.Site {
 	t.Helper()
-	all := map[string][]byte{"omasiv.yml": []byte("version: 1\n"), "content/posts/hello.md": []byte("---\ntitle: Hello\n---\nText.\n")}
+	all := map[string][]byte{"omasiv.yml": []byte(storeConfig), "content/posts/hello.md": []byte("---\ntitle: Hello\ntags: [go]\n---\nText.\n")}
 	for k, v := range files {
 		all[k] = v
 	}
 	return storeOpen(t, storeSeed(t, testgit.New(t), all))
 }
+
+// storeConfig is a site with one collection of posts, which carry tags.
+const storeConfig = `version: 1
+collections:
+  - name: posts
+    path: content/posts
+    filename: "{slug}.md"
+    fields:
+      - {name: title, type: string}
+      - {name: tags, type: list, of: string}
+`
 
 // fixtureMap is the map.yml fixture, placed at the folder of its own id.
 const fixtureID = "0123456789abcdef0123456789abcdef"
@@ -123,7 +134,12 @@ func TestCreateWritesOneMapFileAndTheListShowsIt(t *testing.T) {
 	if _, err := fs.Stat(snap.Main, "maps/"+view.ID+"/map.yml"); err != nil {
 		t.Fatalf("map.yml not written: %v", err)
 	}
-	for _, p := range []string{"maps/" + view.ID + "/index.md", "maps/" + view.ID + "/layout.yml"} {
+	for _, p := range []string{"maps/" + view.ID + "/layout.yml", "maps/" + view.ID + "/discovered.yml"} {
+		if _, err := fs.Stat(snap.Main, p); err != nil {
+			t.Fatalf("%s not written: %v", p, err)
+		}
+	}
+	for _, p := range []string{"maps/" + view.ID + "/index.md"} {
 		if _, err := fs.Stat(snap.Main, p); err == nil {
 			t.Fatalf("%s written before its slice exists", p)
 		}
@@ -199,8 +215,11 @@ func TestGetReturnsTheFileAsItIs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if view.Title != "Spring series" || len(view.Nodes) != 1 || len(view.Edges) != 1 || view.Annotations["entry:posts/a.md|tag:go|manual"] != "a note" {
+	if view.Title != "Spring series" || len(view.Graph.Nodes) != 1 || len(view.Graph.Edges) != 0 || view.Annotations["entry:posts/a.md|tag:go|manual"] != "a note" {
 		t.Fatalf("view = %+v", view)
+	}
+	if n := view.Graph.Nodes[0]; !n.Missing || !n.Manual {
+		t.Fatalf("the author's node for a deleted entry = %+v, want missing and manual", n)
 	}
 	if _, err := Get(context.Background(), storeSnap(t, s), "ffffffffffffffffffffffffffffffff"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("missing map: err = %v, want ErrNotFound", err)
@@ -240,7 +259,7 @@ func TestDeleteOfAnUnreadableMapStillWorks(t *testing.T) {
 	files := map[string][]byte{"maps/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/map.yml": []byte("version: 2\nid: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n")}
 	s := storeSite(t, files)
 	snap := storeSnap(t, s)
-	rev := revisionOf(files["maps/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/map.yml"])
+	rev := revisionOf(files["maps/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/map.yml"], nil)
 	if err := Delete(ctx, Target{Site: s}, snap, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", rev, storeAuthor); err != nil {
 		t.Fatalf("delete of an unsupported map: %v", err)
 	}

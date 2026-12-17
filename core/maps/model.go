@@ -2,7 +2,10 @@
 // maps/<id>/map.yml on the publish branch (ADR 0059).
 package maps
 
-import "strings"
+import (
+	"net/url"
+	"strings"
+)
 
 // SupportedVersion is the only map.yml version this build reads and writes.
 const SupportedVersion = 1
@@ -66,4 +69,36 @@ func EntryKey(path string) string {
 // TagKey is the key of a tag, lowercased and trimmed.
 func TagKey(tag string) string {
 	return "tag:" + strings.ToLower(strings.TrimSpace(tag))
+}
+
+// ID identifies an edge by (from, to, kind).
+func (e Edge) ID() string {
+	return e.From + "|" + e.To + "|" + string(e.Kind)
+}
+
+// Position is a node's place on the canvas.
+type Position struct {
+	X float64 `json:"x" yaml:"x"`
+	Y float64 `json:"y" yaml:"y"`
+}
+
+// URLKey normalizes raw to lowercase scheme and host, without fragment or trailing slash, and returns its identity.
+func URLKey(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return "url:" + strings.TrimSuffix(strings.TrimSpace(raw), "/")
+	}
+	u.Scheme = strings.ToLower(u.Scheme)
+	u.Host = strings.ToLower(u.Host)
+	u.Fragment = ""
+	u.RawFragment = ""
+	u.Path = strings.TrimSuffix(u.Path, "/")
+	u.RawPath = strings.TrimSuffix(u.RawPath, "/")
+	// '|' separates the parts of an edge ID, so it is percent-encoded here.
+	return "url:" + strings.ReplaceAll(u.String(), "|", "%7C")
+}
+
+// PlanKey is the identity of a plan node the map owns.
+func PlanKey(id string) string {
+	return "plan:" + id
 }

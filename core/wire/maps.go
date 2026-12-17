@@ -10,7 +10,7 @@ type MapScope struct {
 	Seeds       []string `json:"seeds"`
 }
 
-// MapSummary is a map in the list. Updated is RFC 3339, UTC.
+// MapSummary is a map in the list. Nodes is the number of nodes it draws. Updated is RFC 3339, UTC.
 type MapSummary struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
@@ -30,17 +30,7 @@ type MapList struct {
 	Diagnostics []MapDiagnostic `json:"diagnostics"`
 }
 
-// MapNode is a point on a map.
-type MapNode struct {
-	Key   string `json:"key"`
-	Type  string `json:"type"`
-	Title string `json:"title"`
-	Note  string `json:"note"`
-	Color string `json:"color"`
-	URL   string `json:"url"`
-}
-
-// MapEdge connects two nodes of a map.
+// MapEdge is an edge of a map as the author wrote it, or as an excluded discovered edge.
 type MapEdge struct {
 	From   string `json:"from"`
 	To     string `json:"to"`
@@ -49,14 +39,60 @@ type MapEdge struct {
 	Label  string `json:"label"`
 }
 
+// MapCanvas is the saved pan and zoom of a map canvas.
+type MapCanvas struct {
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	Zoom float64 `json:"zoom"`
+}
+
+// MapGraphNode is a node as drawn. HasPosition says whether X and Y are the saved position; Missing is set for an
+// entry the site no longer has; Manual is set for a node the author added.
+type MapGraphNode struct {
+	Key         string  `json:"key"`
+	Type        string  `json:"type"`
+	Title       string  `json:"title"`
+	Note        string  `json:"note"`
+	Color       string  `json:"color"`
+	URL         string  `json:"url"`
+	Missing     bool    `json:"missing"`
+	Manual      bool    `json:"manual"`
+	HasPosition bool    `json:"hasPosition"`
+	X           float64 `json:"x"`
+	Y           float64 `json:"y"`
+}
+
+// MapGraphEdge is an edge as drawn. Vanished is set for an annotated edge discovery no longer finds.
+type MapGraphEdge struct {
+	From      string `json:"from"`
+	To        string `json:"to"`
+	Kind      string `json:"kind"`
+	Reason    string `json:"reason"`
+	Label     string `json:"label"`
+	Manual    bool   `json:"manual"`
+	Annotated bool   `json:"annotated"`
+	Vanished  bool   `json:"vanished"`
+}
+
+// MapGraph is a map as drawn: its nodes and edges with the exclusions applied, the excluded edges so the author can
+// restore them, the canvas, and the warnings (the node cap, hidden edges).
+type MapGraph struct {
+	Nodes     []MapGraphNode `json:"nodes"`
+	Edges     []MapGraphEdge `json:"edges"`
+	Excluded  []MapEdge      `json:"excluded"`
+	View      MapCanvas      `json:"view"`
+	Truncated bool           `json:"truncated"`
+	Warnings  []string       `json:"warnings"`
+}
+
 // MapAnnotation is the author's note on one edge. Edge is the edge's key.
 type MapAnnotation struct {
 	Edge string `json:"edge"`
 	Text string `json:"text"`
 }
 
-// MapView is one map as its file holds it. Revision identifies the bytes it was read from, and is the base an edit
-// names.
+// MapView is one map as drawn. Revision identifies the bytes it was read from, and is the base an edit names.
+// Diagnostics name damaged layers that were ignored.
 type MapView struct {
 	ID          string          `json:"id"`
 	Title       string          `json:"title"`
@@ -65,11 +101,11 @@ type MapView struct {
 	Created     string          `json:"created"`
 	Updated     string          `json:"updated"`
 	Scope       MapScope        `json:"scope"`
-	Nodes       []MapNode       `json:"nodes"`
-	Edges       []MapEdge       `json:"edges"`
 	Exclusions  []string        `json:"exclusions"`
 	Dismissed   []string        `json:"dismissed"`
 	Annotations []MapAnnotation `json:"annotations"`
+	Graph       MapGraph        `json:"graph"`
+	Diagnostics []string        `json:"diagnostics"`
 }
 
 // MapNew is the editable part of a new map.
@@ -77,4 +113,17 @@ type MapNew struct {
 	Title   string   `json:"title"`
 	Purpose string   `json:"purpose"`
 	Scope   MapScope `json:"scope"`
+}
+
+// MapPosition is a node's saved place on the canvas.
+type MapPosition struct {
+	Key string  `json:"key"`
+	X   float64 `json:"x"`
+	Y   float64 `json:"y"`
+}
+
+// MapLayout is the canvas state a caller saves: the positions it sets (others keep theirs) and the view.
+type MapLayout struct {
+	Positions []MapPosition `json:"positions"`
+	View      MapCanvas     `json:"view"`
 }

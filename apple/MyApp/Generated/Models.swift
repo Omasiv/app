@@ -237,21 +237,52 @@ struct MapList: Codable, Equatable {
     let diagnostics: [MapDiagnostic]
 }
 
-struct MapNode: Codable, Equatable {
-    let key: String
-    let type: String
-    let title: String
-    let note: String
-    let color: String
-    let url: String
-}
-
 struct MapEdge: Codable, Equatable {
     let from: String
     let to: String
     let kind: String
     let reason: String
     let label: String
+}
+
+struct MapCanvas: Codable, Equatable {
+    let x: Double
+    let y: Double
+    let zoom: Double
+}
+
+struct MapGraphNode: Codable, Equatable {
+    let key: String
+    let type: String
+    let title: String
+    let note: String
+    let color: String
+    let url: String
+    let missing: Bool
+    let manual: Bool
+    let hasPosition: Bool
+    let x: Double
+    let y: Double
+}
+
+struct MapGraphEdge: Codable, Equatable {
+    let from: String
+    let to: String
+    let kind: String
+    let reason: String
+    let label: String
+    let manual: Bool
+    let annotated: Bool
+    let vanished: Bool
+}
+
+struct MapGraph: Codable, Equatable {
+    let nodes: [MapGraphNode]
+    let edges: [MapGraphEdge]
+    let excluded: [MapEdge]
+    let view: MapCanvas
+    let truncated: Bool
+    let warnings: [String]
 }
 
 struct MapAnnotation: Codable, Equatable {
@@ -267,17 +298,28 @@ struct MapView: Codable, Equatable {
     let created: String
     let updated: String
     let scope: MapScope
-    let nodes: [MapNode]
-    let edges: [MapEdge]
     let exclusions: [String]
     let dismissed: [String]
     let annotations: [MapAnnotation]
+    let graph: MapGraph
+    let diagnostics: [String]
 }
 
 struct MapNew: Codable, Equatable {
     let title: String
     let purpose: String
     let scope: MapScope
+}
+
+struct MapPosition: Codable, Equatable {
+    let key: String
+    let x: Double
+    let y: Double
+}
+
+struct MapLayout: Codable, Equatable {
+    let positions: [MapPosition]
+    let view: MapCanvas
 }
 
 struct MediaDraftState: Codable, Equatable {

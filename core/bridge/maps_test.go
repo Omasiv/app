@@ -37,7 +37,7 @@ func TestMapsListGetAndCreate(t *testing.T) {
 	}
 	var created wire.MapView
 	mustValue(t, MapCreate(dir, "main", "omasiv", "", "", `{"title":"Ideas","purpose":"Loose","scope":{"collections":[],"tags":["go"],"seeds":[]}}`, writeName, writeEmail), &created)
-	if created.Title != "Ideas" || created.Scope.Tags[0] != "go" || len(created.Nodes) != 0 {
+	if created.Title != "Ideas" || created.Scope.Tags[0] != "go" || len(created.Graph.Nodes) != 0 {
 		t.Fatalf("created = %+v", created)
 	}
 	var after wire.MapList
@@ -71,5 +71,37 @@ func TestMapErrorsHaveCodes(t *testing.T) {
 	}
 	if r := MapCreate(dir, "main", "omasiv", "", "", `{"title":`, writeName, writeEmail); r.Code != "invalid" {
 		t.Fatalf("bad JSON: code = %q, want invalid", r.Code)
+	}
+}
+
+func TestMapSaveLayoutAndStaleRefusal(t *testing.T) {
+	dir := mapSite(t)
+	var view wire.MapView
+	mustValue(t, MapGet(dir, "main", "omasiv", "", "", bridgeMapID), &view)
+	var saved wire.MapView
+	mustValue(t, MapSaveLayout(dir, "main", "omasiv", "", "", bridgeMapID, view.Revision,
+		`{"positions":[{"key":"entry:posts/a.md","x":4,"y":5}],"view":{"x":1,"y":2,"zoom":1.5}}`, writeName, writeEmail), &saved)
+	if saved.Graph.View.Zoom != 1.5 || saved.Revision == view.Revision {
+		t.Fatalf("saved layout: zoom %v, revision unchanged = %v", saved.Graph.View.Zoom, saved.Revision == view.Revision)
+	}
+	if r := MapSaveLayout(dir, "main", "omasiv", "", "", bridgeMapID, view.Revision, `{"positions":[],"view":{}}`, writeName, writeEmail); r.Code != "stale" {
+		t.Fatalf("stale layout: code = %q, want stale", r.Code)
+	}
+}
+
+func TestMapRefreshAndUpdateScope(t *testing.T) {
+	dir := mapSite(t)
+	var view wire.MapView
+	mustValue(t, MapRefresh(dir, "main", "omasiv", "", "", bridgeMapID, writeName, writeEmail), &view)
+	if view.Title != "Spring" {
+		t.Fatalf("refreshed view = %+v", view)
+	}
+	if r := MapUpdateScope(dir, "main", "omasiv", "", "", bridgeMapID, "old-revision", `{"collections":[],"tags":[],"seeds":[]}`, writeName, writeEmail); r.Code != "stale" {
+		t.Fatalf("stale scope update: code = %q, want stale", r.Code)
+	}
+	var updated wire.MapView
+	mustValue(t, MapUpdateScope(dir, "main", "omasiv", "", "", bridgeMapID, view.Revision, `{"collections":["guides"],"tags":[],"seeds":[]}`, writeName, writeEmail), &updated)
+	if len(updated.Scope.Collections) != 1 || updated.Scope.Collections[0] != "guides" {
+		t.Fatalf("scope = %+v", updated.Scope)
 	}
 }

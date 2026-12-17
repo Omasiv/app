@@ -11,35 +11,63 @@ import (
 	"github.com/Omasiv/app/core/wire"
 )
 
-// Maps (ADR 0059). A map is listed, opened, created and deleted here; drawing it, editing it and refreshing it come in
-// later slices. A new map is passed as JSON (a wire.MapNew).
+// Maps (ADRs 0059 and 0060). A map is listed, opened, created, deleted, drawn, refreshed, re-scoped and laid out here. The
+// editing operations come in a later slice. A new map, a scope, and a layout are passed as JSON.
 
 // mapScopeFromWire is the core's scope for a wire scope.
 func mapScopeFromWire(w wire.MapScope) maps.Scope {
 	return maps.Scope{Collections: w.Collections, Tags: w.Tags, Seeds: w.Seeds}
 }
 
+func mapEdgeWire(e maps.Edge) wire.MapEdge {
+	return wire.MapEdge{From: e.From, To: e.To, Kind: string(e.Kind), Reason: e.Reason, Label: e.Label}
+}
+
 // mapViewWire is a map as the shell reads it. Annotations are sorted by edge so the list is stable.
 func mapViewWire(v maps.View) wire.MapView {
 	out := wire.MapView{
-		ID:         v.ID,
-		Title:      v.Title,
-		Purpose:    v.Purpose,
-		Revision:   v.Revision,
-		Created:    v.Created.UTC().Format(time.RFC3339),
-		Updated:    v.Updated.UTC().Format(time.RFC3339),
-		Scope:      wire.MapScope{Collections: v.Scope.Collections, Tags: v.Scope.Tags, Seeds: v.Scope.Seeds},
-		Nodes:      []wire.MapNode{},
-		Edges:      []wire.MapEdge{},
-		Exclusions: v.Exclusions,
-		Dismissed:  v.Dismissed,
+		ID:          v.ID,
+		Title:       v.Title,
+		Purpose:     v.Purpose,
+		Revision:    v.Revision,
+		Created:     v.Created.UTC().Format(time.RFC3339),
+		Updated:     v.Updated.UTC().Format(time.RFC3339),
+		Scope:       wire.MapScope{Collections: v.Scope.Collections, Tags: v.Scope.Tags, Seeds: v.Scope.Seeds},
+		Exclusions:  v.Exclusions,
+		Dismissed:   v.Dismissed,
+		Diagnostics: append([]string{}, v.Diagnostics...),
 	}
-	for _, n := range v.Nodes {
-		out.Nodes = append(out.Nodes, wire.MapNode{Key: n.Key, Type: string(n.Type), Title: n.Title, Note: n.Note, Color: n.Color, URL: n.URL})
+	g := wire.MapGraph{
+		Nodes:     []wire.MapGraphNode{},
+		Edges:     []wire.MapGraphEdge{},
+		Excluded:  []wire.MapEdge{},
+		View:      wire.MapCanvas{X: v.Graph.View.X, Y: v.Graph.View.Y, Zoom: v.Graph.View.Zoom},
+		Truncated: v.Graph.Truncated,
+		Warnings:  append([]string{}, v.Graph.Warnings...),
 	}
-	for _, e := range v.Edges {
-		out.Edges = append(out.Edges, wire.MapEdge{From: e.From, To: e.To, Kind: string(e.Kind), Reason: e.Reason, Label: e.Label})
+	for _, n := range v.Graph.Nodes {
+		row := wire.MapGraphNode{
+			Key: n.Key, Type: string(n.Type), Title: n.Title, Note: n.Note, Color: n.Color, URL: n.URL,
+			Missing: n.Missing, Manual: n.Manual, HasPosition: n.X != nil,
+		}
+		if n.X != nil {
+			row.X = *n.X
+		}
+		if n.Y != nil {
+			row.Y = *n.Y
+		}
+		g.Nodes = append(g.Nodes, row)
 	}
+	for _, e := range v.Graph.Edges {
+		g.Edges = append(g.Edges, wire.MapGraphEdge{
+			From: e.From, To: e.To, Kind: string(e.Kind), Reason: e.Reason, Label: e.Label,
+			Manual: e.Manual, Annotated: e.Annotated, Vanished: e.Vanished,
+		})
+	}
+	for _, e := range v.Graph.Excluded {
+		g.Excluded = append(g.Excluded, mapEdgeWire(e))
+	}
+	out.Graph = g
 	out.Annotations = []wire.MapAnnotation{}
 	for k, text := range v.Annotations {
 		out.Annotations = append(out.Annotations, wire.MapAnnotation{Edge: k, Text: text})
@@ -68,7 +96,7 @@ func MapsList(dir, branch, prefix, username, token string) *Reply {
 	return &Reply{Value: encode(out)}
 }
 
-// MapGet returns one map as its file holds it.
+// MapGet returns one map as drawn.
 func MapGet(dir, branch, prefix, username, token, id string) *Reply {
 	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
@@ -81,7 +109,7 @@ func MapGet(dir, branch, prefix, username, token, id string) *Reply {
 	return &Reply{Value: encode(mapViewWire(v))}
 }
 
-// MapCreate creates a map from newJSON (a wire.MapNew) and returns it.
+// MapCreate creates a map from newJSON (a wire.MapNew) and returns it as drawn.
 func MapCreate(dir, branch, prefix, username, token, newJSON, name, email string) *Reply {
 	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
@@ -109,4 +137,59 @@ func MapDelete(dir, branch, prefix, username, token, id, revision, name, email s
 		return failureReply(err)
 	}
 	return &Reply{}
+}
+
+// MapSaveLayout saves the canvas of a map. layoutJSON is a wire.MapLayout; revision is the Revision the caller read.
+func MapSaveLayout(dir, branch, prefix, username, token, id, revision, layoutJSON, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	var w wire.MapLayout
+	if err := json.Unmarshal([]byte(layoutJSON), &w); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
+	l := maps.CanvasLayout{
+		Positions: map[string]maps.Position{},
+		View:      maps.CanvasView{X: w.View.X, Y: w.View.Y, Zoom: w.View.Zoom},
+	}
+	for _, p := range w.Positions {
+		l.Positions[p.Key] = maps.Position{X: p.X, Y: p.Y}
+	}
+	v, err := maps.SaveLayout(context.Background(), maps.Target{Site: st.s}, st.snap, id, revision, l, signature(name, email))
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(mapViewWire(v))}
+}
+
+// MapRefresh rebuilds a map's discovery from the site as it is now, and returns the map as drawn.
+func MapRefresh(dir, branch, prefix, username, token, id, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	v, err := maps.Refresh(context.Background(), maps.Target{Site: st.s}, st.snap, id, signature(name, email))
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(mapViewWire(v))}
+}
+
+// MapUpdateScope replaces a map's scope, rebuilds its discovery, and returns the map as drawn. scopeJSON is a
+// wire.MapScope; revision is the Revision the caller read.
+func MapUpdateScope(dir, branch, prefix, username, token, id, revision, scopeJSON, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	var w wire.MapScope
+	if err := json.Unmarshal([]byte(scopeJSON), &w); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
+	v, err := maps.UpdateScope(context.Background(), maps.Target{Site: st.s}, st.snap, id, revision, mapScopeFromWire(w), signature(name, email), time.Now())
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(mapViewWire(v))}
 }

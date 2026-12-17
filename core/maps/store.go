@@ -1,6 +1,7 @@
 package maps
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -8,7 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"path"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -25,6 +28,7 @@ var (
 	ErrReadOnly = errors.New("maps: unsupported map version; read-only")
 	ErrStale    = errors.New("maps: changed elsewhere since it was opened")
 	ErrExists   = errors.New("maps: a map with this id already exists")
+	ErrInvalid  = errors.New("maps: invalid value")
 )
 
 // Target is the site a map is written to.
@@ -32,7 +36,7 @@ type Target struct {
 	Site *site.Site
 }
 
-// Summary is a map in the list: its title, its node count and when it was last updated.
+// Summary is a map in the list: its title, its drawn node count and when it was last updated.
 type Summary struct {
 	ID      string
 	Title   string
@@ -52,7 +56,8 @@ type Listing struct {
 	Diagnostics []Diagnostic
 }
 
-// View is one map as its file holds it. Revision identifies the bytes it was read from.
+// View is one map as drawn. Revision identifies the bytes it was read from, and is the base an edit names. Diagnostics
+// name damaged layers that were ignored.
 type View struct {
 	ID          string
 	Title       string
@@ -61,11 +66,11 @@ type View struct {
 	Created     time.Time
 	Updated     time.Time
 	Scope       Scope
-	Nodes       []Node
-	Edges       []Edge
 	Exclusions  []string
 	Dismissed   []string
 	Annotations map[string]string
+	Graph       Graph
+	Diagnostics []string
 }
 
 // NewMap is the editable part of a new map.
@@ -73,6 +78,12 @@ type NewMap struct {
 	Title   string
 	Purpose string
 	Scope   Scope
+}
+
+// CanvasLayout is the canvas state a caller saves: the positions to set (keys it does not send keep theirs) and the view.
+type CanvasLayout struct {
+	Positions map[string]Position
+	View      CanvasView
 }
 
 // mapDir returns the folder of a map, after checking the id is 32 lowercase hex.
@@ -86,27 +97,114 @@ func mapDir(id string) (string, error) {
 	return path.Join("maps", id), nil
 }
 
-// revisionOf identifies a map by its map.yml bytes.
-func revisionOf(mapYML []byte) string {
-	sum := sha256.Sum256(mapYML)
-	return hex.EncodeToString(sum[:])
+// revisionOf identifies a map by its map.yml and layout.yml bytes.
+func revisionOf(mapYML, layoutYML []byte) string {
+	h := sha256.New()
+	h.Write(mapYML)
+	h.Write([]byte{0})
+	h.Write(layoutYML)
+	return hex.EncodeToString(h.Sum(nil))
 }
 
-// readMapYML reads maps/<id>/map.yml from the snapshot. A missing file is ErrNotFound.
-func readMapYML(snap content.Snapshot, id string) ([]byte, error) {
-	dir, err := mapDir(id)
-	if err != nil {
-		return nil, err
-	}
-	p := path.Join(dir, "map.yml")
+// mapFiles are the raw bytes of one map folder. A nil slice is an absent file.
+type mapFiles struct {
+	mapYML, layoutYML, discoveredYML []byte
+}
+
+// readOptional reads p from the snapshot. nil means the file does not exist.
+func readOptional(snap content.Snapshot, p string) ([]byte, error) {
 	if err := snap.Ensure(p); err != nil {
 		return nil, err
 	}
 	data, err := fs.ReadFile(snap.Main, p)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, ErrNotFound
+		return nil, nil
 	}
 	return data, err
+}
+
+// readMapFiles reads the three files of map id. A missing map.yml is ErrNotFound.
+func readMapFiles(snap content.Snapshot, id string) (mapFiles, error) {
+	var f mapFiles
+	dir, err := mapDir(id)
+	if err != nil {
+		return f, err
+	}
+	if f.mapYML, err = readOptional(snap, path.Join(dir, "map.yml")); err != nil {
+		return f, err
+	}
+	if f.mapYML == nil {
+		return f, ErrNotFound
+	}
+	if f.layoutYML, err = readOptional(snap, path.Join(dir, "layout.yml")); err != nil {
+		return f, err
+	}
+	if f.discoveredYML, err = readOptional(snap, path.Join(dir, "discovered.yml")); err != nil {
+		return f, err
+	}
+	return f, nil
+}
+
+// parsed is one map's layers. A damaged discovered or layout layer is replaced by an empty one and described in
+// diagnostics.
+type parsed struct {
+	m           MapFile
+	l           Layout
+	d           Discovered
+	revision    string
+	diagnostics []string
+}
+
+// parseFiles reads the layers of map id. An unsupported map.yml is ErrReadOnly; a map.yml for another id is
+// ErrNotFound.
+func parseFiles(id string, f mapFiles) (parsed, error) {
+	m, err := ParseMap(f.mapYML)
+	if errors.Is(err, ErrUnsupportedVersion) {
+		return parsed{}, fmt.Errorf("%w: %v", ErrReadOnly, err)
+	}
+	if err != nil {
+		return parsed{}, err
+	}
+	if m.ID != id {
+		return parsed{}, ErrNotFound
+	}
+	out := parsed{m: m, revision: revisionOf(f.mapYML, f.layoutYML), diagnostics: []string{}}
+	out.l = Layout{Version: SupportedVersion, Positions: map[string]Position{}}
+	if f.layoutYML != nil {
+		if l, err := ParseLayout(f.layoutYML); err != nil {
+			out.diagnostics = append(out.diagnostics, "layout.yml is unreadable and was ignored; node positions reset")
+		} else {
+			out.l = l
+		}
+	}
+	out.d = Discovered{Nodes: []Node{}, Edges: []Edge{}}
+	if f.discoveredYML != nil {
+		if d, err := ParseDiscovered(f.discoveredYML); err != nil {
+			out.diagnostics = append(out.diagnostics, "discovered.yml is unreadable and was ignored; refresh the map")
+		} else {
+			out.d = d
+		}
+	}
+	return out, nil
+}
+
+// view draws the parsed map with titles as the live titles of its nodes. A node whose key is absent from titles is
+// missing.
+func (p parsed) view(titles Titles) View {
+	return View{
+		ID:          p.m.ID,
+		Title:       p.m.Title,
+		Purpose:     p.m.Purpose,
+		Revision:    p.revision,
+		Created:     p.m.Created,
+		Updated:     p.m.Updated,
+		Scope:       normalizeScope(p.m.Scope),
+		Exclusions:  nonNilStrings(p.m.Exclusions),
+		Dismissed:   nonNilStrings(p.m.Dismissed),
+		Annotations: nonNilAnnotations(p.m.Annotations),
+		Graph:       Merge(p.m, p.d, p.l, titles),
+		Diagnostics: p.diagnostics,
+	}
 }
 
 // normalizeScope makes every list non-nil, so the file writes empty lists rather than nulls.
@@ -123,38 +221,6 @@ func normalizeScope(s Scope) Scope {
 	return s
 }
 
-// viewOf draws a parsed map file. The revision is the hash of the bytes it was parsed from.
-func viewOf(m MapFile, revision string) View {
-	return View{
-		ID:          m.ID,
-		Title:       m.Title,
-		Purpose:     m.Purpose,
-		Revision:    revision,
-		Created:     m.Created,
-		Updated:     m.Updated,
-		Scope:       normalizeScope(m.Scope),
-		Nodes:       nonNilNodes(m.Nodes),
-		Edges:       nonNilEdges(m.Edges),
-		Exclusions:  nonNilStrings(m.Exclusions),
-		Dismissed:   nonNilStrings(m.Dismissed),
-		Annotations: nonNilAnnotations(m.Annotations),
-	}
-}
-
-func nonNilNodes(v []Node) []Node {
-	if v == nil {
-		return []Node{}
-	}
-	return v
-}
-
-func nonNilEdges(v []Edge) []Edge {
-	if v == nil {
-		return []Edge{}
-	}
-	return v
-}
-
 func nonNilStrings(v []string) []string {
 	if v == nil {
 		return []string{}
@@ -169,8 +235,9 @@ func nonNilAnnotations(v map[string]string) map[string]string {
 	return v
 }
 
-// List returns the readable maps, newest first (then by id), and a diagnostic for each folder it cannot read. A folder
-// that is not a map id, has no map.yml, has an unsupported version, or whose map.yml names another id is a diagnostic.
+// List returns the readable maps, newest first (then by id), with the node count each draws, and a diagnostic for each
+// folder it cannot read. A folder that is not a map id, has no map.yml, has an unsupported version, or whose map.yml names
+// another id is a diagnostic.
 func List(ctx context.Context, snap content.Snapshot) (Listing, error) {
 	out := Listing{Maps: []Summary{}, Diagnostics: []Diagnostic{}}
 	entries, err := fs.ReadDir(snap.Main, "maps")
@@ -193,7 +260,7 @@ func List(ctx context.Context, snap content.Snapshot) (Listing, error) {
 			diagnose("folder name is not a map id")
 			continue
 		}
-		data, err := readMapYML(snap, name)
+		f, err := readMapFiles(snap, name)
 		if errors.Is(err, ErrNotFound) {
 			diagnose("map.yml is missing")
 			continue
@@ -201,20 +268,21 @@ func List(ctx context.Context, snap content.Snapshot) (Listing, error) {
 		if err != nil {
 			return out, err
 		}
-		m, err := ParseMap(data)
-		if errors.Is(err, ErrUnsupportedVersion) {
-			diagnose(fmt.Sprintf("%v: %v", ErrReadOnly, err))
+		p, err := parseFiles(name, f)
+		if errors.Is(err, ErrNotFound) {
+			diagnose("map id does not match its folder name")
 			continue
 		}
 		if err != nil {
 			diagnose(err.Error())
 			continue
 		}
-		if m.ID != name {
-			diagnose("map id does not match its folder name")
-			continue
-		}
-		out.Maps = append(out.Maps, Summary{ID: m.ID, Title: m.Title, Nodes: len(m.Nodes), Updated: m.Updated})
+		out.Maps = append(out.Maps, Summary{
+			ID:      p.m.ID,
+			Title:   p.m.Title,
+			Nodes:   len(Merge(p.m, p.d, p.l, nil).Nodes),
+			Updated: p.m.Updated,
+		})
 	}
 	sort.Slice(out.Maps, func(i, j int) bool {
 		if out.Maps[i].Updated.Equal(out.Maps[j].Updated) {
@@ -225,31 +293,31 @@ func List(ctx context.Context, snap content.Snapshot) (Listing, error) {
 	return out, nil
 }
 
-// Get returns one map as its file holds it. A map this build cannot read is ErrReadOnly.
+// Get returns one map as drawn, with the live titles of its nodes. A map this build cannot read is ErrReadOnly.
 func Get(ctx context.Context, snap content.Snapshot, id string) (View, error) {
-	data, err := readMapYML(snap, id)
+	f, err := readMapFiles(snap, id)
 	if err != nil {
 		return View{}, err
 	}
-	m, err := ParseMap(data)
-	if errors.Is(err, ErrUnsupportedVersion) {
-		return View{}, fmt.Errorf("%w: %v", ErrReadOnly, err)
-	}
+	p, err := parseFiles(id, f)
 	if err != nil {
 		return View{}, err
 	}
-	if m.ID != id {
-		return View{}, ErrNotFound
+	titles, err := titlesOf(snap)
+	if err != nil {
+		return View{}, err
 	}
-	return viewOf(m, revisionOf(data)), nil
+	return p.view(titles), nil
 }
 
-// Create writes a new map as maps/<id>/map.yml in one publish-branch commit. The base is snap, so a branch that moved
-// since it was read is refused. The id is random, and an id already in use is ErrExists.
+// Create writes a new map in one publish-branch commit: map.yml, an empty layout.yml, and the first discovered.yml built
+// from the site as it is now. The base is snap, so a branch that moved since it was read is refused. The id is random,
+// and an id already in use is ErrExists.
 func Create(ctx context.Context, t Target, snap content.Snapshot, in NewMap, author repo.Signature, now time.Time) (View, error) {
 	if strings.TrimSpace(in.Title) == "" {
 		in.Title = "Untitled map"
 	}
+	scope := normalizeScope(in.Scope)
 	var idBytes [16]byte
 	if _, err := rand.Read(idBytes[:]); err != nil {
 		return View{}, fmt.Errorf("maps: id: %w", err)
@@ -272,17 +340,21 @@ func Create(ctx context.Context, t Target, snap content.Snapshot, in NewMap, aut
 		Purpose: in.Purpose,
 		Created: at,
 		Updated: at,
-		Scope:   normalizeScope(in.Scope),
+		Scope:   scope,
 	}
-	data, err := EncodeMap(m)
+	f, err := encodeLayers(m, Layout{Version: SupportedVersion, Positions: map[string]Position{}}, scope, snap)
 	if err != nil {
 		return View{}, err
 	}
-	changes := []repo.Change{{Path: path.Join(dir, "map.yml"), Content: data}}
+	changes := []repo.Change{
+		{Path: path.Join(dir, "map.yml"), Content: f.mapYML},
+		{Path: path.Join(dir, "layout.yml"), Content: f.layoutYML},
+		{Path: path.Join(dir, "discovered.yml"), Content: f.discoveredYML},
+	}
 	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Create map "+in.Title, author); err != nil {
 		return View{}, err
 	}
-	return viewOf(m, revisionOf(data)), nil
+	return viewOfFiles(id, f, snap)
 }
 
 // Delete removes every file of a map in one publish-branch commit. expectedRevision must be the revision the caller
@@ -293,11 +365,11 @@ func Delete(ctx context.Context, t Target, snap content.Snapshot, id, expectedRe
 	if err != nil {
 		return err
 	}
-	data, err := readMapYML(snap, id)
+	f, err := readMapFiles(snap, id)
 	if err != nil {
 		return err
 	}
-	if revisionOf(data) != expectedRevision {
+	if revisionOf(f.mapYML, f.layoutYML) != expectedRevision {
 		return ErrStale
 	}
 	var changes []repo.Change
@@ -318,4 +390,184 @@ func Delete(ctx context.Context, t Target, snap content.Snapshot, id, expectedRe
 	}
 	_, err = t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Delete map "+id, author)
 	return err
+}
+
+// finite reports whether every number in a layout is a finite number, which a saved canvas must be.
+func finite(l CanvasLayout) error {
+	check := func(v float64) error {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return fmt.Errorf("%w: canvas values must be finite numbers", ErrInvalid)
+		}
+		return nil
+	}
+	for _, p := range l.Positions {
+		if err := check(p.X); err != nil {
+			return err
+		}
+		if err := check(p.Y); err != nil {
+			return err
+		}
+	}
+	for _, v := range []float64{l.View.X, l.View.Y, l.View.Zoom} {
+		if err := check(v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SaveLayout saves the canvas of map id (layout.yml only) in one publish-branch commit. Positions merge: each incoming
+// position replaces the stored one for its key, and stored positions the caller does not send are kept, so a node out of
+// scope or cut by the cap keeps its place. The view is replaced. A layout that would not change makes no commit.
+func SaveLayout(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevision string, l CanvasLayout, author repo.Signature) (View, error) {
+	if err := finite(l); err != nil {
+		return View{}, err
+	}
+	f, err := readMapFiles(snap, id)
+	if err != nil {
+		return View{}, err
+	}
+	p, err := parseFiles(id, f)
+	if err != nil {
+		return View{}, err
+	}
+	if p.revision != expectedRevision {
+		return View{}, ErrStale
+	}
+	merged := make(map[string]Position, len(p.l.Positions)+len(l.Positions))
+	for k, pos := range p.l.Positions {
+		merged[k] = pos
+	}
+	for k, pos := range l.Positions {
+		merged[k] = pos
+	}
+	next := Layout{Version: SupportedVersion, Positions: merged, View: l.View}
+	if reflect.DeepEqual(next, p.l) {
+		return viewOfFiles(id, f, snap)
+	}
+	layoutYML, err := EncodeLayout(next)
+	if err != nil {
+		return View{}, err
+	}
+	dir, err := mapDir(id)
+	if err != nil {
+		return View{}, err
+	}
+	changes := []repo.Change{{Path: path.Join(dir, "layout.yml"), Content: layoutYML}}
+	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Save map layout", author); err != nil {
+		return View{}, err
+	}
+	f.layoutYML = layoutYML
+	return viewOfFiles(id, f, snap)
+}
+
+// Refresh rebuilds the discovered layer of map id from the site as it is now, and commits it only when it changed. A
+// refresh that finds nothing new makes no commit.
+func Refresh(ctx context.Context, t Target, snap content.Snapshot, id string, author repo.Signature) (View, error) {
+	dir, err := mapDir(id)
+	if err != nil {
+		return View{}, err
+	}
+	f, err := readMapFiles(snap, id)
+	if err != nil {
+		return View{}, err
+	}
+	p, err := parseFiles(id, f)
+	if err != nil {
+		return View{}, err
+	}
+	in, _, err := gather(snap, p.m.Scope)
+	if err != nil {
+		return View{}, err
+	}
+	data, err := EncodeDiscovered(Discover(p.m.Scope, in))
+	if err != nil {
+		return View{}, err
+	}
+	if !bytes.Equal(data, f.discoveredYML) {
+		changes := []repo.Change{{Path: path.Join(dir, "discovered.yml"), Content: data}}
+		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Refresh map", author); err != nil {
+			return View{}, err
+		}
+		f.discoveredYML = data
+	}
+	return viewOfFiles(id, f, snap)
+}
+
+// UpdateScope replaces the scope of map id and rebuilds its discovery, in one publish-branch commit. expectedRevision
+// must be the revision the caller read. A scope that would not change, with discovery that would not change, makes no
+// commit.
+func UpdateScope(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevision string, scope Scope, author repo.Signature, now time.Time) (View, error) {
+	dir, err := mapDir(id)
+	if err != nil {
+		return View{}, err
+	}
+	f, err := readMapFiles(snap, id)
+	if err != nil {
+		return View{}, err
+	}
+	if revisionOf(f.mapYML, f.layoutYML) != expectedRevision {
+		return View{}, ErrStale
+	}
+	scope = normalizeScope(scope)
+	mapYML, err := PatchMap(f.mapYML, MapEdit{Scope: &scope}, now)
+	if err != nil {
+		return View{}, err
+	}
+	in, _, err := gather(snap, scope)
+	if err != nil {
+		return View{}, err
+	}
+	data, err := EncodeDiscovered(Discover(scope, in))
+	if err != nil {
+		return View{}, err
+	}
+	var changes []repo.Change
+	if !bytes.Equal(mapYML, f.mapYML) {
+		changes = append(changes, repo.Change{Path: path.Join(dir, "map.yml"), Content: mapYML})
+	}
+	if !bytes.Equal(data, f.discoveredYML) {
+		changes = append(changes, repo.Change{Path: path.Join(dir, "discovered.yml"), Content: data})
+	}
+	if len(changes) > 0 {
+		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Update map scope", author); err != nil {
+			return View{}, err
+		}
+	}
+	f.mapYML, f.discoveredYML = mapYML, data
+	return viewOfFiles(id, f, snap)
+}
+
+// encodeLayers is the three files of a new map, with discovery built from the site as snap shows it.
+func encodeLayers(m MapFile, l Layout, scope Scope, snap content.Snapshot) (mapFiles, error) {
+	mapYML, err := EncodeMap(m)
+	if err != nil {
+		return mapFiles{}, err
+	}
+	layoutYML, err := EncodeLayout(l)
+	if err != nil {
+		return mapFiles{}, err
+	}
+	in, _, err := gather(snap, scope)
+	if err != nil {
+		return mapFiles{}, err
+	}
+	discoveredYML, err := EncodeDiscovered(Discover(scope, in))
+	if err != nil {
+		return mapFiles{}, err
+	}
+	return mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML}, nil
+}
+
+// viewOfFiles draws a map from the files it is about to be, with the titles the snapshot shows.
+func viewOfFiles(id string, f mapFiles, snap content.Snapshot) (View, error) {
+	p, err := parseFiles(id, f)
+	if err != nil {
+		return View{}, err
+	}
+	titles, err := titlesOf(snap)
+	if err != nil {
+		return View{}, err
+	}
+	return p.view(titles), nil
 }
