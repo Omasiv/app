@@ -49,9 +49,10 @@ silently off. `ConfigPaths` now lists every product settings file, and the snaps
 
 ## Not included
 
-- Editing or deleting a post.
-- The settings flow for the fediverse (its file, app registration, the account sign-in orchestration). Pressroom's
-  `fediverse_site.go` and `fediverse_identity.go`; the next slice.
+- Editing or deleting a post on the server. Pressroom does not do this either: its only server writes for the fediverse
+  are the post and the link on the entry. Deleting an entry leaves its fediverse post in place, as it does in
+  pressroom. Adding edit or delete would be a new feature, with its own decision about deleting an entry's post.
+- The settings file and the sign-in protocol's orchestration; see ADR 0032.
 - Auto posting on publish (held).
 - Micropub and Devto posting.
 
