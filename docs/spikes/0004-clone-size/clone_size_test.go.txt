@@ -1,0 +1,160 @@
+package repo_test
+
+// Measures the clone the ADR 0004 design makes (blob:none, full history) against a plain full
+// clone, on a site repository given by SIZE_SITE (see make-site.sh). Run it from a copy of core/
+// with this file as core/repo/clone_size_test.go:
+//
+//	SIZE_SITE=/path/to/site-dummy go test ./repo/ -run TestCloneSize -v -count=1 -timeout 30m
+//
+// Skipped unless SIZE_SITE is set. It uses the in-process git server (ADR 0012) over loopback, so
+// the times exclude a real host's network; the sizes do not depend on the network.
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Omasiv/app/core/internal/testgit"
+	"github.com/Omasiv/app/core/repo"
+)
+
+func gitRun(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir,
+		"-c", "user.name=Test", "-c", "user.email=test@example.invalid"}, args...)...)
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// diskBytes is the size of every file under dir, which is what the clone occupies.
+func diskBytes(t *testing.T, dir string) int64 {
+	t.Helper()
+	var n int64
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			n += info.Size()
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func mb(b int64) string { return fmt.Sprintf("%.1f MB", float64(b)/(1024*1024)) }
+
+func TestCloneSize(t *testing.T) {
+	site := os.Getenv("SIZE_SITE")
+	if site == "" {
+		t.Skip("SIZE_SITE not set")
+	}
+	ctx := context.Background()
+	srv := testgit.New(t)
+	// A 130 MB push over HTTP gets a 400 from the test server (request size), so the dummy is
+	// cloned into the server root instead. The server then serves it over HTTP as usual.
+	cmd := exec.Command("git", "clone", "-q", "--bare", site, srv.Dir("site"))
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("clone dummy into server: %v\n%s", err, out)
+	}
+	for _, kv := range [][2]string{{"http.receivepack", "true"}, {"uploadpack.allowFilter", "true"}, {"uploadpack.allowAnySHA1InWant", "true"}} {
+		gitRun(t, srv.Dir("site"), "config", kv[0], kv[1])
+	}
+	url := srv.URL("site")
+	commits := gitRun(t, site, "rev-list", "--count", "main")
+	fmt.Printf("site: %s commits on main, %s in the site repository's .git (blobs and history)\n",
+		commits, mb(diskBytes(t, filepath.Join(site, ".git"))))
+
+	// 1. The ADR 0004 clone: blob:none, full history, bare, no checkout.
+	dirA := filepath.Join(t.TempDir(), "partial.git")
+	t0 := time.Now()
+	r, err := repo.Clone(ctx, url, dirA, repo.Options{})
+	if err != nil {
+		t.Fatalf("repo.Clone: %v", err)
+	}
+	cloneA := time.Since(t0)
+	sizeA := diskBytes(t, dirA)
+
+	// 2. The baseline: a plain full clone (no filter), by the git CLI.
+	dirB := filepath.Join(t.TempDir(), "full.git")
+	t0 = time.Now()
+	cmd = exec.Command("git", "clone", "-q", "--bare", url, dirB)
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git clone: %v\n%s", err, out)
+	}
+	cloneB := time.Since(t0)
+	sizeB := diskBytes(t, dirB)
+
+	// 3. History, local: walk every commit in the partial clone.
+	t0 = time.Now()
+	n := gitRun(t, dirA, "rev-list", "--count", "refs/heads/main")
+	walk := time.Since(t0)
+
+	// 4. A file's history, from a revision the blob:none clone never held blobs for.
+	old := gitRun(t, dirA, "rev-parse", "refs/heads/main~400")
+	t0 = time.Now()
+	if _, err := r.FetchFile(ctx, old, "content/posts/p3.md"); err != nil {
+		t.Fatalf("FetchFile (history): %v", err)
+	}
+	fetchOld := time.Since(t0)
+
+	// 5. An image at HEAD: one blob, 3 MB, fetched by hash.
+	t0 = time.Now()
+	img, err := r.FetchFile(ctx, "main", "static/images/img492.jpg")
+	if err != nil {
+		t.Fatalf("FetchFile (image): %v", err)
+	}
+	fetchImg := time.Since(t0)
+
+	// 6. Sync: another device pushes one commit; this device fetches.
+	writer := filepath.Join(t.TempDir(), "writer")
+	cmd = exec.Command("git", "clone", "-q", "--filter=blob:none", url, writer)
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("writer clone: %v\n%s", err, out)
+	}
+	writeFile(t, writer, "content/posts/p0.md", "new post")
+	gitRun(t, writer, "commit", "-q", "-am", "one more")
+	gitRun(t, writer, "push", "-q", url, "HEAD:refs/heads/main")
+	t0 = time.Now()
+	if err := r.Fetch(ctx); err != nil {
+		t.Fatalf("Fetch: %v", err)
+	}
+	fetchSync := time.Since(t0)
+
+	fmt.Println("---- ADR 0004 clone size (dummy site, loopback server) ----")
+	fmt.Printf("%-34s %12s %14s\n", "", "clone time", "on disk")
+	fmt.Printf("%-34s %12s %14s\n", "blob:none, full history (ADR 0004)", cloneA.Round(time.Millisecond), mb(sizeA))
+	fmt.Printf("%-34s %12s %14s\n", "plain full clone (baseline)", cloneB.Round(time.Millisecond), mb(sizeB))
+	fmt.Printf("local history walk, %s commits:    %s\n", n, walk.Round(time.Millisecond))
+	fmt.Printf("FetchFile, one post from history:   %s\n", fetchOld.Round(time.Millisecond))
+	fmt.Printf("FetchFile, one 3 MB image at HEAD:  %s (%s)\n", fetchImg.Round(time.Millisecond), mb(int64(len(img))))
+	fmt.Printf("Fetch after one remote commit:      %s\n", fetchSync.Round(time.Millisecond))
+}
+
+func writeFile(t *testing.T, dir, p, content string) {
+	t.Helper()
+	full := filepath.Join(dir, filepath.FromSlash(p))
+	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}

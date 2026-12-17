@@ -1,0 +1,12 @@
+site: 500 commits on main, 124.1 MB in the site repository's .git (blobs and history)
+---- ADR 0004 clone size (dummy site, loopback server) ----
+                                     clone time        on disk
+blob:none, full history (ADR 0004)        671ms         0.3 MB
+plain full clone (baseline)              4.993s       123.4 MB
+local history walk, 500 commits:    6ms
+FetchFile, one post from history:   54ms
+FetchFile, one 3 MB image at HEAD:  107ms (3.0 MB)
+Fetch after one remote commit:      98ms
+--- PASS: TestCloneSize (13.35s)
+PASS
+ok  	github.com/Omasiv/app/core/repo	13.771s

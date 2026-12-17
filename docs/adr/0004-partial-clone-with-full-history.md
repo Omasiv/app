@@ -70,7 +70,12 @@ always local. Blobs are fetched on demand, explicitly:
   and no checkout works over HTTP (S0); a missing blob is not fetched on read (S0b).
 - Blob fetch, by reading the pressroom code: `TestFetchFileDownloadsMissingBlob` and
   `TestFSBlobNotLocal` pass (pressroom `core/gitsync`, 141 tests, 2026-12-16). Those tests use a
-  depth-1 clone. The full-history case of the same code path is not tested yet; it is covered
-  when `repo.FetchFile` gets its own test against the in-process server (ADR 0012).
-- Not yet measured: clone size and time for a large real site. Threshold still open; measure on
-  a real site before release, no spike needed.
+  depth-1 clone. The full-history case is tested in `core/repo` (`TestFetchFileReadsAnOldRevision`,
+  2026-12-17), against the in-process server (ADR 0012).
+- Measured on a dummy site (2026-12-17, `docs/spikes/0004-clone-size`): 500 commits, 41 images
+  of 3 MB kept in history (124 MB in the source `.git`). The `blob:none` clone took 0.67 s and
+  0.3 MB on disk; a plain full clone took 5.0 s and 123.4 MB. A local walk of 500 commits took
+  6 ms; fetching one 3 MB image took 107 ms (loopback). Each blob is one round trip, so a page with
+  many images pays that per image.
+- Still open: the size threshold, which needs a real site and a real host (the measurement used
+  a loopback server and generated files). Measure on a real site before release.
