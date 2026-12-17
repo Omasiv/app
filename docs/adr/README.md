@@ -21,3 +21,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0013](0013-draft-sync-replays-by-path.md) | Draft sync replays non-clashing paths; a clash is a per-path choice | accepted | 2026-12-17 |
 | [0014](0014-deploy-hosts-read-only-providers.md) | Deploy hosts are read-only providers behind one interface | accepted | 2026-12-17 |
 | [0015](0015-object-storage-s3-sigv4.md) | Object storage is a hand-written SigV4 S3 client in the core | accepted | 2026-12-17 |
+| [0016](0016-fediverse-provider-mastodon-api.md) | Fediverse posting through the user's own server, Mastodon-API provider | accepted | 2026-12-17 |
