@@ -43,7 +43,10 @@ type Slot struct {
 
 func (s Slot) settingPath() string { return filepath.Join(s.DataDir, s.Name+".json") }
 func (s Slot) dir() string         { return filepath.Join(s.DataDir, s.Name) }
-func branchRef(b string) string    { return "refs/heads/" + b }
+
+// Dir is the slot's clone on disk. It exists only when the slot is set.
+func (s Slot) Dir() string      { return s.dir() }
+func branchRef(b string) string { return "refs/heads/" + b }
 
 // load reads the setting; a missing file is an empty slot.
 func (s Slot) load() (Setting, error) {

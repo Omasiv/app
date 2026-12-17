@@ -11,6 +11,8 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/Omasiv/app/core/account"
+	"github.com/Omasiv/app/core/library"
+	"github.com/Omasiv/app/core/notes"
 	"unicode/utf8"
 
 	"github.com/Omasiv/app/core/atproto"
@@ -198,6 +200,14 @@ func productCode(err error) string {
 	case errors.Is(err, reader.ErrNoFeed):
 		return wire.CodeNotFound
 	case errors.Is(err, errNotHNItem):
+		return wire.CodeInvalid
+	case errors.Is(err, library.ErrNoteNotFound):
+		return wire.CodeNotFound
+	case errors.Is(err, library.ErrNoteStale):
+		return wire.CodeStale
+	case errors.Is(err, library.ErrNoteReadOnly), errors.Is(err, notes.ErrUnsupportedVersion):
+		return wire.CodeReadOnly
+	case errors.Is(err, library.ErrNoteInvalid), errors.Is(err, notes.ErrInvalidDocument), errors.Is(err, notes.ErrInvalidID):
 		return wire.CodeInvalid
 	case errors.Is(err, account.ErrNotSet), errors.Is(err, account.ErrNoBranch):
 		return wire.CodeNotFound

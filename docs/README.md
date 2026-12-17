@@ -7,6 +7,8 @@ Swift apps.
 
 - [Architecture decisions](adr/README.md): the decisions that shape the code, numbered in
   order. Start with [0001](adr/0001-go-core-native-swift-shells.md).
+- [File over App](philosophy.md): the principle every decision follows as closely as it can, and
+  what it means for data, formats, sync and secrets.
 - [Old git layer review](design/old-gitsync-review.md): what the previous `core/gitsync`
   did, what to keep and what to drop. The basis for ADRs 0003 to 0009.
 
