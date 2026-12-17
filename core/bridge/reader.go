@@ -3,8 +3,10 @@ package bridge
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"time"
 
+	"github.com/Omasiv/app/core/clip"
 	"github.com/Omasiv/app/core/reader"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/wire"
@@ -235,4 +237,21 @@ func ReaderSchedule(readerDir, dataDir string) *Reply {
 		out.NextAt = sched.Next.UTC().Format(time.RFC3339)
 	}
 	return &Reply{Value: encode(out)}
+}
+
+// ReaderReadArticle fetches a page and returns its readable copy: the main content as Markdown. Nothing is stored. A page
+// with no article is "notFound"; a page that is not HTML, or is too large, is "invalid".
+func ReaderReadArticle(rawURL string) *Reply {
+	client := &http.Client{Timeout: 20 * time.Second}
+	page, err := clip.Fetch(context.Background(), client, rawURL)
+	if err != nil {
+		return failureReply(err)
+	}
+	art, err := clip.Extract(page)
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.ReaderArticle{
+		URL: page.URL, Title: art.Title, Byline: art.Byline, Site: art.Site, Markdown: art.Markdown,
+	})}
 }

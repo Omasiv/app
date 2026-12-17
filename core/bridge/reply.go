@@ -15,6 +15,7 @@ import (
 	"github.com/Omasiv/app/core/atproto"
 	"github.com/Omasiv/app/core/atprotosite"
 	"github.com/Omasiv/app/core/bluesky"
+	"github.com/Omasiv/app/core/clip"
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/devto"
 	"github.com/Omasiv/app/core/fediverse"
@@ -195,6 +196,10 @@ func productCode(err error) string {
 		return wire.CodeInvalid
 	case errors.Is(err, reader.ErrNoFeed):
 		return wire.CodeNotFound
+	case errors.Is(err, clip.ErrNoContent):
+		return wire.CodeNotFound
+	case errors.Is(err, clip.ErrNotHTML), errors.Is(err, clip.ErrTooLarge):
+		return wire.CodeInvalid
 	case errors.Is(err, reader.ErrNoSource):
 		return wire.CodeNotFound
 	case errors.Is(err, reader.ErrOptions):

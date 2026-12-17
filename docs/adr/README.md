@@ -74,3 +74,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0066](0066-reader.md) | The Reader: feed subscriptions, items and read state (first slice) | accepted | 2026-12-17 |
 | [0067](0067-reader-discovery.md) | Reader discovery | accepted | 2026-12-17 |
 | [0068](0068-reader-refresh-scheduling.md) | Reader refresh scheduling | accepted | 2026-12-17 |
+| [0069](0069-reader-readable-copies.md) | Readable copies in the Reader | accepted | 2026-12-17 |

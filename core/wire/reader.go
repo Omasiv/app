@@ -59,3 +59,13 @@ type ReaderSchedule struct {
 	Due    []string `json:"due"`
 	NextAt string   `json:"nextAt"`
 }
+
+// ReaderArticle is a page's readable copy: its main content as Markdown, for reading in the Reader (ADR 0069). URL is the
+// address after redirects.
+type ReaderArticle struct {
+	URL      string `json:"url"`
+	Title    string `json:"title"`
+	Byline   string `json:"byline"`
+	Site     string `json:"site"`
+	Markdown string `json:"markdown"`
+}

@@ -700,6 +700,14 @@ struct ReaderSchedule: Codable, Equatable {
     let nextAt: String
 }
 
+struct ReaderArticle: Codable, Equatable {
+    let url: String
+    let title: String
+    let byline: String
+    let site: String
+    let markdown: String
+}
+
 struct SearchHit: Codable, Equatable {
     let kind: String
     let title: String
