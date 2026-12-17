@@ -11,6 +11,7 @@ import (
 	git "github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/config"
 	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v6/plumbing/transport"
 )
 
 // Update asks for one ref to move from Old to New. Old is the value the caller based New on; the
@@ -132,6 +133,10 @@ func (r *Repo) listRemote(ctx context.Context, a access) (map[string]plumbing.Ha
 		return nil, newErr(CodeInvalid, err)
 	}
 	list, err := rem.ListContext(ctx, &git.ListOptions{ClientOptions: a.opts})
+	if errors.Is(err, transport.ErrEmptyRemoteRepository) {
+		// An empty remote has no refs yet; a first push creates them.
+		return map[string]plumbing.Hash{}, nil
+	}
 	if err != nil {
 		return nil, a.classify(err, r.url)
 	}

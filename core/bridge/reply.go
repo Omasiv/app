@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/Omasiv/app/core/account"
 	"unicode/utf8"
 
 	"github.com/Omasiv/app/core/atproto"
@@ -197,6 +198,12 @@ func productCode(err error) string {
 	case errors.Is(err, reader.ErrNoFeed):
 		return wire.CodeNotFound
 	case errors.Is(err, errNotHNItem):
+		return wire.CodeInvalid
+	case errors.Is(err, account.ErrNotSet), errors.Is(err, account.ErrNoBranch):
+		return wire.CodeNotFound
+	case errors.Is(err, account.ErrAlreadySet), errors.Is(err, account.ErrOnDisk):
+		return wire.CodeAlreadyExists
+	case errors.Is(err, account.ErrNoRemote), errors.Is(err, account.ErrDeviceOnly):
 		return wire.CodeInvalid
 	case errors.Is(err, clip.ErrNoContent):
 		return wire.CodeNotFound

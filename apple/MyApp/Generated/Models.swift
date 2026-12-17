@@ -237,6 +237,13 @@ struct HNThread: Codable, Equatable {
     let replies: [HNReply]
 }
 
+struct LibraryStatus: Codable, Equatable {
+    let set: Bool
+    let repoURL: String
+    let branch: String
+    let accountID: String
+}
+
 struct MapScope: Codable, Equatable {
     let collections: [String]
     let tags: [String]
