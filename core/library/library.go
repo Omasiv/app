@@ -26,7 +26,8 @@ var (
 	ErrNoteInvalid  = errors.New("library: note id is not valid")
 )
 
-// writeMu serialises commits to the library on this process, so two writes cannot read the same tip.
+// writeMu serialises every write to the library on this process. A write reads the revision it was made against and
+// commits under the lock, so two writes cannot both pass the same check.
 var writeMu sync.Mutex
 
 // Slot is the library's account slot under dataDir.
@@ -46,10 +47,9 @@ func Open(dataDir string, opts repo.Options) (*repo.Repo, error) {
 	return repo.OpenLocal(Slot(dataDir).Dir(), opts)
 }
 
-// commit makes one local commit on the library branch that applies changes. It is serialised by writeMu.
+// commit makes one local commit on the library branch that applies changes. The caller holds writeMu, from before it
+// reads the revision it checks against until the commit is made.
 func commit(r *repo.Repo, changes []repo.Change, msg string, now time.Time) error {
-	writeMu.Lock()
-	defer writeMu.Unlock()
 	tips, err := r.Refs(ref)
 	if err != nil {
 		return err

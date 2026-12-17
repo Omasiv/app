@@ -162,6 +162,8 @@ func GetNote(r *repo.Repo, id string) (Note, error) {
 
 // CreateNote commits a new note with a fresh id. The id is random, so a clash is retried.
 func CreateNote(r *repo.Repo, in NoteCreate, now time.Time) (Note, error) {
+	writeMu.Lock()
+	defer writeMu.Unlock()
 	if strings.TrimSpace(in.Title) == "" {
 		in.Title = untitled
 	}
@@ -202,6 +204,8 @@ func CreateNote(r *repo.Repo, in NoteCreate, now time.Time) (Note, error) {
 
 // UpdateNote changes the fields that edit sets. A nil field is left as it is, and nothing is committed when nothing changes.
 func UpdateNote(r *repo.Repo, id, revision string, edit notes.Edit, now time.Time) (Note, error) {
+	writeMu.Lock()
+	defer writeMu.Unlock()
 	data, err := read(r, id)
 	if err != nil {
 		return Note{}, err
@@ -229,6 +233,8 @@ func UpdateNote(r *repo.Repo, id, revision string, edit notes.Edit, now time.Tim
 
 // DeleteNote removes a note, when its revision still matches.
 func DeleteNote(r *repo.Repo, id, revision string, now time.Time) error {
+	writeMu.Lock()
+	defer writeMu.Unlock()
 	data, err := read(r, id)
 	if err != nil {
 		return err

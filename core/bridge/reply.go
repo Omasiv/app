@@ -207,6 +207,10 @@ func productCode(err error) string {
 		return wire.CodeStale
 	case errors.Is(err, library.ErrNoteReadOnly), errors.Is(err, notes.ErrUnsupportedVersion):
 		return wire.CodeReadOnly
+	case errors.Is(err, library.ErrExtractionOperationConflict):
+		return wire.CodeConflict
+	case errors.Is(err, library.ErrOperationInvalid), errors.Is(err, notes.ErrUnclosedFence), errors.Is(err, notes.ErrInvalidSelection):
+		return wire.CodeInvalid
 	case errors.Is(err, library.ErrNoteInvalid), errors.Is(err, notes.ErrInvalidDocument), errors.Is(err, notes.ErrInvalidID):
 		return wire.CodeInvalid
 	case errors.Is(err, account.ErrNotSet), errors.Is(err, account.ErrNoBranch):

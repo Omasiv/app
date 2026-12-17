@@ -767,6 +767,18 @@ struct ReaderArticle: Codable, Equatable {
     let markdown: String
 }
 
+struct ScratchpadExtraction: Codable, Equatable {
+    let note: Note
+    let scratchpad: Note
+}
+
+struct ScratchpadAttempt: Codable, Equatable {
+    let rejected: Bool
+    let error: String
+    let note: Note
+    let scratchpad: Note
+}
+
 struct SearchHit: Codable, Equatable {
     let kind: String
     let title: String
