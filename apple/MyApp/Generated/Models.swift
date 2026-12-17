@@ -12,6 +12,10 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case featureOff = "featureOff"
     case collectionOff = "collectionOff"
     case invalidSettings = "invalidSettings"
+    case lfsRefused = "lfsRefused"
+    case noStorage = "noStorage"
+    case inUse = "inUse"
+    case usageUnknown = "usageUnknown"
     case notLinked = "notLinked"
     case wrongEndpoint = "wrongEndpoint"
     case auth = "auth"
@@ -207,6 +211,152 @@ struct Revision: Codable, Equatable {
 struct History: Codable, Equatable {
     let revisions: [Revision]
     let more: Bool
+}
+
+struct MediaDraftState: Codable, Equatable {
+    let name: String
+    let deleted: Bool
+}
+
+struct MediaUsage: Codable, Equatable {
+    let collection: String
+    let path: String
+    let draft: String
+}
+
+struct MediaAsset: Codable, Equatable {
+    let id: String
+    let source: String
+    let target: String
+    let path: String
+    let key: String
+    let url: String
+    let kind: String
+    let size: Int64
+    let sizeKnown: Bool
+    let onBranch: Bool
+    let drafts: [MediaDraftState]
+    let usage: [MediaUsage]
+    let altSet: Bool
+    let alt: String
+    let focalSet: Bool
+    let focalX: Double
+    let focalY: Double
+    let metaBase: String
+    let metaOwner: String
+}
+
+struct MediaTargetStatus: Codable, Equatable {
+    let target: String
+    let complete: Bool
+    let reason: String
+}
+
+struct MediaLibraryPage: Codable, Equatable {
+    let assets: [MediaAsset]
+    let statuses: [MediaTargetStatus]
+    let incomplete: Bool
+    let nextCursor: String
+}
+
+struct MediaS3Identity: Codable, Equatable {
+    let target: String
+    let endpoint: String
+    let region: String
+    let accessKey: String
+    let secret: String
+}
+
+struct MediaRef: Codable, Equatable {
+    let url: String
+    let path: String
+    let key: String
+    let width: Int64
+    let height: Int64
+    let warnings: [String]
+}
+
+struct MediaConvertResult: Codable, Equatable {
+    let ref: MediaRef
+    let entries: [MediaUsage]
+}
+
+struct MediaRect: Codable, Equatable {
+    let x: Int64
+    let y: Int64
+    let w: Int64
+    let h: Int64
+}
+
+struct MediaStop: Codable, Equatable {
+    let color: String
+    let pos: Int64
+}
+
+struct MediaGradient: Codable, Equatable {
+    let kind: String
+    let angle: Int64
+    let stops: [MediaStop]
+    let center: String
+    let colors: [String]
+}
+
+struct MediaEdit: Codable, Equatable {
+    let rotate: Int64
+    let flipH: Bool
+    let flipV: Bool
+    let cropSet: Bool
+    let crop: MediaRect
+    let width: Int64
+    let height: Int64
+    let canvasW: Int64
+    let canvasH: Int64
+    let inset: Int64
+    let outerRadius: Int64
+    let innerRadius: Int64
+    let background: String
+    let gradientSet: Bool
+    let gradient: MediaGradient
+    let format: String
+    let quality: Int64
+    let lossless: Bool
+}
+
+struct MediaPreview: Codable, Equatable {
+    let mime: String
+    let ext: String
+    let dataBase64: String
+    let width: Int64
+    let height: Int64
+    let size: Int64
+}
+
+struct MediaMetadata: Codable, Equatable {
+    let altSet: Bool
+    let alt: String
+    let focalSet: Bool
+    let focalX: Double
+    let focalY: Double
+}
+
+struct MediaMetadataSaved: Codable, Equatable {
+    let draft: String
+    let changed: Bool
+}
+
+struct MediaExport: Codable, Equatable {
+    let name: String
+    let mime: String
+    let dataBase64: String
+}
+
+struct MediaInUseFile: Codable, Equatable {
+    let path: String
+    let uses: [MediaUsage]
+}
+
+struct MediaInUseDetail: Codable, Equatable {
+    let files: [MediaInUseFile]
 }
 
 struct MicropubCollection: Codable, Equatable {

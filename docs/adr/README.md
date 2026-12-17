@@ -59,3 +59,7 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0051](0051-bluesky-sign-in-api.md) | The Bluesky sign-in API | accepted | 2026-12-17 |
 | [0052](0052-micropub-sign-in-api.md) | The Micropub sign-in API | accepted | 2026-12-17 |
 | [0053](0053-devto-settings-and-posting-api.md) | The dev.to settings, sign-in and posting API | accepted | 2026-12-17 |
+| [0054](0054-media-library.md) | The media library | accepted | 2026-12-17 |
+| [0055](0055-media-upload-replace-and-convert.md) | Uploading, replacing and converting media | accepted | 2026-12-17 |
+| [0056](0056-media-edit-and-metadata.md) | Editing images, and their alt text and focal point | accepted | 2026-12-17 |
+| [0057](0057-media-export-and-delete.md) | Exporting and deleting library files | accepted | 2026-12-17 |
