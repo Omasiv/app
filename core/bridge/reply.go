@@ -16,6 +16,7 @@ import (
 	"github.com/Omasiv/app/core/atprotosite"
 	"github.com/Omasiv/app/core/bluesky"
 	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/devto"
 	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/fediversepost"
 	"github.com/Omasiv/app/core/micropub"
@@ -175,6 +176,24 @@ func productCode(err error) string {
 	case errors.Is(err, micropub.ErrOff):
 		return wire.CodeFeatureOff
 	case errors.Is(err, micropub.ErrSettings):
+		return wire.CodeInvalidSettings
+	case errors.Is(err, devto.ErrSignedOut), errors.Is(err, devto.ErrUnauthorized):
+		return wire.CodeSignedOut
+	case errors.Is(err, devto.ErrWrongAccount):
+		return wire.CodeWrongAccount
+	case errors.Is(err, devto.ErrCollectionOff):
+		return wire.CodeCollectionOff
+	case errors.Is(err, devto.ErrAlreadyPosted):
+		return wire.CodeAlreadyPosted
+	case errors.Is(err, devto.ErrDraft):
+		return wire.CodeDraftPending
+	case errors.Is(err, devto.ErrReadOnly):
+		return wire.CodeReadOnly
+	case errors.Is(err, devto.ErrNotLinked):
+		return wire.CodeNotLinked
+	case errors.Is(err, devto.ErrOff):
+		return wire.CodeFeatureOff
+	case errors.Is(err, devto.ErrSettings):
 		return wire.CodeInvalidSettings
 	case errors.Is(err, fediverse.ErrRedirectRefused):
 		return wire.CodeRedirectRefused

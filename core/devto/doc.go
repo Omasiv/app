@@ -21,6 +21,9 @@ import (
 // ErrOff: the site has no dev.to settings to turn off.
 var ErrOff = errors.New("devto: dev.to posting is not turned on for this site")
 
+// ErrSettings: the dev.to settings would not be valid for this site. The message says why; the error wraps this.
+var ErrSettings = errors.New("devto: the settings are not valid for this site")
+
 // Status is a site's dev.to state as committed, plus a suggestion for turning it on.
 type Status struct {
 	On         bool
@@ -108,7 +111,7 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 		d.Account = a
 	}
 	if d.Account == "" {
-		return schema.Devto{}, errors.New("choose the dev.to account to post as")
+		return schema.Devto{}, fmt.Errorf("%w: choose the dev.to account to post as", ErrSettings)
 	}
 	if u := strings.TrimSuffix(strings.TrimSpace(in.URL), "/"); u != "" {
 		d.URL = u
@@ -117,7 +120,7 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 		d.URL = suggest(sc).URL
 	}
 	if d.URL == "" {
-		return schema.Devto{}, errors.New("enter the site's address (https://…), so articles can link back to entries")
+		return schema.Devto{}, fmt.Errorf("%w: enter the site's address (https://…), so articles can link back to entries", ErrSettings)
 	}
 	switch {
 	case d.Key == "" && in.Key == "":
@@ -125,7 +128,7 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 	case d.Key == "":
 		d.Key = in.Key
 	case in.Key != "" && in.Key != d.Key:
-		return schema.Devto{}, fmt.Errorf("the frontmatter key %q can't be changed once dev.to posting is on", d.Key)
+		return schema.Devto{}, fmt.Errorf("%w: the frontmatter key %q can't be changed once dev.to posting is on", ErrSettings, d.Key)
 	}
 	for name, c := range in.Collections {
 		if c.Post == "" {
@@ -140,13 +143,13 @@ func Save(ctx context.Context, t Target, snap content.Snapshot, in Input, author
 	// Check exactly as Load will, against the site as it is.
 	parsed, err := schema.ParseDevto(data)
 	if err != nil {
-		return schema.Devto{}, err
+		return schema.Devto{}, fmt.Errorf("%w: %w", ErrSettings, err)
 	}
 	if err := schema.CheckDevto(parsed, sc.Collections); err != nil {
-		return schema.Devto{}, err
+		return schema.Devto{}, fmt.Errorf("%w: %w", ErrSettings, err)
 	}
 	if owner := sc.KeyOwner(parsed.Key, "devto"); owner != "" {
-		return schema.Devto{}, fmt.Errorf("key %q is already the %s key", parsed.Key, owner)
+		return schema.Devto{}, fmt.Errorf("%w: key %q is already the %s key", ErrSettings, parsed.Key, owner)
 	}
 	if old, err := fs.ReadFile(snap.Main, schema.DevtoFile); err == nil && bytes.Equal(old, data) {
 		return *parsed, nil

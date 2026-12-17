@@ -93,6 +93,48 @@ struct BlueskySignedIn: Codable, Equatable {
     let credentials: String
 }
 
+struct DevtoCollection: Codable, Equatable {
+    let name: String
+    let post: String
+    let url: String
+    let publish: Bool
+    let tags: Bool
+    let cover: Bool
+}
+
+struct DevtoSettings: Codable, Equatable {
+    let account: String
+    let url: String
+    let key: String
+    let collections: [DevtoCollection]
+}
+
+struct DevtoStatus: Codable, Equatable {
+    let on: Bool
+    let settings: DevtoSettings
+    let suggestion: DevtoSettings
+    let problem: String
+}
+
+struct DevtoPreview: Codable, Equatable {
+    let title: String
+    let markdown: String
+    let canonicalUrl: String
+    let tags: [String]
+    let cover: String
+    let publish: Bool
+    let warnings: [String]
+}
+
+struct DevtoPosted: Codable, Equatable {
+    let url: String
+    let id: Int64
+}
+
+struct DevtoSignedIn: Codable, Equatable {
+    let account: String
+}
+
 struct FediverseCollection: Codable, Equatable {
     let name: String
     let post: String
