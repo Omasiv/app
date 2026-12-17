@@ -214,6 +214,29 @@ struct History: Codable, Equatable {
     let more: Bool
 }
 
+struct HNReply: Codable, Equatable {
+    let id: Int64
+    let author: String
+    let text: String
+    let at: String
+    let removed: Bool
+    let depth: Int64
+}
+
+struct HNThread: Codable, Equatable {
+    let id: Int64
+    let title: String
+    let url: String
+    let author: String
+    let points: Int64
+    let commentCount: Int64
+    let at: String
+    let text: String
+    let link: String
+    let trimmed: Bool
+    let replies: [HNReply]
+}
+
 struct MapScope: Codable, Equatable {
     let collections: [String]
     let tags: [String]
