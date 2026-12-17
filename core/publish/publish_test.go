@@ -2,6 +2,7 @@ package publish
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"net/http"
@@ -399,5 +400,54 @@ func TestPrepareNamesABrokenSettingsFile(t *testing.T) {
 	_, err := Prepare(current(t, s), "posts/hello", now, &tids)
 	if err == nil || !strings.Contains(err.Error(), standardsite.SettingsFile) {
 		t.Fatalf("broken settings = %v; the error must name the file", err)
+	}
+}
+
+func TestPublishKeepsTheBlueskyReferenceOnTheRecord(t *testing.T) {
+	srv := testgit.New(t)
+	s := open(t, seedOrigin(t, srv, true))
+	_, client, sess := signedIn(t)
+	var tids atproto.TIDClock
+	target := Target{Site: s, Client: client, Session: &sess}
+
+	editHello(t, s, "Posted")
+	plan, err := Prepare(current(t, s), "posts/hello", now, &tids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Publish(context.Background(), target, plan, author, ""); err != nil {
+		t.Fatal(err)
+	}
+	rkey := plan.Puts[0].RKey
+
+	// The Bluesky flow adds the reference to the record; the entry's file does not carry it.
+	rec, _, err := client.GetRecord(context.Background(), *target.Session, fakepds.DID, standardsite.CollectionDocument, rkey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v map[string]any
+	if err := json.Unmarshal(rec.Value, &v); err != nil {
+		t.Fatal(err)
+	}
+	v["bskyPostRef"] = map[string]any{"uri": "at://" + fakepds.DID + "/app.bsky.feed.post/3post", "cid": "bafyposted"}
+	if _, _, err := client.PutRecord(context.Background(), *target.Session, standardsite.CollectionDocument, rkey, v); err != nil {
+		t.Fatal(err)
+	}
+
+	// A republish of the edited entry keeps the reference.
+	editHello(t, s, "Edited again")
+	plan, err = Prepare(current(t, s), "posts/hello", now, &tids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Publish(context.Background(), target, plan, author, ""); err != nil {
+		t.Fatal(err)
+	}
+	rec, _, err = client.GetRecord(context.Background(), *target.Session, fakepds.DID, standardsite.CollectionDocument, rkey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rec.Value), "bafyposted") || !strings.Contains(string(rec.Value), "Edited again") {
+		t.Fatalf("the republished record lost its Bluesky reference or its edit: %s", rec.Value)
 	}
 }

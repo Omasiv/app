@@ -77,6 +77,13 @@ func (f *Server) Proofs() int {
 	return f.proofs
 }
 
+// Records is how many records the fake holds, across collections.
+func (f *Server) Records() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.records)
+}
+
 // RotateNonce makes the server ask for a new DPoP nonce: the next call with the old one is refused.
 func (f *Server) RotateNonce(n string) {
 	f.mu.Lock()

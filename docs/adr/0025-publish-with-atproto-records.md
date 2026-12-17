@@ -41,11 +41,12 @@ retry reads the link back from the file.
 - A link is never on the publish branch without its record being written or waiting, and never the reverse: a
   record is never written for an entry whose link the branch does not have.
 - Deleting an entry removes its record only after the publish, so a failed publish keeps the record.
-- **Gap, to fix before core publishes sites that have Bluesky posts:** a document record is written whole, so a
-  `bskyPostRef` that the record had (from pressroom's Bluesky posting) is dropped on the next put, because the
-  Bluesky settings (the frontmatter key that holds the post reference) are not ported yet. `DocumentFromEntry` takes
-  that key as a parameter; `publish` passes `""` for now. The Bluesky slice has to pass it before any site with a
-  post reaches the core.
+- **Bluesky post reference.** A document record is written whole, so a `bskyPostRef` already on the record would be
+  dropped by the next put. `put` therefore reads the record at the same key and carries its `bskyPostRef` into the
+  new record, unless the new record has one already. A failed read marks the entry pending rather than writing
+  without the reference. The reference is read from the record, not from the entry's file, because the Bluesky
+  settings that name the file's key (pressroom's `bluesky` default) are not ported yet. When they are, the Bluesky
+  slice should pass that key to `DocumentFromEntry` so the file's reference wins; the carry stays as the fallback.
 - The publication record and the well-known file are not written here. A publish to a site whose publication
   record does not exist yet is `pending` with the reason, and the enable flow (ADR 0018) is the next slice.
 - Bluesky posts for entries are not published here either (ADR 0018, deferred).
@@ -61,6 +62,7 @@ retry reads the link back from the file.
 ## Verification
 
 - `go test ./publish`: the link and the record written by one publish, with the record read back from the PDS; a
+  republish keeps a Bluesky reference that was added to the record; a
   signed-out publish and a retry after signing in; deleting an entry removes its record; a pending record keeps
   its link and says why; a site without settings only publishes; a moved draft is refused; a missing draft is
   not found; a broken settings file is named in the error.

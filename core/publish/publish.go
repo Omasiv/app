@@ -2,6 +2,7 @@ package publish
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -217,6 +218,19 @@ func put(ctx context.Context, t Target, p Put) Outcome {
 		out.State, out.Detail = SignedOut, "not signed in to atproto"
 		return out
 	}
+	// A put replaces the whole record, so a Bluesky post reference that the record already has is carried
+	// forward. The reference comes from the record rather than the entry's file: the Bluesky settings that
+	// name the file's key are not read yet. A reference that the record gets from the entry wins.
+	if _, ok := p.Record["bskyPostRef"]; !ok {
+		ref, err := carriedRef(ctx, t, p.RKey)
+		if err != nil {
+			out.State, out.Detail = Pending, "read the record's Bluesky reference: "+err.Error()
+			return out
+		}
+		if ref != nil {
+			p.Record["bskyPostRef"] = ref
+		}
+	}
 	res, sess, err := standardsite.PutDocument(ctx, t.Client, *t.Session, p.RKey, p.Record)
 	keepSession(t.Session, sess)
 	if err != nil {
@@ -225,6 +239,27 @@ func put(ctx context.Context, t Target, p Put) Outcome {
 	}
 	out.State, out.URI = Published, res.URI
 	return out
+}
+
+// carriedRef is the Bluesky post reference the document record at rkey has now, or nil when there is no record
+// or it has no reference.
+func carriedRef(ctx context.Context, t Target, rkey string) (map[string]any, error) {
+	did := t.Session.Metadata().Identity.DID
+	rec, sess, err := t.Client.GetRecord(ctx, *t.Session, did, standardsite.CollectionDocument, rkey)
+	keepSession(t.Session, sess)
+	if errors.Is(err, atproto.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var v struct {
+		Ref map[string]any `json:"bskyPostRef"`
+	}
+	if err := json.Unmarshal(rec.Value, &v); err != nil {
+		return nil, err
+	}
+	return v.Ref, nil
 }
 
 // remove deletes one record. A missing record is not an error (standardsite's DeleteDocument).
