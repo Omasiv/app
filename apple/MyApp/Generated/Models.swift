@@ -878,6 +878,21 @@ struct SiteCopyPlan: Codable, Equatable {
     let blocked: Bool
 }
 
+struct LibraryConflict: Codable, Equatable {
+    let path: String
+    let local: String
+    let remote: String
+    let localDeleted: Bool
+    let remoteDeleted: Bool
+}
+
+struct LibrarySyncState: Codable, Equatable {
+    let synced: Bool
+    let pending: Int64
+    let revision: String
+    let conflicts: [LibraryConflict]
+}
+
 struct ConflictDetail: Codable, Equatable {
     let paths: [PathChoice]
 }

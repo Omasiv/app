@@ -80,3 +80,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0072](0072-library-notes.md) | Notes in the library | accepted | 2026-12-17 |
 | [0073](0073-library-scratchpad.md) | The library scratchpad and extraction | accepted | 2026-12-17 |
 | [0074](0074-library-saved-items.md) | Saved items in the library | accepted | 2026-12-17 |
+| [0075](0075-library-sync.md) | Library sync | accepted | 2026-12-17 |

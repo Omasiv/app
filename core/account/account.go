@@ -44,6 +44,9 @@ type Slot struct {
 func (s Slot) settingPath() string { return filepath.Join(s.DataDir, s.Name+".json") }
 func (s Slot) dir() string         { return filepath.Join(s.DataDir, s.Name) }
 
+// SyncedRef is the local ref that holds the tip this device last synced with the remote's branch. It is never pushed.
+func SyncedRef(branch string) string { return "refs/omasiv/synced/" + branch }
+
 // Dir is the slot's clone on disk. It exists only when the slot is set.
 func (s Slot) Dir() string      { return s.dir() }
 func branchRef(b string) string { return "refs/heads/" + b }
@@ -153,6 +156,9 @@ func (s Slot) Attach(ctx context.Context, url, accountID string, opts repo.Optio
 		_ = r.RemoveRemote()
 		return cur, err
 	}
+	if err := r.SetRef(SyncedRef(cur.Branch), tip); err != nil {
+		return cur, err
+	}
 	cur.RepoURL, cur.AccountID = url, accountID
 	if err := s.save(cur); err != nil {
 		return cur, err
@@ -184,9 +190,14 @@ func (s Slot) Set(ctx context.Context, url, branch, accountID string, opts repo.
 		_ = os.RemoveAll(tmp)
 		return Setting{}, err
 	}
-	if _, ok := tips[branchRef(branch)]; !ok {
+	tip, ok := tips[branchRef(branch)]
+	if !ok {
 		_ = os.RemoveAll(tmp)
 		return Setting{}, ErrNoBranch
+	}
+	if err := r.SetRef(SyncedRef(branch), tip); err != nil {
+		_ = os.RemoveAll(tmp)
+		return Setting{}, err
 	}
 	if err := os.Rename(tmp, s.dir()); err != nil {
 		_ = os.RemoveAll(tmp)
