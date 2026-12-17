@@ -24,16 +24,9 @@ var ErrDuplicate = errors.New("reader: already subscribed")
 // ErrAddress is an address that is not a web address this build can fetch.
 var ErrAddress = errors.New("reader: the address must be http or https")
 
-// LoadSubscriptions reads the subscriptions in dir. A missing file is no subscriptions.
-func LoadSubscriptions(dir string) ([]Source, error) {
-	data, err := os.ReadFile(filepath.Join(dir, SubscriptionsFile))
-	if errors.Is(err, fs.ErrNotExist) {
-		return []Source{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	sources, err := ReadOPML(bytes.NewReader(data))
+// ParseSubscriptions reads a subscriptions document. An empty document is no subscriptions.
+func ParseSubscriptions(b []byte) ([]Source, error) {
+	sources, err := ReadOPML(bytes.NewReader(b))
 	if err != nil {
 		return nil, err
 	}
@@ -43,10 +36,67 @@ func LoadSubscriptions(dir string) ([]Source, error) {
 	return sources, nil
 }
 
-// SaveSubscriptions writes the subscriptions in dir, whole, through a temporary file so a crash never leaves half a file.
-func SaveSubscriptions(dir string, sources []Source) error {
+// EncodeSubscriptions writes sources as a subscriptions document.
+func EncodeSubscriptions(sources []Source) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := WriteOPML(&buf, "Subscriptions", sources); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// Subscribe returns sources with a new subscription added, and that subscription. A feed needs an http or https address; a
+// Bluesky or Standard.site source needs an address that names an actor (ErrAddress otherwise). A source already in sources is
+// ErrDuplicate. sources itself is not changed.
+func Subscribe(sources []Source, kind Kind, address, title, folder string) ([]Source, Source, error) {
+	address = strings.TrimSpace(address)
+	if err := checkAddress(kind, address); err != nil {
+		return nil, Source{}, err
+	}
+	s := NewSource(kind, address, strings.TrimSpace(title))
+	s.Folder = strings.TrimSpace(folder)
+	if slices.ContainsFunc(sources, func(x Source) bool { return x.ID == s.ID }) {
+		return nil, Source{}, ErrDuplicate
+	}
+	return append(slices.Clone(sources), s), s, nil
+}
+
+// Unsubscribe returns sources without subscription id. An unknown id leaves them as they are.
+func Unsubscribe(sources []Source, id string) []Source {
+	return slices.DeleteFunc(slices.Clone(sources), func(s Source) bool { return s.ID == id })
+}
+
+// WithOptions returns sources with subscription id's options set to o. ErrNoSource when id is not there; ErrOptions when the
+// interval is negative. sources itself is not changed.
+func WithOptions(sources []Source, id string, o Options) ([]Source, error) {
+	if o.Every < 0 {
+		return nil, fmt.Errorf("%w: an interval can't be negative", ErrOptions)
+	}
+	out := slices.Clone(sources)
+	i := slices.IndexFunc(out, func(s Source) bool { return s.ID == id })
+	if i < 0 {
+		return nil, ErrNoSource
+	}
+	out[i].Options = o
+	return out, nil
+}
+
+// LoadSubscriptions reads the subscriptions file in dir. A missing file is no subscriptions.
+func LoadSubscriptions(dir string) ([]Source, error) {
+	data, err := os.ReadFile(filepath.Join(dir, SubscriptionsFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return []Source{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubscriptions(data)
+}
+
+// SaveSubscriptions writes the subscriptions file in dir, whole, through a temporary file so a crash never leaves half a file.
+func SaveSubscriptions(dir string, sources []Source) error {
+	data, err := EncodeSubscriptions(sources)
+	if err != nil {
 		return err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -54,35 +104,28 @@ func SaveSubscriptions(dir string, sources []Source) error {
 	}
 	path := filepath.Join(dir, SubscriptionsFile)
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, buf.Bytes(), 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
 }
 
-// AddFeed subscribes to a feed at address, in folder ("" for none). It is ErrDuplicate when the address is already in
-// dir, and ErrAddress unless the address is http or https.
+// AddFeed subscribes to a feed at address, in folder ("" for none), in the file in dir. See Subscribe.
 func AddFeed(dir, address, title, folder string) (Source, error) {
 	return AddSource(dir, KindFeed, address, title, folder)
 }
 
-// AddSource subscribes to a source of any kind. A feed needs an http or https address; a Bluesky or Standard.site source
-// needs an at:// address or handle that names an actor (ErrAddress otherwise). A source already in dir is ErrDuplicate.
+// AddSource subscribes to a source of any kind, in the file in dir. See Subscribe.
 func AddSource(dir string, kind Kind, address, title, folder string) (Source, error) {
-	address = strings.TrimSpace(address)
-	if err := checkAddress(kind, address); err != nil {
-		return Source{}, err
-	}
 	sources, err := LoadSubscriptions(dir)
 	if err != nil {
 		return Source{}, err
 	}
-	s := NewSource(kind, address, strings.TrimSpace(title))
-	s.Folder = strings.TrimSpace(folder)
-	if slices.ContainsFunc(sources, func(x Source) bool { return x.ID == s.ID }) {
-		return Source{}, ErrDuplicate
+	next, s, err := Subscribe(sources, kind, address, title, folder)
+	if err != nil {
+		return Source{}, err
 	}
-	if err := SaveSubscriptions(dir, append(sources, s)); err != nil {
+	if err := SaveSubscriptions(dir, next); err != nil {
 		return Source{}, err
 	}
 	return s, nil
@@ -106,14 +149,14 @@ func checkAddress(kind Kind, address string) error {
 	return nil
 }
 
-// RemoveSubscription unsubscribes from source id: it leaves the subscriptions file and its items and state are forgotten
-// on this device. It is a no-op for an unknown id.
+// RemoveSubscription unsubscribes from source id in the file in dir, and forgets its items and state on this device. It is a
+// no-op for an unknown id.
 func RemoveSubscription(dir string, st *Store, id string) error {
 	sources, err := LoadSubscriptions(dir)
 	if err != nil {
 		return err
 	}
-	kept := slices.DeleteFunc(slices.Clone(sources), func(s Source) bool { return s.ID == id })
+	kept := Unsubscribe(sources, id)
 	if len(kept) != len(sources) {
 		if err := SaveSubscriptions(dir, kept); err != nil {
 			return err

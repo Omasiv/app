@@ -26,21 +26,22 @@ func readerServer(t *testing.T) *httptest.Server {
 }
 
 func TestReaderAddRefreshReadAndRemove(t *testing.T) {
-	readerDir, dataDir := t.TempDir(), t.TempDir()
+	dataDir := t.TempDir()
+	mustValue(t, ReaderRepoCreate(dataDir), &wire.ReaderRepo{})
 	srv := readerServer(t)
 	var src wire.ReaderSource
-	mustValue(t, ReaderAddFeed(readerDir, dataDir, srv.URL+"/feed.xml", "Bridge", ""), &src)
+	mustValue(t, ReaderAddFeed(dataDir, srv.URL+"/feed.xml", "Bridge", ""), &src)
 	if !src.Supported || src.ID == "" {
 		t.Fatalf("source = %+v", src)
 	}
-	if r := ReaderAddFeed(readerDir, dataDir, srv.URL+"/feed.xml", "", ""); r.Code != "alreadyExists" {
+	if r := ReaderAddFeed(dataDir, srv.URL+"/feed.xml", "", ""); r.Code != "alreadyExists" {
 		t.Fatalf("duplicate: code = %q, want alreadyExists", r.Code)
 	}
-	if r := ReaderAddFeed(readerDir, dataDir, "file:///etc/passwd", "", ""); r.Code != "invalid" {
+	if r := ReaderAddFeed(dataDir, "file:///etc/passwd", "", ""); r.Code != "invalid" {
 		t.Fatalf("file address: code = %q, want invalid", r.Code)
 	}
 	var outcomes []wire.ReaderOutcome
-	mustValue(t, ReaderRefresh(readerDir, dataDir, ""), &outcomes)
+	mustValue(t, ReaderRefresh(dataDir, ""), &outcomes)
 	if len(outcomes) != 1 || outcomes[0].Error != "" || outcomes[0].Added != 2 {
 		t.Fatalf("outcomes = %+v", outcomes)
 	}
@@ -53,21 +54,22 @@ func TestReaderAddRefreshReadAndRemove(t *testing.T) {
 		t.Fatalf("mark read: %s", r.Code)
 	}
 	var sources []wire.ReaderSource
-	mustValue(t, ReaderSources(readerDir, dataDir), &sources)
+	mustValue(t, ReaderSources(dataDir), &sources)
 	if len(sources) != 1 || sources[0].Unread != 1 {
 		t.Fatalf("sources = %+v, want one unread", sources)
 	}
-	if r := ReaderRemoveSource(readerDir, dataDir, src.ID); r.Code != "" {
+	if r := ReaderRemoveSource(dataDir, src.ID); r.Code != "" {
 		t.Fatalf("remove: %s", r.Code)
 	}
-	mustValue(t, ReaderSources(readerDir, dataDir), &sources)
+	mustValue(t, ReaderSources(dataDir), &sources)
 	if len(sources) != 0 {
 		t.Fatalf("after remove: %+v", sources)
 	}
 }
 
 func TestReaderDiscoverThenAdd(t *testing.T) {
-	readerDir, dataDir := t.TempDir(), t.TempDir()
+	dataDir := t.TempDir()
+	mustValue(t, ReaderRepoCreate(dataDir), &wire.ReaderRepo{})
 	srv := readerServer(t)
 	var found []wire.ReaderCandidate
 	mustValue(t, ReaderDiscover(srv.URL+"/feed.xml"), &found)
@@ -75,7 +77,7 @@ func TestReaderDiscoverThenAdd(t *testing.T) {
 		t.Fatalf("discovered = %+v", found)
 	}
 	var src wire.ReaderSource
-	mustValue(t, ReaderAddSource(readerDir, dataDir, found[0].Kind, found[0].URL, found[0].Title, ""), &src)
+	mustValue(t, ReaderAddSource(dataDir, found[0].Kind, found[0].URL, found[0].Title, ""), &src)
 	if !src.Supported {
 		t.Fatalf("source = %+v", src)
 	}
@@ -85,7 +87,7 @@ func TestReaderDiscoverThenAdd(t *testing.T) {
 		t.Fatalf("handle = %+v", handle)
 	}
 	var kept wire.ReaderSource
-	mustValue(t, ReaderAddSource(readerDir, dataDir, handle[0].Kind, handle[0].URL, handle[0].Title, ""), &kept)
+	mustValue(t, ReaderAddSource(dataDir, handle[0].Kind, handle[0].URL, handle[0].Title, ""), &kept)
 	if kept.Supported {
 		t.Fatal("an atproto source must be kept but not marked supported")
 	}
@@ -100,35 +102,36 @@ func TestReaderDiscoverThenAdd(t *testing.T) {
 }
 
 func TestReaderScheduleAndOptions(t *testing.T) {
-	readerDir, dataDir := t.TempDir(), t.TempDir()
+	dataDir := t.TempDir()
+	mustValue(t, ReaderRepoCreate(dataDir), &wire.ReaderRepo{})
 	srv := readerServer(t)
 	var src wire.ReaderSource
-	mustValue(t, ReaderAddFeed(readerDir, dataDir, srv.URL+"/feed.xml", "Bridge", ""), &src)
+	mustValue(t, ReaderAddFeed(dataDir, srv.URL+"/feed.xml", "Bridge", ""), &src)
 	var sched wire.ReaderSchedule
-	mustValue(t, ReaderSchedule(readerDir, dataDir), &sched)
+	mustValue(t, ReaderSchedule(dataDir), &sched)
 	if len(sched.Due) != 1 || sched.NextAt != "" {
 		t.Fatalf("a new source is due at once: %+v", sched)
 	}
-	if r := ReaderSetOptions(readerDir, src.ID, false, 60, false); r.Code != "" {
+	if r := ReaderSetOptions(dataDir, src.ID, false, 60, false); r.Code != "" {
 		t.Fatalf("set options: %s", r.Code)
 	}
 	var outcomes []wire.ReaderOutcome
-	mustValue(t, ReaderRefresh(readerDir, dataDir, ""), &outcomes)
+	mustValue(t, ReaderRefresh(dataDir, ""), &outcomes)
 	if len(outcomes) != 1 {
 		t.Fatalf("refresh of everything fetched %d sources, want the one that is due", len(outcomes))
 	}
-	mustValue(t, ReaderSchedule(readerDir, dataDir), &sched)
+	mustValue(t, ReaderSchedule(dataDir), &sched)
 	if len(sched.Due) != 0 || sched.NextAt == "" {
 		t.Fatalf("after a fetch with a 60-minute interval: %+v", sched)
 	}
-	mustValue(t, ReaderRefresh(readerDir, dataDir, ""), &outcomes)
+	mustValue(t, ReaderRefresh(dataDir, ""), &outcomes)
 	if len(outcomes) != 0 {
 		t.Fatalf("refresh of everything fetched a source still inside its interval: %+v", outcomes)
 	}
-	if r := ReaderSetOptions(readerDir, src.ID, false, -5, false); r.Code != "invalid" {
+	if r := ReaderSetOptions(dataDir, src.ID, false, -5, false); r.Code != "invalid" {
 		t.Fatalf("negative interval: code = %q, want invalid", r.Code)
 	}
-	if r := ReaderSetOptions(readerDir, "nope", true, 0, false); r.Code != "notFound" {
+	if r := ReaderSetOptions(dataDir, "nope", true, 0, false); r.Code != "notFound" {
 		t.Fatalf("unknown source: code = %q, want notFound", r.Code)
 	}
 }

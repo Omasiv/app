@@ -9,6 +9,7 @@ import (
 	"github.com/Omasiv/app/core/clip"
 	"github.com/Omasiv/app/core/reader"
 	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/subscriptions"
 	"github.com/Omasiv/app/core/wire"
 )
 
@@ -33,10 +34,14 @@ func readerSourceWire(s reader.Source, st *reader.Store) (wire.ReaderSource, err
 	return out, nil
 }
 
-// ReaderSources lists the subscriptions in readerDir, with their unread counts and last fetches from dataDir. readerDir
-// is the Reader's repository (its subscriptions file); dataDir is this device's Reader data.
-func ReaderSources(readerDir, dataDir string) *Reply {
-	sources, err := reader.LoadSubscriptions(readerDir)
+// ReaderSources lists the subscriptions in the Reader repository under dataDir, with their unread counts and last fetches
+// from this device's Reader data. "notFound" when there is no Reader repository.
+func ReaderSources(dataDir string) *Reply {
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	sources, err := subscriptions.Load(r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -53,12 +58,26 @@ func ReaderSources(readerDir, dataDir string) *Reply {
 }
 
 // ReaderAddFeed subscribes to a feed. A duplicate is "alreadyExists"; an address that is not http or https is "invalid".
-func ReaderAddFeed(readerDir, dataDir, address, title, folder string) *Reply {
-	s, err := reader.AddFeed(readerDir, address, title, folder)
+func ReaderAddFeed(dataDir, address, title, folder string) *Reply {
+	return readerAdd(dataDir, reader.KindFeed, address, title, folder)
+}
+
+// readerAdd subscribes to a source in the Reader repository and returns it with its device state.
+func readerAdd(dataDir string, kind reader.Kind, address, title, folder string) *Reply {
+	r, err := subscriptions.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	row, err := readerSourceWire(s, reader.NewStore(dataDir))
+	var added reader.Source
+	err = subscriptions.Change(r, "Subscribe to "+address, time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+		next, s, err := reader.Subscribe(cur, kind, address, title, folder)
+		added = s
+		return next, err
+	})
+	if err != nil {
+		return failureReply(err)
+	}
+	row, err := readerSourceWire(added, reader.NewStore(dataDir))
 	if err != nil {
 		return failureReply(err)
 	}
@@ -66,8 +85,18 @@ func ReaderAddFeed(readerDir, dataDir, address, title, folder string) *Reply {
 }
 
 // ReaderRemoveSource unsubscribes from source id and forgets its items on this device.
-func ReaderRemoveSource(readerDir, dataDir, id string) *Reply {
-	if err := reader.RemoveSubscription(readerDir, reader.NewStore(dataDir), id); err != nil {
+func ReaderRemoveSource(dataDir, id string) *Reply {
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	err = subscriptions.Change(r, "Unsubscribe", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+		return reader.Unsubscribe(cur, id), nil
+	})
+	if err != nil {
+		return failureReply(err)
+	}
+	if err := reader.NewStore(dataDir).Forget(id); err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}
@@ -76,8 +105,12 @@ func ReaderRemoveSource(readerDir, dataDir, id string) *Reply {
 // ReaderRefresh fetches sources and returns what each did. idsJSON is a JSON array of source ids, which are always
 // fetched; "" or "[]" means refreshing everything, which fetches only the sources that are due. A source that fails keeps its items and records its error; one failure never fails
 // the refresh. Sources this build does not fetch come back with an error.
-func ReaderRefresh(readerDir, dataDir, idsJSON string) *Reply {
-	sources, err := reader.LoadSubscriptions(readerDir)
+func ReaderRefresh(dataDir, idsJSON string) *Reply {
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	sources, err := subscriptions.Load(r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -193,26 +226,22 @@ func ReaderDiscover(input string) *Reply {
 
 // ReaderAddSource subscribes to a source of any kind, as discovery names it. kind is "feed", "bluesky" or
 // "standard-site"; the address must suit the kind.
-func ReaderAddSource(readerDir, dataDir, kind, address, title, folder string) *Reply {
-	s, err := reader.AddSource(readerDir, reader.Kind(kind), address, title, folder)
-	if err != nil {
-		return failureReply(err)
-	}
-	row, err := readerSourceWire(s, reader.NewStore(dataDir))
-	if err != nil {
-		return failureReply(err)
-	}
-	return &Reply{Value: encode(row)}
+func ReaderAddSource(dataDir, kind, address, title, folder string) *Reply {
+	return readerAdd(dataDir, reader.Kind(kind), address, title, folder)
 }
 
 // ReaderSetOptions changes a subscription's pause, its refresh interval in minutes (0 for every refresh) and whether its
 // posts are read in full. An unknown id is "notFound"; a negative interval is "invalid".
-func ReaderSetOptions(readerDir, id string, paused bool, everyMinutes int, readable bool) *Reply {
+func ReaderSetOptions(dataDir, id string, paused bool, everyMinutes int, readable bool) *Reply {
 	o := reader.Options{Paused: paused, Readable: readable, Every: time.Duration(everyMinutes) * time.Minute}
-	if everyMinutes < 0 {
-		return failureReply(reader.ErrOptions)
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
 	}
-	if err := reader.SetOptions(readerDir, id, o); err != nil {
+	err = subscriptions.Change(r, "Set options", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+		return reader.WithOptions(cur, id, o)
+	})
+	if err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}
@@ -220,8 +249,12 @@ func ReaderSetOptions(readerDir, id string, paused bool, everyMinutes int, reada
 
 // ReaderSchedule says what a refresh of everything would do now: the sources due, and when the next one becomes due.
 // NextAt is "" when no source is waiting on its interval.
-func ReaderSchedule(readerDir, dataDir string) *Reply {
-	sources, err := reader.LoadSubscriptions(readerDir)
+func ReaderSchedule(dataDir string) *Reply {
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	sources, err := subscriptions.Load(r)
 	if err != nil {
 		return failureReply(err)
 	}

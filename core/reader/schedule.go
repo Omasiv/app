@@ -2,7 +2,6 @@ package reader
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"time"
 )
@@ -66,20 +65,17 @@ func DueSources(sources []Source, st *Store, now time.Time) ([]Source, error) {
 	}), nil
 }
 
-// SetOptions changes the options of subscription id in dir: whether it is paused, how often it is fetched when refreshing
-// everything (0 for every refresh), and whether its posts are read in full. Its address, title and folder are unchanged.
+// SetOptions changes the options of subscription id in the file in dir: whether it is paused, how often it is fetched when
+// refreshing everything (0 for every refresh), and whether its posts are read in full. Its address, title and folder are
+// unchanged.
 func SetOptions(dir, id string, o Options) error {
-	if o.Every < 0 {
-		return fmt.Errorf("%w: an interval can't be negative", ErrOptions)
-	}
 	sources, err := LoadSubscriptions(dir)
 	if err != nil {
 		return err
 	}
-	i := slices.IndexFunc(sources, func(s Source) bool { return s.ID == id })
-	if i < 0 {
-		return ErrNoSource
+	next, err := WithOptions(sources, id, o)
+	if err != nil {
+		return err
 	}
-	sources[i].Options = o
-	return SaveSubscriptions(dir, sources)
+	return SaveSubscriptions(dir, next)
 }
