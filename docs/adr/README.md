@@ -63,3 +63,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0055](0055-media-upload-replace-and-convert.md) | Uploading, replacing and converting media | accepted | 2026-12-17 |
 | [0056](0056-media-edit-and-metadata.md) | Editing images, and their alt text and focal point | accepted | 2026-12-17 |
 | [0057](0057-media-export-and-delete.md) | Exporting and deleting library files | accepted | 2026-12-17 |
+| [0058](0058-codecs-without-system-libraries.md) | Image codecs without system libraries | accepted | 2026-12-17 |

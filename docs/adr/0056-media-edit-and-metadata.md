@@ -1,6 +1,6 @@
 # 0056: Editing images, and their alt text and focal point
 
-- Status: accepted, with one open decision (the codec's back end, below)
+- Status: accepted. The codec decision below is superseded by ADR 0058.
 - Date: 2026-12-17
 - Related: ADR 0054 (the library the metadata is shown in), ADR 0055 (upload, replace and convert), ADR 0015 (object storage,
   device-held keys), ADR 0011 (secrets in the shell's store). In pressroom: `core/media/edit.go`, `gradient.go`,
@@ -33,7 +33,7 @@ image is inserted.
 6. **Shapes:** the edit crosses the bridge as `wire.MediaEdit` in JSON, generated into Swift; the preview and the metadata
    have their own shapes in `core/wire`.
 
-## Open decision: the codec's back end
+## Codec back end (superseded by ADR 0058)
 
 WebP and AVIF are written by `github.com/gen2brain/webp` and `github.com/gen2brain/avif` (the versions pressroom pins). Each
 has two back ends. By default each one **first tries a shared library** on the machine (`libwebp`, `libavif`, loaded
@@ -48,13 +48,14 @@ Both are cgo-free. The `purego` package is in the dependency graph, and the core
 ./...`) passes. The WebAssembly modules are large: about 20 MB of AVIF and 4 MB of WebP sources, and `wazero`, about 80 MB of
 source. They add to the size of any binary that includes the core.
 
-**Decision needed:** build the core with `nodynamic` in the checks (deterministic, no system library, the choice this ADR
-recommends for a shell that runs on phones), or keep pressroom's behaviour (system library first)?
+**Resolved in ADR 0058:** the core is built with `-tags nodynamic,wasm2go`.
 
 ## Consequences
 
 - Editing and metadata are available through the bridge; the shell has the editor's inputs and the library's metadata.
-- The WebAssembly path, if chosen, makes the binary larger and slower to encode than a system codec.
+- The codecs are built as WebAssembly converted to Go (ADR 0058). This is the main size cost of the media features: the
+  iOS device library is 105 MB with it, against 51 MB with wazero. It is kept for now, to avoid run-time code
+  generation on iOS; the interpreter alternative is recorded in ADR 0058.
 
 ## Not included
 
