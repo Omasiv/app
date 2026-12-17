@@ -670,6 +670,47 @@ struct SearchPage: Codable, Equatable {
     let coverage: SearchCoverage
 }
 
+struct SiteCopyField: Codable, Equatable {
+    let name: String
+    let type: String
+    let required: Bool
+    let of: String
+}
+
+struct SiteCopyMapping: Codable, Equatable {
+    let source: String
+    let destination: String
+}
+
+struct SiteCopyDiagnostic: Codable, Equatable {
+    let severity: String
+    let code: String
+    let message: String
+    let field: String
+}
+
+struct SiteCopySourceField: Codable, Equatable {
+    let field: SiteCopyField
+    let hasValue: Bool
+    let valueJson: String
+}
+
+struct SiteCopyPlan: Codable, Equatable {
+    let sourceCollection: String
+    let sourcePath: String
+    let sourceRev: String
+    let sourceBase: String
+    let destinationCollection: String
+    let destinationRev: String
+    let slug: String
+    let sourceFields: [SiteCopySourceField]
+    let destinationFields: [SiteCopyField]
+    let suggestedMappings: [SiteCopyMapping]
+    let initialJson: String
+    let diagnostics: [SiteCopyDiagnostic]
+    let blocked: Bool
+}
+
 struct ConflictDetail: Codable, Equatable {
     let paths: [PathChoice]
 }
