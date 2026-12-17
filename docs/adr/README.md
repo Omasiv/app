@@ -18,3 +18,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0010](0010-swift-bridge-basic-types-and-typed-errors.md) | Go-to-Swift boundary: basic types, typed errors, events | accepted | 2026-12-16 |
 | [0011](0011-host-os-pieces-as-core-interfaces.md) | OS pieces are interfaces defined by the core | accepted | 2026-12-16 |
 | [0012](0012-tests-use-in-process-git-server.md) | Tests use an in-process git server; no network in unit tests | accepted | 2026-12-16 |
+| [0013](0013-draft-sync-replays-by-path.md) | Draft sync replays non-clashing paths; a clash is a per-path choice | accepted | 2026-12-17 |

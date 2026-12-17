@@ -1,0 +1,83 @@
+package repo
+
+import (
+	"errors"
+	"strings"
+
+	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v6/plumbing/filemode"
+)
+
+// Refs lists the refs whose full name starts with prefix, with the hash each points to. Local
+// branches are under refs/heads/, remote-tracking refs under refs/remotes/origin/ (see Fetch).
+func (r *Repo) Refs(prefix string) (map[string]plumbing.Hash, error) {
+	out := map[string]plumbing.Hash{}
+	iter, err := r.git.References()
+	if err != nil {
+		return nil, &Error{Code: CodeNotFound, Err: err}
+	}
+	defer iter.Close()
+	err = iter.ForEach(func(ref *plumbing.Reference) error {
+		name := ref.Name().String()
+		if ref.Type() == plumbing.HashReference && strings.HasPrefix(name, prefix) {
+			out[name] = ref.Hash()
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, &Error{Code: CodeNotFound, Err: err}
+	}
+	return out, nil
+}
+
+// SetRef points a local ref at h. It is for local state only; it never talks to origin.
+func (r *Repo) SetRef(name string, h plumbing.Hash) error {
+	if !strings.HasPrefix(name, "refs/") {
+		return &Error{Code: CodeInvalid, Ref: name, Err: errors.New("ref must start with refs/")}
+	}
+	if err := r.git.Storer.SetReference(plumbing.NewHashReference(plumbing.ReferenceName(name), h)); err != nil {
+		return &Error{Code: CodeNotFound, Ref: name, Err: err}
+	}
+	return nil
+}
+
+// DeleteRef removes a local ref. A ref that is not there is not an error.
+func (r *Repo) DeleteRef(name string) error {
+	if !strings.HasPrefix(name, "refs/") {
+		return &Error{Code: CodeInvalid, Ref: name, Err: errors.New("ref must start with refs/")}
+	}
+	if err := r.git.Storer.RemoveReference(plumbing.ReferenceName(name)); err != nil {
+		return &Error{Code: CodeNotFound, Ref: name, Err: err}
+	}
+	return nil
+}
+
+// Message returns the full message of the commit at rev, from local objects only.
+func (r *Repo) Message(rev string) (string, error) {
+	c, err := r.resolve(rev)
+	if err != nil {
+		return "", err
+	}
+	return c.Message, nil
+}
+
+// PathHash returns the blob hash of path at rev, without loading the blob, so it works for a
+// file the partial clone left out. found is false when the path is absent at rev.
+func (r *Repo) PathHash(rev, path string) (h plumbing.Hash, found bool, err error) {
+	c, err := r.resolve(rev)
+	if err != nil {
+		return plumbing.ZeroHash, false, err
+	}
+	t, err := c.Tree()
+	if err != nil {
+		return plumbing.ZeroHash, false, &Error{Code: CodeNotFound, Path: path, Err: err}
+	}
+	e, err := t.FindEntry(path)
+	if err != nil {
+		return plumbing.ZeroHash, false, nil
+	}
+	if e.Mode == filemode.Dir {
+		return plumbing.ZeroHash, false, &Error{Code: CodeNotFound, Path: path, Err: errors.New("path is a directory")}
+	}
+	return e.Hash, true, nil
+}

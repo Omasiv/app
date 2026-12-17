@@ -1,0 +1,232 @@
+package site
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/Omasiv/app/core/repo"
+	"github.com/go-git/go-git/v6/plumbing"
+)
+
+// Side is the version a conflicting path resolves to (ADR 0006). There is one rule: a whole
+// version per path, never a merge.
+type Side int
+
+const (
+	// Mine is the draft's version of the path.
+	Mine Side = iota + 1
+	// Theirs is the publish branch's version of the path, as origin has it now.
+	Theirs
+)
+
+// PublishOptions are the caller's choices for one publish.
+type PublishOptions struct {
+	// Message is the squash commit's message. Empty means "Publish <name>".
+	Message string
+	Author  repo.Signature
+	// Resolve gives a side for each conflicting path, keyed by path. Paths that do not conflict
+	// need no entry.
+	Resolve map[string]Side
+}
+
+// PathConflict is one path that changed on the publish branch since the draft started, and that
+// the draft also changes. Both versions are here so the caller can show them before a choice.
+// An Exists flag is false when the version is absent (a deleted file).
+type PathConflict struct {
+	Path         string
+	Mine         []byte
+	MineExists   bool
+	Theirs       []byte
+	TheirsExists bool
+}
+
+// Conflict is returned by Publish when a path needs a choice that the caller did not give.
+// Nothing is published.
+type Conflict struct {
+	Draft string
+	Paths []PathConflict
+}
+
+func (c *Conflict) Error() string {
+	names := make([]string, len(c.Paths))
+	for i, p := range c.Paths {
+		names[i] = p.Path
+	}
+	return "site: publish conflict on " + strings.Join(names, ", ")
+}
+
+// Publish squashes a draft onto the publish branch and deletes the draft, in one atomic push
+// (ADR 0008). It first fetches, then checks each path the draft touched: a path that changed on
+// the publish branch since the draft's base is a conflict (ADR 0006), and Publish returns a
+// *Conflict unless opts.Resolve gives a side for it. Paths that did not change upstream are
+// applied as the draft has them. A publish that loses a race with another publish is retried
+// against the new tip.
+func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (plumbing.Hash, error) {
+	if err := checkName(name); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	var published plumbing.Hash
+	build := func(tips map[string]plumbing.Hash) ([]repo.Update, error) {
+		host, ok := tips[s.publishRef()]
+		if !ok {
+			return nil, ErrNoPublishBranch
+		}
+		tip, remote, err := s.draftTipsFor(name, tips)
+		if err != nil {
+			return nil, err
+		}
+		msg, err := s.r.Message(tip.String())
+		if err != nil {
+			return nil, err
+		}
+		meta, err := parseDraftMessage(msg)
+		if err != nil {
+			return nil, err
+		}
+
+		var changes []repo.Change
+		var conflicts []PathConflict
+		for _, p := range meta.Touched {
+			changed, err := s.changedUpstream(meta.Base, host, p)
+			if err != nil {
+				return nil, err
+			}
+			if changed {
+				side, ok := opts.Resolve[p]
+				if !ok {
+					pc, err := s.conflictFor(ctx, tip, host, p)
+					if err != nil {
+						return nil, err
+					}
+					conflicts = append(conflicts, pc)
+					continue
+				}
+				if side == Theirs {
+					continue // keep the publish branch's version of the path
+				}
+			}
+			ch, ok, err := s.draftChange(ctx, tip, host, p)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				changes = append(changes, ch)
+			}
+		}
+		if len(conflicts) > 0 {
+			sort.Slice(conflicts, func(i, j int) bool { return conflicts[i].Path < conflicts[j].Path })
+			return nil, &Conflict{Draft: name, Paths: conflicts}
+		}
+
+		message := opts.Message
+		if message == "" {
+			message = "Publish " + name
+		}
+		c, err := s.r.Commit(host, changes, message, opts.Author)
+		if err != nil {
+			return nil, err
+		}
+		published = c
+		updates := []repo.Update{{Ref: s.publishRef(), Old: host, New: c}}
+		if remote != plumbing.ZeroHash {
+			updates = append(updates, repo.Update{Ref: s.draftRef(name), Old: remote})
+		}
+		return updates, nil
+	}
+
+	if err := s.r.PushWithRetry(ctx, build); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	_, hasLocal, err := s.localTip(name)
+	if err != nil {
+		return published, err
+	}
+	if hasLocal {
+		if err := s.r.DeleteRef(s.draftRef(name)); err != nil {
+			return published, err
+		}
+	}
+	return published, nil
+}
+
+// draftTipsFor returns the draft's tip (local if there is one, else origin's) and origin's tip
+// for the draft, zero if origin has none. tips is the origin view that the push will be leased on.
+func (s *Site) draftTipsFor(name string, tips map[string]plumbing.Hash) (tip, remote plumbing.Hash, err error) {
+	remote = tips[s.draftRef(name)]
+	local, ok, err := s.localTip(name)
+	if err != nil {
+		return plumbing.ZeroHash, plumbing.ZeroHash, err
+	}
+	switch {
+	case ok:
+		return local, remote, nil
+	case !remote.IsZero():
+		return remote, remote, nil
+	default:
+		return plumbing.ZeroHash, plumbing.ZeroHash, ErrNoDraft
+	}
+}
+
+// changedUpstream reports whether path differs between the draft's base and the publish tip.
+func (s *Site) changedUpstream(base, host plumbing.Hash, path string) (bool, error) {
+	bh, bok, err := s.r.PathHash(base.String(), path)
+	if err != nil {
+		return false, err
+	}
+	hh, hok, err := s.r.PathHash(host.String(), path)
+	if err != nil {
+		return false, err
+	}
+	return bok != hok || bh != hh, nil
+}
+
+// draftChange is the change that applies the draft's version of path to the publish branch. ok is
+// false when neither side has the path, so there is nothing to apply.
+func (s *Site) draftChange(ctx context.Context, draft, host plumbing.Hash, path string) (ch repo.Change, ok bool, err error) {
+	_, dok, err := s.r.PathHash(draft.String(), path)
+	if err != nil {
+		return repo.Change{}, false, err
+	}
+	if dok {
+		content, err := s.r.FetchFile(ctx, draft.String(), path)
+		if err != nil {
+			return repo.Change{}, false, err
+		}
+		return repo.Change{Path: path, Content: content}, true, nil
+	}
+	_, hok, err := s.r.PathHash(host.String(), path)
+	if err != nil {
+		return repo.Change{}, false, err
+	}
+	if hok {
+		return repo.Change{Path: path, Delete: true}, true, nil
+	}
+	return repo.Change{}, false, nil
+}
+
+// conflictFor builds the two versions of a conflicting path, for the caller to show.
+func (s *Site) conflictFor(ctx context.Context, draft, host plumbing.Hash, path string) (PathConflict, error) {
+	pc := PathConflict{Path: path}
+	var err error
+	if pc.Mine, pc.MineExists, err = s.version(ctx, draft, path); err != nil {
+		return pc, fmt.Errorf("site: read draft version of %s: %w", path, err)
+	}
+	if pc.Theirs, pc.TheirsExists, err = s.version(ctx, host, path); err != nil {
+		return pc, fmt.Errorf("site: read publish version of %s: %w", path, err)
+	}
+	return pc, nil
+}
+
+func (s *Site) version(ctx context.Context, rev plumbing.Hash, path string) ([]byte, bool, error) {
+	_, ok, err := s.r.PathHash(rev.String(), path)
+	if err != nil || !ok {
+		return nil, false, err
+	}
+	content, err := s.r.FetchFile(ctx, rev.String(), path)
+	if err != nil {
+		return nil, false, err
+	}
+	return content, true, nil
+}
