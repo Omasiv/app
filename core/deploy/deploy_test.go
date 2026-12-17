@@ -158,3 +158,7 @@ func TestVercelLogTailsStdoutAndStderr(t *testing.T) {
 		t.Fatalf("lines = %v, total = %d", lines, total)
 	}
 }
+
+func writeJSON(w http.ResponseWriter, v any) {
+	_ = json.NewEncoder(w).Encode(v)
+}

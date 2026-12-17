@@ -25,8 +25,9 @@ package takes that design and adds Netlify and Vercel.
   `notFound`, and a failed call is `network`. A host with no build-log API returns
   `ErrLogsUnavailable`, and the shell says so rather than showing nothing.
 - Tokens are held by the shell's `Secrets` (ADR 0011). The core never stores a token.
-- Two adapters are added: **Netlify** (`netlify`) and **Vercel** (`vercel`). Cloudflare Pages is
-  ported next, behind the same interface, under its existing ID `cloudflare-pages`.
+- Three adapters are added: **Netlify** (`netlify`), **Vercel** (`vercel`), and **Cloudflare** (`cloudflare-pages`,
+  its existing ID). Cloudflare covers Pages projects and Workers (Workers Builds). Its project IDs carry the
+  kind, account and project or tag, because the interface passes only an ID.
 - Tests run against fake servers (ADR 0012). Real-host tests run only when a token is set in the
   environment: `DEPLOY_NETLIFY_TOKEN` and `DEPLOY_VERCEL_TOKEN`.
 
