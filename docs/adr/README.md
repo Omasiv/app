@@ -48,3 +48,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0040](0040-move-entries-between-collections.md) | Moving entries between collections, and file names from fields | accepted | 2026-12-17 |
 | [0041](0041-links-and-backlinks.md) | Links, backlinks and broken links | accepted | 2026-12-17 |
 | [0042](0042-external-link-checks.md) | External link checks | accepted | 2026-12-17 |
+| [0043](0043-read-api-for-the-shells.md) | The read API for the shells | accepted | 2026-12-17 |

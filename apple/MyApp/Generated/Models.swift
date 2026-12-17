@@ -20,6 +20,76 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case unknown = "unknown"
 }
 
+struct Collection: Codable, Equatable {
+    let name: String
+    let label: String
+    let path: String
+    let format: String
+    let url: String
+}
+
+struct EntryRef: Codable, Equatable {
+    let collection: String
+    let path: String
+}
+
+struct EntrySummary: Codable, Equatable {
+    let ref: EntryRef
+    let slug: String
+    let title: String
+    let date: String
+    let hasDraft: Bool
+    let draftOnly: Bool
+    let pending: String
+    let editedAt: String
+}
+
+struct EntryList: Codable, Equatable {
+    let entries: [EntrySummary]
+    let truncated: Bool
+}
+
+struct Entry: Codable, Equatable {
+    let ref: EntryRef
+    let slug: String
+    let fieldsJSON: String
+    let keys: [String]
+    let body: String
+    let format: String
+    let source: String
+    let base: String
+    let readOnly: Bool
+    let readOnlyReason: String
+    let pending: String
+}
+
+struct Draft: Codable, Equatable {
+    let name: String
+    let base: String
+    let touched: [String]
+    let when: String
+}
+
+struct Link: Codable, Equatable {
+    let ref: EntryRef
+    let title: String
+    let line: Int64
+    let bodyLine: Int64
+    let col: Int64
+    let text: String
+    let url: String
+    let kind: String
+    let status: String
+    let detail: String
+    let linked: Bool
+    let target: EntryRef
+}
+
+struct EntryLinks: Codable, Equatable {
+    let outgoing: [Link]
+    let incoming: [Link]
+}
+
 struct ConflictDetail: Codable, Equatable {
     let paths: [String]
 }
