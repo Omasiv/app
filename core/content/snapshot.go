@@ -1,0 +1,103 @@
+package content
+
+import (
+	"fmt"
+	"io/fs"
+	"path"
+	"strings"
+
+	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/site"
+	"github.com/go-git/go-git/v6/plumbing"
+)
+
+// Snapshot is the site as the editor sees it: the publish branch as of the last sync (Main, at revision
+// Rev), and every draft. Reads and edits take one snapshot, so the conflict checks compare with the same
+// state the entry was listed from.
+type Snapshot struct {
+	Main   fs.FS
+	Rev    string
+	Drafts []site.View
+}
+
+// Current reads the site as this device sees it. It needs no network.
+func Current(s *site.Site) (Snapshot, error) {
+	rev, main, err := s.Published()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	drafts, err := s.Drafts()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return Snapshot{Main: main, Rev: rev.String(), Drafts: drafts}, nil
+}
+
+// Store is where edits go: a site's drafts, and the files at any revision it holds. *site.Site is one.
+type Store interface {
+	Save(name string, changes []repo.Change, author repo.Signature) (plumbing.Hash, error)
+	Revision(rev string) (fs.FS, error)
+}
+
+// Conflict kinds, for the shell to say what to do.
+const (
+	// ConflictStale: the draft or the entry changed since the editor opened it; reload it.
+	ConflictStale = "stale"
+	// ConflictPath: the entry changed on the publish branch since it was opened.
+	ConflictPath = "path"
+	// ConflictHasDraft: a draft already changes the entry; publish or discard it first.
+	ConflictHasDraft = "hasDraft"
+	// ConflictPending: a draft deletes or moves the entry, so it cannot be edited here.
+	ConflictPending = "pending"
+)
+
+// ConflictError is an edit that cannot go in as it is. Kind says why; Path is the entry.
+type ConflictError struct {
+	Kind string
+	Path string
+	Msg  string
+}
+
+func (e *ConflictError) Error() string { return e.Msg }
+
+// owner returns the draft that changes p, if one does.
+func (s Snapshot) owner(p string) (site.View, bool) {
+	for _, d := range s.Drafts {
+		for _, t := range d.Touched {
+			if t == p {
+				return d, true
+			}
+		}
+	}
+	return site.View{}, false
+}
+
+// deletedIn reports whether draft d deletes p: it touches p, and the file is not in the draft.
+func deletedIn(d site.View, p string) bool {
+	_, err := fs.Stat(d.FS, p)
+	return err != nil
+}
+
+// uniqueDraftName is name, or name with "-2", "-3"... when a draft already has it.
+func uniqueDraftName(name string, drafts []site.View) string {
+	taken := map[string]bool{}
+	for _, d := range drafts {
+		taken[d.Name] = true
+	}
+	out := name
+	for n := 2; taken[out]; n++ {
+		out = fmt.Sprintf("%s-%d", name, n)
+	}
+	return out
+}
+
+// draftName is the draft's name for an entry: "<collection>/<slug>", with the names made URL-safe.
+func draftName(collection, slug string) string {
+	return slugify(collection) + "/" + slug
+}
+
+// mdxRefused says whether a file is an MDX file, which the app shows but does not edit.
+func mdxRefused(p string) bool { return strings.EqualFold(path.Ext(p), ".mdx") }
+
+// *site.Site is the store edits go to.
+var _ Store = (*site.Site)(nil)

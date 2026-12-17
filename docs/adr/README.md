@@ -29,3 +29,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0021](0021-schema-inference-adapters.md) | Inferring a schema from a site's files: generator adapters | accepted | 2026-12-17 |
 | [0022](0022-schema-writer-preserves-the-file.md) | Writing the schema back to its config file, preserving the rest | accepted | 2026-12-17 |
 | [0023](0023-content-layer-entries-over-fs.md) | The content layer: listing and reading entries over a file system view | accepted | 2026-12-17 |
+| [0024](0024-content-drafts-saves-deletes.md) | Entries in drafts: draft rows, edits and deletes over the site's drafts | accepted | 2026-12-17 |

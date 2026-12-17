@@ -38,10 +38,9 @@ Pressroom's content code is also tied to drafts and the sync lock, which live in
 
 ## Not in this slice
 
-- Draft rows (`HasDraft`, `EditedAt`), pending deletes and moves, and draft-only entries. They need `core/site`.
-- Saving and deleting entries, and the draft names for them (`draftNames`).
-- The history of an entry.
-- A test that lists a real clone through `repo.FS` inside `core/content`. The repo package tests cover the view.
+- Drafts, saves and deletes: ADR 0024.
+- Moves (an entry whose draft changes its path), new entries, and the history of an entry.
+- A test that lists a real clone through `repo.FS` inside `core/content`. The repo package tests cover the view, and ADR 0024's end-to-end test covers a real site.
 
 ## Consequences
 

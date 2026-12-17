@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path"
-	"strings"
 
 	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/Omasiv/app/core/repo"
@@ -18,26 +16,56 @@ type Ref struct {
 	Path       string `json:"path"`
 }
 
-// Entry is one entry, opened for reading.
+// Entry is one entry, opened for reading or editing.
 type Entry struct {
-	Ref      Ref            `json:"ref"`
-	Slug     string         `json:"slug"`
-	Fields   map[string]any `json:"fields"`
-	Keys     []string       `json:"keys"` // field names in file order
-	Body     string         `json:"body"`
-	Format   schema.Format  `json:"format"`
-	ReadOnly bool           `json:"readOnly"`
+	Ref    Ref            `json:"ref"`
+	Slug   string         `json:"slug"`
+	Fields map[string]any `json:"fields"`
+	Keys   []string       `json:"keys"` // field names in file order
+	Body   string         `json:"body"`
+	Format schema.Format  `json:"format"`
+	// Source is "draft" when the entry's draft is shown, else "main".
+	Source string `json:"source"`
+	// Base is the revision the entry was read at: the draft's tip, or the publish revision. Pass it back
+	// with an edit so the save can tell whether the entry changed since.
+	Base     string `json:"base"`
+	ReadOnly bool   `json:"readOnly"`
 	// ReadOnlyReason says why when ReadOnly: "JSON front matter" or "MDX file".
 	ReadOnlyReason string `json:"readOnlyReason,omitempty"`
+	// Pending is "delete" when a draft deletes the entry; it is then shown as on the publish branch, read-only.
+	Pending string `json:"pending,omitempty"`
 }
 
-// Open reads entry p of collection c from site. p is checked with CheckPath first.
-func Open(site fs.FS, c schema.Collection, p string) (Entry, error) {
+// Open reads entry p of collection c as the snapshot shows it.
+func Open(snap Snapshot, c schema.Collection, p string) (Entry, error) {
 	p, err := CheckPath(c, p)
 	if err != nil {
 		return Entry{}, err
 	}
-	data, err := fs.ReadFile(site, p)
+	src, source, base := snap.Main, "main", snap.Rev
+	pending := ""
+	if d, has := snap.owner(p); has {
+		switch {
+		case deletedIn(d, p):
+			pending = "delete" // read from main; the draft's deletion is shown, not edited
+		default:
+			src, source, base = d.FS, "draft", d.Tip.String()
+		}
+	}
+	out, err := readEntry(c, p, src)
+	if err != nil {
+		return Entry{}, err
+	}
+	out.Source, out.Base = source, base
+	if pending != "" {
+		out.Pending, out.ReadOnly, out.ReadOnlyReason = pending, true, "a draft deletes this entry"
+	}
+	return out, nil
+}
+
+// readEntry parses entry p from src.
+func readEntry(c schema.Collection, p string, src fs.FS) (Entry, error) {
+	data, err := fs.ReadFile(src, p)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Entry{}, fmt.Errorf("content: entry %s: %w", p, repo.ErrNotFound)
 	}
@@ -55,12 +83,12 @@ func Open(site fs.FS, c schema.Collection, p string) (Entry, error) {
 		Keys:     doc.Keys(),
 		Body:     string(doc.Body()),
 		Format:   entryFormat(doc.Format(), c.Format),
-		ReadOnly: doc.Format() == frontmatter.JSON || strings.EqualFold(path.Ext(p), ".mdx"),
+		ReadOnly: doc.Format() == frontmatter.JSON || mdxRefused(p),
 	}
 	switch {
 	case doc.Format() == frontmatter.JSON:
 		out.ReadOnlyReason = "JSON front matter"
-	case strings.EqualFold(path.Ext(p), ".mdx"):
+	case mdxRefused(p):
 		out.ReadOnlyReason = "MDX file"
 	}
 	if out.Keys == nil {

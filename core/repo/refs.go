@@ -3,6 +3,7 @@ package repo
 import (
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/go-git/go-git/v6/plumbing"
 	"github.com/go-git/go-git/v6/plumbing/filemode"
@@ -80,4 +81,13 @@ func (r *Repo) PathHash(rev, path string) (h plumbing.Hash, found bool, err erro
 		return plumbing.ZeroHash, false, &Error{Code: CodeNotFound, Path: path, Err: errors.New("path is a directory")}
 	}
 	return e.Hash, true, nil
+}
+
+// CommitTime is when revision rev was committed.
+func (r *Repo) CommitTime(rev string) (time.Time, error) {
+	c, err := r.resolve(rev)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return c.Committer.When, nil
 }

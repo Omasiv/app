@@ -15,6 +15,12 @@ type Summary struct {
 	Slug  string `json:"slug"`
 	Title string `json:"title"`
 	Date  string `json:"date"` // as written in the file; "" if none
+	// HasDraft: a draft changes this entry. DraftOnly: the entry exists only in a draft so far.
+	HasDraft  bool `json:"hasDraft"`
+	DraftOnly bool `json:"draftOnly"`
+	// Pending is "delete" when a draft deletes the entry; the row then shows the publish branch's version.
+	Pending  string `json:"pending,omitempty"`
+	EditedAt string `json:"editedAt"` // RFC 3339 time of the draft's last save; "" when there is no draft
 	// Fields holds the entry's scalar and list values the collection's schema declares (not markdown,
 	// object or raw fields), strings cut at 200 characters and lists at 20 items, for filtering the list.
 	Fields map[string]any `json:"fields"`

@@ -52,7 +52,7 @@ func mustCollection(t *testing.T, site fs.FS) schema.Collection {
 
 func TestEntriesListsNewestFirstAndSkipsNonEntries(t *testing.T) {
 	site := blogSite()
-	list, err := Entries(site, mustCollection(t, site), 0)
+	list, err := Entries(Snapshot{Main: site}, mustCollection(t, site), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestEntriesListsNewestFirstAndSkipsNonEntries(t *testing.T) {
 
 func TestEntriesSummaryFields(t *testing.T) {
 	site := blogSite()
-	list, err := Entries(site, mustCollection(t, site), 0)
+	list, err := Entries(Snapshot{Main: site}, mustCollection(t, site), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestEntriesLimitKeepsTheNewest(t *testing.T) {
 	for _, n := range []string{"2026-01-01-a", "2026-01-02-b", "2026-01-03-c", "2026-01-04-d"} {
 		site["content/posts/"+n+".md"] = &fstest.MapFile{Data: []byte("---\ntitle: " + n + "\n---\n")}
 	}
-	list, err := Entries(site, mustCollection(t, site), 2)
+	list, err := Entries(Snapshot{Main: site}, mustCollection(t, site), 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestEntriesLimitKeepsTheNewest(t *testing.T) {
 
 func TestEntriesMissingFolderIsEmpty(t *testing.T) {
 	site := fstest.MapFS{"omasiv.yml": {Data: []byte(blogConfig)}}
-	list, err := Entries(site, mustCollection(t, fstest.MapFS{"omasiv.yml": {Data: []byte(blogConfig)}}), 0)
+	list, err := Entries(Snapshot{Main: site}, mustCollection(t, fstest.MapFS{"omasiv.yml": {Data: []byte(blogConfig)}}), 0)
 	if err != nil || list.Entries == nil || len(list.Entries) != 0 {
 		t.Fatalf("missing folder = %+v, %v", list, err)
 	}
@@ -145,7 +145,7 @@ func TestEntriesMissingFolderIsEmpty(t *testing.T) {
 func TestOpenReadsAnEntry(t *testing.T) {
 	site := blogSite()
 	c := mustCollection(t, site)
-	e, err := Open(site, c, "content/posts/2026-03-01-new.md")
+	e, err := Open(Snapshot{Main: site}, c, "content/posts/2026-03-01-new.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,10 +163,10 @@ func TestOpenReadsAnEntry(t *testing.T) {
 func TestOpenRefusesOtherCollectionsAndMissingEntries(t *testing.T) {
 	site := blogSite()
 	c := mustCollection(t, site)
-	if _, err := Open(site, c, "content/posts/../../omasiv.yml"); !errors.Is(err, repo.ErrNotFound) {
+	if _, err := Open(Snapshot{Main: site}, c, "content/posts/../../omasiv.yml"); !errors.Is(err, repo.ErrNotFound) {
 		t.Fatalf("path traversal: %v", err)
 	}
-	if _, err := Open(site, c, "content/posts/gone.md"); !errors.Is(err, repo.ErrNotFound) {
+	if _, err := Open(Snapshot{Main: site}, c, "content/posts/gone.md"); !errors.Is(err, repo.ErrNotFound) {
 		t.Fatalf("missing entry: %v", err)
 	}
 }
@@ -178,11 +178,11 @@ func TestOpenMarksMDXAndJSONReadOnly(t *testing.T) {
 		"content/posts/b.md":  {Data: []byte("{\"title\": \"B\"}\nbody\n")},
 	}
 	c := mustCollection(t, site)
-	mdx, err := Open(site, c, "content/posts/a.mdx")
+	mdx, err := Open(Snapshot{Main: site}, c, "content/posts/a.mdx")
 	if err != nil || !mdx.ReadOnly || mdx.ReadOnlyReason != "MDX file" {
 		t.Fatalf("mdx = %+v, %v", mdx, err)
 	}
-	js, err := Open(site, c, "content/posts/b.md")
+	js, err := Open(Snapshot{Main: site}, c, "content/posts/b.md")
 	if err != nil || !js.ReadOnly || js.ReadOnlyReason != "JSON front matter" || js.Format != schema.JSONFrontmatter {
 		t.Fatalf("json = %+v, %v", js, err)
 	}
