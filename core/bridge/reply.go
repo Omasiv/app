@@ -19,6 +19,7 @@ import (
 	"github.com/Omasiv/app/core/devto"
 	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/fediversepost"
+	"github.com/Omasiv/app/core/maps"
 	"github.com/Omasiv/app/core/media"
 	"github.com/Omasiv/app/core/micropub"
 	"github.com/Omasiv/app/core/repo"
@@ -178,6 +179,14 @@ func productCode(err error) string {
 		return wire.CodeFeatureOff
 	case errors.Is(err, micropub.ErrSettings):
 		return wire.CodeInvalidSettings
+	case errors.Is(err, maps.ErrNotFound):
+		return wire.CodeNotFound
+	case errors.Is(err, maps.ErrReadOnly):
+		return wire.CodeReadOnly
+	case errors.Is(err, maps.ErrStale):
+		return wire.CodeStale
+	case errors.Is(err, maps.ErrExists):
+		return wire.CodeAlreadyExists
 	case errors.Is(err, media.ErrInUse):
 		return wire.CodeInUse
 	case errors.Is(err, media.ErrUsageUnknown):

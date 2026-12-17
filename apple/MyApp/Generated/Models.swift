@@ -12,6 +12,7 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case featureOff = "featureOff"
     case collectionOff = "collectionOff"
     case invalidSettings = "invalidSettings"
+    case alreadyExists = "alreadyExists"
     case lfsRefused = "lfsRefused"
     case noStorage = "noStorage"
     case inUse = "inUse"
@@ -211,6 +212,72 @@ struct Revision: Codable, Equatable {
 struct History: Codable, Equatable {
     let revisions: [Revision]
     let more: Bool
+}
+
+struct MapScope: Codable, Equatable {
+    let collections: [String]
+    let tags: [String]
+    let seeds: [String]
+}
+
+struct MapSummary: Codable, Equatable {
+    let id: String
+    let title: String
+    let nodes: Int64
+    let updated: String
+}
+
+struct MapDiagnostic: Codable, Equatable {
+    let path: String
+    let message: String
+}
+
+struct MapList: Codable, Equatable {
+    let maps: [MapSummary]
+    let diagnostics: [MapDiagnostic]
+}
+
+struct MapNode: Codable, Equatable {
+    let key: String
+    let type: String
+    let title: String
+    let note: String
+    let color: String
+    let url: String
+}
+
+struct MapEdge: Codable, Equatable {
+    let from: String
+    let to: String
+    let kind: String
+    let reason: String
+    let label: String
+}
+
+struct MapAnnotation: Codable, Equatable {
+    let edge: String
+    let text: String
+}
+
+struct MapView: Codable, Equatable {
+    let id: String
+    let title: String
+    let purpose: String
+    let revision: String
+    let created: String
+    let updated: String
+    let scope: MapScope
+    let nodes: [MapNode]
+    let edges: [MapEdge]
+    let exclusions: [String]
+    let dismissed: [String]
+    let annotations: [MapAnnotation]
+}
+
+struct MapNew: Codable, Equatable {
+    let title: String
+    let purpose: String
+    let scope: MapScope
 }
 
 struct MediaDraftState: Codable, Equatable {

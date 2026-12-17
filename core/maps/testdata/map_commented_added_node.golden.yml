@@ -1,0 +1,31 @@
+# Mind map for the spring series.
+# Hand-edit freely; the app keeps these comments.
+version: 1
+id: 0123456789abcdef0123456789abcdef
+title: Spring series # shown in the Maps list
+purpose: How the posts connect
+created: 2026-11-27T10:30:00Z
+updated: 2026-11-27T12:00:00Z
+# What discovery scans.
+scope:
+  collections: []
+  tags: [go]
+  seeds: []
+nodes:
+  - key: entry:posts/a.md
+    title: First post
+    type: entry
+  - key: entry:posts/b.md
+    title: Second post
+    type: entry
+edges:
+  - from: entry:posts/a.md
+    to: tag:go
+    kind: manual
+    label: about
+exclusions: []
+dismissed: []
+annotations:
+  "entry:posts/a.md|tag:go|manual": "a note"
+# A key from a newer hand edit; the app must leave it alone.
+x-layout: grid
