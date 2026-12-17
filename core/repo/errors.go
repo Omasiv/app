@@ -2,7 +2,6 @@ package repo
 
 import (
 	"errors"
-	"fmt"
 )
 
 // Code is a stable, machine-readable reason for an error (ADR 0010). The Swift shells switch on
@@ -81,7 +80,3 @@ func CodeOf(err error) Code {
 }
 
 func newErr(code Code, err error) *Error { return &Error{Code: code, Err: err} }
-
-func wrapf(code Code, err error, format string, args ...any) *Error {
-	return &Error{Code: code, Err: fmt.Errorf(format+": %w", append(args, err)...)}
-}

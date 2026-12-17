@@ -83,29 +83,32 @@ type field struct {
 
 // generate parses the wire package in dir and returns the Swift file.
 func generate(dir string) ([]byte, error) {
-	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, parser.ParseComments)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
-	if len(pkgs) != 1 {
-		return nil, fmt.Errorf("%s: want one package, found %d", dir, len(pkgs))
+	fset := token.NewFileSet()
+	var files []*ast.File
+	var names []string
+	for _, e := range entries {
+		n := e.Name()
+		if e.IsDir() || !strings.HasSuffix(n, ".go") || strings.HasSuffix(n, "_test.go") {
+			continue
+		}
+		names = append(names, n)
 	}
-	var pkg *ast.Package
-	for _, p := range pkgs {
-		pkg = p
+	sort.Strings(names) // a fixed order keeps the output the same on every run
+	for _, n := range names {
+		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ParseComments)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, f)
 	}
-	var files []string
-	for name := range pkg.Files {
-		files = append(files, name)
-	}
-	sort.Strings(files)
 
 	var m model
-	for _, name := range files {
-		file := pkg.Files[name]
+	for i, name := range names {
+		file := files[i]
 		for _, decl := range file.Decls {
 			gd, ok := decl.(*ast.GenDecl)
 			if !ok {

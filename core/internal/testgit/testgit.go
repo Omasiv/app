@@ -115,7 +115,7 @@ func (s *Server) Restart() {
 		s.t.Fatalf("testgit: restart on %s: %v", s.addr, err)
 	}
 	srv := httptest.NewUnstartedServer(s.h)
-	srv.Listener.Close()
+	_ = srv.Listener.Close()
 	srv.Listener = l
 	srv.Start()
 	s.srv = srv

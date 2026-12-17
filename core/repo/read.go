@@ -32,7 +32,7 @@ func (r *Repo) ReadFile(rev, path string) ([]byte, error) {
 	if err != nil {
 		return nil, &Error{Code: CodeNotFound, Path: path, Err: err}
 	}
-	defer rd.Close()
+	defer func() { _ = rd.Close() }()
 	b, err := io.ReadAll(rd)
 	if err != nil {
 		return nil, &Error{Code: CodeNetwork, Path: path, Err: err}
