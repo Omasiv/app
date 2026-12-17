@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 )
@@ -59,7 +60,15 @@ func Duplicate(store Store, snap Snapshot, c schema.Collection, p, slug string, 
 			return Saved{}, err
 		}
 	} else {
-		target, err = newPath(c, slug, now)
+		pdata, err := fs.ReadFile(src, p)
+		if err != nil {
+			return Saved{}, err
+		}
+		pdoc, err := frontmatter.Parse(pdata)
+		if err != nil {
+			return Saved{}, err
+		}
+		target, err = newPath(c, slug, now, pdoc.Fields())
 		if err != nil {
 			return Saved{}, err
 		}

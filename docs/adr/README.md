@@ -45,3 +45,6 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0037](0037-entry-history-restore-new-move.md) | Entry history, restore, new entries and moves | accepted | 2026-12-17 |
 | [0038](0038-held-work.md) | Held work: Bluesky replies and reactions, and auto posting on publish | accepted | 2026-12-17 |
 | [0039](0039-entry-gaps-duplicate-bundles.md) | Entry gaps: duplicate, page bundles in moves and restores, and a shared draft check | accepted | 2026-12-17 |
+| [0040](0040-move-entries-between-collections.md) | Moving entries between collections, and file names from fields | accepted | 2026-12-17 |
+| [0041](0041-links-and-backlinks.md) | Links, backlinks and broken links | accepted | 2026-12-17 |
+| [0042](0042-external-link-checks.md) | External link checks | accepted | 2026-12-17 |

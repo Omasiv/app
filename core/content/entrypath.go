@@ -106,3 +106,13 @@ func slugify(s string) string {
 	}
 	return out
 }
+
+// Stem is an entry's file name without its extension, slugified, or its folder's name for a page bundle. Unlike Slug
+// it keeps a leading date, since that date can be part of an address.
+func Stem(p string) string {
+	name := path.Base(p)
+	if bundleIndex[name] {
+		return slugify(path.Base(path.Dir(p)))
+	}
+	return slugify(strings.TrimSuffix(name, path.Ext(name)))
+}

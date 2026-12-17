@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 	"strings"
 	"time"
 
+	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 )
@@ -22,7 +24,7 @@ func New(store Store, snap Snapshot, c schema.Collection, slug string, fields ma
 	if c.Format != schema.YAMLFrontmatter {
 		return Saved{}, fmt.Errorf("content: new entries are written as YAML front matter; collection %q uses %s: %w", c.Name, c.Format, repo.ErrInvalid)
 	}
-	p, err := newPath(c, slug, now)
+	p, err := newPath(c, slug, now, fields)
 	if err != nil {
 		return Saved{}, err
 	}
@@ -33,7 +35,7 @@ func New(store Store, snap Snapshot, c schema.Collection, slug string, fields ma
 	if err != nil {
 		return Saved{}, err
 	}
-	name := uniqueDraftName(draftName(c.Name, slug), snap.Drafts)
+	name := uniqueDraftName(draftName(c.Name, Slug(p)), snap.Drafts)
 	rev, err := store.Save(name, []repo.Change{{Path: p, Content: data}}, author)
 	if err != nil {
 		return Saved{}, err
@@ -41,9 +43,9 @@ func New(store Store, snap Snapshot, c schema.Collection, slug string, fields ma
 	return Saved{Draft: name, Rev: rev.String(), Changed: true}, nil
 }
 
-// Move records a draft that moves entry from to path to, in one commit. A page bundle moves as a folder: to is the
-// new index file's path, in a new folder that keeps the index file's name. base is Entry.Base as it was opened. Links
-// to the entry from other entries are not rewritten.
+// Move records a draft that moves entry from to path to in the same collection, in one commit. A page bundle moves as
+// a folder: to is the new index file's path, in a new folder that keeps the index file's name. base is Entry.Base as it
+// was opened. Links to the entry from other entries are not rewritten.
 func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string, author repo.Signature) (Saved, error) {
 	from, err := CheckPath(c, from)
 	if err != nil {
@@ -53,11 +55,59 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 	if err != nil {
 		return Saved{}, err
 	}
+	return relocate(store, snap, c, c, from, to, base, author)
+}
+
+// MoveTo records a draft that moves entry from, in collection src, into collection dst under slug, in one commit. The
+// new file name comes from dst's pattern (the slug, the date, and the entry's fields), as for a new entry; a bundle
+// keeps its folder shape under dst. The two collections must use the same front matter format. base is Entry.Base as
+// it was opened.
+func MoveTo(store Store, snap Snapshot, src, dst schema.Collection, from, slug, base string, now time.Time, author repo.Signature) (Saved, error) {
+	from, err := CheckPath(src, from)
+	if err != nil {
+		return Saved{}, err
+	}
+	if err := snap.Ensure(from); err != nil {
+		return Saved{}, err
+	}
+	data, err := fs.ReadFile(snap.Main, from)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Saved{}, notExist(from)
+	}
+	if err != nil {
+		return Saved{}, err
+	}
+	doc, err := frontmatter.Parse(data)
+	if err != nil {
+		return Saved{}, err
+	}
+	var to string
+	if isBundleEntry(src, from) {
+		name := slugify(slug)
+		if name == "" {
+			return Saved{}, fmt.Errorf("content: the slug must be a name: %w", repo.ErrInvalid)
+		}
+		to, err = CheckPath(dst, path.Join(dst.Path, name, path.Base(from)))
+	} else {
+		to, err = newPath(dst, slug, now, doc.Fields())
+	}
+	if err != nil {
+		return Saved{}, err
+	}
+	return relocate(store, snap, src, dst, from, to, base, author)
+}
+
+// relocate records the draft that moves from (a path in src) to to (a path in dst): the file, or a bundle's folder.
+// Both paths have been checked as entry paths of their collections.
+func relocate(store Store, snap Snapshot, src, dst schema.Collection, from, to, base string, author repo.Signature) (Saved, error) {
 	if from == to {
 		return Saved{}, fmt.Errorf("content: %s is already at that path: %w", from, repo.ErrInvalid)
 	}
 	if mdxRefused(from) || mdxRefused(to) {
 		return Saved{}, ErrReadOnly
+	}
+	if src.Format != dst.Format {
+		return Saved{}, fmt.Errorf("content: collections %q and %q use different front matter formats: %w", src.Name, dst.Name, repo.ErrInvalid)
 	}
 	if d, has := snap.owner(from); has {
 		return Saved{}, &ConflictError{Kind: ConflictHasDraft, Path: from,
@@ -69,18 +119,18 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 	if err := snap.Ensure(from); err != nil {
 		return Saved{}, err
 	}
-	src, err := fs.ReadFile(snap.Main, from)
+	src0, err := fs.ReadFile(snap.Main, from)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Saved{}, notExist(from)
 	}
 	if err != nil {
 		return Saved{}, err
 	}
-	if err := sameAt(store, snap, base, from, src); err != nil {
+	if err := sameAt(store, snap, base, from, src0); err != nil {
 		return Saved{}, err
 	}
-	bundle := isBundleEntry(c, from)
-	if bundle != isBundleEntry(c, to) {
+	bundle := isBundleEntry(src, from)
+	if bundle != isBundleEntry(dst, to) {
 		return Saved{}, fmt.Errorf("content: a page bundle moves to a folder with its index file, and a page to a file: %w", repo.ErrInvalid)
 	}
 	var changes []repo.Change
@@ -89,7 +139,7 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 		if path.Base(to) != path.Base(from) {
 			return Saved{}, fmt.Errorf("content: a page bundle's index file keeps its name (%s): %w", path.Base(from), repo.ErrInvalid)
 		}
-		files, err := bundleFiles(c, snap, snap.Main, from)
+		files, err := bundleFiles(src, snap, snap.Main, from)
 		if err != nil {
 			return Saved{}, err
 		}
@@ -115,10 +165,10 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 		if err := checkFree(snap, to); err != nil {
 			return Saved{}, err
 		}
-		changes = []repo.Change{{Path: to, Content: src}, {Path: from, Delete: true}}
+		changes = []repo.Change{{Path: to, Content: src0}, {Path: from, Delete: true}}
 		msgPath = to
 	}
-	name := uniqueDraftName(draftName(c.Name, Slug(msgPath)), snap.Drafts)
+	name := uniqueDraftName(draftName(dst.Name, Slug(msgPath)), snap.Drafts)
 	rev, err := store.Save(name, changes, author)
 	if err != nil {
 		return Saved{}, err
@@ -126,11 +176,13 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 	return Saved{Draft: name, Rev: rev.String(), Changed: true}, nil
 }
 
-// newPath is the path a new entry gets: the collection's folder and filename pattern (tokens {slug}, {year},
-// {month}, {day}), checked as an entry path.
-func newPath(c schema.Collection, slug string, now time.Time) (string, error) {
-	if slug == "" || strings.ContainsAny(slug, "/\\") {
-		return "", fmt.Errorf("content: the slug must be a name without slashes: %w", repo.ErrInvalid)
+// newPath is the path a new entry gets: the collection's folder and filename pattern. Tokens are the slug (slugified),
+// the date and time from now, and {fields.name} or {name} for an entry field's value. The result is checked as an
+// entry path.
+func newPath(c schema.Collection, slug string, now time.Time, fields map[string]any) (string, error) {
+	slug = slugify(slug)
+	if slug == "" {
+		return "", fmt.Errorf("content: the slug must be a name: %w", repo.ErrInvalid)
 	}
 	pattern := c.Filename
 	if pattern == "" {
@@ -141,12 +193,32 @@ func newPath(c schema.Collection, slug string, now time.Time) (string, error) {
 		"{year}", now.Format("2006"),
 		"{month}", now.Format("01"),
 		"{day}", now.Format("02"),
+		"{hour}", now.Format("15"),
+		"{minute}", now.Format("04"),
+		"{second}", now.Format("05"),
 	).Replace(pattern)
+	var missing []string
+	name = fieldToken.ReplaceAllStringFunc(name, func(tok string) string {
+		key := strings.TrimPrefix(tok[1:len(tok)-1], "fields.")
+		v, ok := fields[key]
+		if !ok || v == nil || fmt.Sprint(v) == "" {
+			missing = append(missing, key)
+			return tok
+		}
+		return slugify(fmt.Sprint(v))
+	})
+	if len(missing) > 0 {
+		return "", fmt.Errorf("content: the file name is made from %s; fill in %s first: %w",
+			strings.Join(missing, ", "), strings.Join(missing, ", "), repo.ErrInvalid)
+	}
 	if strings.ContainsAny(name, "/\\") {
 		return "", fmt.Errorf("content: the filename pattern %q makes a path, not a name: %w", pattern, repo.ErrInvalid)
 	}
 	return CheckPath(c, collectionDir(c)+name)
 }
+
+// fieldToken is a filename token that names a field: {name} or {fields.name}.
+var fieldToken = regexp.MustCompile(`\{(?:fields\.)?[A-Za-z0-9_-]+\}`)
 
 // checkFree refuses a path that the publish branch or a draft already holds.
 func checkFree(snap Snapshot, p string) error {
