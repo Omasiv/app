@@ -648,6 +648,47 @@ struct EntryLinks: Codable, Equatable {
     let incoming: [Link]
 }
 
+struct ReaderSource: Codable, Equatable {
+    let id: String
+    let kind: String
+    let url: String
+    let title: String
+    let siteUrl: String
+    let folder: String
+    let paused: Bool
+    let readable: Bool
+    let supported: Bool
+    let unread: Int64
+    let lastFetch: String
+    let lastError: String
+    let errorStatus: Int64
+    let movedTo: String
+}
+
+struct ReaderItem: Codable, Equatable {
+    let id: String
+    let sourceId: String
+    let title: String
+    let url: String
+    let author: String
+    let published: String
+    let summary: String
+    let content: String
+    let comments: String
+    let tags: [String]
+    let image: String
+    let read: Bool
+}
+
+struct ReaderOutcome: Codable, Equatable {
+    let sourceId: String
+    let added: Int64
+    let notModified: Bool
+    let title: String
+    let siteUrl: String
+    let error: String
+}
+
 struct SearchHit: Codable, Equatable {
     let kind: String
     let title: String

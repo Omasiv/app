@@ -1,0 +1,47 @@
+package wire
+
+// ReaderSource is a subscription as the shell shows it (ADR 0066). Supported says whether this build fetches it; an
+// unsupported one is kept but not refreshed. LastError is "" when the last fetch worked.
+type ReaderSource struct {
+	ID          string `json:"id"`
+	Kind        string `json:"kind"`
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	SiteURL     string `json:"siteUrl"`
+	Folder      string `json:"folder"`
+	Paused      bool   `json:"paused"`
+	Readable    bool   `json:"readable"`
+	Supported   bool   `json:"supported"`
+	Unread      int    `json:"unread"`
+	LastFetch   string `json:"lastFetch"`
+	LastError   string `json:"lastError"`
+	ErrorStatus int    `json:"errorStatus"`
+	MovedTo     string `json:"movedTo"`
+}
+
+// ReaderItem is one post as the device keeps it. Content is Markdown; Summary is plain text.
+type ReaderItem struct {
+	ID        string   `json:"id"`
+	SourceID  string   `json:"sourceId"`
+	Title     string   `json:"title"`
+	URL       string   `json:"url"`
+	Author    string   `json:"author"`
+	Published string   `json:"published"`
+	Summary   string   `json:"summary"`
+	Content   string   `json:"content"`
+	Comments  string   `json:"comments"`
+	Tags      []string `json:"tags"`
+	Image     string   `json:"image"`
+	Read      bool     `json:"read"`
+}
+
+// ReaderOutcome is what refreshing one source did. Error is "" when the fetch worked; NotModified says the server had
+// nothing new.
+type ReaderOutcome struct {
+	SourceID    string `json:"sourceId"`
+	Added       int    `json:"added"`
+	NotModified bool   `json:"notModified"`
+	Title       string `json:"title"`
+	SiteURL     string `json:"siteUrl"`
+	Error       string `json:"error"`
+}
