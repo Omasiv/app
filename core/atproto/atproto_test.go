@@ -3,31 +3,68 @@ package atproto
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Omasiv/app/core/internal/fakepds"
 	"github.com/Omasiv/app/core/repo"
 )
 
+// setup returns a fake PDS and a client that reaches it.
+func setup(t *testing.T) (*fakepds.Server, *Client) {
+	t.Helper()
+	f := fakepds.New()
+	return f, New(Options{HTTP: &http.Client{Transport: f.Transport()}, LookupTXT: f.LookupTXT})
+}
+
+// signIn runs the whole flow against the fake: begin, the browser's approval, then finish.
+func signIn(t *testing.T, f *fakepds.Server, c *Client, scope string) Session {
+	t.Helper()
+	ctx := context.Background()
+	id, err := c.ResolveHandle(ctx, fakepds.Handle)
+	if err != nil {
+		t.Fatalf("ResolveHandle: %v", err)
+	}
+	p, authURL, err := c.Begin(ctx, id, fakepds.Redirect, scope)
+	if err != nil {
+		t.Fatalf("Begin: %v", err)
+	}
+	cb := approve(t, f, authURL)
+	s, err := c.Finish(ctx, p, cb)
+	if err != nil {
+		t.Fatalf("Finish: %v", err)
+	}
+	return s
+}
+
+// approve plays the browser and returns the callback the redirect carries.
+func approve(t *testing.T, f *fakepds.Server, authURL string) Callback {
+	t.Helper()
+	code, state, iss, err := f.Approve(authURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Callback{Code: code, State: state, Issuer: iss}
+}
+
 func TestSignInEndToEnd(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	s := signIn(t, f, c, ScopesFor(CapabilityBlueskyPosting, CapabilityBlobs))
-	if s.Identity.DID != testDID || s.Identity.PDS != testPDS || s.AccessToken == "" || s.RefreshToken == "" {
+	if s.Identity.DID != fakepds.DID || s.Identity.PDS != fakepds.PDS || s.AccessToken == "" || s.RefreshToken == "" {
 		t.Fatalf("session = %+v", s.Identity)
 	}
-	if s.Scope != "atproto" && !strings.Contains(s.Scope, "atproto") {
+	if !strings.Contains(s.Scope, "atproto") {
 		t.Fatalf("scope = %q", s.Scope)
 	}
-	if f.proofs < 2 {
-		t.Fatalf("the fake verified %d DPoP proofs; the flow makes a PAR and a token request", f.proofs)
+	if f.Proofs() < 2 {
+		t.Fatalf("the fake verified %d DPoP proofs; the flow makes a PAR and a token request", f.Proofs())
 	}
 }
 
 func TestRecordRoundTripAndDelete(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	ctx := context.Background()
 	s := signIn(t, f, c, "atproto")
 	var clock TIDClock
@@ -36,7 +73,7 @@ func TestRecordRoundTripAndDelete(t *testing.T) {
 	if err != nil || put.CID == "" {
 		t.Fatalf("PutRecord = %+v, %v", put, err)
 	}
-	got, s, err := c.GetRecord(ctx, s, testDID, "site.standard.document", rkey)
+	got, s, err := c.GetRecord(ctx, s, fakepds.DID, "site.standard.document", rkey)
 	if err != nil || !strings.Contains(string(got.Value), `"Hello"`) {
 		t.Fatalf("GetRecord = %+v, %v", got, err)
 	}
@@ -44,7 +81,7 @@ func TestRecordRoundTripAndDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := c.GetRecord(ctx, s, testDID, "site.standard.document", rkey); !errors.Is(err, ErrRecordNotFound) {
+	if _, _, err := c.GetRecord(ctx, s, fakepds.DID, "site.standard.document", rkey); !errors.Is(err, ErrRecordNotFound) {
 		t.Fatalf("GetRecord after delete = %v, want ErrRecordNotFound", err)
 	}
 	if _, err := c.DeleteRecord(ctx, s, "site.standard.document", rkey); err != nil {
@@ -53,8 +90,7 @@ func TestRecordRoundTripAndDelete(t *testing.T) {
 }
 
 func TestUploadBlob(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	s := signIn(t, f, c, "atproto")
 	b, _, err := c.UploadBlob(context.Background(), s, []byte("png-bytes"), "image/png")
 	if err != nil || b.Ref["$link"] == "" || b.Size != 9 {
@@ -64,13 +100,10 @@ func TestUploadBlob(t *testing.T) {
 
 // A PDS that rotated its DPoP nonce refuses the stored one once; the client retries with the new one.
 func TestXRPCRetriesWithNewDPoPNonce(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	ctx := context.Background()
 	s := signIn(t, f, c, "atproto")
-	f.mu.Lock()
-	f.nonce = "nonce-2"
-	f.mu.Unlock()
+	f.RotateNonce("nonce-2")
 	if _, _, err := c.CreateRecord(ctx, s, "site.standard.document", map[string]string{"title": "x"}); err != nil {
 		t.Fatalf("CreateRecord after a nonce rotation = %v", err)
 	}
@@ -78,14 +111,11 @@ func TestXRPCRetriesWithNewDPoPNonce(t *testing.T) {
 
 // An expired access token is refreshed once, and the call goes through with the new token.
 func TestXRPCRefreshesAnExpiredToken(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	ctx := context.Background()
 	s := signIn(t, f, c, "atproto")
 	before := s.AccessToken
-	f.mu.Lock()
-	f.expired = true
-	f.mu.Unlock()
+	f.ExpireToken()
 	_, updated, err := c.CreateRecord(ctx, s, "site.standard.document", map[string]string{"title": "x"})
 	if err != nil {
 		t.Fatalf("CreateRecord with an expired token = %v", err)
@@ -96,8 +126,7 @@ func TestXRPCRefreshesAnExpiredToken(t *testing.T) {
 }
 
 func TestCredentialsRoundTripKeepsTheKey(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	ctx := context.Background()
 	s := signIn(t, f, c, "atproto")
 	m := s.Metadata()
@@ -115,26 +144,22 @@ func TestCredentialsRoundTripKeepsTheKey(t *testing.T) {
 }
 
 func TestRefusedRefreshIsAnAuthError(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	s := signIn(t, f, c, "atproto")
-	f.mu.Lock()
-	f.refreshTok = map[string]bool{}
-	f.mu.Unlock()
+	f.RevokeRefresh()
 	if _, err := c.Refresh(context.Background(), s); repo.CodeOf(err) != repo.CodeAuth {
 		t.Fatalf("Refresh with a revoked refresh token = %v, want an auth error", err)
 	}
 }
 
 func TestFinishRejectsBadStateAndIssuer(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	f, c := setup(t)
 	ctx := context.Background()
-	id, err := c.ResolveHandle(ctx, testHandle)
+	id, err := c.ResolveHandle(ctx, fakepds.Handle)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, authURL, err := c.Begin(ctx, id, testRedir, "atproto")
+	p, authURL, err := c.Begin(ctx, id, fakepds.Redirect, "atproto")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,24 +180,22 @@ func TestFinishRejectsBadStateAndIssuer(t *testing.T) {
 }
 
 func TestBeginRefusesAnEmptyScope(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
-	id, _ := c.ResolveHandle(context.Background(), testHandle)
-	if _, _, err := c.Begin(context.Background(), id, testRedir, ""); repo.CodeOf(err) != repo.CodeInvalid {
+	_, c := setup(t)
+	id, _ := c.ResolveHandle(context.Background(), fakepds.Handle)
+	if _, _, err := c.Begin(context.Background(), id, fakepds.Redirect, ""); repo.CodeOf(err) != repo.CodeInvalid {
 		t.Fatalf("Begin with no scope = %v", err)
 	}
 }
 
 func TestResolveHandleAndDID(t *testing.T) {
-	f := newFakePDS(t)
-	c := f.client()
+	_, c := setup(t)
 	ctx := context.Background()
 	id, err := c.ResolveHandle(ctx, "@Alice.Example.com")
-	if err != nil || id.DID != testDID || id.PDS != testPDS || id.Handle != testHandle {
+	if err != nil || id.DID != fakepds.DID || id.PDS != fakepds.PDS || id.Handle != fakepds.Handle {
 		t.Fatalf("ResolveHandle = %+v, %v", id, err)
 	}
-	byDID, err := c.ResolveDID(ctx, testDID)
-	if err != nil || byDID.PDS != testPDS || byDID.Handle != "" {
+	byDID, err := c.ResolveDID(ctx, fakepds.DID)
+	if err != nil || byDID.PDS != fakepds.PDS || byDID.Handle != "" {
 		t.Fatalf("ResolveDID = %+v, %v", byDID, err)
 	}
 	if _, err := c.ResolveHandle(ctx, "nobody.example.org"); repo.CodeOf(err) != repo.CodeNotFound {
@@ -240,11 +263,11 @@ func TestTIDsIncreaseAndParseURIs(t *testing.T) {
 		}
 		prev = k
 	}
-	did, coll, rkey, err := ParseRecordURI("at://" + testDID + "/site.standard.document/" + prev)
-	if err != nil || did != testDID || coll != "site.standard.document" || rkey != prev {
+	did, coll, rkey, err := ParseRecordURI("at://" + fakepds.DID + "/site.standard.document/" + prev)
+	if err != nil || did != fakepds.DID || coll != "site.standard.document" || rkey != prev {
 		t.Fatalf("ParseRecordURI = %s %s %s %v", did, coll, rkey, err)
 	}
-	if _, _, _, err := ParseRecordURI("at://" + testDID + "/a/b/c/d"); err == nil {
+	if _, _, _, err := ParseRecordURI("at://" + fakepds.DID + "/a/b/c/d"); err == nil {
 		t.Fatal("a URI with extra segments was accepted")
 	}
 }
