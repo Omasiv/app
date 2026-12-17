@@ -41,8 +41,7 @@ until it could be written down.
 
 - **The shell's handling of the redirect** (the loopback listener and its address) is the shell's.
 - **Sign-in with a DID instead of a handle.** `ResolveHandle` takes a handle; a DID is not accepted as input here.
-- **Micropub's sign-in.** Micropub's account is an endpoint and a token, and its sign-in is designed with that account
-  (ADR 0048); it remains open.
+- **Micropub's sign-in.** Micropub's sign-in is a pasted token checked against the endpoint (ADR 0052).
 
 ## Verification
 

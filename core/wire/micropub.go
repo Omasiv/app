@@ -60,3 +60,11 @@ type MicropubPosted struct {
 	URL     string `json:"url"`
 	LeftOut string `json:"leftOut"`
 }
+
+// MicropubSignedIn is Value for MicropubSignIn: the endpoint the token was checked against and the account's label.
+// The shell keeps the token in its secrets store, under the endpoint's account, and the endpoint string as the
+// settings name it (ADR 0058 in pressroom; sign-in is a pasted token here, not a browser step).
+type MicropubSignedIn struct {
+	Endpoint string `json:"endpoint"` // the https address, as the token was checked against it
+	Label    string `json:"label"`    // the endpoint's host, to tell accounts apart
+}

@@ -210,6 +210,11 @@ struct MicropubPosted: Codable, Equatable {
     let leftOut: String
 }
 
+struct MicropubSignedIn: Codable, Equatable {
+    let endpoint: String
+    let label: String
+}
+
 struct Collection: Codable, Equatable {
     let name: String
     let label: String

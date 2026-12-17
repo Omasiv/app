@@ -57,3 +57,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0049](0049-fediverse-settings-and-posting-api.md) | The fediverse API: settings, previews and posts | accepted | 2026-12-17 |
 | [0050](0050-fediverse-sign-in-api.md) | The fediverse sign-in API | accepted | 2026-12-17 |
 | [0051](0051-bluesky-sign-in-api.md) | The Bluesky sign-in API | accepted | 2026-12-17 |
+| [0052](0052-micropub-sign-in-api.md) | The Micropub sign-in API | accepted | 2026-12-17 |

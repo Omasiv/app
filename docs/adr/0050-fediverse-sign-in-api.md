@@ -40,8 +40,8 @@ says the shell runs them. This ADR exposes them as two bridge calls with the bro
 
 ## Not included
 
-- **Sign-in for Micropub.** Micropub's account is an endpoint and a token, and its sign-in is designed with that account
-  (ADR 0048). Bluesky's sign-in is in the bridge (ADR 0051).
+- **Sign-in for Micropub.** Micropub's sign-in is a pasted token checked against the endpoint (ADR 0052). Bluesky's
+  sign-in is in the bridge (ADR 0051).
 - **Waiting for the code, the redirect handling, and the grace period on sign-in** are the shell's (ADR 0032).
 - **Signing out** (forgetting the token). The shell drops the token from its secrets; the server keeps the app until
   the user revokes it there.
