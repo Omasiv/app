@@ -7,6 +7,7 @@
     "core:vet": "cd core && go vet -tags nodynamic,wasm2go ./...",
     "core:test": "cd core && go test -tags nodynamic,wasm2go ./...",
     "core:format:check": "cd core && test -z \"$(gofmt -l .)\"",
+    "core:lint": "cd core && golangci-lint run --build-tags nodynamic,wasm2go ./...",
     "core:gen": "cd core && go run -tags nodynamic,wasm2go ./cmd/gen-swift",
     "core:gen:check": "cd core && go run -tags nodynamic,wasm2go ./cmd/gen-swift -check",
     "apple:build": "xcodebuild -project apple/apple.xcodeproj -scheme Omasiv -configuration Debug CODE_SIGNING_ALLOWED=NO build",
