@@ -250,6 +250,14 @@ struct FediverseSignedIn: Codable, Equatable {
     let accessToken: String
 }
 
+struct FeedLiveCheck: Codable, Equatable {
+    let state: String
+    let url: String
+    let title: String
+    let items: Int64
+    let message: String
+}
+
 struct GitLabDevice: Codable, Equatable {
     let deviceCode: String
     let userCode: String
