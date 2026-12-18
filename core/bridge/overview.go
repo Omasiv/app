@@ -26,7 +26,7 @@ func SiteOverview(dir, branch, prefix, username, token string) *Reply {
 	}
 	for _, is := range o.Issues {
 		row := wire.OverviewIssue{
-			Check: is.Check, File: is.File, Title: is.Title, Detail: is.Detail,
+			Check: is.Check, File: is.File, Field: is.Field, Title: is.Title, Detail: is.Detail,
 			Draft: is.Draft, Size: is.Size,
 		}
 		if is.Ref.Path != "" {

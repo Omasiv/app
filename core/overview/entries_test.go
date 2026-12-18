@@ -1,0 +1,119 @@
+package overview
+
+import (
+	"testing"
+	"time"
+
+	"github.com/Omasiv/app/core/schema"
+)
+
+const rulesSiteConfig = `version: 1
+media:
+  - name: default
+    input: static/images
+    output: /images
+collections:
+  - name: posts
+    path: content/posts
+    filename: "{slug}.md"
+    fields:
+      - {name: title, type: string, required: true}
+      - {name: slug, type: string, pattern: "^[a-z0-9-]+$", unique: true}
+      - {name: cover, type: image}
+`
+
+func rulesSite(t *testing.T) []Issue {
+	t.Helper()
+	s := open(t, seed(t, map[string][]byte{
+		"omasiv.yml":               []byte(rulesSiteConfig),
+		"static/images/hero.png":   []byte("png"),
+		"content/posts/inline.png": []byte("png"),
+		"content/posts/hello.md":   []byte("---\ntitle: Hello\nslug: hello\ncover: /images/hero.png\n---\n![a](/images/hero.png?v=2) ![b](inline.png) ![c](/images/gone.png)\n<img alt=\"d\" src=\"https://cdn.example/x.png\"> ![e](https://cdn.example/y.png)\n"),
+		"content/posts/other.md":   []byte("---\nslug: hello\ncover: /images/missing.png\n---\nText.\n"),
+	}))
+	o, err := Build(s, snapOf(t, s), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return o.Issues
+}
+
+func byCheck(issues []Issue, check string) []Issue {
+	var out []Issue
+	for _, is := range issues {
+		if is.Check == check {
+			out = append(out, is)
+		}
+	}
+	return out
+}
+
+func TestOverviewReportsRuleIssuesWithTheirField(t *testing.T) {
+	v := byCheck(rulesSite(t), CheckValidation)
+	type want struct{ path, field, detail string }
+	// Both entries that share a slug are reported, each on its own entry.
+	expect := []want{
+		{"content/posts/hello.md", "slug", "Slug is already used by content/posts/other.md"},
+		{"content/posts/other.md", "title", "Title is required"},
+		{"content/posts/other.md", "slug", "Slug is already used by content/posts/hello.md"},
+	}
+	if len(v) != len(expect) {
+		t.Fatalf("validation issues = %+v, want %d", v, len(expect))
+	}
+	for i, w := range expect {
+		if v[i].Ref.Path != w.path || v[i].Field != w.field || v[i].Detail != w.detail {
+			t.Errorf("validation %d = %+v, want %+v", i, v[i], w)
+		}
+	}
+}
+
+func TestOverviewReportsImagesThatAreNotInTheSite(t *testing.T) {
+	m := byCheck(rulesSite(t), CheckMissingImage)
+	if len(m) != 2 {
+		t.Fatalf("missing images = %+v, want 2: the body's gone.png and other.md's cover", m)
+	}
+	found := map[string]Issue{}
+	for _, is := range m {
+		found[is.Ref.Path+"|"+is.File] = is
+	}
+	body, ok := found["content/posts/hello.md|/images/gone.png"]
+	if !ok || body.Field != "" || body.Detail != "/images/gone.png is not in the site" {
+		t.Errorf("body image = %+v (found %v)", body, ok)
+	}
+	cover, ok := found["content/posts/other.md|/images/missing.png"]
+	if !ok || cover.Field != "cover" {
+		t.Errorf("cover image = %+v (found %v)", cover, ok)
+	}
+}
+
+func TestResolvesFindsImagesWhereThePageWouldLookForThem(t *testing.T) {
+	s := open(t, seed(t, map[string][]byte{
+		"omasiv.yml":                    []byte(rulesSiteConfig),
+		"static/images/a b.png":         []byte("x"),
+		"public/logo.svg":               []byte("x"),
+		"content/posts/bundle/index.md": []byte("---\ntitle: B\n---\n"),
+		"content/posts/bundle/pic.jpg":  []byte("x"),
+	}))
+	snap := snapOf(t, s)
+	targets := []schema.Media{{Name: "default", Input: "static/images", Output: "/images", Storage: schema.StorageRepo}}
+	cases := map[string]bool{
+		"/images/a%20b.png":          true,  // the media output path, URL-decoded
+		"/logo.svg":                  true,  // public/
+		"pic.jpg":                    true,  // relative to the bundle's folder
+		"../posts/pic.jpg":           false, // climbs out of the bundle and finds nothing
+		"/images/none.png":           false,
+		"https://cdn.example/a.png":  true, // external: not checked
+		"data:image/png;base64,AAAA": true,
+		"{{ .Site.Logo }}":           true,  // templated: not checked
+		"/images/%zz.png":            false, // not a valid escape
+	}
+	for src, want := range cases {
+		got, err := resolves(snap.Main, targets, "content/posts/bundle/index.md", src)
+		if err != nil {
+			t.Fatalf("%q: %v", src, err)
+		}
+		if got != want {
+			t.Errorf("%q resolves = %v, want %v", src, got, want)
+		}
+	}
+}

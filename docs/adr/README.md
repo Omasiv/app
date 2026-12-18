@@ -85,3 +85,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0077](0077-reader-subscriptions-in-the-repository.md) | Reader subscriptions in the Reader repository | accepted | 2026-12-17 |
 | [0078](0078-reader-repository-sync.md) | Reader repository sync | accepted | 2026-12-18 |
 | [0079](0079-reader-opml-import.md) | Importing an OPML file into the Reader repository | accepted | 2026-12-18 |
+| [0080](0080-validation-rules-and-missing-images.md) | Validation rules and missing images in the site overview | accepted | 2026-12-18 |

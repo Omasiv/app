@@ -1,12 +1,14 @@
 package wire
 
-// OverviewIssue is one thing on the site that needs attention (ADR 0063). Check says which: "draft", "seo", "largeImage"
-// or "brokenLink". HasRef says whether Ref is set; Draft is the draft's name for a "draft" issue.
+// OverviewIssue is one thing on the site that needs attention (ADR 0063, 0080). Check says which: "draft", "seo",
+// "validation", "missingImage", "largeImage" or "brokenLink". HasRef says whether Ref is set; Draft is the draft's name for
+// a "draft" issue; Field is the dotted path of the field for "validation" and for an image in a field.
 type OverviewIssue struct {
 	Check  string   `json:"check"`
 	HasRef bool     `json:"hasRef"`
 	Ref    EntryRef `json:"ref"`
 	File   string   `json:"file"`
+	Field  string   `json:"field"`
 	Title  string   `json:"title"`
 	Detail string   `json:"detail"`
 	Draft  string   `json:"draft"`

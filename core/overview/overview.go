@@ -25,10 +25,12 @@ import (
 
 // Checks, as Issue.Check names them.
 const (
-	CheckDraft      = "draft"      // a draft saved more than OldDraftDays ago
-	CheckSEO        = "seo"        // an entry whose description field is empty
-	CheckLargeImage = "largeImage" // an image in a repository media folder over LargeImageBytes
-	CheckBrokenLink = "brokenLink" // an internal link to an entry that does not exist
+	CheckDraft        = "draft"        // a draft saved more than OldDraftDays ago
+	CheckSEO          = "seo"          // an entry whose description field is empty
+	CheckValidation   = "validation"   // an entry a field rule rejects: required, min, max, pattern or unique (ADR 0080)
+	CheckMissingImage = "missingImage" // an image an entry refers to that is not in the site (ADR 0080)
+	CheckLargeImage   = "largeImage"   // an image in a repository media folder over LargeImageBytes
+	CheckBrokenLink   = "brokenLink"   // an internal link to an entry that does not exist
 )
 
 const (
@@ -48,6 +50,8 @@ type Issue struct {
 	Title  string
 	Detail string
 	Draft  string // the draft's name, for draft
+	// Field is the dotted path of the field, for validation and for an image in a field ("" for the body).
+	Field string
 	// Size is a large image's size in bytes.
 	Size int64
 }
@@ -95,13 +99,15 @@ func Build(s *site.Site, snap content.Snapshot, now time.Time) (Overview, error)
 	if err != nil {
 		return Overview{}, err
 	}
-	seo, entries, skipped, truncated, err := missingDescriptions(snap, sch)
+	seo, validation, missing, entries, skipped, truncated, err := entryChecks(snap, sch)
 	if err != nil {
 		return Overview{}, err
 	}
 	out.Entries, out.Skipped = entries, skipped
 	out.Truncated = out.Truncated || truncated
 	out.Issues = append(out.Issues, capped(seo)...)
+	out.Issues = append(out.Issues, capped(validation)...)
+	out.Issues = append(out.Issues, capped(missing)...)
 
 	images, unmeasured := largeImages(snap.Main, sch.Media)
 	out.Unmeasured = unmeasured
@@ -177,39 +183,6 @@ func descriptionField(c schema.Collection) string {
 		}
 	}
 	return ""
-}
-
-// missingDescriptions flags entries whose description is empty, in collections that have a description field. It
-// counts every entry listed, and the entries it could not open.
-func missingDescriptions(snap content.Snapshot, sch schema.Schema) (issues []Issue, entries, skipped int, truncated bool, err error) {
-	issues = []Issue{}
-	for _, c := range sch.Collections {
-		list, err := content.Entries(snap, c, content.MaxEntries)
-		if err != nil {
-			return nil, 0, 0, false, err
-		}
-		truncated = truncated || list.Truncated
-		field := descriptionField(c)
-		for _, sum := range list.Entries {
-			entries++
-			if field == "" {
-				continue
-			}
-			e, err := content.Open(snap, c, sum.Ref.Path)
-			if err != nil {
-				skipped++
-				continue
-			}
-			if v, _ := e.Fields[field].(string); strings.TrimSpace(v) != "" {
-				continue
-			}
-			issues = append(issues, Issue{
-				Check: CheckSEO, Ref: content.Ref{Collection: c.Name, Path: sum.Ref.Path},
-				Title: sum.Title, Detail: "No description",
-			})
-		}
-	}
-	return issues, entries, skipped, truncated, nil
 }
 
 var imageExts = map[string]bool{

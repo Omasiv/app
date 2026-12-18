@@ -617,6 +617,7 @@ struct OverviewIssue: Codable, Equatable {
     let hasRef: Bool
     let ref: EntryRef
     let file: String
+    let field: String
     let title: String
     let detail: String
     let draft: String
@@ -903,6 +904,12 @@ struct SyncState: Codable, Equatable {
     let pending: Int64
     let revision: String
     let conflicts: [SyncConflict]
+}
+
+struct ValidationIssue: Codable, Equatable {
+    let field: String
+    let rule: String
+    let message: String
 }
 
 struct ConflictDetail: Codable, Equatable {
