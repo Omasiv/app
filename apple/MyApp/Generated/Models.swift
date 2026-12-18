@@ -944,6 +944,30 @@ struct SiteFeedStatus: Codable, Equatable {
     let collections: [String]
 }
 
+struct ConfigFeedStatus: Codable, Equatable {
+    let generator: String
+    let file: String
+    let supported: Bool
+    let problem: String
+    let title: String
+    let description: String
+    let descriptionEditable: Bool
+    let feedOn: Bool
+    let feedPath: String
+    let robotsOn: Bool
+    let robotsEditable: Bool
+    let sitemapOn: Bool
+    let sitemapEditable: Bool
+}
+
+struct ConfigFeedDesired: Codable, Equatable {
+    let title: String
+    let description: String
+    let feedOn: Bool
+    let robotsOn: Bool
+    let sitemapOn: Bool
+}
+
 struct SyncConflict: Codable, Equatable {
     let path: String
     let local: String

@@ -28,3 +28,30 @@ type SiteFeedStatus struct {
 	Settings    SiteFeedSettings `json:"settings"`
 	Collections []string         `json:"collections"`
 }
+
+// ConfigFeedStatus is Value for ConfigFeedStatus: a Hugo or Zola site's feed, robots.txt and sitemap settings, read from
+// its config (ADR 0084). A setting the generator does not offer is not editable.
+type ConfigFeedStatus struct {
+	Generator           string `json:"generator"`
+	File                string `json:"file"`
+	Supported           bool   `json:"supported"`
+	Problem             string `json:"problem"`
+	Title               string `json:"title"`
+	Description         string `json:"description"`
+	DescriptionEditable bool   `json:"descriptionEditable"`
+	FeedOn              bool   `json:"feedOn"`
+	FeedPath            string `json:"feedPath"`
+	RobotsOn            bool   `json:"robotsOn"`
+	RobotsEditable      bool   `json:"robotsEditable"`
+	SitemapOn           bool   `json:"sitemapOn"`
+	SitemapEditable     bool   `json:"sitemapEditable"`
+}
+
+// ConfigFeedDesired is the state a save asks for. Every value is sent; the core writes only the ones that differ.
+type ConfigFeedDesired struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	FeedOn      bool   `json:"feedOn"`
+	RobotsOn    bool   `json:"robotsOn"`
+	SitemapOn   bool   `json:"sitemapOn"`
+}

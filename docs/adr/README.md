@@ -89,3 +89,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0081](0081-rules-from-decap-and-pages-cms-and-the-publish-gate.md) | Rules from Decap and Pages CMS, and blocking a publish that breaks them | accepted | 2026-12-18 |
 | [0082](0082-gitlab-sign-in.md) | GitLab sign-in (gitlab.com) | accepted | 2026-12-18 |
 | [0083](0083-site-feed-and-robots.md) | Site feed and robots.txt for Astro sites | accepted | 2026-12-18 |
+| [0084](0084-feed-and-robots-for-hugo-and-zola.md) | Feed, robots.txt and sitemap settings for Hugo and Zola | accepted | 2026-12-18 |
