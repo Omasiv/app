@@ -1,0 +1,95 @@
+# AGENTS.md
+
+Instructions for any coding agent (Claude Code, Codex, Copilot, Gemini, etc.) working in this repo. Humans: this is a good orientation too.
+
+## 1. Before you start: read the handoff
+
+1. Read `.handoff/README.md` (the protocol) and the **newest** file in `.handoff/` (highest number). It says where the last session stopped, what's in flight and what to do next.
+2. Run its "Verify" commands before changing anything.
+3. If the handoff and the code disagree, trust the code, and say so in your own handoff.
+4. `.handoff/` is gitignored on purpose. Never commit it, never move its contents into tracked files unless asked.
+
+## 2. What this project is
+
+`omasiv` (Finnish *oma* + *sivu*, "my page") is a git-backed Markdown CMS for static sites, with a Go core and native Swift shells. There is no backend server: the core talks git directly to GitHub, GitLab, Bitbucket or any git host. The core also covers the Library (notes, scratchpad, saved items, maps), the Reader (feeds and their repository), publishing, deploy providers and sign-ins.
+
+Start with `docs/README.md`. Read `docs/philosophy.md` ("File over App"): every decision follows it as closely as it can. `docs/adr/README.md` indexes the durable decisions; the newest one is the place to find out what is current.
+
+## 3. Layout
+
+| Path | Rule |
+|---|---|
+| `core/` | All logic. Go module `github.com/Omasiv/app/core`, joined to the root `go.work`. **No cgo, no OS-specific code, no UI.** Build tags `nodynamic,wasm2go` on every Go command (ADR 0058; `core/media/codec_tags.go` guards them) |
+| `core/api/` | The public surface for the shells. JSON-serialisable types, basic types only at the bridge (ADR 0010) |
+| `core/bridge/` | The functions the Swift shell calls. Each returns a `Reply{Code, Message, Path, Ref, Draft, DetailJSON, Value}`; structured values cross as JSON strings. Errors map to wire codes in `reply.go` |
+| `core/wire/` | Wire shapes, generated to Swift by `core/cmd/gen-swift`. Maps and pointers are not allowed in wire types |
+| `core/repo/` | The git layer: worktree-less, partial clone, commits built as trees, `Push` and `PushWithRetry` (ADR 0003) |
+| `core/account/` | Account slots: a named repository under the data directory, with its setting file (never a token) and its remote attach, set, unlink and remove |
+| `core/library/`, `core/notes/`, `core/clip/` | Library content, Markdown notes with YAML frontmatter, and article and Hacker News clipping |
+| `core/reader/` | Feeds, OPML subscriptions, refresh, scheduling and discovery. Device state (items, read marks, fetches) stays on the device |
+| `core/subscriptions/` | The Reader's subscriptions in its repository: reads at the branch tip, one commit per change (ADR 0077), sync (ADR 0078) and one-off OPML import (ADR 0079) |
+| `core/filesync/` | The shared sync of a repository of whole-file records: per-file three-way compare, clashes resolved by side, writes held for the sync. The library and the Reader both use it (ADR 0075, 0078) |
+| `core/maps/`, `core/overview/`, `core/search/`, `core/sitecopy/` | Maps, site overview, search and site copy |
+| `core/internal/testgit` | In-process smart-HTTP git server for tests; `core/internal/fakepds` is an in-process atproto PDS |
+| `core/cmd/gen-swift` | Generates Swift from `core/wire`; `pnpm core:gen` regenerates `apple/MyApp/Generated/Models.swift` |
+| `apple/` | Native Swift shell. The Xcode project and most of `apple/MyApp/` are not yet tracked; see section 5 |
+| `docs/` | Philosophy, ADRs, design notes, guides and milestone plans |
+| `spec/`, `site/`, `brand/` | The schema and fixture sites, the Astro site, and the brand pack |
+
+## 4. Commands
+
+Run from the repo root unless noted.
+
+```sh
+pnpm core:build          # go build ./... with CGO_ENABLED=0
+pnpm core:vet            # go vet ./...
+pnpm core:test           # go test ./... (all packages must pass)
+pnpm core:format:check   # gofmt -l must print nothing
+pnpm core:gen            # regenerate Swift from core/wire
+pnpm core:gen:check      # fail if the generated Swift is stale
+pnpm test                # core:vet + core:test
+pnpm check               # format check + tests + site build
+pnpm core:lint           # golangci-lint inside core/ (go.work points there); must report 0 issues
+cd core && go mod tidy -diff                              # the module files must already be tidy
+swiftc -parse apple/MyApp/Generated/Models.swift          # the generated Swift must parse
+```
+
+Before a change is called done, run the full set: `pnpm core:gen`, `pnpm core:gen:check`, the `swiftc -parse` check, `pnpm core:format:check`, `pnpm core:vet`, the lint, `go mod tidy -diff`, `pnpm core:build` and `pnpm core:test`. Report the real results.
+
+Toolchain: Go 1.26.1 (see `go.work`), pnpm, golangci-lint, Xcode for the Swift shell.
+
+## 5. Hard rules
+
+1. **Keep `core/` cgo-free and OS-free.** Anything that needs the OS becomes an interface in core, implemented by the shell (ADR 0011).
+2. **Git is the sync layer** (ADR 0003). Work is written as local commits, and the network is touched only by an explicit sync or push. Always fetch and compare before pushing; don't rely on push errors.
+3. **Worktree-less git.** Read from the object database and write commits by building trees. Don't add code paths that need a checked-out worktree.
+4. **Never mangle user files.** Edits to user content change only what they must. Unchanged files stay byte-identical, with a golden test for each format change.
+5. **Secrets stay in the shell.** The core never stores tokens, keys, app secrets or sessions; the shell keeps them in its own secret store (ADR 0011). Each call receives what it needs from the shell (the bridge takes username and token per call). Never write them to git config, logs, fixtures or test output. Never commit `.p8`, `.env` or `Brand/`.
+6. **No network in unit tests.** Use `core/internal/testgit` and `core/internal/fakepds`, or an `httptest` server. Real-host tests are opt-in behind environment variables.
+7. **Bridge changes** touch `core/bridge`, `core/wire`, the regenerated Swift (`pnpm core:gen`) and the reply codes in `reply.go` together. A new wire type needs `gen-swift` to accept it.
+8. **Dependencies are pinned** and must be licence-compatible with AGPL-3.0-or-later. Ask before adding anything large.
+9. **Decisions go in ADRs.** A change to architecture, data format, a public interface or a sync rule gets an ADR in `docs/adr/` before the code lands. Use `docs/adr/TEMPLATE.md`, take the next number, and add a row to `docs/adr/README.md`. A later ADR supersedes an earlier one; don't rewrite an accepted decision.
+10. **UI is last.** The core comes first: a feature is finished in core, with tests, before any shell screen is built for it.
+
+## 6. Commits, branches and what you may touch
+
+- Work on `dev`. Never touch `main`. Never force-push.
+- Commit only when the user says "commit this" or "commit". Stage by explicit path, never `git add -A`.
+- Never stage or commit the user's untracked files: `apple/MyApp/ContentView.swift`, `apple/MyApp/MyApp.swift`, `apple/Omasiv-Info.plist`, `apple/apple.xcodeproj/`, `go.work.sum`. Leave them as they are.
+- Push only when asked.
+- Subjects are Conventional Commits, scoped, imperative: `feat(reader): subscriptions live in the Reader repository (ADR 0077)`. Name the ADR in the subject when there is one.
+- "Build X" or "start on X" means: build it, run the checks, write the ADR and its index row, and leave the work uncommitted for the user to review.
+- If a `git commit` is refused by the auto-mode check, don't route around it with another tool or a script.
+- Destructive `xcodebuild` subcommands (`clean`, archive export with a signing change) are blocked by a hook in this repo.
+
+## 7. Conventions
+
+- Go: `gofmt` clean, `go vet` clean, errors wrapped with `%w`, table-driven tests, no global state in core (pass dependencies in). The one exception is package-level locks that serialise writes (`writeMu` in `core/library` and `core/subscriptions`).
+- Writes to a repository go through its write lock for the whole read, check and commit.
+- Scratch files go in `/private/tmp/claude-501/s/074954090540/scratchpad`, not `/tmp`. Transient logs use `$TMPDIR`, removed after use.
+- On macOS, in-place edits use `perl -pi -e` or `python3`; `sed -i` without an empty suffix fails.
+- In zsh, quote globs such as `--include='*.go'`.
+
+## 8. Ending a session
+
+Write a new handoff before you stop, following `.handoff/README.md`: what you did, what's verified (commands and results), what's broken or half-done, decisions made, and the next 1–3 concrete steps. If you made a lasting decision, also record it in `docs/` (an ADR), because `.handoff/` isn't committed.
