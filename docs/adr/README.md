@@ -96,3 +96,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0088](0088-build-marker-for-deploy-status.md) | Build marker for deploy status | accepted | 2026-12-18 |
 | [0089](0089-seo-completion.md) | SEO completion: sharing tags, the Astro sitemap and collection SEO fields | accepted | 2026-12-18 |
 | [0090](0090-collections-from-the-app.md) | Creating and editing collections from the app | accepted | 2026-12-18 |
+| [0091](0091-reader-explore.md) | Reader Explore: curated lists and the Standard.site directory, fetched at runtime (core) | accepted | 2026-12-18 |

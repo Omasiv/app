@@ -149,6 +149,45 @@ struct DevtoSignedIn: Codable, Equatable {
     let account: String
 }
 
+struct ExploreSource: Codable, Equatable {
+    let id: String
+    let title: String
+    let description: String
+    let group: String
+    let url: String
+    let license: String
+    let builtIn: Bool
+}
+
+struct ExploreFeed: Codable, Equatable {
+    let url: String
+    let title: String
+    let folder: String
+}
+
+struct ExploreList: Codable, Equatable {
+    let source: ExploreSource
+    let feeds: [ExploreFeed]
+    let fetchedAt: String
+    let stale: Bool
+}
+
+struct ExplorePublication: Codable, Equatable {
+    let name: String
+    let description: String
+    let siteURL: String
+    let address: String
+}
+
+struct ExplorePage: Codable, Equatable {
+    let publications: [ExplorePublication]
+    let cursor: String
+}
+
+struct ExploreFollowed: Codable, Equatable {
+    let added: Int64
+}
+
 struct FediverseCollection: Codable, Equatable {
     let name: String
     let post: String
