@@ -65,7 +65,8 @@ public final class AppModel {
 
     /// Clones a new site and adds it to the list. The site is kept only when the clone succeeds; a partial clone is
     /// removed. The address must be https. A live address is optional; when given it must be http or https.
-    public func addSite(url: String, name: String, liveURL: String, progress: @escaping @Sendable (SyncProgress) -> Void) async throws -> Site {
+    public func addSite(url: String, name: String, branch: String = Site.defaultBranch, prefix: String = Site.defaultPrefix,
+                        liveURL: String, progress: @escaping @Sendable (SyncProgress) -> Void) async throws -> Site {
         let address = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsed = URL(string: address), parsed.scheme == "https", let host = parsed.host, !host.isEmpty else {
             throw OmasivError(code: "invalid", message: "Enter an https address for the repository.")
@@ -74,15 +75,25 @@ public final class AppModel {
         if !live.isEmpty && !LiveAddress.isValid(live) {
             throw OmasivError(code: "invalid", message: "The live address must start with http:// or https://.")
         }
+        let publishBranch = branch.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Self.isValidRef(publishBranch) else {
+            throw OmasivError(code: "invalid", message: "Enter the branch the site publishes from, such as main.")
+        }
+        let draftFolder = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Self.isValidRef(draftFolder), !draftFolder.hasPrefix("/"), !draftFolder.hasSuffix("/") else {
+            throw OmasivError(code: "invalid", message: "Enter the folder for drafts, such as omasiv.")
+        }
         let given = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let site = Site(name: given.isEmpty ? Self.defaultName(for: parsed) : given, url: address, liveURL: live.isEmpty ? nil : live)
+        let site = Site(name: given.isEmpty ? Self.defaultName(for: parsed) : given, url: address, liveURL: live.isEmpty ? nil : live,
+                        branch: publishBranch, prefix: draftFolder)
         do {
             try await client.clone(site, progress: progress)
         } catch {
             try? FileManager.default.removeItem(at: await client.folder(for: site))
             throw error
         }
-        state.upsert(SyncedSite(id: site.id, name: site.name, url: site.url, liveURL: site.liveURL, updatedAt: Date()))
+        state.upsert(SyncedSite(id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
+                                branch: site.branch, prefix: site.prefix, updatedAt: Date()))
         try await syncNow()
         return site
     }
@@ -113,7 +124,9 @@ public final class AppModel {
 
     private func publish() {
         accounts = state.activeAccounts
-        sites = state.activeSites.map { Site(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL) }
+        sites = state.activeSites.map {
+            Site(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL, branch: $0.branch, prefix: $0.prefix)
+        }
     }
 
     private var localFile: URL {
@@ -138,8 +151,14 @@ public final class AppModel {
         let old = (try? legacy.load()) ?? []
         let epoch = Date(timeIntervalSince1970: 0)
         return DeviceState(sites: old.map {
-            SyncedSite(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL, updatedAt: epoch)
+            SyncedSite(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL,
+                       branch: $0.branch, prefix: $0.prefix, updatedAt: epoch)
         })
+    }
+
+    /// A branch or folder name the core accepts: no spaces, control characters or the characters git refuses.
+    static func isValidRef(_ value: String) -> Bool {
+        !value.isEmpty && value.rangeOfCharacter(from: CharacterSet(charactersIn: " \t\n~^:?*[\\")) == nil
     }
 
     static func defaultName(for url: URL) -> String {

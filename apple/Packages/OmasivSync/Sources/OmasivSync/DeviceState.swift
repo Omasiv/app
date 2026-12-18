@@ -28,16 +28,44 @@ public struct SyncedSite: Codable, Equatable, Identifiable, Sendable {
     /// The public address of the deployed site, when the user gave one (http or https).
     public var liveURL: String?
     public var updatedAt: Date
+    /// The branch the site publishes from.
+    public var branch: String
+    /// The drafts folder prefix.
+    public var prefix: String
     /// True once the site has been removed. The record is kept so the removal reaches the other devices.
     public var removed: Bool
 
-    public init(id: UUID, name: String, url: String, liveURL: String? = nil, updatedAt: Date, removed: Bool = false) {
+    public static let defaultBranch = "main"
+    public static let defaultPrefix = "omasiv"
+
+    public init(id: UUID, name: String, url: String, liveURL: String? = nil, branch: String = defaultBranch,
+                prefix: String = defaultPrefix, updatedAt: Date, removed: Bool = false) {
         self.id = id
         self.name = name
         self.url = url
         self.liveURL = liveURL
+        self.branch = branch
+        self.prefix = prefix
         self.updatedAt = updatedAt
         self.removed = removed
+    }
+
+    /// Records written before the branch and prefix were kept decode with the defaults.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        url = try c.decode(String.self, forKey: .url)
+        liveURL = try c.decodeIfPresent(String.self, forKey: .liveURL)
+        branch = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .branch), Self.defaultBranch)
+        prefix = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .prefix), Self.defaultPrefix)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        removed = try c.decode(Bool.self, forKey: .removed)
+    }
+
+    private static func orDefault(_ value: String?, _ fallback: String) -> String {
+        guard let value, !value.trimmingCharacters(in: .whitespaces).isEmpty else { return fallback }
+        return value
     }
 }
 
@@ -87,7 +115,8 @@ public struct DeviceState: Codable, Equatable, Sendable {
     }
 
     private static func sitePrecedes(_ x: SyncedSite, _ y: SyncedSite) -> Bool {
-        (x.updatedAt, x.removed ? 1 : 0, x.name, x.url, x.liveURL ?? "") < (y.updatedAt, y.removed ? 1 : 0, y.name, y.url, y.liveURL ?? "")
+        (x.updatedAt, x.removed ? 1 : 0, x.name, x.url, x.liveURL ?? "", x.branch + "\u{1}" + x.prefix)
+            < (y.updatedAt, y.removed ? 1 : 0, y.name, y.url, y.liveURL ?? "", y.branch + "\u{1}" + y.prefix)
     }
 
     private static func pickLatest<T, K: Hashable>(

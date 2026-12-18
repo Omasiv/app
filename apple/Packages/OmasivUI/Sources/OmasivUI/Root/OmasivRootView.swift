@@ -17,7 +17,7 @@ public struct OmasivRootView: View {
         } else if model.sites.isEmpty {
             OnboardingView(model: model)
         } else {
-            SiteListView(model: model)
+            SitesHome(model: model)
         }
     }
 }

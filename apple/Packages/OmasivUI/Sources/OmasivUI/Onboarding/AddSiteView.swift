@@ -9,11 +9,12 @@ public struct AddSiteView: View {
     let host: String?
     var onAdded: (() -> Void)?
 
-    @Environment(\.dismiss) private var dismiss
     @State private var repos: RepoList?
     @State private var choice = ""
     @State private var address = ""
     @State private var name = ""
+    @State private var branch = Site.defaultBranch
+    @State private var folder = Site.defaultPrefix
     @State private var liveAddress = ""
     @State private var loadingRepos = false
     @State private var listProblem: String?
@@ -67,6 +68,20 @@ public struct AddSiteView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         TextField("Name", text: $name, prompt: Text("Optional").foregroundStyle(.secondary))
+                            .multilineTextAlignment(.leading)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Publish branch")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        TextField("Branch", text: $branch, prompt: Text("main").foregroundStyle(.secondary))
+                            .multilineTextAlignment(.leading)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Drafts folder")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        TextField("Folder", text: $folder, prompt: Text("omasiv").foregroundStyle(.secondary))
                             .multilineTextAlignment(.leading)
                     }
                     VStack(alignment: .leading, spacing: 4) {
@@ -136,6 +151,7 @@ public struct AddSiteView: View {
         guard value != Self.typedAddress, let repo = repos?.repositories.first(where: { $0.cloneURL == value }) else { return }
         address = repo.cloneURL
         name = String(repo.fullName.split(separator: "/").last ?? Substring(repo.fullName))
+        if !repo.defaultBranch.isEmpty { branch = repo.defaultBranch }
     }
 
     private func loadRepos() async {
@@ -160,11 +176,10 @@ public struct AddSiteView: View {
         problem = nil
         defer { busy = false }
         do {
-            _ = try await model.addSite(url: chosenURL, name: name, liveURL: liveAddress) { p in
+            _ = try await model.addSite(url: chosenURL, name: name, branch: branch, prefix: folder, liveURL: liveAddress) { p in
                 Task { @MainActor in progress = p }
             }
             onAdded?()
-            dismiss()
         } catch {
             problem = AppModel.describe(error)
         }

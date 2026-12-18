@@ -68,3 +68,20 @@ struct DataFolderTests {
         #endif
     }
 }
+
+@Suite("Site branch and folder")
+struct SiteBranchTests {
+    @Test func aRecordWithoutABranchPublishesFromMainWithTheOmasivFolder() throws {
+        let json = #"{"id":"00000000-0000-0000-0000-00000000000A","name":"blog","url":"https://github.com/a/b.git"}"#
+        let site = try JSONDecoder().decode(Site.self, from: Data(json.utf8))
+        #expect(site.branch == "main")
+        #expect(site.prefix == "omasiv")
+    }
+
+    @Test func aRecordWithAnEmptyBranchGetsTheDefault() throws {
+        let json = #"{"id":"00000000-0000-0000-0000-00000000000A","name":"blog","url":"https://github.com/a/b.git","branch":"  ","prefix":""}"#
+        let site = try JSONDecoder().decode(Site.self, from: Data(json.utf8))
+        #expect(site.branch == "main")
+        #expect(site.prefix == "omasiv")
+    }
+}

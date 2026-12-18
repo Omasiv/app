@@ -154,3 +154,13 @@ struct SynchronizableSecretsTests {
         #expect(try secrets.load(account: "github.com") == nil)
     }
 }
+
+@Suite("Synced site decoding")
+struct SyncedSiteDecodingTests {
+    @Test func aRecordFromBeforeTheBranchWasKeptDecodesWithTheDefaults() throws {
+        let json = #"{"id":"00000000-0000-0000-0000-00000000000A","name":"blog","url":"https://github.com/a/b.git","updatedAt":0,"removed":false}"#
+        let site = try JSONDecoder().decode(SyncedSite.self, from: Data(json.utf8))
+        #expect(site.branch == "main")
+        #expect(site.prefix == "omasiv")
+    }
+}

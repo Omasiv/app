@@ -61,7 +61,7 @@ public actor SiteClient {
         let (user, token) = try await auth(for: site.host)
         let dir = folder(for: site).path
         return try await Task.detached {
-            try CoreReply.value(SiteOverview.self, from: BridgeSiteOverview(dir, "", "", user, token))
+            try CoreReply.value(SiteOverview.self, from: BridgeSiteOverview(dir, site.branch, site.prefix, user, token))
         }.value
     }
 
@@ -70,7 +70,7 @@ public actor SiteClient {
         let (user, token) = try await auth(for: site.host)
         let dir = folder(for: site).path
         return try await Task.detached {
-            try CoreReply.value([Collection].self, from: BridgeCollections(dir, "", "", user, token))
+            try CoreReply.value([Collection].self, from: BridgeCollections(dir, site.branch, site.prefix, user, token))
         }.value
     }
 
@@ -79,7 +79,7 @@ public actor SiteClient {
         let (user, token) = try await auth(for: site.host)
         let dir = folder(for: site).path
         return try await Task.detached {
-            try CoreReply.value(EntryList.self, from: BridgeEntries(dir, "", "", user, token, collection, limit))
+            try CoreReply.value(EntryList.self, from: BridgeEntries(dir, site.branch, site.prefix, user, token, collection, limit))
         }.value
     }
 

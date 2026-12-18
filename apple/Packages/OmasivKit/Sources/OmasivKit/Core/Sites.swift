@@ -8,12 +8,37 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
     public var url: String
     /// The public address of the deployed site, when given (http or https). Optional, so older records still decode.
     public var liveURL: String?
+    /// The branch the site publishes from. Records from before the branch was asked for publish from `defaultBranch`.
+    public var branch: String
+    /// The folder that holds drafts: each draft is a branch under `<prefix>/drafts/` (ADR 0043).
+    public var prefix: String
 
-    public init(id: UUID = UUID(), name: String, url: String, liveURL: String? = nil) {
+    public static let defaultBranch = "main"
+    public static let defaultPrefix = "omasiv"
+
+    public init(id: UUID = UUID(), name: String, url: String, liveURL: String? = nil,
+                branch: String = defaultBranch, prefix: String = defaultPrefix) {
         self.id = id
         self.name = name
         self.url = url
         self.liveURL = liveURL
+        self.branch = branch
+        self.prefix = prefix
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        url = try c.decode(String.self, forKey: .url)
+        liveURL = try c.decodeIfPresent(String.self, forKey: .liveURL)
+        branch = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .branch), Self.defaultBranch)
+        prefix = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .prefix), Self.defaultPrefix)
+    }
+
+    private static func orDefault(_ value: String?, _ fallback: String) -> String {
+        guard let value, !value.trimmingCharacters(in: .whitespaces).isEmpty else { return fallback }
+        return value
     }
 
     /// The git host, e.g. "github.com". "" when the URL has none.
