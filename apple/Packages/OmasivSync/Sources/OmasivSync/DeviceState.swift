@@ -32,6 +32,10 @@ public struct SyncedSite: Codable, Equatable, Identifiable, Sendable {
     public var branch: String
     /// The drafts folder prefix.
     public var prefix: String
+    /// The deploy host (a DeployHost raw value), when set. The host's token is kept in the keychain, not here.
+    public var deployHost: String?
+    /// The project on the deploy host, when set.
+    public var deployProject: String?
     /// True once the site has been removed. The record is kept so the removal reaches the other devices.
     public var removed: Bool
 
@@ -39,13 +43,16 @@ public struct SyncedSite: Codable, Equatable, Identifiable, Sendable {
     public static let defaultPrefix = "omasiv"
 
     public init(id: UUID, name: String, url: String, liveURL: String? = nil, branch: String = defaultBranch,
-                prefix: String = defaultPrefix, updatedAt: Date, removed: Bool = false) {
+                prefix: String = defaultPrefix, deployHost: String? = nil, deployProject: String? = nil,
+                updatedAt: Date, removed: Bool = false) {
         self.id = id
         self.name = name
         self.url = url
         self.liveURL = liveURL
         self.branch = branch
         self.prefix = prefix
+        self.deployHost = deployHost
+        self.deployProject = deployProject
         self.updatedAt = updatedAt
         self.removed = removed
     }
@@ -59,6 +66,8 @@ public struct SyncedSite: Codable, Equatable, Identifiable, Sendable {
         liveURL = try c.decodeIfPresent(String.self, forKey: .liveURL)
         branch = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .branch), Self.defaultBranch)
         prefix = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .prefix), Self.defaultPrefix)
+        deployHost = try c.decodeIfPresent(String.self, forKey: .deployHost)
+        deployProject = try c.decodeIfPresent(String.self, forKey: .deployProject)
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
         removed = try c.decode(Bool.self, forKey: .removed)
     }

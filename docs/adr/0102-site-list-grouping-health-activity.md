@@ -35,7 +35,7 @@ What Omasiv already has:
    Overview results are cached per site and refreshed when the site is fetched, because a cold load needs one overview
    per site. Red is `conflictCount > 0`; amber is `issues.count > 0`.
 
-2. **Deploy failure (red).** Pending. Needs a core change: a bridge call that reports the last build of a site's deploy host. The
+2. **Deploy failure (red).** Built in ADR 0103 (core bridge and shell). Originally it needed a core change: a bridge call that reports the last build of a site's deploy host. The
    site stores its deploy host and project in the shell (like its branch), and the call takes the host token per call.
    It makes network calls, so the list does not run it on every load; it runs on fetch or on demand.
    - Option A (proposed): add `SiteDeployStatus` to `core/bridge` with a wire type; it reads the provider's latest build.

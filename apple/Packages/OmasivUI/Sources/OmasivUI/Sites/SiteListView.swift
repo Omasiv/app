@@ -13,13 +13,13 @@ public struct SiteListView: View {
     }
 
     public var body: some View {
-        let groups = SiteGroups.make(sites: model.sites, health: model.health)
+        let groups = SiteGroups.make(sites: model.sites, health: model.health, deploy: model.deploy)
         List {
             ForEach(groups) { group in
                 Section {
                     ForEach(group.sites) { site in
                         NavigationLink(value: site) {
-                            SiteRow(site: site, health: model.health[site.id])
+                            SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id])
                         }
                     }
                 } header: {
@@ -35,7 +35,7 @@ public struct SiteListView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
-                    Task { await model.refreshHealth() }
+                    Task { await model.refreshHealth(includeDeploy: true) }
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
@@ -80,6 +80,7 @@ enum Columns {
 struct SiteRow: View {
     let site: Site
     let health: SiteHealth?
+    let deploy: DeployHealth?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -90,11 +91,38 @@ struct SiteRow: View {
                 Text(site.host.isEmpty ? site.url : site.host)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let deployLine {
+                    Text(deployLine.text)
+                        .font(.caption)
+                        .foregroundStyle(deployLine.failed ? .red : .secondary)
+                        .lineLimit(1)
+                }
             }
             Spacer()
             counts
         }
         .padding(.vertical, 4)
+    }
+
+    /// The last deploy on the publish branch, as one line under the host. Nil for a site with no deploy host.
+    private var deployLine: (text: String, failed: Bool)? {
+        guard site.deployHost != nil else { return nil }
+        switch deploy {
+        case .status(let s) where s.known:
+            switch s.status {
+            case "failure": return ("Last deploy failed", true)
+            case "success": return ("Last deploy succeeded", false)
+            case "active": return ("Deploying", false)
+            case "canceled": return ("Last deploy was canceled", false)
+            default: return ("Last deploy: \(s.status)", false)
+            }
+        case .status:
+            return ("No deploys of \(site.branch) yet", false)
+        case .unavailable(let reason):
+            return (reason, false)
+        case nil:
+            return ("Deploy not checked", false)
+        }
     }
 
     @ViewBuilder

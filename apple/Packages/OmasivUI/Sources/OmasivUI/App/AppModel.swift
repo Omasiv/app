@@ -14,6 +14,8 @@ public final class AppModel {
     public private(set) var health: [UUID: SiteHealth] = [:]
     /// Sites whose overview read has not finished yet, so a slow read is not started again.
     private var healthReading: Set<UUID> = []
+    /// Each site's last deploy on the publish branch, from the last Refresh that asked for deploys.
+    public private(set) var deploy: [UUID: DeployHealth] = [:]
     /// False until the state has been read and merged with iCloud.
     public private(set) var loaded = false
     public private(set) var problem: String?
@@ -115,7 +117,8 @@ public final class AppModel {
     public func resetDevData() async throws {
         for site in state.activeSites {
             state.upsert(SyncedSite(id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
-                                    branch: site.branch, prefix: site.prefix, updatedAt: Date(), removed: true))
+                                    branch: site.branch, prefix: site.prefix, deployHost: site.deployHost,
+                                    deployProject: site.deployProject, updatedAt: Date(), removed: true))
         }
         try await syncNow()
         let shell = dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
@@ -129,7 +132,9 @@ public final class AppModel {
 
     /// Reads each site's overview from this device, for the list's columns and grouping. Makes no network calls. Each
     /// site's counts appear as soon as they are read, and a site that takes too long (or is not set up here) shows why.
-    public func refreshHealth() async {
+    /// Reads each site's overview. With includeDeploy, also asks each site's deploy host for its last build on the publish
+    /// branch (ADR 0103). The list calls it without deploys when it appears; the Refresh button asks for them too.
+    public func refreshHealth(includeDeploy: Bool = false) async {
         let current = sites.filter { !healthReading.contains($0.id) }
         let client = self.client
         for site in current { healthReading.insert(site.id) }
@@ -147,6 +152,29 @@ public final class AppModel {
                     await self.setHealth(value, for: site.id)
                 }
             }
+            guard includeDeploy else { return }
+            for site in current where site.deployHost != nil {
+                group.addTask {
+                    let value = await AppModel.race(AppModel.healthTimeout,
+                                                    fallback: .unavailable("Reading the deploy took too long.")) {
+                        await Self.readDeploy(site, client: client)
+                    }
+                    await self.setDeploy(value, for: site.id)
+                }
+            }
+        }
+    }
+
+    private func setDeploy(_ value: DeployHealth, for id: UUID) {
+        deploy[id] = value
+    }
+
+    /// The last deploy on the publish branch, or why it could not be read.
+    nonisolated static func readDeploy(_ site: Site, client: SiteClient) async -> DeployHealth {
+        do {
+            return .status(try await client.deployStatus(site))
+        } catch {
+            return .unavailable(AppModel.describe(error))
         }
     }
 
@@ -203,7 +231,8 @@ public final class AppModel {
     private func publish() {
         accounts = state.activeAccounts
         sites = state.activeSites.map {
-            Site(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL, branch: $0.branch, prefix: $0.prefix)
+            Site(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL, branch: $0.branch, prefix: $0.prefix,
+                 deployHost: $0.deployHost, deployProject: $0.deployProject)
         }
     }
 

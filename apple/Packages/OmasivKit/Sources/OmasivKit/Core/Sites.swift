@@ -12,18 +12,25 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
     public var branch: String
     /// The folder that holds drafts: each draft is a branch under `<prefix>/drafts/` (ADR 0043).
     public var prefix: String
+    /// The host the site deploys to (a `DeployHost` raw value), when the user set one. Optional, so older records decode.
+    public var deployHost: String?
+    /// The project on that host: a Netlify site ID, a Vercel project ID or a Cloudflare Pages project name.
+    public var deployProject: String?
 
     public static let defaultBranch = "main"
     public static let defaultPrefix = "omasiv"
 
     public init(id: UUID = UUID(), name: String, url: String, liveURL: String? = nil,
-                branch: String = defaultBranch, prefix: String = defaultPrefix) {
+                branch: String = defaultBranch, prefix: String = defaultPrefix,
+                deployHost: String? = nil, deployProject: String? = nil) {
         self.id = id
         self.name = name
         self.url = url
         self.liveURL = liveURL
         self.branch = branch
         self.prefix = prefix
+        self.deployHost = deployHost
+        self.deployProject = deployProject
     }
 
     public init(from decoder: Decoder) throws {
@@ -34,6 +41,8 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
         liveURL = try c.decodeIfPresent(String.self, forKey: .liveURL)
         branch = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .branch), Self.defaultBranch)
         prefix = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .prefix), Self.defaultPrefix)
+        deployHost = try c.decodeIfPresent(String.self, forKey: .deployHost)
+        deployProject = try c.decodeIfPresent(String.self, forKey: .deployProject)
     }
 
     private static func orDefault(_ value: String?, _ fallback: String) -> String {

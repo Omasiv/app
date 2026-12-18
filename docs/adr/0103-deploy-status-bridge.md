@@ -48,6 +48,16 @@ secret, so the shell passes it on each call and the core keeps nothing (ADR 0011
 - Revisit trigger: if several hosts need the same status across many sites on each refresh, a shared cache belongs in
   the shell, not the core.
 
+## Shell side
+
+- A site stores its `deployHost` (a `DeployHost` raw value) and `deployProject` in the site record and in the synced
+  device state. Both are optional, so older records decode without them.
+- The host token is a `GitCredential` in the credential store, under the key `deploy:<host>`. It syncs through iCloud
+  Keychain like the git tokens, and it is never written to the device state file.
+- Refresh with deploys (the Refresh button) asks each site with a host. The list's appear-time refresh reads overviews
+  only. Each read has the same time limit as the overview reads.
+- A failed last deploy on the publish branch marks the site red under "Needs attention".
+
 ## Alternatives considered
 
 - **Infer the deploy from the build marker**: the marker shows the live site serves a new token, not that the host's

@@ -65,6 +65,23 @@ public actor SiteClient {
         }.value
     }
 
+    /// The newest build of the site's publish branch on its deploy host (ADR 0103). Throws when the site has no host
+    /// or no token for it is saved.
+    public func deployStatus(_ site: Site) async throws -> DeployStatus {
+        guard let host = site.deployHost.flatMap(DeployHost.init(rawValue:)),
+              let project = site.deployProject, !project.isEmpty else {
+            throw OmasivError(code: "invalid", message: "This site has no deploy host.")
+        }
+        guard let credential = try await credentials.load(host: host.credentialKey) else {
+            throw OmasivError(code: "invalid", message: "Add a \(host.title) token to check deploys.")
+        }
+        let token = credential.token
+        let branch = site.branch
+        return try await Task.detached {
+            try CoreReply.value(DeployStatus.self, from: BridgeDeployStatus(host.rawValue, token, project, branch))
+        }.value
+    }
+
     /// The collections the site's schema declares.
     public func collections(_ site: Site) async throws -> [Collection] {
         let (user, token) = try await auth(for: site.host)

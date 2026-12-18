@@ -10,10 +10,11 @@ public enum SiteGroups {
         public let sites: [Site]
     }
 
-    /// Needs attention holds the sites with a conflict (red) or a health issue (amber), red first. Each section is sorted
-    /// by name. A site whose counts are unavailable is in Other sites.
-    public static func make(sites: [Site], health: [UUID: SiteHealth]) -> [Group] {
+    /// Needs attention holds the sites with a conflict or a failed last deploy (red), or a health issue (amber), red first.
+    /// Each section is sorted by name. A site whose counts are unavailable is in Other sites.
+    public static func make(sites: [Site], health: [UUID: SiteHealth], deploy: [UUID: DeployHealth] = [:]) -> [Group] {
         func attention(_ site: Site) -> SiteStatus.Attention {
+            if deploy[site.id]?.failed == true { return .red }
             if case .measured(let status) = health[site.id] { return status.attention }
             return .none
         }
