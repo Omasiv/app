@@ -32,6 +32,7 @@ enum ReplyCode: String, Codable, CaseIterable, Equatable {
     case noDraft = "noDraft"
     case noPublishBranch = "noPublishBranch"
     case draftMoved = "draftMoved"
+    case rulesFailed = "rulesFailed"
     case unknown = "unknown"
     case redirectRefused = "redirectRefused"
     case entryConflict = "entryConflict"
@@ -778,6 +779,18 @@ struct ReaderRepo: Codable, Equatable {
     let repoURL: String
     let branch: String
     let accountID: String
+}
+
+struct RulesFailed: Codable, Equatable {
+    let draft: String
+    let entries: [RulesEntry]
+}
+
+struct RulesEntry: Codable, Equatable {
+    let collection: String
+    let path: String
+    let title: String
+    let issues: [ValidationIssue]
 }
 
 struct SavedHighlight: Codable, Equatable {

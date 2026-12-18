@@ -22,6 +22,7 @@ const (
 	CodeNoDraft         = "noDraft"         // the draft exists neither here nor on origin
 	CodeNoPublishBranch = "noPublishBranch" // origin has no publish branch to build on
 	CodeDraftMoved      = "draftMoved"      // the draft changed after the caller read it; read it again
+	CodeRulesFailed     = "rulesFailed"     // a publish refused: the draft's entries break field rules (ADR 0081)
 	CodeUnknown         = "unknown"         // no typed code applies
 )
 

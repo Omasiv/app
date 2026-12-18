@@ -3,7 +3,9 @@ package bridge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
+	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/wire"
@@ -73,7 +75,7 @@ func decodeSyncResolve(s string) (map[string]map[string]site.Side, error) {
 // draft tip the caller read: a draft that has moved since is draftMoved, and nothing is published. On success Value
 // is the new publish commit. A path that needs a choice is a conflict, with both versions in DetailJSON.
 func Publish(dir, branch, prefix, username, token, draft, message, expectTip, resolveJSON, name, email string) *Reply {
-	s, err := openRead(dir, branch, prefix, username, token)
+	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -88,11 +90,28 @@ func Publish(dir, branch, prefix, username, token, draft, message, expectTip, re
 		}
 		opts.ExpectTip = plumbing.NewHash(expectTip)
 	}
-	hash, err := s.Publish(context.Background(), draft, opts)
+	hash, err := content.Publish(context.Background(), st.s, st.snap, st.sch, draft, opts)
 	if err != nil {
+		var re *content.RulesError
+		if errors.As(err, &re) {
+			return rulesReply(re)
+		}
 		return failureReply(err)
 	}
 	return &Reply{Value: hash.String()}
+}
+
+// rulesReply refuses a publish whose draft breaks field rules, with each entry and its issues as the detail (ADR 0081).
+func rulesReply(re *content.RulesError) *Reply {
+	detail := wire.RulesFailed{Draft: re.Draft, Entries: []wire.RulesEntry{}}
+	for _, e := range re.Entries {
+		row := wire.RulesEntry{Collection: e.Ref.Collection, Path: e.Ref.Path, Title: e.Title, Issues: []wire.ValidationIssue{}}
+		for _, is := range e.Issues {
+			row.Issues = append(row.Issues, wire.ValidationIssue{Field: is.Field, Rule: is.Rule, Message: is.Message})
+		}
+		detail.Entries = append(detail.Entries, row)
+	}
+	return &Reply{Code: wire.CodeRulesFailed, Message: re.Error(), Draft: re.Draft, DetailJSON: encode(detail)}
 }
 
 // Sync sends every local draft to origin in one push, replaying drafts that origin has moved past. resolveJSON is
