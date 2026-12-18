@@ -16,12 +16,12 @@ func TestCheckedInModelsAreCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := os.ReadFile("../../../apple/MyApp/Generated/Models.swift")
+	want, err := os.ReadFile("../../../apple/Packages/OmasivKit/Sources/OmasivKit/Generated/Models.swift")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got, want) {
-		t.Fatal("apple/MyApp/Generated/Models.swift is out of date; run: cd core && go run ./cmd/gen-swift")
+		t.Fatal("apple/Packages/OmasivKit/Sources/OmasivKit/Generated/Models.swift is out of date; run: cd core && go run ./cmd/gen-swift")
 	}
 }
 
