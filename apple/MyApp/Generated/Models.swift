@@ -921,6 +921,29 @@ struct SiteCopyPlan: Codable, Equatable {
     let blocked: Bool
 }
 
+struct SiteFeedSettings: Codable, Equatable {
+    let title: String
+    let description: String
+    let url: String
+    let collection: String
+    let limit: Int64
+}
+
+struct SiteFeedFile: Codable, Equatable {
+    let present: Bool
+    let owned: Bool
+    let firstLine: String
+}
+
+struct SiteFeedStatus: Codable, Equatable {
+    let generator: String
+    let supported: Bool
+    let feed: SiteFeedFile
+    let robots: SiteFeedFile
+    let settings: SiteFeedSettings
+    let collections: [String]
+}
+
 struct SyncConflict: Codable, Equatable {
     let path: String
     let local: String

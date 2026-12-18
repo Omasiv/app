@@ -97,3 +97,14 @@ func (s *Schema) propose(site fs.FS, a Adapter) error {
 	}
 	return nil
 }
+
+// DetectGenerator names the generator the first adapter that detects the site: "astro", "hugo" and so on, or
+// "generic" when none does.
+func DetectGenerator(site fs.FS) string {
+	for _, a := range Adapters() {
+		if a.Detect(site) {
+			return a.Name()
+		}
+	}
+	return Generic().Name()
+}
