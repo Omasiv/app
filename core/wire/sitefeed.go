@@ -9,6 +9,9 @@ type SiteFeedSettings struct {
 	URL         string `json:"url"`
 	Collection  string `json:"collection"`
 	Limit       int    `json:"limit"`
+	// Eleventy only: whether the sitemap and robots.txt files are written. Astro always writes robots.txt and has no sitemap.
+	Robots  bool `json:"robots"`
+	Sitemap bool `json:"sitemap"`
 }
 
 // SiteFeedFile is a file the site may have. Owned is true only for a file the app wrote and has not been edited.
@@ -25,6 +28,9 @@ type SiteFeedStatus struct {
 	Supported   bool             `json:"supported"`
 	Feed        SiteFeedFile     `json:"feed"`
 	Robots      SiteFeedFile     `json:"robots"`
+	Sitemap     SiteFeedFile     `json:"sitemap"`
+	Input       string           `json:"input"` // Eleventy: the input folder
+	Problem     string           `json:"problem"`
 	Settings    SiteFeedSettings `json:"settings"`
 	Collections []string         `json:"collections"`
 }
@@ -45,6 +51,8 @@ type ConfigFeedStatus struct {
 	RobotsEditable      bool   `json:"robotsEditable"`
 	SitemapOn           bool   `json:"sitemapOn"`
 	SitemapEditable     bool   `json:"sitemapEditable"`
+	// Jekyll: robots.txt is a file; RobotsOn is true when the site has one. Note tells the shell what to run after a save.
+	Note string `json:"note"`
 }
 
 // ConfigFeedDesired is the state a save asks for. Every value is sent; the core writes only the ones that differ.

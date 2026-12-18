@@ -101,3 +101,40 @@ func TestNoConfigIsRefused(t *testing.T) {
 		t.Fatalf("no config = %v", err)
 	}
 }
+
+const jekyllYml = `title: Fixture
+description: A blog
+# keep this comment
+plugins:
+  - jekyll-seo-tag
+collections:
+  recipes:
+    output: true
+`
+
+func TestReadsJekyll(t *testing.T) {
+	c, err := ReadConfig(fstest.MapFS{"_config.yml": {Data: []byte(jekyllYml)}}, "jekyll")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.File != "_config.yml" || c.Title != "Fixture" || c.Description != "A blog" || c.FeedOn || c.SitemapOn || c.FeedPath != "/feed.xml" {
+		t.Fatalf("jekyll = %+v", c)
+	}
+}
+
+func TestJekyllPluginsAndTitleChangeKeepOtherLines(t *testing.T) {
+	want := Desired{Title: "New", Description: "A blog", FeedOn: true, SitemapOn: true}
+	out, err := ApplyConfig([]byte(jekyllYml), "jekyll", "_config.yml", want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := parseConfig(out, "jekyll", "_config.yml")
+	if got.Title != "New" || !got.FeedOn || !got.SitemapOn {
+		t.Fatalf("after = %+v", got)
+	}
+	for _, keep := range []string{"# keep this comment", "jekyll-seo-tag", "recipes:", "output: true"} {
+		if !strings.Contains(string(out), keep) {
+			t.Errorf("lost %q:\n%s", keep, out)
+		}
+	}
+}

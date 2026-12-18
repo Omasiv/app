@@ -927,6 +927,8 @@ struct SiteFeedSettings: Codable, Equatable {
     let url: String
     let collection: String
     let limit: Int64
+    let robots: Bool
+    let sitemap: Bool
 }
 
 struct SiteFeedFile: Codable, Equatable {
@@ -940,6 +942,9 @@ struct SiteFeedStatus: Codable, Equatable {
     let supported: Bool
     let feed: SiteFeedFile
     let robots: SiteFeedFile
+    let sitemap: SiteFeedFile
+    let input: String
+    let problem: String
     let settings: SiteFeedSettings
     let collections: [String]
 }
@@ -958,6 +963,7 @@ struct ConfigFeedStatus: Codable, Equatable {
     let robotsEditable: Bool
     let sitemapOn: Bool
     let sitemapEditable: Bool
+    let note: String
 }
 
 struct ConfigFeedDesired: Codable, Equatable {

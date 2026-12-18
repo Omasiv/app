@@ -5,15 +5,17 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 
 	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/pelletier/go-toml/v2"
+	"gopkg.in/yaml.v3"
 )
 
-// Hugo and Zola keep their feed, robots and sitemap settings in a TOML config (ADR 0084). The app reads the values and
-// changes only the keys it is asked to, so the rest of the file is byte-identical.
+// Hugo, Zola and Jekyll keep their feed, sitemap and title settings in a config file (ADR 0084, ADR 0085). The app reads
+// the values and changes only the keys it is asked to, so the rest of the file is byte-identical.
 
-// Config is what the app shows of a Hugo or Zola config.
+// Config is what the app shows of a Hugo, Zola or Jekyll config.
 type Config struct {
 	Generator           string
 	File                string // the config file, at the site root
@@ -22,8 +24,8 @@ type Config struct {
 	DescriptionEditable bool
 	FeedOn              bool
 	FeedPath            string // where the generator writes the feed
-	RobotsOn            bool
-	RobotsEditable      bool
+	RobotsOn            bool   // Hugo: enableRobotsTXT. Jekyll and Zola: not from the config (see the bridge)
+	RobotsEditable      bool   // Hugo: yes. Zola: no (always built). Jekyll: a file, handled by the bridge
 	SitemapOn           bool
 	SitemapEditable     bool
 }
@@ -43,7 +45,13 @@ var ErrNotOffered = errors.New("the generator does not offer that setting")
 // ErrNoConfig is a site with no config file for the generator.
 var ErrNoConfig = errors.New("the site has no config file the app can read")
 
-// ConfigFile returns the config file for a generator: hugo.toml or config.toml for Hugo, config.toml for Zola.
+// Jekyll plugin names for its feed and sitemap.
+const (
+	jekyllFeedPlugin    = "jekyll-feed"
+	jekyllSitemapPlugin = "jekyll-sitemap"
+)
+
+// ConfigFile returns the config file for a generator, at the site root.
 func ConfigFile(site fs.FS, generator string) (string, error) {
 	var names []string
 	switch generator {
@@ -51,6 +59,8 @@ func ConfigFile(site fs.FS, generator string) (string, error) {
 		names = []string{"hugo.toml", "config.toml"}
 	case "zola":
 		names = []string{"config.toml"}
+	case "jekyll":
+		names = []string{"_config.yml", "_config.yaml"}
 	default:
 		return "", ErrNoConfig
 	}
@@ -62,7 +72,7 @@ func ConfigFile(site fs.FS, generator string) (string, error) {
 	return "", ErrNoConfig
 }
 
-// ReadConfig decodes a Hugo or Zola config.
+// ReadConfig decodes a Hugo, Zola or Jekyll config.
 func ReadConfig(site fs.FS, generator string) (Config, error) {
 	file, err := ConfigFile(site, generator)
 	if err != nil {
@@ -75,9 +85,27 @@ func ReadConfig(site fs.FS, generator string) (Config, error) {
 	return parseConfig(b, generator, file)
 }
 
-func parseConfig(src []byte, generator, file string) (Config, error) {
+// decodeConfig reads a config into a map: TOML for Hugo and Zola, YAML for Jekyll.
+func decodeConfig(src []byte, generator string) (map[string]any, error) {
 	var m map[string]any
-	if err := toml.Unmarshal(src, &m); err != nil {
+	var err error
+	if generator == "jekyll" {
+		err = yaml.Unmarshal(src, &m)
+	} else {
+		err = toml.Unmarshal(src, &m)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if m == nil {
+		m = map[string]any{}
+	}
+	return m, nil
+}
+
+func parseConfig(src []byte, generator, file string) (Config, error) {
+	m, err := decodeConfig(src, generator)
+	if err != nil {
 		return Config{}, fmt.Errorf("%s does not decode: %w", file, err)
 	}
 	c := Config{Generator: generator, File: file, Title: str(m["title"])}
@@ -97,6 +125,14 @@ func parseConfig(src []byte, generator, file string) (Config, error) {
 		c.Description = str(m["description"])
 		c.DescriptionEditable = true
 		c.RobotsOn, c.SitemapOn = true, true // always built by Zola
+	case "jekyll":
+		plugins := strs(m["plugins"])
+		c.FeedOn = contains(plugins, jekyllFeedPlugin)
+		c.FeedPath = "/feed.xml"
+		c.SitemapOn = contains(plugins, jekyllSitemapPlugin)
+		c.SitemapEditable = true
+		c.Description = str(m["description"])
+		c.DescriptionEditable = true
 	default:
 		return Config{}, ErrNoConfig
 	}
@@ -114,7 +150,8 @@ func feedKey(m map[string]any) string {
 }
 
 // ApplyConfig returns the config with the desired settings written. It refuses a change to a setting the generator does
-// not offer, and a result that does not read back as the file's values plus the change.
+// not offer, and a result that does not read back as the file's values plus the change. Jekyll's robots.txt is a file,
+// not a config key, so it is not changed here.
 func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, error) {
 	cur, err := parseConfig(src, generator, file)
 	if err != nil {
@@ -123,13 +160,19 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 	if want.Description != cur.Description && !cur.DescriptionEditable {
 		return nil, fmt.Errorf("description: %w", ErrNotOffered)
 	}
-	if want.RobotsOn != cur.RobotsOn && !cur.RobotsEditable {
-		return nil, fmt.Errorf("robots.txt: %w", ErrNotOffered)
+	if generator != "jekyll" {
+		if want.RobotsOn != cur.RobotsOn && !cur.RobotsEditable {
+			return nil, fmt.Errorf("robots.txt: %w", ErrNotOffered)
+		}
 	}
 	if want.SitemapOn != cur.SitemapOn && !cur.SitemapEditable {
 		return nil, fmt.Errorf("sitemap: %w", ErrNotOffered)
 	}
 
+	m, err := decodeConfig(src, generator)
+	if err != nil {
+		return nil, err
+	}
 	sets := map[string]any{}
 	if want.Title != cur.Title {
 		sets["title"] = want.Title
@@ -137,29 +180,31 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 	if cur.DescriptionEditable && want.Description != cur.Description {
 		sets["description"] = want.Description
 	}
-	if generator == "hugo" {
-		var m map[string]any
-		if err := toml.Unmarshal(src, &m); err != nil {
-			return nil, err
-		}
+	switch generator {
+	case "hugo":
 		kinds := strs(m["disableKinds"])
-		kinds = withKind(kinds, "RSS", !want.FeedOn)
-		kinds = withKind(kinds, "sitemap", !want.SitemapOn)
+		next := withKind(kinds, "RSS", !want.FeedOn)
+		next = withKind(next, "sitemap", !want.SitemapOn)
 		if want.RobotsOn != cur.RobotsOn {
 			sets["enableRobotsTXT"] = want.RobotsOn
 		}
-		if !sameList(kinds, strs(m["disableKinds"])) {
-			sets["disableKinds"] = kinds
+		if !sameList(next, kinds) {
+			sets["disableKinds"] = next
 		}
-	} else if want.FeedOn != cur.FeedOn {
-		var m map[string]any
-		if err := toml.Unmarshal(src, &m); err != nil {
-			return nil, err
+	case "zola":
+		if want.FeedOn != cur.FeedOn {
+			sets[feedKey(m)] = want.FeedOn
 		}
-		sets[feedKey(m)] = want.FeedOn
+	case "jekyll":
+		plugins := strs(m["plugins"])
+		next := withPlugin(plugins, jekyllFeedPlugin, want.FeedOn)
+		next = withPlugin(next, jekyllSitemapPlugin, want.SitemapOn)
+		if !sameList(next, plugins) {
+			sets["plugins"] = next
+		}
 	}
 
-	out, err := setKeys(src, sets)
+	out, err := setKeys(src, generator, sets)
 	if err != nil {
 		return nil, err
 	}
@@ -170,25 +215,29 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 	}
 	if got.Title != want.Title || got.FeedOn != want.FeedOn ||
 		(cur.DescriptionEditable && got.Description != want.Description) ||
-		(cur.RobotsEditable && got.RobotsOn != want.RobotsOn) ||
+		(generator != "jekyll" && cur.RobotsEditable && got.RobotsOn != want.RobotsOn) ||
 		(cur.SitemapEditable && got.SitemapOn != want.SitemapOn) {
 		return nil, frontmatter.ErrUnsafeEdit
 	}
 	return out, nil
 }
 
-// setKeys sets top-level keys of a TOML config. The file is wrapped in +++ delimiters so the frontmatter editor can
-// change it line by line; the wrapper is removed again.
-func setKeys(src []byte, sets map[string]any) ([]byte, error) {
+// setKeys sets top-level keys of a config. The file is wrapped in front matter delimiters (+++ for TOML, --- for YAML) so
+// the frontmatter editor can change it line by line; the wrapper is removed again.
+func setKeys(src []byte, generator string, sets map[string]any) ([]byte, error) {
 	if len(sets) == 0 {
 		return src, nil
 	}
-	wrapped := []byte("+++\n")
+	delim := "+++\n"
+	if generator == "jekyll" {
+		delim = "---\n"
+	}
+	wrapped := []byte(delim)
 	wrapped = append(wrapped, src...)
 	if len(src) > 0 && src[len(src)-1] != '\n' {
 		wrapped = append(wrapped, '\n')
 	}
-	wrapped = append(wrapped, "+++\n"...)
+	wrapped = append(wrapped, delim...)
 	d, err := frontmatter.Parse(wrapped)
 	if err != nil {
 		return nil, err
@@ -199,27 +248,36 @@ func setKeys(src []byte, sets map[string]any) ([]byte, error) {
 		}
 	}
 	out := d.Bytes()
-	out = bytes.TrimPrefix(out, []byte("+++\n"))
-	out = bytes.TrimSuffix(out, []byte("+++\n"))
+	out = bytes.TrimPrefix(out, []byte(delim))
+	out = bytes.TrimSuffix(out, []byte(delim))
 	return out, nil
 }
 
 // withKind adds (out true) or removes (out false) a kind from disableKinds.
 func withKind(kinds []string, kind string, out bool) []string {
-	has := contains(kinds, kind)
+	return withList(kinds, kind, out)
+}
+
+// withPlugin adds (on true) or removes (on false) a Jekyll plugin.
+func withPlugin(plugins []string, name string, on bool) []string {
+	return withList(plugins, name, on)
+}
+
+func withList(list []string, item string, on bool) []string {
+	has := contains(list, item)
 	switch {
-	case out && !has:
-		return append(append([]string{}, kinds...), kind)
-	case !out && has:
+	case on && !has:
+		return append(append([]string{}, list...), item)
+	case !on && has:
 		var keep []string
-		for _, k := range kinds {
-			if k != kind {
-				keep = append(keep, k)
+		for _, x := range list {
+			if x != item {
+				keep = append(keep, x)
 			}
 		}
 		return keep
 	}
-	return kinds
+	return list
 }
 
 func sameList(a, b []string) bool {
@@ -258,6 +316,45 @@ func strs(v any) []string {
 func contains(list []string, s string) bool {
 	for _, x := range list {
 		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// GemfileFeed adds (on true) or removes (on false) the jekyll-feed gem line in a Gemfile. A Gemfile that uses github-pages
+// is left as it is, because that gem brings the feed plugin. It reports whether the Gemfile changed.
+func GemfileFeed(src []byte, on bool) ([]byte, bool) {
+	if bytes.Contains(src, []byte("github-pages")) {
+		return src, false
+	}
+	const line = `gem "jekyll-feed"`
+	var keep []string
+	found := false
+	for _, l := range strings.Split(string(src), "\n") {
+		if strings.TrimSpace(l) == line {
+			found = true
+			continue
+		}
+		keep = append(keep, l)
+	}
+	if on == found {
+		return src, false
+	}
+	if !on {
+		return []byte(strings.Join(keep, "\n")), true
+	}
+	text := string(src)
+	if text != "" && !strings.HasSuffix(text, "\n") {
+		text += "\n"
+	}
+	return []byte(text + line + "\n"), true
+}
+
+// HasGemFeed reports whether a Gemfile lists the jekyll-feed gem.
+func HasGemFeed(src []byte) bool {
+	for _, l := range strings.Split(string(src), "\n") {
+		if strings.TrimSpace(l) == `gem "jekyll-feed"` {
 			return true
 		}
 	}

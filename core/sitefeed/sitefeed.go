@@ -148,9 +148,12 @@ func ReadFeed(site fs.FS) (File, error) {
 	return f, nil
 }
 
-// ReadRobots reports the robots.txt file.
-func ReadRobots(site fs.FS) (File, error) {
-	b, err := fs.ReadFile(site, RobotsPath)
+// ReadRobots reports the robots.txt file at the Astro path.
+func ReadRobots(site fs.FS) (File, error) { return ReadRobotsAt(site, RobotsPath) }
+
+// ReadRobotsAt reports a robots.txt file at p.
+func ReadRobotsAt(site fs.FS, p string) (File, error) {
+	b, err := fs.ReadFile(site, p)
 	if errors.Is(err, fs.ErrNotExist) {
 		return File{}, nil
 	}

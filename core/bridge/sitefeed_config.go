@@ -11,7 +11,10 @@ import (
 )
 
 // configPaths are the config files a Hugo or Zola site may have, which the snapshot must fetch before they are read.
-var configPaths = []string{"hugo.toml", "config.toml"}
+var configPaths = []string{"hugo.toml", "config.toml", "_config.yml", "_config.yaml", "Gemfile", jekyllRobotsPath}
+
+// jekyllRobotsPath is Jekyll's robots.txt, at the site root.
+const jekyllRobotsPath = "robots.txt"
 
 // ConfigFeedStatus reports a Hugo or Zola site's feed settings from its config (ADR 0084). Other generators are not
 // supported here; Astro has its own status (ADR 0083).
@@ -25,7 +28,7 @@ func ConfigFeedStatus(dir, branch, prefix, username, token string) *Reply {
 	}
 	gen := schema.DetectGenerator(st.snap.Main)
 	out := wire.ConfigFeedStatus{Generator: gen}
-	if gen != "hugo" && gen != "zola" {
+	if gen != "hugo" && gen != "zola" && gen != "jekyll" {
 		return &Reply{Value: encode(out)}
 	}
 	c, err := sitefeed.ReadConfig(st.snap.Main, gen)
@@ -39,6 +42,16 @@ func ConfigFeedStatus(dir, branch, prefix, username, token string) *Reply {
 	out.FeedOn, out.FeedPath = c.FeedOn, c.FeedPath
 	out.RobotsOn, out.RobotsEditable = c.RobotsOn, c.RobotsEditable
 	out.SitemapOn, out.SitemapEditable = c.SitemapOn, c.SitemapEditable
+	if gen == "jekyll" {
+		robots, err := sitefeed.ReadRobotsAt(st.snap.Main, jekyllRobotsPath)
+		if err != nil {
+			return failureReply(err)
+		}
+		out.RobotsOn, out.RobotsEditable = robots.Present, true
+		if g, err := fs.ReadFile(st.snap.Main, "Gemfile"); err == nil && sitefeed.HasGemFeed(g) {
+			out.Note = "The Gemfile lists jekyll-feed. Run bundle install to update Gemfile.lock."
+		}
+	}
 	return &Reply{Value: encode(out)}
 }
 
@@ -70,9 +83,44 @@ func ConfigFeedSave(dir, branch, prefix, username, token, desiredJSON, name, ema
 	if err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
-	hash, err := st.s.Save(SiteFeedDraft, []repo.Change{{Path: file, Content: out}}, signature(name, email))
+	changes := []repo.Change{{Path: file, Content: out}}
+	if gen == "jekyll" {
+		more, err := jekyllChanges(st, in)
+		if err != nil {
+			return failureReply(err)
+		}
+		changes = append(changes, more...)
+	}
+	hash, err := st.s.Save(SiteFeedDraft, changes, signature(name, email))
 	if err != nil {
 		return failureReply(err)
 	}
 	return &Reply{Draft: SiteFeedDraft, Value: hash.String()}
+}
+
+// jekyllChanges are the Gemfile line and the robots.txt file that a Jekyll save changes. A file the site wrote itself is
+// left as it is (ADR 0083, ADR 0085).
+func jekyllChanges(st readState, in wire.ConfigFeedDesired) ([]repo.Change, error) {
+	var out []repo.Change
+	if g, err := fs.ReadFile(st.snap.Main, "Gemfile"); err == nil {
+		next, changed := sitefeed.GemfileFeed(g, in.FeedOn)
+		if changed {
+			out = append(out, repo.Change{Path: "Gemfile", Content: next})
+		}
+	}
+	robots, err := sitefeed.ReadRobotsAt(st.snap.Main, jekyllRobotsPath)
+	if err != nil {
+		return nil, err
+	}
+	if (robots.Present && !robots.Owned) || robots.Present == in.RobotsOn {
+		return out, nil
+	}
+	c, ok, err := sitefeed.Plan(robots, in.RobotsOn, jekyllRobotsPath, sitefeed.Robots)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		out = append(out, c)
+	}
+	return out, nil
 }

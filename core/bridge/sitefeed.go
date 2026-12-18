@@ -26,6 +26,9 @@ func SiteFeedStatus(dir, branch, prefix, username, token string) *Reply {
 		Generator:   schema.DetectGenerator(st.snap.Main),
 		Collections: collectionNames(st.sch),
 	}
+	if out.Generator == "eleventy" {
+		return eleventyStatus(st, out)
+	}
 	out.Supported = out.Generator == "astro"
 	feed, err := sitefeed.ReadFeed(st.snap.Main)
 	if err != nil {
@@ -54,12 +57,16 @@ func SiteFeedSave(dir, branch, prefix, username, token, settingsJSON, name, emai
 	if err := st.snap.Ensure(sitefeed.FeedPath, sitefeed.RobotsPath); err != nil {
 		return failureReply(err)
 	}
-	if schema.DetectGenerator(st.snap.Main) != "astro" {
-		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("feeds are only offered for Astro sites")})
+	gen := schema.DetectGenerator(st.snap.Main)
+	if gen != "astro" && gen != "eleventy" {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("this generator's feed is set in its config or not offered")})
 	}
 	var in wire.SiteFeedSettings
 	if err := json.Unmarshal([]byte(settingsJSON), &in); err != nil {
 		return failureReply(repo.ErrInvalid)
+	}
+	if gen == "eleventy" {
+		return eleventySave(st, in, name, email)
 	}
 	s := sitefeed.Settings{Title: in.Title, Description: in.Description, URL: in.URL, Collection: in.Collection, Limit: in.Limit}
 	if err := s.Validate(collectionNames(st.sch)); err != nil {
