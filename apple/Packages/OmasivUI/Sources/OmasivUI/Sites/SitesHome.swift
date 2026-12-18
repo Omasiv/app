@@ -15,7 +15,6 @@ public struct SitesHome: View {
     /// The sections a site has in the sidebar.
     enum SiteSection: Hashable {
         case overview
-        case activity
         case collection(String)
         case health
         case deploys
@@ -71,8 +70,6 @@ public struct SitesHome: View {
                     Section {
                         Label("Overview", systemImage: "square.grid.2x2")
                             .tag(Destination.site(site.id, .overview))
-                        Label("Activity", systemImage: "clock.arrow.circlepath")
-                            .tag(Destination.site(site.id, .activity))
                         ForEach(collections, id: \.name) { c in
                             Label(c.label.isEmpty ? c.name : c.label, systemImage: "doc.text")
                                 .tag(Destination.site(site.id, .collection(c.name)))
@@ -188,8 +185,6 @@ public struct SitesHome: View {
         switch section {
         case .overview:
             SiteOverviewView(model: model, site: site)
-        case .activity:
-            ActivityView(model: model, site: site)
         case .collection(let name):
             EntriesView(model: model, site: site, collection: name,
                         title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
