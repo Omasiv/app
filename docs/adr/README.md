@@ -93,3 +93,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0085](0085-feed-robots-and-sitemap-for-jekyll-and-eleventy.md) | Feed, robots.txt and sitemap for Jekyll and Eleventy | accepted | 2026-12-18 |
 | [0086](0086-hugo-yaml-and-json-configs.md) | Hugo YAML and JSON configs | accepted | 2026-12-18 |
 | [0087](0087-old-versions-use-the-current-schema.md) | Old versions are read with the current schema | accepted | 2026-12-18 |
+| [0088](0088-build-marker-for-deploy-status.md) | Build marker for deploy status | accepted | 2026-12-18 |

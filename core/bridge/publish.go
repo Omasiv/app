@@ -90,6 +90,11 @@ func Publish(dir, branch, prefix, username, token, draft, message, expectTip, re
 		}
 		opts.ExpectTip = plumbing.NewHash(expectTip)
 	}
+	extra, err := buildMarkerExtra(st, draft)
+	if err != nil {
+		return failureReply(err)
+	}
+	opts.Extra = extra
 	hash, err := content.Publish(context.Background(), st.s, st.snap, st.sch, draft, opts)
 	if err != nil {
 		var re *content.RulesError

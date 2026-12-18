@@ -33,6 +33,9 @@ type PublishOptions struct {
 	// Override replaces the draft's content for a path the draft touches, in the publish commit
 	// (the draft itself is unchanged). A path that is not touched by the draft is an error.
 	Override map[string][]byte
+	// Extra adds files to the publish commit whatever the draft touches (the build marker, ADR 0088). A path the draft also
+	// touches takes the extra's content.
+	Extra []repo.Change
 	// ExpectTip, when set, is the draft tip the caller planned against. A draft that has moved since
 	// is ErrDraftMoved, and nothing is published.
 	ExpectTip plumbing.Hash
@@ -149,6 +152,9 @@ func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (p
 			sort.Slice(conflicts, func(i, j int) bool { return conflicts[i].Path < conflicts[j].Path })
 			return nil, &Conflict{Draft: name, Paths: conflicts}
 		}
+		for _, ex := range opts.Extra {
+			changes = withChange(changes, ex)
+		}
 
 		message := opts.Message
 		if message == "" {
@@ -179,6 +185,17 @@ func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (p
 		}
 	}
 	return published, nil
+}
+
+// withChange returns changes with ex in place of any change to the same path, or with ex appended.
+func withChange(changes []repo.Change, ex repo.Change) []repo.Change {
+	for i := range changes {
+		if changes[i].Path == ex.Path {
+			changes[i] = ex
+			return changes
+		}
+	}
+	return append(changes, ex)
 }
 
 // draftTipsFor returns the draft's tip (local if there is one, else origin's) and origin's tip

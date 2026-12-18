@@ -99,6 +99,14 @@ struct BlueskySignedIn: Codable, Equatable {
     let credentials: String
 }
 
+struct BuildMarkerStatus: Codable, Equatable {
+    let generator: String
+    let supported: Bool
+    let enabled: Bool
+    let state: String
+    let message: String
+}
+
 struct DevtoCollection: Codable, Equatable {
     let name: String
     let post: String
