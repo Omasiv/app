@@ -83,3 +83,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0075](0075-library-sync.md) | Library sync | accepted | 2026-12-17 |
 | [0076](0076-reader-repository.md) | The Reader repository set-up | accepted | 2026-12-17 |
 | [0077](0077-reader-subscriptions-in-the-repository.md) | Reader subscriptions in the Reader repository | accepted | 2026-12-17 |
+| [0078](0078-reader-repository-sync.md) | Reader repository sync | accepted | 2026-12-18 |

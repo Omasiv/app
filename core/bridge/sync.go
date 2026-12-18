@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/Omasiv/app/core/filesync"
 	"github.com/Omasiv/app/core/library"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/wire"
@@ -16,10 +17,10 @@ type syncChoiceJSON struct {
 	Side string `json:"side"`
 }
 
-func syncStateWire(res library.Result) wire.LibrarySyncState {
-	out := wire.LibrarySyncState{Synced: res.Synced, Pending: res.Pending, Revision: res.Revision, Conflicts: []wire.LibraryConflict{}}
+func syncStateWire(res filesync.Result) wire.SyncState {
+	out := wire.SyncState{Synced: res.Synced, Pending: res.Pending, Revision: res.Revision, Conflicts: []wire.SyncConflict{}}
 	for _, c := range res.Conflicts {
-		out.Conflicts = append(out.Conflicts, wire.LibraryConflict{
+		out.Conflicts = append(out.Conflicts, wire.SyncConflict{
 			Path: c.Path, Local: c.Local, Remote: c.Remote, LocalDeleted: c.LocalDeleted, RemoteDeleted: c.RemoteDeleted,
 		})
 	}
@@ -36,7 +37,7 @@ func LibrarySyncStatus(dataDir string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	return &Reply{Value: encode(wire.LibrarySyncState{Pending: n, Conflicts: []wire.LibraryConflict{}})}
+	return &Reply{Value: encode(wire.SyncState{Pending: n, Conflicts: []wire.SyncConflict{}})}
 }
 
 // LibrarySync fetches the library's remote, sends this device's changes and brings in the remote's. A file changed on both

@@ -885,7 +885,7 @@ struct SiteCopyPlan: Codable, Equatable {
     let blocked: Bool
 }
 
-struct LibraryConflict: Codable, Equatable {
+struct SyncConflict: Codable, Equatable {
     let path: String
     let local: String
     let remote: String
@@ -893,11 +893,11 @@ struct LibraryConflict: Codable, Equatable {
     let remoteDeleted: Bool
 }
 
-struct LibrarySyncState: Codable, Equatable {
+struct SyncState: Codable, Equatable {
     let synced: Bool
     let pending: Int64
     let revision: String
-    let conflicts: [LibraryConflict]
+    let conflicts: [SyncConflict]
 }
 
 struct ConflictDetail: Codable, Equatable {

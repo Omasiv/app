@@ -18,7 +18,7 @@ func TestLibrarySyncOverTheBridge(t *testing.T) {
 
 	var n wire.Note
 	mustValue(t, NoteCreate(a, "shared", "", ""), &n)
-	var st wire.LibrarySyncState
+	var st wire.SyncState
 	mustValue(t, LibrarySyncStatus(a), &st)
 	if st.Pending == 0 {
 		t.Fatalf("status shows nothing pending after a create: %+v", st)
