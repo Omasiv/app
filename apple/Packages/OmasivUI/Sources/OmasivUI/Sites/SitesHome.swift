@@ -31,6 +31,9 @@ public struct SitesHome: View {
     @State private var tokenSignIn = false
     /// The site's collections, for its sidebar sections.
     @State private var collections: [OmasivKit.Collection] = []
+    /// Landscape with a regular width: a folded phone held open. The sites sit on the left half, the site on the right.
+    @State private var wideLayout = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     /// The width of the whole window, which the sidebar's percentages are taken from.
     @State private var windowWidth: CGFloat = 1000
@@ -150,12 +153,66 @@ public struct SitesHome: View {
                 }
             }
         )
+        .background {
+            GeometryReader { proxy in
+                Color.clear.task(id: proxy.size) {
+                    wideLayout = proxy.size.width > proxy.size.height && sizeClass == .regular
+                }
+            }
+        }
+    }
+
+    /// Landscape on a folded phone: the sites list on the left half, the detail on the right half.
+    /// Each half is exactly half the width, clipped, so a wide row in either one cannot push the other past the hinge.
+    private func wideSplit<Detail: View>(@ViewBuilder _ detail: () -> Detail) -> some View {
+        let detailView = detail()
+        return GeometryReader { proxy in
+            let half = (proxy.size.width - 1) / 2
+            HStack(spacing: 0) {
+                SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
+                    .padding(.trailing, Halves.gutter)
+                    .frame(width: half, height: proxy.size.height)
+                    .clipped()
+                Divider()
+                detailView
+                    .padding(.leading, Halves.gutter)
+                    .frame(width: half, height: proxy.size.height)
+                    .clipped()
+            }
+        }
+    }
+
+    /// Closes the open site, which brings back the app's tabs. In the landscape split it leaves the sites list with its
+    /// placeholder, so the other destinations stay reachable.
+    private var backToSites: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button { openSiteID = nil } label: {
+                Label("Sites", systemImage: "chevron.backward")
+            }
+        }
+    }
+
+    /// A site's page: alone in portrait, beside the sites list in the landscape split.
+    @ViewBuilder
+    private func sitePage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        if wideLayout {
+            wideSplit(content)
+        } else {
+            content()
+        }
     }
 
     private var appTabs: some View {
         TabView {
             NavigationStack {
-                SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
+                if wideLayout {
+                    wideSplit {
+                        ContentUnavailableView("Choose a site", systemImage: "square.stack",
+                                               description: Text("The site you open shows here."))
+                    }
+                } else {
+                    SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
+                }
             }
             .tabItem { Label("Sites", systemImage: "square.stack") }
 
@@ -175,25 +232,27 @@ public struct SitesHome: View {
     private func siteTabs(_ site: Site) -> some View {
         TabView {
             NavigationStack {
-                SiteOverviewView(model: model, site: site)
-                    .toolbar {
-                        ToolbarItem(placement: .navigation) {
-                            Button { openSiteID = nil } label: {
-                                Label("Sites", systemImage: "chevron.backward")
-                            }
-                        }
-                    }
+                sitePage {
+                    SiteOverviewView(model: model, site: site)
+                }
+                .toolbar { backToSites }
             }
             .tabItem { Label("Overview", systemImage: "square.grid.2x2") }
 
             NavigationStack {
-                collectionsList(site)
-                    .navigationTitle("Collections")
+                sitePage {
+                    collectionsList(site)
+                        .navigationTitle("Collections")
+                }
+                .toolbar { backToSites }
             }
             .tabItem { Label("Collections", systemImage: "doc.text") }
 
             NavigationStack {
-                SiteSettingsView(model: model, site: site)
+                sitePage {
+                    SiteSettingsView(model: model, site: site)
+                }
+                .toolbar { backToSites }
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }

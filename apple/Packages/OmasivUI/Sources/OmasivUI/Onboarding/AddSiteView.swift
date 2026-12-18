@@ -23,14 +23,28 @@ public struct AddSiteView: View {
     @State private var progress: SyncProgress?
     @State private var problem: String?
     @State private var busy = false
+    /// Which field has the keyboard, so Done can dismiss it.
+    @FocusState private var focus: Field?
+
+    enum Field: Hashable {
+        case address, name, branch, folder, liveAddress
+    }
 
     private static let typedAddress = "typed"
 
-    public init(model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil) {
+    /// Two halves: the repositories as a list on the left, the site fields and the action on the right.
+    let twoColumns: Bool
+    /// The halves sit one above the other (half open in portrait) rather than side by side.
+    let stacked: Bool
+
+    public init(model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil,
+                twoColumns: Bool = false, stacked: Bool = false) {
         self.model = model
         self.host = host
         self.onAdded = onAdded
         self.onCancel = onCancel
+        self.twoColumns = twoColumns
+        self.stacked = stacked
     }
 
     private var listHost: String? { host ?? model.accounts.first?.host }
@@ -41,7 +55,22 @@ public struct AddSiteView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            Form {
+            if twoColumns && stacked {
+                stackedSplit
+            } else if twoColumns {
+                split
+            } else {
+                narrow
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .task { await loadRepos() }
+    }
+
+    /// One column: a menu for the repository, then the site fields, then the action.
+    private var narrow: some View {
+        VStack(spacing: 0) {
+            styled(Form {
                 Section {
                     Picker("Repository", selection: $choice) {
                         Text("Choose a repository").tag("")
@@ -57,6 +86,7 @@ public struct AddSiteView: View {
                     if choice == Self.typedAddress {
                         LabeledContent("Address") {
                             TextField("Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary))
+                                .focused($focus, equals: .address)
                                 .labelsHidden()
                                 .plainEntry(url: true)
                         }
@@ -66,51 +96,185 @@ public struct AddSiteView: View {
                 } footer: {
                     repositoryFooter
                 }
-
-                Section {
-                    LabeledContent("Name") {
-                        TextField("Name", text: $name, prompt: Text("Optional").foregroundStyle(.secondary))
-                            .labelsHidden()
-                    }
-                    LabeledContent("Publish branch") {
-                        TextField("Branch", text: $branch, prompt: Text("main").foregroundStyle(.secondary))
-                            .labelsHidden()
-                    }
-                    LabeledContent("Drafts folder") {
-                        TextField("Folder", text: $folder, prompt: Text("omasiv").foregroundStyle(.secondary))
-                            .labelsHidden()
-                    }
-                    LabeledContent("Live address") {
-                        TextField("Live address", text: $liveAddress, prompt: Text("Optional").foregroundStyle(.secondary))
-                            .labelsHidden()
-                            .plainEntry(url: true)
-                    }
-                } header: {
-                    Text("Site")
-                } footer: {
-                    Text("The live address is where the site is published. Leave it empty if you don't have one yet.")
-                }
-
-                if let progress {
-                    Section {
-                        Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                if let problem {
-                    Section { Text(problem).foregroundStyle(.red) }
-                }
-            }
-            .formStyle(.grouped)
-            // Hides the form's own background, so the sheet's colour shows above and below the groups too.
-            .scrollContentBackground(.hidden)
+                siteSection
+                progressAndProblem
+            })
             .frame(maxWidth: 560)
             .padding(.top, 8)
 
             actions
         }
-        .frame(maxWidth: .infinity)
-        .task { await loadRepos() }
+    }
+
+    /// Two halves side by side: the repository card on the left, the site fields and the action on the right.
+    private var split: some View {
+        HStack(alignment: .top, spacing: 32) {
+            repositoryCard
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            VStack(spacing: 16) {
+                styled(Form {
+                    siteSection
+                    progressAndProblem
+                })
+                actions
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(.horizontal, 32)
+        .padding(.vertical, 16)
+    }
+
+    /// Two halves, one above the other, split at the crease: the repository card on top, the site fields and the action
+    /// below. Each half takes exactly half the height, with a gutter at the crease.
+    private var stackedSplit: some View {
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                repositoryCard
+                    .padding(.horizontal, 32)
+                    .padding(.top, 16)
+                    .frame(height: proxy.size.height / 2 - Halves.gutter)
+                    .padding(.bottom, Halves.gutter)
+
+                VStack(spacing: 12) {
+                    styled(Form {
+                        siteSection
+                        progressAndProblem
+                    })
+                    actions
+                }
+                .padding(.top, Halves.gutter)
+                .frame(height: proxy.size.height / 2)
+            }
+        }
+    }
+
+    /// The repositories in a contained card that scrolls within itself, with its heading above and its footer below.
+    private var repositoryCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Repository")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+            ScrollView {
+                VStack(spacing: 0) {
+                    repositoryRows
+                }
+                .padding(.vertical, 4)
+            }
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(cardFill))
+            .frame(maxHeight: .infinity)
+            repositoryFooter
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+        }
+    }
+
+    private var cardFill: Color {
+        #if os(iOS)
+        Color(.secondarySystemGroupedBackground)
+        #else
+        Color.secondary.opacity(0.12)
+        #endif
+    }
+
+    /// The repositories as selectable rows, the chosen one checked, then the option to type an address.
+    @ViewBuilder
+    private var repositoryRows: some View {
+        ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
+            Button { choose(repo.cloneURL) } label: {
+                HStack {
+                    Text(repo.fullName)
+                    Spacer()
+                    if choice == repo.cloneURL {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.tint)
+                    }
+                }
+                .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(loadingRepos)
+        }
+        Button { choose(Self.typedAddress) } label: {
+            HStack {
+                Text("Enter an address")
+                Spacer()
+                if choice == Self.typedAddress {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        if choice == Self.typedAddress {
+            TextField("Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary))
+                .focused($focus, equals: .address)
+                .plainEntry(url: true)
+        }
+    }
+
+    private var siteSection: some View {
+        Section {
+            LabeledContent("Name") {
+                TextField("Name", text: $name, prompt: Text("Optional").foregroundStyle(.secondary))
+                    .focused($focus, equals: .name)
+                    .labelsHidden()
+            }
+            LabeledContent("Publish branch") {
+                TextField("Branch", text: $branch, prompt: Text("main").foregroundStyle(.secondary))
+                    .focused($focus, equals: .branch)
+                    .labelsHidden()
+            }
+            LabeledContent("Drafts folder") {
+                TextField("Folder", text: $folder, prompt: Text("omasiv").foregroundStyle(.secondary))
+                    .focused($focus, equals: .folder)
+                    .labelsHidden()
+            }
+            LabeledContent("Live address") {
+                TextField("Live address", text: $liveAddress, prompt: Text("Optional").foregroundStyle(.secondary))
+                    .focused($focus, equals: .liveAddress)
+                    .labelsHidden()
+                    .plainEntry(url: true)
+            }
+        } header: {
+            Text("Site")
+        } footer: {
+            Text("The live address is where the site is published. Leave it empty if you don't have one yet.")
+        }
+    }
+
+    @ViewBuilder
+    private var progressAndProblem: some View {
+        if let progress {
+            Section {
+                Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        if let problem {
+            Section { Text(problem).foregroundStyle(.red) }
+        }
+    }
+
+    /// The form's shared chrome: grouped, dismissed by scrolling, Done above the keyboard, and the sheet's colour behind it.
+    private func styled<F: View>(_ form: F) -> some View {
+        form
+            .formStyle(.grouped)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollContentBackground(.hidden)
+    }
+
+    /// Chooses a repository, or the typed address, from the list.
+    private func choose(_ value: String) {
+        choice = value
+        pick(value)
     }
 
     /// On a phone the add button is full width at the bottom, within reach of the thumb. On a Mac it sits at the

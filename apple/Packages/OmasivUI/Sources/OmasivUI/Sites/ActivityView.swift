@@ -33,7 +33,12 @@ public struct ActivityView: View {
                         }
                     }
                 }
+                #if os(iOS)
+                // Full width on a wide screen, so the rows use the sheet's space rather than an inset column.
+                .listStyle(.plain)
+                #else
                 .listStyle(.inset)
+                #endif
             }
         }
         .navigationTitle("Activity")
