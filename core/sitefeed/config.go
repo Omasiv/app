@@ -2,6 +2,7 @@ package sitefeed
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -28,6 +29,7 @@ type Config struct {
 	RobotsEditable      bool   // Hugo: yes. Zola: no (always built). Jekyll: a file, handled by the bridge
 	SitemapOn           bool
 	SitemapEditable     bool
+	Editable            bool // false for a JSON config: read, not changed (ADR 0086)
 }
 
 // Desired is the state a save asks for. Every value is set; only the ones that differ from the file are written.
@@ -41,6 +43,9 @@ type Desired struct {
 
 // ErrNotOffered is a change to a setting the generator does not offer.
 var ErrNotOffered = errors.New("the generator does not offer that setting")
+
+// ErrReadOnly is a change to a config the app reads but does not change: JSON (ADR 0086).
+var ErrReadOnly = errors.New("this config is JSON, which the app reads but does not change")
 
 // ErrNoConfig is a site with no config file for the generator.
 var ErrNoConfig = errors.New("the site has no config file the app can read")
@@ -56,7 +61,7 @@ func ConfigFile(site fs.FS, generator string) (string, error) {
 	var names []string
 	switch generator {
 	case "hugo":
-		names = []string{"hugo.toml", "config.toml"}
+		names = []string{"hugo.toml", "config.toml", "hugo.yaml", "hugo.yml", "config.yaml", "hugo.json", "config.json"}
 	case "zola":
 		names = []string{"config.toml"}
 	case "jekyll":
@@ -85,13 +90,22 @@ func ReadConfig(site fs.FS, generator string) (Config, error) {
 	return parseConfig(b, generator, file)
 }
 
-// decodeConfig reads a config into a map: TOML for Hugo and Zola, YAML for Jekyll.
-func decodeConfig(src []byte, generator string) (map[string]any, error) {
+// isJSON and isYAML tell a config's format from its file name.
+func isJSON(file string) bool { return strings.HasSuffix(file, ".json") }
+func isYAML(file string) bool {
+	return strings.HasSuffix(file, ".yml") || strings.HasSuffix(file, ".yaml")
+}
+
+// decodeConfig reads a config into a map, by its format: JSON, YAML, or TOML.
+func decodeConfig(src []byte, file string) (map[string]any, error) {
 	var m map[string]any
 	var err error
-	if generator == "jekyll" {
+	switch {
+	case isJSON(file):
+		err = json.Unmarshal(src, &m)
+	case isYAML(file):
 		err = yaml.Unmarshal(src, &m)
-	} else {
+	default:
 		err = toml.Unmarshal(src, &m)
 	}
 	if err != nil {
@@ -104,11 +118,11 @@ func decodeConfig(src []byte, generator string) (map[string]any, error) {
 }
 
 func parseConfig(src []byte, generator, file string) (Config, error) {
-	m, err := decodeConfig(src, generator)
+	m, err := decodeConfig(src, file)
 	if err != nil {
 		return Config{}, fmt.Errorf("%s does not decode: %w", file, err)
 	}
-	c := Config{Generator: generator, File: file, Title: str(m["title"])}
+	c := Config{Generator: generator, File: file, Title: str(m["title"]), Editable: !isJSON(file)}
 	switch generator {
 	case "hugo":
 		kinds := strs(m["disableKinds"])
@@ -169,7 +183,7 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 		return nil, fmt.Errorf("sitemap: %w", ErrNotOffered)
 	}
 
-	m, err := decodeConfig(src, generator)
+	m, err := decodeConfig(src, file)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +218,13 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 		}
 	}
 
-	out, err := setKeys(src, generator, sets)
+	if len(sets) == 0 {
+		return src, nil
+	}
+	if !cur.Editable {
+		return nil, ErrReadOnly
+	}
+	out, err := setKeys(src, file, sets)
 	if err != nil {
 		return nil, err
 	}
@@ -222,14 +242,14 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 	return out, nil
 }
 
-// setKeys sets top-level keys of a config. The file is wrapped in front matter delimiters (+++ for TOML, --- for YAML) so
-// the frontmatter editor can change it line by line; the wrapper is removed again.
-func setKeys(src []byte, generator string, sets map[string]any) ([]byte, error) {
+// setKeys sets top-level keys of a TOML or YAML config. The file is wrapped in front matter delimiters (+++ for TOML, ---
+// for YAML) so the frontmatter editor can change it line by line; the wrapper is removed again.
+func setKeys(src []byte, file string, sets map[string]any) ([]byte, error) {
 	if len(sets) == 0 {
 		return src, nil
 	}
 	delim := "+++\n"
-	if generator == "jekyll" {
+	if isYAML(file) {
 		delim = "---\n"
 	}
 	wrapped := []byte(delim)

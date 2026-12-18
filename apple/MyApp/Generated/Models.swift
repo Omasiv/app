@@ -964,6 +964,7 @@ struct ConfigFeedStatus: Codable, Equatable {
     let sitemapOn: Bool
     let sitemapEditable: Bool
     let note: String
+    let editable: Bool
 }
 
 struct ConfigFeedDesired: Codable, Equatable {

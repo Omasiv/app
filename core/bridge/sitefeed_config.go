@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"bytes"
 	"encoding/json"
 	"io/fs"
 
@@ -11,7 +12,10 @@ import (
 )
 
 // configPaths are the config files a Hugo or Zola site may have, which the snapshot must fetch before they are read.
-var configPaths = []string{"hugo.toml", "config.toml", "_config.yml", "_config.yaml", "Gemfile", jekyllRobotsPath}
+var configPaths = []string{
+	"hugo.toml", "config.toml", "hugo.yaml", "hugo.yml", "config.yaml", "hugo.json", "config.json",
+	"_config.yml", "_config.yaml", "Gemfile", jekyllRobotsPath,
+}
 
 // jekyllRobotsPath is Jekyll's robots.txt, at the site root.
 const jekyllRobotsPath = "robots.txt"
@@ -39,6 +43,7 @@ func ConfigFeedStatus(dir, branch, prefix, username, token string) *Reply {
 	out.Supported = true
 	out.File = c.File
 	out.Title, out.Description, out.DescriptionEditable = c.Title, c.Description, c.DescriptionEditable
+	out.Editable = c.Editable
 	out.FeedOn, out.FeedPath = c.FeedOn, c.FeedPath
 	out.RobotsOn, out.RobotsEditable = c.RobotsOn, c.RobotsEditable
 	out.SitemapOn, out.SitemapEditable = c.SitemapOn, c.SitemapEditable
@@ -83,13 +88,19 @@ func ConfigFeedSave(dir, branch, prefix, username, token, desiredJSON, name, ema
 	if err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
-	changes := []repo.Change{{Path: file, Content: out}}
+	changes := []repo.Change{}
+	if !bytes.Equal(out, src) {
+		changes = append(changes, repo.Change{Path: file, Content: out})
+	}
 	if gen == "jekyll" {
 		more, err := jekyllChanges(st, in)
 		if err != nil {
 			return failureReply(err)
 		}
 		changes = append(changes, more...)
+	}
+	if len(changes) == 0 {
+		return &Reply{} // nothing to change: no draft, no error (ADR 0086)
 	}
 	hash, err := st.s.Save(SiteFeedDraft, changes, signature(name, email))
 	if err != nil {

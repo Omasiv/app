@@ -66,3 +66,49 @@ func TestConfigFeedSaveRefusesAnotherGeneratorsSettingAndNonConfigSites(t *testi
 		t.Fatalf("astro site: code %q, want invalid", r.Code)
 	}
 }
+
+func TestHugoYAMLSaveIsPublishedAndUnchangedJSONSavesNothing(t *testing.T) {
+	srv := testgit.New(t)
+	files := hugoFiles()
+	delete(files, "hugo.toml")
+	files["hugo.yaml"] = &fstest.MapFile{Data: []byte("title: Fixture\ndisableKinds:\n  - taxonomy\nenableRobotsTXT: false\n")}
+	url := readSite(t, srv, files)
+	dir := cloneFor(t, url)
+
+	st := configStatus(t, dir)
+	if st.File != "hugo.yaml" || !st.Editable || !st.FeedOn {
+		t.Fatalf("before = %+v", st)
+	}
+	b, _ := json.Marshal(wire.ConfigFeedDesired{Title: "My site", FeedOn: false, RobotsOn: true, SitemapOn: true})
+	if r := ConfigFeedSave(dir, "main", "omasiv", "", "", string(b), writeName, writeEmail); r.Code != "" || r.Draft != SiteFeedDraft {
+		t.Fatalf("save: code %q draft %q (%s)", r.Code, r.Draft, r.Message)
+	}
+	if p := Publish(dir, "main", "omasiv", "", "", SiteFeedDraft, "Turn the feed off", "", "", writeName, writeEmail); p.Code != "" {
+		t.Fatalf("publish: %s (%s)", p.Code, p.Message)
+	}
+	after := configStatus(t, cloneFor(t, url))
+	if after.Title != "My site" || after.FeedOn || !after.RobotsOn {
+		t.Fatalf("after publish = %+v", after)
+	}
+}
+
+func TestHugoJSONIsReadOnlyInTheBridge(t *testing.T) {
+	srv := testgit.New(t)
+	files := hugoFiles()
+	delete(files, "hugo.toml")
+	files["hugo.json"] = &fstest.MapFile{Data: []byte(`{"title":"Fixture","disableKinds":["taxonomy"]}`)}
+	dir := cloneFor(t, readSite(t, srv, files))
+
+	st := configStatus(t, dir)
+	if st.Editable || !st.Supported {
+		t.Fatalf("json status = %+v", st)
+	}
+	changed, _ := json.Marshal(wire.ConfigFeedDesired{Title: "New", FeedOn: true, SitemapOn: true})
+	if r := ConfigFeedSave(dir, "main", "omasiv", "", "", string(changed), writeName, writeEmail); r.Code != "invalid" {
+		t.Fatalf("changed json: code %q, want invalid", r.Code)
+	}
+	same, _ := json.Marshal(wire.ConfigFeedDesired{Title: "Fixture", FeedOn: true, RobotsOn: false, SitemapOn: true})
+	if r := ConfigFeedSave(dir, "main", "omasiv", "", "", string(same), writeName, writeEmail); r.Code != "" || r.Draft != "" {
+		t.Fatalf("unchanged json: code %q draft %q (%s); want success with no draft", r.Code, r.Draft, r.Message)
+	}
+}

@@ -53,6 +53,8 @@ type ConfigFeedStatus struct {
 	SitemapEditable     bool   `json:"sitemapEditable"`
 	// Jekyll: robots.txt is a file; RobotsOn is true when the site has one. Note tells the shell what to run after a save.
 	Note string `json:"note"`
+	// Editable is false for a JSON config, which the app reads but does not change (ADR 0086).
+	Editable bool `json:"editable"`
 }
 
 // ConfigFeedDesired is the state a save asks for. Every value is sent; the core writes only the ones that differ.
