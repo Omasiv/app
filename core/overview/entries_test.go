@@ -117,3 +117,32 @@ func TestResolvesFindsImagesWhereThePageWouldLookForThem(t *testing.T) {
 		}
 	}
 }
+
+func TestOverviewChecksTheBodyOfAMarkdownBodyField(t *testing.T) {
+	const cfg = `version: 1
+media:
+  - name: default
+    input: static/images
+    output: /images
+collections:
+  - name: posts
+    path: content/posts
+    filename: "{slug}.md"
+    fields:
+      - {name: title, type: string}
+      - {name: body, type: markdown, required: true}
+`
+	s := open(t, seed(t, map[string][]byte{
+		"omasiv.yml":             []byte(cfg),
+		"content/posts/full.md":  []byte("---\ntitle: Full\n---\nSome body text.\n"),
+		"content/posts/empty.md": []byte("---\ntitle: Empty\n---\n\n"),
+	}))
+	o, err := Build(s, snapOf(t, s), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := byCheck(o.Issues, CheckValidation)
+	if len(v) != 1 || v[0].Ref.Path != "content/posts/empty.md" || v[0].Field != "body" || v[0].Detail != "Body is required" {
+		t.Fatalf("validation issues = %+v, want one Body is required on empty.md only", v)
+	}
+}
