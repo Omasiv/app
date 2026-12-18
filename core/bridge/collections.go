@@ -83,3 +83,17 @@ func sameCollections(a, b []schema.Collection) bool {
 	y, err2 := json.Marshal(b)
 	return err1 == nil && err2 == nil && bytes.Equal(x, y)
 }
+
+// CollectionDefinitions returns the site's collections with their fields, as JSON: the shape SaveCollections takes as
+// opened (ADR 0094). Nothing is written. An empty site returns [].
+func CollectionDefinitions(dir, branch, prefix, username, token string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	cs := st.sch.Collections
+	if cs == nil {
+		cs = []schema.Collection{}
+	}
+	return &Reply{Value: encode(cs)}
+}

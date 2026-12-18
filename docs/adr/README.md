@@ -99,3 +99,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0091](0091-reader-explore.md) | Reader Explore: curated lists and the Standard.site directory, fetched at runtime (core) | accepted | 2026-12-18 |
 | [0092](0092-feed-item-limits-for-hugo-and-jekyll.md) | Feed item limits for Hugo and Jekyll | accepted | 2026-12-18 |
 | [0093](0093-live-feed-check.md) | Live feed check | accepted | 2026-12-18 |
+| [0094](0094-collection-definitions-read.md) | Reading collection definitions for the editor | accepted | 2026-12-18 |

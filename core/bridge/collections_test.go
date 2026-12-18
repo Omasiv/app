@@ -127,3 +127,32 @@ func TestSaveCollectionsWritesOmasivForAnInferredSite(t *testing.T) {
 		t.Fatalf("after: source %q, %d collections", st.sch.Source, len(st.sch.Collections))
 	}
 }
+
+func TestCollectionDefinitionsRoundTripIntoSave(t *testing.T) {
+	srv := testgit.New(t)
+	dir := cloneFor(t, readSite(t, srv, astroFiles()))
+
+	var defs []schema.Collection
+	r := CollectionDefinitions(dir, "main", "omasiv", "", "")
+	if r.Code != "" {
+		t.Fatalf("read: %s (%s)", r.Code, r.Message)
+	}
+	if err := json.Unmarshal([]byte(r.Value), &defs); err != nil {
+		t.Fatal(err)
+	}
+	if len(defs) != 1 || defs[0].Name != "posts" || len(defs[0].Fields) != 2 {
+		t.Fatalf("definitions = %+v", defs)
+	}
+	// The value is what the editor opens with: an unchanged save writes nothing.
+	if s := SaveCollections(dir, "main", "omasiv", "", "", r.Value, editsJSON(t, r.Value, ""), writeName, writeEmail); s.Code != "" || s.Draft != "" {
+		t.Fatalf("round trip: code %q draft %q (%s)", s.Code, s.Draft, s.Message)
+	}
+}
+
+func TestCollectionDefinitionsOfAnEmptySiteIsAnEmptyList(t *testing.T) {
+	srv := testgit.New(t)
+	dir := cloneFor(t, readSite(t, srv, fstest.MapFS{"hugo.toml": {Data: []byte("baseURL = 'https://e.example/'\n")}}))
+	if r := CollectionDefinitions(dir, "main", "omasiv", "", ""); r.Value != "[]" {
+		t.Fatalf("value = %q", r.Value)
+	}
+}
