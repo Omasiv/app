@@ -1,0 +1,151 @@
+import OmasivKit
+import SwiftUI
+
+/// Adds a site from a repository the signed-in account can reach, or from an address typed in. The live address is
+/// optional (ADR 0098).
+public struct AddSiteView: View {
+    let model: AppModel
+    /// The host that was just signed in. nil uses the first signed-in account.
+    let host: String?
+    var onAdded: (() -> Void)?
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var repos: RepoList?
+    @State private var choice = ""
+    @State private var address = ""
+    @State private var name = ""
+    @State private var liveAddress = ""
+    @State private var loadingRepos = false
+    @State private var listProblem: String?
+    @State private var progress: SyncProgress?
+    @State private var problem: String?
+    @State private var busy = false
+
+    private static let typedAddress = "typed"
+
+    public init(model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil) {
+        self.model = model
+        self.host = host
+        self.onAdded = onAdded
+    }
+
+    private var listHost: String? { host ?? model.accounts.first?.host }
+
+    private var chosenURL: String {
+        choice == Self.typedAddress ? address.trimmingCharacters(in: .whitespacesAndNewlines) : choice
+    }
+
+    public var body: some View {
+        Form {
+            Section {
+                Picker("Repository", selection: $choice) {
+                    Text("Choose a repository").tag("")
+                    ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
+                        Text(repo.fullName).tag(repo.cloneURL)
+                    }
+                    Text("Enter an address").tag(Self.typedAddress)
+                }
+                .pickerStyle(.menu)
+                .disabled(loadingRepos)
+                .onChange(of: choice) { _, new in pick(new) }
+
+                if choice == Self.typedAddress {
+                    TextField("https://github.com/you/your-site.git", text: $address)
+                        .plainEntry(url: true)
+                }
+            } header: {
+                Text("Repository")
+            } footer: {
+                repositoryFooter
+            }
+
+            Section {
+                LabeledContent("Name") {
+                    TextField("Optional", text: $name)
+                }
+                LabeledContent("Live address") {
+                    TextField("https://blog.example.com", text: $liveAddress)
+                        .plainEntry(url: true)
+                }
+            } header: {
+                Text("Site")
+            } footer: {
+                Text("The live address is where the site is published. Leave it empty if you don't have one yet.")
+            }
+
+            if let progress {
+                Section {
+                    Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let problem {
+                Section { Text(problem).foregroundStyle(.red) }
+            }
+            Section {
+                Button(busy ? "Adding…" : "Add site") { Task { await add() } }
+                    .disabled(chosenURL.isEmpty || busy)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(maxWidth: 560)
+        .task { await loadRepos() }
+    }
+
+    @ViewBuilder
+    private var repositoryFooter: some View {
+        if loadingRepos {
+            Text("Loading your repositories…")
+        } else if let listProblem {
+            Text(listProblem).foregroundStyle(.red)
+        } else if let repos {
+            if repos.repositories.isEmpty, let url = URL(string: repos.installURL), !repos.installURL.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("No repositories yet. Install the app on the repositories you want to use.")
+                    Link("Install the app on GitHub", destination: url)
+                }
+            } else if repos.truncated {
+                Text("Showing the first \(repos.repositories.count) repositories. Enter an address for any other.")
+            }
+        }
+    }
+
+    /// Fills the name and address from the chosen repository. The name is the repository's name, which the user may change.
+    private func pick(_ value: String) {
+        guard value != Self.typedAddress, let repo = repos?.repositories.first(where: { $0.cloneURL == value }) else { return }
+        address = repo.cloneURL
+        name = String(repo.fullName.split(separator: "/").last ?? Substring(repo.fullName))
+    }
+
+    private func loadRepos() async {
+        guard let listHost else {
+            choice = Self.typedAddress
+            return
+        }
+        loadingRepos = true
+        defer { loadingRepos = false }
+        do {
+            repos = try await model.repositories(on: listHost)
+        } catch let e as OmasivError where e.code == "unsupported" {
+            choice = Self.typedAddress
+        } catch {
+            listProblem = AppModel.describe(error)
+            choice = Self.typedAddress
+        }
+    }
+
+    private func add() async {
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            _ = try await model.addSite(url: chosenURL, name: name, liveURL: liveAddress) { p in
+                Task { @MainActor in progress = p }
+            }
+            onAdded?()
+            dismiss()
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+}

@@ -100,3 +100,10 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0092](0092-feed-item-limits-for-hugo-and-jekyll.md) | Feed item limits for Hugo and Jekyll | accepted | 2026-12-18 |
 | [0093](0093-live-feed-check.md) | Live feed check | accepted | 2026-12-18 |
 | [0094](0094-collection-definitions-read.md) | Reading collection definitions for the editor | accepted | 2026-12-18 |
+| [0095](0095-apple-shell-one-project-shared-frameworks.md) | Apple shell: one project, shared frameworks | accepted | 2026-12-18 |
+| [0096](0096-github-sign-in.md) | GitHub sign-in (github.com) | accepted | 2026-12-18 |
+| [0097](0097-first-screens-onboarding-sites.md) | First screens: onboarding, site list, site details | accepted | 2026-12-18 |
+| [0098](0098-repositories-to-pick-from.md) | Repositories to pick from after sign-in | accepted | 2026-12-18 |
+| [0099](0099-device-state-in-icloud.md) | Device state in iCloud: accounts, sites and tokens | accepted | 2026-12-18 |
+| [0100](0100-mac-app-unsandboxed-for-live-preview.md) | The Mac app runs unsandboxed, so the live preview can run the site generator | accepted | 2026-12-18 |
+| [0101](0101-two-mac-release-builds.md) | Two Mac release builds: sandboxed for the Mac App Store, unsandboxed for Developer ID | accepted | 2026-12-18 |

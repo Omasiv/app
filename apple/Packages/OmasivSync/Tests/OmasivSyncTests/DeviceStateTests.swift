@@ -1,0 +1,156 @@
+import Foundation
+import Testing
+@testable import OmasivSync
+
+private let t0 = Date(timeIntervalSince1970: 1_000)
+private let t1 = Date(timeIntervalSince1970: 2_000)
+private let t2 = Date(timeIntervalSince1970: 3_000)
+
+private func site(_ id: UUID, _ name: String, at time: Date, removed: Bool = false, live: String? = nil) -> SyncedSite {
+    SyncedSite(id: id, name: name, url: "https://github.com/alice/\(name).git", liveURL: live, updatedAt: time, removed: removed)
+}
+
+private func account(_ host: String, _ user: String, at time: Date, removed: Bool = false) -> SyncedAccount {
+    SyncedAccount(host: host, provider: "github", username: user, updatedAt: time, removed: removed)
+}
+
+@Suite("Device state merge")
+struct DeviceStateMergeTests {
+    private let a = UUID(uuidString: "00000000-0000-0000-0000-00000000000A")!
+    private let b = UUID(uuidString: "00000000-0000-0000-0000-00000000000B")!
+
+    @Test func changesOnTwoDevicesBothSurvive() {
+        let mac = DeviceState(sites: [site(a, "blog", at: t1)])
+        let phone = DeviceState(sites: [site(b, "notes", at: t2)])
+        let merged = DeviceState.merged(mac, phone)
+        #expect(merged.activeSites.map(\.name) == ["blog", "notes"])
+    }
+
+    @Test func theLaterUpdateOfTheSameRecordWins() {
+        let older = DeviceState(sites: [site(a, "old name", at: t0)])
+        let newer = DeviceState(sites: [site(a, "new name", at: t1)])
+        #expect(DeviceState.merged(older, newer).activeSites.first?.name == "new name")
+        #expect(DeviceState.merged(newer, older).activeSites.first?.name == "new name")
+    }
+
+    @Test func aRemovalReachesTheOtherDevice() {
+        let before = DeviceState(sites: [site(a, "blog", at: t0)])
+        let removedOnPhone = DeviceState(sites: [site(a, "blog", at: t1, removed: true)])
+        let merged = DeviceState.merged(before, removedOnPhone)
+        #expect(merged.activeSites.isEmpty)
+        #expect(merged.sites.count == 1, "the tombstone is kept so the removal keeps spreading")
+    }
+
+    @Test func mergeIsCommutativeAndAssociative() {
+        let x = DeviceState(accounts: [account("github.com", "alice", at: t0)], sites: [site(a, "one", at: t0)])
+        let y = DeviceState(accounts: [account("github.com", "bob", at: t1)], sites: [site(a, "two", at: t2)])
+        let z = DeviceState(sites: [site(b, "three", at: t1, removed: true)])
+        #expect(DeviceState.merged(x, y) == DeviceState.merged(y, x))
+        #expect(DeviceState.merged(DeviceState.merged(x, y), z) == DeviceState.merged(x, DeviceState.merged(y, z)))
+    }
+
+    @Test func mergeIsIdempotent() {
+        let x = DeviceState(sites: [site(a, "one", at: t0)])
+        #expect(DeviceState.merged(x, x) == x)
+    }
+
+    @Test func equalTimesStillPickTheSameWinnerEverywhere() {
+        let x = DeviceState(sites: [site(a, "same", at: t1, live: "https://one.example")])
+        let y = DeviceState(sites: [site(a, "same", at: t1, live: "https://two.example")])
+        #expect(DeviceState.merged(x, y) == DeviceState.merged(y, x))
+    }
+
+    @Test func upsertReplacesTheRecordForTheSameKey() {
+        var state = DeviceState()
+        state.upsert(site(a, "first", at: t0))
+        state.upsert(site(a, "renamed", at: t1))
+        #expect(state.sites.count == 1)
+        #expect(state.activeSites.first?.name == "renamed")
+    }
+
+    @Test func accountsAreOnePerHost() {
+        var state = DeviceState()
+        state.upsert(account("github.com", "alice", at: t0))
+        state.upsert(account("github.com", "alice2", at: t1))
+        state.upsert(account("gitlab.com", "alice", at: t0))
+        #expect(state.activeAccounts.map(\.host) == ["github.com", "gitlab.com"])
+        #expect(state.activeAccounts.first?.username == "alice2")
+    }
+
+    @Test func activeSitesAreSortedByName() {
+        let state = DeviceState(sites: [site(a, "zeta", at: t0), site(b, "Alpha", at: t0)])
+        #expect(state.activeSites.map(\.name) == ["Alpha", "zeta"])
+    }
+}
+
+@Suite("Device state store")
+struct DeviceStateStoreTests {
+    @Test func aFreshStoreIsEmpty() async {
+        let store = DeviceStateStore(backing: MemoryKeyValueBacking(), namespace: "")
+        #expect(await store.stored() == DeviceState())
+    }
+
+    @Test func syncWritesTheMergedStateBack() async throws {
+        let backing = MemoryKeyValueBacking()
+        let store = DeviceStateStore(backing: backing, namespace: "")
+        let id = UUID()
+        let local = DeviceState(sites: [SyncedSite(id: id, name: "blog", url: "https://x.example/b.git", updatedAt: Date())])
+        let merged = try await store.sync(local: local)
+        #expect(await store.stored() == merged)
+    }
+
+    @Test func aChangeFromAnotherDeviceIsMergedIn() async throws {
+        let backing = MemoryKeyValueBacking()
+        let store = DeviceStateStore(backing: backing, namespace: "")
+        let phone = DeviceState(accounts: [SyncedAccount(host: "gitlab.com", provider: "gitlab", username: "alice", updatedAt: Date())])
+        backing.simulateRemoteWrite(try JSONEncoder().encode(phone), forKey: "omasiv.device-state.v1")
+
+        let mac = DeviceState(sites: [SyncedSite(id: UUID(), name: "blog", url: "https://x.example/b.git", updatedAt: Date())])
+        let merged = try await store.sync(local: mac)
+        #expect(merged.activeAccounts.map(\.host) == ["gitlab.com"])
+        #expect(merged.activeSites.map(\.name) == ["blog"])
+    }
+
+    @Test func releaseAndDevelopmentKeepSeparateState() async throws {
+        let backing = MemoryKeyValueBacking()
+        let release = DeviceStateStore(backing: backing, namespace: "")
+        let dev = DeviceStateStore(backing: backing, namespace: "dev")
+        try await dev.sync(local: DeviceState(sites: [SyncedSite(id: UUID(), name: "test", url: "https://x.example/t.git", updatedAt: Date())]))
+        #expect(await release.stored() == DeviceState())
+        #expect(await dev.stored().activeSites.count == 1)
+    }
+}
+
+@Suite("Live address")
+struct LiveAddressTests {
+    @Test func httpAndHttpsWithAHostAreValid() {
+        #expect(LiveAddress.isValid("https://blog.example.com"))
+        #expect(LiveAddress.isValid("  http://localhost:8080/  "))
+    }
+
+    @Test func otherSchemesAndEmptyHostsAreRefused() {
+        #expect(!LiveAddress.isValid("ftp://blog.example.com"))
+        #expect(!LiveAddress.isValid("blog.example.com"))
+        #expect(!LiveAddress.isValid("https://"))
+        #expect(!LiveAddress.isValid(""))
+    }
+}
+
+@Suite("Synchronizable secrets")
+struct SynchronizableSecretsTests {
+    /// Synchronizable keychain items need a signed host with the keychain entitlement. An unsigned test run gets
+    /// errSecMissingEntitlement (-34018), so this test runs only when OMASIV_KEYCHAIN_TESTS=1 in a signed host.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["OMASIV_KEYCHAIN_TESTS"] == "1"))
+    func aSecretRoundTripsAndCanBeRemoved() throws {
+        let service = "app.omasiv.sync.test.\(UUID().uuidString)"
+        let secrets = SynchronizableSecrets(service: service)
+        defer { try? secrets.remove(account: "github.com") }
+        #expect(try secrets.load(account: "github.com") == nil)
+        try secrets.save(Data("one".utf8), account: "github.com")
+        #expect(try secrets.load(account: "github.com") == Data("one".utf8))
+        try secrets.save(Data("two".utf8), account: "github.com")
+        #expect(try secrets.load(account: "github.com") == Data("two".utf8))
+        try secrets.remove(account: "github.com")
+        #expect(try secrets.load(account: "github.com") == nil)
+    }
+}
