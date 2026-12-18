@@ -16,6 +16,8 @@ public final class AppModel {
     private var healthReading: Set<UUID> = []
     /// Each site's last deploy on the publish branch, from the last Refresh that asked for deploys.
     public private(set) var deploy: [UUID: DeployHealth] = [:]
+    /// This device's saves, publishes and syncs, oldest first (ADR 0104).
+    public private(set) var activity: [ActivityEvent] = []
     /// False until the state has been read and merged with iCloud.
     public private(set) var loaded = false
     public private(set) var problem: String?
@@ -45,6 +47,7 @@ public final class AppModel {
     /// Reads this device's copy, merges it with iCloud and publishes the result. A list written by an earlier shell
     /// build is brought over the first time, if it exists.
     public func load() async {
+        activity = (try? activityLog.load()) ?? []
         do {
             state = try readLocal() ?? migratedSites()
             try await syncNow()
@@ -95,13 +98,42 @@ public final class AppModel {
         do {
             try await client.clone(site, progress: progress)
         } catch {
+            record(.sync, site: site, ok: false, message: Self.describe(error))
             try? FileManager.default.removeItem(at: await client.folder(for: site))
             throw error
         }
+        record(.sync, site: site, ok: true, message: "Added \(site.name)")
         state.upsert(SyncedSite(id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
                                 branch: site.branch, prefix: site.prefix, updatedAt: Date()))
         try await syncNow()
         return site
+    }
+
+    /// Fetches the site's latest commits from its host, and logs the result (ADR 0104).
+    public func fetch(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
+        do {
+            try await client.fetch(site, progress: progress)
+        } catch {
+            record(.sync, site: site, ok: false, message: Self.describe(error))
+            throw error
+        }
+        record(.sync, site: site, ok: true, message: "Fetched \(site.name)")
+    }
+
+    private var activityLog: ActivityLog {
+        ActivityLog(file: dataDir
+            .appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+            .appendingPathComponent("activity.json"))
+    }
+
+    /// Adds a save, publish or sync to the device's log. A log that cannot be written is kept in memory for this run.
+    private func record(_ kind: ActivityKind, site: Site, ok: Bool, message: String) {
+        let event = ActivityEvent(kind: kind, siteID: site.id, siteName: site.name, ok: ok, message: message)
+        if let kept = try? activityLog.append(event) {
+            activity = kept
+        } else {
+            activity.append(event)
+        }
     }
 
     /// Keeps a sign-in for a host, and records the account on the list that syncs to the user's other devices.

@@ -130,13 +130,17 @@ struct SiteRow: View {
         switch health {
         case .measured(let status):
             HStack(spacing: 0) {
-                Text("\(status.drafts)").frame(width: Columns.drafts, alignment: .trailing)
+                Text("\(status.drafts)")
+                    .frame(width: Columns.drafts, alignment: .trailing)
+                    .help("\(status.drafts) drafts waiting to be published")
                 Text("\(status.conflicts)")
                     .foregroundStyle(status.conflicts > 0 ? .red : .secondary)
                     .frame(width: Columns.conflicts, alignment: .trailing)
+                    .help("\(status.conflicts) drafts that conflict with the published site. Resolve them before publishing.")
                 Text("\(status.issues)")
                     .foregroundStyle(status.issues > 0 ? .orange : .secondary)
                     .frame(width: Columns.health, alignment: .trailing)
+                    .help("\(status.issues) health checks found something to fix: SEO, validation, missing files, images, broken links or old drafts.")
             }
             .font(.callout.monospacedDigit())
         case .unavailable(let reason):
@@ -182,4 +186,3 @@ struct SiteBadge: View {
             .background(Self.tone(for: name), in: RoundedRectangle(cornerRadius: size > 30 ? 8 : 6))
     }
 }
-

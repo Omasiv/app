@@ -7,6 +7,7 @@ public struct SitesHome: View {
     /// The destinations in the sidebar. More are added here as they are built.
     enum Destination: Hashable {
         case sites
+        case activity
         case site(UUID)
     }
 
@@ -42,6 +43,8 @@ public struct SitesHome: View {
                 Section {
                     Label("All sites", systemImage: "square.stack")
                         .tag(Destination.sites)
+                    Label("Activity", systemImage: "clock.arrow.circlepath")
+                        .tag(Destination.activity)
                 }
                 Section("Sites") {
                     ForEach(model.sites) { site in
@@ -103,6 +106,10 @@ public struct SitesHome: View {
         case .sites:
             NavigationStack {
                 SiteListView(model: model, onAdd: { adding = true })
+            }
+        case .activity:
+            NavigationStack {
+                ActivityView(model: model)
             }
         case .site(let id):
             if let site = model.sites.first(where: { $0.id == id }) {

@@ -87,7 +87,7 @@ public struct SiteDetailView: View {
         problem = nil
         defer { busy = false }
         do {
-            try await model.client.fetch(site) { p in
+            try await model.fetch(site) { p in
                 Task { @MainActor in progress = p }
             }
             progress = nil

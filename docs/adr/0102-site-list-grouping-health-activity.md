@@ -41,7 +41,7 @@ What Omasiv already has:
    - Option A (proposed): add `SiteDeployStatus` to `core/bridge` with a wire type; it reads the provider's latest build.
    - Option B: leave deploy out of attention for now. Red is then conflicts only.
 
-3. **Activity.** Pending. Two options:
+3. **Activity.** Built in ADR 0104, using option A. The options were:
    - Option A (proposed): **the shell keeps the log.** After each successful save, publish or sync call, the shell appends a
      row to a device-local log, using the call's `Reply` (its path and ref). The core stays stateless (ADR 0043), and the
      log stays on the device (as the read state does).
