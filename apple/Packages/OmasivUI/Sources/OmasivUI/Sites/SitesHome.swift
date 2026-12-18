@@ -16,6 +16,21 @@ public struct SitesHome: View {
     @State private var adding = false
     @State private var signingIn: SignInHost?
     @State private var tokenSignIn = false
+    /// The width of the whole window, which the sidebar's percentages are taken from.
+    @State private var windowWidth: CGFloat = 1000
+
+    /// The sidebar's width: a share of the window, held between point limits.
+    static let sidebarMinimum: CGFloat = 200
+    static let sidebarMaximumPoints: CGFloat = 380
+    static let sidebarIdealShare: CGFloat = 0.22
+    static let sidebarIdealCap: CGFloat = 320
+    static let sidebarMaximumShare: CGFloat = 0.35
+
+    static func sidebarWidths(window: CGFloat) -> (ideal: CGFloat, max: CGFloat) {
+        let ideal = min(max(window * sidebarIdealShare, sidebarMinimum), sidebarIdealCap)
+        let maximum = min(window * sidebarMaximumShare, sidebarMaximumPoints)
+        return (ideal, max(maximum, sidebarMinimum))
+    }
 
     public init(model: AppModel) {
         self.model = model
@@ -51,12 +66,21 @@ public struct SitesHome: View {
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .navigationSplitViewColumnWidth(
+                min: Self.sidebarMinimum,
+                ideal: Self.sidebarWidths(window: windowWidth).ideal,
+                max: Self.sidebarWidths(window: windowWidth).max)
         } detail: {
             detail
         }
+        .background {
+            GeometryReader { proxy in
+                Color.clear.task(id: proxy.size.width) { windowWidth = proxy.size.width }
+            }
+        }
         .sheet(isPresented: $adding) {
             NavigationStack {
-                AddSiteView(model: model, onAdded: { adding = false })
+                AddSiteView(model: model, onAdded: { adding = false }, onCancel: { adding = false })
             }
         }
         .sheet(item: $signingIn) { host in

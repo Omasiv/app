@@ -1,7 +1,8 @@
 import OmasivKit
 import SwiftUI
 
-/// The sites on this device, as the detail column of the sites home. Opening one shows its details.
+/// The sites on this device, as the detail column of the sites home. Sites are grouped by attention (ADR 0102), and
+/// opening one shows its details.
 public struct SiteListView: View {
     let model: AppModel
     let onAdd: () -> Void
@@ -12,9 +13,18 @@ public struct SiteListView: View {
     }
 
     public var body: some View {
-        List(model.sites) { site in
-            NavigationLink(value: site) {
-                SiteRow(site: site)
+        let groups = SiteGroups.make(sites: model.sites, health: model.health)
+        List {
+            ForEach(groups) { group in
+                Section {
+                    ForEach(group.sites) { site in
+                        NavigationLink(value: site) {
+                            SiteRow(site: site, health: model.health[site.id])
+                        }
+                    }
+                } header: {
+                    SectionHeader(title: group.title)
+                }
             }
         }
         .listStyle(.inset)
@@ -23,33 +33,53 @@ public struct SiteListView: View {
             SiteDetailView(model: model, site: site)
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    Task { await model.refreshHealth() }
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .help("Refresh the drafts, conflicts and health of every site")
+
                 Button { onAdd() } label: {
                     Label("Add site", systemImage: "plus")
                         .labelStyle(.titleAndIcon)
+                        .padding(.horizontal, 8)
                 }
                 .buttonStyle(.borderedProminent)
+            }
+        }
+        .task { await model.refreshHealth() }
+    }
+}
+
+/// A section title with the column names, so the numbers in each row have a heading.
+struct SectionHeader: View {
+    let title: String
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            HStack(spacing: 0) {
+                Text("Drafts").frame(width: Columns.drafts, alignment: .trailing)
+                Text("Conflicts").frame(width: Columns.conflicts, alignment: .trailing)
+                Text("Health").frame(width: Columns.health, alignment: .trailing)
             }
         }
     }
 }
 
-/// A square with the first letter of a name. Stands in for a site's icon until sites have one.
-struct SiteBadge: View {
-    let name: String
-    var size: CGFloat = 36
-
-    var body: some View {
-        Text(String(name.prefix(1)).uppercased())
-            .font(size > 30 ? .headline : .caption.weight(.semibold))
-            .frame(width: size, height: size)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: size > 30 ? 8 : 6))
-    }
+enum Columns {
+    static let drafts: CGFloat = 60
+    static let conflicts: CGFloat = 80
+    static let health: CGFloat = 60
 }
 
-/// One site in the list: an initial badge, the name and the host.
+/// One site in the list: an initial badge, the name and the host, then its counts.
 struct SiteRow: View {
     let site: Site
+    let health: SiteHealth?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -61,7 +91,67 @@ struct SiteRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Spacer()
+            counts
         }
         .padding(.vertical, 4)
     }
+
+    @ViewBuilder
+    private var counts: some View {
+        switch health {
+        case .measured(let status):
+            HStack(spacing: 0) {
+                Text("\(status.drafts)").frame(width: Columns.drafts, alignment: .trailing)
+                Text("\(status.conflicts)")
+                    .foregroundStyle(status.conflicts > 0 ? .red : .secondary)
+                    .frame(width: Columns.conflicts, alignment: .trailing)
+                Text("\(status.issues)")
+                    .foregroundStyle(status.issues > 0 ? .orange : .secondary)
+                    .frame(width: Columns.health, alignment: .trailing)
+            }
+            .font(.callout.monospacedDigit())
+        case .unavailable(let reason):
+            Text(reason)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .help(reason)
+        case nil:
+            ProgressView()
+                .controlSize(.small)
+        }
+    }
 }
+
+/// A square with the first letter of a name. Stands in for a site's icon until sites have one.
+struct SiteBadge: View {
+    let name: String
+    var size: CGFloat = 36
+
+    /// Dark tones, each giving white text at least 4.5:1 contrast, so the initial reads on the sidebar's material and
+    /// when its row is selected.
+    static let palette: [Color] = [
+        Color(red: 0.184, green: 0.435, blue: 0.871), // #2F6FDE
+        Color(red: 0.090, green: 0.471, blue: 0.298), // #17784C
+        Color(red: 0.702, green: 0.278, blue: 0.184), // #B5472F
+        Color(red: 0.478, green: 0.310, blue: 0.761), // #7A4FC2
+        Color(red: 0.627, green: 0.404, blue: 0.110), // #A0671C
+        Color(red: 0.173, green: 0.478, blue: 0.549), // #2C7A8C
+    ]
+
+    /// The same site always gets the same colour. A byte sum is used because Swift's hashValue changes per launch.
+    static func tone(for name: String) -> Color {
+        let sum = name.utf8.reduce(0) { $0 + Int($1) }
+        return palette[sum % palette.count]
+    }
+
+    var body: some View {
+        Text(String(name.prefix(1)).uppercased())
+            .font(size > 30 ? .headline : .caption.weight(.bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Self.tone(for: name), in: RoundedRectangle(cornerRadius: size > 30 ? 8 : 6))
+    }
+}
+

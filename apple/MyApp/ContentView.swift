@@ -40,7 +40,15 @@ struct ContentView: View {
                 namespace: namespace,
                 githubAppSlug: SignInConfig.githubAppSlug)
             app.observeCloudChanges(in: cloud)
-            Task { await app.load() }
+            Task {
+                await app.load()
+                #if DEBUG
+                // Run once with --reset-dev-data to clear the dev sites (ADR 0097, 0099).
+                if CommandLine.arguments.contains("--reset-dev-data") {
+                    try? await app.resetDevData()
+                }
+                #endif
+            }
             model = app
         } catch {
             startupProblem = error.localizedDescription

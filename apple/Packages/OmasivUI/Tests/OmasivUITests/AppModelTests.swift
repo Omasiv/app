@@ -70,3 +70,39 @@ struct AppModelTests {
         }
     }
 }
+
+@Suite("Site health on this device")
+@MainActor
+struct SiteHealthModelTests {
+    @Test func aSiteNotSetUpHereReportsWhy() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let site = Site(name: "blog", url: "https://github.com/a/blog.git")
+        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([site])
+        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
+                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+                             cloud: MemoryKeyValueBacking(), namespace: "test")
+        await model.load()
+        await model.refreshHealth()
+        guard case .unavailable(let reason) = model.health[site.id] else {
+            Issue.record("a site with no clone reported counts")
+            return
+        }
+        #expect(!reason.isEmpty)
+    }
+}
+
+@Suite("Timed reads")
+struct TimedReadTests {
+    @Test func aSlowReadGivesTheFallbackInsteadOfWaiting() async {
+        let value = await AppModel.race(.milliseconds(50), fallback: "late") {
+            try? await Task.sleep(for: .seconds(5))
+            return "done"
+        }
+        #expect(value == "late")
+    }
+
+    @Test func aFastReadGivesItsResult() async {
+        let value = await AppModel.race(.seconds(5), fallback: "late") { "done" }
+        #expect(value == "done")
+    }
+}

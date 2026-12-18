@@ -8,6 +8,8 @@ public struct AddSiteView: View {
     /// The host that was just signed in. nil uses the first signed-in account.
     let host: String?
     var onAdded: (() -> Void)?
+    /// Set when shown in a sheet, so the footer offers Cancel. Nil in onboarding, where there is nothing to cancel to.
+    var onCancel: (() -> Void)?
 
     @State private var repos: RepoList?
     @State private var choice = ""
@@ -24,10 +26,11 @@ public struct AddSiteView: View {
 
     private static let typedAddress = "typed"
 
-    public init(model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil) {
+    public init(model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil) {
         self.model = model
         self.host = host
         self.onAdded = onAdded
+        self.onCancel = onCancel
     }
 
     private var listHost: String? { host ?? model.accounts.first?.host }
@@ -37,7 +40,7 @@ public struct AddSiteView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 0) {
             Form {
                 Section {
                     Picker("Repository", selection: $choice) {
@@ -52,9 +55,11 @@ public struct AddSiteView: View {
                     .onChange(of: choice) { _, new in pick(new) }
 
                     if choice == Self.typedAddress {
-                        TextField("Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary))
-                            .multilineTextAlignment(.leading)
-                            .plainEntry(url: true)
+                        LabeledContent("Address") {
+                            TextField("Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary))
+                                .labelsHidden()
+                                .plainEntry(url: true)
+                        }
                     }
                 } header: {
                     Text("Repository")
@@ -63,33 +68,21 @@ public struct AddSiteView: View {
                 }
 
                 Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Name")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    LabeledContent("Name") {
                         TextField("Name", text: $name, prompt: Text("Optional").foregroundStyle(.secondary))
-                            .multilineTextAlignment(.leading)
+                            .labelsHidden()
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Publish branch")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    LabeledContent("Publish branch") {
                         TextField("Branch", text: $branch, prompt: Text("main").foregroundStyle(.secondary))
-                            .multilineTextAlignment(.leading)
+                            .labelsHidden()
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Drafts folder")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    LabeledContent("Drafts folder") {
                         TextField("Folder", text: $folder, prompt: Text("omasiv").foregroundStyle(.secondary))
-                            .multilineTextAlignment(.leading)
+                            .labelsHidden()
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Live address")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    LabeledContent("Live address") {
                         TextField("Live address", text: $liveAddress, prompt: Text("Optional").foregroundStyle(.secondary))
-                            .multilineTextAlignment(.leading)
+                            .labelsHidden()
                             .plainEntry(url: true)
                     }
                 } header: {
@@ -109,22 +102,30 @@ public struct AddSiteView: View {
                 }
             }
             .formStyle(.grouped)
-            .fixedSize(horizontal: false, vertical: true)
+            // Hides the form's own background, so the sheet's colour shows above and below the groups too.
+            .scrollContentBackground(.hidden)
             .frame(maxWidth: 560)
             .padding(.top, 8)
 
             HStack {
+                Spacer()
+                if let onCancel {
+                    Button("Cancel", action: onCancel)
+                        .keyboardShortcut(.cancelAction)
+                        .controlSize(.large)
+                }
                 Button(busy ? "Adding…" : "Add site") { Task { await add() } }
+                    .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .disabled(chosenURL.isEmpty || busy)
-                Spacer()
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 20)
             .padding(.top, 16)
-        Spacer(minLength: 0)
+            .padding(.bottom, 20)
         }
+        .frame(maxWidth: .infinity)
         .task { await loadRepos() }
     }
 
