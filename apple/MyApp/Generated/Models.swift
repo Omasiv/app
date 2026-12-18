@@ -203,6 +203,23 @@ struct FediverseSignedIn: Codable, Equatable {
     let accessToken: String
 }
 
+struct GitLabDevice: Codable, Equatable {
+    let deviceCode: String
+    let userCode: String
+    let verificationURI: String
+    let expiresIn: Int64
+    let interval: Int64
+}
+
+struct GitLabPoll: Codable, Equatable {
+    let status: String
+    let access: String
+    let refresh: String
+    let expiresIn: Int64
+    let username: String
+    let userID: Int64
+}
+
 struct Revision: Codable, Equatable {
     let rev: String
     let message: String
