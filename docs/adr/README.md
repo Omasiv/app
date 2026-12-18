@@ -108,3 +108,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0100](0100-mac-app-unsandboxed-for-live-preview.md) | The Mac app runs unsandboxed, so the live preview can run the site generator | accepted | 2026-12-18 |
 | [0101](0101-two-mac-release-builds.md) | Two Mac release builds: sandboxed for the Mac App Store, unsandboxed for Developer ID | accepted | 2026-12-18 |
 | [0102](0102-site-list-grouping-health-activity.md) | Site list grouping, health and activity | proposed | 2026-12-18 |
+| [0103](0103-deploy-status-bridge.md) | Deploy status bridge: a site's last build from its deploy host | accepted | 2026-12-18 |

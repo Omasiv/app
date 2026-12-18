@@ -175,6 +175,34 @@ public struct BuildMarkerStatus: Codable, Equatable, Sendable {
     }
 }
 
+public struct DeployStatus: Codable, Equatable, Sendable {
+    public let host: String
+    public let known: Bool
+    public let buildId: String
+    public let stage: String
+    public let status: String
+    public let branch: String
+    public let commitHash: String
+    public let commitMessage: String
+    public let createdAt: String
+    public let url: String
+    public let message: String
+
+    public init(host: String, known: Bool, buildId: String, stage: String, status: String, branch: String, commitHash: String, commitMessage: String, createdAt: String, url: String, message: String) {
+        self.host = host
+        self.known = known
+        self.buildId = buildId
+        self.stage = stage
+        self.status = status
+        self.branch = branch
+        self.commitHash = commitHash
+        self.commitMessage = commitMessage
+        self.createdAt = createdAt
+        self.url = url
+        self.message = message
+    }
+}
+
 public struct DevtoCollection: Codable, Equatable, Sendable {
     public let name: String
     public let post: String
