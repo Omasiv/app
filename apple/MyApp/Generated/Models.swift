@@ -888,6 +888,33 @@ struct SearchPage: Codable, Equatable {
     let coverage: SearchCoverage
 }
 
+struct SEOSharing: Codable, Equatable {
+    let state: String
+    let file: String
+    let writable: Bool
+    let lines: [String]
+    let message: String
+}
+
+struct SEOSitemap: Codable, Equatable {
+    let supported: Bool
+    let on: Bool
+    let message: String
+}
+
+struct SEOCollection: Codable, Equatable {
+    let name: String
+    let missing: [String]
+}
+
+struct SEOStatus: Codable, Equatable {
+    let generator: String
+    let sharing: SEOSharing
+    let sitemap: SEOSitemap
+    let collections: [SEOCollection]
+    let editable: Bool
+}
+
 struct SiteCopyField: Codable, Equatable {
     let name: String
     let type: String
