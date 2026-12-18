@@ -30,7 +30,7 @@ const apiVersion = "2022-11-28"
 
 const (
 	requestTimeout = 30 * time.Second
-	maxBody        = 64 << 10
+	maxBody        = 1 << 20
 	deviceGrant    = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
@@ -288,9 +288,13 @@ func do(ctx context.Context, hc *http.Client, method, u string, form url.Values,
 		return 0, nil, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("could not reach GitHub")}
 	}
 	defer func() { _ = resp.Body.Close() }()
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	// Read one byte past the cap, so an answer over the cap is reported as too large, not as unreadable.
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
 		return 0, nil, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("could not read GitHub's answer")}
+	}
+	if len(b) > maxBody {
+		return 0, nil, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("GitHub's answer is too large to read")}
 	}
 	return resp.StatusCode, bytes.TrimSpace(b), nil
 }

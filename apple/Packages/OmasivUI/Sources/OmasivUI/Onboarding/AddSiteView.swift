@@ -36,59 +36,80 @@ public struct AddSiteView: View {
     }
 
     public var body: some View {
-        Form {
-            Section {
-                Picker("Repository", selection: $choice) {
-                    Text("Choose a repository").tag("")
-                    ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
-                        Text(repo.fullName).tag(repo.cloneURL)
-                    }
-                    Text("Enter an address").tag(Self.typedAddress)
-                }
-                .pickerStyle(.menu)
-                .disabled(loadingRepos)
-                .onChange(of: choice) { _, new in pick(new) }
-
-                if choice == Self.typedAddress {
-                    TextField("https://github.com/you/your-site.git", text: $address)
-                        .plainEntry(url: true)
-                }
-            } header: {
-                Text("Repository")
-            } footer: {
-                repositoryFooter
-            }
-
-            Section {
-                LabeledContent("Name") {
-                    TextField("Optional", text: $name)
-                }
-                LabeledContent("Live address") {
-                    TextField("https://blog.example.com", text: $liveAddress)
-                        .plainEntry(url: true)
-                }
-            } header: {
-                Text("Site")
-            } footer: {
-                Text("The live address is where the site is published. Leave it empty if you don't have one yet.")
-            }
-
-            if let progress {
+        VStack(alignment: .leading, spacing: 0) {
+            Form {
                 Section {
-                    Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
-                        .foregroundStyle(.secondary)
+                    Picker("Repository", selection: $choice) {
+                        Text("Choose a repository").tag("")
+                        ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
+                            Text(repo.fullName).tag(repo.cloneURL)
+                        }
+                        Text("Enter an address").tag(Self.typedAddress)
+                    }
+                    .pickerStyle(.menu)
+                    .disabled(loadingRepos)
+                    .onChange(of: choice) { _, new in pick(new) }
+
+                    if choice == Self.typedAddress {
+                        TextField("Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary))
+                            .multilineTextAlignment(.leading)
+                            .plainEntry(url: true)
+                    }
+                } header: {
+                    Text("Repository")
+                } footer: {
+                    repositoryFooter
+                }
+
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Name")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        TextField("Name", text: $name, prompt: Text("Optional").foregroundStyle(.secondary))
+                            .multilineTextAlignment(.leading)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Live address")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        TextField("Live address", text: $liveAddress, prompt: Text("Optional").foregroundStyle(.secondary))
+                            .multilineTextAlignment(.leading)
+                            .plainEntry(url: true)
+                    }
+                } header: {
+                    Text("Site")
+                } footer: {
+                    Text("The live address is where the site is published. Leave it empty if you don't have one yet.")
+                }
+
+                if let progress {
+                    Section {
+                        Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if let problem {
+                    Section { Text(problem).foregroundStyle(.red) }
                 }
             }
-            if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
-            }
-            Section {
+            .formStyle(.grouped)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 560)
+            .padding(.top, 8)
+
+            HStack {
                 Button(busy ? "Adding…" : "Add site") { Task { await add() } }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                     .disabled(chosenURL.isEmpty || busy)
+                Spacer()
             }
+            .frame(maxWidth: 560)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+        Spacer(minLength: 0)
         }
-        .formStyle(.grouped)
-        .frame(maxWidth: 560)
         .task { await loadRepos() }
     }
 
@@ -149,3 +170,12 @@ public struct AddSiteView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Add site") {
+    NavigationStack {
+        AddSiteView(model: PreviewSupport.model())
+            .navigationTitle("Add site")
+    }
+}
+#endif

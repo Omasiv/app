@@ -320,3 +320,9 @@ struct TokenSignInView: View {
     }
 }
 
+
+#if DEBUG
+#Preview("Welcome") {
+    OnboardingView(model: PreviewSupport.model())
+}
+#endif

@@ -150,3 +150,50 @@ func TestRepositoriesPageThroughAFullPage(t *testing.T) {
 		t.Fatalf("ids = %d, calls = %d; a full first page should fetch page 2 too", len(ids), calls)
 	}
 }
+
+// A full page of repositories with real-sized descriptions is larger than 64 KB. It must still decode (the body cap
+// once cut it off, and the list failed as "unreadable").
+func TestRepositoriesAFullPageLargerThan64KBStillDecodes(t *testing.T) {
+	long := strings.Repeat("x", 900)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/user/installations":
+			_, _ = w.Write([]byte(`{"installations":[{"id":1}]}`))
+		case "/user/installations/1/repositories":
+			var b strings.Builder
+			b.WriteString(`{"repositories":[`)
+			for i := 0; i < 100; i++ {
+				if i > 0 {
+					b.WriteString(",")
+				}
+				fmt.Fprintf(&b, `{"full_name":"o/r%03d","clone_url":"https://github.com/o/r%03d.git","html_url":"https://github.com/o/r%03d","default_branch":"main","private":false,"archived":false,"permissions":{"push":true},"description":"%s"}`, i, i, i, long)
+			}
+			b.WriteString(`]}`)
+			_, _ = w.Write([]byte(b.String()))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	l, err := Repositories(context.Background(), srv.Client(), srv.URL, srv.URL, "tok", "", 200)
+	if err != nil {
+		t.Fatalf("Repositories: %v", err)
+	}
+	if len(l.Repositories) != 100 {
+		t.Fatalf("got %d repositories, want 100", len(l.Repositories))
+	}
+}
+
+// An answer over the body cap is reported as too large, not as unreadable.
+func TestRepositoriesAnAnswerOverTheCapIsTooLarge(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"installations":[`))
+		_, _ = w.Write([]byte(strings.Repeat(" ", maxBody)))
+		_, _ = w.Write([]byte(`]}`))
+	}))
+	t.Cleanup(srv.Close)
+	_, err := Repositories(context.Background(), srv.Client(), srv.URL, srv.URL, "tok", "", 200)
+	if err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("err = %v, want a too-large error", err)
+	}
+}
