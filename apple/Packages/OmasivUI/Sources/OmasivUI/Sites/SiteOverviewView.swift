@@ -22,7 +22,112 @@ public struct SiteOverviewView: View {
         self.site = site
     }
 
+    /// The pages in the overview. On a phone they are the segments of a control at the top; the Mac shows only the overview,
+    /// since its sidebar holds Health and Deploys.
+    enum Page: Hashable, CaseIterable {
+        case overview
+        case health
+        case deploys
+
+        var title: String {
+            switch self {
+            case .overview: "Overview"
+            case .health: "Health"
+            case .deploys: "Deploys"
+            }
+        }
+    }
+
+    @State private var page: Page = .overview
+
     public var body: some View {
+        Group {
+            #if os(iOS)
+            // The control is pinned under the navigation bar; the page scrolls beneath it.
+            content
+                #if os(iOS)
+                .modifier(SoftTopEdge())
+                #endif
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    pageTabs
+                }
+            #else
+            content
+            #endif
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear.task(id: proxy.size.width) { width = proxy.size.width }
+            }
+        }
+        .sheet(isPresented: $showingActivity) {
+            activitySheet
+        }
+        .navigationTitle(site.name)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            // Deploys has its own refresh, so Fetch is offered only on the overview page.
+            if page == .overview {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(busy ? "Fetching…" : "Fetch", systemImage: "arrow.clockwise") { Task { await fetch() } }
+                        .disabled(busy)
+                }
+            }
+        }
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    #if os(iOS)
+    /// The pages as tabs in one glass capsule. The selected tab has a soft highlight; the capsule has a single edge.
+    private var pageTabs: some View {
+        HStack(spacing: 0) {
+            ForEach(Page.allCases, id: \.self) { tab in
+                Button {
+                    withAnimation(.snappy) { page = tab }
+                } label: {
+                    Text(tab.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background {
+                            if page == tab {
+                                Capsule().fill(Color.primary.opacity(0.14))
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(page == tab ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .modifier(GlassCapsule())
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+    #endif
+
+    @ViewBuilder
+    private var content: some View {
+        #if os(iOS)
+        switch page {
+        case .overview:
+            overviewScroll
+        case .health:
+            HealthView(model: model, site: site)
+        case .deploys:
+            DeploysView(model: model, site: site)
+        }
+        #else
+        overviewScroll
+        #endif
+    }
+
+    private var overviewScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 header
@@ -47,34 +152,6 @@ public struct SiteOverviewView: View {
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background {
-            GeometryReader { proxy in
-                Color.clear.task(id: proxy.size.width) { width = proxy.size.width }
-            }
-        }
-        .sheet(isPresented: $showingActivity) {
-            VStack(spacing: 0) {
-                Text("Activity")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                Divider()
-                ActivityView(model: model, site: site)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Divider()
-                HStack {
-                    Spacer()
-                    Button("Done") { showingActivity = false }
-                        .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                }
-                .padding(16)
-            }
-            .frame(minWidth: 480, idealWidth: 540, minHeight: 440, idealHeight: 520)
-        }
-        .task { await load() }
-        .refreshable { await load() }
     }
 
     private var header: some View {
@@ -95,14 +172,13 @@ public struct SiteOverviewView: View {
     }
 
     /// The counts in one row, with a divider between each. Conflicts and health issues are coloured when there are any.
+    /// The counts in a grid that wraps to two columns on a phone, so no label breaks mid-word.
+    /// Conflicts and health issues are coloured when there are any.
     private func counts(_ overview: SiteOverview) -> some View {
-        HStack(alignment: .top, spacing: 0) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 24, alignment: .leading)], alignment: .leading, spacing: 20) {
             count("Entries", "\(overview.entries)", .primary)
-            Divider().frame(height: 44).padding(.horizontal, 16)
             count("Drafts", "\(overview.draftCount)", .primary)
-            Divider().frame(height: 44).padding(.horizontal, 16)
             count("Conflicts", "\(overview.conflictCount)", overview.conflictCount > 0 ? .red : .secondary)
-            Divider().frame(height: 44).padding(.horizontal, 16)
             count("Health issues", "\(overview.issues.count)", overview.issues.isEmpty ? .secondary : .orange)
         }
     }
@@ -117,6 +193,47 @@ public struct SiteOverviewView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The full activity for this site. On a phone it is a sheet at medium and large heights, with a drag indicator,
+    /// swipe to dismiss and Done in the navigation bar. On a Mac it is a window-sized sheet with Done in a footer.
+    @ViewBuilder
+    private var activitySheet: some View {
+        #if os(iOS)
+        NavigationStack {
+            ActivityView(model: model, site: site)
+                .navigationTitle("Activity")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showingActivity = false }
+                            .keyboardShortcut(.defaultAction)
+                    }
+                }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        #else
+        VStack(spacing: 0) {
+            Text("Activity")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+            Divider()
+            ActivityView(model: model, site: site)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            HStack {
+                Spacer()
+                Button("Done") { showingActivity = false }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            }
+            .padding(16)
+        }
+        .frame(minWidth: 480, idealWidth: 540, minHeight: 440, idealHeight: 520)
+        #endif
     }
 
     /// The site's five newest events, newest first.
@@ -234,3 +351,27 @@ public struct SiteOverviewView: View {
         }
     }
 }
+
+#if os(iOS)
+/// The control's translucent capsule: Liquid Glass on iOS 26 and later, a material before that.
+private struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: .capsule)
+        } else {
+            content.background(.regularMaterial, in: Capsule())
+        }
+    }
+}
+
+/// Apple's progressive blur under the top of a scrolling page: the content softly fades out behind a control pinned there.
+private struct SoftTopEdge: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content
+        }
+    }
+}
+#endif

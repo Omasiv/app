@@ -86,7 +86,9 @@ struct HealthView: View {
                 }
             }
         }
+        #if os(macOS)
         .navigationTitle("Health")
+        #endif
         .task { await load() }
         .refreshable { await load() }
     }
@@ -141,7 +143,9 @@ struct DeploysView: View {
                 }
             }
         }
+        #if os(macOS)
         .navigationTitle("Deploys")
+        #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(busy ? "Checking…" : "Check", systemImage: "arrow.clockwise") { Task { await check() } }

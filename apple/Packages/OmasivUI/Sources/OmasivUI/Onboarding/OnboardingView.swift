@@ -32,15 +32,20 @@ public struct OnboardingView: View {
                 }
             }
             .navigationTitle("Omasiv")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
         }
     }
 
+    /// The first screen. The explanation scrolls; the sign-in actions stay pinned at the bottom, so they are always in
+    /// reach on a phone.
     private var welcome: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Connect your site")
-                        .font(.largeTitle.weight(.bold))
+                        .font(titleFont)
                     Text("Sign in to the service that hosts your site's repository. You can add more later.")
                         .font(.title3)
                         .foregroundStyle(.secondary)
@@ -57,38 +62,57 @@ public struct OnboardingView: View {
                                  title: "Your sign-in stays on this device",
                                  text: "Tokens are kept in the keychain, never in your site's files.")
                 }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Button { step = .deviceSignIn(.github) } label: {
-                        Text("Sign in with GitHub").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-
-                    Button { step = .deviceSignIn(.gitlab) } label: {
-                        Text("Sign in with GitLab").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button { step = .token } label: {
-                        Text("Use an access token").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                }
-                .controlSize(.large)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Button("Continue without signing in") { step = .addSite(nil) }
-                        .buttonStyle(.borderless)
-                    Text("Only public repositories can be added this way.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
             .frame(maxWidth: 440, alignment: .leading)
-            .padding(40)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+        .safeAreaInset(edge: .bottom) {
+            actions
+                .frame(maxWidth: 440)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var actions: some View {
+        VStack(spacing: 10) {
+            Button { step = .deviceSignIn(.github) } label: {
+                Text("Sign in with GitHub").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
+
+            Button { step = .deviceSignIn(.gitlab) } label: {
+                Text("Sign in with GitLab").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+
+            Button { step = .token } label: {
+                Text("Use an access token").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+
+            Button("Continue without signing in") { step = .addSite(nil) }
+                .buttonStyle(.borderless)
+                .padding(.top, 4)
+            Text("Only public repositories can be added this way.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .controlSize(.large)
+    }
+
+    /// Smaller on a phone, where the title and the explanation share a narrow screen.
+    private var titleFont: Font {
+        #if os(iOS)
+        .title.weight(.bold)
+        #else
+        .largeTitle.weight(.bold)
+        #endif
     }
 }
 
@@ -132,109 +156,141 @@ struct DeviceSignInView: View {
     @State private var copied = false
 
     var body: some View {
-        ScrollView {
-            Group {
-                if let problem {
-                    failure(problem)
-                } else if let device {
-                    approval(device)
-                } else {
-                    waiting
-                }
+        Group {
+            if let problem {
+                failure(problem)
+            } else if let device {
+                approval(device)
+            } else {
+                waiting
             }
-            .frame(maxWidth: 440, alignment: .leading)
-            .padding(40)
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         .task(id: attempt) { await run() }
     }
 
     /// Before the code arrives.
     private var waiting: some View {
-        HStack(spacing: 10) {
-            ProgressView().controlSize(.small)
+        VStack(spacing: 12) {
+            ProgressView()
             Text("Getting a code from \(host.label)…")
                 .foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// The code and the three steps. The code is the one thing to read and type, so it gets the strongest treatment.
+    /// The steps at the top, the code as the largest thing on the screen, and the action pinned at the bottom, so it is
+    /// in reach on a phone. The layout is the same on a Mac.
     private func approval(_ device: DeviceSignIn) -> some View {
-        VStack(alignment: .leading, spacing: 28) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Approve Omasiv on \(host.label)")
-                    .font(.largeTitle.weight(.bold))
-                Text("Open \(host.label), enter this code, and approve the sign-in. Omasiv continues as soon as you do.")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 16) {
-                Text(device.userCode)
-                    .font(.system(size: 34, weight: .semibold, design: .monospaced))
-                    .tracking(2)
-                    .textSelection(.enabled)
-                    .accessibilityLabel("Code: \(device.userCode.map(String.init).joined(separator: " "))")
-                Spacer(minLength: 0)
-                Button {
-                    copyToPasteboard(device.userCode)
-                    copied = true
-                } label: {
-                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                        .frame(width: 20, height: 20)
-                }
-                .buttonStyle(.bordered)
-                .help("Copy code")
-                .accessibilityLabel(copied ? "Code copied" : "Copy code")
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    Button("Open \(host.label)") {
-                        if let url = URL(string: device.verificationURI) { openURL(url) }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-
-                    Button("Cancel", action: onCancel)
-                        .buttonStyle(.bordered)
-                        .keyboardShortcut(.cancelAction)
-                }
-                .controlSize(.large)
-
-                HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
-                    Text("Waiting for approval on \(host.label)")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Approve Omasiv on \(host.label)")
+                        .font(pageTitleFont)
+                    Text("Open \(host.label), enter this code, and approve the sign-in. Omasiv continues as soon as you do.")
+                        .font(.title3)
                         .foregroundStyle(.secondary)
                 }
-                .font(.subheadline)
+                codeCard(device.userCode)
             }
+            .frame(maxWidth: 440, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 12) {
+                Button {
+                    if let url = URL(string: device.verificationURI) { openURL(url) }
+                } label: {
+                    Text("Open \(host.label)").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Waiting for approval on \(host.label)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Button("Cancel", action: onCancel)
+                    .buttonStyle(.borderless)
+                    .keyboardShortcut(.cancelAction)
+            }
+            .controlSize(.large)
+            .frame(maxWidth: 440)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity)
         }
     }
 
-    /// The sign-in ended without a token. Say what happened and offer to start again.
+    /// The code is the one thing to read and type, so it is the strongest element. Copy sits under it.
+    private func codeCard(_ code: String) -> some View {
+        VStack(spacing: 14) {
+            Text(code)
+                .font(.system(size: 40, weight: .semibold, design: .monospaced))
+                .tracking(2)
+                .textSelection(.enabled)
+                .accessibilityLabel("Code: \(code.map(String.init).joined(separator: " "))")
+            Button {
+                copyToPasteboard(code)
+                copied = true
+            } label: {
+                Label(copied ? "Code copied" : "Copy code", systemImage: copied ? "checkmark" : "doc.on.doc")
+            }
+            .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+        .padding(.horizontal, 16)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// The sign-in ended without a token. Say what happened, and offer to start again from the bottom.
     private func failure(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
+        ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("The sign-in did not finish")
-                    .font(.largeTitle.weight(.bold))
+                    .font(pageTitleFont)
                 Text(message)
                     .font(.title3)
                     .foregroundStyle(.secondary)
             }
-            HStack(spacing: 10) {
-                Button("Try Again") { attempt += 1 }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
+            .frame(maxWidth: 440, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 12) {
+                Button { attempt += 1 } label: {
+                    Text("Try Again").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 Button("Cancel", action: onCancel)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.borderless)
                     .keyboardShortcut(.cancelAction)
             }
             .controlSize(.large)
+            .frame(maxWidth: 440)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity)
         }
+    }
+
+    /// Smaller on a phone, as on the welcome screen.
+    private var pageTitleFont: Font {
+        #if os(iOS)
+        .title.weight(.bold)
+        #else
+        .largeTitle.weight(.bold)
+        #endif
     }
 
     /// Starts the device flow and polls at the interval the host gives, until the user approves, cancels or the code expires.

@@ -24,6 +24,8 @@ public struct SitesHome: View {
     let model: AppModel
 
     @State private var selection: Destination? = .sites
+    /// The site open on the iPhone. While one is open the tab bar shows that site's tabs instead of the app's.
+    @State private var openSiteID: UUID?
     @State private var adding = false
     @State private var signingIn: SignInHost?
     @State private var tokenSignIn = false
@@ -60,69 +62,185 @@ public struct SitesHome: View {
     }
 
     public var body: some View {
-        NavigationSplitView {
-            List(selection: $selection) {
-                if let site = selectedSite {
-                    Section {
-                        SiteCard(site: site, sites: model.sites,
-                                 onSelect: { id in selection = .site(id, .overview) })
-                    }
-                    Section {
-                        Label("Overview", systemImage: "square.grid.2x2")
-                            .tag(Destination.site(site.id, .overview))
-                        ForEach(collections, id: \.name) { c in
-                            Label(c.label.isEmpty ? c.name : c.label, systemImage: "doc.text")
-                                .tag(Destination.site(site.id, .collection(c.name)))
+        #if os(iOS)
+        phoneBody
+        #else
+        splitBody
+        #endif
+    }
+
+    /// The Mac: a sidebar beside the content.
+    private var splitBody: some View {
+        withSheets(
+            NavigationSplitView {
+                List(selection: $selection) {
+                    if let site = selectedSite {
+                        Section {
+                            SiteCard(site: site, sites: model.sites,
+                                     onSelect: { id in selection = .site(id, .overview) })
                         }
-                    } header: {
-                        Text(site.name)
-                    }
-                    Section("Site") {
-                        Label("Health", systemImage: "waveform.path.ecg")
-                            .tag(Destination.site(site.id, .health))
-                        Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
-                            .tag(Destination.site(site.id, .deploys))
-                        Label("Settings", systemImage: "gearshape")
-                            .tag(Destination.site(site.id, .settings))
-                    }
-                } else {
-                    Section {
-                        Label("All sites", systemImage: "square.stack")
-                            .tag(Destination.sites)
-                        Label("Activity", systemImage: "clock.arrow.circlepath")
-                            .tag(Destination.activity)
-                    }
-                    Section("Sites") {
-                        ForEach(model.sites) { site in
-                            Label {
-                                Text(site.name)
-                            } icon: {
-                                SiteBadge(name: site.name, size: 20)
+                        Section {
+                            Label("Overview", systemImage: "square.grid.2x2")
+                                .tag(Destination.site(site.id, .overview))
+                            ForEach(collections, id: \.name) { c in
+                                Label(c.label.isEmpty ? c.name : c.label, systemImage: "doc.text")
+                                    .tag(Destination.site(site.id, .collection(c.name)))
                             }
-                            .tag(Destination.site(site.id, .overview))
+                        } header: {
+                            Text(site.name)
+                        }
+                        Section("Site") {
+                            Label("Health", systemImage: "waveform.path.ecg")
+                                .tag(Destination.site(site.id, .health))
+                            Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
+                                .tag(Destination.site(site.id, .deploys))
+                            Label("Settings", systemImage: "gearshape")
+                                .tag(Destination.site(site.id, .settings))
+                        }
+                    } else {
+                        Section {
+                            Label("All sites", systemImage: "square.stack")
+                                .tag(Destination.sites)
+                            Label("Activity", systemImage: "clock.arrow.circlepath")
+                                .tag(Destination.activity)
+                        }
+                        Section("Sites") {
+                            ForEach(model.sites) { site in
+                                Label {
+                                    Text(site.name)
+                                } icon: {
+                                    SiteBadge(name: site.name, size: 20)
+                                }
+                                .tag(Destination.site(site.id, .overview))
+                            }
                         }
                     }
                 }
+                .navigationTitle("Omasiv")
+                .task(id: selectedSiteID) { await loadCollections() }
+                .safeAreaInset(edge: .bottom) {
+                    accountMenu
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .navigationSplitViewColumnWidth(
+                    min: Self.sidebarMinimum,
+                    ideal: Self.sidebarWidths(window: windowWidth).ideal,
+                    max: Self.sidebarWidths(window: windowWidth).max)
+            } detail: {
+                detail
             }
-            .navigationTitle("Omasiv")
-            .task(id: selectedSiteID) { await loadCollections() }
-            .safeAreaInset(edge: .bottom) {
-                accountMenu
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.task(id: proxy.size.width) { windowWidth = proxy.size.width }
+                }
             }
-            .navigationSplitViewColumnWidth(
-                min: Self.sidebarMinimum,
-                ideal: Self.sidebarWidths(window: windowWidth).ideal,
-                max: Self.sidebarWidths(window: windowWidth).max)
-        } detail: {
-            detail
+        )
+    }
+
+    /// The iPhone's bottom tabs are contextual. With no site open they are the app's: Sites, Activity and Account.
+    /// Opening a site replaces them with that site's: Overview, Collections and Settings.
+    private var phoneBody: some View {
+        withSheets(
+            Group {
+                if let id = openSiteID, let site = model.sites.first(where: { $0.id == id }) {
+                    siteTabs(site)
+                } else {
+                    appTabs
+                }
+            }
+        )
+    }
+
+    private var appTabs: some View {
+        TabView {
+            NavigationStack {
+                SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
+            }
+            .tabItem { Label("Sites", systemImage: "square.stack") }
+
+            NavigationStack {
+                ActivityView(model: model)
+            }
+            .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
+
+            NavigationStack {
+                phoneAccount
+            }
+            .tabItem { Label("Account", systemImage: "person.crop.circle") }
         }
-        .background {
-            GeometryReader { proxy in
-                Color.clear.task(id: proxy.size.width) { windowWidth = proxy.size.width }
+    }
+
+    /// The open site's tabs. Overview leads back to the Sites tab. Health and Deploys are still reached from its rows.
+    private func siteTabs(_ site: Site) -> some View {
+        TabView {
+            NavigationStack {
+                SiteOverviewView(model: model, site: site)
+                    .toolbar {
+                        ToolbarItem(placement: .navigation) {
+                            Button { openSiteID = nil } label: {
+                                Label("Sites", systemImage: "chevron.backward")
+                            }
+                        }
+                    }
+            }
+            .tabItem { Label("Overview", systemImage: "square.grid.2x2") }
+
+            NavigationStack {
+                collectionsList(site)
+                    .navigationTitle("Collections")
+            }
+            .tabItem { Label("Collections", systemImage: "doc.text") }
+
+            NavigationStack {
+                SiteSettingsView(model: model, site: site)
+            }
+            .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+        .task(id: site.id) {
+            selection = .site(site.id, .overview)
+            await loadCollections()
+        }
+    }
+
+    @ViewBuilder
+    private func collectionsList(_ site: Site) -> some View {
+        if collections.isEmpty {
+            ContentUnavailableView("No collections", systemImage: "doc.text",
+                                   description: Text("This site has no collections yet."))
+        } else {
+            List(collections, id: \.name) { c in
+                NavigationLink {
+                    EntriesView(model: model, site: site, collection: c.name,
+                                title: c.label.isEmpty ? c.name : c.label)
+                } label: {
+                    Text(c.label.isEmpty ? c.name : c.label)
+                }
             }
         }
+    }
+
+    private var phoneAccount: some View {
+        List {
+            if let name = model.accounts.first?.username {
+                Section {
+                    Label(name, systemImage: "person.crop.circle")
+                }
+            }
+            Section {
+                ForEach(SignInHost.allCases, id: \.self) { host in
+                    Button("Sign in with \(host.label)") { signingIn = host }
+                }
+                Button("Use an access token") { tokenSignIn = true }
+            } header: {
+                Text("Sign in")
+            }
+        }
+    }
+
+    /// The sheets for adding a site and signing in. Both the Mac and the iPhone present them.
+    private func withSheets<V: View>(_ content: V) -> some View {
+        content
         .sheet(isPresented: $adding) {
             NavigationStack {
                 AddSiteView(model: model, onAdded: { adding = false }, onCancel: { adding = false })
@@ -168,12 +286,14 @@ public struct SitesHome: View {
                 NavigationStack {
                     siteSection(site, section)
                         .toolbar {
+                            #if os(macOS)
                             ToolbarItem(placement: .navigation) {
                                 Button { selection = .sites } label: {
                                     Label("All sites", systemImage: "chevron.backward")
                                 }
                                 .help("Back to all sites")
                             }
+                            #endif
                         }
                 }
             }

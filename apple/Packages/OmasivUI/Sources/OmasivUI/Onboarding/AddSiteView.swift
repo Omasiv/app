@@ -107,26 +107,52 @@ public struct AddSiteView: View {
             .frame(maxWidth: 560)
             .padding(.top, 8)
 
-            HStack {
-                Spacer()
-                if let onCancel {
-                    Button("Cancel", action: onCancel)
-                        .keyboardShortcut(.cancelAction)
-                        .controlSize(.large)
-                }
-                Button(busy ? "Adding…" : "Add site") { Task { await add() } }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(chosenURL.isEmpty || busy)
-            }
-            .frame(maxWidth: 560)
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 20)
+            actions
         }
         .frame(maxWidth: .infinity)
         .task { await loadRepos() }
+    }
+
+    /// On a phone the add button is full width at the bottom, within reach of the thumb. On a Mac it sits at the
+    /// trailing edge of the sheet, as the other sheets do.
+    @ViewBuilder
+    private var actions: some View {
+        #if os(iOS)
+        VStack(spacing: 10) {
+            Button { Task { await add() } } label: {
+                Text(busy ? "Adding…" : "Add site").frame(maxWidth: .infinity)
+            }
+            .keyboardShortcut(.defaultAction)
+            .buttonStyle(.borderedProminent)
+            .disabled(chosenURL.isEmpty || busy)
+            if let onCancel {
+                Button("Cancel", action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(.borderless)
+            }
+        }
+        .controlSize(.large)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+        #else
+        HStack {
+            Spacer()
+            if let onCancel {
+                Button("Cancel", action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                    .controlSize(.large)
+            }
+            Button(busy ? "Adding…" : "Add site") { Task { await add() } }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(chosenURL.isEmpty || busy)
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 20)
+        #endif
     }
 
     @ViewBuilder
