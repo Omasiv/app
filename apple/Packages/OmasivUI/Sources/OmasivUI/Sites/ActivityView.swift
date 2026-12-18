@@ -4,17 +4,23 @@ import SwiftUI
 /// The device's activity: every save, publish and sync the shell made here, newest first, grouped by day (ADR 0104).
 public struct ActivityView: View {
     let model: AppModel
+    /// When set, only this site's activity is shown (its sidebar page). Nil shows every site.
+    let site: Site?
 
-    public init(model: AppModel) {
+    public init(model: AppModel, site: Site? = nil) {
         self.model = model
+        self.site = site
     }
 
     public var body: some View {
-        let days = ActivityGroups.make(model.activity, limit: ActivityLog.limit)
+        let events = site.map { s in model.activity.filter { $0.siteID == s.id } } ?? model.activity
+        let days = ActivityGroups.make(events, limit: ActivityLog.limit)
         Group {
             if days.isEmpty {
                 ContentUnavailableView("No activity yet", systemImage: "clock.arrow.circlepath",
-                                       description: Text("Adding a site and fetching its changes appear here."))
+                                       description: Text(site == nil
+                                           ? "Adding a site and fetching its changes appear here."
+                                           : "Fetching this site's changes appears here."))
             } else {
                 List {
                     ForEach(days) { day in

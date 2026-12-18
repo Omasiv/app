@@ -109,6 +109,35 @@ public final class AppModel {
         return site
     }
 
+    /// Sets a site's deploy host and project, and saves its token when one is given (ADR 0103). A nil host clears the
+    /// deploy. The first save for a host needs a token; later saves may leave it empty to keep the saved one.
+    public func setDeploy(for site: Site, host: DeployHost?, project: String, token: String) async throws {
+        let project = project.trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let host {
+            guard !project.isEmpty else {
+                throw OmasivError(code: "invalid", message: "Enter the \(host.projectHint.lowercased()) on \(host.title).")
+            }
+            if token.isEmpty, try await credentials.load(host: host.credentialKey) == nil {
+                throw OmasivError(code: "invalid", message: "Enter the \(host.title) access token.")
+            }
+            if !token.isEmpty {
+                try await credentials.save(GitCredential(provider: "deploy", username: "", token: token), host: host.credentialKey)
+            }
+        }
+        guard let current = state.activeSites.first(where: { $0.id == site.id }) else { return }
+        state.upsert(SyncedSite(id: current.id, name: current.name, url: current.url, liveURL: current.liveURL,
+                                branch: current.branch, prefix: current.prefix, deployHost: host?.rawValue,
+                                deployProject: host == nil ? nil : project, updatedAt: Date()))
+        try await syncNow()
+        deploy[site.id] = nil
+    }
+
+    /// Whether a token is saved for a deploy host. The token itself is never read back into the screen.
+    public func hasDeployToken(for host: DeployHost) async -> Bool {
+        (try? await credentials.load(host: host.credentialKey)) != nil
+    }
+
     /// Fetches the site's latest commits from its host, and logs the result (ADR 0104).
     public func fetch(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
         do {

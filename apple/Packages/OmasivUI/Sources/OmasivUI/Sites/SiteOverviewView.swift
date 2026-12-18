@@ -1,14 +1,13 @@
 import OmasivKit
 import SwiftUI
 
-/// One site: its status on this device, its collections, and a fetch from its origin.
-public struct SiteDetailView: View {
+/// A site's overview: its status on this device, and a fetch from its origin. The sidebar lists the site's collections,
+/// health and deploys; each has its own screen.
+public struct SiteOverviewView: View {
     let model: AppModel
     let site: Site
 
     @State private var overview: SiteOverview?
-    @State private var collections: [OmasivKit.Collection] = []
-    @State private var counts: [String: String] = [:]
     @State private var progress: SyncProgress?
     @State private var problem: String?
     @State private var busy = false
@@ -31,25 +30,9 @@ public struct SiteDetailView: View {
                     LabeledContent("Entries", value: "\(overview.entries)")
                     LabeledContent("Drafts", value: "\(overview.draftCount)")
                     LabeledContent("Conflicts", value: "\(overview.conflictCount)")
+                    LabeledContent("Health issues", value: "\(overview.issues.count)")
                     if overview.unmeasured > 0 {
                         LabeledContent("Images not on this device", value: "\(overview.unmeasured)")
-                    }
-                }
-                if !overview.issues.isEmpty {
-                    Section("Needs attention") {
-                        ForEach(Array(overview.issues.enumerated()), id: \.offset) { _, issue in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(issue.title.isEmpty ? issue.file : issue.title)
-                                Text(issue.detail).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-            }
-            if !collections.isEmpty {
-                Section("Collections") {
-                    ForEach(collections, id: \.name) { c in
-                        LabeledContent(c.label.isEmpty ? c.name : c.label, value: counts[c.name] ?? "")
                     }
                 }
             }
@@ -65,18 +48,11 @@ public struct SiteDetailView: View {
         .refreshable { await load() }
     }
 
-    /// Reads the overview and the collections on this device. Fetching from the origin is a separate step.
+    /// Reads the overview on this device. Fetching from the origin is a separate step.
     private func load() async {
         problem = nil
         do {
             overview = try await model.client.overview(site)
-            collections = try await model.client.collections(site)
-            var found: [String: String] = [:]
-            for c in collections {
-                let list = try await model.client.entries(site, collection: c.name)
-                found[c.name] = list.truncated ? "\(list.entries.count)+" : "\(list.entries.count)"
-            }
-            counts = found
         } catch {
             problem = AppModel.describe(error)
         }

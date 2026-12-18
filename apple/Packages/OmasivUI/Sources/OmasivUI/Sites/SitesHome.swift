@@ -1,14 +1,25 @@
 import OmasivKit
 import SwiftUI
 
-/// The app's main screen: a sidebar of destinations, and the selected destination in the detail column. Adding a site
-/// and signing in are here, so they work from every destination (Mac, iPad and iPhone).
+/// The app's main screen, in Apple's split-view layout. The sidebar has the app's destinations, a row of site badges to
+/// switch sites, and, for the selected site, its sections, as the old app lays them out. The selected section fills the
+/// detail column. Adding a site and signing in are here, so they work from every destination (ADR 0102).
 public struct SitesHome: View {
-    /// The destinations in the sidebar. More are added here as they are built.
+    /// The destinations in the sidebar.
     enum Destination: Hashable {
         case sites
         case activity
-        case site(UUID)
+        case site(UUID, SiteSection)
+    }
+
+    /// The sections a site has in the sidebar.
+    enum SiteSection: Hashable {
+        case overview
+        case activity
+        case collection(String)
+        case health
+        case deploys
+        case settings
     }
 
     let model: AppModel
@@ -17,6 +28,9 @@ public struct SitesHome: View {
     @State private var adding = false
     @State private var signingIn: SignInHost?
     @State private var tokenSignIn = false
+    /// The site's collections, for its sidebar sections.
+    @State private var collections: [OmasivKit.Collection] = []
+
     /// The width of the whole window, which the sidebar's percentages are taken from.
     @State private var windowWidth: CGFloat = 1000
 
@@ -37,33 +51,64 @@ public struct SitesHome: View {
         self.model = model
     }
 
+    private var selectedSiteID: UUID? {
+        if case .site(let id, _)? = selection { return id }
+        return nil
+    }
+
+    private var selectedSite: Site? {
+        selectedSiteID.flatMap { id in model.sites.first { $0.id == id } }
+    }
+
     public var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
-                Section {
-                    Label("All sites", systemImage: "square.stack")
-                        .tag(Destination.sites)
-                    Label("Activity", systemImage: "clock.arrow.circlepath")
-                        .tag(Destination.activity)
-                }
-                Section("Sites") {
-                    ForEach(model.sites) { site in
-                        Label {
-                            Text(site.name)
-                        } icon: {
-                            SiteBadge(name: site.name, size: 20)
+                if let site = selectedSite {
+                    Section {
+                        SiteCard(site: site, sites: model.sites,
+                                 onSelect: { id in selection = .site(id, .overview) })
+                    }
+                    Section {
+                        Label("Overview", systemImage: "square.grid.2x2")
+                            .tag(Destination.site(site.id, .overview))
+                        Label("Activity", systemImage: "clock.arrow.circlepath")
+                            .tag(Destination.site(site.id, .activity))
+                        ForEach(collections, id: \.name) { c in
+                            Label(c.label.isEmpty ? c.name : c.label, systemImage: "doc.text")
+                                .tag(Destination.site(site.id, .collection(c.name)))
                         }
-                        .tag(Destination.site(site.id))
+                    } header: {
+                        Text(site.name)
                     }
-                }
-                Section {
-                    Button { adding = true } label: {
-                        Label("Add site", systemImage: "plus")
+                    Section("Site") {
+                        Label("Health", systemImage: "waveform.path.ecg")
+                            .tag(Destination.site(site.id, .health))
+                        Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
+                            .tag(Destination.site(site.id, .deploys))
+                        Label("Settings", systemImage: "gearshape")
+                            .tag(Destination.site(site.id, .settings))
                     }
-                    .buttonStyle(.borderless)
+                } else {
+                    Section {
+                        Label("All sites", systemImage: "square.stack")
+                            .tag(Destination.sites)
+                        Label("Activity", systemImage: "clock.arrow.circlepath")
+                            .tag(Destination.activity)
+                    }
+                    Section("Sites") {
+                        ForEach(model.sites) { site in
+                            Label {
+                                Text(site.name)
+                            } icon: {
+                                SiteBadge(name: site.name, size: 20)
+                            }
+                            .tag(Destination.site(site.id, .overview))
+                        }
+                    }
                 }
             }
             .navigationTitle("Omasiv")
+            .task(id: selectedSiteID) { await loadCollections() }
             .safeAreaInset(edge: .bottom) {
                 accountMenu
                     .padding()
@@ -100,23 +145,60 @@ public struct SitesHome: View {
         }
     }
 
+    /// Reads the selected site's collections for its sidebar sections. Nothing is read when no site is selected.
+    private func loadCollections() async {
+        guard let site = selectedSite else {
+            collections = []
+            return
+        }
+        collections = (try? await model.client.collections(site)) ?? []
+    }
+
     @ViewBuilder
     private var detail: some View {
         switch selection ?? .sites {
         case .sites:
             NavigationStack {
-                SiteListView(model: model, onAdd: { adding = true })
+                SiteListView(model: model, onAdd: { adding = true },
+                             onOpen: { id in selection = .site(id, .overview) })
             }
         case .activity:
             NavigationStack {
                 ActivityView(model: model)
             }
-        case .site(let id):
+        case .site(let id, let section):
             if let site = model.sites.first(where: { $0.id == id }) {
                 NavigationStack {
-                    SiteDetailView(model: model, site: site)
+                    siteSection(site, section)
+                        .toolbar {
+                            ToolbarItem(placement: .navigation) {
+                                Button { selection = .sites } label: {
+                                    Label("All sites", systemImage: "chevron.backward")
+                                }
+                                .help("Back to all sites")
+                            }
+                        }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func siteSection(_ site: Site, _ section: SiteSection) -> some View {
+        switch section {
+        case .overview:
+            SiteOverviewView(model: model, site: site)
+        case .activity:
+            ActivityView(model: model, site: site)
+        case .collection(let name):
+            EntriesView(model: model, site: site, collection: name,
+                        title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
+        case .health:
+            HealthView(model: model, site: site)
+        case .deploys:
+            DeploysView(model: model, site: site)
+        case .settings:
+            SiteSettingsView(model: model, site: site)
         }
     }
 
@@ -134,5 +216,89 @@ public struct SitesHome: View {
             }
         }
         .menuStyle(.borderlessButton)
+    }
+}
+
+/// The current site as one card at the top of the sidebar. Clicking it opens a list of the sites to switch to.
+struct SiteCard: View {
+    let site: Site
+    let sites: [Site]
+    let onSelect: (UUID) -> Void
+
+    @State private var choosing = false
+
+    var body: some View {
+        Button { choosing = true } label: {
+            HStack(spacing: 10) {
+                SiteBadge(name: site.name, size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(site.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                    Text(site.host.isEmpty ? site.url : site.host)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $choosing, arrowEdge: .trailing) {
+            SitePicker(sites: sites, selectedID: site.id) { id in
+                choosing = false
+                onSelect(id)
+            }
+        }
+    }
+}
+
+/// The sites to switch to, in the card's popover. The current site has a checkmark. It sizes to its rows and scrolls
+/// only when there are many sites.
+struct SitePicker: View {
+    let sites: [Site]
+    let selectedID: UUID?
+    let onSelect: (UUID) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(sites) { site in
+                    Button { onSelect(site.id) } label: {
+                        HStack(spacing: 10) {
+                            SiteBadge(name: site.name, size: 24)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(site.name)
+                                    .lineLimit(1)
+                                Text(site.host.isEmpty ? site.url : site.host)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 12)
+                            Image(systemName: "checkmark")
+                                .font(.caption.weight(.semibold))
+                                .opacity(site.id == selectedID ? 1 : 0)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(6)
+        }
+        .frame(width: 240)
+        .frame(maxHeight: 360)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -41,3 +41,16 @@ public enum DeployHealth: Equatable, Sendable {
         return false
     }
 }
+
+extension DeployStatus {
+    /// The state in words a person reads, for the deploy screen and the list.
+    public var statusTitle: String {
+        switch status {
+        case "failure": "Failed"
+        case "success": "Succeeded"
+        case "active": "In progress"
+        case "canceled": "Canceled"
+        default: status
+        }
+    }
+}

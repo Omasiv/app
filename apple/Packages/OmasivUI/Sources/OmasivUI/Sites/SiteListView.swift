@@ -6,10 +6,13 @@ import SwiftUI
 public struct SiteListView: View {
     let model: AppModel
     let onAdd: () -> Void
+    /// Opens a site: the sidebar selects its overview.
+    let onOpen: (UUID) -> Void
 
-    public init(model: AppModel, onAdd: @escaping () -> Void) {
+    public init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void) {
         self.model = model
         self.onAdd = onAdd
+        self.onOpen = onOpen
     }
 
     public var body: some View {
@@ -18,9 +21,10 @@ public struct SiteListView: View {
             ForEach(groups) { group in
                 Section {
                     ForEach(group.sites) { site in
-                        NavigationLink(value: site) {
+                        Button { onOpen(site.id) } label: {
                             SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id])
                         }
+                        .buttonStyle(.plain)
                     }
                 } header: {
                     SectionHeader(title: group.title)
@@ -29,9 +33,6 @@ public struct SiteListView: View {
         }
         .listStyle(.inset)
         .navigationTitle("Sites")
-        .navigationDestination(for: Site.self) { site in
-            SiteDetailView(model: model, site: site)
-        }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {

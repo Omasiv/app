@@ -106,3 +106,33 @@ struct TimedReadTests {
         #expect(value == "done")
     }
 }
+
+@Suite("Deploy settings")
+@MainActor
+struct DeploySettingsTests {
+    @Test func aHostNeedsAProjectAndAFirstTokenToBeSaved() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let site = Site(name: "blog", url: "https://github.com/a/blog.git")
+        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([site])
+        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
+                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+                             cloud: MemoryKeyValueBacking(), namespace: "test")
+        await model.load()
+        do {
+            try await model.setDeploy(for: site, host: .netlify, project: "", token: "t")
+            Issue.record("a host with no project was saved")
+        } catch let e as OmasivError {
+            #expect(e.message.contains("site id"))
+        }
+        do {
+            try await model.setDeploy(for: site, host: .netlify, project: "site-1", token: "")
+            Issue.record("a host with no token was saved")
+        } catch let e as OmasivError {
+            #expect(e.message.contains("Netlify access token"))
+        }
+        #expect(await model.hasDeployToken(for: .netlify) == false)
+        try await model.setDeploy(for: site, host: .netlify, project: "site-1", token: "t")
+        #expect(await model.hasDeployToken(for: .netlify))
+        #expect(model.sites.first?.deployProject == "site-1")
+    }
+}
