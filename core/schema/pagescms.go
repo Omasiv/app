@@ -233,6 +233,9 @@ func pagesCMSFields(parent *yaml.Node, where string, depth int, w *walk) ([]Fiel
 		if l := get(n, "list"); l != nil && (isMap(l) || l.Value == "true") && f.Type != List {
 			f.Of, f.Type = f.Type, List
 		}
+		if err := pagesRules(n, &f, options, where, w); err != nil {
+			return nil, err
+		}
 		if depth == 1 {
 			w.body(&f, where)
 		}

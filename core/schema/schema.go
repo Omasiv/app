@@ -43,9 +43,11 @@ type Field struct {
 	Type     FieldType `json:"type"`
 	Required bool      `json:"required,omitempty"`
 	// Rules (ADR 0033). An empty or missing value passes all of them but Required.
-	Min     *float64  `json:"min,omitempty"`     // string, text: at least this many characters; number: at least this; list: at least this many items
-	Max     *float64  `json:"max,omitempty"`     // as Min, at most
-	Pattern string    `json:"pattern,omitempty"` // string: a Go (RE2) expression the whole value must match
+	Min     *float64 `json:"min,omitempty"`     // string, text: at least this many characters; number: at least this; list: at least this many items
+	Max     *float64 `json:"max,omitempty"`     // as Min, at most
+	Pattern string   `json:"pattern,omitempty"` // string, text: a Go (RE2) expression the value must match (whole, unless Partial)
+	// Partial: the pattern may match anywhere in the value. Decap and Pages CMS read their patterns that way (ADR 0081).
+	Partial bool      `json:"partial,omitempty"`
 	Unique  bool      `json:"unique,omitempty"`  // string, number: no other entry of the collection has the same value
 	Message string    `json:"message,omitempty"` // replaces the default wording of this field's rules
 	Options []string  `json:"options,omitempty"` // select
@@ -454,8 +456,8 @@ func validateRules(f Field) error {
 		return fmt.Errorf("field %q: min is above max", f.Name)
 	}
 	if f.Pattern != "" {
-		if f.Type != String {
-			return fmt.Errorf("field %q: a pattern is for strings, not %s", f.Name, f.Type)
+		if f.Type != String && f.Type != Text {
+			return fmt.Errorf("field %q: a pattern is for strings and text, not %s", f.Name, f.Type)
 		}
 		if _, err := regexp.Compile(f.Pattern); err != nil {
 			return fmt.Errorf("field %q: the pattern is not valid: %v", f.Name, err)

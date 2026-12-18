@@ -135,3 +135,29 @@ func TestNilIndexChecksNoUniqueness(t *testing.T) {
 		t.Fatal("HasUnique gave the wrong answer")
 	}
 }
+
+func TestPartialPatternMatchesAnywhere(t *testing.T) {
+	whole := []schema.Field{{Name: "code", Type: schema.String, Pattern: "[a-z]+"}}
+	partial := []schema.Field{{Name: "code", Type: schema.String, Pattern: "[a-z]+", Partial: true}}
+	text := []schema.Field{{Name: "bio", Type: schema.Text, Pattern: "[A-Z][a-z ]+"}}
+	cases := []struct {
+		fields []schema.Field
+		value  string
+		bad    bool
+	}{
+		{whole, "abc1", true},    // whole value only
+		{partial, "abc1", false}, // a match anywhere passes
+		{partial, "123", true},   // no match anywhere fails
+		{text, "Hello there", false},
+		{text, "hello there", true}, // a text field takes a pattern too
+	}
+	for _, c := range cases {
+		got, err := Entry(c.fields, map[string]any{c.fields[0].Name: c.value}, nil, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (len(got) == 1) != c.bad {
+			t.Errorf("%q with %+v: issues = %v, want bad=%v", c.value, c.fields[0], rulesOf(got), c.bad)
+		}
+	}
+}

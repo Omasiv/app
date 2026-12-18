@@ -270,5 +270,8 @@ func decapField(n *yaml.Node, where string, depth int, w *walk) (Field, error) {
 			widget,
 		)
 	}
+	if err := decapRules(n, &f, widget, where, w); err != nil {
+		return Field{}, err
+	}
 	return f, nil
 }

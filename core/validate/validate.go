@@ -149,9 +149,13 @@ func check(f schema.Field, path string, v any, ix *Index, self string) ([]Issue,
 		}
 	}
 
-	if f.Pattern != "" && f.Type == schema.String {
+	if f.Pattern != "" && (f.Type == schema.String || f.Type == schema.Text) {
 		s, _ := v.(string)
-		re, err := regexp.Compile(`\A(?:` + f.Pattern + `)\z`)
+		src := `\A(?:` + f.Pattern + `)\z` // the whole value, as omasiv.yml's rules mean it
+		if f.Partial {
+			src = f.Pattern // a match anywhere, as Decap and Pages CMS apply it (ADR 0081)
+		}
+		re, err := regexp.Compile(src)
 		if err != nil {
 			return nil, fmt.Errorf("validate: pattern of %s: %w", path, err)
 		}
