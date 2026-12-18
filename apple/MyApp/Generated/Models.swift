@@ -1039,6 +1039,9 @@ struct ConfigFeedStatus: Codable, Equatable {
     let sitemapEditable: Bool
     let note: String
     let editable: Bool
+    let limit: Int64
+    let limitEditable: Bool
+    let limitNote: String
 }
 
 struct ConfigFeedDesired: Codable, Equatable {
@@ -1047,6 +1050,7 @@ struct ConfigFeedDesired: Codable, Equatable {
     let feedOn: Bool
     let robotsOn: Bool
     let sitemapOn: Bool
+    let limit: Int64
 }
 
 struct SyncConflict: Codable, Equatable {

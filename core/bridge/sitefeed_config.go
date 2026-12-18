@@ -47,6 +47,7 @@ func ConfigFeedStatus(dir, branch, prefix, username, token string) *Reply {
 	out.FeedOn, out.FeedPath = c.FeedOn, c.FeedPath
 	out.RobotsOn, out.RobotsEditable = c.RobotsOn, c.RobotsEditable
 	out.SitemapOn, out.SitemapEditable = c.SitemapOn, c.SitemapEditable
+	out.Limit, out.LimitEditable, out.LimitNote = c.Limit, c.LimitEditable, c.LimitNote
 	if gen == "jekyll" {
 		robots, err := sitefeed.ReadRobotsAt(st.snap.Main, jekyllRobotsPath)
 		if err != nil {
@@ -84,6 +85,7 @@ func ConfigFeedSave(dir, branch, prefix, username, token, desiredJSON, name, ema
 	}
 	out, err := sitefeed.ApplyConfig(src, gen, file, sitefeed.Desired{
 		Title: in.Title, Description: in.Description, FeedOn: in.FeedOn, RobotsOn: in.RobotsOn, SitemapOn: in.SitemapOn,
+		Limit: in.Limit,
 	})
 	if err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})

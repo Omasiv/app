@@ -55,6 +55,10 @@ type ConfigFeedStatus struct {
 	Note string `json:"note"`
 	// Editable is false for a JSON config, which the app reads but does not change (ADR 0086).
 	Editable bool `json:"editable"`
+	// Limit is the feed's item limit, 0 when unset. LimitNote says why it can't be changed here (ADR 0092).
+	Limit         int    `json:"limit"`
+	LimitEditable bool   `json:"limitEditable"`
+	LimitNote     string `json:"limitNote"`
 }
 
 // ConfigFeedDesired is the state a save asks for. Every value is sent; the core writes only the ones that differ.
@@ -64,4 +68,6 @@ type ConfigFeedDesired struct {
 	FeedOn      bool   `json:"feedOn"`
 	RobotsOn    bool   `json:"robotsOn"`
 	SitemapOn   bool   `json:"sitemapOn"`
+	// Limit is 1 to 100; 0 leaves the limit as it is (ADR 0092).
+	Limit int `json:"limit"`
 }

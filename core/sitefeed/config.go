@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"strings"
 
+	"github.com/Omasiv/app/core/datafile"
 	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/pelletier/go-toml/v2"
 	"gopkg.in/yaml.v3"
@@ -30,6 +31,11 @@ type Config struct {
 	SitemapOn           bool
 	SitemapEditable     bool
 	Editable            bool // false for a JSON config: read, not changed (ADR 0086)
+	// Limit is the item limit the feed uses, 0 when the config sets none. LimitEditable is true only where the app can
+	// change it; LimitNote says why not (ADR 0092).
+	Limit         int
+	LimitEditable bool
+	LimitNote     string
 }
 
 // Desired is the state a save asks for. Every value is set; only the ones that differ from the file are written.
@@ -39,6 +45,7 @@ type Desired struct {
 	FeedOn      bool
 	RobotsOn    bool
 	SitemapOn   bool
+	Limit       int // 1 to 100; 0 leaves the limit as it is (ADR 0092)
 }
 
 // ErrNotOffered is a change to a setting the generator does not offer.
@@ -132,6 +139,7 @@ func parseConfig(src []byte, generator, file string) (Config, error) {
 		c.SitemapEditable = true
 		c.RobotsOn = boolean(m["enableRobotsTXT"])
 		c.RobotsEditable = true
+		c.Limit, c.LimitEditable, c.LimitNote = hugoLimit(m, c.Editable)
 	case "zola":
 		key := feedKey(m)
 		c.FeedOn = boolean(m[key])
@@ -147,10 +155,53 @@ func parseConfig(src []byte, generator, file string) (Config, error) {
 		c.SitemapEditable = true
 		c.Description = str(m["description"])
 		c.DescriptionEditable = true
+		c.Limit, c.LimitEditable, c.LimitNote = jekyllLimit(src, file)
 	default:
 		return Config{}, ErrNoConfig
 	}
 	return c, nil
+}
+
+// hugoLimit reads Hugo's item limit: the top-level rssLimit when the site has it (editable), else the nested
+// services.rss.limit (read only, ADR 0092).
+func hugoLimit(m map[string]any, editable bool) (int, bool, string) {
+	if v, ok := m["rssLimit"]; ok {
+		return intOf(v), editable, ""
+	}
+	if svc, ok := m["services"].(map[string]any); ok {
+		if rss, ok := svc["rss"].(map[string]any); ok {
+			if v, ok := rss["limit"]; ok {
+				return intOf(v), false, "The limit is set under services.rss.limit. The app changes only a top-level rssLimit; change services.rss.limit by hand."
+			}
+		}
+	}
+	return 0, false, "The site sets no item limit. Add services.rss.limit by hand to set one."
+}
+
+// jekyllLimit reads feed.posts_limit. The feed section is edited through datafile, so a section it can't edit safely is
+// read only with the reason.
+func jekyllLimit(src []byte, file string) (int, bool, string) {
+	f, err := datafile.Open(file, src, "feed")
+	if err != nil {
+		return 0, false, "The feed section could not be read: " + err.Error()
+	}
+	if reason := f.ReadOnly(); reason != "" {
+		return 0, false, "The feed section can't be edited safely: " + reason
+	}
+	return intOf(f.Fields()["posts_limit"]), true, ""
+}
+
+// intOf reads a whole number from a decoded config value (TOML, YAML or JSON numbers).
+func intOf(v any) int {
+	switch n := v.(type) {
+	case int:
+		return n
+	case int64:
+		return int(n)
+	case float64:
+		return int(n)
+	}
+	return 0
 }
 
 // feedKey is the key Zola's feed setting uses in this site: generate_feeds, or generate_feed if the site uses that.
@@ -182,6 +233,13 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 	if want.SitemapOn != cur.SitemapOn && !cur.SitemapEditable {
 		return nil, fmt.Errorf("sitemap: %w", ErrNotOffered)
 	}
+	if want.Limit != 0 && (want.Limit < 1 || want.Limit > 100) {
+		return nil, errors.New("the item limit must be from 1 to 100")
+	}
+	limitChange := want.Limit != 0 && want.Limit != cur.Limit
+	if limitChange && !cur.LimitEditable {
+		return nil, fmt.Errorf("item limit: %w: %s", ErrNotOffered, cur.LimitNote)
+	}
 
 	m, err := decodeConfig(src, file)
 	if err != nil {
@@ -205,6 +263,9 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 		if !sameList(next, kinds) {
 			sets["disableKinds"] = next
 		}
+		if limitChange { // editable here only when rssLimit is the site's own key (hugoLimit)
+			sets["rssLimit"] = want.Limit
+		}
 	case "zola":
 		if want.FeedOn != cur.FeedOn {
 			sets[feedKey(m)] = want.FeedOn
@@ -218,15 +279,28 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 		}
 	}
 
-	if len(sets) == 0 {
+	if len(sets) == 0 && !limitChange {
 		return src, nil
 	}
 	if !cur.Editable {
 		return nil, ErrReadOnly
 	}
-	out, err := setKeys(src, file, sets)
-	if err != nil {
-		return nil, err
+	out := src
+	if len(sets) > 0 {
+		out, err = setKeys(src, file, sets)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if limitChange && generator == "jekyll" {
+		f, err := datafile.Open(file, out, "feed")
+		if err != nil {
+			return nil, err
+		}
+		if err := f.Set("posts_limit", want.Limit); err != nil {
+			return nil, err
+		}
+		out = f.Bytes()
 	}
 	// Read back: the file must now say what was asked.
 	got, err := parseConfig(out, generator, file)
@@ -236,7 +310,8 @@ func ApplyConfig(src []byte, generator, file string, want Desired) ([]byte, erro
 	if got.Title != want.Title || got.FeedOn != want.FeedOn ||
 		(cur.DescriptionEditable && got.Description != want.Description) ||
 		(generator != "jekyll" && cur.RobotsEditable && got.RobotsOn != want.RobotsOn) ||
-		(cur.SitemapEditable && got.SitemapOn != want.SitemapOn) {
+		(cur.SitemapEditable && got.SitemapOn != want.SitemapOn) ||
+		(limitChange && got.Limit != want.Limit) {
 		return nil, frontmatter.ErrUnsafeEdit
 	}
 	return out, nil
