@@ -767,6 +767,11 @@ struct ReaderArticle: Codable, Equatable {
     let markdown: String
 }
 
+struct ReaderImport: Codable, Equatable {
+    let added: Int64
+    let skipped: Int64
+}
+
 struct ReaderRepo: Codable, Equatable {
     let set: Bool
     let repoURL: String

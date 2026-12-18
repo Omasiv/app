@@ -1,0 +1,24 @@
+package bridge
+
+import (
+	"time"
+
+	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/subscriptions"
+	"github.com/Omasiv/app/core/wire"
+)
+
+// ReaderImportOPML merges the subscriptions in opml, the text of an OPML file the shell picked, into the Reader repository as
+// one local commit (ADR 0079). A subscription already there is skipped. A file that is not OPML, or one with an invalid
+// address, is "invalid" and writes nothing.
+func ReaderImportOPML(dataDir, opml string) *Reply {
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	got, err := subscriptions.Import(r, []byte(opml), time.Now())
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.ReaderImport{Added: got.Added, Skipped: got.Skipped})}
+}
