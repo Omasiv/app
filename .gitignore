@@ -3,3 +3,10 @@
 .env.*
 Brand
 node_modules/
+.handoff/
+
+# Clang module cache that Xcode writes inside the project
+apple/apple.xcodeproj/-Xcc/
+
+# Per-user Xcode state (window layout, selections)
+xcuserdata/

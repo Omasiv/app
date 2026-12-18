@@ -31,7 +31,7 @@ Start with `docs/README.md`. Read `docs/philosophy.md` ("File over App"): every 
 | `core/filesync/` | The shared sync of a repository of whole-file records: per-file three-way compare, clashes resolved by side, writes held for the sync. The library and the Reader both use it (ADR 0075, 0078) |
 | `core/maps/`, `core/overview/`, `core/search/`, `core/sitecopy/` | Maps, site overview, search and site copy |
 | `core/internal/testgit` | In-process smart-HTTP git server for tests; `core/internal/fakepds` is an in-process atproto PDS |
-| `core/cmd/gen-swift` | Generates Swift from `core/wire`; `pnpm core:gen` regenerates `apple/MyApp/Generated/Models.swift` |
+| `core/cmd/gen-swift` | Generates Swift from `core/wire`; `pnpm core:gen` regenerates `apple/Packages/OmasivKit/Sources/OmasivKit/Generated/Models.swift` |
 | `apple/` | Native Swift shell. The Xcode project and most of `apple/MyApp/` are not yet tracked; see section 5 |
 | `docs/` | Philosophy, ADRs, design notes, guides and milestone plans |
 | `spec/`, `site/`, `brand/` | The schema and fixture sites, the Astro site, and the brand pack |
@@ -51,7 +51,7 @@ pnpm test                # core:vet + core:test
 pnpm check               # format check + tests + site build
 pnpm core:lint           # golangci-lint inside core/ (go.work points there); must report 0 issues
 cd core && go mod tidy -diff                              # the module files must already be tidy
-swiftc -parse apple/MyApp/Generated/Models.swift          # the generated Swift must parse
+swiftc -parse apple/Packages/OmasivKit/Sources/OmasivKit/Generated/Models.swift   # the generated Swift must parse
 ```
 
 Before a change is called done, run the full set: `pnpm core:gen`, `pnpm core:gen:check`, the `swiftc -parse` check, `pnpm core:format:check`, `pnpm core:vet`, the lint, `go mod tidy -diff`, `pnpm core:build` and `pnpm core:test`. Report the real results.
