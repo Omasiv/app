@@ -134,72 +134,82 @@ struct AccountsPage: View {
     var body: some View {
         #if os(macOS)
             Form {
-                Section {
-                    if model.accounts.isEmpty {
-                        Text("No accounts are signed in.")
-                            .foregroundStyle(Palette.muted)
-                            .listRowBackground(Palette.sunk)
-                    }
-                    ForEach(model.accounts, id: \.host) { account in
-                        LabeledContent {
-                            Text(account.host)
-                                .foregroundStyle(Palette.muted)
-                        } label: {
-                            Label(account.username, systemImage: "person.crop.circle")
-                        }
-                        .listRowBackground(Palette.sunk)
-                    }
-                } header: {
-                    Text("Signed in")
-                }
-                Section {
-                    ForEach(SignInHost.allCases, id: \.self) { host in
-                        NavigationLink(value: SettingsRoute.signIn(host)) {
-                            Text("Sign in with \(host.label)")
-                        }
-                        .listRowBackground(Palette.sunk)
-                    }
-                    NavigationLink(value: SettingsRoute.token) {
-                        Text("Use an access token")
-                    }
-                    .listRowBackground(Palette.sunk)
-                } header: {
-                    Text("Add an account")
-                } footer: {
-                    Text("Accounts sync with iCloud when Sync sites and sign-ins is on.")
-                }
+                signedInSection
+                addAccountSection
             }
             .settingsForm()
             .navigationTitle("Accounts")
         #else
             List {
-                Section {
-                    ForEach(model.accounts, id: \.host) { account in
-                        Label(account.username, systemImage: "person.crop.circle")
-                            .listRowBackground(Palette.sunk)
-                    }
-                } header: {
-                    Text("Signed in")
-                }
-                Section {
-                    ForEach(SignInHost.allCases, id: \.self) { host in
-                        NavigationLink(value: SettingsRoute.signIn(host)) {
-                            Text("Sign in with \(host.label)")
-                        }
-                        .listRowBackground(Palette.sunk)
-                    }
-                    NavigationLink(value: SettingsRoute.token) {
-                        Text("Use an access token")
-                    }
-                    .listRowBackground(Palette.sunk)
-                } header: {
-                    Text("Add an account")
-                }
+                signedInSection
+                addAccountSection
             }
             .settingsList()
             .navigationTitle("Accounts")
             .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    @ViewBuilder
+    private var signedInSection: some View {
+        Section {
+            #if os(macOS)
+                if model.accounts.isEmpty {
+                    Text("No accounts are signed in.")
+                        .foregroundStyle(Palette.muted)
+                        .listRowBackground(Palette.sunk)
+                }
+            #endif
+            ForEach(model.accounts, id: \.host) { account in
+                #if os(macOS)
+                    LabeledContent {
+                        Text(account.host)
+                            .foregroundStyle(Palette.muted)
+                    } label: {
+                        Label(account.username, systemImage: "person.crop.circle")
+                    }
+                    .listRowBackground(Palette.sunk)
+                #else
+                    Label(account.username, systemImage: "person.crop.circle")
+                        .listRowBackground(Palette.sunk)
+                #endif
+            }
+        } header: {
+            Text("Signed in")
+        }
+    }
+
+    @ViewBuilder
+    private var addAccountSection: some View {
+        #if os(macOS)
+            Section {
+                addAccountRows
+            } header: {
+                Text("Add an account")
+            } footer: {
+                Text("Accounts sync with iCloud when Sync sites and sign-ins is on.")
+            }
+        #else
+            Section {
+                addAccountRows
+            } header: {
+                Text("Add an account")
+            }
+        #endif
+    }
+
+    @ViewBuilder
+    private var addAccountRows: some View {
+        ForEach(SignInHost.allCases, id: \.self) { host in
+            NavigationLink(value: SettingsRoute.signIn(host)) {
+                Text("Sign in with \(host.label)")
+            }
+            .listRowBackground(Palette.sunk)
+        }
+        NavigationLink(value: SettingsRoute.token) {
+            Text("Use an access token")
+        }
+        .listRowBackground(Palette.sunk)
     }
 }
 
@@ -212,23 +222,7 @@ struct SyncPage: View {
         #if os(macOS)
             Form {
                 Section {
-                    Toggle("Sync sites and sign-ins with iCloud", isOn: iCloudBinding(model))
-                        .toggleStyle(.switch)
-                        .listRowBackground(Palette.sunk)
-                    LabeledContent("Last synced") {
-                        Text(lastSyncedText)
-                            .foregroundStyle(Palette.muted)
-                    }
-                    .listRowBackground(Palette.sunk)
-                    LabeledContent("Sync now") {
-                        SyncNowControl(model: model)
-                    }
-                    .listRowBackground(Palette.sunk)
-                    if let problem = model.problem {
-                        Text(problem)
-                            .foregroundStyle(Palette.red)
-                            .listRowBackground(Palette.sunk)
-                    }
+                    syncRows
                 } header: {
                     Text("Sync & offline")
                 } footer: {
@@ -240,19 +234,7 @@ struct SyncPage: View {
         #else
             List {
                 Section {
-                    Toggle("Sync sites and sign-ins with iCloud", isOn: iCloudBinding(model))
-                        .listRowBackground(Palette.sunk)
-                    LabeledContent("Last synced") {
-                        Text(lastSyncedText)
-                    }
-                    .listRowBackground(Palette.sunk)
-                    SyncNowControl(model: model)
-                        .listRowBackground(Palette.sunk)
-                    if let problem = model.problem {
-                        Text(problem)
-                            .foregroundStyle(Palette.red)
-                            .listRowBackground(Palette.sunk)
-                    }
+                    syncRows
                 } footer: {
                     Text(syncFooterText)
                 }
@@ -261,6 +243,37 @@ struct SyncPage: View {
             .navigationTitle("Sync & offline")
             .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    /// The rows both platforms share. The Mac labels the sync button's row and mutes the date; touch targets do neither.
+    @ViewBuilder
+    private var syncRows: some View {
+        Toggle("Sync sites and sign-ins with iCloud", isOn: iCloudBinding(model))
+            .toggleStyle(.switch)
+            .listRowBackground(Palette.sunk)
+        LabeledContent("Last synced") {
+            #if os(macOS)
+                Text(lastSyncedText)
+                    .foregroundStyle(Palette.muted)
+            #else
+                Text(lastSyncedText)
+            #endif
+        }
+        .listRowBackground(Palette.sunk)
+        #if os(macOS)
+            LabeledContent("Sync now") {
+                SyncNowControl(model: model)
+            }
+            .listRowBackground(Palette.sunk)
+        #else
+            SyncNowControl(model: model)
+                .listRowBackground(Palette.sunk)
+        #endif
+        if let problem = model.problem {
+            Text(problem)
+                .foregroundStyle(Palette.red)
+                .listRowBackground(Palette.sunk)
+        }
     }
 
     private func iCloudBinding(_ model: AppModel) -> Binding<Bool> {
