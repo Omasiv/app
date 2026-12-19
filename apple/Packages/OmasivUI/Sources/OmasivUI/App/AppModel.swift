@@ -37,6 +37,8 @@ public final class AppModel {
     public private(set) var iCloudSync = false
     /// When this device last merged with iCloud. Nil while sync is off or before the first merge (ADR 0112).
     public private(set) var lastSynced: Date?
+    /// True while a sync with iCloud is running, so the settings page can show progress (ADR 0122).
+    public private(set) var isSyncing = false
     private let dataDir: URL
     private let githubAppSlug: String
 
@@ -77,6 +79,8 @@ public final class AppModel {
     /// Merges with iCloud and publishes, so a change made on another device shows here. The app calls it when it comes
     /// to the foreground (ADR 0109).
     public func refresh() async {
+        isSyncing = true
+        defer { isSyncing = false }
         do {
             try await syncNow()
             try await migrateSiteIDs()

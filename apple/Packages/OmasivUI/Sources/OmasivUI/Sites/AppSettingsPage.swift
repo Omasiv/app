@@ -219,11 +219,7 @@ struct SyncPage: View {
                 }
                 .listRowBackground(Palette.sunk)
                 LabeledContent("Sync now") {
-                    Button("Sync now") {
-                        Task { await model.refresh() }
-                    }
-                    .settingsActionStyle()
-                    .disabled(!model.iCloudSync)
+                    SyncNowControl(model: model)
                 }
                 .listRowBackground(Palette.sunk)
                 if let problem = model.problem {
@@ -251,11 +247,8 @@ struct SyncPage: View {
                     Text(lastSyncedText)
                 }
                 .listRowBackground(Palette.sunk)
-                Button("Sync now") {
-                    Task { await model.refresh() }
-                }
-                .disabled(!model.iCloudSync)
-                .listRowBackground(Palette.sunk)
+                SyncNowControl(model: model)
+                    .listRowBackground(Palette.sunk)
                 if let problem = model.problem {
                     Text(problem)
                         .foregroundStyle(Palette.red)
@@ -295,15 +288,42 @@ private extension View {
             .background(Palette.page.ignoresSafeArea())
     }
 
-    /// The action on a settings row. Glass is for the functional layer, so the control gets it where macOS 26 provides it
-    /// (ADR 0115); on older systems it is a bordered button.
-    @ViewBuilder
-    func settingsActionStyle() -> some View {
-        if #available(macOS 26.0, *) {
-            buttonStyle(.glass)
-        } else {
-            buttonStyle(.bordered)
-        }
-    }
     #endif
+}
+
+/// The "Sync now" action on the Sync & offline page. While a sync runs it shows a spinner and the word "Syncing", in
+/// place of the button, so the user can see the sync has started and that it has not hung (ADR 0122).
+struct SyncNowControl: View {
+    let model: AppModel
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if model.isSyncing {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Syncing")
+                    .foregroundStyle(Palette.muted)
+            } else {
+                syncButton
+            }
+        }
+        .disabled(!model.iCloudSync)
+        .animation(.default, value: model.isSyncing)
+    }
+
+    @ViewBuilder
+    private var syncButton: some View {
+        #if os(macOS)
+        // The Mac's pill: glass where macOS 26 provides it (ADR 0115), a bordered capsule otherwise.
+        let button = Button("Sync now") { Task { await model.refresh() } }
+        if #available(macOS 26.0, *) {
+            button.buttonStyle(.glass).buttonBorderShape(.capsule)
+        } else {
+            button.buttonStyle(.bordered).buttonBorderShape(.capsule)
+        }
+        #else
+        // Touch targets keep the plain list button.
+        Button("Sync now") { Task { await model.refresh() } }
+        #endif
+    }
 }
