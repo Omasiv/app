@@ -4,21 +4,24 @@ import UIKit
 #endif
 
 /// The target a screen is laid out for. The root view sets it; the default is the build platform with no hinge.
-private struct LayoutTargetKey: EnvironmentKey {
-    /// SwiftUI reads environment defaults on the main thread, so the main-actor device check runs there.
-    static var defaultValue: LayoutTarget {
-        MainActor.assumeIsolated { platformTarget }
-    }
-
+extension LayoutPlatform {
+    /// The platform the app runs on. Read on the main actor, where UIKit's device idiom is available.
     @MainActor
-    private static var platformTarget: LayoutTarget {
+    public static var current: LayoutPlatform {
         #if os(macOS)
         return .mac
         #elseif os(iOS)
-        return UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
+        return UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
         #else
-        return .iPhone
+        return .phone
         #endif
+    }
+}
+
+private struct LayoutTargetKey: EnvironmentKey {
+    /// SwiftUI reads environment defaults on the main thread, so the main-actor platform check runs there.
+    static var defaultValue: LayoutTarget {
+        LayoutTarget.resolve(platform: MainActor.assumeIsolated { LayoutPlatform.current }, posture: .none)
     }
 }
 

@@ -6,6 +6,7 @@ public struct OnboardingView: View {
     /// The button size follows the size class, not the device or orientation: a compact width (a fold's outer screen,
     /// a phone) gets regular buttons so the actions fit under the content.
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// True when the screen is wider than it is tall, as a folded device is when it is open in landscape.
     @State private var isLandscape = false
     /// UIKit's hinge status as a raw value, nil until it reports one. Only folding iPhones report it.
@@ -60,87 +61,85 @@ public struct OnboardingView: View {
                 }
             }
             #endif
+            .environment(\.layoutTarget, layoutTarget)
             .onChange(of: usesTwoColumns) { _, new in
                 hingeLog.info("layout: \(new ? "two columns" : "one column", privacy: .public), hinge open \(String(describing: hingeOpen), privacy: .public)")
             }
         }
     }
 
-    /// The fold, half open in portrait, with the crease across the middle: the top half and the bottom half, each
-    /// exactly half the height. The caller scrolls inside its half if the content is taller.
-    private func stackedHalves<Top: View, Bottom: View>(@ViewBuilder top: () -> Top, @ViewBuilder bottom: () -> Bottom) -> some View {
-        let topView = top()
-        let bottomView = bottom()
-        return GeometryReader { proxy in
-            VStack(spacing: 0) {
-                topView
-                    .frame(height: proxy.size.height / 2 - Halves.gutter)
-                    .padding(.bottom, Halves.gutter)
-                bottomView
-                    .frame(height: proxy.size.height / 2)
+    /// The first screen, laid out by the registry (ADR 0105). A single column pins the actions under a scrolling
+    /// explanation. A split puts the explanation on the left and the actions on the right, under one heading.
+    private var welcome: some View {
+        Group {
+            switch welcomeShape {
+            case .split:
+                twoColumnWelcome
+            case .single:
+                singleColumnWelcome(maxWidth: sizeClass == .compact ? nil : 440)
+            case .centred(let maxWidth):
+                singleColumnWelcome(maxWidth: maxWidth)
             }
+        }
+        // A change of posture cross-fades between the layouts instead of jumping. Reduce Motion turns it off.
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: welcomeShape)
+    }
+
+    /// The shape the registry gives welcome for this target and orientation.
+    private var welcomeShape: LayoutShape {
+        OnboardingLayouts.registry.shape(for: .welcome, target: layoutTarget, isLandscape: isLandscape) ?? .single
+    }
+
+    /// The target this screen is laid out for: the platform, and the hinge posture where UIKit reports one.
+    private var layoutTarget: LayoutTarget {
+        LayoutTarget.resolve(platform: LayoutPlatform.current, posture: hingePosture)
+    }
+
+    private var hingePosture: HingePosture {
+        #if os(iOS)
+        if #available(iOS 27.1, *) { return HingePosture(hingeStatus: hingeStatus) }
+        #endif
+        return .none
+    }
+
+    private func singleColumnWelcome(maxWidth: CGFloat?) -> some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: sizeClass == .compact ? 20 : 28) {
+                    welcomeHeader
+                    welcomePoints
+                }
+                .frame(maxWidth: maxWidth ?? .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
+            actions
+                .frame(maxWidth: maxWidth ?? .infinity)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity)
         }
     }
 
-    /// The first screen. On a narrow screen the explanation scrolls above the actions, which stay pinned. On a wide, short
-    /// screen (a folded device held open in landscape) the explanation and the actions sit side by side.
-    private var welcome: some View {
-        Group {
-            if halvesStacked {
-                stackedHalves {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 24) {
-                            welcomeHeader
-                            welcomePoints
-                        }
-                        .padding(.horizontal, 32)
-                        .padding(.vertical, 24)
+    /// One heading across the top, then two equal halves that start on the same line: the explanation on the left, the
+    /// actions on the right. The actions are one group, so they read as a set, not as loose buttons.
+    private var twoColumnWelcome: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                welcomeHeader
+                HStack(alignment: .top, spacing: 48) {
+                    welcomePoints
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } bottom: {
                     actions
-                        .padding(.horizontal, 32)
-                        .padding(.vertical, 16)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            } else if usesTwoColumns {
-                // One heading across the top, then two equal halves that start on the same line: the explanation on the
-                // left, the actions on the right. The actions are one group, so they read as a set, not as loose buttons.
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 32) {
-                        welcomeHeader
-                        HStack(alignment: .top, spacing: 48) {
-                            welcomePoints
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            actions
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .containerRelativeFrame(.vertical, alignment: .center)
-                }
-            } else {
-                VStack(spacing: 0) {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: sizeClass == .compact ? 20 : 28) {
-                            welcomeHeader
-                            welcomePoints
-                        }
-                        .frame(maxWidth: sizeClass == .compact ? .infinity : 440, alignment: .leading)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 16)
-                        .padding(.bottom, 24)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    }
-                    actions
-                        .frame(maxWidth: sizeClass == .compact ? .infinity : 440)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 16)
-                        .frame(maxWidth: .infinity)
-                }
-                    }
+            }
+            .padding(.horizontal, 32)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .containerRelativeFrame(.vertical, alignment: .center)
         }
     }
 
