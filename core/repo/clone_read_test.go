@@ -2,7 +2,6 @@ package repo
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,7 +11,7 @@ import (
 
 const siteYAML = "name: Dummy Site\n"
 
-func TestCloneIsBareWithFullHistoryAndNoBlobs(t *testing.T) {
+func TestCloneIsBareWithFullHistoryAndBlobs(t *testing.T) {
 	srv := testgit.New(t)
 	url := seedRemote(t, srv, "site", map[string]string{"omasiv.yml": siteYAML})
 
@@ -32,9 +31,9 @@ func TestCloneIsBareWithFullHistoryAndNoBlobs(t *testing.T) {
 	if want != got {
 		t.Fatalf("history: clone has %s commits, remote has %s", got, want)
 	}
-	// Blob filter: the blob was not downloaded with the clone.
-	if _, err := r.ReadFile("main", "omasiv.yml"); !errors.Is(err, ErrBlobNotLocal) {
-		t.Fatalf("ReadFile before FetchFile: want ErrBlobNotLocal, got %v", err)
+	// Full clone (ADR 0106): every blob came with the clone, so a read needs no fetch.
+	if got, err := r.ReadFile("main", "omasiv.yml"); err != nil || string(got) != siteYAML {
+		t.Fatalf("ReadFile after clone: err=%v, want the file's content", err)
 	}
 }
 
@@ -51,8 +50,8 @@ func TestOpenReadsWithoutNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if _, err := r.ReadFile("main", "omasiv.yml"); !errors.Is(err, ErrBlobNotLocal) {
-		t.Fatalf("want ErrBlobNotLocal offline, got %v", err)
+	if got, err := r.ReadFile("main", "omasiv.yml"); err != nil || string(got) != siteYAML {
+		t.Fatalf("offline read after a full clone: err=%v", err)
 	}
 }
 

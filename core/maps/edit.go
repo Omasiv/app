@@ -14,7 +14,7 @@ import (
 
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Op is one author edit to a map (ADR 0061). Name says which change; each op reads only the fields it needs: Node for

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Trailer names are part of the on-disk format (ADR 0008): changing them needs a migration.

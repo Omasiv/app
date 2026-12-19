@@ -8,10 +8,10 @@ import (
 	"regexp"
 	"strings"
 
-	git "github.com/go-git/go-git/v6"
-	"github.com/go-git/go-git/v6/config"
-	"github.com/go-git/go-git/v6/plumbing"
-	"github.com/go-git/go-git/v6/plumbing/transport"
+	git "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/transport"
 )
 
 // Update asks for one ref to move from Old to New. Old is the value the caller based New on; the
@@ -83,7 +83,7 @@ func (r *Repo) Push(ctx context.Context, updates []Update) error {
 			RefSpecs:          specs,
 			RequireRemoteRefs: required,
 			Atomic:            true,
-			ClientOptions:     a.opts,
+			Auth:              a.auth,
 			Progress:          progress,
 		})
 	})
@@ -132,7 +132,7 @@ func (r *Repo) listRemote(ctx context.Context, a access) (map[string]plumbing.Ha
 	if err != nil {
 		return nil, newErr(CodeInvalid, err)
 	}
-	list, err := rem.ListContext(ctx, &git.ListOptions{ClientOptions: a.opts})
+	list, err := rem.ListContext(ctx, &git.ListOptions{Auth: a.auth})
 	if errors.Is(err, transport.ErrEmptyRemoteRepository) {
 		// An empty remote has no refs yet; a first push creates them.
 		return map[string]plumbing.Hash{}, nil

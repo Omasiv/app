@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/Omasiv/app/core/internal/testgit"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 var testSig = Signature{Name: "Test", Email: "test@example.invalid", When: time.Date(2026, 12, 17, 9, 0, 0, 0, time.UTC)}

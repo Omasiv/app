@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // View is one draft as this device sees it: its tip, the publish commit it started from, the paths it

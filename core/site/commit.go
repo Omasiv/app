@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // ErrPublishMoved: the publish branch changed after the caller read it; read it again and plan again.

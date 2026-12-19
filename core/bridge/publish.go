@@ -9,7 +9,7 @@ import (
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/wire"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Publish and sync push (ADR 0045). They take the username and token that the origin needs. A path that changed on

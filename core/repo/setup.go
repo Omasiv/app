@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/go-git/go-git/v6"
-	"github.com/go-git/go-git/v6/config"
+	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
 )
 
 // Init makes an empty bare repository at dir with no remote: a repository that lives on the device only until a remote is

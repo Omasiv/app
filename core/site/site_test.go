@@ -12,7 +12,7 @@ import (
 
 	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 var who = repo.Signature{Name: "Test", Email: "test@example.invalid", When: time.Unix(1700000000, 0)}

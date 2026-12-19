@@ -11,7 +11,7 @@ import (
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // ErrSettings: the Bluesky settings would not be valid for this site. The message says why; the error wraps this.

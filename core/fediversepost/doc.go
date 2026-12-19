@@ -23,7 +23,7 @@ import (
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/standardsite"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 const (

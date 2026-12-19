@@ -55,7 +55,7 @@ func TestFSListsWithoutBlobsAndReadsOnceFetched(t *testing.T) {
 		t.Fatalf("FS: %v", err)
 	}
 
-	// Trees are local in a blob:none clone, so listing works before any file is fetched.
+	// A full clone has its trees and blobs, so listing and reads work before any fetch (ADR 0106).
 	des, err := fs.ReadDir(view, "content/posts")
 	if err != nil {
 		t.Fatalf("ReadDir: %v", err)
@@ -67,13 +67,13 @@ func TestFSListsWithoutBlobsAndReadsOnceFetched(t *testing.T) {
 	if len(names) != 3 || names[0] != "a.md" || names[1] != "b.md" || names[2] != "x" {
 		t.Fatalf("listing = %v, want sorted a.md b.md x", names)
 	}
-	if info, err := fs.Stat(view, "content/posts/a.md"); err != nil || info.Size() != 0 {
-		t.Fatalf("Stat before fetch = %v, %v; want size 0", info, err)
+	if info, err := fs.Stat(view, "content/posts/a.md"); err != nil || info.Size() == 0 {
+		t.Fatalf("Stat after a full clone = %v, %v; want the file's size", info, err)
 	}
 
-	// Opening a file whose blob is missing says so, with the code the callers check.
-	if _, err := fs.ReadFile(view, "omasiv.yml"); !errors.Is(err, ErrBlobNotLocal) {
-		t.Fatalf("open before fetch: %v, want ErrBlobNotLocal", err)
+	// Every blob is local after a full clone, so a read succeeds without a fetch.
+	if _, err := fs.ReadFile(view, "omasiv.yml"); err != nil {
+		t.Fatalf("open after a full clone: %v", err)
 	}
 	if _, err := r.FetchFile(context.Background(), "main", "omasiv.yml"); err != nil {
 		t.Fatalf("FetchFile: %v", err)

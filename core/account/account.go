@@ -14,7 +14,7 @@ import (
 	"sort"
 
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Setting is a slot's state. Set is false when the slot is empty. RepoURL is "" for a device-only repository.

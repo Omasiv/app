@@ -16,7 +16,7 @@ import (
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // ErrSettings: the Micropub settings would not be valid for this site. The message says why; the error wraps this.

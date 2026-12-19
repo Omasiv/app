@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Config names the publish branch and the draft namespace (ADR 0008).

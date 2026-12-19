@@ -211,8 +211,9 @@ func TestDraftsAreListedWithTheirTouchedPaths(t *testing.T) {
 	}
 }
 
-// A private site refuses a read that has no credentials, and serves the same read with them (ADR 0044).
-func TestReadsNeedCredentialsForAPrivateSite(t *testing.T) {
+// After a full clone (ADR 0106) a read of a private site needs no credentials: it reads the device's own copy and makes no
+// network call. The clone and any fetch still need credentials (ADR 0044).
+func TestReadsAreLocalAfterACloneOfAPrivateSite(t *testing.T) {
 	srv := testgit.New(t)
 	url := readSite(t, srv, readFiles())
 	srv.RequireAuth("sid", "secret")
@@ -220,12 +221,9 @@ func TestReadsNeedCredentialsForAPrivateSite(t *testing.T) {
 	if r := Clone(url, dir, "sid", "secret", nil); r.Code != "" {
 		t.Fatalf("Clone with credentials: %s", r.Code)
 	}
-	if r := Entries(dir, "main", "omasiv", "", "", "posts", 0); r.Code != "auth" {
-		t.Fatalf("Entries without credentials = %q, want auth", r.Code)
-	}
 	var list wire.EntryList
-	mustValue(t, Entries(dir, "main", "omasiv", "sid", "secret", "posts", 0), &list)
+	mustValue(t, Entries(dir, "main", "omasiv", "", "", "posts", 0), &list)
 	if len(list.Entries) != 2 {
-		t.Fatalf("entries with credentials = %+v", list)
+		t.Fatalf("entries without credentials after a full clone = %+v", list)
 	}
 }

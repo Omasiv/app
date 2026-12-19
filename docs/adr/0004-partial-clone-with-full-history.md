@@ -1,6 +1,6 @@
 # 0004: Partial clone with full history (`blob:none`), not depth 1
 
-- Status: accepted
+- Status: superseded by 0106 (full clone with blobs on device, 2026-12-19)
 - Date: 2026-12-16
 - Deciders: Siddharth Mittal
 - Supersedes: none (replaces the depth-1 choice of pressroom ADR 0003 for the new core)

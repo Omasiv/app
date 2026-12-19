@@ -19,7 +19,7 @@ import (
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // The errors a caller can test for. The bridge maps each to a reply code.

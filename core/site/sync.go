@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // SyncOptions are the caller's choices for one sync.

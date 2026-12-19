@@ -12,7 +12,7 @@ import (
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/storage"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // ErrInUse: a file is used by entries. The caller shows the uses and deletes again with Force, or removes the uses first.

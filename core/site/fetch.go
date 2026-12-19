@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Fetch makes the named files of rev readable. A blob-free clone has the trees but not the files, so a file

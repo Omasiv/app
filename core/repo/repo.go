@@ -13,14 +13,12 @@ import (
 	"io"
 	"strings"
 
-	git "github.com/go-git/go-git/v6"
-	"github.com/go-git/go-git/v6/config"
-	"github.com/go-git/go-git/v6/plumbing"
-	"github.com/go-git/go-git/v6/plumbing/client"
-	"github.com/go-git/go-git/v6/plumbing/object"
-	"github.com/go-git/go-git/v6/plumbing/protocol/packp"
-	"github.com/go-git/go-git/v6/plumbing/transport"
-	xhttp "github.com/go-git/go-git/v6/plumbing/transport/http"
+	git "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/transport"
+	xhttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 )
 
 const remoteName = "origin"
@@ -87,14 +85,12 @@ func Clone(ctx context.Context, url, dir string, opts Options) (*Repo, error) {
 	var r *git.Repository
 	err = opts.run("clone", func(progress io.Writer) error {
 		var cerr error
-		r, cerr = git.PlainCloneContext(ctx, dir, &git.CloneOptions{
-			URL:           url,
-			RemoteName:    remoteName,
-			Bare:          true,
-			Filter:        packp.FilterBlobNone(),
-			Tags:          git.NoTags,
-			ClientOptions: a.opts,
-			Progress:      progress,
+		r, cerr = git.PlainCloneContext(ctx, dir, true, &git.CloneOptions{
+			URL:        url,
+			RemoteName: remoteName,
+			Tags:       git.NoTags,
+			Auth:       a.auth,
+			Progress:   progress,
 		})
 		return cerr
 	})
@@ -106,7 +102,7 @@ func Clone(ctx context.Context, url, dir string, opts Options) (*Repo, error) {
 
 // access is the client option and the secrets to scrub, for one operation.
 type access struct {
-	opts    []client.Option
+	auth    transport.AuthMethod
 	secrets []string
 }
 
@@ -122,9 +118,7 @@ func (o Options) access(ctx context.Context) (access, error) {
 	if c == (Credential{}) {
 		return access{}, nil
 	}
-	a := access{opts: []client.Option{
-		client.WithHTTPAuth(&xhttp.BasicAuth{Username: c.Username, Password: c.Password}),
-	}}
+	a := access{auth: &xhttp.BasicAuth{Username: c.Username, Password: c.Password}}
 	if c.Password != "" {
 		a.secrets = []string{
 			c.Password,
@@ -178,12 +172,12 @@ func (r *Repo) Fetch(ctx context.Context) error {
 		return r.git.FetchContext(ctx, &git.FetchOptions{
 			RemoteName: remoteName,
 			// Prune: the tracking namespace is ours, so a branch the server deleted goes too.
-			RefSpecs:      []config.RefSpec{config.RefSpec("+refs/heads/*:refs/remotes/origin/*")},
-			Tags:          git.NoTags,
-			Force:         true,
-			Prune:         true,
-			ClientOptions: a.opts,
-			Progress:      progress,
+			RefSpecs: []config.RefSpec{config.RefSpec("+refs/heads/*:refs/remotes/origin/*")},
+			Tags:     git.NoTags,
+			Force:    true,
+			Prune:    true,
+			Auth:     a.auth,
+			Progress: progress,
 		})
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {

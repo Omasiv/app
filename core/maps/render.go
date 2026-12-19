@@ -7,7 +7,7 @@ import (
 
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Renders is a map drawn as an SVG and a Mermaid flowchart (ADR 0062), with the warnings of each render alone.

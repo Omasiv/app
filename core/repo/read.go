@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"io"
 
-	git "github.com/go-git/go-git/v6"
-	"github.com/go-git/go-git/v6/config"
-	"github.com/go-git/go-git/v6/plumbing"
-	"github.com/go-git/go-git/v6/plumbing/filemode"
-	"github.com/go-git/go-git/v6/plumbing/object"
+	git "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
 // ReadFile returns the content of path at rev, from local objects only. It never touches the
@@ -91,11 +91,11 @@ func (r *Repo) fetchObject(ctx context.Context, h plumbing.Hash) error {
 	const tmpRef = "refs/omasiv/fetch-object"
 	err = r.opts.run("fetchObject", func(progress io.Writer) error {
 		return r.git.FetchContext(ctx, &git.FetchOptions{
-			RemoteName:    remoteName,
-			RefSpecs:      []config.RefSpec{config.RefSpec(h.String() + ":" + tmpRef)},
-			Tags:          git.NoTags,
-			ClientOptions: a.opts,
-			Progress:      progress,
+			RemoteName: remoteName,
+			RefSpecs:   []config.RefSpec{config.RefSpec(h.String() + ":" + tmpRef)},
+			Tags:       git.NoTags,
+			Auth:       a.auth,
+			Progress:   progress,
 		})
 	})
 	// Always drop the temporary ref, even if the fetch failed.

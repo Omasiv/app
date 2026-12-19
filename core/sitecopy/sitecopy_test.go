@@ -17,7 +17,7 @@ import (
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 var author = repo.Signature{Name: "Test", Email: "t@example.com", When: time.Date(2026, 12, 17, 9, 0, 0, 0, time.UTC)}

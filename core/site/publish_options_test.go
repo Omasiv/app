@@ -7,7 +7,7 @@ import (
 
 	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 func TestPublishOverrideGoesIntoThePublishCommit(t *testing.T) {

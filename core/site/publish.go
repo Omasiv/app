@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Side is the version a conflicting path resolves to (ADR 0006). There is one rule: a whole

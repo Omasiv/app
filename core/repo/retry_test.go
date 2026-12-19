@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/Omasiv/app/core/internal/testgit"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // moveDraft makes another device push a new draft commit with content, so the server's draft

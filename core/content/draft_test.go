@@ -12,7 +12,7 @@ import (
 	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 const (

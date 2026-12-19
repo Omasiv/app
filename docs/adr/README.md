@@ -9,7 +9,7 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0001](0001-go-core-native-swift-shells.md) | One Go core, native Swift shells | accepted | 2026-12-16 |
 | [0002](0002-module-path-and-product-name.md) | Module path `github.com/Omasiv/app/core` and product name omasiv | accepted | 2026-12-16 |
 | [0003](0003-git-is-the-sync-layer.md) | Git is the sync layer, with no worktree | accepted | 2026-12-16 |
-| [0004](0004-partial-clone-with-full-history.md) | Partial clone with full history (`blob:none`), not depth 1 | accepted | 2026-12-16 |
+| [0004](0004-partial-clone-with-full-history.md) | Partial clone with full history (`blob:none`), not depth 1 | superseded by 0106 | 2026-12-16 |
 | [0005](0005-two-layer-git-design.md) | Two layers: a git-terms layer under a product layer | accepted | 2026-12-16 |
 | [0006](0006-merge-free-path-scoped-conflicts.md) | Merge-free sync with path-scoped conflicts | accepted | 2026-12-16 |
 | [0007](0007-leased-atomic-ref-updates.md) | Every ref update states the value it replaces (leased, atomic) | accepted (verified) | 2026-12-16 |
@@ -111,3 +111,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0103](0103-deploy-status-bridge.md) | Deploy status bridge: a site's last build from its deploy host | accepted | 2026-12-18 |
 | [0104](0104-activity-log-kept-by-the-shell.md) | Activity log kept on the device by the shell | accepted | 2026-12-18 |
 | [0105](0105-adaptive-layouts-per-screen-and-target.md) | Adaptive layouts per screen and target, from one registry | accepted | 2026-12-19 |
+| [0106](0106-full-clone-with-blobs-on-device.md) | Full clone with blobs on device, superseding the partial clone | accepted | 2026-12-19 |

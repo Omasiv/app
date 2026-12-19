@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // DraftInfo describes one draft as this device sees it.

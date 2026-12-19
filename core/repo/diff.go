@@ -3,8 +3,8 @@ package repo
 import (
 	"sort"
 
-	"github.com/go-git/go-git/v6/plumbing"
-	"github.com/go-git/go-git/v6/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
 // MergeBase returns a common ancestor of a and b, the nearest one when there are several. ok is

@@ -7,7 +7,7 @@ import (
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/validate"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // RulesError is a publish refused because the draft's entries break field rules (ADR 0081). Nothing is published.

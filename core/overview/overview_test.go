@@ -15,7 +15,7 @@ import (
 	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 var author = repo.Signature{Name: "Test", Email: "t@example.com", When: time.Date(2026, 12, 17, 9, 0, 0, 0, time.UTC)}
@@ -190,12 +190,12 @@ func TestOverviewFlagsLargeImagesOnly(t *testing.T) {
 	files["static/images/small.jpg"] = make([]byte, 2048)
 	s := open(t, seed(t, files))
 	snap := snapOf(t, s)
-	// Nothing is fetched yet, so neither image can be measured.
+	// A full clone has every image, so both are measured before any fetch (ADR 0106).
 	before, err := Build(s, snap, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if before.Unmeasured != 2 || kinds(before.Issues)[CheckLargeImage] != 0 {
+	if before.Unmeasured != 0 || kinds(before.Issues)[CheckLargeImage] != 1 {
 		t.Fatalf("before fetch: unmeasured=%d issues=%+v", before.Unmeasured, before.Issues)
 	}
 	// Fetching the images puts them on this device; now both are measured and only the big one is reported.

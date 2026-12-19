@@ -16,7 +16,7 @@ import (
 
 	"github.com/Omasiv/app/core/account"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Choice sides for a conflicting file.
