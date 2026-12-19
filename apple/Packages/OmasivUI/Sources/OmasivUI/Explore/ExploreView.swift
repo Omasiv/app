@@ -36,7 +36,8 @@ public struct ExploreView: View {
     @ViewBuilder
     private var detail: some View {
         if let problem = model.problem {
-            ContentUnavailableView("Could not load", systemImage: "exclamationmark.triangle", description: Text(problem))
+            ContentUnavailableView(
+                "Could not load", systemImage: "exclamationmark.triangle", description: Text(problem))
         } else if model.loading {
             ProgressView()
         } else if let list = model.opened {

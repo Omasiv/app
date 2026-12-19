@@ -12,7 +12,9 @@ public enum RepositoryList {
             case "gitlab.com":
                 return try CoreReply.value(RepoList.self, from: BridgeGitLabRepositories(token))
             default:
-                throw OmasivError(code: "unsupported", message: "Repositories can't be listed for \(host). Enter the address instead.")
+                throw OmasivError(
+                    code: "unsupported", message: "Repositories can't be listed for \(host). Enter the address instead."
+                )
             }
         }.value
     }

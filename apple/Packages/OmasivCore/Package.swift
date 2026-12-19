@@ -8,6 +8,6 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [.library(name: "OmasivCore", targets: ["OmasivCoreBinary"])],
     targets: [
-        .binaryTarget(name: "OmasivCoreBinary", path: "OmasivCore.xcframework"),
+        .binaryTarget(name: "OmasivCoreBinary", path: "OmasivCore.xcframework")
     ]
 )

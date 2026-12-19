@@ -1,4 +1,5 @@
 import Testing
+
 @testable import OmasivUI
 
 @Suite("Sites layouts")
@@ -20,8 +21,12 @@ struct SitesLayoutsTests {
     }
 
     @Test func theSitesListTakesOneThirdOnTheFullOpenFoldAndIPad() {
-        #expect(SitesLayouts.registry.shape(for: .siteList, target: .duoFull, isLandscape: true) == .split(.fraction(1.0 / 3.0)))
-        #expect(SitesLayouts.registry.shape(for: .siteList, target: .iPad, isLandscape: true) == .split(.fraction(1.0 / 3.0)))
+        #expect(
+            SitesLayouts.registry.shape(for: .siteList, target: .duoFull, isLandscape: true)
+                == .split(.fraction(1.0 / 3.0)))
+        #expect(
+            SitesLayouts.registry.shape(for: .siteList, target: .iPad, isLandscape: true)
+                == .split(.fraction(1.0 / 3.0)))
         #expect(SitesLayouts.registry.shape(for: .siteList, target: .iPad, isLandscape: false) == .single)
     }
 }

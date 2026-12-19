@@ -1,8 +1,9 @@
 import SwiftUI
+
 #if os(macOS)
-import AppKit
+    import AppKit
 #else
-import UIKit
+    import UIKit
 #endif
 
 extension View {
@@ -10,12 +11,12 @@ extension View {
     /// iPhone and iPad. The platform differences are kept here (ADR 0095).
     func plainEntry(url: Bool = false) -> some View {
         #if os(iOS)
-        self
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
-            .keyboardType(url ? .URL : .default)
+            self
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .keyboardType(url ? .URL : .default)
         #else
-        self.autocorrectionDisabled()
+            self.autocorrectionDisabled()
         #endif
     }
 }
@@ -23,9 +24,9 @@ extension View {
 /// Puts text on the system clipboard.
 func copyToPasteboard(_ text: String) {
     #if os(macOS)
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(text, forType: .string)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     #else
-    UIPasteboard.general.string = text
+        UIPasteboard.general.string = text
     #endif
 }

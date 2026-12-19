@@ -19,12 +19,12 @@ public struct OmasivRootView: View {
             }
             .tint(Palette.accent)
             #if os(iOS)
-            .background {
-                if #available(iOS 27.1, *) {
-                    HingeReader(status: $hingeStatus)
+                .background {
+                    if #available(iOS 27.1, *) {
+                        HingeReader(status: $hingeStatus)
                         .frame(width: 0, height: 0)
+                    }
                 }
-            }
             #endif
             .environment(\.layoutTarget, layoutTarget)
             .onChange(of: scenePhase) { _, phase in
@@ -42,7 +42,7 @@ public struct OmasivRootView: View {
 
     private var hingePosture: HingePosture {
         #if os(iOS)
-        if #available(iOS 27.1, *) { return HingePosture(hingeStatus: hingeStatus) }
+            if #available(iOS 27.1, *) { return HingePosture(hingeStatus: hingeStatus) }
         #endif
         return .none
     }
@@ -51,9 +51,9 @@ public struct OmasivRootView: View {
     /// material (ADR 0115). Everything else paints the whole window.
     private var paintsWindow: Bool {
         #if os(macOS)
-        return !(model.loaded && !model.sites.isEmpty)
+            return !(model.loaded && !model.sites.isEmpty)
         #else
-        return true
+            return true
         #endif
     }
 
@@ -62,8 +62,9 @@ public struct OmasivRootView: View {
         if !model.loaded {
             ProgressView()
         } else if let problem = model.problem, model.sites.isEmpty {
-            ContentUnavailableView("Could not read your sites", systemImage: "exclamationmark.triangle",
-                                   description: Text(problem))
+            ContentUnavailableView(
+                "Could not read your sites", systemImage: "exclamationmark.triangle",
+                description: Text(problem))
         } else if model.sites.isEmpty {
             OnboardingView(model: model)
         } else {

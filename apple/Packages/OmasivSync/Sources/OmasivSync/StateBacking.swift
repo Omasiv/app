@@ -38,7 +38,8 @@ public actor MemoryStateBacking: StateBacking {
 
     public func fetch(key: String) async throws -> StoredState {
         guard let entry = values[key] else { return StoredState(state: nil, version: nil) }
-        return StoredState(state: try JSONDecoder().decode(DeviceState.self, from: entry.data), version: String(entry.version))
+        return StoredState(
+            state: try JSONDecoder().decode(DeviceState.self, from: entry.data), version: String(entry.version))
     }
 
     public func replace(_ state: DeviceState, key: String, ifVersion: String?) async throws -> Bool {
@@ -141,7 +142,6 @@ public actor CloudKitStateBacking: StateBacking {
     }
 
     static let subscriptionID = "omasiv.state.changes"
-
 
     private static func state(in record: CKRecord) throws -> DeviceState {
         guard let data = record[payloadField] as? Data else { return DeviceState() }

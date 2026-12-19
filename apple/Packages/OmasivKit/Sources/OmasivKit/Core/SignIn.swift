@@ -64,12 +64,14 @@ public struct SignInClient: Sendable {
             switch host {
             case .github:
                 let d = try CoreReply.value(GitHubDevice.self, from: BridgeGitHubStartSignIn(id))
-                return DeviceSignIn(host: host, deviceCode: d.deviceCode, userCode: d.userCode,
-                                    verificationURI: d.verificationURI, interval: d.interval, expiresIn: d.expiresIn)
+                return DeviceSignIn(
+                    host: host, deviceCode: d.deviceCode, userCode: d.userCode,
+                    verificationURI: d.verificationURI, interval: d.interval, expiresIn: d.expiresIn)
             case .gitlab:
                 let d = try CoreReply.value(GitLabDevice.self, from: BridgeGitLabStartSignIn(id))
-                return DeviceSignIn(host: host, deviceCode: d.deviceCode, userCode: d.userCode,
-                                    verificationURI: d.verificationURI, interval: d.interval, expiresIn: d.expiresIn)
+                return DeviceSignIn(
+                    host: host, deviceCode: d.deviceCode, userCode: d.userCode,
+                    verificationURI: d.verificationURI, interval: d.interval, expiresIn: d.expiresIn)
             }
         }.value
     }
@@ -81,16 +83,22 @@ public struct SignInClient: Sendable {
             switch sign.host {
             case .github:
                 let p = try CoreReply.value(GitHubPoll.self, from: BridgeGitHubPollSignIn(id, sign.deviceCode))
-                guard p.status == "signedIn" else { return SignInPoll(status: p.status, interval: p.interval, credential: nil) }
-                return SignInPoll(status: p.status, interval: p.interval, credential: GitCredential(
-                    provider: "github", username: p.login, token: p.access, refresh: p.refresh,
-                    expiresAt: Self.expiry(p.expiresIn, from: now)))
+                guard p.status == "signedIn" else {
+                    return SignInPoll(status: p.status, interval: p.interval, credential: nil)
+                }
+                return SignInPoll(
+                    status: p.status, interval: p.interval,
+                    credential: GitCredential(
+                        provider: "github", username: p.login, token: p.access, refresh: p.refresh,
+                        expiresAt: Self.expiry(p.expiresIn, from: now)))
             case .gitlab:
                 let p = try CoreReply.value(GitLabPoll.self, from: BridgeGitLabPollSignIn(id, sign.deviceCode))
                 guard p.status == "signedIn" else { return SignInPoll(status: p.status, interval: 0, credential: nil) }
-                return SignInPoll(status: p.status, interval: 0, credential: GitCredential(
-                    provider: "gitlab", username: p.username, token: p.access, refresh: p.refresh,
-                    expiresAt: Self.expiry(p.expiresIn, from: now)))
+                return SignInPoll(
+                    status: p.status, interval: 0,
+                    credential: GitCredential(
+                        provider: "gitlab", username: p.username, token: p.access, refresh: p.refresh,
+                        expiresAt: Self.expiry(p.expiresIn, from: now)))
             }
         }.value
     }

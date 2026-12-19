@@ -57,7 +57,9 @@ public actor SiteClient {
                 try CoreReply.empty(BridgeClone(site.url, dir, user, token, events))
             }.value
         } catch {
-            cloneLog.error("clone failed: dir=\(dir, privacy: .public) \(Self.describeFolder(dir), privacy: .public) error=\(String(describing: error), privacy: .public)")
+            cloneLog.error(
+                "clone failed: dir=\(dir, privacy: .public) \(Self.describeFolder(dir), privacy: .public) error=\(String(describing: error), privacy: .public)"
+            )
             throw error
         }
     }
@@ -95,7 +97,8 @@ public actor SiteClient {
     /// or no token for it is saved.
     public func deployStatus(_ site: Site) async throws -> DeployStatus {
         guard let host = site.deployHost.flatMap(DeployHost.init(rawValue:)),
-              let project = site.deployProject, !project.isEmpty else {
+            let project = site.deployProject, !project.isEmpty
+        else {
             throw OmasivError(code: "invalid", message: "This site has no deploy host.")
         }
         guard let credential = try await credentials.load(host: host.credentialKey) else {
@@ -122,7 +125,8 @@ public actor SiteClient {
         let (user, token) = try await auth(for: site.host)
         let dir = folder(for: site).path
         return try await Task.detached {
-            try CoreReply.value(EntryList.self, from: BridgeEntries(dir, site.branch, site.prefix, user, token, collection, limit))
+            try CoreReply.value(
+                EntryList.self, from: BridgeEntries(dir, site.branch, site.prefix, user, token, collection, limit))
         }.value
     }
 

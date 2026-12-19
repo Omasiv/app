@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import OmasivKit
 
 @Suite("Activity log")
@@ -18,7 +19,8 @@ struct ActivityLogTests {
         let log = ActivityLog(file: tempFile())
         let site = UUID()
         try log.append(ActivityEvent(kind: .sync, siteID: site, siteName: "blog", ok: true, message: "Added blog"))
-        let kept = try log.append(ActivityEvent(kind: .sync, siteID: site, siteName: "blog", ok: false, message: "offline"))
+        let kept = try log.append(
+            ActivityEvent(kind: .sync, siteID: site, siteName: "blog", ok: false, message: "offline"))
         #expect(kept.map(\.message) == ["Added blog", "offline"])
         #expect(try log.load() == kept)
     }

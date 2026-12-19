@@ -1,4 +1,5 @@
 import Testing
+
 @testable import OmasivUI
 
 private enum TestScreen: LayoutScreen {
@@ -27,8 +28,9 @@ struct LayoutRegistryTests {
 
     @Test func targetsOfOneFamilyGetTheSameShape() {
         let registry = LayoutRegistry<TestScreen>(complete)
-        #expect(registry.shape(for: .list, target: .iPhone, isLandscape: true)
-            == registry.shape(for: .list, target: .duoCover, isLandscape: true))
+        #expect(
+            registry.shape(for: .list, target: .iPhone, isLandscape: true)
+                == registry.shape(for: .list, target: .duoCover, isLandscape: true))
     }
 
     @Test func missingEntryReturnsNil() {

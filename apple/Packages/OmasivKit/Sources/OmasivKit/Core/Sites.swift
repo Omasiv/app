@@ -20,9 +20,11 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
     public static let defaultBranch = "main"
     public static let defaultPrefix = "omasiv"
 
-    public init(id: UUID = UUID(), name: String, url: String, liveURL: String? = nil,
-                branch: String = defaultBranch, prefix: String = defaultPrefix,
-                deployHost: String? = nil, deployProject: String? = nil) {
+    public init(
+        id: UUID = UUID(), name: String, url: String, liveURL: String? = nil,
+        branch: String = defaultBranch, prefix: String = defaultPrefix,
+        deployHost: String? = nil, deployProject: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.url = url

@@ -13,62 +13,64 @@ enum HingeStatusUpdate {
 }
 
 #if os(iOS)
-import SwiftUI
-import UIKit
+    import SwiftUI
+    import UIKit
 
-extension HingePosture {
-    /// The posture for a hinge status as `HingeReader` writes it. Nil, unknown and any status a later iOS adds map to
-    /// `.none`, so an unreported hinge never selects a Duo layout.
-    @available(iOS 27.1, *)
-    init(hingeStatus: Int?) {
-        guard let hingeStatus, let value = UIHinge.Status(rawValue: hingeStatus) else {
-            self = .none
-            return
-        }
-        switch value {
-        case .closed: self = .cover
-        case .partiallyOpen: self = .book
-        case .fullyOpen: self = .fullOpen
-        case .unknown: self = .none
-        @unknown default: self = .none
-        }
-    }
-}
-
-/// Reports a folding iPhone's hinge, from UIKit's `UIHingeInteraction`. SwiftUI has no equivalent, so this view bridges
-/// it. The status is written as the `UIHinge.Status` raw value, and nil until UIKit reports one.
-@available(iOS 27.1, *)
-struct HingeReader: UIViewRepresentable {
-    @Binding var status: Int?
-
-    final class Coordinator {
-        var status: Int?
-        var write: (Int?) -> Void = { _ in }
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.backgroundColor = .clear
-        let binding = $status
-        let coordinator = context.coordinator
-        coordinator.write = { value in binding.wrappedValue = value }
-        let interaction = UIHingeInteraction { _, update in
-            if let hinge = update.hinge {
-                hingeLog.info("hinge: status \(String(describing: hinge.status), privacy: .public), angle \(hinge.angle, privacy: .public)")
-            } else {
-                hingeLog.info("hinge: update has no hinge, keeping the last status")
+    extension HingePosture {
+        /// The posture for a hinge status as `HingeReader` writes it. Nil, unknown and any status a later iOS adds map to
+        /// `.none`, so an unreported hinge never selects a Duo layout.
+        @available(iOS 27.1, *)
+        init(hingeStatus: Int?) {
+            guard let hingeStatus, let value = UIHinge.Status(rawValue: hingeStatus) else {
+                self = .none
+                return
             }
-            let next = HingeStatusUpdate.next(current: coordinator.status, reported: update.hinge?.status.rawValue)
-            coordinator.status = next
-            coordinator.write(next)
+            switch value {
+            case .closed: self = .cover
+            case .partiallyOpen: self = .book
+            case .fullyOpen: self = .fullOpen
+            case .unknown: self = .none
+            @unknown default: self = .none
+            }
         }
-        view.addInteraction(interaction)
-        hingeLog.info("hinge: interaction added")
-        return view
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {}
-}
+    /// Reports a folding iPhone's hinge, from UIKit's `UIHingeInteraction`. SwiftUI has no equivalent, so this view bridges
+    /// it. The status is written as the `UIHinge.Status` raw value, and nil until UIKit reports one.
+    @available(iOS 27.1, *)
+    struct HingeReader: UIViewRepresentable {
+        @Binding var status: Int?
+
+        final class Coordinator {
+            var status: Int?
+            var write: (Int?) -> Void = { _ in }
+        }
+
+        func makeCoordinator() -> Coordinator { Coordinator() }
+
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            view.backgroundColor = .clear
+            let binding = $status
+            let coordinator = context.coordinator
+            coordinator.write = { value in binding.wrappedValue = value }
+            let interaction = UIHingeInteraction { _, update in
+                if let hinge = update.hinge {
+                    hingeLog.info(
+                        "hinge: status \(String(describing: hinge.status), privacy: .public), angle \(hinge.angle, privacy: .public)"
+                    )
+                } else {
+                    hingeLog.info("hinge: update has no hinge, keeping the last status")
+                }
+                let next = HingeStatusUpdate.next(current: coordinator.status, reported: update.hinge?.status.rawValue)
+                coordinator.status = next
+                coordinator.write(next)
+            }
+            view.addInteraction(interaction)
+            hingeLog.info("hinge: interaction added")
+            return view
+        }
+
+        func updateUIView(_ uiView: UIView, context: Context) {}
+    }
 #endif

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import OmasivKit
 
 @Suite("Explore through the core")

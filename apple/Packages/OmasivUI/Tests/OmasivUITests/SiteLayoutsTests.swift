@@ -1,4 +1,5 @@
 import Testing
+
 @testable import OmasivUI
 
 @Suite("Site page layouts")
@@ -18,13 +19,16 @@ struct SiteLayoutsTests {
 
     @Test func healthAndDeploysReadAtAReadableWidthOnTheTablet() {
         for screen in [SiteLayoutScreen.health, .deploys] {
-            #expect(SiteLayouts.registry.shape(for: screen, target: .iPad, isLandscape: true) == .centred(maxWidth: 640))
-            #expect(SiteLayouts.registry.shape(for: screen, target: .duoFull, isLandscape: true) == .centred(maxWidth: 640))
+            #expect(
+                SiteLayouts.registry.shape(for: screen, target: .iPad, isLandscape: true) == .centred(maxWidth: 640))
+            #expect(
+                SiteLayouts.registry.shape(for: screen, target: .duoFull, isLandscape: true) == .centred(maxWidth: 640))
         }
     }
 
     @Test func healthAndDeploysNarrowToTheBookHalfInLandscape() {
-        #expect(SiteLayouts.registry.shape(for: .health, target: .duoBook, isLandscape: true) == .centred(maxWidth: 560))
+        #expect(
+            SiteLayouts.registry.shape(for: .health, target: .duoBook, isLandscape: true) == .centred(maxWidth: 560))
         #expect(SiteLayouts.registry.shape(for: .deploys, target: .duoBook, isLandscape: false) == .single)
     }
 }

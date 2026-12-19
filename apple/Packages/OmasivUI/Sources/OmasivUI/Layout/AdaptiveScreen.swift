@@ -1,6 +1,7 @@
 import SwiftUI
+
 #if os(iOS)
-import UIKit
+    import UIKit
 #endif
 
 /// The target a screen is laid out for. The root view sets it; the default is the build platform with no hinge.
@@ -9,11 +10,11 @@ extension LayoutPlatform {
     @MainActor
     public static var current: LayoutPlatform {
         #if os(macOS)
-        return .mac
+            return .mac
         #elseif os(iOS)
-        return UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+            return UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
         #else
-        return .phone
+            return .phone
         #endif
     }
 }

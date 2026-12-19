@@ -1,8 +1,9 @@
 import SwiftUI
+
 #if os(macOS)
-import AppKit
+    import AppKit
 #else
-import UIKit
+    import UIKit
 #endif
 
 /// One colour with a value for each appearance. Values are Pressroom's default palette (`ui/theme/src/tokens.ts`), which
@@ -19,30 +20,34 @@ public struct ThemeSwatch: Equatable, Sendable {
     /// The colour that follows the system appearance.
     public var color: Color {
         #if os(macOS)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            Self.rgb(appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light)
-        })
+            Color(
+                nsColor: NSColor(name: nil) { appearance in
+                    Self.rgb(appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light)
+                })
         #else
-        Color(uiColor: UIColor { trait in
-            Self.rgb(trait.userInterfaceStyle == .dark ? dark : light)
-        })
+            Color(
+                uiColor: UIColor { trait in
+                    Self.rgb(trait.userInterfaceStyle == .dark ? dark : light)
+                })
         #endif
     }
 
     #if os(macOS)
-    private static func rgb(_ hex: UInt32) -> NSColor {
-        NSColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255,
+        private static func rgb(_ hex: UInt32) -> NSColor {
+            NSColor(
+                srgbRed: CGFloat((hex >> 16) & 0xff) / 255,
                 green: CGFloat((hex >> 8) & 0xff) / 255,
                 blue: CGFloat(hex & 0xff) / 255,
                 alpha: 1)
-    }
+        }
     #else
-    private static func rgb(_ hex: UInt32) -> UIColor {
-        UIColor(red: CGFloat((hex >> 16) & 0xff) / 255,
+        private static func rgb(_ hex: UInt32) -> UIColor {
+            UIColor(
+                red: CGFloat((hex >> 16) & 0xff) / 255,
                 green: CGFloat((hex >> 8) & 0xff) / 255,
                 blue: CGFloat(hex & 0xff) / 255,
                 alpha: 1)
-    }
+        }
     #endif
 }
 

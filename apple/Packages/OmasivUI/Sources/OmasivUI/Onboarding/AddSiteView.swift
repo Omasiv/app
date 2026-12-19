@@ -36,8 +36,10 @@ public struct AddSiteView: View {
     /// and the action on the other; a single column keeps the repository menu.
     let shape: LayoutShape
 
-    public init(model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil,
-                shape: LayoutShape = .single) {
+    public init(
+        model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil,
+        shape: LayoutShape = .single
+    ) {
         self.model = model
         self.host = host
         self.onAdded = onAdded
@@ -67,35 +69,39 @@ public struct AddSiteView: View {
     /// One column: a menu for the repository, then the site fields, then the action.
     private var narrow: some View {
         VStack(spacing: 0) {
-            styled(Form {
-                Section {
-                    Picker("Repository", selection: $choice) {
-                        Text("Choose a repository").tag("")
-                        ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
-                            Text(repo.fullName).tag(repo.cloneURL)
+            styled(
+                Form {
+                    Section {
+                        Picker("Repository", selection: $choice) {
+                            Text("Choose a repository").tag("")
+                            ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
+                                Text(repo.fullName).tag(repo.cloneURL)
+                            }
+                            Text("Enter an address").tag(Self.typedAddress)
                         }
-                        Text("Enter an address").tag(Self.typedAddress)
-                    }
-                    .pickerStyle(.menu)
-                    .disabled(loadingRepos)
-                    .onChange(of: choice) { _, new in pick(new) }
+                        .pickerStyle(.menu)
+                        .disabled(loadingRepos)
+                        .onChange(of: choice) { _, new in pick(new) }
 
-                    if choice == Self.typedAddress {
-                        LabeledContent("Address") {
-                            TextField("Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary))
+                        if choice == Self.typedAddress {
+                            LabeledContent("Address") {
+                                TextField(
+                                    "Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary)
+                                )
                                 .focused($focus, equals: .address)
                                 .labelsHidden()
                                 .plainEntry(url: true)
+                            }
                         }
+                    } header: {
+                        Text("Repository")
+                    } footer: {
+                        repositoryFooter
                     }
-                } header: {
-                    Text("Repository")
-                } footer: {
-                    repositoryFooter
+                    siteSection
+                    progressAndProblem
                 }
-                siteSection
-                progressAndProblem
-            })
+            )
             .frame(maxWidth: 560)
             .padding(.top, 8)
 
@@ -111,10 +117,11 @@ public struct AddSiteView: View {
                 .padding(.vertical, 16)
         } secondary: {
             VStack(spacing: 16) {
-                styled(Form {
-                    siteSection
-                    progressAndProblem
-                })
+                styled(
+                    Form {
+                        siteSection
+                        progressAndProblem
+                    })
                 actions
             }
             .padding(.trailing, 32)
@@ -147,9 +154,9 @@ public struct AddSiteView: View {
 
     private var cardFill: Color {
         #if os(iOS)
-        Palette.sunk
+            Palette.sunk
         #else
-        Color.secondary.opacity(0.12)
+            Color.secondary.opacity(0.12)
         #endif
     }
 
@@ -157,7 +164,9 @@ public struct AddSiteView: View {
     @ViewBuilder
     private var repositoryRows: some View {
         ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
-            Button { choose(repo.cloneURL) } label: {
+            Button {
+                choose(repo.cloneURL)
+            } label: {
                 HStack {
                     Text(repo.fullName)
                     Spacer()
@@ -167,13 +176,15 @@ public struct AddSiteView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(loadingRepos)
         }
-        Button { choose(Self.typedAddress) } label: {
+        Button {
+            choose(Self.typedAddress)
+        } label: {
             HStack {
                 Text("Enter an address")
                 Spacer()
@@ -256,40 +267,42 @@ public struct AddSiteView: View {
     @ViewBuilder
     private var actions: some View {
         #if os(iOS)
-        VStack(spacing: 10) {
-            Button { Task { await add() } } label: {
-                Text(busy ? "Adding…" : "Add site").frame(maxWidth: .infinity)
-            }
-            .keyboardShortcut(.defaultAction)
-            .buttonStyle(.borderedProminent)
-            .disabled(chosenURL.isEmpty || busy)
-            if let onCancel {
-                Button("Cancel", action: onCancel)
-                    .keyboardShortcut(.cancelAction)
-                    .buttonStyle(.borderless)
-            }
-        }
-        .controlSize(.large)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
-        #else
-        HStack {
-            Spacer()
-            if let onCancel {
-                Button("Cancel", action: onCancel)
-                    .keyboardShortcut(.cancelAction)
-                    .controlSize(.large)
-            }
-            Button(busy ? "Adding…" : "Add site") { Task { await add() } }
+            VStack(spacing: 10) {
+                Button {
+                    Task { await add() }
+                } label: {
+                    Text(busy ? "Adding…" : "Add site").frame(maxWidth: .infinity)
+                }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
-                .controlSize(.large)
                 .disabled(chosenURL.isEmpty || busy)
-        }
-        .frame(maxWidth: 560)
-        .padding(.horizontal, 20)
-        .padding(.top, 16)
-        .padding(.bottom, 20)
+                if let onCancel {
+                    Button("Cancel", action: onCancel)
+                        .keyboardShortcut(.cancelAction)
+                        .buttonStyle(.borderless)
+                }
+            }
+            .controlSize(.large)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+        #else
+            HStack {
+                Spacer()
+                if let onCancel {
+                    Button("Cancel", action: onCancel)
+                        .keyboardShortcut(.cancelAction)
+                        .controlSize(.large)
+                }
+                Button(busy ? "Adding…" : "Add site") { Task { await add() } }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(chosenURL.isEmpty || busy)
+            }
+            .frame(maxWidth: 560)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .padding(.bottom, 20)
         #endif
     }
 
@@ -313,7 +326,9 @@ public struct AddSiteView: View {
 
     /// Fills the name and address from the chosen repository. The name is the repository's name, which the user may change.
     private func pick(_ value: String) {
-        guard value != Self.typedAddress, let repo = repos?.repositories.first(where: { $0.cloneURL == value }) else { return }
+        guard value != Self.typedAddress, let repo = repos?.repositories.first(where: { $0.cloneURL == value }) else {
+            return
+        }
         address = repo.cloneURL
         name = String(repo.fullName.split(separator: "/").last ?? Substring(repo.fullName))
         if !repo.defaultBranch.isEmpty { branch = repo.defaultBranch }
@@ -341,7 +356,9 @@ public struct AddSiteView: View {
         problem = nil
         defer { busy = false }
         do {
-            _ = try await model.addSite(url: chosenURL, name: name, branch: branch, prefix: folder, liveURL: liveAddress) { p in
+            _ = try await model.addSite(
+                url: chosenURL, name: name, branch: branch, prefix: folder, liveURL: liveAddress
+            ) { p in
                 Task { @MainActor in progress = p }
             }
             onAdded?()
@@ -352,10 +369,10 @@ public struct AddSiteView: View {
 }
 
 #if DEBUG
-#Preview("Add site") {
-    NavigationStack {
-        AddSiteView(model: PreviewSupport.model())
-            .navigationTitle("Add site")
+    #Preview("Add site") {
+        NavigationStack {
+            AddSiteView(model: PreviewSupport.model())
+                .navigationTitle("Add site")
+        }
     }
-}
 #endif

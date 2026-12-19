@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import OmasivSync
 
 @Suite("Site id migration")

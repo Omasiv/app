@@ -28,7 +28,6 @@ public struct SiteListView: View {
         width < compactWidth
     }
 
-
     /// The Mac and the iPad group the sites in a grouped page, the way System Settings does (ADR 0116). The phone and the
     /// Duo keep their list until their turn.
     private var isGrouped: Bool {
@@ -44,25 +43,30 @@ public struct SiteListView: View {
                     .padding(.top, 8)
             }
             Group {
-            if isGrouped {
-                ScrollView { groupedCards(groups) }
-                    .background(Palette.page.ignoresSafeArea())
-            } else {
-                List { content(groups) }
-                    .listStyle(.inset)
-                    .scrollContentBackground(.hidden)
-                    .background(Palette.page.ignoresSafeArea())
-            }
+                if isGrouped {
+                    ScrollView { groupedCards(groups) }
+                        .background(Palette.page.ignoresSafeArea())
+                } else {
+                    List { content(groups) }
+                        .listStyle(.inset)
+                        .scrollContentBackground(.hidden)
+                        .background(Palette.page.ignoresSafeArea())
+                }
             }
         }
         .navigationTitle("Sites")
-        .alert("Delete \(removing?.name ?? "this site")?", isPresented: Binding(
-            get: { removing != nil }, set: { if !$0 { removing = nil } }
-        ), presenting: removing) { site in
+        .alert(
+            "Delete \(removing?.name ?? "this site")?",
+            isPresented: Binding(
+                get: { removing != nil }, set: { if !$0 { removing = nil } }
+            ), presenting: removing
+        ) { site in
             Button("Delete Everything", role: .destructive) { Task { await model.removeSite(site) } }
             Button("Cancel", role: .cancel) {}
         } message: { site in
-            Text("This deletes \(site.name)'s folder on this device, including any commits and drafts that were not published, and removes the site from your other devices that sync. This can't be undone.")
+            Text(
+                "This deletes \(site.name)'s folder on this device, including any commits and drafts that were not published, and removes the site from your other devices that sync. This can't be undone."
+            )
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -73,7 +77,9 @@ public struct SiteListView: View {
                 }
                 .help("Refresh the drafts, conflicts and health of every site")
 
-                Button { onAdd() } label: {
+                Button {
+                    onAdd()
+                } label: {
                     Label("Add site", systemImage: "plus")
                         .labelStyle(.titleAndIcon)
                         .padding(.horizontal, 8)
@@ -108,11 +114,16 @@ public struct SiteListView: View {
                             if index > 0 {
                                 Divider().overlay(Palette.line)
                             }
-                            Button { onOpen(site.id) } label: {
-                                SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
-                                    .padding(.horizontal, 18)
-                                    .padding(.vertical, 8)
-                                    .contentShape(Rectangle())
+                            Button {
+                                onOpen(site.id)
+                            } label: {
+                                SiteRow(
+                                    site: site, health: model.health[site.id], deploy: model.deploy[site.id],
+                                    compact: compact
+                                )
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .contextMenu { siteMenu(site) }
@@ -131,10 +142,20 @@ public struct SiteListView: View {
     /// The actions a site offers from a right click or a long press. Swipe actions on the list repeat the two main ones.
     @ViewBuilder
     private func siteMenu(_ site: Site) -> some View {
-        Button { onOpen(site.id) } label: { Label("Open", systemImage: "arrow.right.circle") }
-        Button { Task { await model.fetchSite(site) } } label: { Label("Fetch", systemImage: "arrow.clockwise") }
+        Button {
+            onOpen(site.id)
+        } label: {
+            Label("Open", systemImage: "arrow.right.circle")
+        }
+        Button {
+            Task { await model.fetchSite(site) }
+        } label: {
+            Label("Fetch", systemImage: "arrow.clockwise")
+        }
         Divider()
-        Button(role: .destructive) { removing = site } label: {
+        Button(role: .destructive) {
+            removing = site
+        } label: {
             Label("Remove from This Device", systemImage: "trash")
         }
     }
@@ -151,21 +172,32 @@ public struct SiteListView: View {
         ForEach(groups) { group in
             Section {
                 ForEach(group.sites) { site in
-                    Button { onOpen(site.id) } label: {
-                        SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
+                    Button {
+                        onOpen(site.id)
+                    } label: {
+                        SiteRow(
+                            site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(Palette.sunk)
                     .contextMenu { siteMenu(site) }
                     .swipeActions(edge: .leading) {
-                        Button { onOpen(site.id) } label: { Label("Open", systemImage: "arrow.right.circle") }
-                            .tint(.blue)
+                        Button {
+                            onOpen(site.id)
+                        } label: {
+                            Label("Open", systemImage: "arrow.right.circle")
+                        }
+                        .tint(.blue)
                     }
                     .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) { removing = site } label: {
+                        Button(role: .destructive) {
+                            removing = site
+                        } label: {
                             Label("Remove", systemImage: "trash")
                         }
-                        Button { Task { await model.fetchSite(site) } } label: {
+                        Button {
+                            Task { await model.fetchSite(site) }
+                        } label: {
                             Label("Fetch", systemImage: "arrow.clockwise")
                         }
                         .tint(.green)
@@ -297,11 +329,15 @@ struct SiteRow: View {
                 Text("\(status.conflicts)")
                     .foregroundStyle(status.conflicts > 0 ? .red : .secondary)
                     .frame(width: Columns.conflicts, alignment: .trailing)
-                    .help("\(status.conflicts) drafts that conflict with the published site. Resolve them before publishing.")
+                    .help(
+                        "\(status.conflicts) drafts that conflict with the published site. Resolve them before publishing."
+                    )
                 Text("\(status.issues)")
                     .foregroundStyle(status.issues > 0 ? .orange : .secondary)
                     .frame(width: Columns.health, alignment: .trailing)
-                    .help("\(status.issues) health checks found something to fix: SEO, validation, missing files, images, broken links or old drafts.")
+                    .help(
+                        "\(status.issues) health checks found something to fix: SEO, validation, missing files, images, broken links or old drafts."
+                    )
             }
             .font((layoutTarget == .iPad ? Font.body : Font.callout).monospacedDigit())
         case .unavailable(let reason):
@@ -325,12 +361,12 @@ struct SiteBadge: View {
     /// Dark tones, each giving white text at least 4.5:1 contrast, so the initial reads on the sidebar's material and
     /// when its row is selected.
     static let palette: [Color] = [
-        Color(red: 0.184, green: 0.435, blue: 0.871), // #2F6FDE
-        Color(red: 0.090, green: 0.471, blue: 0.298), // #17784C
-        Color(red: 0.702, green: 0.278, blue: 0.184), // #B5472F
-        Color(red: 0.478, green: 0.310, blue: 0.761), // #7A4FC2
-        Color(red: 0.627, green: 0.404, blue: 0.110), // #A0671C
-        Color(red: 0.173, green: 0.478, blue: 0.549), // #2C7A8C
+        Color(red: 0.184, green: 0.435, blue: 0.871),  // #2F6FDE
+        Color(red: 0.090, green: 0.471, blue: 0.298),  // #17784C
+        Color(red: 0.702, green: 0.278, blue: 0.184),  // #B5472F
+        Color(red: 0.478, green: 0.310, blue: 0.761),  // #7A4FC2
+        Color(red: 0.627, green: 0.404, blue: 0.110),  // #A0671C
+        Color(red: 0.173, green: 0.478, blue: 0.549),  // #2C7A8C
     ]
 
     /// The same site always gets the same colour. A byte sum is used because Swift's hashValue changes per launch.

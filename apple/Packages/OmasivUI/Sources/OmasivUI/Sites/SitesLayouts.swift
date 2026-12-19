@@ -13,6 +13,6 @@ enum SitesLayouts {
             .phone: FamilyLayout(landscape: .single, portrait: .single),
             .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
             .tablet: FamilyLayout(landscape: .split(.fraction(1.0 / 3.0)), portrait: .single),
-        ],
+        ]
     ])
 }

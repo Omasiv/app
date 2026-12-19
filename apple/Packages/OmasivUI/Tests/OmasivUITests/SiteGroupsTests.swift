@@ -1,6 +1,7 @@
 import Foundation
 import OmasivKit
 import Testing
+
 @testable import OmasivUI
 
 @Suite("Site groups")
@@ -38,10 +39,12 @@ struct SiteGroupsTests {
     }
 
     @Test func aFailedLastDeployNeedsAttentionEvenWhenCountsAreUnavailable() throws {
-        let json = #"{"host":"netlify","known":true,"buildId":"d1","stage":"build","status":"failure","branch":"main","commitHash":"","commitMessage":"","createdAt":"","url":"","message":""}"#
+        let json =
+            #"{"host":"netlify","known":true,"buildId":"d1","stage":"build","status":"failure","branch":"main","commitHash":"","commitMessage":"","createdAt":"","url":"","message":""}"#
         let failed = try JSONDecoder().decode(DeployStatus.self, from: Data(json.utf8))
-        let groups = SiteGroups.make(sites: [blog, notes], health: [blog.id: .unavailable("not set up here")],
-                                     deploy: [blog.id: .status(failed)])
+        let groups = SiteGroups.make(
+            sites: [blog, notes], health: [blog.id: .unavailable("not set up here")],
+            deploy: [blog.id: .status(failed)])
         #expect(groups.map(\.title) == ["Needs attention", "Other sites"])
         #expect(groups[0].sites.map(\.name) == ["blog"])
     }

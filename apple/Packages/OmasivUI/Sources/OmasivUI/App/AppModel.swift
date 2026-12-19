@@ -1,8 +1,8 @@
 import Foundation
+import OSLog
 import Observation
 import OmasivKit
 import OmasivSync
-import OSLog
 
 /// The app's state: the accounts and sites on this device, kept in step with the user's other devices through iCloud
 /// (ADR 0099), and the calls that change them.
@@ -46,8 +46,10 @@ public final class AppModel {
     ///   - cloud: where the state is synced: CloudKit for the app, memory for tests (ADR 0122).
     ///   - legacyKeyValues: the iCloud key-value store the app used before CloudKit. Its list is merged once, on the first load.
     ///   - namespace: "" for the release app, "dev" for a debug build (ADR 0097, ADR 0099).
-    public init(dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
-                legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "") {
+    public init(
+        dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
+        legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = ""
+    ) {
         self.githubAppSlug = githubAppSlug
         self.dataDir = dataDir
         self.credentials = credentials
@@ -118,7 +120,8 @@ public final class AppModel {
         do {
             try await credentials.setSynchronizable(on)
         } catch {
-            Self.log.error("sign-in sync (on: \(on, privacy: .public)) failed: \(String(describing: error), privacy: .public)")
+            Self.log.error(
+                "sign-in sync (on: \(on, privacy: .public)) failed: \(String(describing: error), privacy: .public)")
             signInNote = "Sign-ins did not move to iCloud on this device. Sign in again here to keep them."
         }
         try DeviceSettingsStore(file: settingsFile).save(DeviceSettings(iCloudSync: on))
@@ -140,22 +143,28 @@ public final class AppModel {
     /// Brings the list from the key-value store into this device's state, once. A marker file records that it ran, so a
     /// later load never merges the old copy again (ADR 0122).
     private func migrateLegacyState() throws {
-        guard let legacy = legacyKeyValues, !FileManager.default.fileExists(atPath: migrationMarker.path) else { return }
+        guard let legacy = legacyKeyValues, !FileManager.default.fileExists(atPath: migrationMarker.path) else {
+            return
+        }
         if let old = try DeviceStateStore.legacyKeyValueState(in: legacy, namespace: namespace) {
             state = DeviceState.merged(state, old)
         }
-        try FileManager.default.createDirectory(at: migrationMarker.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: migrationMarker.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data().write(to: migrationMarker)
     }
 
     private var migrationMarker: URL {
-        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent("cloudkit-migrated")
+        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(
+            "cloudkit-migrated")
     }
 
     /// Clones a new site and adds it to the list. The site is kept only when the clone succeeds; a partial clone is
     /// removed. The address must be https. A live address is optional; when given it must be http or https.
-    public func addSite(url: String, name: String, branch: String = Site.defaultBranch, prefix: String = Site.defaultPrefix,
-                        liveURL: String, progress: @escaping @Sendable (SyncProgress) -> Void) async throws -> Site {
+    public func addSite(
+        url: String, name: String, branch: String = Site.defaultBranch, prefix: String = Site.defaultPrefix,
+        liveURL: String, progress: @escaping @Sendable (SyncProgress) -> Void
+    ) async throws -> Site {
         let address = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsed = URL(string: address), parsed.scheme == "https", let host = parsed.host, !host.isEmpty else {
             throw OmasivError(code: "invalid", message: "Enter an https address for the repository.")
@@ -173,9 +182,10 @@ public final class AppModel {
             throw OmasivError(code: "invalid", message: "Enter the folder for drafts, such as omasiv.")
         }
         let given = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let site = Site(id: SiteIdentity.id(url: address, branch: publishBranch, prefix: draftFolder),
-                        name: given.isEmpty ? Self.defaultName(for: parsed) : given, url: address,
-                        liveURL: live.isEmpty ? nil : live, branch: publishBranch, prefix: draftFolder)
+        let site = Site(
+            id: SiteIdentity.id(url: address, branch: publishBranch, prefix: draftFolder),
+            name: given.isEmpty ? Self.defaultName(for: parsed) : given, url: address,
+            liveURL: live.isEmpty ? nil : live, branch: publishBranch, prefix: draftFolder)
         // The id is derived from the repository (ADR 0109), so the same repository is the same site: it is not added twice.
         if state.activeSites.contains(where: { $0.id == site.id }) {
             throw OmasivError(code: "exists", message: "\(site.name) is already on this device.")
@@ -190,8 +200,10 @@ public final class AppModel {
             throw error
         }
         record(.sync, site: site, ok: true, message: "Added \(site.name)")
-        state.upsert(SyncedSite(id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
-                                branch: site.branch, prefix: site.prefix, updatedAt: Date()))
+        state.upsert(
+            SyncedSite(
+                id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
+                branch: site.branch, prefix: site.prefix, updatedAt: Date()))
         try await syncNow()
         return site
     }
@@ -203,19 +215,23 @@ public final class AppModel {
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         if let host {
             guard !project.isEmpty else {
-                throw OmasivError(code: "invalid", message: "Enter the \(host.projectHint.lowercased()) on \(host.title).")
+                throw OmasivError(
+                    code: "invalid", message: "Enter the \(host.projectHint.lowercased()) on \(host.title).")
             }
             if token.isEmpty, try await credentials.load(host: host.credentialKey) == nil {
                 throw OmasivError(code: "invalid", message: "Enter the \(host.title) access token.")
             }
             if !token.isEmpty {
-                try await credentials.save(GitCredential(provider: "deploy", username: "", token: token), host: host.credentialKey)
+                try await credentials.save(
+                    GitCredential(provider: "deploy", username: "", token: token), host: host.credentialKey)
             }
         }
         guard let current = state.activeSites.first(where: { $0.id == site.id }) else { return }
-        state.upsert(SyncedSite(id: current.id, name: current.name, url: current.url, liveURL: current.liveURL,
-                                branch: current.branch, prefix: current.prefix, deployHost: host?.rawValue,
-                                deployProject: host == nil ? nil : project, updatedAt: Date()))
+        state.upsert(
+            SyncedSite(
+                id: current.id, name: current.name, url: current.url, liveURL: current.liveURL,
+                branch: current.branch, prefix: current.prefix, deployHost: host?.rawValue,
+                deployProject: host == nil ? nil : project, updatedAt: Date()))
         try await syncNow()
         deploy[site.id] = nil
     }
@@ -275,9 +291,11 @@ public final class AppModel {
     }
 
     private var activityLog: ActivityLog {
-        ActivityLog(file: dataDir
-            .appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
-            .appendingPathComponent("activity.json"))
+        ActivityLog(
+            file:
+                dataDir
+                .appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("activity.json"))
     }
 
     /// Adds a save, publish or sync to the device's log. A log that cannot be written is kept in memory for this run.
@@ -293,7 +311,8 @@ public final class AppModel {
     /// Keeps a sign-in for a host, and records the account on the list that syncs to the user's other devices.
     public func saveCredential(_ credential: GitCredential, host: String) async throws {
         try await credentials.save(credential, host: host)
-        state.upsert(SyncedAccount(host: host, provider: credential.provider, username: credential.username, updatedAt: Date()))
+        state.upsert(
+            SyncedAccount(host: host, provider: credential.provider, username: credential.username, updatedAt: Date()))
         try await syncNow()
         // A sign-in made here is the fix the note asks for, so the note goes (ADR 0121).
         signInNote = nil
@@ -304,21 +323,23 @@ public final class AppModel {
         signInNote = nil
     }
 
-#if DEBUG
-    /// Debug builds only. Removes every site from this device and from the synced list, and deletes the clones. Sign-ins
-    /// stay. The removal is recorded as a tombstone, so it reaches the other devices too.
-    public func resetDevData() async throws {
-        for site in state.activeSites {
-            state.upsert(SyncedSite(id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
-                                    branch: site.branch, prefix: site.prefix, deployHost: site.deployHost,
-                                    deployProject: site.deployProject, updatedAt: Date(), removed: true))
+    #if DEBUG
+        /// Debug builds only. Removes every site from this device and from the synced list, and deletes the clones. Sign-ins
+        /// stay. The removal is recorded as a tombstone, so it reaches the other devices too.
+        public func resetDevData() async throws {
+            for site in state.activeSites {
+                state.upsert(
+                    SyncedSite(
+                        id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
+                        branch: site.branch, prefix: site.prefix, deployHost: site.deployHost,
+                        deployProject: site.deployProject, updatedAt: Date(), removed: true))
+            }
+            try await syncNow()
+            let shell = dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+            try? FileManager.default.removeItem(at: shell.appendingPathComponent("clones", isDirectory: true))
+            try? FileManager.default.removeItem(at: shell.appendingPathComponent("sites.json"))
         }
-        try await syncNow()
-        let shell = dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
-        try? FileManager.default.removeItem(at: shell.appendingPathComponent("clones", isDirectory: true))
-        try? FileManager.default.removeItem(at: shell.appendingPathComponent("sites.json"))
-    }
-#endif
+    #endif
 
     /// How long one site's counts may take before the list says so instead of waiting.
     static let healthTimeout: Duration = .seconds(60)
@@ -336,8 +357,10 @@ public final class AppModel {
                 group.addTask {
                     // The read keeps running after the timeout, since a blocking core call cannot be cancelled.
                     // It is marked as done only when it really finishes, so a stuck site is not read again on top.
-                    let value = await AppModel.race(AppModel.healthTimeout,
-                                                    fallback: .unavailable("Reading this site took too long.")) {
+                    let value = await AppModel.race(
+                        AppModel.healthTimeout,
+                        fallback: .unavailable("Reading this site took too long.")
+                    ) {
                         let result = await Self.measure(site, client: client)
                         await self.finishHealthRead(site.id)
                         return result
@@ -348,8 +371,10 @@ public final class AppModel {
             guard includeDeploy else { return }
             for site in current where site.deployHost != nil {
                 group.addTask {
-                    let value = await AppModel.race(AppModel.healthTimeout,
-                                                    fallback: .unavailable("Reading the deploy took too long.")) {
+                    let value = await AppModel.race(
+                        AppModel.healthTimeout,
+                        fallback: .unavailable("Reading the deploy took too long.")
+                    ) {
                         await Self.readDeploy(site, client: client)
                     }
                     await self.setDeploy(value, for: site.id)
@@ -390,8 +415,10 @@ public final class AppModel {
 
     /// Returns the result of work, or fallback if work has not finished within timeout. Work that is still running
     /// when the timeout passes is not cancelled, since a blocking core call cannot be; its result is dropped.
-    nonisolated static func race<T: Sendable>(_ timeout: Duration, fallback: T,
-                                              _ work: @escaping @Sendable () async -> T) async -> T {
+    nonisolated static func race<T: Sendable>(
+        _ timeout: Duration, fallback: T,
+        _ work: @escaping @Sendable () async -> T
+    ) async -> T {
         await withCheckedContinuation { continuation in
             let once = OnceGate(continuation)
             Task {
@@ -426,7 +453,8 @@ public final class AppModel {
     }
 
     private var settingsFile: URL {
-        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent("device-settings.json")
+        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(
+            "device-settings.json")
     }
 
     /// Reads the sync setting. A device that already keeps its state (from before this setting) is set to on, so
@@ -444,13 +472,15 @@ public final class AppModel {
     private func publish() {
         accounts = state.activeAccounts
         sites = state.activeSites.map {
-            Site(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL, branch: $0.branch, prefix: $0.prefix,
-                 deployHost: $0.deployHost, deployProject: $0.deployProject)
+            Site(
+                id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL, branch: $0.branch, prefix: $0.prefix,
+                deployHost: $0.deployHost, deployProject: $0.deployProject)
         }
     }
 
     private var localFile: URL {
-        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent("device-state.json")
+        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(
+            "device-state.json")
     }
 
     private func readLocal() throws -> DeviceState? {
@@ -459,21 +489,26 @@ public final class AppModel {
     }
 
     private func writeLocal() throws {
-        try FileManager.default.createDirectory(at: localFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: localFile.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(state).write(to: localFile, options: .atomic)
     }
 
     /// The site list written by the first shell build. It is dated at the epoch, so anything synced from iCloud wins.
     private func migratedSites() -> DeviceState {
-        let legacy = SiteStore(file: dataDir
-            .appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
-            .appendingPathComponent("sites.json"))
+        let legacy = SiteStore(
+            file:
+                dataDir
+                .appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("sites.json"))
         let old = (try? legacy.load()) ?? []
         let epoch = Date(timeIntervalSince1970: 0)
-        return DeviceState(sites: old.map {
-            SyncedSite(id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL,
-                       branch: $0.branch, prefix: $0.prefix, updatedAt: epoch)
-        })
+        return DeviceState(
+            sites: old.map {
+                SyncedSite(
+                    id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL,
+                    branch: $0.branch, prefix: $0.prefix, updatedAt: epoch)
+            })
     }
 
     /// A branch or folder name the core accepts: no spaces, control characters or the characters git refuses.

@@ -49,18 +49,18 @@ public struct SiteOverviewView: View {
     public var body: some View {
         Group {
             #if os(iOS)
-            // The control is pinned under the navigation bar; the page scrolls beneath it.
-            if inSidebarLayout {
-                content
-            } else {
-                content
-                    .modifier(SoftTopEdge())
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        pageTabs
-                    }
-            }
+                // The control is pinned under the navigation bar; the page scrolls beneath it.
+                if inSidebarLayout {
+                    content
+                } else {
+                    content
+                        .modifier(SoftTopEdge())
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            pageTabs
+                        }
+                }
             #else
-            content
+                content
             #endif
         }
         .background {
@@ -73,7 +73,7 @@ public struct SiteOverviewView: View {
         }
         .navigationTitle(site.name)
         #if os(iOS)
-        .navigationBarTitleDisplayMode(inSidebarLayout ? .large : .inline)
+            .navigationBarTitleDisplayMode(inSidebarLayout ? .large : .inline)
         #endif
         .toolbar {
             // Deploys has its own refresh, so Fetch is offered only on the overview page.
@@ -89,34 +89,34 @@ public struct SiteOverviewView: View {
     }
 
     #if os(iOS)
-    /// The pages as tabs in one glass capsule. The selected tab has a soft highlight; the capsule has a single edge.
-    private var pageTabs: some View {
-        HStack(spacing: 0) {
-            ForEach(Page.allCases, id: \.self) { tab in
-                Button {
-                    withAnimation(.snappy) { page = tab }
-                } label: {
-                    Text(tab.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background {
-                            if page == tab {
-                                Capsule().fill(Color.primary.opacity(0.14))
+        /// The pages as tabs in one glass capsule. The selected tab has a soft highlight; the capsule has a single edge.
+        private var pageTabs: some View {
+            HStack(spacing: 0) {
+                ForEach(Page.allCases, id: \.self) { tab in
+                    Button {
+                        withAnimation(.snappy) { page = tab }
+                    } label: {
+                        Text(tab.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background {
+                                if page == tab {
+                                    Capsule().fill(Color.primary.opacity(0.14))
+                                }
                             }
-                        }
-                        .contentShape(Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(page == tab ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(page == tab ? .isSelected : [])
             }
+            .padding(4)
+            .modifier(GlassCapsule())
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
-        .padding(4)
-        .modifier(GlassCapsule())
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-    }
     #endif
 
     @ViewBuilder
@@ -131,16 +131,16 @@ public struct SiteOverviewView: View {
     @ViewBuilder
     private var pageContent: some View {
         #if os(iOS)
-        switch page {
-        case .overview:
-            overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
-        case .health:
-            HealthView(model: model, site: site)
-        case .deploys:
-            DeploysView(model: model, site: site)
-        }
+            switch page {
+            case .overview:
+                overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
+            case .health:
+                HealthView(model: model, site: site)
+            case .deploys:
+                DeploysView(model: model, site: site)
+            }
         #else
-        overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
+            overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
         #endif
     }
 
@@ -152,8 +152,10 @@ public struct SiteOverviewView: View {
                     Text(problem).foregroundStyle(Palette.red)
                 }
                 if let progress {
-                    Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase
+                    )
+                    .foregroundStyle(.secondary)
                 }
                 if let overview {
                     counts(overview)
@@ -192,7 +194,10 @@ public struct SiteOverviewView: View {
     /// The counts in a grid that wraps to two columns on a phone, so no label breaks mid-word.
     /// Conflicts and health issues are coloured when there are any.
     private func counts(_ overview: SiteOverview) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 24, alignment: .leading)], alignment: .leading, spacing: 20) {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 120), spacing: 24, alignment: .leading)], alignment: .leading,
+            spacing: 20
+        ) {
             count("Entries", "\(overview.entries)", .primary)
             count("Drafts", "\(overview.draftCount)", .primary)
             count("Conflicts", "\(overview.conflictCount)", overview.conflictCount > 0 ? .red : .secondary)
@@ -217,39 +222,39 @@ public struct SiteOverviewView: View {
     @ViewBuilder
     private var activitySheet: some View {
         #if os(iOS)
-        NavigationStack {
-            ActivityView(model: model, site: site)
-                .navigationTitle("Activity")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showingActivity = false }
-                            .keyboardShortcut(.defaultAction)
+            NavigationStack {
+                ActivityView(model: model, site: site)
+                    .navigationTitle("Activity")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingActivity = false }
+                                .keyboardShortcut(.defaultAction)
+                        }
                     }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        #else
-        VStack(spacing: 0) {
-            Text("Activity")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-            Divider()
-            ActivityView(model: model, site: site)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
-            HStack {
-                Spacer()
-                Button("Done") { showingActivity = false }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
             }
-            .padding(16)
-        }
-        .frame(minWidth: 480, idealWidth: 540, minHeight: 440, idealHeight: 520)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        #else
+            VStack(spacing: 0) {
+                Text("Activity")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                Divider()
+                ActivityView(model: model, site: site)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Divider()
+                HStack {
+                    Spacer()
+                    Button("Done") { showingActivity = false }
+                        .keyboardShortcut(.defaultAction)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                }
+                .padding(16)
+            }
+            .frame(minWidth: 480, idealWidth: 540, minHeight: 440, idealHeight: 520)
         #endif
     }
 
@@ -278,16 +283,21 @@ public struct SiteOverviewView: View {
 
     /// The narrow-window version of the activity card: one button that opens the full activity in a sheet.
     private var collapsedActivity: some View {
-        Button { showingActivity = true } label: {
+        Button {
+            showingActivity = true
+        } label: {
             HStack(spacing: 12) {
                 Image(systemName: "clock.arrow.circlepath")
                     .foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Activity")
                         .font(.headline)
-                    Text(recent.isEmpty ? "No activity yet" : "\(model.activity.filter { $0.siteID == site.id }.count) events")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        recent.isEmpty
+                            ? "No activity yet" : "\(model.activity.filter { $0.siteID == site.id }.count) events"
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -372,25 +382,25 @@ public struct SiteOverviewView: View {
 }
 
 #if os(iOS)
-/// The control's translucent capsule: Liquid Glass on iOS 26 and later, a material before that.
-private struct GlassCapsule: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: .capsule)
-        } else {
-            content.background(.regularMaterial, in: Capsule())
+    /// The control's translucent capsule: Liquid Glass on iOS 26 and later, a material before that.
+    private struct GlassCapsule: ViewModifier {
+        func body(content: Content) -> some View {
+            if #available(iOS 26.0, *) {
+                content.glassEffect(.regular, in: .capsule)
+            } else {
+                content.background(.regularMaterial, in: Capsule())
+            }
         }
     }
-}
 
-/// Apple's progressive blur under the top of a scrolling page: the content softly fades out behind a control pinned there.
-private struct SoftTopEdge: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            content
+    /// Apple's progressive blur under the top of a scrolling page: the content softly fades out behind a control pinned there.
+    private struct SoftTopEdge: ViewModifier {
+        func body(content: Content) -> some View {
+            if #available(iOS 26.0, *) {
+                content.scrollEdgeEffectStyle(.soft, for: .top)
+            } else {
+                content
+            }
         }
     }
-}
 #endif

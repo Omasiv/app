@@ -16,9 +16,11 @@ struct NotClonedView: View {
             Text("This site isn't on this device yet.")
                 .font(.headline)
                 .foregroundStyle(Palette.text)
-            Text("Getting the site copies it to this device so its pages and health can be read here. Nothing is published.")
-                .foregroundStyle(Palette.muted)
-                .multilineTextAlignment(.center)
+            Text(
+                "Getting the site copies it to this device so its pages and health can be read here. Nothing is published."
+            )
+            .foregroundStyle(Palette.muted)
+            .multilineTextAlignment(.center)
             Button(busy ? "Getting the site…" : "Get the site") { Task { await get() } }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)

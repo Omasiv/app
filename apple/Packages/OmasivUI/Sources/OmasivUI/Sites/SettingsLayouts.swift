@@ -13,6 +13,6 @@ enum SettingsLayouts {
             // The Duo's full open and the iPad share this family. In landscape the root takes a third, as Apple's
             // Settings does (ADR 0113). A page inside the iPad's sidebar detail column is not split again (ADR 0111).
             .tablet: FamilyLayout(landscape: .split(.fraction(1.0 / 3.0)), portrait: .single),
-        ],
+        ]
     ])
 }

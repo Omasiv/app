@@ -17,10 +17,12 @@ public struct ActivityView: View {
         let days = ActivityGroups.make(events, limit: ActivityLog.limit)
         Group {
             if days.isEmpty {
-                ContentUnavailableView("No activity yet", systemImage: "clock.arrow.circlepath",
-                                       description: Text(site == nil
-                                           ? "Adding a site and fetching its changes appear here."
-                                           : "Fetching this site's changes appears here."))
+                ContentUnavailableView(
+                    "No activity yet", systemImage: "clock.arrow.circlepath",
+                    description: Text(
+                        site == nil
+                            ? "Adding a site and fetching its changes appear here."
+                            : "Fetching this site's changes appears here."))
             } else {
                 List {
                     ForEach(days) { day in
@@ -34,10 +36,10 @@ public struct ActivityView: View {
                     }
                 }
                 #if os(iOS)
-                // Full width on a wide screen, so the rows use the sheet's space rather than an inset column.
-                .listStyle(.plain)
+                    // Full width on a wide screen, so the rows use the sheet's space rather than an inset column.
+                    .listStyle(.plain)
                 #else
-                .listStyle(.inset)
+                    .listStyle(.inset)
                 #endif
             }
         }

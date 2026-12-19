@@ -1,4 +1,5 @@
 import Testing
+
 @testable import OmasivUI
 
 @Suite("Hinge status updates")

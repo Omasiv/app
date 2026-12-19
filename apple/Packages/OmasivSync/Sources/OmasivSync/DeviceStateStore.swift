@@ -40,7 +40,9 @@ public actor DeviceStateStore {
     /// The state the key-value store held for a namespace before CloudKit, if any. Read once, on the first run after the
     /// change (ADR 0122).
     public static func legacyKeyValueState(in keyValues: KeyValueBacking, namespace: String) throws -> DeviceState? {
-        try keyValues.data(forKey: key(namespace: namespace)).map { try JSONDecoder().decode(DeviceState.self, from: $0) }
+        try keyValues.data(forKey: key(namespace: namespace)).map {
+            try JSONDecoder().decode(DeviceState.self, from: $0)
+        }
     }
 
     static let maxAttempts = 5

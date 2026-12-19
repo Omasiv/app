@@ -8,9 +8,9 @@ public enum OmasivPaths {
     /// The folder name under Application Support: "omasiv-dev" in a debug build, "Omasiv" in a release build.
     public static var folderName: String {
         #if DEBUG
-        "omasiv-dev"
+            "omasiv-dev"
         #else
-        "Omasiv"
+            "Omasiv"
         #endif
     }
 

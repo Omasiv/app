@@ -104,10 +104,10 @@ struct HealthView: View {
         }
         .registryLayout(SiteLayoutScreen.health, in: SiteLayouts.registry)
         #if os(macOS)
-        .navigationTitle("Health")
+            .navigationTitle("Health")
         #endif
         #if os(iOS)
-        .modifier(SidebarPageTitle(title: "Health"))
+            .modifier(SidebarPageTitle(title: "Health"))
         #endif
         .task { await load() }
         .refreshable { await load() }
@@ -154,7 +154,8 @@ struct DeploysView: View {
                             LabeledContent("Commit", value: s.commitMessage).listRowBackground(Palette.sunk)
                         }
                         if !s.commitHash.isEmpty {
-                            LabeledContent("Commit hash", value: String(s.commitHash.prefix(7))).listRowBackground(Palette.sunk)
+                            LabeledContent("Commit hash", value: String(s.commitHash.prefix(7))).listRowBackground(
+                                Palette.sunk)
                         }
                         if !s.createdAt.isEmpty {
                             LabeledContent("Built", value: s.createdAt).listRowBackground(Palette.sunk)
@@ -165,7 +166,8 @@ struct DeploysView: View {
                     }
                 case .status(let s):
                     Section {
-                        Text(s.message.isEmpty ? "No builds of \(site.branch) yet." : s.message).foregroundStyle(.secondary)
+                        Text(s.message.isEmpty ? "No builds of \(site.branch) yet." : s.message).foregroundStyle(
+                            .secondary)
                     }
                     .listRowBackground(Palette.sunk)
                 case .unavailable(let reason):
@@ -177,10 +179,10 @@ struct DeploysView: View {
         .scrollContentBackground(.hidden)
         .registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
         #if os(macOS)
-        .navigationTitle("Deploys")
+            .navigationTitle("Deploys")
         #endif
         #if os(iOS)
-        .modifier(SidebarPageTitle(title: "Deploys"))
+            .modifier(SidebarPageTitle(title: "Deploys"))
         #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -222,19 +224,24 @@ struct SiteSettingsView: View {
                 .pickerStyle(.menu)
                 if let host = DeployHost(rawValue: choice) {
                     LabeledContent(host.projectHint) {
-                        TextField(host.projectHint, text: $project, prompt: Text("Required").foregroundStyle(.secondary))
-                            .labelsHidden()
+                        TextField(
+                            host.projectHint, text: $project, prompt: Text("Required").foregroundStyle(.secondary)
+                        )
+                        .labelsHidden()
                     }
                     LabeledContent("Access token") {
-                        SecureField("Access token", text: $token,
-                                    prompt: Text(hasToken ? "Saved in the keychain" : "Required").foregroundStyle(.secondary))
-                            .labelsHidden()
+                        SecureField(
+                            "Access token", text: $token,
+                            prompt: Text(hasToken ? "Saved in the keychain" : "Required").foregroundStyle(.secondary)
+                        )
+                        .labelsHidden()
                     }
                 }
             } header: {
                 Text("Deploy")
             } footer: {
-                Text("Shows whether the last deploy on the publish branch succeeded. The token is kept in the keychain.")
+                Text(
+                    "Shows whether the last deploy on the publish branch succeeded. The token is kept in the keychain.")
             }
 
             Section("Publishing") {
@@ -285,21 +292,21 @@ struct SiteSettingsView: View {
 }
 
 #if os(iOS)
-/// The title of a page that the iPad's sidebar layout shows on its own: large and left-aligned (ADR 0107). Elsewhere
-/// the page keeps the site's title, which the overview sets.
-private struct SidebarPageTitle: ViewModifier {
-    let title: String
-    @Environment(\.layoutTarget) private var layoutTarget
+    /// The title of a page that the iPad's sidebar layout shows on its own: large and left-aligned (ADR 0107). Elsewhere
+    /// the page keeps the site's title, which the overview sets.
+    private struct SidebarPageTitle: ViewModifier {
+        let title: String
+        @Environment(\.layoutTarget) private var layoutTarget
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if layoutTarget == .iPad {
-            content
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.large)
-        } else {
-            content
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if layoutTarget == .iPad {
+                content
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.large)
+            } else {
+                content
+            }
         }
     }
-}
 #endif

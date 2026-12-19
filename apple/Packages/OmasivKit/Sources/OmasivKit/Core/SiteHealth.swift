@@ -22,7 +22,8 @@ public struct SiteStatus: Equatable, Sendable {
     }
 
     public init(overview: SiteOverview) {
-        self.init(drafts: Int(overview.draftCount), conflicts: Int(overview.conflictCount), issues: overview.issues.count)
+        self.init(
+            drafts: Int(overview.draftCount), conflicts: Int(overview.conflictCount), issues: overview.issues.count)
     }
 
     public var attention: Attention {

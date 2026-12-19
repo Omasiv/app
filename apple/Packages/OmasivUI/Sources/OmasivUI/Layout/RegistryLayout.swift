@@ -3,7 +3,9 @@ import SwiftUI
 extension View {
     /// Lays this screen out as the registry gives it for the current target and orientation (ADR 0105). The screen's
     /// content is one column, `.single` or `.centred`; a registry split is not rendered here.
-    func registryLayout<Screen: LayoutScreen & Sendable>(_ screen: Screen, in registry: LayoutRegistry<Screen>) -> some View {
+    func registryLayout<Screen: LayoutScreen & Sendable>(_ screen: Screen, in registry: LayoutRegistry<Screen>)
+        -> some View
+    {
         modifier(RegistryLayoutModifier(screen: screen, registry: registry))
     }
 }

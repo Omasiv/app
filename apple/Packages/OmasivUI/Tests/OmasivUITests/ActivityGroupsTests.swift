@@ -1,6 +1,7 @@
 import Foundation
 import OmasivKit
 import Testing
+
 @testable import OmasivUI
 
 @Suite("Activity groups")
@@ -15,10 +16,13 @@ struct ActivityGroupsTests {
     /// 18 Dec 2026, 12:00 UTC.
     private let noon = Date(timeIntervalSince1970: 1_797_600_000)
 
-    private func event(_ minutes: Double, site: UUID? = nil, ok: Bool = true, kind: ActivityKind = .sync,
-                       message: String = "Fetched") -> ActivityEvent {
-        ActivityEvent(at: noon.addingTimeInterval(minutes * 60), kind: kind, siteID: site ?? siteA,
-                      siteName: (site ?? siteA) == siteA ? "blog" : "notes", ok: ok, message: message)
+    private func event(
+        _ minutes: Double, site: UUID? = nil, ok: Bool = true, kind: ActivityKind = .sync,
+        message: String = "Fetched"
+    ) -> ActivityEvent {
+        ActivityEvent(
+            at: noon.addingTimeInterval(minutes * 60), kind: kind, siteID: site ?? siteA,
+            siteName: (site ?? siteA) == siteA ? "blog" : "notes", ok: ok, message: message)
     }
 
     @Test func eventsAreNewestFirstAndGroupedByDay() {
@@ -41,8 +45,9 @@ struct ActivityGroupsTests {
     }
 
     @Test func aFailureIsNeverCollapsed() {
-        let days = ActivityGroups.make([event(0), event(1, ok: false, message: "network down"), event(2)],
-                                       calendar: calendar, now: noon)
+        let days = ActivityGroups.make(
+            [event(0), event(1, ok: false, message: "network down"), event(2)],
+            calendar: calendar, now: noon)
         let rows = days.first?.rows ?? []
         #expect(rows.count == 3)
         #expect(rows.contains { if case .event(let e) = $0 { return !e.ok } else { return false } })

@@ -68,13 +68,13 @@ public struct SitesHome: View {
     public var body: some View {
         Group {
             #if os(iOS)
-            if layoutTarget == .iPad {
-                splitBody
-            } else {
-                phoneBody
-            }
+                if layoutTarget == .iPad {
+                    splitBody
+                } else {
+                    phoneBody
+                }
             #else
-            splitBody
+                splitBody
             #endif
         }
         .onChange(of: model.sites.map(\.id)) { _, ids in closeRemovedSite(listed: ids) }
@@ -92,67 +92,70 @@ public struct SitesHome: View {
         withSheets(
             NavigationSplitView {
                 VStack(spacing: 0) {
-                List(selection: $selection) {
-                    if isSettingsOpen {
-                        settingsNav
-                    } else if let site = selectedSite {
-                        Section {
-                            SiteCard(site: site, sites: model.sites,
-                                     onSelect: { id in selection = .site(id, .overview) })
-                        }
-                        Section {
-                            Label("Overview", systemImage: "square.grid.2x2")
-                                .tag(Destination.site(site.id, .overview))
-                            ForEach(collections, id: \.name) { c in
-                                Label(c.label.isEmpty ? c.name : c.label, systemImage: "doc.text")
-                                    .tag(Destination.site(site.id, .collection(c.name)))
+                    List(selection: $selection) {
+                        if isSettingsOpen {
+                            settingsNav
+                        } else if let site = selectedSite {
+                            Section {
+                                SiteCard(
+                                    site: site, sites: model.sites,
+                                    onSelect: { id in selection = .site(id, .overview) })
                             }
-                        } header: {
-                            Text(site.name)
-                        }
-                        Section("Site") {
-                            Label("Health", systemImage: "waveform.path.ecg")
-                                .tag(Destination.site(site.id, .health))
-                            Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
-                                .tag(Destination.site(site.id, .deploys))
-                            Label("Settings", systemImage: "gearshape")
-                                .tag(Destination.site(site.id, .settings))
-                        }
-                    } else {
-                        Section {
-                            Label("All sites", systemImage: "square.stack")
-                                .tag(Destination.sites)
-                            Label("Activity", systemImage: "clock.arrow.circlepath")
-                                .tag(Destination.activity)
-                        }
-                        Section("Sites") {
-                            ForEach(model.sites) { site in
-                                Label {
-                                    Text(site.name)
-                                } icon: {
-                                    SiteBadge(name: site.name, size: 20)
+                            Section {
+                                Label("Overview", systemImage: "square.grid.2x2")
+                                    .tag(Destination.site(site.id, .overview))
+                                ForEach(collections, id: \.name) { c in
+                                    Label(c.label.isEmpty ? c.name : c.label, systemImage: "doc.text")
+                                        .tag(Destination.site(site.id, .collection(c.name)))
                                 }
-                                .tag(Destination.site(site.id, .overview))
+                            } header: {
+                                Text(site.name)
+                            }
+                            Section("Site") {
+                                Label("Health", systemImage: "waveform.path.ecg")
+                                    .tag(Destination.site(site.id, .health))
+                                Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
+                                    .tag(Destination.site(site.id, .deploys))
+                                Label("Settings", systemImage: "gearshape")
+                                    .tag(Destination.site(site.id, .settings))
+                            }
+                        } else {
+                            Section {
+                                Label("All sites", systemImage: "square.stack")
+                                    .tag(Destination.sites)
+                                Label("Activity", systemImage: "clock.arrow.circlepath")
+                                    .tag(Destination.activity)
+                            }
+                            Section("Sites") {
+                                ForEach(model.sites) { site in
+                                    Label {
+                                        Text(site.name)
+                                    } icon: {
+                                        SiteBadge(name: site.name, size: 20)
+                                    }
+                                    .tag(Destination.site(site.id, .overview))
+                                }
                             }
                         }
                     }
-                }
-                .navigationTitle("Omasiv")
-                .task(id: selectedSiteID) { await loadCollections() }
-                // Settings sits at the foot of the sidebar, pinned below the list (ADR 0115). It is hidden while Settings
-                // is open, as the desktop hides its foot in settings.
-                if !isSettingsOpen {
-                    Divider()
-                    Button { selection = .appSettings(.accounts) } label: {
-                        Label("Settings", systemImage: "gearshape")
-                            .foregroundStyle(Palette.text)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            .contentShape(Rectangle())
+                    .navigationTitle("Omasiv")
+                    .task(id: selectedSiteID) { await loadCollections() }
+                    // Settings sits at the foot of the sidebar, pinned below the list (ADR 0115). It is hidden while Settings
+                    // is open, as the desktop hides its foot in settings.
+                    if !isSettingsOpen {
+                        Divider()
+                        Button {
+                            selection = .appSettings(.accounts)
+                        } label: {
+                            Label("Settings", systemImage: "gearshape")
+                                .foregroundStyle(Palette.text)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                }
                 }
                 .navigationSplitViewColumnWidth(
                     min: Self.sidebarMinimum,
@@ -218,7 +221,9 @@ public struct SitesHome: View {
     /// placeholder, so the other destinations stay reachable.
     private var backToSites: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            Button { openSiteID = nil } label: {
+            Button {
+                openSiteID = nil
+            } label: {
                 Label("Sites", systemImage: "chevron.backward")
             }
         }
@@ -235,7 +240,7 @@ public struct SitesHome: View {
             }
         }
         #if os(iOS)
-        .toolbarBackground(Palette.page, for: .navigationBar)
+            .toolbarBackground(Palette.page, for: .navigationBar)
         #endif
     }
 
@@ -244,15 +249,16 @@ public struct SitesHome: View {
             NavigationStack {
                 if isSplit {
                     wideSplit {
-                        ContentUnavailableView("Choose a site", systemImage: "square.stack",
-                                               description: Text("The site you open shows here."))
+                        ContentUnavailableView(
+                            "Choose a site", systemImage: "square.stack",
+                            description: Text("The site you open shows here."))
                     }
                 } else {
                     SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
                 }
             }
             #if os(iOS)
-            .toolbarBackground(Palette.page, for: .navigationBar)
+                .toolbarBackground(Palette.page, for: .navigationBar)
             #endif
             .tabItem { Label("Sites", systemImage: "square.stack") }
 
@@ -265,7 +271,7 @@ public struct SitesHome: View {
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         #if os(iOS)
-        .toolbarBackground(Palette.page, for: .tabBar)
+            .toolbarBackground(Palette.page, for: .tabBar)
         #endif
     }
 
@@ -299,7 +305,7 @@ public struct SitesHome: View {
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         #if os(iOS)
-        .toolbarBackground(Palette.page, for: .tabBar)
+            .toolbarBackground(Palette.page, for: .tabBar)
         #endif
         .task(id: site.id) {
             selection = .site(site.id, .overview)
@@ -310,13 +316,15 @@ public struct SitesHome: View {
     @ViewBuilder
     private func collectionsList(_ site: Site) -> some View {
         if collections.isEmpty {
-            ContentUnavailableView("No collections", systemImage: "doc.text",
-                                   description: Text("This site has no collections yet."))
+            ContentUnavailableView(
+                "No collections", systemImage: "doc.text",
+                description: Text("This site has no collections yet."))
         } else {
             List(collections, id: \.name) { c in
                 NavigationLink {
-                    EntriesView(model: model, site: site, collection: c.name,
-                                title: c.label.isEmpty ? c.name : c.label)
+                    EntriesView(
+                        model: model, site: site, collection: c.name,
+                        title: c.label.isEmpty ? c.name : c.label)
                 } label: {
                     Text(c.label.isEmpty ? c.name : c.label)
                 }
@@ -324,15 +332,14 @@ public struct SitesHome: View {
         }
     }
 
-
     /// The sheets for adding a site and signing in. Both the Mac and the iPhone present them.
     private func withSheets<V: View>(_ content: V) -> some View {
         content
-        .sheet(isPresented: $adding) {
-            NavigationStack {
-                AddSiteView(model: model, onAdded: { adding = false }, onCancel: { adding = false })
+            .sheet(isPresented: $adding) {
+                NavigationStack {
+                    AddSiteView(model: model, onAdded: { adding = false }, onCancel: { adding = false })
+                }
             }
-        }
 
     }
 
@@ -350,8 +357,9 @@ public struct SitesHome: View {
         switch selection ?? .sites {
         case .sites:
             NavigationStack {
-                SiteListView(model: model, onAdd: { adding = true },
-                             onOpen: { id in selection = .site(id, .overview) })
+                SiteListView(
+                    model: model, onAdd: { adding = true },
+                    onOpen: { id in selection = .site(id, .overview) })
             }
         case .activity:
             NavigationStack {
@@ -370,7 +378,9 @@ public struct SitesHome: View {
                             // The split layout (the Mac and the iPad, ADR 0107) needs a way back to the list. The
                             // phone layout does not show this column.
                             ToolbarItem(placement: .navigation) {
-                                Button { selection = .sites } label: {
+                                Button {
+                                    selection = .sites
+                                } label: {
                                     Label("All sites", systemImage: "chevron.backward")
                                 }
                                 .help("Back to all sites")
@@ -390,8 +400,9 @@ public struct SitesHome: View {
         case .overview:
             SiteOverviewView(model: model, site: site)
         case .collection(let name):
-            EntriesView(model: model, site: site, collection: name,
-                        title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
+            EntriesView(
+                model: model, site: site, collection: name,
+                title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
         case .health:
             HealthView(model: model, site: site)
         case .deploys:
@@ -420,9 +431,11 @@ public struct SitesHome: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(accountName)
                         .font(.headline)
-                    Text("\(model.accounts.count) \(model.accounts.count == 1 ? "account" : "accounts") · \(model.sites.count) \(model.sites.count == 1 ? "site" : "sites")")
-                        .font(.caption)
-                        .foregroundStyle(Palette.muted)
+                    Text(
+                        "\(model.accounts.count) \(model.accounts.count == 1 ? "account" : "accounts") · \(model.sites.count) \(model.sites.count == 1 ? "site" : "sites")"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(Palette.muted)
                 }
             }
         }

@@ -25,8 +25,10 @@ public enum ActivityGroups {
         public let rows: [Row]
     }
 
-    public static func make(_ events: [ActivityEvent], limit: Int = shown, calendar: Calendar = .current,
-                            now: Date = Date()) -> [Day] {
+    public static func make(
+        _ events: [ActivityEvent], limit: Int = shown, calendar: Calendar = .current,
+        now: Date = Date()
+    ) -> [Day] {
         // Sorted by time, not by the order the log holds them, in case the clock has moved.
         let sorted = events.sorted { $0.at < $1.at }
         let newest = Array(sorted.suffix(limit).reversed())
@@ -38,7 +40,8 @@ public enum ActivityGroups {
             if event.ok && event.kind == .sync {
                 var end = index + 1
                 while end < newest.count, newest[end].ok, newest[end].kind == .sync, newest[end].siteID == event.siteID,
-                      calendar.startOfDay(for: newest[end].at) == day {
+                    calendar.startOfDay(for: newest[end].at) == day
+                {
                     end += 1
                 }
                 let count = end - index
@@ -64,7 +67,9 @@ public enum ActivityGroups {
 
     static func title(for day: Date, calendar: Calendar, now: Date) -> String {
         if calendar.isDate(day, inSameDayAs: now) { return "Today" }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(day, inSameDayAs: yesterday) {
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+            calendar.isDate(day, inSameDayAs: yesterday)
+        {
             return "Yesterday"
         }
         return day.formatted(date: .abbreviated, time: .omitted)

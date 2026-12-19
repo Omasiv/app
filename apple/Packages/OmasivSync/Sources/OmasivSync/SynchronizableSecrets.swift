@@ -34,7 +34,8 @@ public struct SynchronizableSecrets: Sendable {
     /// Saves a secret. An item that already exists keeps its own flag and is updated in place, so a copy shared with
     /// the other devices is never duplicated. A new item takes `synchronizable` (ADR 0110).
     public func save(_ data: Data, account: String, synchronizable: Bool = true) throws {
-        let update = SecItemUpdate(itemQuery(account: account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        let update = SecItemUpdate(
+            itemQuery(account: account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if update == errSecSuccess { return }
         guard update == errSecItemNotFound else { throw SecretStoreError(status: update) }
         var add = itemQuery(account: account)
@@ -53,19 +54,24 @@ public struct SynchronizableSecrets: Sendable {
     /// Moves this device's local items into iCloud Keychain (ADR 0110). When a shared copy with the same account already
     /// exists, that copy is kept and the local item is removed: the shared copy is the one the other devices use.
     public func synchronizeLocalItems() throws {
-        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                    kSecAttrService as String: service,
-                                    kSecAttrSynchronizable as String: false,
-                                    kSecReturnAttributes as String: true,
-                                    kSecReturnData as String: true,
-                                    kSecMatchLimit as String: kSecMatchLimitAll]
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrSynchronizable as String: false,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
         var out: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &out)
         if status == errSecItemNotFound { return }
-        guard status == errSecSuccess, let items = out as? [[String: Any]] else { throw SecretStoreError(status: status) }
+        guard status == errSecSuccess, let items = out as? [[String: Any]] else {
+            throw SecretStoreError(status: status)
+        }
         for item in items {
             guard let account = item[kSecAttrAccount as String] as? String,
-                  let data = item[kSecValueData as String] as? Data else { continue }
+                let data = item[kSecValueData as String] as? Data
+            else { continue }
             var add = itemQuery(account: account)
             add[kSecAttrSynchronizable as String] = true
             add[kSecValueData as String] = data
@@ -74,20 +80,26 @@ public struct SynchronizableSecrets: Sendable {
             guard added == errSecSuccess || added == errSecDuplicateItem else { throw SecretStoreError(status: added) }
             // The local copy only: the delete matches the unsynchronized item by service and account. The lookup query's
             // return and match-all options are refused by SecItemDelete (-50), so they are not used here.
-            let local: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                        kSecAttrService as String: service,
-                                        kSecAttrAccount as String: account,
-                                        kSecAttrSynchronizable as String: false]
+            let local: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecAttrAccount as String: account,
+                kSecAttrSynchronizable as String: false,
+            ]
             let removed = SecItemDelete(local as CFDictionary)
-            guard removed == errSecSuccess || removed == errSecItemNotFound else { throw SecretStoreError(status: removed) }
+            guard removed == errSecSuccess || removed == errSecItemNotFound else {
+                throw SecretStoreError(status: removed)
+            }
         }
     }
 
     /// Matches the item whether or not it is synchronized, so an item saved on another device is found.
     private func itemQuery(account: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service,
-         kSecAttrAccount as String: account,
-         kSecAttrSynchronizable as String: kSecAttrSynchronizableAny]
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+        ]
     }
 }

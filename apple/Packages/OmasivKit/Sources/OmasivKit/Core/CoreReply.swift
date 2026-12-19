@@ -34,7 +34,8 @@ enum CoreReply {
             throw OmasivError(code: "unknown", message: "the core returned no reply")
         }
         if !reply.code.isEmpty {
-            throw OmasivError(code: reply.code, message: reply.message, path: reply.path, ref: reply.ref, draft: reply.draft)
+            throw OmasivError(
+                code: reply.code, message: reply.message, path: reply.path, ref: reply.ref, draft: reply.draft)
         }
         return reply
     }

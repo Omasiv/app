@@ -2,6 +2,7 @@ import Foundation
 import OmasivKit
 import OmasivSync
 import Testing
+
 @testable import OmasivUI
 
 @Suite("Removing a site")
@@ -17,9 +18,10 @@ struct RemoveSiteTests {
         let file = dir.appendingPathComponent("shell/device-state.json")
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(DeviceState(sites: [site])).write(to: file)
-        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
-                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryStateBacking(), namespace: "test")
+        let model = AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
         return (model, Site(id: site.id, name: site.name, url: site.url), file)
     }
 

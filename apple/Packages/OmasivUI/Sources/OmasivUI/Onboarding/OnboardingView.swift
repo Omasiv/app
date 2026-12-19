@@ -37,23 +37,29 @@ public struct OnboardingView: View {
                 case .welcome:
                     welcome
                 case .deviceSignIn(let host):
-                    DeviceSignInView(model: model, host: host, onSignedIn: { step = .addSite(host.host) }, onCancel: { step = .welcome },
-                                     shape: signInShape)
+                    DeviceSignInView(
+                        model: model, host: host, onSignedIn: { step = .addSite(host.host) },
+                        onCancel: { step = .welcome },
+                        shape: signInShape)
                 case .token:
-                    TokenSignInView(model: model, shape: tokenSignInShape, onCancel: { step = .welcome }) { host in step = .addSite(host) }
+                    TokenSignInView(model: model, shape: tokenSignInShape, onCancel: { step = .welcome }) { host in
+                        step = .addSite(host)
+                    }
                 case .addSite(let host):
                     AddSiteView(model: model, host: host, shape: addSiteShape)
                 }
             }
             .navigationTitle("Omasiv")
             #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
+                .navigationBarTitleDisplayMode(.inline)
             #endif
             .background {
                 GeometryReader { proxy in
                     Color.clear.task(id: proxy.size) {
                         isLandscape = proxy.size.width > proxy.size.height
-                        hingeLog.info("screen: \(Int(proxy.size.width))x\(Int(proxy.size.height)), landscape \(isLandscape ? "yes" : "no")")
+                        hingeLog.info(
+                            "screen: \(Int(proxy.size.width))x\(Int(proxy.size.height)), landscape \(isLandscape ? "yes" : "no")"
+                        )
                     }
                 }
             }
@@ -78,7 +84,7 @@ public struct OnboardingView: View {
         }
         // A change of posture cross-fades between the layouts instead of jumping. Reduce Motion turns it off.
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: welcomeShape)
-            .background(Palette.page.ignoresSafeArea())
+        .background(Palette.page.ignoresSafeArea())
     }
 
     /// The shape the registry gives welcome for this target and orientation.
@@ -107,7 +113,8 @@ public struct OnboardingView: View {
                 if !found { restoreNote = "iCloud has no sites yet. Sign in to set this device up instead." }
             } catch {
                 restoreProblem = true
-                restoreNote = "Could not restore from iCloud. \(AppModel.describe(error)) Check your connection and try again."
+                restoreNote =
+                    "Could not restore from iCloud. \(AppModel.describe(error)) Check your connection and try again."
             }
             restoring = false
         }
@@ -171,21 +178,26 @@ public struct OnboardingView: View {
 
     private var welcomePoints: some View {
         VStack(alignment: .leading, spacing: sizeClass == .compact ? 12 : 18) {
-            WelcomePoint(symbol: "externaldrive",
-                         title: "Your content stays in your repository",
-                         text: "Omasiv saves your pages as files in git. You can copy, move or back them up.")
-            WelcomePoint(symbol: "arrow.triangle.branch",
-                         title: "Works with GitHub, GitLab and other git hosts",
-                         text: "Use a sign-in for GitHub or GitLab, or an access token for any other host.")
-            WelcomePoint(symbol: "key",
-                         title: "Your sign-in stays on this device",
-                         text: "Tokens are kept in the keychain, never in your site's files.")
+            WelcomePoint(
+                symbol: "externaldrive",
+                title: "Your content stays in your repository",
+                text: "Omasiv saves your pages as files in git. You can copy, move or back them up.")
+            WelcomePoint(
+                symbol: "arrow.triangle.branch",
+                title: "Works with GitHub, GitLab and other git hosts",
+                text: "Use a sign-in for GitHub or GitLab, or an access token for any other host.")
+            WelcomePoint(
+                symbol: "key",
+                title: "Your sign-in stays on this device",
+                text: "Tokens are kept in the keychain, never in your site's files.")
         }
     }
 
     private var actions: some View {
         VStack(spacing: sizeClass == .compact ? 8 : 10) {
-            Button { step = .deviceSignIn(.github) } label: {
+            Button {
+                step = .deviceSignIn(.github)
+            } label: {
                 Text("Sign in with GitHub").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -194,29 +206,39 @@ public struct OnboardingView: View {
             if sizeClass == .compact {
                 // On a narrow screen the two other sign-ins share a row, so the actions take less height.
                 HStack(spacing: 8) {
-                    Button { step = .deviceSignIn(.gitlab) } label: {
+                    Button {
+                        step = .deviceSignIn(.gitlab)
+                    } label: {
                         Text("GitLab").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
-                    Button { step = .token } label: {
+                    Button {
+                        step = .token
+                    } label: {
                         Text("Access token").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
                 }
             } else {
-                Button { step = .deviceSignIn(.gitlab) } label: {
+                Button {
+                    step = .deviceSignIn(.gitlab)
+                } label: {
                     Text("Sign in with GitLab").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
 
-                Button { step = .token } label: {
+                Button {
+                    step = .token
+                } label: {
                     Text("Use an access token").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
             }
 
             // Restoring is an explicit choice: it turns iCloud sync on for this device (ADR 0110).
-            Button { restoreFromICloud() } label: {
+            Button {
+                restoreFromICloud()
+            } label: {
                 Group {
                     if restoring { ProgressView() } else { Text("Restore from iCloud").frame(maxWidth: .infinity) }
                 }
@@ -247,9 +269,9 @@ public struct OnboardingView: View {
     /// Smaller on a phone, where the title and the explanation share a narrow screen.
     private var titleFont: Font {
         #if os(iOS)
-        sizeClass == .compact ? .title2.weight(.bold) : .title.weight(.bold)
+            sizeClass == .compact ? .title2.weight(.bold) : .title.weight(.bold)
         #else
-        .largeTitle.weight(.bold)
+            .largeTitle.weight(.bold)
         #endif
     }
 }
@@ -459,7 +481,9 @@ struct DeviceSignInView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             VStack(spacing: 12) {
-                Button { attempt += 1 } label: {
+                Button {
+                    attempt += 1
+                } label: {
                     Text("Try Again").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -479,9 +503,9 @@ struct DeviceSignInView: View {
     /// Smaller on a phone, as on the welcome screen.
     private var pageTitleFont: Font {
         #if os(iOS)
-        .title.weight(.bold)
+            .title.weight(.bold)
         #else
-        .largeTitle.weight(.bold)
+            .largeTitle.weight(.bold)
         #endif
     }
 
@@ -503,7 +527,9 @@ struct DeviceSignInView: View {
                 case "slowDown":
                     wait = max(poll.interval, wait + 5)
                 case "signedIn":
-                    guard let credential = poll.credential else { throw OmasivError(code: "auth", message: "the host sent no sign-in") }
+                    guard let credential = poll.credential else {
+                        throw OmasivError(code: "auth", message: "the host sent no sign-in")
+                    }
                     try await model.saveCredential(credential, host: host.host)
                     onSignedIn()
                     return
@@ -563,9 +589,11 @@ struct TokenSignInView: View {
                     Text("Use an access token")
                         .font(.title2.weight(.bold))
                         .foregroundStyle(Palette.text)
-                    Text("For a git host without a sign-in here. The token is kept in the keychain on this device, never in the site's files.")
-                        .font(.body)
-                        .foregroundStyle(Palette.muted)
+                    Text(
+                        "For a git host without a sign-in here. The token is kept in the keychain on this device, never in the site's files."
+                    )
+                    .font(.body)
+                    .foregroundStyle(Palette.muted)
                 }
                 fields
                 if let problem {
@@ -626,7 +654,8 @@ struct TokenSignInView: View {
         let host = hostName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         do {
             try await model.saveCredential(
-                GitCredential(provider: "token", username: username.trimmingCharacters(in: .whitespacesAndNewlines), token: token),
+                GitCredential(
+                    provider: "token", username: username.trimmingCharacters(in: .whitespacesAndNewlines), token: token),
                 host: host)
             onSaved(host)
         } catch {
@@ -635,9 +664,8 @@ struct TokenSignInView: View {
     }
 }
 
-
 #if DEBUG
-#Preview("Welcome") {
-    OnboardingView(model: PreviewSupport.model())
-}
+    #Preview("Welcome") {
+        OnboardingView(model: PreviewSupport.model())
+    }
 #endif

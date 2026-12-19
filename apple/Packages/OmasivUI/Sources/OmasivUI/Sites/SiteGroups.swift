@@ -21,7 +21,8 @@ public enum SiteGroups {
         func byName(_ a: Site, _ b: Site) -> Bool {
             a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
-        let needs = sites
+        let needs =
+            sites
             .filter { attention($0) != .none }
             .sorted { a, b in
                 let (x, y) = (attention(a).rawValue, attention(b).rawValue)

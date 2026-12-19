@@ -1,12 +1,14 @@
 import Foundation
 import Testing
+
 @testable import OmasivUI
 
 @Suite("Explore screen model")
 @MainActor
 struct ExploreModelTests {
     @Test func groupsKeepTheOrderTheSourcesGive() async throws {
-        let model = ExploreModel(dataDir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let model = ExploreModel(
+            dataDir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         await model.load()
         #expect(model.problem == nil)
         #expect(model.groups.first?.name == "Small web")
@@ -14,7 +16,8 @@ struct ExploreModelTests {
     }
 
     @Test func openingAListShowsItsFeeds() async throws {
-        let model = ExploreModel(dataDir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let model = ExploreModel(
+            dataDir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         await model.load()
         let hn = try #require(model.sources.first { $0.id == "hacker-news" })
         await model.open(hn)

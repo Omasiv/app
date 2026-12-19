@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import OmasivKit
 @testable import OmasivSync
 @testable import OmasivUI
@@ -14,10 +15,13 @@ struct ICloudSyncGateTests {
         try await cloud.fetch(key: key).state
     }
 
-    private func makeModel(dir: URL, cloud: MemoryStateBacking, credentials: MemoryCredentialStore = MemoryCredentialStore()) -> AppModel {
-        AppModel(dataDir: dir, credentials: credentials,
-                 signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                 cloud: cloud, namespace: namespace)
+    private func makeModel(
+        dir: URL, cloud: MemoryStateBacking, credentials: MemoryCredentialStore = MemoryCredentialStore()
+    ) -> AppModel {
+        AppModel(
+            dataDir: dir, credentials: credentials,
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: cloud, namespace: namespace)
     }
 
     private func tempDir() -> URL {
@@ -56,7 +60,9 @@ struct ICloudSyncGateTests {
     @Test func turningSyncOffStopsWritesToICloud() async throws {
         let cloud = MemoryStateBacking()
         let dir = tempDir()
-        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([Site(name: "blog", url: "https://github.com/a/blog.git")])
+        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([
+            Site(name: "blog", url: "https://github.com/a/blog.git")
+        ])
         let model = makeModel(dir: dir, cloud: cloud)
         await model.load()
         let site = try #require(model.sites.first)
@@ -118,16 +124,18 @@ struct SyncedSiteMigrationLoadTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let url = "https://github.com/webxsid/webxsid.git"
         let state = DeviceState(sites: [
-            SyncedSite(id: UUID(), name: "webxsid", url: url, updatedAt: Date(timeIntervalSince1970: 1_000), removed: true),
+            SyncedSite(
+                id: UUID(), name: "webxsid", url: url, updatedAt: Date(timeIntervalSince1970: 1_000), removed: true),
             SyncedSite(id: UUID(), name: "webxsid", url: url, updatedAt: Date(timeIntervalSince1970: 2_000)),
             SyncedSite(id: UUID(), name: "webxsid", url: url, updatedAt: Date(timeIntervalSince1970: 3_000)),
         ])
         let file = dir.appendingPathComponent("shell/device-state.json")
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(state).write(to: file)
-        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
-                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryStateBacking(), namespace: "test")
+        let model = AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         #expect(model.sites.count == 1)
     }
@@ -138,18 +146,20 @@ struct SyncedSiteMigrationLoadTests {
 struct LastSyncedTests {
     @Test func noTimeIsShownWhileSyncIsOff() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
-                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryStateBacking(), namespace: "test")
+        let model = AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         #expect(model.lastSynced == nil)
     }
 
     @Test func turningSyncOnRecordsATime() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
-                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryStateBacking(), namespace: "test")
+        let model = AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         try await model.setICloudSync(true)
         #expect(model.lastSynced != nil)

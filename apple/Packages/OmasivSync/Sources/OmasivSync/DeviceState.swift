@@ -42,9 +42,11 @@ public struct SyncedSite: Codable, Equatable, Identifiable, Sendable {
     public static let defaultBranch = "main"
     public static let defaultPrefix = "omasiv"
 
-    public init(id: UUID, name: String, url: String, liveURL: String? = nil, branch: String = defaultBranch,
-                prefix: String = defaultPrefix, deployHost: String? = nil, deployProject: String? = nil,
-                updatedAt: Date, removed: Bool = false) {
+    public init(
+        id: UUID, name: String, url: String, liveURL: String? = nil, branch: String = defaultBranch,
+        prefix: String = defaultPrefix, deployHost: String? = nil, deployProject: String? = nil,
+        updatedAt: Date, removed: Bool = false
+    ) {
         self.id = id
         self.name = name
         self.url = url
@@ -120,7 +122,9 @@ public struct DeviceState: Codable, Equatable, Sendable {
 
     /// The record that wins for a key: the later update. Equal times are broken by fields, so every device picks the same one.
     private static func accountPrecedes(_ x: SyncedAccount, _ y: SyncedAccount) -> Bool {
-        (x.updatedAt, x.removed ? 1 : 0, x.provider, x.username) < (y.updatedAt, y.removed ? 1 : 0, y.provider, y.username)
+        (x.updatedAt, x.removed ? 1 : 0, x.provider, x.username) < (
+            y.updatedAt, y.removed ? 1 : 0, y.provider, y.username
+        )
     }
 
     private static func sitePrecedes(_ x: SyncedSite, _ y: SyncedSite) -> Bool {
@@ -151,8 +155,9 @@ public struct DeviceState: Codable, Equatable, Sendable {
 public enum LiveAddress {
     public static func isValid(_ address: String) -> Bool {
         guard let url = URL(string: address.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-              let host = url.host, !host.isEmpty else { return false }
+            let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+            let host = url.host, !host.isEmpty
+        else { return false }
         return true
     }
 }

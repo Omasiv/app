@@ -18,8 +18,10 @@ public struct ActivityEvent: Codable, Identifiable, Equatable, Sendable {
     /// What happened, in words the list shows: "Added blog", or the error's text when ok is false.
     public var message: String
 
-    public init(id: UUID = UUID(), at: Date = Date(), kind: ActivityKind, siteID: UUID, siteName: String, ok: Bool,
-                message: String) {
+    public init(
+        id: UUID = UUID(), at: Date = Date(), kind: ActivityKind, siteID: UUID, siteName: String, ok: Bool,
+        message: String
+    ) {
         self.id = id
         self.at = at
         self.kind = kind

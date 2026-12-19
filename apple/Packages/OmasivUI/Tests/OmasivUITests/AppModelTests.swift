@@ -2,6 +2,7 @@ import Foundation
 import OmasivKit
 import OmasivSync
 import Testing
+
 @testable import OmasivUI
 
 @Suite("App model")
@@ -9,9 +10,10 @@ import Testing
 struct AppModelTests {
     private func makeModel() -> AppModel {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        return AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
-                        signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                        cloud: MemoryStateBacking(), namespace: "test")
+        return AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
     }
 
     @Test func anEmptyDataFolderHasNoSitesAndIsLoaded() async {
@@ -54,7 +56,8 @@ struct AppModelTests {
     @Test func aCredentialIsKeptForItsHostAndRecordedAsAnAccount() async throws {
         let model = makeModel()
         await model.load()
-        try await model.saveCredential(GitCredential(provider: "token", username: "alice", token: "t"), host: "git.example.com")
+        try await model.saveCredential(
+            GitCredential(provider: "token", username: "alice", token: "t"), host: "git.example.com")
         #expect(try await model.credentials.load(host: "git.example.com")?.username == "alice")
         #expect(model.accounts.map(\.host) == ["git.example.com"])
     }
@@ -63,7 +66,8 @@ struct AppModelTests {
         let model = makeModel()
         await model.load()
         do {
-            _ = try await model.addSite(url: "https://github.com/alice/blog.git", name: "", liveURL: "blog.example.com") { _ in }
+            _ = try await model.addSite(url: "https://github.com/alice/blog.git", name: "", liveURL: "blog.example.com")
+            { _ in }
             Issue.record("a live address without a scheme was accepted")
         } catch let e as OmasivError {
             #expect(e.code == "invalid")
@@ -78,9 +82,10 @@ struct SiteHealthModelTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let legacy = Site(name: "blog", url: "https://github.com/a/blog.git")
         try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([legacy])
-        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
-                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryStateBacking(), namespace: "test")
+        let model = AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         // The site moves to the id derived from its repository (ADR 0109).
         let site = try #require(model.sites.first)
@@ -117,9 +122,10 @@ struct DeploySettingsTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let legacy = Site(name: "blog", url: "https://github.com/a/blog.git")
         try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([legacy])
-        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
-                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryStateBacking(), namespace: "test")
+        let model = AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         let site = try #require(model.sites.first)
         do {

@@ -23,12 +23,13 @@ public enum SiteIdentity {
     static func uuidV5(namespace: UUID, name: Data) -> UUID {
         let space = withUnsafeBytes(of: namespace.uuid) { Data($0) }
         let hash = Array(Insecure.SHA1.hash(data: space + name))
-        return UUID(uuid: (
-            hash[0], hash[1], hash[2], hash[3], hash[4], hash[5],
-            (hash[6] & 0x0F) | 0x50, hash[7],
-            (hash[8] & 0x3F) | 0x80, hash[9],
-            hash[10], hash[11], hash[12], hash[13], hash[14], hash[15]
-        ))
+        return UUID(
+            uuid: (
+                hash[0], hash[1], hash[2], hash[3], hash[4], hash[5],
+                (hash[6] & 0x0F) | 0x50, hash[7],
+                (hash[8] & 0x3F) | 0x80, hash[9],
+                hash[10], hash[11], hash[12], hash[13], hash[14], hash[15]
+            ))
     }
 }
 
@@ -47,9 +48,11 @@ extension DeviceState {
             retired.updatedAt = now
             result.upsert(retired)
             if !result.activeSites.contains(where: { $0.id == derived }) {
-                result.upsert(SyncedSite(id: derived, name: site.name, url: site.url, liveURL: site.liveURL,
-                                         branch: site.branch, prefix: site.prefix, deployHost: site.deployHost,
-                                         deployProject: site.deployProject, updatedAt: now))
+                result.upsert(
+                    SyncedSite(
+                        id: derived, name: site.name, url: site.url, liveURL: site.liveURL,
+                        branch: site.branch, prefix: site.prefix, deployHost: site.deployHost,
+                        deployProject: site.deployProject, updatedAt: now))
             }
             moves.append((from: site.id, to: derived))
         }
