@@ -1,3 +1,5 @@
+import OmasivKit
+
 /// The settings' groups, for the sidebar of the Mac and the iPad and for the list on the iPhone and the Duo.
 enum SettingsMenu {
     struct Item: Identifiable {
@@ -19,10 +21,11 @@ enum SettingsMenu {
         [
             Group(
                 title: "Accounts",
-                items: [
-                    Item(route: .accounts, title: "Git accounts", symbol: "person.crop.circle"),
-                    Item(route: .deployHosts, title: "Deploy hosts", symbol: "paperplane"),
-                ]),
+                items: [Item(route: .accounts, title: "Git accounts", symbol: "person.crop.circle")]),
+            Group(
+                title: "Services",
+                items: Service.shown.map { Item(route: .service($0), title: $0.title, symbol: $0.symbol) }
+                    + [Item(route: .deployHosts, title: "Deploy hosts", symbol: "paperplane")]),
             Group(
                 title: "App",
                 items: [

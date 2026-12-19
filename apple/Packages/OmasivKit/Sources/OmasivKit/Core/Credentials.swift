@@ -25,10 +25,19 @@ public struct GitCredential: Codable, Equatable, Sendable {
 
     /// Where a deploy token is kept (ADR 0126). The provider of such an item is "deploy".
     public static func key(deployToken: UUID) -> String { "deploy:\(deployToken.uuidString.lowercased())" }
+
+    /// Where a service account's secret is kept (ADR 0128), for every service but Bluesky.
+    public static func key(service: UUID) -> String { "service:\(service.uuidString.lowercased())" }
+
+    /// Where a Bluesky session is kept. Its refresh tokens work once, so two devices sharing one would sign each other
+    /// out: it stays on this device, whatever the sync setting (ADR 0128).
+    public static func key(session: UUID) -> String { "session:\(session.uuidString.lowercased())" }
+
+    static func isDeviceOnly(key: String) -> Bool { key.hasPrefix("session:") }
 }
 
 /// Keeps each sign-in under a key: `GitCredential.key(account:)` for a git account, `key(deployToken:)` for a
-/// deploy token.
+/// deploy token, `key(service:)` or `key(session:)` for a service account.
 public protocol CredentialStore: Sendable {
     func load(key: String) async throws -> GitCredential?
     func save(_ credential: GitCredential, key: String) async throws
@@ -55,7 +64,7 @@ public actor KeychainCredentialStore: CredentialStore {
         synchronizable = on
         guard on else { return }
         do {
-            try secrets.synchronizeLocalItems()
+            try secrets.synchronizeLocalItems(except: GitCredential.isDeviceOnly(key:))
         } catch let e as SecretStoreError {
             throw OmasivError(code: "keychain", message: "the keychain could not sync the sign-ins (\(e.status))")
         }
@@ -68,7 +77,9 @@ public actor KeychainCredentialStore: CredentialStore {
 
     public func save(_ credential: GitCredential, key: String) async throws {
         do {
-            try secrets.save(try JSONEncoder().encode(credential), account: key, synchronizable: synchronizable)
+            try secrets.save(
+                try JSONEncoder().encode(credential), account: key,
+                synchronizable: synchronizable && !GitCredential.isDeviceOnly(key: key))
         } catch let e as SecretStoreError {
             throw OmasivError(code: "keychain", message: "the keychain could not save the sign-in (\(e.status))")
         }
@@ -111,14 +122,14 @@ public actor MemoryCredentialStore: CredentialStore {
 
     public func setSynchronizable(_ on: Bool) async throws {
         synchronizable = on
-        if on { shared = Set(items.keys) }
+        if on { shared = Set(items.keys.filter { !GitCredential.isDeviceOnly(key: $0) }) }
     }
     public func isShared(key: String) async throws -> Bool { shared.contains(key) }
 
     public func load(key: String) async throws -> GitCredential? { items[key] }
     public func save(_ credential: GitCredential, key: String) async throws {
         // As in the keychain, an item that exists keeps its own flag.
-        if items[key] == nil, synchronizable { shared.insert(key) }
+        if items[key] == nil, synchronizable, !GitCredential.isDeviceOnly(key: key) { shared.insert(key) }
         items[key] = credential
     }
     public func remove(key: String) async throws {

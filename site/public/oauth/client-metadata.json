@@ -1,0 +1,12 @@
+{
+  "client_id": "https://omasiv.com/oauth/client-metadata.json",
+  "client_name": "Omasiv",
+  "client_uri": "https://omasiv.com",
+  "application_type": "native",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "redirect_uris": ["com.omasiv:/oauth/callback"],
+  "scope": "atproto blob:*/* repo:app.bsky.feed.like?action=create&action=update&action=delete repo:app.bsky.feed.post?action=create&action=update repo:site.standard.document?action=create&action=update&action=delete repo:site.standard.publication?action=create&action=update&action=delete",
+  "token_endpoint_auth_method": "none",
+  "dpop_bound_access_tokens": true
+}

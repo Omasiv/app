@@ -15,6 +15,8 @@ public final class AppModel {
     public private(set) var accounts: [SyncedAccount] = []
     /// The deploy tokens the user has added, by host and then label (ADR 0126).
     public private(set) var deployTokens: [SyncedDeployToken] = []
+    /// The accounts on the services a site can use (ADR 0128).
+    public private(set) var services: [SyncedServiceAccount] = []
     /// Said on the accounts page after signing in to another account than the one meant (ADR 0125).
     private(set) var accountNote: String?
     /// Each site's counts, from its overview on this device. Filled by refreshHealth().
@@ -46,7 +48,7 @@ public final class AppModel {
     public let credentials: CredentialStore
     public let signIn: SignInClient
     public let client: SiteClient
-    private var state = DeviceState()
+    var state = DeviceState()
     private let deviceStore: DeviceStateStore
     private let namespace: String
     /// The key-value store the state used before CloudKit (ADR 0122). Read once, to bring the list over.
@@ -62,6 +64,13 @@ public final class AppModel {
     /// The hosts whose old deploy token has its record, so it is not looked for again (ADR 0126).
     private var movedDeployTokens: Set<DeployHost> = []
     private let deployHosts: any DeployHostReader
+    let serviceReader: any ServiceReader
+    /// The service accounts whose secret is being saved, so that an old removal does not delete it (ADR 0128).
+    var savingServices: Set<UUID> = []
+    /// Whether this device's sign-ins have moved to iCloud Keychain since the app started or sync was turned on.
+    private var sharesSignIns = false
+    /// True from when the user turns sync on until the sign-ins have been moved, so that only then a failure is shown.
+    private var saysWhenSignInsStay = false
     /// The theme and the palette (ADR 0127).
     public let appearance: Appearance
     private let dataDir: URL
@@ -72,10 +81,12 @@ public final class AppModel {
     ///   - legacyKeyValues: the iCloud key-value store the app used before CloudKit. Its list is merged once, on the first load.
     ///   - namespace: "" for the release app, "dev" for a debug build (ADR 0097, ADR 0099).
     ///   - deployHosts: who is asked about a deploy token. Nil asks the hosts themselves.
+    ///   - services: who is asked about a service account, in the same way.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
         legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "",
-        deployHosts: (any DeployHostReader)? = nil, appearance: Appearance = .shared
+        deployHosts: (any DeployHostReader)? = nil, services: (any ServiceReader)? = nil,
+        appearance: Appearance = .shared
     ) {
         self.appearance = appearance
         self.githubAppSlug = githubAppSlug
@@ -85,6 +96,7 @@ public final class AppModel {
         let client = SiteClient(dataDir: dataDir, credentials: credentials, signIn: signIn)
         self.client = client
         self.deployHosts = deployHosts ?? client
+        self.serviceReader = services ?? client
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace
@@ -114,7 +126,8 @@ public final class AppModel {
     public func load() async {
         loggedActivity = (try? activityLog.load()) ?? []
         loadICloudSetting()
-        try? await credentials.setSynchronizable(iCloudSync)
+        // With sync on, the sign-ins move after the first merge (see shareSignIns).
+        if !iCloudSync { try? await credentials.setSynchronizable(false) }
         do {
             state = try readLocal() ?? migratedSites()
             stateUnreadable = false
@@ -177,18 +190,30 @@ public final class AppModel {
     /// A failure to move sign-ins into iCloud Keychain does not stop the sites: it leaves a note instead (ADR 0121).
     public func setICloudSync(_ on: Bool) async throws {
         signInNote = nil
-        do {
-            try await credentials.setSynchronizable(on)
-        } catch {
-            Self.log.error(
-                "sign-in sync (on: \(on, privacy: .public)) failed: \(String(describing: error), privacy: .public)")
-            signInNote = "Sign-ins did not move to iCloud on this device. Sign in again here to keep them."
-        }
+        sharesSignIns = false
+        saysWhenSignInsStay = on
+        if !on { try? await credentials.setSynchronizable(false) }
         try DeviceSettingsStore(file: settingsFile).change { $0.iCloudSync = on }
         iCloudSync = on
         Self.log.info("sites sync set to \(on, privacy: .public)")
         try await syncNow()
         Self.log.info("sites merged with iCloud: \(self.state.activeSites.count, privacy: .public) listed")
+    }
+
+    /// Moves this device's sign-ins to iCloud Keychain, once, after a merge. The merge comes first because it may bring
+    /// the removal of an account whose key is only here: moved first, the key would go to every device and stay (ADR 0128).
+    private func shareSignIns() async {
+        guard iCloudSync, !sharesSignIns else { return }
+        do {
+            try await credentials.setSynchronizable(true)
+            sharesSignIns = true
+        } catch {
+            Self.log.error("sign-in sync failed: \(String(describing: error), privacy: .public)")
+            if saysWhenSignInsStay {
+                signInNote = "Sign-ins did not move to iCloud on this device. Sign in again here to keep them."
+            }
+        }
+        saysWhenSignInsStay = false
     }
 
     private static let log = Logger(subsystem: "app.omasiv", category: "sync")
@@ -733,11 +758,13 @@ public final class AppModel {
         if firstSync { try Data().write(to: previousListMarker) }
         publish()
         await moveSignIns()
+        await deleteRemovedSecrets()
+        await shareSignIns()
     }
 
     /// Keeps a change the user made. It has succeeded once it is on this device, so an iCloud failure is the model's
     /// problem rather than an error: the next sync sends the change.
-    private func keepChange() async throws {
+    func keepChange() async throws {
         try writeLocal()
         publish()
         do {
@@ -781,6 +808,7 @@ public final class AppModel {
         activity = withCurrentSiteIDs(loggedActivity)
         accounts = state.activeAccounts
         deployTokens = state.activeDeployTokens
+        services = state.activeServices
         sites = state.activeSites.map {
             Self.site($0, account: state.accountID(for: $0), deployToken: state.deployTokenID(for: $0))
         }
@@ -836,6 +864,10 @@ public final class AppModel {
         var last = url.lastPathComponent
         if last.hasSuffix(".git") { last.removeLast(4) }
         return last.isEmpty ? (url.host ?? "Site") : last
+    }
+
+    func logRemovalFailure(_ error: Error) {
+        Self.log.error("a removed account's sign-in stays here: \(Self.describe(error), privacy: .public)")
     }
 
     nonisolated static func describe(_ error: Error) -> String {

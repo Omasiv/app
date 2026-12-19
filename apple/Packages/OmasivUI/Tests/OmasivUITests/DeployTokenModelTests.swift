@@ -8,7 +8,7 @@ import Testing
 private let past = Date(timeIntervalSince1970: 1_000)
 
 /// Holds one caller until it is opened, so that a test can do something in the meantime.
-private actor Gate {
+actor Gate {
     private var armed = false
     private var caller: CheckedContinuation<Void, Never>?
     private var watcher: CheckedContinuation<Void, Never>?
@@ -38,7 +38,7 @@ private actor Gate {
 }
 
 /// iCloud whose save can be held. Other devices' calls fail once `cut` is set.
-private actor GatedCloud: StateBacking {
+actor GatedCloud: StateBacking {
     let inner = MemoryStateBacking()
     let gate = Gate()
     private var cut = false

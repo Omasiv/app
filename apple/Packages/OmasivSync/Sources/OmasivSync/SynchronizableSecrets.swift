@@ -63,7 +63,8 @@ public struct SynchronizableSecrets: Sendable {
 
     /// Moves this device's local items into iCloud Keychain (ADR 0110). When a shared copy with the same account already
     /// exists, that copy is kept and the local item is removed: the shared copy is the one the other devices use.
-    public func synchronizeLocalItems() throws {
+    /// - Parameter isDeviceOnly: says which items, by account, stay on this device (ADR 0128).
+    public func synchronizeLocalItems(except isDeviceOnly: (String) -> Bool = { _ in false }) throws {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -80,7 +81,7 @@ public struct SynchronizableSecrets: Sendable {
         }
         for item in items {
             guard let account = item[kSecAttrAccount as String] as? String,
-                let data = item[kSecValueData as String] as? Data
+                !isDeviceOnly(account), let data = item[kSecValueData as String] as? Data
             else { continue }
             var add = itemQuery(account: account)
             add[kSecAttrSynchronizable as String] = true

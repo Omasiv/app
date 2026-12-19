@@ -132,3 +132,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0125](0125-several-git-accounts-per-host.md) | Several git accounts per host, each with a derived id, and each site names its account; amends ADR 0099 and 0122 | accepted | 2026-12-19 |
 | [0126](0126-several-deploy-tokens-per-host.md) | Several deploy tokens per host, checked before they are saved, and a site picks its project from a list; amends ADR 0103 | accepted | 2026-12-19 |
 | [0127](0127-appearance-is-a-device-setting.md) | Theme and palette are settings of the device, and `Palette` reads one observed choice | accepted | 2026-12-19 |
+| [0128](0128-service-accounts.md) | Accounts on outside services are one kind of synced record, and a Bluesky session stays on its device; amends ADR 0126 | accepted | 2026-12-19 |
+| [0129](0129-browser-sign-in-returns-to-the-app.md) | A browser sign-in returns to the app's own address, and Bluesky knows the app by a file on omasiv.com; amends ADR 0017, 0050 and 0051 | accepted | 2026-12-19 |

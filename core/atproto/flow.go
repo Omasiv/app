@@ -50,6 +50,10 @@ func (c *Client) Begin(ctx context.Context, id Identity, redirectURI, scope stri
 	if !isSupportedDID(id.DID) {
 		return nil, "", invalid("the account has no DID")
 	}
+	clientID, err := clientIDFor(redirectURI, scope)
+	if err != nil {
+		return nil, "", err
+	}
 	server, err := c.discover(ctx, id.PDS)
 	if err != nil {
 		return nil, "", err
@@ -66,7 +70,6 @@ func (c *Client) Begin(ctx context.Context, id Identity, redirectURI, scope stri
 	if err != nil {
 		return nil, "", err
 	}
-	clientID := localhostClientID(redirectURI, scope)
 	challenge := pkceChallenge(verifier)
 	par := url.Values{
 		"client_id": {clientID}, "response_type": {"code"}, "redirect_uri": {redirectURI},

@@ -2017,6 +2017,20 @@ public struct SEOStatus: Codable, Equatable, Sendable {
     }
 }
 
+public struct SiteServices: Codable, Equatable, Sendable {
+    public let bluesky: [String]
+    public let fediverse: String
+    public let micropub: String
+    public let devto: String
+
+    public init(bluesky: [String], fediverse: String, micropub: String, devto: String) {
+        self.bluesky = bluesky
+        self.fediverse = fediverse
+        self.micropub = micropub
+        self.devto = devto
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String

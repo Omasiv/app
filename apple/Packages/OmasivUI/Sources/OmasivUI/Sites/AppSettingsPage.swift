@@ -65,6 +65,13 @@ enum SettingsRoute: Hashable {
     case deployToken(UUID)
     case addDeployToken(DeployHost)
     case replaceDeployToken(UUID)
+    /// The accounts on one service (ADR 0128).
+    case service(Service)
+    /// One service account's page, on the phone.
+    case serviceAccount(UUID)
+    case addService(Service)
+    case editService(UUID)
+    case testStorage(UUID)
     case appearance
     case about
 }
@@ -114,7 +121,31 @@ struct SettingsRouteView: View {
             } else {
                 ContentUnavailableView("This token was removed", systemImage: "paperplane")
             }
+        case .service(let service):
+            ServicePage(model: model, service: service)
+                // Each service's page reads its own accounts, also when the sidebar goes from one to the next.
+                .id(service)
+        case .serviceAccount(let id):
+            ServiceAccountPage(model: model, id: id)
+        case .addService(let service):
+            ServiceForm(model: model, service: service) { dismiss() }
+        case .editService(let id):
+            if let account = serviceAccount(id), let service = Service(rawValue: account.service) {
+                ServiceForm(model: model, service: service, changing: account) { dismiss() }
+            } else {
+                RemovedAccountView()
+            }
+        case .testStorage(let id):
+            if let storage = serviceAccount(id) {
+                StorageTestView(model: model, storage: storage)
+            } else {
+                RemovedAccountView()
+            }
         }
+    }
+
+    private func serviceAccount(_ id: UUID) -> SyncedServiceAccount? {
+        model.services.first { $0.id == id }
     }
 
     private func account(_ id: UUID?) -> SyncedAccount? {
@@ -150,14 +181,17 @@ struct SettingsRootList: View {
 
     private func detail(of route: SettingsRoute) -> String {
         switch route {
-        case .accounts: model.accounts.isEmpty ? "None" : String(model.accounts.count)
-        case .deployHosts: model.deployTokens.isEmpty ? "None" : String(model.deployTokens.count)
+        case .accounts: count(model.accounts.count)
+        case .deployHosts: count(model.deployTokens.count)
+        case .service(let service): count(model.services.count { $0.service == service.rawValue })
         case .appearance: model.appearance.palette.title
         case .sync: model.iCloudSync ? "On" : "Off"
         case .about: AppVersion.current
         default: ""
         }
     }
+
+    private func count(_ number: Int) -> String { number == 0 ? "None" : String(number) }
 
     private func row(_ route: SettingsRoute, title: String, symbol: String, detail: String) -> some View {
         let isSelected = route == selected

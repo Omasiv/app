@@ -98,6 +98,27 @@ func validateHTTPSEndpoint(value string) error {
 	return nil
 }
 
+const (
+	// HostedClientID is the app's identity with every Bluesky server (ADR 0129): the address of the file that
+	// describes it, site/public/oauth/client-metadata.json. It must never change.
+	HostedClientID = "https://omasiv.com/oauth/client-metadata.json"
+	// AppRedirect is the app's own return address. Its scheme is the client's host reversed, as atproto asks.
+	AppRedirect = "com.omasiv:/oauth/callback"
+)
+
+// clientIDFor returns the client that may use a return address: the hosted one for the app's own address, and the
+// development one for a loopback address. Any other address is refused before a request is sent.
+func clientIDFor(redirectURI, scope string) (string, error) {
+	if redirectURI == AppRedirect {
+		return HostedClientID, nil
+	}
+	u, err := url.Parse(redirectURI)
+	if err == nil && u.Scheme == "http" && u.User == nil && (u.Hostname() == "127.0.0.1" || u.Hostname() == "::1") {
+		return localhostClientID(redirectURI, scope), nil
+	}
+	return "", invalid("the return address is not the app's")
+}
+
 // localhostClientID is the development OAuth client: the client ID names the redirect and scope, so
 // no metadata needs hosting. Sessions from it are shorter-lived than a hosted client's (pressroom ADR 0016).
 func localhostClientID(redirectURI, scope string) string {

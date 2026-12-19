@@ -135,22 +135,27 @@ public struct DeviceState: Codable, Equatable, Sendable {
     public private(set) var sites: [SyncedSite]
     /// One record per deploy token ID, sorted by ID.
     public private(set) var deployTokens: [SyncedDeployToken]
+    /// One record per service account ID, sorted by ID.
+    public private(set) var services: [SyncedServiceAccount]
 
     public init(
-        accounts: [SyncedAccount] = [], sites: [SyncedSite] = [], deployTokens: [SyncedDeployToken] = []
+        accounts: [SyncedAccount] = [], sites: [SyncedSite] = [], deployTokens: [SyncedDeployToken] = [],
+        services: [SyncedServiceAccount] = []
     ) {
         self.accounts = Self.normalized(accounts, key: \.id)
         self.sites = Self.normalized(sites, key: \.id)
         self.deployTokens = Self.normalized(deployTokens, key: \.id)
+        self.services = Self.normalized(services, key: \.id)
     }
 
-    /// A list written before deploy tokens had records has none.
+    /// A list written before deploy tokens or services had records has none.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             accounts: try c.decode([SyncedAccount].self, forKey: .accounts),
             sites: try c.decode([SyncedSite].self, forKey: .sites),
-            deployTokens: try c.decodeIfPresent([SyncedDeployToken].self, forKey: .deployTokens) ?? [])
+            deployTokens: try c.decodeIfPresent([SyncedDeployToken].self, forKey: .deployTokens) ?? [],
+            services: try c.decodeIfPresent([SyncedServiceAccount].self, forKey: .services) ?? [])
     }
 
     /// The accounts that are still signed in, sorted by host, then username.
@@ -211,6 +216,14 @@ public struct DeviceState: Codable, Equatable, Sendable {
         return result
     }
 
+    /// The service accounts that have not been removed, sorted by service, then label.
+    public var activeServices: [SyncedServiceAccount] {
+        services.filter { !$0.removed }.sorted {
+            ($0.service, $0.label.lowercased(), $0.id.uuidString)
+                < ($1.service, $1.label.lowercased(), $1.id.uuidString)
+        }
+    }
+
     /// The sites that are still on the list, sorted by name (case-insensitive).
     public var activeSites: [SyncedSite] {
         sites.filter { !$0.removed }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -224,6 +237,11 @@ public struct DeviceState: Codable, Equatable, Sendable {
     /// Records a change to a deploy token, newer than anything already here.
     public mutating func upsert(_ token: SyncedDeployToken) {
         deployTokens = Self.normalized(deployTokens.filter { $0.id != token.id } + [token], key: \.id)
+    }
+
+    /// Records a change to a service account, newer than anything already here.
+    public mutating func upsert(_ account: SyncedServiceAccount) {
+        services = Self.normalized(services.filter { $0.id != account.id } + [account], key: \.id)
     }
 
     /// Records a change to a site, newer than anything already here.
@@ -264,7 +282,8 @@ public struct DeviceState: Codable, Equatable, Sendable {
         DeviceState(
             accounts: pickLatest(a.accounts + b.accounts, key: \.id, precedes: accountPrecedes),
             sites: pickLatest(a.sites + b.sites, key: \.id, precedes: sitePrecedes),
-            deployTokens: pickLatest(a.deployTokens + b.deployTokens, key: \.id, precedes: deployTokenPrecedes))
+            deployTokens: pickLatest(a.deployTokens + b.deployTokens, key: \.id, precedes: deployTokenPrecedes),
+            services: pickLatest(a.services + b.services, key: \.id, precedes: servicePrecedes))
     }
 
     // MARK: - Ordering
@@ -282,6 +301,10 @@ public struct DeviceState: Codable, Equatable, Sendable {
         (x.updatedAt, x.removed ? 1 : 0, rest(of: x)) < (y.updatedAt, y.removed ? 1 : 0, rest(of: y))
     }
 
+    private static func servicePrecedes(_ x: SyncedServiceAccount, _ y: SyncedServiceAccount) -> Bool {
+        (x.updatedAt, x.removed ? 1 : 0, rest(of: x)) < (y.updatedAt, y.removed ? 1 : 0, rest(of: y))
+    }
+
     /// Every other field in a fixed order, so records that differ in any of them have one order on every device.
     private static func rest(of a: SyncedAccount) -> String {
         [a.provider, a.username, a.host, a.label, a.authorName, a.authorEmail].joined(separator: "\u{1}")
@@ -289,6 +312,10 @@ public struct DeviceState: Codable, Equatable, Sendable {
 
     private static func rest(of t: SyncedDeployToken) -> String {
         ([t.host, t.label, t.accountID] + t.accounts.flatMap { [$0.id, $0.name] }).joined(separator: "\u{1}")
+    }
+
+    private static func rest(of a: SyncedServiceAccount) -> String {
+        [a.service, a.identity, a.label, a.address, a.region].joined(separator: "\u{1}")
     }
 
     private static func rest(of s: SyncedSite) -> String {
