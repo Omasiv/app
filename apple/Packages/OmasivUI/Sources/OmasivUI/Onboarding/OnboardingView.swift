@@ -34,9 +34,9 @@ public struct OnboardingView: View {
                     welcome
                 case .deviceSignIn(let host):
                     DeviceSignInView(model: model, host: host, onSignedIn: { step = .addSite(host.host) }, onCancel: { step = .welcome },
-                                     twoColumns: usesTwoColumns, stacked: halvesStacked)
+                                     shape: signInShape)
                 case .token:
-                    TokenSignInView(model: model) { host in step = .addSite(host) }
+                    TokenSignInView(model: model, shape: tokenSignInShape, onCancel: { step = .welcome }) { host in step = .addSite(host) }
                 case .addSite(let host):
                     AddSiteView(model: model, host: host, twoColumns: usesTwoColumns, stacked: halvesStacked)
                 }
@@ -89,6 +89,16 @@ public struct OnboardingView: View {
     /// The shape the registry gives welcome for this target and orientation.
     private var welcomeShape: LayoutShape {
         OnboardingLayouts.registry.shape(for: .welcome, target: layoutTarget, isLandscape: isLandscape) ?? .single
+    }
+
+    /// The shape the registry gives the token form for this target and orientation.
+    private var tokenSignInShape: LayoutShape {
+        OnboardingLayouts.registry.shape(for: .tokenSignIn, target: layoutTarget, isLandscape: isLandscape) ?? .single
+    }
+
+    /// The shape the registry gives device sign-in for this target and orientation.
+    private var signInShape: LayoutShape {
+        OnboardingLayouts.registry.shape(for: .deviceSignIn, target: layoutTarget, isLandscape: isLandscape) ?? .single
     }
 
     /// The target this screen is laid out for: the platform, and the hinge posture where UIKit reports one.
@@ -283,12 +293,11 @@ struct DeviceSignInView: View {
     let host: SignInHost
     let onSignedIn: () -> Void
     let onCancel: () -> Void
-    /// Two halves: the code on the left, the actions on the right. Decided by the welcome screen from the hinge.
-    var twoColumns = false
-    /// The halves sit one above the other (half open in portrait) rather than side by side.
-    var stacked = false
+    /// The layout the registry gives this screen for the target and orientation (ADR 0105).
+    var shape: LayoutShape = .single
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var device: DeviceSignIn?
     @State private var problem: String?
     @State private var attempt = 0
@@ -305,6 +314,9 @@ struct DeviceSignInView: View {
             }
         }
         .task(id: attempt) { await run() }
+        // The same cross-fade as welcome when the posture changes. Reduce Motion turns it off.
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shape)
+        .background(Palette.page.ignoresSafeArea())
     }
 
     /// Before the code arrives.
@@ -321,12 +333,13 @@ struct DeviceSignInView: View {
     /// in reach on a phone. The layout is the same on a Mac.
     @ViewBuilder
     private func approval(_ device: DeviceSignIn) -> some View {
-        if twoColumns && stacked {
-            stackedApproval(device)
-        } else if twoColumns {
+        switch shape {
+        case .split:
             wideApproval(device)
-        } else {
-            narrowApproval(device)
+        case .single:
+            narrowApproval(device, maxWidth: sizeClass == .compact ? nil : 440)
+        case .centred(let maxWidth):
+            narrowApproval(device, maxWidth: maxWidth)
         }
     }
 
@@ -349,47 +362,22 @@ struct DeviceSignInView: View {
         }
     }
 
-    /// The code on top, the actions below, split at the crease.
-    private func stackedApproval(_ device: DeviceSignIn) -> some View {
-        GeometryReader { proxy in
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        approvalHeader
-                        codeCard(device.userCode)
-                    }
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(height: proxy.size.height / 2 - Halves.gutter)
-                .padding(.bottom, Halves.gutter)
-
-                approvalActions(device)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: proxy.size.height / 2)
-            }
-        }
-    }
-
     /// One column: the header and the code scroll, the actions stay pinned at the bottom.
-    private func narrowApproval(_ device: DeviceSignIn) -> some View {
+    private func narrowApproval(_ device: DeviceSignIn, maxWidth: CGFloat?) -> some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: sizeClass == .compact ? 20 : 28) {
                     approvalHeader
                     codeCard(device.userCode)
                 }
-                .frame(maxWidth: sizeClass == .compact ? .infinity : 440, alignment: .leading)
+                .frame(maxWidth: maxWidth ?? .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             approvalActions(device)
-                .frame(maxWidth: sizeClass == .compact ? .infinity : 440)
+                .frame(maxWidth: maxWidth ?? .infinity)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity)
@@ -538,8 +526,15 @@ struct DeviceSignInView: View {
 }
 
 /// Signs in with a token the user already has, for a host with no device flow.
+/// Sign in with a host, a username and a token typed in. The screen is laid out through the registry (ADR 0105): one
+/// column on a phone, a centred form on the larger screens. Cancel goes back without saving.
 struct TokenSignInView: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: AppModel
+    /// The layout the registry gives this screen for the target and orientation.
+    var shape: LayoutShape = .single
+    let onCancel: () -> Void
     let onSaved: (String) -> Void
 
     @State private var hostName = ""
@@ -547,23 +542,83 @@ struct TokenSignInView: View {
     @State private var token = ""
     @State private var problem: String?
 
-    var body: some View {
-        Form {
-            Section {
-                TextField("Host, for example git.example.com", text: $hostName)
-                    .plainEntry()
-                TextField("Username", text: $username)
-                    .plainEntry()
-                SecureField("Access token", text: $token)
-            } footer: {
-                Text("The token is kept in the keychain on this device. It is not written to the site.")
-            }
-            if let problem {
-                Section { Text(problem).foregroundStyle(Palette.red) }
-            }
-            Button("Save and continue") { Task { await save() } }
-                .disabled(hostName.isEmpty || username.isEmpty || token.isEmpty)
+    private var canSave: Bool {
+        !hostName.isEmpty && !username.isEmpty && !token.isEmpty
+    }
+
+    /// The width of the form column: the full width on a compact screen, a centred column otherwise.
+    private var maxWidth: CGFloat? {
+        switch shape {
+        case .single: sizeClass == .compact ? nil : 440
+        case .centred(let width): width
+        case .split: 440
         }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Use an access token")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(Palette.text)
+                    Text("For a git host without a sign-in here. The token is kept in the keychain on this device, never in the site's files.")
+                        .font(.body)
+                        .foregroundStyle(Palette.muted)
+                }
+                fields
+                if let problem {
+                    Text(problem)
+                        .font(.callout)
+                        .foregroundStyle(Palette.red)
+                }
+                saveButton
+            }
+            .frame(maxWidth: maxWidth ?? .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .background(Palette.page.ignoresSafeArea())
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shape)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", action: onCancel)
+            }
+        }
+    }
+
+    /// The three entries in one rounded group, with hairlines between them.
+    private var fields: some View {
+        VStack(spacing: 0) {
+            TextField("Host, for example git.example.com", text: $hostName)
+                .plainEntry()
+                .padding(16)
+            Divider().overlay(Palette.line).padding(.leading, 16)
+            TextField("Username", text: $username)
+                .plainEntry()
+                .padding(16)
+            Divider().overlay(Palette.line).padding(.leading, 16)
+            SecureField("Access token", text: $token)
+                .padding(16)
+        }
+        .foregroundStyle(Palette.text)
+        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var saveButton: some View {
+        Button {
+            Task { await save() }
+        } label: {
+            Text("Save and continue")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(!canSave)
     }
 
     private func save() async {

@@ -313,7 +313,7 @@ public struct SitesHome: View {
         }
         .sheet(isPresented: $tokenSignIn) {
             NavigationStack {
-                TokenSignInView(model: model) { _ in tokenSignIn = false }
+                TokenSignInView(model: model, onCancel: { tokenSignIn = false }) { _ in tokenSignIn = false }
                     .navigationTitle("Access token")
             }
         }

@@ -2,6 +2,8 @@
 /// keeps its own layout code until it moves.
 enum OnboardingLayoutScreen: LayoutScreen {
     case welcome
+    case deviceSignIn
+    case tokenSignIn
 }
 
 enum OnboardingLayouts {
@@ -13,6 +15,20 @@ enum OnboardingLayouts {
             .phone: FamilyLayout(landscape: .single, portrait: .single),
             .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
             .tablet: FamilyLayout(landscape: .centred(maxWidth: 440), portrait: .single),
+        ],
+        // Sign-in follows welcome: the same shape for each target, so the two screens feel like one flow.
+        .deviceSignIn: [
+            .mac: FamilyLayout(landscape: .split(.fraction(0.5)), portrait: .single),
+            .phone: FamilyLayout(landscape: .single, portrait: .single),
+            .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
+            .tablet: FamilyLayout(landscape: .centred(maxWidth: 440), portrait: .single),
+        ],
+        // The token form is one column on a phone and a centred form on the larger screens, in either orientation.
+        .tokenSignIn: [
+            .mac: FamilyLayout(landscape: .centred(maxWidth: 440), portrait: .centred(maxWidth: 440)),
+            .phone: FamilyLayout(landscape: .single, portrait: .single),
+            .book: FamilyLayout(landscape: .centred(maxWidth: 440), portrait: .centred(maxWidth: 440)),
+            .tablet: FamilyLayout(landscape: .centred(maxWidth: 440), portrait: .centred(maxWidth: 440)),
         ],
     ])
 }
