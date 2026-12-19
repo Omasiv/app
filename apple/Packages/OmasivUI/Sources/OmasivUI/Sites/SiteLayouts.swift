@@ -17,9 +17,14 @@ enum SiteLayouts {
         .tablet: FamilyLayout(landscape: .centred(maxWidth: 640), portrait: .centred(maxWidth: 640)),
     ]
 
+    /// Health is one full-width list on the phone and every Duo posture (ADR 0124). The Mac and the iPad take its column
+    /// from the split view, and do not read this (ADR 0111).
+    private static let fullWidth = Dictionary(
+        uniqueKeysWithValues: LayoutFamily.allCases.map { ($0, FamilyLayout(landscape: .single, portrait: .single)) })
+
     static let registry = LayoutRegistry<SiteLayoutScreen>([
         .overview: page,
-        .health: page,
+        .health: fullWidth,
         .deploys: page,
     ])
 }

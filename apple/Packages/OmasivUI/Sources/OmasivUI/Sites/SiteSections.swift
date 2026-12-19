@@ -58,73 +58,6 @@ struct EntriesView: View {
     }
 }
 
-/// The site's health issues, as the overview counts them (ADR 0063).
-struct HealthView: View {
-    @Environment(\.layoutTarget) private var layoutTarget
-    /// The iPad's sidebar layout (ADR 0107, 0108): the split view gives the page its column.
-    private var inSidebarLayout: Bool { layoutTarget == .iPad }
-
-    let model: AppModel
-    let site: Site
-
-    @State private var overview: SiteOverview?
-    @State private var problem: String?
-    /// Whether the site's clone is on this device. Until it is, the health cannot be read.
-    @State private var cloned = true
-
-    var body: some View {
-        Group {
-            if cloned {
-                List {
-                    if let problem {
-                        Section { Text(problem).foregroundStyle(Palette.red) }
-                            .listRowBackground(Palette.sunk)
-                    }
-                    if let overview {
-                        if overview.issues.isEmpty {
-                            Section { Text("No health issues.").foregroundStyle(.secondary) }
-                                .listRowBackground(Palette.sunk)
-                        } else {
-                            Section("\(overview.issues.count) to fix") {
-                                ForEach(Array(overview.issues.enumerated()), id: \.offset) { _, issue in
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(issue.title.isEmpty ? issue.file : issue.title)
-                                        Text(issue.detail).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    .listRowBackground(Palette.sunk)
-                                }
-                            }
-                        }
-                    }
-                }
-                .scrollContentBackground(.hidden)
-            } else {
-                NotClonedView(model: model, site: site) { Task { await load() } }
-            }
-        }
-        .registryLayout(SiteLayoutScreen.health, in: SiteLayouts.registry)
-        #if os(macOS)
-            .navigationTitle("Health")
-        #endif
-        #if os(iOS)
-            .modifier(SidebarPageTitle(title: "Health"))
-        #endif
-        .task { await load() }
-        .refreshable { await load() }
-    }
-
-    private func load() async {
-        cloned = model.client.hasClone(site)
-        guard cloned else { return }
-        problem = nil
-        do {
-            overview = try await model.client.overview(site)
-        } catch {
-            problem = AppModel.describe(error)
-        }
-    }
-}
-
 /// The last build on the publish branch, from the site's deploy host (ADR 0103).
 struct DeploysView: View {
     @Environment(\.layoutTarget) private var layoutTarget
@@ -294,7 +227,7 @@ struct SiteSettingsView: View {
 #if os(iOS)
     /// The title of a page that the iPad's sidebar layout shows on its own: large and left-aligned (ADR 0107). Elsewhere
     /// the page keeps the site's title, which the overview sets.
-    private struct SidebarPageTitle: ViewModifier {
+    struct SidebarPageTitle: ViewModifier {
         let title: String
         @Environment(\.layoutTarget) private var layoutTarget
 

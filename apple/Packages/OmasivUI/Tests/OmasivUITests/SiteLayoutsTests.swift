@@ -17,18 +17,20 @@ struct SiteLayoutsTests {
         }
     }
 
-    @Test func healthAndDeploysReadAtAReadableWidthOnTheTablet() {
-        for screen in [SiteLayoutScreen.health, .deploys] {
-            #expect(
-                SiteLayouts.registry.shape(for: screen, target: .iPad, isLandscape: true) == .centred(maxWidth: 640))
-            #expect(
-                SiteLayouts.registry.shape(for: screen, target: .duoFull, isLandscape: true) == .centred(maxWidth: 640))
+    /// The Mac and the iPad take their column from the split view (ADR 0111), so the registry is read on phones only.
+    @Test func healthIsOneFullWidthColumnOnEveryDuoPosture() {
+        for target in [LayoutTarget.duoCover, .duoBook, .duoFull] {
+            for isLandscape in [true, false] {
+                #expect(SiteLayouts.registry.shape(for: .health, target: target, isLandscape: isLandscape) == .single)
+            }
         }
     }
 
-    @Test func healthAndDeploysNarrowToTheBookHalfInLandscape() {
+    @Test func deploysReadsAtAReadableWidthOnTheOpenDuo() {
         #expect(
-            SiteLayouts.registry.shape(for: .health, target: .duoBook, isLandscape: true) == .centred(maxWidth: 560))
+            SiteLayouts.registry.shape(for: .deploys, target: .duoFull, isLandscape: true) == .centred(maxWidth: 640))
+        #expect(
+            SiteLayouts.registry.shape(for: .deploys, target: .duoBook, isLandscape: true) == .centred(maxWidth: 560))
         #expect(SiteLayouts.registry.shape(for: .deploys, target: .duoBook, isLandscape: false) == .single)
     }
 }
