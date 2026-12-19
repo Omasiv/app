@@ -8,6 +8,19 @@ extension View {
     }
 }
 
+/// Set on the split view's detail column: a page there already has its column, so the registry does not frame it again
+/// (ADR 0111).
+private struct InSplitColumnKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    public var inSplitColumn: Bool {
+        get { self[InSplitColumnKey.self] }
+        set { self[InSplitColumnKey.self] = newValue }
+    }
+}
+
 /// The margin a screen keeps on each side of its column. A centred column is a readable block inside a wider area, so it
 /// keeps a margin; a full-width column keeps the list's own inset.
 enum LayoutInset {
@@ -21,13 +34,14 @@ private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModi
     let screen: Screen
     let registry: LayoutRegistry<Screen>
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(\.inSplitColumn) private var inSplitColumn
     @State private var isLandscape = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if layoutTarget == .iPad {
-            // The iPad's sidebar (ADR 0107) has already given the screen its column. A centred frame would narrow the
-            // scroll view and its nav bar background with it.
+        if layoutTarget == .iPad || inSplitColumn {
+            // The split view's detail column (the iPad's and the Mac's sidebar layout, ADR 0107, 0111) has already
+            // given the screen its column. A centred frame would narrow the scroll view and its nav bar background.
             content.background(Palette.page.ignoresSafeArea())
         } else {
             let shape = registry.shape(for: screen, target: layoutTarget, isLandscape: isLandscape) ?? .single

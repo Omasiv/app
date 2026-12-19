@@ -137,6 +137,7 @@ public struct SitesHome: View {
                     max: Self.sidebarWidths(window: windowWidth).max)
             } detail: {
                 detail
+                    .environment(\.inSplitColumn, true)
             }
             .background {
                 GeometryReader { proxy in
