@@ -98,6 +98,7 @@ public struct SiteListView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .contextMenu { siteMenu(site) }
                         }
                     }
                     .padding(.vertical, 6)
@@ -108,6 +109,19 @@ public struct SiteListView: View {
         .padding(SitePageMetrics.margin(for: layoutTarget))
         .frame(maxWidth: 900, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: SitePageMetrics.alignment(for: layoutTarget))
+    }
+
+    /// The actions a site offers from a right click or a long press. Swipe actions on the list repeat the two main ones.
+    @ViewBuilder
+    private func siteMenu(_ site: Site) -> some View {
+        Button { onOpen(site.id) } label: { Label("Open", systemImage: "arrow.right.circle") }
+        Button { Task { await model.fetchSite(site) } } label: { Label("Fetch", systemImage: "arrow.clockwise") }
+        Divider()
+        // Stub: removing a site is built next (AppModel.removeSite).
+        Button(role: .destructive) { Task { await model.removeSite(site) } } label: {
+            Label("Remove from This Device", systemImage: "trash")
+        }
+        .disabled(true)
     }
 
     /// The column titles once, then one section per attention group.
@@ -127,6 +141,17 @@ public struct SiteListView: View {
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(Palette.sunk)
+                    .contextMenu { siteMenu(site) }
+                    .swipeActions(edge: .leading) {
+                        Button { onOpen(site.id) } label: { Label("Open", systemImage: "arrow.right.circle") }
+                            .tint(.blue)
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button { Task { await model.fetchSite(site) } } label: {
+                            Label("Fetch", systemImage: "arrow.clockwise")
+                        }
+                        .tint(.green)
+                    }
                 }
             } header: {
                 Text(group.title)

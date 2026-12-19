@@ -200,6 +200,20 @@ public final class AppModel {
         (try? await credentials.load(host: host.credentialKey)) != nil
     }
 
+    /// Fetches one site from a list's menu or swipe action. A failure shows as the model's problem, as a fetch from the
+    /// site's own page does (ADR 0119).
+    public func fetchSite(_ site: Site) async {
+        problem = nil
+        do {
+            try await fetch(site)
+        } catch {
+            problem = Self.describe(error)
+        }
+    }
+
+    /// Removes a site from this device. Stub: not built yet, so the list's Remove item is disabled until it is.
+    public func removeSite(_ site: Site) async {}
+
     /// Fetches the site's latest commits from its host, and logs the result (ADR 0104).
     public func fetch(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
         do {
