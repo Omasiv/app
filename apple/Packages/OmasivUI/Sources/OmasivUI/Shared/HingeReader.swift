@@ -4,6 +4,14 @@ import OSLog
 /// `log stream --predicate 'subsystem == "app.omasiv" AND category == "hinge"'`
 let hingeLog = Logger(subsystem: "app.omasiv", category: "hinge")
 
+/// How a hinge update changes the last known status. UIKit sends updates without a hinge between status changes, so an
+/// update with no hinge keeps the last status rather than clearing it.
+enum HingeStatusUpdate {
+    static func next(current: Int?, reported: Int?) -> Int? {
+        reported ?? current
+    }
+}
+
 #if os(iOS)
 import SwiftUI
 import UIKit
@@ -45,6 +53,7 @@ struct HingeReader: UIViewRepresentable {
     }
 
     final class Coordinator {
+        var status: Int?
         var write: (Int?) -> Void = { _ in }
     }
 
@@ -57,13 +66,14 @@ struct HingeReader: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.write = { value in binding.wrappedValue = value }
         let interaction = UIHingeInteraction { _, update in
-            guard let hinge = update.hinge else {
-                hingeLog.info("hinge: update has no hinge")
-                coordinator.write(nil)
-                return
+            if let hinge = update.hinge {
+                hingeLog.info("hinge: status \(String(describing: hinge.status), privacy: .public), angle \(hinge.angle, privacy: .public)")
+            } else {
+                hingeLog.info("hinge: update has no hinge, keeping the last status")
             }
-            hingeLog.info("hinge: status \(String(describing: hinge.status), privacy: .public), angle \(hinge.angle, privacy: .public)")
-            coordinator.write(hinge.status.rawValue)
+            let next = HingeStatusUpdate.next(current: coordinator.status, reported: update.hinge?.status.rawValue)
+            coordinator.status = next
+            coordinator.write(next)
         }
         view.addInteraction(interaction)
         hingeLog.info("hinge: interaction added")
