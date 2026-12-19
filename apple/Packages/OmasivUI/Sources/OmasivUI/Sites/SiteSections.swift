@@ -196,7 +196,7 @@ struct DeploysView: View {
     private func check() async {
         busy = true
         defer { busy = false }
-        health = await AppModel.readDeploy(site, client: model.client)
+        health = await SiteHealthReader.readDeploy(site, client: model.client)
     }
 }
 

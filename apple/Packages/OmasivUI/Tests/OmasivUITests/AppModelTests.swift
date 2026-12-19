@@ -102,7 +102,7 @@ struct SiteHealthModelTests {
 @Suite("Timed reads")
 struct TimedReadTests {
     @Test func aSlowReadGivesTheFallbackInsteadOfWaiting() async {
-        let value = await AppModel.race(.milliseconds(50), fallback: "late") {
+        let value = await SiteHealthReader.race(.milliseconds(50), fallback: "late") {
             try? await Task.sleep(for: .seconds(5))
             return "done"
         }
@@ -110,7 +110,7 @@ struct TimedReadTests {
     }
 
     @Test func aFastReadGivesItsResult() async {
-        let value = await AppModel.race(.seconds(5), fallback: "late") { "done" }
+        let value = await SiteHealthReader.race(.seconds(5), fallback: "late") { "done" }
         #expect(value == "done")
     }
 }
