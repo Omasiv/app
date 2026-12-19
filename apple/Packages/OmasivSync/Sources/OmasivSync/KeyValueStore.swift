@@ -9,6 +9,7 @@ public protocol KeyValueBacking: Sendable {
 }
 
 /// Keeps values in memory. For tests and previews; nothing is sent anywhere.
+// Every read and write of `values` holds `lock`, which is why the unchecked Sendable is sound.
 public final class MemoryKeyValueBacking: KeyValueBacking, @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: Data] = [:]

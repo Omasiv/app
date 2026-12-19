@@ -28,6 +28,8 @@ public protocol StateBacking: Sendable {
 public actor MemoryStateBacking: StateBacking {
     private var values: [String: (data: Data, version: Int)] = [:]
     private var conflictsRemaining = 0
+    /// The state an empty store holds: encoding a value with no optionals cannot fail.
+    private static let emptyState: Data = (try? JSONEncoder().encode(DeviceState())) ?? Data()
 
     public init() {}
 
@@ -47,7 +49,7 @@ public actor MemoryStateBacking: StateBacking {
         if conflictsRemaining > 0 {
             // Another device saved first: the stored version moves on, and this save is refused.
             conflictsRemaining -= 1
-            values[key] = (values[key]?.data ?? (try! JSONEncoder().encode(DeviceState())), (current ?? 0) + 1)
+            values[key] = (values[key]?.data ?? Self.emptyState, (current ?? 0) + 1)
             return false
         }
         guard current.map(String.init) == ifVersion else { return false }

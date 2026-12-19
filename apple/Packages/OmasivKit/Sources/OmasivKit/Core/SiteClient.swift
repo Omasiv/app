@@ -143,7 +143,7 @@ public actor SiteClient {
 }
 
 /// Forwards the core's progress events to a Swift closure. The core calls it from its own goroutine.
-final class ProgressForwarder: NSObject, BridgeEventCallbackProtocol, @unchecked Sendable {
+final class ProgressForwarder: NSObject, BridgeEventCallbackProtocol, Sendable {
     private let handler: @Sendable (SyncProgress) -> Void
 
     init(_ handler: @escaping @Sendable (SyncProgress) -> Void) {
