@@ -1,4 +1,5 @@
 import OmasivKit
+import OmasivSync
 import SwiftUI
 
 /// Shows the code to enter on GitHub or GitLab, and waits until the host answers. The code stays on screen while the
@@ -7,7 +8,7 @@ struct DeviceSignInView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     let model: AppModel
     let host: SignInHost
-    let onSignedIn: () -> Void
+    let onSignedIn: (SyncedAccount) -> Void
     let onCancel: () -> Void
     /// The layout the registry gives this screen for the target and orientation (ADR 0105).
     var shape: LayoutShape = .single
@@ -223,8 +224,7 @@ struct DeviceSignInView: View {
                     guard let credential = poll.credential else {
                         throw OmasivError(code: "auth", message: "the host sent no sign-in")
                     }
-                    try await model.saveCredential(credential, host: host.host)
-                    onSignedIn()
+                    onSignedIn(try await model.saveCredential(credential, host: host.host))
                     return
                 case "denied":
                     problem = "The sign-in was cancelled on \(host.label)."

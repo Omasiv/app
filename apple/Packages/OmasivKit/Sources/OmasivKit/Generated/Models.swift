@@ -505,6 +505,16 @@ public struct FeedLiveCheck: Codable, Equatable, Sendable {
     }
 }
 
+public struct GitAccount: Codable, Equatable, Sendable {
+    public let username: String
+    public let avatar: String
+
+    public init(username: String, avatar: String) {
+        self.username = username
+        self.avatar = avatar
+    }
+}
+
 public struct GitHubDevice: Codable, Equatable, Sendable {
     public let deviceCode: String
     public let userCode: String

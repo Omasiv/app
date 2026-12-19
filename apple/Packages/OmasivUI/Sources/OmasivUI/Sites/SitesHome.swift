@@ -445,7 +445,7 @@ public struct SitesHome: View {
             }
         }
         Section("Accounts") {
-            Label("Accounts", systemImage: "person.crop.circle")
+            Label("Git accounts", systemImage: "person.crop.circle")
                 .tag(Destination.appSettings(.accounts))
         }
         Section("App") {
@@ -454,9 +454,9 @@ public struct SitesHome: View {
         }
     }
 
-    /// The account's name, as the settings' header shows it.
+    /// The name of the account most sites use, as the settings' header shows it.
     private var accountName: String {
-        model.accounts.first?.username ?? "Settings"
+        GitAccounts.defaultAccount(model.accounts, sites: model.sites)?.username ?? "Settings"
     }
 }
 

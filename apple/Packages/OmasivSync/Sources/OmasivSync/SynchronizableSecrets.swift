@@ -46,6 +46,16 @@ public struct SynchronizableSecrets: Sendable {
         guard status == errSecSuccess else { throw SecretStoreError(status: status) }
     }
 
+    /// Whether the item is in iCloud Keychain, where removing it removes it from the user's other devices.
+    public func isSynchronized(account: String) throws -> Bool {
+        var query = itemQuery(account: account)
+        query[kSecAttrSynchronizable as String] = true
+        let status = SecItemCopyMatching(query as CFDictionary, nil)
+        if status == errSecItemNotFound { return false }
+        guard status == errSecSuccess else { throw SecretStoreError(status: status) }
+        return true
+    }
+
     public func remove(account: String) throws {
         let status = SecItemDelete(itemQuery(account: account) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw SecretStoreError(status: status) }

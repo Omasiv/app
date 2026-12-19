@@ -1,16 +1,19 @@
 import OmasivKit
+import OmasivSync
 import SwiftUI
 
 /// Adds a site from a repository the signed-in account can reach, or from an address typed in. The live address is
 /// optional (ADR 0098).
 public struct AddSiteView: View {
     let model: AppModel
-    /// The host that was just signed in. nil uses the first signed-in account.
-    let host: String?
     var onAdded: (() -> Void)?
     /// Set when shown in a sheet, so the footer offers Cancel. Nil in onboarding, where there is nothing to cancel to.
     var onCancel: (() -> Void)?
 
+    /// The account the repositories are listed for, once the user or the caller has chosen one.
+    @State private var account: UUID?
+    /// The account `repos` was read for.
+    @State private var listedAccount: UUID?
     @State private var repos: RepoList?
     @State private var choice = ""
     @State private var address = ""
@@ -36,18 +39,21 @@ public struct AddSiteView: View {
     /// and the action on the other; a single column keeps the repository menu.
     let shape: LayoutShape
 
+    /// - Parameter account: the account that was just signed in. Nil uses the one most sites use.
     public init(
-        model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil,
+        model: AppModel, account: UUID? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil,
         shape: LayoutShape = .single
     ) {
         self.model = model
-        self.host = host
+        _account = State(initialValue: account)
         self.onAdded = onAdded
         self.onCancel = onCancel
         self.shape = shape
     }
 
-    private var listHost: String? { host ?? model.accounts.first?.host }
+    private var listAccount: SyncedAccount? {
+        model.accounts.first { $0.id == account } ?? GitAccounts.defaultAccount(model.accounts, sites: model.sites)
+    }
 
     private var chosenURL: String {
         choice == Self.typedAddress ? address.trimmingCharacters(in: .whitespacesAndNewlines) : choice
@@ -63,7 +69,7 @@ public struct AddSiteView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .task { await loadRepos() }
+        .task(id: listAccount?.id) { await loadRepos() }
     }
 
     /// One column: a menu for the repository, then the site fields, then the action.
@@ -71,6 +77,9 @@ public struct AddSiteView: View {
         VStack(spacing: 0) {
             styled(
                 Form {
+                    if model.accounts.count > 1 {
+                        Section { accountPicker }
+                    }
                     Section {
                         Picker("Repository", selection: $choice) {
                             Text("Choose a repository").tag("")
@@ -133,6 +142,10 @@ public struct AddSiteView: View {
     /// The repositories in a contained card that scrolls within itself, with its heading above and its footer below.
     private var repositoryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if model.accounts.count > 1 {
+                LabeledContent("Account") { accountPicker.labelsHidden() }
+                    .padding(.horizontal, 16)
+            }
             Text("Repository")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -150,6 +163,17 @@ public struct AddSiteView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 16)
         }
+    }
+
+    /// Whose repositories to list. Shown only when there is a choice (ADR 0125).
+    private var accountPicker: some View {
+        Picker("Account", selection: Binding(get: { listAccount?.id }, set: { account = $0 })) {
+            ForEach(model.accounts) { account in
+                Text(account.label).tag(Optional(account.id))
+            }
+        }
+        .pickerStyle(.menu)
+        .disabled(busy)
     }
 
     private var cardFill: Color {
@@ -334,21 +358,36 @@ public struct AddSiteView: View {
         if !repo.defaultBranch.isEmpty { branch = repo.defaultBranch }
     }
 
+    /// Reads the account's repositories. Another account starts the choice again, and an answer that arrives after the
+    /// account was changed is dropped.
     private func loadRepos() async {
-        guard let listHost else {
+        guard let listAccount else {
             choice = Self.typedAddress
             return
         }
+        guard listedAccount != listAccount.id else { return }
+        if listedAccount != nil {
+            (choice, address, name, branch) = ("", "", "", Site.defaultBranch)
+        }
+        listedAccount = listAccount.id
+        repos = nil
+        listProblem = nil
         loadingRepos = true
-        defer { loadingRepos = false }
         do {
-            repos = try await model.repositories(on: listHost)
-        } catch let e as OmasivError where e.code == "unsupported" {
-            choice = Self.typedAddress
+            let found = try await model.repositories(for: listAccount)
+            guard !Task.isCancelled else { return abandonList(of: listAccount) }
+            repos = found
         } catch {
-            listProblem = AppModel.describe(error)
+            guard !Task.isCancelled else { return abandonList(of: listAccount) }
+            if (error as? OmasivError)?.code != "unsupported" { listProblem = AppModel.describe(error) }
             choice = Self.typedAddress
         }
+        loadingRepos = false
+    }
+
+    /// Forgets a read that was cancelled, so that the page reads the list again if it comes back.
+    private func abandonList(of account: SyncedAccount) {
+        if listedAccount == account.id { listedAccount = nil }
     }
 
     private func add() async {
@@ -357,7 +396,8 @@ public struct AddSiteView: View {
         defer { busy = false }
         do {
             _ = try await model.addSite(
-                url: chosenURL, name: name, branch: branch, prefix: folder, liveURL: liveAddress
+                url: chosenURL, name: name, branch: branch, prefix: folder, liveURL: liveAddress,
+                account: listAccount?.id
             ) { p in
                 Task { @MainActor in progress = p }
             }

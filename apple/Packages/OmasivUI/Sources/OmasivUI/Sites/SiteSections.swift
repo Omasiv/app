@@ -1,4 +1,5 @@
 import OmasivKit
+import OmasivSync
 import SwiftUI
 
 /// One collection's entries, newest first as the core lists them (ADR 0043).
@@ -138,6 +139,7 @@ struct SiteSettingsView: View {
     let model: AppModel
     let site: Site
 
+    @State private var account: UUID?
     @State private var choice = "none"
     @State private var project = ""
     @State private var token = ""
@@ -145,8 +147,11 @@ struct SiteSettingsView: View {
     @State private var problem: String?
     @State private var busy = false
 
+    private var accounts: SiteAccountChoice { SiteAccountChoice(site: site, accounts: model.accounts) }
+
     var body: some View {
         Form {
+            if accounts.isShown { accountSection }
             Section {
                 Picker("Host", selection: $choice) {
                     Text("None").tag("none")
@@ -196,9 +201,32 @@ struct SiteSettingsView: View {
             }
         }
         .task {
+            account = site.accountID
             choice = site.deployHost ?? "none"
             project = site.deployProject ?? ""
             await refreshToken()
+        }
+    }
+
+    /// The account the site signs in with, when there is a choice or its own is signed out (ADR 0125).
+    private var accountSection: some View {
+        Section {
+            Picker("Account", selection: $account) {
+                if account == nil || !accounts.options.contains(where: { $0.id == account }) {
+                    Text("Choose an account").tag(account)
+                }
+                ForEach(accounts.options) { option in
+                    Text(option.label).tag(Optional(option.id))
+                }
+            }
+            .pickerStyle(.menu)
+        } header: {
+            Text("Account")
+        } footer: {
+            Text(
+                accounts.signedOut
+                    ? "This site's account is signed out. Choose another, or sign in to it again in Git accounts."
+                    : "The account used to clone, fetch and publish this site.")
         }
     }
 
@@ -215,6 +243,7 @@ struct SiteSettingsView: View {
         problem = nil
         defer { busy = false }
         do {
+            if let account, account != site.accountID { try await model.setAccount(account, for: site) }
             try await model.setDeploy(for: site, host: DeployHost(rawValue: choice), project: project, token: token)
             token = ""
             await refreshToken()

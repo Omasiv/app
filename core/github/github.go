@@ -78,6 +78,8 @@ type Poll struct {
 type User struct {
 	ID    int64
 	Login string
+	// Avatar is the address of the user's picture, or "".
+	Avatar string
 }
 
 // StartDevice asks GitHub for a device code and the user code to show. base is the GitHub origin.
@@ -156,26 +158,28 @@ func Refresh(ctx context.Context, hc *http.Client, base, clientID, refresh strin
 	return p.Tokens, nil
 }
 
-// Verify reads the account the access token belongs to. A refused token is auth.
+// Verify reads the account the access token belongs to. A refused token is auth. A 403 is
+// not: the host answers it when it limits requests.
 func Verify(ctx context.Context, hc *http.Client, api, access string) (User, error) {
 	status, body, err := do(ctx, hc, http.MethodGet, api+"/user", nil, access)
 	if err != nil {
 		return User{}, err
 	}
-	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+	if status == http.StatusUnauthorized {
 		return User{}, &repo.Error{Code: repo.CodeAuth, Err: errors.New("GitHub refused the token")}
 	}
 	if status != http.StatusOK {
-		return User{}, statusError("read the GitHub account", status)
+		return User{}, &repo.Error{Code: repo.CodeNetwork, Err: fmt.Errorf("could not read the GitHub account (GitHub answered %d)", status)}
 	}
 	var v struct {
-		ID    int64  `json:"id"`
-		Login string `json:"login"`
+		ID     int64  `json:"id"`
+		Login  string `json:"login"`
+		Avatar string `json:"avatar_url"`
 	}
 	if err := json.Unmarshal(body, &v); err != nil || v.ID == 0 || v.Login == "" {
 		return User{}, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("GitHub sent no account")}
 	}
-	return User{ID: v.ID, Login: v.Login}, nil
+	return User{ID: v.ID, Login: v.Login, Avatar: v.Avatar}, nil
 }
 
 // tokenRequest posts to the token endpoint. GitHub answers OAuth errors with HTTP 200, so the code is read from the body

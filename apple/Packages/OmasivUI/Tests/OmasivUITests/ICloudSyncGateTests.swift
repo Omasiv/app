@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct ICloudSyncGateTests {
     private let namespace = "test"
-    private var key: String { "omasiv.device-state.\(namespace).v1" }
+    private var key: String { "omasiv.device-state.\(namespace).v2" }
 
     private func storedState(_ cloud: MemoryStateBacking) async throws -> DeviceState? {
         try await cloud.fetch(key: key).state

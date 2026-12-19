@@ -71,13 +71,12 @@ struct DeviceStateMergeTests {
         #expect(state.activeSites.first?.name == "renamed")
     }
 
-    @Test func accountsAreOnePerHost() {
+    @Test func accountsAreSortedByHostThenUsername() {
         var state = DeviceState()
-        state.upsert(account("github.com", "alice", at: t0))
-        state.upsert(account("github.com", "alice2", at: t1))
         state.upsert(account("gitlab.com", "alice", at: t0))
-        #expect(state.activeAccounts.map(\.host) == ["github.com", "gitlab.com"])
-        #expect(state.activeAccounts.first?.username == "alice2")
+        state.upsert(account("github.com", "bob", at: t1))
+        state.upsert(account("github.com", "Alice", at: t0))
+        #expect(state.activeAccounts.map(\.label) == ["Alice@github.com", "bob@github.com", "alice@gitlab.com"])
     }
 
     @Test func activeSitesAreSortedByName() {
@@ -112,7 +111,7 @@ struct DeviceStateStoreTests {
         let phone = DeviceState(accounts: [
             SyncedAccount(host: "gitlab.com", provider: "gitlab", username: "alice", updatedAt: Date())
         ])
-        backing.simulateRemoteWrite(try JSONEncoder().encode(phone), forKey: "omasiv.device-state.v1")
+        backing.simulateRemoteWrite(try JSONEncoder().encode(phone), forKey: "omasiv.device-state.v2")
 
         let mac = DeviceState(sites: [
             SyncedSite(id: UUID(), name: "blog", url: "https://x.example/b.git", updatedAt: Date())
@@ -128,7 +127,7 @@ struct DeviceStateStoreTests {
         let phone = DeviceState(accounts: [
             SyncedAccount(host: "gitlab.com", provider: "gitlab", username: "alice", updatedAt: Date())
         ])
-        try await backing.replace(phone, key: "omasiv.device-state.v1", ifVersion: nil)
+        try await backing.replace(phone, key: "omasiv.device-state.v2", ifVersion: nil)
         await backing.simulateConflicts(2)
 
         let mac = DeviceState(sites: [
@@ -160,6 +159,24 @@ struct DeviceStateStoreTests {
         let legacy = try DeviceStateStore.legacyKeyValueState(in: backing, namespace: "")
         #expect(legacy?.activeSites.map(\.name) == ["old"])
         #expect(try DeviceStateStore.legacyKeyValueState(in: backing, namespace: "dev") == nil)
+    }
+
+    @Test func savesGoToTheV2RecordAndLeaveV1Alone() async throws {
+        let backing = MemoryStateBacking()
+        let old = DeviceState(accounts: [account("github.com", "alice", at: t0)])
+        try await backing.replace(old, key: "omasiv.device-state.dev.v1", ifVersion: nil)
+        let store = DeviceStateStore(backing: backing, namespace: "dev")
+        #expect(try await store.stored() == DeviceState())
+        #expect(try await store.previous() == old)
+
+        let new = DeviceState(accounts: [account("github.com", "bob", at: t1)])
+        try await store.sync(local: new)
+        #expect(try await backing.fetch(key: "omasiv.device-state.dev.v2").state == new)
+        #expect(try await store.previous() == old)
+    }
+
+    @Test func withNoV1RecordThereIsNothingPrevious() async throws {
+        #expect(try await DeviceStateStore(backing: MemoryStateBacking(), namespace: "").previous() == nil)
     }
 
     @Test func releaseAndDevelopmentKeepSeparateState() async throws {

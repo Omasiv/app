@@ -1,4 +1,5 @@
 import OmasivKit
+import OmasivSync
 import SwiftUI
 
 /// The app's settings for this device and the user (ADR 0113). The root lists the groups as rows, as the React Native
@@ -51,9 +52,14 @@ public struct AppSettingsPage: View {
 /// Where a settings row leads. Sign-in is a page too, so it comes back to the page it was opened from.
 enum SettingsRoute: Hashable {
     case accounts
+    /// One account's page, on the phone.
+    case account(UUID)
+    /// One account's identity, on the Mac and the iPad.
+    case identity(UUID)
     case sync
-    case signIn(SignInHost)
-    case token
+    /// `again` is the account the sign-in is meant to renew.
+    case signIn(SignInHost, again: UUID?)
+    case token(replacing: UUID?)
 }
 
 struct SettingsRouteView: View {
@@ -64,16 +70,30 @@ struct SettingsRouteView: View {
     var body: some View {
         switch route {
         case .accounts:
-            AccountsPage(model: model)
+            GitAccountsView(model: model)
+        case .account(let id):
+            GitAccountPage(model: model, id: id)
+        case .identity(let id):
+            IdentityPage(model: model, id: id)
         case .sync:
             SyncPage(model: model)
-        case .signIn(let host):
-            DeviceSignInView(model: model, host: host, onSignedIn: { dismiss() }, onCancel: { dismiss() })
-                .navigationTitle("Sign In")
-        case .token:
-            TokenSignInView(model: model, onCancel: { dismiss() }) { _ in dismiss() }
+        case .signIn(let host, let again):
+            DeviceSignInView(
+                model: model, host: host,
+                onSignedIn: { got in
+                    if let wanted = account(again) { model.noteSignIn(wanted: wanted, got: got) }
+                    dismiss()
+                }, onCancel: { dismiss() }
+            )
+            .navigationTitle("Sign In")
+        case .token(let replacing):
+            TokenSignInView(model: model, replacing: account(replacing), onCancel: { dismiss() }) { _ in dismiss() }
                 .navigationTitle("Access token")
         }
+    }
+
+    private func account(_ id: UUID?) -> SyncedAccount? {
+        model.accounts.first { $0.id == id }
     }
 }
 
@@ -93,7 +113,7 @@ struct SettingsRootList: View {
                     .listRowBackground(Color.clear)
             }
             Section {
-                row(.accounts, title: "Accounts", symbol: "person.crop.circle", detail: accountsDetail)
+                row(.accounts, title: "Git accounts", symbol: "person.crop.circle", detail: accountsDetail)
                 row(
                     .sync, title: "Sync & offline", symbol: "arrow.triangle.2.circlepath",
                     detail: model.iCloudSync ? "On" : "Off")
@@ -103,7 +123,7 @@ struct SettingsRootList: View {
     }
 
     private var accountsDetail: String {
-        model.accounts.first?.username ?? "None"
+        model.accounts.isEmpty ? "None" : String(model.accounts.count)
     }
 
     private func row(_ route: SettingsRoute, title: String, symbol: String, detail: String) -> some View {
@@ -125,91 +145,6 @@ struct SettingsRootList: View {
         .buttonStyle(.plain)
         .listRowBackground(isSelected ? Palette.accent.opacity(0.22) : Palette.sunk)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-struct AccountsPage: View {
-    let model: AppModel
-
-    var body: some View {
-        #if os(macOS)
-            Form {
-                signedInSection
-                addAccountSection
-            }
-            .settingsForm()
-            .navigationTitle("Accounts")
-        #else
-            List {
-                signedInSection
-                addAccountSection
-            }
-            .settingsList()
-            .navigationTitle("Accounts")
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
-    }
-
-    @ViewBuilder
-    private var signedInSection: some View {
-        Section {
-            #if os(macOS)
-                if model.accounts.isEmpty {
-                    Text("No accounts are signed in.")
-                        .foregroundStyle(Palette.muted)
-                        .listRowBackground(Palette.sunk)
-                }
-            #endif
-            ForEach(model.accounts, id: \.host) { account in
-                #if os(macOS)
-                    LabeledContent {
-                        Text(account.host)
-                            .foregroundStyle(Palette.muted)
-                    } label: {
-                        Label(account.username, systemImage: "person.crop.circle")
-                    }
-                    .listRowBackground(Palette.sunk)
-                #else
-                    Label(account.username, systemImage: "person.crop.circle")
-                        .listRowBackground(Palette.sunk)
-                #endif
-            }
-        } header: {
-            Text("Signed in")
-        }
-    }
-
-    @ViewBuilder
-    private var addAccountSection: some View {
-        #if os(macOS)
-            Section {
-                addAccountRows
-            } header: {
-                Text("Add an account")
-            } footer: {
-                Text("Accounts sync with iCloud when Sync sites and sign-ins is on.")
-            }
-        #else
-            Section {
-                addAccountRows
-            } header: {
-                Text("Add an account")
-            }
-        #endif
-    }
-
-    @ViewBuilder
-    private var addAccountRows: some View {
-        ForEach(SignInHost.allCases, id: \.self) { host in
-            NavigationLink(value: SettingsRoute.signIn(host)) {
-                Text("Sign in with \(host.label)")
-            }
-            .listRowBackground(Palette.sunk)
-        }
-        NavigationLink(value: SettingsRoute.token) {
-            Text("Use an access token")
-        }
-        .listRowBackground(Palette.sunk)
     }
 }
 
@@ -297,21 +232,17 @@ struct SyncPage: View {
 
 extension View {
     /// The iPhone and iPad settings lists take the app's palette: the page behind, and the rows on `Palette.sunk` (ADR 0113).
-    fileprivate func settingsList() -> some View {
+    func settingsList() -> some View {
         scrollContentBackground(.hidden)
             .background(Palette.page.ignoresSafeArea())
     }
 
-    #if os(macOS)
-        /// The Mac's settings are grouped forms, as System Settings lays them out (ADR 0115). The page takes the app's
-        /// palette; the rows keep the form's grouping.
-        fileprivate func settingsForm() -> some View {
-            formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-                .background(Palette.page.ignoresSafeArea())
-        }
-
-    #endif
+    /// A settings form: grouped, as System Settings lays it out (ADR 0115), on the app's palette.
+    func settingsForm() -> some View {
+        formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Palette.page.ignoresSafeArea())
+    }
 }
 
 /// The "Sync now" action on the Sync & offline page. While a sync runs it shows a spinner and the word "Syncing", in

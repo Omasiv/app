@@ -13,6 +13,8 @@ public final class AppModel {
     /// A note about the sign-in sync that did not finish. It is information, not a failure: the sites still sync (ADR 0121).
     public private(set) var signInNote: String?
     public private(set) var accounts: [SyncedAccount] = []
+    /// Said on the accounts page after signing in to another account than the one meant (ADR 0125).
+    private(set) var accountNote: String?
     /// Each site's counts, from its overview on this device. Filled by refreshHealth().
     public var health: [UUID: SiteHealth] { healthReader.health }
     /// Each site's last deploy on the publish branch, from the last Refresh that asked for deploys.
@@ -53,6 +55,8 @@ public final class AppModel {
     public private(set) var lastSynced: Date?
     /// True while a sync with iCloud is running, so the settings page can show progress (ADR 0122).
     public private(set) var isSyncing = false
+    /// The accounts whose own sign-in has been found on this device, so it is not looked for again (ADR 0125).
+    private var ownSignIns: Set<UUID> = []
     private let dataDir: URL
     private let githubAppSlug: String
 
@@ -180,16 +184,46 @@ public final class AppModel {
         try Data().write(to: migrationMarker)
     }
 
-    private var migrationMarker: URL {
-        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(
-            "cloudkit-migrated")
+    private var migrationMarker: URL { marker("cloudkit-migrated") }
+    /// Written once the list shared before accounts had ids has been merged in (ADR 0125).
+    private var previousListMarker: URL { marker("accounts-v2") }
+
+    private func marker(_ name: String) -> URL {
+        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(name)
+    }
+
+    /// Copies each account's sign-in from where it was kept while a host had one account (ADR 0125). The old item stays:
+    /// a device that has not been updated still reads it. A copy that fails is tried again on the next sync.
+    private func moveSignIns() async {
+        for account in state.activeAccounts where !ownSignIns.contains(account.id) {
+            let key = GitCredential.key(account: account.id)
+            do {
+                if try await credentials.load(key: key) == nil {
+                    guard let old = try await oldSignIn(of: account) else { continue }
+                    try await credentials.save(old, key: key)
+                    guard try await credentials.load(key: key) == old else { continue }
+                }
+                ownSignIns.insert(account.id)
+            } catch {
+                Self.log.error("a sign-in did not move: \(Self.describe(error), privacy: .public)")
+            }
+        }
+    }
+
+    /// The sign-in kept under the host alone, when it is this account's.
+    private func oldSignIn(of account: SyncedAccount) async throws -> GitCredential? {
+        guard let old = try await credentials.load(key: account.host),
+            AccountIdentity.id(host: account.host, username: old.username) == account.id
+        else { return nil }
+        return old
     }
 
     /// Clones a new site and adds it to the list. The site is kept only when the clone succeeds; a partial clone is
-    /// removed. The address must be https. A live address is optional; when given it must be http or https.
+    /// removed. The address must be https. A live address is optional; when given it must be http or https. The account is
+    /// used only when it is for the address's host (ADR 0125).
     public func addSite(
         url: String, name: String, branch: String = Site.defaultBranch, prefix: String = Site.defaultPrefix,
-        liveURL: String, progress: @escaping @Sendable (SyncProgress) -> Void
+        liveURL: String, account: UUID? = nil, progress: @escaping @Sendable (SyncProgress) -> Void
     ) async throws -> Site {
         let address = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsed = URL(string: address), parsed.scheme == "https", let host = parsed.host, !host.isEmpty else {
@@ -208,10 +242,15 @@ public final class AppModel {
             throw OmasivError(code: "invalid", message: "Enter the folder for drafts, such as omasiv.")
         }
         let given = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let site = Site(
+        var synced = SyncedSite(
             id: SiteIdentity.id(url: address, branch: publishBranch, prefix: draftFolder),
             name: given.isEmpty ? Self.defaultName(for: parsed) : given, url: address,
-            liveURL: live.isEmpty ? nil : live, branch: publishBranch, prefix: draftFolder)
+            liveURL: live.isEmpty ? nil : live, branch: publishBranch, prefix: draftFolder, updatedAt: Date())
+        synced.accountID = state.accountID(for: synced)
+        if let account, let chosen = accounts.first(where: { $0.id == account }), chosen.host == host.lowercased() {
+            synced.accountID = account
+        }
+        let site = Self.site(synced, account: synced.accountID)
         // The id is derived from the repository (ADR 0109), so the same repository is the same site: it is not added twice.
         if state.activeSites.contains(where: { $0.id == site.id }) {
             throw OmasivError(code: "exists", message: "\(site.name) is already on this device.")
@@ -226,10 +265,8 @@ public final class AppModel {
             throw error
         }
         record(.sync, .add, site: site, ok: true, message: "Added \(site.name)")
-        state.upsert(
-            SyncedSite(
-                id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
-                branch: site.branch, prefix: site.prefix, updatedAt: Date()))
+        synced.updatedAt = Date()
+        state.upsert(synced)
         try await keepChange()
         return site
     }
@@ -244,27 +281,26 @@ public final class AppModel {
                 throw OmasivError(
                     code: "invalid", message: "Enter the \(host.projectHint.lowercased()) on \(host.title).")
             }
-            if token.isEmpty, try await credentials.load(host: host.credentialKey) == nil {
+            if token.isEmpty, try await credentials.load(key: host.credentialKey) == nil {
                 throw OmasivError(code: "invalid", message: "Enter the \(host.title) access token.")
             }
             if !token.isEmpty {
                 try await credentials.save(
-                    GitCredential(provider: "deploy", username: "", token: token), host: host.credentialKey)
+                    GitCredential(provider: "deploy", username: "", token: token), key: host.credentialKey)
             }
         }
-        guard let current = state.activeSites.first(where: { $0.id == site.id }) else { return }
-        state.upsert(
-            SyncedSite(
-                id: current.id, name: current.name, url: current.url, liveURL: current.liveURL,
-                branch: current.branch, prefix: current.prefix, deployHost: host?.rawValue,
-                deployProject: host == nil ? nil : project, updatedAt: Date()))
+        guard var current = state.activeSites.first(where: { $0.id == site.id }) else { return }
+        current.deployHost = host?.rawValue
+        current.deployProject = host == nil ? nil : project
+        current.updatedAt = Date()
+        state.upsert(current)
         try await keepChange()
         healthReader.forgetDeploy(site.id)
     }
 
     /// Whether a token is saved for a deploy host. The token itself is never read back into the screen.
     public func hasDeployToken(for host: DeployHost) async -> Bool {
-        (try? await credentials.load(host: host.credentialKey)) != nil
+        (try? await credentials.load(key: host.credentialKey)) != nil
     }
 
     /// Fetches one site from a list's menu or swipe action. A failure shows as the model's problem, as a fetch from the
@@ -337,14 +373,111 @@ public final class AppModel {
         }
     }
 
-    /// Keeps a sign-in for a host, and records the account on the list that syncs to the user's other devices.
-    public func saveCredential(_ credential: GitCredential, host: String) async throws {
-        try await credentials.save(credential, host: host)
-        state.upsert(
-            SyncedAccount(host: host, provider: credential.provider, username: credential.username, updatedAt: Date()))
+    /// Keeps a sign-in, and records its account on the list that syncs to the user's other devices. An account that was here
+    /// before keeps its label and author. A second account on a host does not change what the sites there use (ADR 0125).
+    @discardableResult
+    public func saveCredential(_ credential: GitCredential, host: String) async throws -> SyncedAccount {
+        var account = SyncedAccount(
+            host: host.lowercased(), provider: credential.provider, username: credential.username, updatedAt: Date())
+        try await client.saveCredential(credential, for: account.id)
+        if let known = state.accounts.first(where: { $0.id == account.id }) {
+            account.label = known.label
+            account.authorName = known.authorName
+            account.authorEmail = known.authorEmail
+        }
+        nameOnlyAccount(on: account.host, besides: account.id)
+        state.upsert(account)
         try await keepChange()
         // A sign-in made here is the fix the note asks for, so the note goes (ADR 0121).
         signInNote = nil
+        return account
+    }
+
+    /// When a host has one account, writes it down on the sites that use it without naming it. Call it before the host's
+    /// accounts change, so that the sites keep what they use.
+    private func nameOnlyAccount(on host: String, besides other: UUID? = nil) {
+        let here = state.activeAccounts.filter { $0.host == host }
+        guard here.count == 1, here[0].id != other else { return }
+        state = state.namingAccounts(on: host, as: here[0].id, now: Date())
+    }
+
+    /// Replaces the token of an account that is already here, e.g. after it expired. Its sites stay as they are.
+    public func replaceToken(_ token: String, for account: SyncedAccount) async throws {
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { throw OmasivError(code: "invalid", message: "Enter the new access token.") }
+        try await client.saveCredential(
+            GitCredential(provider: account.provider, username: account.username, token: token), for: account.id)
+    }
+
+    /// Removes an account's sign-in from this device, and from the other devices that sync. Its sites stay, and signing in
+    /// to it again reconnects them (ADR 0125). When the sign-in cannot be removed the account stays listed.
+    public func signOut(_ account: SyncedAccount) async throws {
+        guard var current = state.activeAccounts.first(where: { $0.id == account.id }) else { return }
+        if try await oldSignIn(of: current) != nil { try await credentials.remove(key: current.host) }
+        try await client.removeCredential(for: current.id)
+        ownSignIns.remove(current.id)
+        nameOnlyAccount(on: current.host)
+        current.removed = true
+        current.updatedAt = Date()
+        state.upsert(current)
+        try await keepChange()
+    }
+
+    /// Changes an account's label and the author of the commits made with it. An empty author is left to the app.
+    public func updateIdentity(
+        _ account: SyncedAccount, label: String, authorName: String, authorEmail: String
+    ) async throws {
+        let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let email = authorEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !label.isEmpty else { throw OmasivError(code: "invalid", message: "Enter a label for the account.") }
+        guard email.isEmpty || (email.contains("@") && !email.contains(where: \.isWhitespace)) else {
+            throw OmasivError(code: "invalid", message: "\(email) is not an email address.")
+        }
+        guard var current = state.activeAccounts.first(where: { $0.id == account.id }) else { return }
+        current.label = label
+        current.authorName = authorName.trimmingCharacters(in: .whitespacesAndNewlines)
+        current.authorEmail = email
+        current.updatedAt = Date()
+        state.upsert(current)
+        try await keepChange()
+    }
+
+    /// Chooses the account a site signs in with. It must be one on the site's host.
+    public func setAccount(_ id: UUID, for site: Site) async throws {
+        guard let account = accounts.first(where: { $0.id == id }), account.host == site.host else {
+            throw OmasivError(code: "invalid", message: "Choose an account on \(site.host).")
+        }
+        guard var current = state.activeSites.first(where: { $0.id == site.id }) else { return }
+        current.accountID = id
+        current.updatedAt = Date()
+        state.upsert(current)
+        try await keepChange()
+    }
+
+    /// Whether signing out of an account here signs the user's other devices out too. A sign-in that was shared stays shared
+    /// when sync is turned off (ADR 0110). When the keychain cannot say, the answer is yes, so that the user is warned.
+    func isSignInShared(_ account: SyncedAccount) async -> Bool {
+        do {
+            if try await credentials.isShared(key: GitCredential.key(account: account.id)) { return true }
+            guard try await oldSignIn(of: account) != nil else { return false }
+            return try await credentials.isShared(key: account.host)
+        } catch {
+            return true
+        }
+    }
+
+    /// Whether this device has a sign-in for an account. One that came from another device may have none here yet.
+    public func hasSignIn(_ account: SyncedAccount) async -> Bool {
+        (try? await credentials.load(key: GitCredential.key(account: account.id))) != nil
+    }
+
+    /// Keeps a note for the accounts page when the user signed in to another account than the one they meant to renew.
+    func noteSignIn(wanted: SyncedAccount, got: SyncedAccount) {
+        accountNote = GitAccounts.noteAfterSignIn(wanted: wanted, got: got)
+    }
+
+    func dismissAccountNote() {
+        accountNote = nil
     }
 
     /// The user closed the sign-in note.
@@ -356,12 +489,10 @@ public final class AppModel {
         /// Debug builds only. Removes every site from this device and from the synced list, and deletes the clones. Sign-ins
         /// stay. The removal is recorded as a tombstone, so it reaches the other devices too.
         public func resetDevData() async throws {
-            for site in state.activeSites {
-                state.upsert(
-                    SyncedSite(
-                        id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
-                        branch: site.branch, prefix: site.prefix, deployHost: site.deployHost,
-                        deployProject: site.deployProject, updatedAt: Date(), removed: true))
+            for var site in state.activeSites {
+                site.removed = true
+                site.updatedAt = Date()
+                state.upsert(site)
             }
             try await syncNow()
             let shell = dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
@@ -370,12 +501,13 @@ public final class AppModel {
         }
     #endif
 
-    /// The repositories the signed-in account on a host can reach. Fails with "auth" when there is no sign-in.
-    public func repositories(on host: String) async throws -> RepoList {
-        guard let credential = try await credentials.load(host: host) else {
-            throw OmasivError(code: "auth", message: "Sign in to \(host) first.")
+    /// The repositories an account can reach. Fails with "auth" when this device has no sign-in for it.
+    public func repositories(for account: SyncedAccount) async throws -> RepoList {
+        guard let credential = try await client.credential(for: account.id) else {
+            throw OmasivError(code: "auth", message: "Sign in to \(account.host) first.")
         }
-        return try await RepositoryList.load(host: host, token: credential.token, githubAppSlug: githubAppSlug)
+        return try await RepositoryList.load(
+            host: account.host, token: credential.token, githubAppSlug: githubAppSlug)
     }
 
     // MARK: - State
@@ -385,11 +517,17 @@ public final class AppModel {
     private func syncNow() async throws {
         try writeLocal()
         publish()
+        await moveSignIns()
         guard iCloudSync else { return }
-        state = try await deviceStore.sync(local: state)
+        let firstSync = !FileManager.default.fileExists(atPath: previousListMarker.path)
+        state =
+            firstSync
+            ? try await deviceStore.syncWithPrevious(local: state) : try await deviceStore.sync(local: state)
         lastSynced = Date()
         try writeLocal()
+        if firstSync { try Data().write(to: previousListMarker) }
         publish()
+        await moveSignIns()
     }
 
     /// Keeps a change the user made. It has succeeded once it is on this device, so an iCloud failure is the model's
@@ -437,11 +575,15 @@ public final class AppModel {
     private func publish() {
         activity = withCurrentSiteIDs(loggedActivity)
         accounts = state.activeAccounts
-        sites = state.activeSites.map {
-            Site(
-                id: $0.id, name: $0.name, url: $0.url, liveURL: $0.liveURL, branch: $0.branch, prefix: $0.prefix,
-                deployHost: $0.deployHost, deployProject: $0.deployProject)
-        }
+        sites = state.activeSites.map { Self.site($0, account: state.accountID(for: $0)) }
+    }
+
+    /// A site as the screens use it, with the account it signs in with.
+    private static func site(_ record: SyncedSite, account: UUID?) -> Site {
+        Site(
+            id: record.id, name: record.name, url: record.url, liveURL: record.liveURL, branch: record.branch,
+            prefix: record.prefix, deployHost: record.deployHost, deployProject: record.deployProject,
+            accountID: account)
     }
 
     private var localFile: URL {

@@ -7,9 +7,10 @@ import Testing
 
 /// A credential store whose iCloud Keychain step always fails, as the keychain did on the Mac (-50).
 private actor FailingSignInStore: CredentialStore {
-    func load(host: String) async throws -> GitCredential? { nil }
-    func save(_ credential: GitCredential, host: String) async throws {}
-    func remove(host: String) async throws {}
+    func load(key: String) async throws -> GitCredential? { nil }
+    func save(_ credential: GitCredential, key: String) async throws {}
+    func remove(key: String) async throws {}
+    func isShared(key: String) async throws -> Bool { false }
     func setSynchronizable(_ on: Bool) async throws {
         throw OmasivError(code: "keychain", message: "the keychain could not sync the sign-ins (-50)")
     }

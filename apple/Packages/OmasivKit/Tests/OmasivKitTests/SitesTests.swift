@@ -30,10 +30,10 @@ struct SitesTests {
     @Test func memoryCredentialsSaveLoadAndRemove() async throws {
         let store = MemoryCredentialStore()
         let c = GitCredential(provider: "github", username: "alice", token: "t", refresh: "r")
-        try await store.save(c, host: "github.com")
-        #expect(try await store.load(host: "github.com") == c)
-        try await store.remove(host: "github.com")
-        #expect(try await store.load(host: "github.com") == nil)
+        try await store.save(c, key: "github.com")
+        #expect(try await store.load(key: "github.com") == c)
+        try await store.remove(key: "github.com")
+        #expect(try await store.load(key: "github.com") == nil)
     }
 
     @Test func signInWithoutAClientIDIsInvalidAndMakesNoNetworkCall() async throws {
@@ -98,5 +98,13 @@ struct SiteBranchTests {
         let site = try JSONDecoder().decode(Site.self, from: Data(json.utf8))
         #expect(site.branch == "main")
         #expect(site.prefix == "omasiv")
+    }
+}
+
+@Suite("A site's account")
+struct SiteAccountRecordTests {
+    @Test func anOlderSiteRecordHasNoAccount() throws {
+        let json = #"{"id":"00000000-0000-0000-0000-00000000000A","name":"blog","url":"https://github.com/a/b.git"}"#
+        #expect(try JSONDecoder().decode(Site.self, from: Data(json.utf8)).accountID == nil)
     }
 }

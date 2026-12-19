@@ -64,15 +64,6 @@ struct AppModelTests {
         #expect(AppModel.defaultName(for: url) == "my-blog")
     }
 
-    @Test func aCredentialIsKeptForItsHostAndRecordedAsAnAccount() async throws {
-        let model = makeModel()
-        await model.load()
-        try await model.saveCredential(
-            GitCredential(provider: "token", username: "alice", token: "t"), host: "git.example.com")
-        #expect(try await model.credentials.load(host: "git.example.com")?.username == "alice")
-        #expect(model.accounts.map(\.host) == ["git.example.com"])
-    }
-
     @Test func aBadLiveAddressIsRefusedBeforeAnyClone() async throws {
         let model = makeModel()
         await model.load()

@@ -20,7 +20,7 @@ public struct OnboardingView: View {
         case welcome
         case deviceSignIn(SignInHost)
         case token
-        case addSite(String?)
+        case addSite(UUID?)
     }
 
     let model: AppModel
@@ -38,15 +38,15 @@ public struct OnboardingView: View {
                     welcome
                 case .deviceSignIn(let host):
                     DeviceSignInView(
-                        model: model, host: host, onSignedIn: { step = .addSite(host.host) },
+                        model: model, host: host, onSignedIn: { step = .addSite($0.id) },
                         onCancel: { step = .welcome },
                         shape: signInShape)
                 case .token:
-                    TokenSignInView(model: model, shape: tokenSignInShape, onCancel: { step = .welcome }) { host in
-                        step = .addSite(host)
+                    TokenSignInView(model: model, shape: tokenSignInShape, onCancel: { step = .welcome }) { account in
+                        step = .addSite(account.id)
                     }
-                case .addSite(let host):
-                    AddSiteView(model: model, host: host, shape: addSiteShape)
+                case .addSite(let account):
+                    AddSiteView(model: model, account: account, shape: addSiteShape)
                 }
             }
             .navigationTitle("Omasiv")

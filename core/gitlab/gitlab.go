@@ -64,6 +64,8 @@ type Tokens struct {
 type User struct {
 	ID       int64
 	Username string
+	// Avatar is the address of the user's picture, or "".
+	Avatar string
 }
 
 // StartDevice asks GitLab for a device code and the user code to show. base is the GitLab origin.
@@ -155,26 +157,28 @@ func Refresh(ctx context.Context, hc *http.Client, base, clientID, refresh strin
 	return Tokens{}, statusError("refresh the GitLab sign-in", status)
 }
 
-// Verify reads the account the access token belongs to. A refused token is auth.
+// Verify reads the account the access token belongs to. A refused token is auth. A 403 is
+// not: the host answers it when it limits requests.
 func Verify(ctx context.Context, hc *http.Client, base, access string) (User, error) {
 	status, body, err := do(ctx, hc, http.MethodGet, base+"/api/v4/user", nil, access)
 	if err != nil {
 		return User{}, err
 	}
-	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+	if status == http.StatusUnauthorized {
 		return User{}, &repo.Error{Code: repo.CodeAuth, Err: errors.New("GitLab refused the token")}
 	}
 	if status != http.StatusOK {
-		return User{}, statusError("read the GitLab account", status)
+		return User{}, &repo.Error{Code: repo.CodeNetwork, Err: fmt.Errorf("could not read the GitLab account (GitLab answered %d)", status)}
 	}
 	var v struct {
 		ID       int64  `json:"id"`
 		Username string `json:"username"`
+		Avatar   string `json:"avatar_url"`
 	}
 	if err := json.Unmarshal(body, &v); err != nil || v.ID == 0 || v.Username == "" {
 		return User{}, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("GitLab sent no account")}
 	}
-	return User{ID: v.ID, Username: v.Username}, nil
+	return User{ID: v.ID, Username: v.Username, Avatar: v.Avatar}, nil
 }
 
 func tokensFrom(body []byte) (Tokens, error) {

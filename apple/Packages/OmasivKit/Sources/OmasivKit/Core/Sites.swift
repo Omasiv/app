@@ -16,6 +16,8 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
     public var deployHost: String?
     /// The project on that host: a Netlify site ID, a Vercel project ID or a Cloudflare Pages project name.
     public var deployProject: String?
+    /// The account the site signs in with (ADR 0125). Nil when it has none, or the user has yet to choose one.
+    public var accountID: UUID?
 
     public static let defaultBranch = "main"
     public static let defaultPrefix = "omasiv"
@@ -23,7 +25,7 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
     public init(
         id: UUID = UUID(), name: String, url: String, liveURL: String? = nil,
         branch: String = defaultBranch, prefix: String = defaultPrefix,
-        deployHost: String? = nil, deployProject: String? = nil
+        deployHost: String? = nil, deployProject: String? = nil, accountID: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -33,6 +35,7 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
         self.prefix = prefix
         self.deployHost = deployHost
         self.deployProject = deployProject
+        self.accountID = accountID
     }
 
     public init(from decoder: Decoder) throws {
@@ -45,6 +48,7 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
         prefix = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .prefix), Self.defaultPrefix)
         deployHost = try c.decodeIfPresent(String.self, forKey: .deployHost)
         deployProject = try c.decodeIfPresent(String.self, forKey: .deployProject)
+        accountID = try c.decodeIfPresent(UUID.self, forKey: .accountID)
     }
 
     private static func orDefault(_ value: String?, _ fallback: String) -> String {
@@ -52,8 +56,8 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
         return value
     }
 
-    /// The git host, e.g. "github.com". "" when the URL has none.
-    public var host: String { URL(string: url)?.host ?? "" }
+    /// The git host in lower case, e.g. "github.com". "" when the URL has none.
+    public var host: String { URL(string: url)?.host?.lowercased() ?? "" }
 }
 
 /// Reads and writes the site list as one JSON file in the data directory.

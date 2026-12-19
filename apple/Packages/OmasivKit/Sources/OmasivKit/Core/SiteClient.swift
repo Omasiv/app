@@ -12,23 +12,19 @@ public struct SyncProgress: Equatable, Sendable {
 }
 
 /// Runs the site calls against the core: clone, fetch, the overview, collections and entries. Each site is cloned into
-/// its own folder under the shell folder of the data directory. It keeps the credentials refreshed before a call, and saves each new pair
-/// before it is used (ADR 0082, ADR 0096).
+/// its own folder under the shell folder of the data directory. Sign-ins come from the `TokenKeeper`, which keeps them fresh.
 public actor SiteClient {
-    /// A token is refreshed when it has less than this left.
-    static let refreshWithin: TimeInterval = 120
-
     /// The folder under the data directory that this app owns. The earlier app's files sit beside it and are not read.
     public static let shellFolder = "shell"
 
     private let dataDir: URL
     private let credentials: CredentialStore
-    private let signIn: SignInClient
+    private let tokens: TokenKeeper
 
     public init(dataDir: URL, credentials: CredentialStore, signIn: SignInClient) {
         self.dataDir = dataDir
         self.credentials = credentials
-        self.signIn = signIn
+        self.tokens = TokenKeeper(credentials: credentials) { try await signIn.refresh($0) }
     }
 
     /// The folder the site's clone lives in.
@@ -48,7 +44,7 @@ public actor SiteClient {
 
     /// Clones the site into its folder. Logs the folder's state before and after, to find where an on-device clone fails.
     public func clone(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
-        let (user, token) = try await auth(for: site.host)
+        let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
         cloneLog.info("clone start: dir=\(dir, privacy: .public) \(Self.describeFolder(dir), privacy: .public)")
         let events = ProgressForwarder(progress)
@@ -76,7 +72,7 @@ public actor SiteClient {
 
     /// Brings the clone up to date with its origin.
     public func fetch(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
-        let (user, token) = try await auth(for: site.host)
+        let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
         let events = ProgressForwarder(progress)
         try await Task.detached {
@@ -86,7 +82,7 @@ public actor SiteClient {
 
     /// The site's status as this device sees it. Makes no network calls.
     public func overview(_ site: Site) async throws -> SiteOverview {
-        let (user, token) = try await auth(for: site.host)
+        let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
         return try await Task.detached {
             try CoreReply.value(SiteOverview.self, from: BridgeSiteOverview(dir, site.branch, site.prefix, user, token))
@@ -101,7 +97,7 @@ public actor SiteClient {
         else {
             throw OmasivError(code: "invalid", message: "This site has no deploy host.")
         }
-        guard let credential = try await credentials.load(host: host.credentialKey) else {
+        guard let credential = try await credentials.load(key: host.credentialKey) else {
             throw OmasivError(code: "invalid", message: "Add a \(host.title) token to check deploys.")
         }
         let token = credential.token
@@ -113,7 +109,7 @@ public actor SiteClient {
 
     /// The collections the site's schema declares.
     public func collections(_ site: Site) async throws -> [Collection] {
-        let (user, token) = try await auth(for: site.host)
+        let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
         return try await Task.detached {
             try CoreReply.value([Collection].self, from: BridgeCollections(dir, site.branch, site.prefix, user, token))
@@ -122,7 +118,7 @@ public actor SiteClient {
 
     /// The entries of one collection. limit 0 means the default cap.
     public func entries(_ site: Site, collection: String, limit: Int = 0) async throws -> EntryList {
-        let (user, token) = try await auth(for: site.host)
+        let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
         return try await Task.detached {
             try CoreReply.value(
@@ -130,13 +126,44 @@ public actor SiteClient {
         }.value
     }
 
-    /// The username and token to pass for a host. A host with no sign-in gets empty strings (public repositories).
-    private func auth(for host: String) async throws -> (String, String) {
-        guard var credential = try await credentials.load(host: host) else { return ("", "") }
-        let expiring = credential.expiresAt.map { $0.timeIntervalSinceNow < Self.refreshWithin } ?? false
-        if expiring, !credential.refresh.isEmpty {
-            credential = try await signIn.refresh(credential)
-            try await credentials.save(credential, host: host)
+    /// Keeps an account's sign-in. Use this and not the store, so that a refresh in progress does not undo it.
+    public func saveCredential(_ credential: GitCredential, for account: UUID) async throws {
+        try await tokens.save(credential, for: account)
+    }
+
+    /// Removes an account's sign-in, as `saveCredential` keeps one.
+    public func removeCredential(for account: UUID) async throws {
+        try await tokens.remove(for: account)
+    }
+
+    /// The account's sign-in with a fresh token, or nil when this device has none for it.
+    public func credential(for account: UUID) async throws -> GitCredential? {
+        try await tokens.credential(for: account)
+    }
+
+    /// Asks the host whether it still accepts an account's sign-in (ADR 0125). Only GitHub and GitLab can be asked.
+    public func check(_ account: UUID, provider: String) async -> AccountCheck {
+        guard let host = SignInHost(rawValue: provider) else { return .unknown }
+        do {
+            guard let token = try await tokens.credential(for: account)?.token else { return .unknown }
+            let found = try await Task.detached {
+                switch host {
+                case .github: try CoreReply.value(GitAccount.self, from: BridgeGitHubAccount(token))
+                case .gitlab: try CoreReply.value(GitAccount.self, from: BridgeGitLabAccount(token))
+                }
+            }.value
+            return .working(avatar: URL(string: found.avatar))
+        } catch let error as OmasivError where error.code == "auth" {
+            return .refused
+        } catch {
+            return .unknown
+        }
+    }
+
+    /// The username and token to pass for a site. A site with no sign-in gets empty strings (public repositories).
+    private func auth(for site: Site) async throws -> (String, String) {
+        guard let account = site.accountID, let credential = try await tokens.credential(for: account) else {
+            return ("", "")
         }
         return (credential.username, credential.token)
     }

@@ -48,11 +48,10 @@ extension DeviceState {
             retired.updatedAt = now
             result.upsert(retired)
             if !result.activeSites.contains(where: { $0.id == derived }) {
-                result.upsert(
-                    SyncedSite(
-                        id: derived, name: site.name, url: site.url, liveURL: site.liveURL,
-                        branch: site.branch, prefix: site.prefix, deployHost: site.deployHost,
-                        deployProject: site.deployProject, updatedAt: now))
+                var moved = site
+                moved.id = derived
+                moved.updatedAt = now
+                result.upsert(moved)
             }
             moves.append((from: site.id, to: derived))
         }
