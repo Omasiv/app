@@ -75,7 +75,7 @@ Toolchain: Go 1.26.1 (see `go.work`), pnpm, golangci-lint, Xcode for the Swift s
 
 - Work on `dev`. Never touch `main`. Never force-push.
 - Commit only when the user says "commit this" or "commit". Stage by explicit path, never `git add -A`.
-- Never stage or commit the user's untracked files: `apple/MyApp/ContentView.swift`, `apple/MyApp/MyApp.swift`, `apple/Omasiv-Info.plist`, `apple/apple.xcodeproj/`, `go.work.sum`. Leave them as they are.
+- Never stage or commit the user's untracked files: `apple/MyApp/ContentView.swift`, `apple/MyApp/MyApp.swift`, `apple/apple.xcodeproj/`. Leave them as they are. `apple/Omasiv-Info.plist` and `go.work.sum` are not secrets and belong with the code: commit them with the change that needs them.
 - Push only when asked.
 - Subjects are Conventional Commits, scoped, imperative: `feat(reader): subscriptions live in the Reader repository (ADR 0077)`. Name the ADR in the subject when there is one.
 - "Build X" or "start on X" means: build it, run the checks, write the ADR and its index row, and leave the work uncommitted for the user to review.
