@@ -326,7 +326,7 @@ struct SyncNowControl: View {
         #if os(macOS)
             // The Mac's pill: glass where macOS 26 provides it (ADR 0115), a bordered capsule otherwise.
             let button = Button("Sync now") { Task { await model.refresh() } }
-            if #available(macOS 26.0, *) {
+            if #available(anyAppleOS 26, *) {
                 button.buttonStyle(.glass).buttonBorderShape(.capsule)
             } else {
                 button.buttonStyle(.bordered).buttonBorderShape(.capsule)

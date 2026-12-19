@@ -385,7 +385,7 @@ public struct SiteOverviewView: View {
     /// The control's translucent capsule: Liquid Glass on iOS 26 and later, a material before that.
     private struct GlassCapsule: ViewModifier {
         func body(content: Content) -> some View {
-            if #available(iOS 26.0, *) {
+            if #available(anyAppleOS 26, *) {
                 content.glassEffect(.regular, in: .capsule)
             } else {
                 content.background(.regularMaterial, in: Capsule())
@@ -396,7 +396,7 @@ public struct SiteOverviewView: View {
     /// Apple's progressive blur under the top of a scrolling page: the content softly fades out behind a control pinned there.
     private struct SoftTopEdge: ViewModifier {
         func body(content: Content) -> some View {
-            if #available(iOS 26.0, *) {
+            if #available(anyAppleOS 26, *) {
                 content.scrollEdgeEffectStyle(.soft, for: .top)
             } else {
                 content
