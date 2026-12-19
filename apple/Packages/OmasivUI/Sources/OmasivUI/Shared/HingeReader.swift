@@ -8,6 +8,25 @@ let hingeLog = Logger(subsystem: "app.omasiv", category: "hinge")
 import SwiftUI
 import UIKit
 
+extension HingePosture {
+    /// The posture for a hinge status as `HingeReader` writes it. Nil, unknown and any status a later iOS adds map to
+    /// `.none`, so an unreported hinge never selects a Duo layout.
+    @available(iOS 27.1, *)
+    init(hingeStatus: Int?) {
+        guard let hingeStatus, let value = UIHinge.Status(rawValue: hingeStatus) else {
+            self = .none
+            return
+        }
+        switch value {
+        case .closed: self = .cover
+        case .partiallyOpen: self = .book
+        case .fullyOpen: self = .fullOpen
+        case .unknown: self = .none
+        @unknown default: self = .none
+        }
+    }
+}
+
 /// Reports a folding iPhone's hinge, from UIKit's `UIHingeInteraction`. SwiftUI has no equivalent, so this view bridges
 /// it. The status is written as the `UIHinge.Status` raw value, and nil until UIKit reports one.
 @available(iOS 27.1, *)
