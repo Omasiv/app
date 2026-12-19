@@ -25,6 +25,9 @@ detail column.
    account's name nowhere. (Amended: the first version used the account name as a list row.)
 4. The phone and the Duo keep the root list of rows (ADR 0113). The split on the Duo's full open is unchanged.
 
+Amendment (2026-12-19) to decision 3: the Settings footer shows only on the app's own pages, All sites and Activity. With
+a site open it is hidden, because that sidebar has the site's own Settings.
+
 Amendment: the phone's tab that opens Settings is labelled "Settings" with the gear icon, as the Mac and iPad footer is.
 A narrow iPad window uses the phone's tabs, so it shows the same tab.
 

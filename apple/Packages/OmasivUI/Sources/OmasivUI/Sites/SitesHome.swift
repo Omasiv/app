@@ -140,9 +140,9 @@ public struct SitesHome: View {
                     }
                     .navigationTitle("Omasiv")
                     .task(id: selectedSiteID) { await loadCollections() }
-                    // Settings sits at the foot of the sidebar, pinned below the list (ADR 0115). It is hidden while Settings
-                    // is open, as the desktop hides its foot in settings.
-                    if !isSettingsOpen {
+                    // The app's Settings sits at the foot of the sidebar, pinned below the list, on the app's own pages only
+                    // (ADR 0114). A site's sidebar has that site's Settings.
+                    if showsSettingsFoot {
                         Divider()
                         Button {
                             selection = .appSettings(.accounts)
@@ -410,6 +410,11 @@ public struct SitesHome: View {
         case .settings:
             SiteSettingsView(model: model, site: site)
         }
+    }
+
+    /// All sites and Activity: the pages that belong to the app rather than to a site or to the settings.
+    private var showsSettingsFoot: Bool {
+        !isSettingsOpen && selectedSite == nil
     }
 
     private var isSettingsOpen: Bool {
