@@ -187,7 +187,7 @@ func validItemID(id string) bool {
 }
 
 // readItems reads every item.yml at the tip, keyed by id. A broken item is left out rather than hiding the rest.
-func readItems(r *repo.Repo) (map[string]itemFile, error) {
+func readItems(ctx context.Context, r *repo.Repo) (map[string]itemFile, error) {
 	root, err := r.FS(ref)
 	if err != nil {
 		return nil, err
@@ -204,7 +204,7 @@ func readItems(r *repo.Repo) (map[string]itemFile, error) {
 		if !e.IsDir() {
 			continue
 		}
-		it, err := readItem(r, e.Name())
+		it, err := readItem(ctx, r, e.Name())
 		if err != nil {
 			continue
 		}
@@ -214,8 +214,8 @@ func readItems(r *repo.Repo) (map[string]itemFile, error) {
 }
 
 // readItem reads item.yml at the tip.
-func readItem(r *repo.Repo, id string) (itemFile, error) {
-	b, err := r.FetchFile(context.Background(), ref, itemPath(id))
+func readItem(ctx context.Context, r *repo.Repo, id string) (itemFile, error) {
+	b, err := r.FetchFile(ctx, ref, itemPath(id))
 	if repo.CodeOf(err) == repo.CodeNotFound {
 		return itemFile{}, ErrSavedNotFound
 	}
@@ -230,8 +230,8 @@ func readItem(r *repo.Repo, id string) (itemFile, error) {
 }
 
 // readCopy reads an item's copy at the tip; "" when there is none or it cannot be read.
-func readCopy(r *repo.Repo, id string) string {
-	c, err := r.FetchFile(context.Background(), ref, copyPath(id))
+func readCopy(ctx context.Context, r *repo.Repo, id string) string {
+	c, err := r.FetchFile(ctx, ref, copyPath(id))
 	if err != nil {
 		return ""
 	}
@@ -263,8 +263,8 @@ func encodeItem(it itemFile) ([]byte, error) {
 }
 
 // ListSaved returns the saved items, newest first.
-func ListSaved(r *repo.Repo) ([]SavedSummary, error) {
-	items, err := readItems(r)
+func ListSaved(ctx context.Context, r *repo.Repo) ([]SavedSummary, error) {
+	items, err := readItems(ctx, r)
 	if err != nil {
 		return nil, err
 	}
@@ -282,17 +282,17 @@ func ListSaved(r *repo.Repo) ([]SavedSummary, error) {
 }
 
 // GetSaved returns one saved item with its copy.
-func GetSaved(r *repo.Repo, id string) (Saved, error) {
+func GetSaved(ctx context.Context, r *repo.Repo, id string) (Saved, error) {
 	if !validItemID(id) {
 		return Saved{}, ErrSavedNotFound
 	}
-	it, err := readItem(r, id)
+	it, err := readItem(ctx, r, id)
 	if err != nil {
 		return Saved{}, err
 	}
 	copyText := ""
 	if it.Copy != CopyNone {
-		copyText = readCopy(r, id)
+		copyText = readCopy(ctx, r, id)
 	}
 	return savedOf(id, it, copyText), nil
 }
@@ -307,7 +307,7 @@ func SaveItem(ctx context.Context, c *http.Client, r *repo.Repo, in SaveInput, n
 	}
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	items, err := readItems(r)
+	items, err := readItems(ctx, r)
 	if err != nil {
 		return Saved{}, err
 	}
@@ -336,7 +336,7 @@ func SaveItem(ctx context.Context, c *http.Client, r *repo.Repo, in SaveInput, n
 		}
 		msg = "Save " + title
 	} else {
-		copyText = readCopy(r, id)
+		copyText = readCopy(ctx, r, id)
 	}
 	if n := strings.TrimSpace(in.Note); n != "" {
 		it.Note = n
@@ -375,19 +375,19 @@ func setCopy(it *itemFile, id, text, state string, changes *[]repo.Change) {
 }
 
 // UpdateSaved changes a saved item's note, highlights or copy.
-func UpdateSaved(r *repo.Repo, id string, e SavedEdit, now time.Time) (Saved, error) {
+func UpdateSaved(ctx context.Context, r *repo.Repo, id string, e SavedEdit, now time.Time) (Saved, error) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
 	if !validItemID(id) {
 		return Saved{}, ErrSavedNotFound
 	}
-	it, err := readItem(r, id)
+	it, err := readItem(ctx, r, id)
 	if err != nil {
 		return Saved{}, err
 	}
 	copyText := ""
 	if it.Copy != CopyNone {
-		copyText = readCopy(r, id)
+		copyText = readCopy(ctx, r, id)
 	}
 	var changes []repo.Change
 	if e.Note != nil {
@@ -414,19 +414,19 @@ func UpdateSaved(r *repo.Repo, id string, e SavedEdit, now time.Time) (Saved, er
 // RefetchCopy fetches the item's page again and replaces its copy. A failed fetch keeps the old copy and records why. The
 // fetch runs before the library is locked.
 func RefetchCopy(ctx context.Context, c *http.Client, r *repo.Repo, id string, now time.Time) (Saved, error) {
-	cur, err := GetSaved(r, id)
+	cur, err := GetSaved(ctx, r, id)
 	if err != nil {
 		return Saved{}, err
 	}
 	md, fetchErr := FetchCopy(ctx, c, cur.URL)
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	it, err := readItem(r, id)
+	it, err := readItem(ctx, r, id)
 	if err != nil {
 		return Saved{}, err
 	}
 	var changes []repo.Change
-	copyText := readCopy(r, id)
+	copyText := readCopy(ctx, r, id)
 	if fetchErr != nil {
 		it.CopyError = fetchErr.Error()
 	} else {
@@ -445,13 +445,13 @@ func RefetchCopy(ctx context.Context, c *http.Client, r *repo.Repo, id string, n
 }
 
 // DeleteSaved removes a saved item and its copy.
-func DeleteSaved(r *repo.Repo, id string, now time.Time) error {
+func DeleteSaved(ctx context.Context, r *repo.Repo, id string, now time.Time) error {
 	writeMu.Lock()
 	defer writeMu.Unlock()
 	if !validItemID(id) {
 		return ErrSavedNotFound
 	}
-	it, err := readItem(r, id)
+	it, err := readItem(ctx, r, id)
 	if err != nil {
 		return err
 	}

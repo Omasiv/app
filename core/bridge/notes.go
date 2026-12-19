@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
@@ -42,7 +43,7 @@ func NotesList(dataDir string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	list, err := library.ListNotes(r)
+	list, err := library.ListNotes(context.Background(), r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -67,7 +68,7 @@ func NoteGet(dataDir, id string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	n, err := library.GetNote(r, id)
+	n, err := library.GetNote(context.Background(), r, id)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -101,7 +102,7 @@ func NoteUpdate(dataDir, id, revision, editJSON string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	n, err := library.UpdateNote(r, id, revision, notes.Edit{Title: in.Title, Body: in.Body, Tags: in.Tags}, time.Now())
+	n, err := library.UpdateNote(context.Background(), r, id, revision, notes.Edit{Title: in.Title, Body: in.Body, Tags: in.Tags}, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -114,7 +115,7 @@ func NoteDelete(dataDir, id, revision string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	if err := library.DeleteNote(r, id, revision, time.Now()); err != nil {
+	if err := library.DeleteNote(context.Background(), r, id, revision, time.Now()); err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}

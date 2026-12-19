@@ -39,8 +39,8 @@ func Open(dataDir string, opts repo.Options) (*repo.Repo, error) {
 }
 
 // Load reads the subscriptions at the branch tip. A repository with no subscriptions file has none.
-func Load(r *repo.Repo) ([]reader.Source, error) {
-	raw, err := stored(r)
+func Load(ctx context.Context, r *repo.Repo) ([]reader.Source, error) {
+	raw, err := stored(ctx, r)
 	if err != nil {
 		return nil, err
 	}
@@ -51,8 +51,8 @@ func Load(r *repo.Repo) ([]reader.Source, error) {
 }
 
 // stored is the subscriptions file's bytes at the tip; nil when there is no file.
-func stored(r *repo.Repo) ([]byte, error) {
-	b, err := r.FetchFile(context.Background(), ref, reader.SubscriptionsFile)
+func stored(ctx context.Context, r *repo.Repo) ([]byte, error) {
+	b, err := r.FetchFile(ctx, ref, reader.SubscriptionsFile)
 	if repo.CodeOf(err) == repo.CodeNotFound {
 		return nil, nil
 	}
@@ -64,10 +64,10 @@ func stored(r *repo.Repo) ([]byte, error) {
 
 // Change applies fn to the subscriptions and commits the result as one local commit, unless the file would not change.
 // fn gets the subscriptions as they are at the tip, under the lock, so no other change lands between the read and the commit.
-func Change(r *repo.Repo, msg string, now time.Time, fn func([]reader.Source) ([]reader.Source, error)) error {
+func Change(ctx context.Context, r *repo.Repo, msg string, now time.Time, fn func([]reader.Source) ([]reader.Source, error)) error {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	cur, err := Load(r)
+	cur, err := Load(ctx, r)
 	if err != nil {
 		return err
 	}
@@ -79,7 +79,7 @@ func Change(r *repo.Repo, msg string, now time.Time, fn func([]reader.Source) ([
 	if err != nil {
 		return err
 	}
-	old, err := stored(r)
+	old, err := stored(ctx, r)
 	if err != nil {
 		return err
 	}

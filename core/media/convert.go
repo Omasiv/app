@@ -126,7 +126,7 @@ func Convert(ctx context.Context, t Target, snap content.Snapshot, p, toExt stri
 	}
 	// The entries are read again after the copy is committed, so each draft starts from the publish branch that holds it.
 	oldURL, newURL := pageURL(m, p), pageURL(m, np)
-	snap, err = content.Current(t.Site)
+	snap, err = content.Current(ctx, t.Site)
 	if err != nil {
 		return ConvertResult{}, err
 	}

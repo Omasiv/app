@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
@@ -33,7 +34,7 @@ func ScratchpadGet(dataDir string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	s, err := library.GetScratchpad(r)
+	s, err := library.GetScratchpad(context.Background(), r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -46,7 +47,7 @@ func ScratchpadSave(dataDir, expectedRevision, body string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	s, err := library.SaveScratchpad(r, expectedRevision, body, time.Now())
+	s, err := library.SaveScratchpad(context.Background(), r, expectedRevision, body, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -64,7 +65,7 @@ func ScratchpadExtract(dataDir, inputJSON string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	ext, err := library.ExtractScratchpad(r, in.library(), time.Now())
+	ext, err := library.ExtractScratchpad(context.Background(), r, in.library(), time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -81,7 +82,7 @@ func ScratchpadTryExtract(dataDir, inputJSON string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	a, err := library.TryExtractScratchpad(r, in.library(), time.Now())
+	a, err := library.TryExtractScratchpad(context.Background(), r, in.library(), time.Now())
 	if err != nil {
 		return failureReply(err)
 	}

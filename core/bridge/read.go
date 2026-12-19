@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"context"
 	"time"
 
 	"github.com/Omasiv/app/core/content"
@@ -37,7 +38,7 @@ func loadState(dir, branch, prefix, username, token string) (readState, error) {
 	if err != nil {
 		return readState{}, err
 	}
-	snap, err := content.Current(s)
+	snap, err := content.Current(context.Background(), s)
 	if err != nil {
 		return readState{}, err
 	}

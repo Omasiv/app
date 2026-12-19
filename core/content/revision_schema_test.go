@@ -151,7 +151,7 @@ func TestRestoringABundleBringsBackItsOldFiles(t *testing.T) {
 // currentPosts is the site's current snapshot and its posts collection.
 func currentPosts(t *testing.T, s *site.Site) (Snapshot, schema.Collection) {
 	t.Helper()
-	snap, err := Current(s)
+	snap, err := Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

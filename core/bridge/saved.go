@@ -84,7 +84,7 @@ func SavedList(dataDir string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	items, err := library.ListSaved(r)
+	items, err := library.ListSaved(context.Background(), r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -101,7 +101,7 @@ func SavedGet(dataDir, id string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	s, err := library.GetSaved(r, id)
+	s, err := library.GetSaved(context.Background(), r, id)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -130,7 +130,7 @@ func SavedUpdate(dataDir, id, editJSON string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	s, err := library.UpdateSaved(r, id, edit, time.Now())
+	s, err := library.UpdateSaved(context.Background(), r, id, edit, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -156,7 +156,7 @@ func SavedDelete(dataDir, id string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	if err := library.DeleteSaved(r, id, time.Now()); err != nil {
+	if err := library.DeleteSaved(context.Background(), r, id, time.Now()); err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}

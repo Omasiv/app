@@ -1,6 +1,7 @@
 package library
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -38,11 +39,11 @@ func TestCreateListAndGetANote(t *testing.T) {
 	if n.Title != "First" || n.Body != "Hello.\n" || len(n.Tags) != 2 || n.Created.IsZero() {
 		t.Fatalf("created note = %+v", n)
 	}
-	got, err := GetNote(r, n.ID)
+	got, err := GetNote(context.Background(), r, n.ID)
 	if err != nil || got.Body != n.Body || got.Revision != n.Revision {
 		t.Fatalf("get = %+v, %v", got, err)
 	}
-	list, err := ListNotes(r)
+	list, err := ListNotes(context.Background(), r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,14 +63,14 @@ func TestUpdateChecksTheRevisionAndSkipsNoChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	title := "Final"
-	if _, err := UpdateNote(r, n.ID, "stale", notes.Edit{Title: &title}, t0.Add(time.Hour)); !errors.Is(err, ErrNoteStale) {
+	if _, err := UpdateNote(context.Background(), r, n.ID, "stale", notes.Edit{Title: &title}, t0.Add(time.Hour)); !errors.Is(err, ErrNoteStale) {
 		t.Fatalf("stale update: err = %v, want ErrNoteStale", err)
 	}
-	same, err := UpdateNote(r, n.ID, n.Revision, notes.Edit{Title: &n.Title}, t0.Add(time.Hour))
+	same, err := UpdateNote(context.Background(), r, n.ID, n.Revision, notes.Edit{Title: &n.Title}, t0.Add(time.Hour))
 	if err != nil || same.Revision != n.Revision {
 		t.Fatalf("no-op update changed the note: %+v, %v", same, err)
 	}
-	edited, err := UpdateNote(r, n.ID, n.Revision, notes.Edit{Title: &title}, t0.Add(time.Hour))
+	edited, err := UpdateNote(context.Background(), r, n.ID, n.Revision, notes.Edit{Title: &title}, t0.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,13 +88,13 @@ func TestDeleteChecksTheRevision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := DeleteNote(r, n.ID, "stale", t0); !errors.Is(err, ErrNoteStale) {
+	if err := DeleteNote(context.Background(), r, n.ID, "stale", t0); !errors.Is(err, ErrNoteStale) {
 		t.Fatalf("stale delete: err = %v, want ErrNoteStale", err)
 	}
-	if err := DeleteNote(r, n.ID, n.Revision, t0); err != nil {
+	if err := DeleteNote(context.Background(), r, n.ID, n.Revision, t0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := GetNote(r, n.ID); !errors.Is(err, ErrNoteNotFound) {
+	if _, err := GetNote(context.Background(), r, n.ID); !errors.Is(err, ErrNoteNotFound) {
 		t.Fatalf("after delete: err = %v, want ErrNoteNotFound", err)
 	}
 }
@@ -120,7 +121,7 @@ func TestBadFilesAreDiagnosticsAndUnsupportedNotesAreReadOnly(t *testing.T) {
 	if err := r.SetRef(ref, h); err != nil {
 		t.Fatal(err)
 	}
-	list, err := ListNotes(r)
+	list, err := ListNotes(context.Background(), r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,15 +129,15 @@ func TestBadFilesAreDiagnosticsAndUnsupportedNotesAreReadOnly(t *testing.T) {
 		t.Fatalf("list = %+v", list)
 	}
 	ro := strings.Repeat("b", 32)
-	if _, err := GetNote(r, ro); !errors.Is(err, ErrNoteReadOnly) {
+	if _, err := GetNote(context.Background(), r, ro); !errors.Is(err, ErrNoteReadOnly) {
 		t.Fatalf("unsupported version: get err = %v, want ErrNoteReadOnly", err)
 	}
 	title := "x"
-	if _, err := UpdateNote(r, ro, "any", notes.Edit{Title: &title}, t0); !errors.Is(err, ErrNoteReadOnly) {
+	if _, err := UpdateNote(context.Background(), r, ro, "any", notes.Edit{Title: &title}, t0); !errors.Is(err, ErrNoteReadOnly) {
 		t.Fatalf("unsupported version: update err = %v, want ErrNoteReadOnly", err)
 	}
 	for _, bad := range []string{"", "../x", strings.ToUpper(id), id + "0"} {
-		if _, err := GetNote(r, bad); !errors.Is(err, ErrNoteInvalid) {
+		if _, err := GetNote(context.Background(), r, bad); !errors.Is(err, ErrNoteInvalid) {
 			t.Fatalf("id %q: err = %v, want ErrNoteInvalid", bad, err)
 		}
 	}

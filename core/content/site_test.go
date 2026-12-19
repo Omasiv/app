@@ -65,7 +65,7 @@ func TestEditingRoundTripsThroughARealSite(t *testing.T) {
 		}
 	}
 
-	snap, err := Current(s)
+	snap, err := Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestEditingRoundTripsThroughARealSite(t *testing.T) {
 	}
 
 	// Read it back: a new snapshot shows the draft's version, and the publish branch is untouched.
-	snap, err = Current(s)
+	snap, err = Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestEditingRoundTripsThroughARealSite(t *testing.T) {
 	if _, err := Delete(s, snap, c, gone, goneBase, repo.Signature{Name: "Test", Email: "test@example.invalid"}); err != nil {
 		t.Fatalf("Delete gone = %v", err)
 	}
-	snap, err = Current(s)
+	snap, err = Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

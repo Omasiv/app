@@ -248,7 +248,7 @@ func Post(
 	}
 	out := Posted{URI: res.URI, CID: res.CID, LeftOut: leftOut}
 	// A published entry's document record carries the reference too: write it again from the new file.
-	fresh, err := content.Current(t.Site)
+	fresh, err := content.Current(ctx, t.Site)
 	if err != nil {
 		return out, err
 	}

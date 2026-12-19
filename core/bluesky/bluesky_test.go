@@ -110,7 +110,7 @@ func open(t *testing.T, url string) *site.Site {
 
 func snap(t *testing.T, s *site.Site) content.Snapshot {
 	t.Helper()
-	sn, err := content.Current(s)
+	sn, err := content.Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

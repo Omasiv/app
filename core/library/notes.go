@@ -92,12 +92,12 @@ func parseNote(src []byte) (Note, error) {
 }
 
 // read returns a note's bytes at the library's tip, fetching them if the clone left them out.
-func read(r *repo.Repo, id string) ([]byte, error) {
+func read(ctx context.Context, r *repo.Repo, id string) ([]byte, error) {
 	p, err := notePath(id)
 	if err != nil {
 		return nil, err
 	}
-	data, err := r.FetchFile(context.Background(), ref, p)
+	data, err := r.FetchFile(ctx, ref, p)
 	if repo.CodeOf(err) == repo.CodeNotFound {
 		return nil, ErrNoteNotFound
 	}
@@ -108,7 +108,7 @@ func read(r *repo.Repo, id string) ([]byte, error) {
 }
 
 // ListNotes returns the valid notes, newest first, with a diagnostic for each file that is not one.
-func ListNotes(r *repo.Repo) (NoteList, error) {
+func ListNotes(ctx context.Context, r *repo.Repo) (NoteList, error) {
 	out := NoteList{Notes: []NoteSummary{}, Diagnostics: []NoteDiagnostic{}}
 	root, err := r.FS(ref)
 	if err != nil {
@@ -126,7 +126,7 @@ func ListNotes(r *repo.Repo) (NoteList, error) {
 			continue
 		}
 		p := path.Join("notes", e.Name())
-		data, err := r.FetchFile(context.Background(), ref, p)
+		data, err := r.FetchFile(ctx, ref, p)
 		if err != nil {
 			out.Diagnostics = append(out.Diagnostics, NoteDiagnostic{Path: p, Message: err.Error()})
 			continue
@@ -152,8 +152,8 @@ func ListNotes(r *repo.Repo) (NoteList, error) {
 }
 
 // GetNote returns one note.
-func GetNote(r *repo.Repo, id string) (Note, error) {
-	data, err := read(r, id)
+func GetNote(ctx context.Context, r *repo.Repo, id string) (Note, error) {
+	data, err := read(ctx, r, id)
 	if err != nil {
 		return Note{}, err
 	}
@@ -203,10 +203,10 @@ func CreateNote(r *repo.Repo, in NoteCreate, now time.Time) (Note, error) {
 }
 
 // UpdateNote changes the fields that edit sets. A nil field is left as it is, and nothing is committed when nothing changes.
-func UpdateNote(r *repo.Repo, id, revision string, edit notes.Edit, now time.Time) (Note, error) {
+func UpdateNote(ctx context.Context, r *repo.Repo, id, revision string, edit notes.Edit, now time.Time) (Note, error) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	data, err := read(r, id)
+	data, err := read(ctx, r, id)
 	if err != nil {
 		return Note{}, err
 	}
@@ -232,10 +232,10 @@ func UpdateNote(r *repo.Repo, id, revision string, edit notes.Edit, now time.Tim
 }
 
 // DeleteNote removes a note, when its revision still matches.
-func DeleteNote(r *repo.Repo, id, revision string, now time.Time) error {
+func DeleteNote(ctx context.Context, r *repo.Repo, id, revision string, now time.Time) error {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	data, err := read(r, id)
+	data, err := read(ctx, r, id)
 	if err != nil {
 		return err
 	}

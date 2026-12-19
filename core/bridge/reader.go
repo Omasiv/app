@@ -41,7 +41,7 @@ func ReaderSources(dataDir string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	sources, err := subscriptions.Load(r)
+	sources, err := subscriptions.Load(context.Background(), r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -69,7 +69,7 @@ func readerAdd(dataDir string, kind reader.Kind, address, title, folder string) 
 		return failureReply(err)
 	}
 	var added reader.Source
-	err = subscriptions.Change(r, "Subscribe to "+address, time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+	err = subscriptions.Change(context.Background(), r, "Subscribe to "+address, time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
 		next, s, err := reader.Subscribe(cur, kind, address, title, folder)
 		added = s
 		return next, err
@@ -90,7 +90,7 @@ func ReaderRemoveSource(dataDir, id string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	err = subscriptions.Change(r, "Unsubscribe", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+	err = subscriptions.Change(context.Background(), r, "Unsubscribe", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
 		return reader.Unsubscribe(cur, id), nil
 	})
 	if err != nil {
@@ -110,7 +110,7 @@ func ReaderRefresh(dataDir, idsJSON string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	sources, err := subscriptions.Load(r)
+	sources, err := subscriptions.Load(context.Background(), r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -238,7 +238,7 @@ func ReaderSetOptions(dataDir, id string, paused bool, everyMinutes int, readabl
 	if err != nil {
 		return failureReply(err)
 	}
-	err = subscriptions.Change(r, "Set options", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+	err = subscriptions.Change(context.Background(), r, "Set options", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
 		return reader.WithOptions(cur, id, o)
 	})
 	if err != nil {
@@ -254,7 +254,7 @@ func ReaderSchedule(dataDir string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	sources, err := subscriptions.Load(r)
+	sources, err := subscriptions.Load(context.Background(), r)
 	if err != nil {
 		return failureReply(err)
 	}

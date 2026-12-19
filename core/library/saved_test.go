@@ -57,7 +57,7 @@ func TestSaveItemKeepsACopyAndUpdatesTheSameLink(t *testing.T) {
 	if again.ID != first.ID || again.Note != "now" || len(again.HighlightList) != 2 {
 		t.Fatalf("updated = %+v", again)
 	}
-	list, err := ListSaved(r)
+	list, err := ListSaved(context.Background(), r)
 	if err != nil || len(list) != 1 {
 		t.Fatalf("list = %+v, %v", list, err)
 	}
@@ -94,7 +94,7 @@ func TestListIsNewestFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	list, err := ListSaved(r)
+	list, err := ListSaved(context.Background(), r)
 	if err != nil || len(list) != 2 || list[0].ID != newer.ID || list[1].ID != old.ID {
 		t.Fatalf("list = %+v, %v", list, err)
 	}
@@ -110,7 +110,7 @@ func TestUpdateChangesTheNoteAndTheCopy(t *testing.T) {
 	}
 	note := "kept"
 	pasted := "My own copy."
-	got, err := UpdateSaved(r, saved.ID, SavedEdit{Note: &note, CopyText: &pasted}, t0)
+	got, err := UpdateSaved(context.Background(), r, saved.ID, SavedEdit{Note: &note, CopyText: &pasted}, t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestUpdateChangesTheNoteAndTheCopy(t *testing.T) {
 		t.Fatalf("updated = %+v", got)
 	}
 	empty := ""
-	got, err = UpdateSaved(r, saved.ID, SavedEdit{CopyText: &empty}, t0)
+	got, err = UpdateSaved(context.Background(), r, saved.ID, SavedEdit{CopyText: &empty}, t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestRefetchReplacesTheCopyOrKeepsItWithTheReason(t *testing.T) {
 		t.Fatal(err)
 	}
 	pasted := "Old text."
-	if _, err := UpdateSaved(r, saved.ID, SavedEdit{CopyText: &pasted}, t0); err != nil {
+	if _, err := UpdateSaved(context.Background(), r, saved.ID, SavedEdit{CopyText: &pasted}, t0); err != nil {
 		t.Fatal(err)
 	}
 	// The page is there: the pasted copy is replaced by the fetched text.
@@ -164,16 +164,16 @@ func TestDeleteRemovesTheItemAndItsCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := DeleteSaved(r, saved.ID, t0); err != nil {
+	if err := DeleteSaved(context.Background(), r, saved.ID, t0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := GetSaved(r, saved.ID); !errors.Is(err, ErrSavedNotFound) {
+	if _, err := GetSaved(context.Background(), r, saved.ID); !errors.Is(err, ErrSavedNotFound) {
 		t.Fatalf("after delete: err = %v, want ErrSavedNotFound", err)
 	}
-	if _, err := GetSaved(r, "../escape"); !errors.Is(err, ErrSavedNotFound) {
+	if _, err := GetSaved(context.Background(), r, "../escape"); !errors.Is(err, ErrSavedNotFound) {
 		t.Fatalf("path id: err = %v, want ErrSavedNotFound", err)
 	}
-	if err := DeleteSaved(r, saved.ID, t0); !errors.Is(err, ErrSavedNotFound) {
+	if err := DeleteSaved(context.Background(), r, saved.ID, t0); !errors.Is(err, ErrSavedNotFound) {
 		t.Fatalf("second delete: err = %v, want ErrSavedNotFound", err)
 	}
 }

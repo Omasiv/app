@@ -59,8 +59,8 @@ func missingScratchpad() Note {
 }
 
 // readScratchpad returns the scratchpad's bytes at the tip, or missing when there is no scratchpad yet.
-func readScratchpad(r *repo.Repo) (data []byte, missing bool, err error) {
-	data, err = r.FetchFile(context.Background(), ref, scratchpadPath)
+func readScratchpad(ctx context.Context, r *repo.Repo) (data []byte, missing bool, err error) {
+	data, err = r.FetchFile(ctx, ref, scratchpadPath)
 	if repo.CodeOf(err) == repo.CodeNotFound {
 		return nil, true, nil
 	}
@@ -81,8 +81,8 @@ func readScratchpad(r *repo.Repo) (data []byte, missing bool, err error) {
 }
 
 // GetScratchpad returns the scratchpad without creating it.
-func GetScratchpad(r *repo.Repo) (Note, error) {
-	data, missing, err := readScratchpad(r)
+func GetScratchpad(ctx context.Context, r *repo.Repo) (Note, error) {
+	data, missing, err := readScratchpad(ctx, r)
 	if err != nil {
 		return Note{}, err
 	}
@@ -94,10 +94,10 @@ func GetScratchpad(r *repo.Repo) (Note, error) {
 
 // SaveScratchpad writes the editor's body against the revision the editor last read. A save that changes nothing
 // commits nothing.
-func SaveScratchpad(r *repo.Repo, expectedRevision, body string, now time.Time) (Note, error) {
+func SaveScratchpad(ctx context.Context, r *repo.Repo, expectedRevision, body string, now time.Time) (Note, error) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	data, missing, err := readScratchpad(r)
+	data, missing, err := readScratchpad(ctx, r)
 	if err != nil {
 		return Note{}, err
 	}
@@ -161,7 +161,7 @@ func validOperationID(id string) bool {
 
 // findExtraction looks for a note this operation already made. The note's operation id and digest identify it. A
 // marker left in the scratchpad counts too, so a note deleted since still blocks a replay.
-func findExtraction(r *repo.Repo, in Extract, digest string, scratch notes.Document) (Note, bool, error) {
+func findExtraction(ctx context.Context, r *repo.Repo, in Extract, digest string, scratch notes.Document) (Note, bool, error) {
 	root, err := r.FS(ref)
 	if err != nil {
 		return Note{}, false, err
@@ -177,7 +177,7 @@ func findExtraction(r *repo.Repo, in Extract, digest string, scratch notes.Docum
 			continue
 		}
 		p := path.Join("notes", e.Name())
-		data, err := r.FetchFile(context.Background(), ref, p)
+		data, err := r.FetchFile(ctx, ref, p)
 		if err != nil {
 			continue
 		}
@@ -199,14 +199,14 @@ func findExtraction(r *repo.Repo, in Extract, digest string, scratch notes.Docum
 
 // ExtractScratchpad makes a note from the selected text and appends its link to the scratchpad, in one local commit.
 // A retry with the same operation id returns the note the first call made.
-func ExtractScratchpad(r *repo.Repo, in Extract, now time.Time) (Extraction, error) {
+func ExtractScratchpad(ctx context.Context, r *repo.Repo, in Extract, now time.Time) (Extraction, error) {
 	if !validOperationID(in.OperationID) {
 		return Extraction{}, ErrOperationInvalid
 	}
 	digest := extractionDigest(in)
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	data, missing, err := readScratchpad(r)
+	data, missing, err := readScratchpad(ctx, r)
 	if err != nil {
 		return Extraction{}, err
 	}
@@ -216,7 +216,7 @@ func ExtractScratchpad(r *repo.Repo, in Extract, now time.Time) (Extraction, err
 			return Extraction{}, err
 		}
 	}
-	existing, found, err := findExtraction(r, in, digest, scratch)
+	existing, found, err := findExtraction(ctx, r, in, digest, scratch)
 	if err != nil {
 		return Extraction{}, err
 	}
@@ -287,13 +287,13 @@ func ExtractScratchpad(r *repo.Repo, in Extract, now time.Time) (Extraction, err
 // TryExtractScratchpad is ExtractScratchpad, except that a rejection before any commit is returned as data, with the
 // current scratchpad. Any other failure is an error: the commit may or may not have happened, so the caller retries
 // with the same operation id.
-func TryExtractScratchpad(r *repo.Repo, in Extract, now time.Time) (Attempt, error) {
-	ext, err := ExtractScratchpad(r, in, now)
+func TryExtractScratchpad(ctx context.Context, r *repo.Repo, in Extract, now time.Time) (Attempt, error) {
+	ext, err := ExtractScratchpad(ctx, r, in, now)
 	if err == nil {
 		return Attempt{Note: ext.Note, Scratchpad: ext.Scratchpad}, nil
 	}
 	if errors.Is(err, ErrNoteStale) || errors.Is(err, notes.ErrUnclosedFence) || errors.Is(err, notes.ErrInvalidSelection) {
-		current, readErr := GetScratchpad(r)
+		current, readErr := GetScratchpad(ctx, r)
 		if readErr != nil {
 			return Attempt{}, readErr
 		}

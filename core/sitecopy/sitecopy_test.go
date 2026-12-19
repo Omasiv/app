@@ -95,7 +95,7 @@ func openSite(t *testing.T, files map[string][]byte) *site.Site {
 
 func snapOf(t *testing.T, s *site.Site) content.Snapshot {
 	t.Helper()
-	snap, err := content.Current(s)
+	snap, err := content.Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -20,7 +20,7 @@ func publishFixture(t *testing.T) (*site.Site, Snapshot, schema.Schema) {
 	if _, err := s.Save("posts/new", []repo.Change{{Path: "content/posts/new.md", Content: []byte("---\nslug: new-post\n---\nText.\n")}}, validateAuthor); err != nil {
 		t.Fatal(err)
 	}
-	snap, err := Current(s)
+	snap, err := Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestPublishLandsOnceTheDraftFollowsTheRules(t *testing.T) {
 	if _, err := s.Save("posts/new", []repo.Change{{Path: "content/posts/new.md", Content: []byte("---\ntitle: New post\nslug: new-post\n---\nText.\n")}}, validateAuthor); err != nil {
 		t.Fatal(err)
 	}
-	snap, err := Current(s)
+	snap, err := Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

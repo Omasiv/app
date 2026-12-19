@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -172,7 +173,7 @@ func TestDraftsAreListedWithTheirTouchedPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snap, err := content.Current(s)
+	snap, err := content.Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

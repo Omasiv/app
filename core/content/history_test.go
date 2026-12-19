@@ -221,7 +221,7 @@ func TestMoveRefusesATakenPathAndBundles(t *testing.T) {
 
 func snapFor(t *testing.T, s *site.Site) Snapshot {
 	t.Helper()
-	snap, err := Current(s)
+	snap, err := Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

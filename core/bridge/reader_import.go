@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"context"
 	"time"
 
 	"github.com/Omasiv/app/core/repo"
@@ -16,7 +17,7 @@ func ReaderImportOPML(dataDir, opml string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	got, err := subscriptions.Import(r, []byte(opml), time.Now())
+	got, err := subscriptions.Import(context.Background(), r, []byte(opml), time.Now())
 	if err != nil {
 		return failureReply(err)
 	}

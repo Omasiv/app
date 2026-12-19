@@ -74,7 +74,7 @@ func TestValidateEntryChecksUniqueAgainstPublishedAndDrafts(t *testing.T) {
 	if _, err := s.Save("posts/other", []repo.Change{{Path: "content/posts/other.md", Content: []byte("---\ntitle: Other\nslug: draft-slug\n---\nText.\n")}}, validateAuthor); err != nil {
 		t.Fatal(err)
 	}
-	snap, err := Current(s)
+	snap, err := Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

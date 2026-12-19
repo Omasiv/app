@@ -47,7 +47,7 @@ func twoReaders(t *testing.T) (a, b *repo.Repo) {
 // subscribe adds one feed to r's subscriptions as one local change.
 func subscribe(t *testing.T, r *repo.Repo, url string) {
 	t.Helper()
-	err := Change(r, "Subscribe", t0, func(cur []reader.Source) ([]reader.Source, error) {
+	err := Change(context.Background(), r, "Subscribe", t0, func(cur []reader.Source) ([]reader.Source, error) {
 		next, _, err := reader.Subscribe(cur, reader.KindFeed, url, "", "")
 		return next, err
 	})
@@ -67,7 +67,7 @@ func mustSync(t *testing.T, r *repo.Repo) filesync.Result {
 
 func urls(t *testing.T, r *repo.Repo) []string {
 	t.Helper()
-	list, err := Load(r)
+	list, err := Load(context.Background(), r)
 	if err != nil {
 		t.Fatal(err)
 	}

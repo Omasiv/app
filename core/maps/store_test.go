@@ -80,7 +80,7 @@ func storeOpen(t *testing.T, url string) *site.Site {
 // storeSnap is the live publish branch of s.
 func storeSnap(t *testing.T, s *site.Site) content.Snapshot {
 	t.Helper()
-	snap, err := content.Current(s)
+	snap, err := content.Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

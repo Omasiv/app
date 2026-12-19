@@ -135,7 +135,7 @@ func signedIn(t *testing.T) (*fakepds.Server, *atproto.Client, atproto.Session) 
 // editHello saves a title change to hello in a draft and returns the draft's name.
 func editHello(t *testing.T, s *site.Site, title string) {
 	t.Helper()
-	snap, err := content.Current(s)
+	snap, err := content.Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +154,7 @@ func editHello(t *testing.T, s *site.Site, title string) {
 
 func current(t *testing.T, s *site.Site) content.Snapshot {
 	t.Helper()
-	snap, err := content.Current(s)
+	snap, err := content.Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

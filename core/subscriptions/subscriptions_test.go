@@ -1,6 +1,7 @@
 package subscriptions
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func tip(t *testing.T, r *repo.Repo) string {
 func TestAChangeIsOneCommitAndTheTipHasIt(t *testing.T) {
 	_, r := newReaderRepo(t)
 	before := tip(t, r)
-	err := Change(r, "Subscribe", t0, func(cur []reader.Source) ([]reader.Source, error) {
+	err := Change(context.Background(), r, "Subscribe", t0, func(cur []reader.Source) ([]reader.Source, error) {
 		next, _, err := reader.Subscribe(cur, reader.KindFeed, "https://a.example/feed.xml", "A", "")
 		return next, err
 	})
@@ -52,7 +53,7 @@ func TestAChangeIsOneCommitAndTheTipHasIt(t *testing.T) {
 	if tip(t, r) == before {
 		t.Fatal("the change made no commit")
 	}
-	list, err := Load(r)
+	list, err := Load(context.Background(), r)
 	if err != nil || len(list) != 1 || list[0].URL != "https://a.example/feed.xml" {
 		t.Fatalf("loaded = %+v, %v", list, err)
 	}
@@ -61,7 +62,7 @@ func TestAChangeIsOneCommitAndTheTipHasIt(t *testing.T) {
 func TestAChangeThatLeavesTheFileAloneMakesNoCommit(t *testing.T) {
 	_, r := newReaderRepo(t)
 	before := tip(t, r)
-	err := Change(r, "Nothing", t0, func(cur []reader.Source) ([]reader.Source, error) { return cur, nil })
+	err := Change(context.Background(), r, "Nothing", t0, func(cur []reader.Source) ([]reader.Source, error) { return cur, nil })
 	if err != nil || tip(t, r) != before {
 		t.Fatalf("no-op change: err = %v, tip moved = %v", err, tip(t, r) != before)
 	}
@@ -73,14 +74,14 @@ func TestDuplicateAndUnknownAreRefusedWithoutCommitting(t *testing.T) {
 		next, _, err := reader.Subscribe(cur, reader.KindFeed, "https://a.example/feed.xml", "", "")
 		return next, err
 	}
-	if err := Change(r, "Subscribe", t0, add); err != nil {
+	if err := Change(context.Background(), r, "Subscribe", t0, add); err != nil {
 		t.Fatal(err)
 	}
 	before := tip(t, r)
-	if err := Change(r, "Again", t0, add); !errors.Is(err, reader.ErrDuplicate) {
+	if err := Change(context.Background(), r, "Again", t0, add); !errors.Is(err, reader.ErrDuplicate) {
 		t.Fatalf("duplicate: err = %v, want ErrDuplicate", err)
 	}
-	if err := Change(r, "Options", t0, func(cur []reader.Source) ([]reader.Source, error) {
+	if err := Change(context.Background(), r, "Options", t0, func(cur []reader.Source) ([]reader.Source, error) {
 		return reader.WithOptions(cur, "nope", reader.Options{})
 	}); !errors.Is(err, reader.ErrNoSource) {
 		t.Fatalf("unknown id: err = %v, want ErrNoSource", err)

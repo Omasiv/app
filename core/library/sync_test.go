@@ -62,7 +62,7 @@ func TestSyncCarriesNotesBetweenDevices(t *testing.T) {
 	if res := mustSync(t, b); !res.Synced {
 		t.Fatalf("b sync = %+v", res)
 	}
-	list, _ := ListNotes(b)
+	list, _ := ListNotes(context.Background(), b)
 	if len(list.Notes) != 1 || list.Notes[0].Title != "from a" {
 		t.Fatalf("b has %+v", list.Notes)
 	}
@@ -71,7 +71,7 @@ func TestSyncCarriesNotesBetweenDevices(t *testing.T) {
 	}
 	mustSync(t, b)
 	mustSync(t, a)
-	list, _ = ListNotes(a)
+	list, _ = ListNotes(context.Background(), a)
 	if len(list.Notes) != 2 {
 		t.Fatalf("a has %d notes, want 2", len(list.Notes))
 	}
@@ -90,12 +90,12 @@ func TestNonOverlappingChangesMerge(t *testing.T) {
 	if res := mustSync(t, a); !res.Synced {
 		t.Fatalf("a's changes did not merge: %+v", res)
 	}
-	list, _ := ListNotes(a)
+	list, _ := ListNotes(context.Background(), a)
 	if len(list.Notes) != 2 {
 		t.Fatalf("after the merge a has %d notes, want 2", len(list.Notes))
 	}
 	mustSync(t, b)
-	list, _ = ListNotes(b)
+	list, _ = ListNotes(context.Background(), b)
 	if len(list.Notes) != 2 {
 		t.Fatalf("b has %d notes after the merge, want 2", len(list.Notes))
 	}
@@ -111,11 +111,11 @@ func TestConflictPushesNothingAndResolveSendsTheChosenSide(t *testing.T) {
 	mustSync(t, b)
 
 	localTitle, remoteTitle := "a-edit", "b-edit"
-	if _, err := UpdateNote(a, n.ID, n.Revision, notes.Edit{Title: &localTitle}, t0); err != nil {
+	if _, err := UpdateNote(context.Background(), a, n.ID, n.Revision, notes.Edit{Title: &localTitle}, t0); err != nil {
 		t.Fatal(err)
 	}
-	bn, _ := GetNote(b, n.ID)
-	if _, err := UpdateNote(b, n.ID, bn.Revision, notes.Edit{Title: &remoteTitle}, t0); err != nil {
+	bn, _ := GetNote(context.Background(), b, n.ID)
+	if _, err := UpdateNote(context.Background(), b, n.ID, bn.Revision, notes.Edit{Title: &remoteTitle}, t0); err != nil {
 		t.Fatal(err)
 	}
 	mustSync(t, b)
@@ -128,7 +128,7 @@ func TestConflictPushesNothingAndResolveSendsTheChosenSide(t *testing.T) {
 	if c.Path != "notes/"+n.ID+".md" || !strings.Contains(c.Local, "a-edit") || !strings.Contains(c.Remote, "b-edit") {
 		t.Fatalf("conflict = %+v", c)
 	}
-	if got, _ := GetNote(a, n.ID); got.Title != "a-edit" {
+	if got, _ := GetNote(context.Background(), a, n.ID); got.Title != "a-edit" {
 		t.Fatalf("the local edit was lost before resolving: %+v", got)
 	}
 
@@ -146,7 +146,7 @@ func TestConflictPushesNothingAndResolveSendsTheChosenSide(t *testing.T) {
 		t.Fatalf("resolve = %+v, %v", done, err)
 	}
 	mustSync(t, b)
-	if got, _ := GetNote(b, n.ID); got.Title != "a-edit" {
+	if got, _ := GetNote(context.Background(), b, n.ID); got.Title != "a-edit" {
 		t.Fatalf("b did not get the chosen side: %+v", got)
 	}
 }
@@ -159,12 +159,12 @@ func TestDeletedHereEditedThereIsAConflictResolvedToTheRemote(t *testing.T) {
 	}
 	mustSync(t, a)
 	mustSync(t, b)
-	if err := DeleteNote(a, n.ID, n.Revision, t0); err != nil {
+	if err := DeleteNote(context.Background(), a, n.ID, n.Revision, t0); err != nil {
 		t.Fatal(err)
 	}
-	bn, _ := GetNote(b, n.ID)
+	bn, _ := GetNote(context.Background(), b, n.ID)
 	title := "edited there"
-	if _, err := UpdateNote(b, n.ID, bn.Revision, notes.Edit{Title: &title}, t0); err != nil {
+	if _, err := UpdateNote(context.Background(), b, n.ID, bn.Revision, notes.Edit{Title: &title}, t0); err != nil {
 		t.Fatal(err)
 	}
 	mustSync(t, b)
@@ -175,7 +175,7 @@ func TestDeletedHereEditedThereIsAConflictResolvedToTheRemote(t *testing.T) {
 	if _, err := Resolve(context.Background(), a, res.Revision, []Choice{{Path: res.Conflicts[0].Path, Side: SideRemote}}, t0); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := GetNote(a, n.ID); err != nil || got.Title != "edited there" {
+	if got, err := GetNote(context.Background(), a, n.ID); err != nil || got.Title != "edited there" {
 		t.Fatalf("after keeping the remote: %+v, %v", got, err)
 	}
 }

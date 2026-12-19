@@ -85,7 +85,7 @@ func openSite(t *testing.T, url string) *site.Site {
 // liveSnap is the site as this device shows it now.
 func liveSnap(t *testing.T, s *site.Site) content.Snapshot {
 	t.Helper()
-	snap, err := content.Current(s)
+	snap, err := content.Current(context.Background(), s)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -24,14 +24,15 @@ type Snapshot struct {
 	fetch func(paths ...string) error
 }
 
-// Current reads the site as this device sees it. It needs no network.
-func Current(s *site.Site) (Snapshot, error) {
+// Current reads the site as this device sees it. It needs no network. ctx also governs the reads a snapshot makes
+// later, so it must live as long as the snapshot does.
+func Current(ctx context.Context, s *site.Site) (Snapshot, error) {
 	rev, main, err := s.Published()
 	if err != nil {
 		return Snapshot{}, err
 	}
 	// The config and settings are read on every snapshot, so they are fetched here, not on first use.
-	if err := s.Fetch(context.Background(), rev, schema.ConfigPaths()...); err != nil {
+	if err := s.Fetch(ctx, rev, schema.ConfigPaths()...); err != nil {
 		return Snapshot{}, err
 	}
 	drafts, err := s.Drafts()
@@ -41,7 +42,7 @@ func Current(s *site.Site) (Snapshot, error) {
 	return Snapshot{
 		Main: main, Rev: rev.String(), Drafts: drafts,
 		fetch: func(paths ...string) error {
-			return s.Fetch(context.Background(), rev, paths...)
+			return s.Fetch(ctx, rev, paths...)
 		},
 	}, nil
 }

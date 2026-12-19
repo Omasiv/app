@@ -95,7 +95,7 @@ func ExploreFollow(dataDir, feedsJSON, folder string) *Reply {
 		return failureReply(err)
 	}
 	added := 0
-	err = subscriptions.Change(r, "Follow feeds from Explore", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+	err = subscriptions.Change(context.Background(), r, "Follow feeds from Explore", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
 		next, n, err := explore.Follow(cur, feeds, folder)
 		added = n
 		return next, err
