@@ -4,6 +4,7 @@ enum OnboardingLayoutScreen: LayoutScreen {
     case welcome
     case deviceSignIn
     case tokenSignIn
+    case addSite
 }
 
 enum OnboardingLayouts {
@@ -29,6 +30,14 @@ enum OnboardingLayouts {
             .phone: FamilyLayout(landscape: .single, portrait: .single),
             .book: FamilyLayout(landscape: .centred(maxWidth: 440), portrait: .centred(maxWidth: 440)),
             .tablet: FamilyLayout(landscape: .centred(maxWidth: 440), portrait: .centred(maxWidth: 440)),
+        ],
+        // Add site is a list-to-detail screen: the repositories on one side, the site fields on the other. The book
+        // splits at the hinge and the full-open fold and iPad take a one-third sidebar (ADR 0105).
+        .addSite: [
+            .mac: FamilyLayout(landscape: .split(.fraction(0.5)), portrait: .single),
+            .phone: FamilyLayout(landscape: .single, portrait: .single),
+            .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
+            .tablet: FamilyLayout(landscape: .split(.fraction(1.0 / 3.0)), portrait: .single),
         ],
     ])
 }

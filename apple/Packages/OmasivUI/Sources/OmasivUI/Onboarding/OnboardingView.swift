@@ -38,7 +38,7 @@ public struct OnboardingView: View {
                 case .token:
                     TokenSignInView(model: model, shape: tokenSignInShape, onCancel: { step = .welcome }) { host in step = .addSite(host) }
                 case .addSite(let host):
-                    AddSiteView(model: model, host: host, twoColumns: usesTwoColumns, stacked: halvesStacked)
+                    AddSiteView(model: model, host: host, shape: addSiteShape)
                 }
             }
             .navigationTitle("Omasiv")
@@ -62,8 +62,8 @@ public struct OnboardingView: View {
             }
             #endif
             .environment(\.layoutTarget, layoutTarget)
-            .onChange(of: usesTwoColumns) { _, new in
-                hingeLog.info("layout: \(new ? "two columns" : "one column", privacy: .public), hinge open \(String(describing: hingeOpen), privacy: .public)")
+            .onChange(of: layoutTarget) { _, new in
+                hingeLog.info("target: \(String(describing: new), privacy: .public), hinge status \(String(describing: hingeStatus), privacy: .public)")
             }
         }
     }
@@ -154,27 +154,9 @@ public struct OnboardingView: View {
         }
     }
 
-    /// Whether the two-column layout applies. The hinge decides when UIKit reports it; the screen's shape is the fallback.
-    /// In portrait the two halves sit one above the other, split top and bottom. Landscape keeps them side by side.
-    private var halvesStacked: Bool {
-        usesTwoColumns && !isLandscape
-    }
-
-    private var usesTwoColumns: Bool {
-        guard sizeClass == .regular else { return false }
-        #if os(iOS)
-        if #available(iOS 27.1, *), let open = HingeReader.isOpen(hingeStatus) {
-            return open
-        }
-        #endif
-        return isLandscape
-    }
-
-    private var hingeOpen: Bool? {
-        #if os(iOS)
-        if #available(iOS 27.1, *) { return HingeReader.isOpen(hingeStatus) }
-        #endif
-        return nil
+    /// The shape the registry gives add site for this target and orientation.
+    private var addSiteShape: LayoutShape {
+        OnboardingLayouts.registry.shape(for: .addSite, target: layoutTarget, isLandscape: isLandscape) ?? .single
     }
 
     private var welcomeHeader: some View {

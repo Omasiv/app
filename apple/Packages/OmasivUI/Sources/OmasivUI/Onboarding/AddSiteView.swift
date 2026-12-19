@@ -32,19 +32,17 @@ public struct AddSiteView: View {
 
     private static let typedAddress = "typed"
 
-    /// Two halves: the repositories as a list on the left, the site fields and the action on the right.
-    let twoColumns: Bool
-    /// The halves sit one above the other (half open in portrait) rather than side by side.
-    let stacked: Bool
+    /// The layout the registry gives this screen (ADR 0105). A split puts the repositories on one side and the site fields
+    /// and the action on the other; a single column keeps the repository menu.
+    let shape: LayoutShape
 
     public init(model: AppModel, host: String? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil,
-                twoColumns: Bool = false, stacked: Bool = false) {
+                shape: LayoutShape = .single) {
         self.model = model
         self.host = host
         self.onAdded = onAdded
         self.onCancel = onCancel
-        self.twoColumns = twoColumns
-        self.stacked = stacked
+        self.shape = shape
     }
 
     private var listHost: String? { host ?? model.accounts.first?.host }
@@ -55,11 +53,10 @@ public struct AddSiteView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            if twoColumns && stacked {
-                stackedSplit
-            } else if twoColumns {
+            switch shape {
+            case .split:
                 split
-            } else {
+            case .single, .centred:
                 narrow
             }
         }
@@ -106,12 +103,13 @@ public struct AddSiteView: View {
         }
     }
 
-    /// Two halves side by side: the repository card on the left, the site fields and the action on the right.
+    /// The repository card and the site fields, laid out as the registry's split: the card takes the primary width.
     private var split: some View {
-        HStack(alignment: .top, spacing: 32) {
+        AdaptiveScreen(shape: shape) {
             repositoryCard
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
+                .padding(.leading, 32)
+                .padding(.vertical, 16)
+        } secondary: {
             VStack(spacing: 16) {
                 styled(Form {
                     siteSection
@@ -119,34 +117,10 @@ public struct AddSiteView: View {
                 })
                 actions
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.trailing, 32)
+            .padding(.vertical, 16)
         }
-        .padding(.horizontal, 32)
-        .padding(.vertical, 16)
-    }
-
-    /// Two halves, one above the other, split at the crease: the repository card on top, the site fields and the action
-    /// below. Each half takes exactly half the height, with a gutter at the crease.
-    private var stackedSplit: some View {
-        GeometryReader { proxy in
-            VStack(spacing: 0) {
-                repositoryCard
-                    .padding(.horizontal, 32)
-                    .padding(.top, 16)
-                    .frame(height: proxy.size.height / 2 - Halves.gutter)
-                    .padding(.bottom, Halves.gutter)
-
-                VStack(spacing: 12) {
-                    styled(Form {
-                        siteSection
-                        progressAndProblem
-                    })
-                    actions
-                }
-                .padding(.top, Halves.gutter)
-                .frame(height: proxy.size.height / 2)
-            }
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// The repositories in a contained card that scrolls within itself, with its heading above and its footer below.

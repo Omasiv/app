@@ -41,17 +41,6 @@ extension HingePosture {
 struct HingeReader: UIViewRepresentable {
     @Binding var status: Int?
 
-    /// Whether the hinge is open: nil when UIKit has not reported a status, true when partially or fully open.
-    static func isOpen(_ status: Int?) -> Bool? {
-        guard let status, let value = UIHinge.Status(rawValue: status) else { return nil }
-        switch value {
-        case .unknown: return nil
-        case .closed: return false
-        case .partiallyOpen, .fullyOpen: return true
-        @unknown default: return nil
-        }
-    }
-
     final class Coordinator {
         var status: Int?
         var write: (Int?) -> Void = { _ in }

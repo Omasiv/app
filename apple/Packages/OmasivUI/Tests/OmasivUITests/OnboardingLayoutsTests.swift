@@ -67,4 +67,22 @@ struct OnboardingLayoutsTests {
             }
         }
     }
+
+    @Test func addSiteOnAPhoneIsOneColumn() {
+        for isLandscape in [true, false] {
+            #expect(OnboardingLayouts.registry.shape(for: .addSite, target: .iPhone, isLandscape: isLandscape) == .single)
+        }
+    }
+
+    @Test func addSiteSplitsAListFromItsFieldsInLandscapeOnTheBookAndTablet() {
+        #expect(OnboardingLayouts.registry.shape(for: .addSite, target: .duoBook, isLandscape: true) == .split(.hinge))
+        #expect(OnboardingLayouts.registry.shape(for: .addSite, target: .duoFull, isLandscape: true) == .split(.fraction(1.0 / 3.0)))
+        #expect(OnboardingLayouts.registry.shape(for: .addSite, target: .iPad, isLandscape: true) == .split(.fraction(1.0 / 3.0)))
+    }
+
+    @Test func addSiteIsOneColumnInPortraitOnEveryTarget() {
+        for target: LayoutTarget in [.mac, .duoCover, .duoBook, .duoFull, .iPad] {
+            #expect(OnboardingLayouts.registry.shape(for: .addSite, target: target, isLandscape: false) == .single)
+        }
+    }
 }

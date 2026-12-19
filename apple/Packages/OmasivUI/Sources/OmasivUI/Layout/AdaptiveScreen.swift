@@ -49,15 +49,23 @@ public struct AdaptiveScreen<Primary: View, Secondary: View>: View {
         self.secondary = secondary()
     }
 
+    /// The clear width kept free on either side of a split's crease.
+    static var creaseGap: CGFloat { 32 }
+
     public var body: some View {
         GeometryReader { proxy in
             switch shape {
             case .single:
                 primary
             case .split:
+                // The gap is centred on the split, so neither column's content reaches the crease or the hinge.
                 HStack(spacing: 0) {
-                    primary.frame(width: shape.primaryWidth(total: proxy.size.width) ?? 0)
-                    secondary.frame(maxWidth: .infinity)
+                    primary
+                        .padding(.trailing, Self.creaseGap / 2)
+                        .frame(width: shape.primaryWidth(total: proxy.size.width) ?? 0)
+                    secondary
+                        .padding(.leading, Self.creaseGap / 2)
+                        .frame(maxWidth: .infinity)
                 }
             case .centred(let maxWidth):
                 primary
