@@ -3,6 +3,7 @@ package reader
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 )
@@ -64,8 +65,11 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 		if errors.As(err, &se) {
 			prev.ErrorStatus = se.Code
 		}
-		_ = st.SetState(s.ID, prev)
 		o.Err = err
+		if serr := st.SetState(s.ID, prev); serr != nil {
+			// The fetch failure stays the main error; the failed write is joined to it, so it is not lost.
+			o.Err = errors.Join(err, fmt.Errorf("could not record the failure for %s: %w", s.ID, serr))
+		}
 		return o
 	}
 	o.NotModified, o.Title, o.SiteURL = res.NotModified, res.Title, res.SiteURL

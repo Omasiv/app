@@ -2,9 +2,12 @@ package reader
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -113,5 +116,38 @@ func TestRefresh_recordsFailingSince(t *testing.T) {
 	state, _ = st.State(source.ID)
 	if !state.FailingSince.IsZero() || state.Failures != 0 || state.LastError != "" {
 		t.Fatalf("after success: %+v", state)
+	}
+}
+
+// A failed fetch whose failure can't be recorded must say so: the outcome carries both errors, not just the fetch one.
+func TestRefresh_reportsAFailureToRecordAFailedFetch(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "down", http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	st := NewStore(dir)
+	source := NewSource(KindFeed, srv.URL, "Notes")
+	// The state file must exist and be readable, so the read succeeds; then the directory is made read-only, so the
+	// write that records the failure fails.
+	if err := os.WriteFile(filepath.Join(dir, "state.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+
+	out := Refresh(context.Background(), st, &Fetcher{Client: srv.Client()}, []Source{source}, 1, time.Now())
+	if out[0].Err == nil {
+		t.Fatal("expected an error")
+	}
+	var se *StatusError
+	if !errors.As(out[0].Err, &se) || se.Code != http.StatusServiceUnavailable {
+		t.Fatalf("fetch error lost: %v", out[0].Err)
+	}
+	if !strings.Contains(out[0].Err.Error(), "could not record") {
+		t.Fatalf("write failure not reported: %v", out[0].Err)
 	}
 }
