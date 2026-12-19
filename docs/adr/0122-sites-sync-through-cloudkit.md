@@ -84,3 +84,18 @@ Not done:
 - **Production schema.** The debug build writes to the development environment. The record type and zone must be
   deployed to production before a release.
 - **Restore keychain (-50).** Unchanged by CloudKit; the sign-in note in ADR 0121 covers it.
+
+## Amendment (2026-12-19): the device's own list comes first
+
+With sync on and no iCloud account (a simulator, or a signed-out device) or no network, the first CloudKit call failed
+before the saved list was shown. The app then stopped at "Could not read your sites".
+
+1. The device's copy is written and shown before iCloud is contacted. An iCloud failure is kept as the model's problem,
+   which the sync settings show.
+2. A change the user makes (adding or removing a site, a deploy setting, a sign-in) succeeds once it is saved on the
+   device. The next sync sends it.
+3. Only a list that cannot be read from the device stops the app. With no saved sites, the onboarding shows.
+4. A refresh that arrives before the list is read does nothing, so it cannot replace the list with an empty one.
+   Turning sync on and "Restore from iCloud" still report a failure.
+
+Tests: `UnreachableICloudTests` (OmasivUI).

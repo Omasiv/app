@@ -61,7 +61,7 @@ public struct OmasivRootView: View {
     private var content: some View {
         if !model.loaded {
             ProgressView()
-        } else if let problem = model.problem, model.sites.isEmpty {
+        } else if model.stateUnreadable, let problem = model.problem {
             ContentUnavailableView(
                 "Could not read your sites", systemImage: "exclamationmark.triangle",
                 description: Text(problem))

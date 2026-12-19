@@ -165,3 +165,91 @@ struct LastSyncedTests {
         #expect(model.lastSynced != nil)
     }
 }
+
+/// iCloud as a device without an account, or without a network, sees it: every call fails.
+private struct UnreachableStateBacking: StateBacking {
+    struct Unreachable: LocalizedError {
+        var errorDescription: String? { "This request requires an authenticated account" }
+    }
+
+    func fetch(key: String) async throws -> StoredState { throw Unreachable() }
+    func replace(_ state: DeviceState, key: String, ifVersion: String?) async throws -> Bool { throw Unreachable() }
+}
+
+@Suite("The device's own sites work without iCloud")
+@MainActor
+struct UnreachableICloudTests {
+    /// A device that syncs, as an existing state file makes it (ADR 0110), with iCloud out of reach.
+    private func makeModel(sites: [SyncedSite]) throws -> (AppModel, URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let file = dir.appendingPathComponent("shell/device-state.json")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(DeviceState(sites: sites)).write(to: file)
+        let model = AppModel(
+            dataDir: dir, credentials: MemoryCredentialStore(),
+            signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: UnreachableStateBacking(), namespace: "test")
+        return (model, file)
+    }
+
+    private func site(_ name: String) -> SyncedSite {
+        let url = "https://github.com/a/\(name).git"
+        return SyncedSite(
+            id: SiteIdentity.id(url: url, branch: SyncedSite.defaultBranch, prefix: SyncedSite.defaultPrefix),
+            name: name, url: url, updatedAt: Date(timeIntervalSince1970: 1_000))
+    }
+
+    @Test func theSavedSitesShowAndTheProblemIsKept() async throws {
+        let (model, _) = try makeModel(sites: [site("blog")])
+        await model.load()
+        #expect(model.iCloudSync)
+        #expect(model.sites.map(\.name) == ["blog"])
+        #expect(model.problem != nil)
+        #expect(model.stateUnreadable == false)
+    }
+
+    @Test func noSavedSitesIsNotAnUnreadableList() async throws {
+        let (model, _) = try makeModel(sites: [])
+        await model.load()
+        #expect(model.sites.isEmpty)
+        #expect(model.stateUnreadable == false)
+    }
+
+    @Test func aDamagedStateFileIsAnUnreadableList() async throws {
+        let (model, file) = try makeModel(sites: [])
+        try Data("not json".utf8).write(to: file)
+        await model.load()
+        #expect(model.stateUnreadable)
+    }
+
+    @Test func aChangeIsSavedOnTheDevice() async throws {
+        let (model, file) = try makeModel(sites: [site("blog")])
+        await model.load()
+        let blog = try #require(model.sites.first)
+        try await model.setDeploy(for: blog, host: .netlify, project: "site-1", token: "t")
+        #expect(model.sites.first?.deployProject == "site-1")
+        #expect(model.problem != nil)
+        let saved = try JSONDecoder().decode(DeviceState.self, from: Data(contentsOf: file))
+        #expect(saved.sites.first?.deployProject == "site-1")
+    }
+
+    @Test func aRefreshNeverReplacesAListThatWasNotRead() async throws {
+        let (early, earlyFile) = try makeModel(sites: [site("blog")])
+        let before = try Data(contentsOf: earlyFile)
+        await early.refresh()
+        #expect(try Data(contentsOf: earlyFile) == before)
+
+        let (damaged, damagedFile) = try makeModel(sites: [])
+        try Data("not json".utf8).write(to: damagedFile)
+        await damaged.load()
+        await damaged.refresh()
+        #expect(damaged.stateUnreadable)
+        #expect(try Data(contentsOf: damagedFile) == Data("not json".utf8))
+    }
+
+    @Test func turningSyncOnStillReportsTheFailure() async throws {
+        let (model, _) = try makeModel(sites: [site("blog")])
+        await model.load()
+        await #expect(throws: (any Error).self) { try await model.setICloudSync(true) }
+    }
+}

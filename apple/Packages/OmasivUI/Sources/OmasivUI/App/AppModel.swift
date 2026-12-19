@@ -30,6 +30,8 @@ public final class AppModel {
     /// False until the state has been read and merged with iCloud.
     public private(set) var loaded = false
     public private(set) var problem: String?
+    /// True when this device's own list could not be read. A failed iCloud sync does not set it.
+    public private(set) var stateUnreadable = false
 
     public let credentials: CredentialStore
     public let signIn: SignInClient
@@ -75,6 +77,14 @@ public final class AppModel {
         try? await credentials.setSynchronizable(iCloudSync)
         do {
             state = try readLocal() ?? migratedSites()
+            stateUnreadable = false
+        } catch {
+            stateUnreadable = true
+            problem = Self.describe(error)
+            loaded = true
+            return
+        }
+        do {
             try migrateLegacyState()
             try await syncNow()
             try await migrateSiteIDs()
@@ -88,6 +98,9 @@ public final class AppModel {
     /// Merges with iCloud and publishes, so a change made on another device shows here. The app calls it when it comes
     /// to the foreground (ADR 0109).
     public func refresh() async {
+        // Until the list has been read there is nothing to merge, and saving would replace it with an empty one.
+        guard loaded else { return }
+        guard !stateUnreadable else { return await load() }
         isSyncing = true
         defer { isSyncing = false }
         do {
@@ -211,7 +224,7 @@ public final class AppModel {
             SyncedSite(
                 id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
                 branch: site.branch, prefix: site.prefix, updatedAt: Date()))
-        try await syncNow()
+        try await keepChange()
         return site
     }
 
@@ -239,7 +252,7 @@ public final class AppModel {
                 id: current.id, name: current.name, url: current.url, liveURL: current.liveURL,
                 branch: current.branch, prefix: current.prefix, deployHost: host?.rawValue,
                 deployProject: host == nil ? nil : project, updatedAt: Date()))
-        try await syncNow()
+        try await keepChange()
         healthReader.forgetDeploy(site.id)
     }
 
@@ -320,7 +333,7 @@ public final class AppModel {
         try await credentials.save(credential, host: host)
         state.upsert(
             SyncedAccount(host: host, provider: credential.provider, username: credential.username, updatedAt: Date()))
-        try await syncNow()
+        try await keepChange()
         // A sign-in made here is the fix the note asks for, so the note goes (ADR 0121).
         signInNote = nil
     }
@@ -358,15 +371,28 @@ public final class AppModel {
 
     // MARK: - State
 
-    /// Merges with iCloud, writes this device's copy, and publishes the list.
-    /// Merges with iCloud only when this device syncs (ADR 0110). Otherwise the change stays on the device.
+    /// Writes this device's copy and publishes the list, then merges with iCloud when this device syncs (ADR 0110). The
+    /// device's copy comes first, so its sites work without a network or an iCloud account.
     private func syncNow() async throws {
-        if iCloudSync {
-            state = try await deviceStore.sync(local: state)
-            lastSynced = Date()
-        }
         try writeLocal()
         publish()
+        guard iCloudSync else { return }
+        state = try await deviceStore.sync(local: state)
+        lastSynced = Date()
+        try writeLocal()
+        publish()
+    }
+
+    /// Keeps a change the user made. It has succeeded once it is on this device, so an iCloud failure is the model's
+    /// problem rather than an error: the next sync sends the change.
+    private func keepChange() async throws {
+        try writeLocal()
+        publish()
+        do {
+            try await syncNow()
+        } catch {
+            problem = Self.describe(error)
+        }
     }
 
     private var settingsFile: URL {
