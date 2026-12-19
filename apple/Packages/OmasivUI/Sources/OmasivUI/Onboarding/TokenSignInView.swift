@@ -1,0 +1,119 @@
+import OmasivKit
+import SwiftUI
+
+/// Signs in with a host, a username and a token the user has typed in. The screen is laid out through the registry
+/// (ADR 0105): one column on a phone, a centred form on the larger screens. Cancel goes back without saving.
+struct TokenSignInView: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let model: AppModel
+    /// The layout the registry gives this screen for the target and orientation.
+    var shape: LayoutShape = .single
+    let onCancel: () -> Void
+    let onSaved: (String) -> Void
+
+    @State private var hostName = ""
+    @State private var username = ""
+    @State private var token = ""
+    @State private var problem: String?
+
+    private var canSave: Bool {
+        !hostName.isEmpty && !username.isEmpty && !token.isEmpty
+    }
+
+    /// The width of the form column: the full width on a compact screen, a centred column otherwise.
+    private var maxWidth: CGFloat? {
+        switch shape {
+        case .single: sizeClass == .compact ? nil : 440
+        case .centred(let width): width
+        case .split: 440
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Use an access token")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(Palette.text)
+                    Text(
+                        "For a git host without a sign-in here. The token is kept in the keychain on this device, never in the site's files."
+                    )
+                    .font(.body)
+                    .foregroundStyle(Palette.muted)
+                }
+                fields
+                if let problem {
+                    Text(problem)
+                        .font(.callout)
+                        .foregroundStyle(Palette.red)
+                }
+                saveButton
+            }
+            .frame(maxWidth: maxWidth ?? .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .background(Palette.page.ignoresSafeArea())
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shape)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", action: onCancel)
+            }
+        }
+    }
+
+    /// The three entries in one rounded group, with hairlines between them.
+    private var fields: some View {
+        VStack(spacing: 0) {
+            TextField("Host, for example git.example.com", text: $hostName)
+                .plainEntry()
+                .padding(16)
+            Divider().overlay(Palette.line).padding(.leading, 16)
+            TextField("Username", text: $username)
+                .plainEntry()
+                .padding(16)
+            Divider().overlay(Palette.line).padding(.leading, 16)
+            SecureField("Access token", text: $token)
+                .padding(16)
+        }
+        .foregroundStyle(Palette.text)
+        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var saveButton: some View {
+        Button {
+            Task { await save() }
+        } label: {
+            Text("Save and continue")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(!canSave)
+    }
+
+    private func save() async {
+        let host = hostName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        do {
+            try await model.saveCredential(
+                GitCredential(
+                    provider: "token", username: username.trimmingCharacters(in: .whitespacesAndNewlines), token: token),
+                host: host)
+            onSaved(host)
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+}
+
+#if DEBUG
+    #Preview("Welcome") {
+        OnboardingView(model: PreviewSupport.model())
+    }
+#endif
