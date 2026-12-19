@@ -253,6 +253,7 @@ func oauthError(body []byte) string {
 	var v struct {
 		Error string `json:"error"`
 	}
+	// Best effort: a body that is not JSON has no error code, which is the empty result the callers expect.
 	_ = json.Unmarshal(body, &v)
 	return v.Error
 }

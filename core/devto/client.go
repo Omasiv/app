@@ -121,8 +121,12 @@ func (c *Client) Create(ctx context.Context, a longform.Article, publish bool) (
 		ID  int64  `json:"id"`
 		URL string `json:"url"`
 	}
-	_ = json.Unmarshal(data, &out)
+	readErr := json.Unmarshal(data, &out)
 	if out.URL == "" {
+		if readErr != nil {
+			// The article may exist, so the caller must not link it; the read failure is kept with the sentinel.
+			return Created{}, errors.Join(ErrNoURL, fmt.Errorf("the answer could not be read: %w", readErr))
+		}
 		return Created{ID: out.ID}, ErrNoURL
 	}
 	return Created{ID: out.ID, URL: out.URL}, nil

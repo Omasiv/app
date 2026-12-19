@@ -14,6 +14,7 @@ import (
 
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/internal/testgit"
+	"github.com/Omasiv/app/core/longform"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
@@ -48,11 +49,13 @@ Hello body with [a link](/about) and ![cat](img/cat.jpg).
 
 // fakeDevto answers the key check as account user and records each article it is sent.
 type fakeDevto struct {
-	mu       sync.Mutex
-	user     string
-	key      string
-	omitURL  bool
-	articles []map[string]any
+	mu      sync.Mutex
+	user    string
+	key     string
+	omitURL bool
+	// badAnswer makes the created article's answer something that is not JSON.
+	badAnswer bool
+	articles  []map[string]any
 }
 
 func (f *fakeDevto) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -75,6 +78,10 @@ func (f *fakeDevto) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		f.articles = append(f.articles, body.Article)
 		w.WriteHeader(http.StatusCreated)
+		if f.badAnswer {
+			_, _ = w.Write([]byte("<html>gateway</html>"))
+			return
+		}
 		if f.omitURL {
 			_ = json.NewEncoder(w).Encode(map[string]any{"id": 7})
 			return
@@ -312,3 +319,18 @@ func TestADraftStopsThePost(t *testing.T) {
 }
 
 var _ = repo.ErrNotFound
+
+// An article that was created but whose answer cannot be read is reported with the read failure, and it is still an
+// article without an address, so nothing is linked.
+func TestAnUnreadableAnswerIsReportedWithItsCause(t *testing.T) {
+	f := &fakeDevto{user: "alice", key: "k", badAnswer: true}
+	ts := httptest.NewTLSServer(f)
+	defer ts.Close()
+	_, err := newTestClient(ts, "k").Create(context.Background(), longform.Article{Title: "Hello", Markdown: "x"}, false)
+	if !errors.Is(err, ErrNoURL) {
+		t.Fatalf("err = %v, want ErrNoURL", err)
+	}
+	if !strings.Contains(err.Error(), "could not be read") {
+		t.Fatalf("the read failure is missing from %q", err)
+	}
+}
