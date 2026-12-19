@@ -9,11 +9,22 @@ public struct SiteListView: View {
     /// Opens a site: the sidebar selects its overview.
     let onOpen: (UUID) -> Void
 
+    /// The list's measured width. Below `compactWidth` the table gives way to rows with the counts on a line of their own.
+    @State private var compact = false
+
     public init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void) {
         self.model = model
         self.onAdd = onAdd
         self.onOpen = onOpen
     }
+
+    /// The table needs about 440pt with the list's insets: the counts (200pt), the badge, and room for the title.
+    static let compactWidth: CGFloat = 440
+
+    static func isCompact(width: CGFloat) -> Bool {
+        width < compactWidth
+    }
+
 
     public var body: some View {
         let groups = SiteGroups.make(sites: model.sites, health: model.health, deploy: model.deploy)
@@ -22,16 +33,19 @@ public struct SiteListView: View {
                 Section {
                     ForEach(group.sites) { site in
                         Button { onOpen(site.id) } label: {
-                            SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id])
+                            SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
                         }
                         .buttonStyle(.plain)
+                        .listRowBackground(Palette.sunk)
                     }
                 } header: {
-                    SectionHeader(title: group.title)
+                    SectionHeader(title: group.title, compact: compact)
                 }
             }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .background(Palette.page.ignoresSafeArea())
         .navigationTitle("Sites")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -51,21 +65,32 @@ public struct SiteListView: View {
             }
         }
         .task { await model.refreshHealth() }
+        .background {
+            GeometryReader { proxy in
+                Color.clear.task(id: proxy.size.width) { compact = Self.isCompact(width: proxy.size.width) }
+            }
+        }
     }
 }
 
-/// A section title with the column names, so the numbers in each row have a heading.
+/// A section title with the column names, so the numbers in each row have a heading. In a narrow list only the title
+/// shows, since each row labels its own counts.
 struct SectionHeader: View {
     let title: String
+    var compact = false
 
     var body: some View {
-        HStack {
+        if compact {
             Text(title)
-            Spacer()
-            HStack(spacing: 0) {
-                Text("Drafts").frame(width: Columns.drafts, alignment: .trailing)
-                Text("Conflicts").frame(width: Columns.conflicts, alignment: .trailing)
-                Text("Health").frame(width: Columns.health, alignment: .trailing)
+        } else {
+            HStack {
+                Text(title)
+                Spacer()
+                HStack(spacing: 0) {
+                    Text("Drafts").frame(width: Columns.drafts, alignment: .trailing)
+                    Text("Conflicts").frame(width: Columns.conflicts, alignment: .trailing)
+                    Text("Health").frame(width: Columns.health, alignment: .trailing)
+                }
             }
         }
     }
@@ -82,27 +107,41 @@ struct SiteRow: View {
     let site: Site
     let health: SiteHealth?
     let deploy: DeployHealth?
+    /// In a narrow list the counts sit on a line under the host, labelled, instead of in columns to the right.
+    var compact = false
 
     var body: some View {
         HStack(spacing: 12) {
             SiteBadge(name: site.name)
             VStack(alignment: .leading, spacing: 2) {
-                Text(site.name)
-                    .font(.body.weight(.medium))
-                Text(site.host.isEmpty ? site.url : site.host)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let deployLine {
-                    Text(deployLine.text)
-                        .font(.caption)
-                        .foregroundStyle(deployLine.failed ? .red : .secondary)
-                        .lineLimit(1)
+                labels
+                if compact {
+                    compactCounts
                 }
             }
             Spacer()
-            counts
+            if !compact {
+                counts
+            }
         }
         .padding(.vertical, 4)
+    }
+
+    /// The name, the host and the last deploy.
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(site.name)
+                .font(.body.weight(.medium))
+            Text(site.host.isEmpty ? site.url : site.host)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let deployLine {
+                Text(deployLine.text)
+                    .font(.caption)
+                    .foregroundStyle(deployLine.failed ? .red : .secondary)
+                    .lineLimit(1)
+            }
+        }
     }
 
     /// The last deploy on the publish branch, as one line under the host. Nil for a site with no deploy host.
@@ -123,6 +162,24 @@ struct SiteRow: View {
             return (reason, false)
         case nil:
             return ("Deploy not checked", false)
+        }
+    }
+
+    /// The counts on one labelled line, for a list too narrow for the table.
+    @ViewBuilder
+    private var compactCounts: some View {
+        if case .measured(let status)? = health {
+            HStack(spacing: 10) {
+                Text("\(status.drafts) drafts")
+                Text("\(status.conflicts) conflicts")
+                    .foregroundStyle(status.conflicts > 0 ? .red : .secondary)
+                Text("\(status.issues) to fix")
+                    .foregroundStyle(status.issues > 0 ? .orange : .secondary)
+            }
+            .font(.caption.monospacedDigit())
+            .lineLimit(1)
+        } else {
+            counts
         }
     }
 

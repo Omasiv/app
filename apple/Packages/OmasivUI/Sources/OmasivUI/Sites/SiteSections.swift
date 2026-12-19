@@ -60,40 +60,61 @@ struct EntriesView: View {
 
 /// The site's health issues, as the overview counts them (ADR 0063).
 struct HealthView: View {
+    /// In the iPad's sidebar layout (ADR 0107) the split view gives the page its column.
+    var inSidebarLayout = false
+
     let model: AppModel
     let site: Site
 
     @State private var overview: SiteOverview?
     @State private var problem: String?
+    /// Whether the site's clone is on this device. Until it is, the health cannot be read.
+    @State private var cloned = true
 
     var body: some View {
-        List {
-            if let problem {
-                Section { Text(problem).foregroundStyle(Palette.red) }
-            }
-            if let overview {
-                if overview.issues.isEmpty {
-                    Section { Text("No health issues.").foregroundStyle(.secondary) }
-                } else {
-                    Section("\(overview.issues.count) to fix") {
-                        ForEach(Array(overview.issues.enumerated()), id: \.offset) { _, issue in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(issue.title.isEmpty ? issue.file : issue.title)
-                                Text(issue.detail).font(.caption).foregroundStyle(.secondary)
+        Group {
+            if cloned {
+                List {
+                    if let problem {
+                        Section { Text(problem).foregroundStyle(Palette.red) }
+                            .listRowBackground(Palette.sunk)
+                    }
+                    if let overview {
+                        if overview.issues.isEmpty {
+                            Section { Text("No health issues.").foregroundStyle(.secondary) }
+                                .listRowBackground(Palette.sunk)
+                        } else {
+                            Section("\(overview.issues.count) to fix") {
+                                ForEach(Array(overview.issues.enumerated()), id: \.offset) { _, issue in
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(issue.title.isEmpty ? issue.file : issue.title)
+                                        Text(issue.detail).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    .listRowBackground(Palette.sunk)
+                                }
                             }
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
+            } else {
+                NotClonedView(model: model, site: site) { Task { await load() } }
             }
         }
+        .registryLayout(SiteLayoutScreen.health, in: SiteLayouts.registry, inSidebarLayout: inSidebarLayout)
         #if os(macOS)
         .navigationTitle("Health")
+        #endif
+        #if os(iOS)
+        .modifier(SidebarPageTitle(title: "Health", active: inSidebarLayout))
         #endif
         .task { await load() }
         .refreshable { await load() }
     }
 
     private func load() async {
+        cloned = model.client.hasClone(site)
+        guard cloned else { return }
         problem = nil
         do {
             overview = try await model.client.overview(site)
@@ -105,6 +126,9 @@ struct HealthView: View {
 
 /// The last build on the publish branch, from the site's deploy host (ADR 0103).
 struct DeploysView: View {
+    /// In the iPad's sidebar layout (ADR 0107) the split view gives the page its column.
+    var inSidebarLayout = false
+
     let model: AppModel
     let site: Site
 
@@ -117,34 +141,44 @@ struct DeploysView: View {
                 Section {
                     Text("This site has no deploy host. Set one in Settings.").foregroundStyle(.secondary)
                 }
+                .listRowBackground(Palette.sunk)
             } else if let health {
                 switch health {
                 case .status(let s) where s.known:
                     Section("Last build of \(site.branch)") {
-                        LabeledContent("Status", value: s.statusTitle)
-                        LabeledContent("Stage", value: s.stage)
+                        LabeledContent("Status", value: s.statusTitle).listRowBackground(Palette.sunk)
+                        LabeledContent("Stage", value: s.stage).listRowBackground(Palette.sunk)
                         if !s.commitMessage.isEmpty {
-                            LabeledContent("Commit", value: s.commitMessage)
+                            LabeledContent("Commit", value: s.commitMessage).listRowBackground(Palette.sunk)
                         }
                         if !s.commitHash.isEmpty {
-                            LabeledContent("Commit hash", value: String(s.commitHash.prefix(7)))
+                            LabeledContent("Commit hash", value: String(s.commitHash.prefix(7))).listRowBackground(Palette.sunk)
                         }
                         if !s.createdAt.isEmpty {
-                            LabeledContent("Built", value: s.createdAt)
+                            LabeledContent("Built", value: s.createdAt).listRowBackground(Palette.sunk)
                         }
                         if let url = URL(string: s.url), !s.url.isEmpty {
-                            Link("Open the build", destination: url)
+                            Link("Open the build", destination: url).listRowBackground(Palette.sunk)
                         }
                     }
                 case .status(let s):
-                    Section { Text(s.message.isEmpty ? "No builds of \(site.branch) yet." : s.message).foregroundStyle(.secondary) }
+                    Section {
+                        Text(s.message.isEmpty ? "No builds of \(site.branch) yet." : s.message).foregroundStyle(.secondary)
+                    }
+                    .listRowBackground(Palette.sunk)
                 case .unavailable(let reason):
                     Section { Text(reason).foregroundStyle(Palette.red) }
+                        .listRowBackground(Palette.sunk)
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry, inSidebarLayout: inSidebarLayout)
         #if os(macOS)
         .navigationTitle("Deploys")
+        #endif
+        #if os(iOS)
+        .modifier(SidebarPageTitle(title: "Deploys", active: inSidebarLayout))
         #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -247,3 +281,22 @@ struct SiteSettingsView: View {
         }
     }
 }
+
+#if os(iOS)
+/// The title of a page that the iPad's sidebar layout shows on its own: large and left-aligned (ADR 0107). Elsewhere
+/// the page keeps the site's title, which the overview sets.
+private struct SidebarPageTitle: ViewModifier {
+    let title: String
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.large)
+        } else {
+            content
+        }
+    }
+}
+#endif

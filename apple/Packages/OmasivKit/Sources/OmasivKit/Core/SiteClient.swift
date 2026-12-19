@@ -1,5 +1,8 @@
 import Foundation
 import OmasivCore
+import os
+
+private let cloneLog = Logger(subsystem: "com.omasiv", category: "clone")
 
 /// A progress step of a long operation (clone, fetch). done and total count objects; total is 0 when unknown.
 public struct SyncProgress: Equatable, Sendable {
@@ -29,21 +32,44 @@ public actor SiteClient {
     }
 
     /// The folder the site's clone lives in.
-    public func folder(for site: Site) -> URL {
+    public nonisolated func folder(for site: Site) -> URL {
         dataDir
             .appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
             .appendingPathComponent("clones", isDirectory: true)
             .appendingPathComponent(site.id.uuidString, isDirectory: true)
     }
 
-    /// Clones the site. Its folder must not exist yet.
+    /// Whether the site's clone is on this device. A site synced from another device has none until it is cloned here.
+    /// An empty folder is not a clone: it is only the place the clone is written into.
+    public nonisolated func hasClone(_ site: Site) -> Bool {
+        let entries = try? FileManager.default.contentsOfDirectory(atPath: folder(for: site).path)
+        return !(entries ?? []).isEmpty
+    }
+
+    /// Clones the site into its folder. Logs the folder's state before and after, to find where an on-device clone fails.
     public func clone(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
         let (user, token) = try await auth(for: site.host)
         let dir = folder(for: site).path
+        cloneLog.info("clone start: dir=\(dir, privacy: .public) \(Self.describeFolder(dir), privacy: .public)")
         let events = ProgressForwarder(progress)
-        try await Task.detached {
-            try CoreReply.empty(BridgeClone(site.url, dir, user, token, events))
-        }.value
+        do {
+            try await Task.detached {
+                try CoreReply.empty(BridgeClone(site.url, dir, user, token, events))
+            }.value
+        } catch {
+            cloneLog.error("clone failed: dir=\(dir, privacy: .public) \(Self.describeFolder(dir), privacy: .public) error=\(String(describing: error), privacy: .public)")
+            throw error
+        }
+    }
+
+    /// What the device reports about a path: whether it exists, is a folder, and what the parent folder holds.
+    private nonisolated static func describeFolder(_ path: String) -> String {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        let exists = fm.fileExists(atPath: path, isDirectory: &isDir)
+        let parent = (path as NSString).deletingLastPathComponent
+        let parentItems = (try? fm.contentsOfDirectory(atPath: parent))?.count ?? -1
+        return "exists=\(exists) isDir=\(isDir.boolValue) parentItems=\(parentItems)"
     }
 
     /// Brings the clone up to date with its origin.

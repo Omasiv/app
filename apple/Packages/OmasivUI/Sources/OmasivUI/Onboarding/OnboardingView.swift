@@ -7,10 +7,10 @@ public struct OnboardingView: View {
     /// a phone) gets regular buttons so the actions fit under the content.
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The target the root view resolved, with the hinge posture (ADR 0105).
+    @Environment(\.layoutTarget) private var layoutTarget
     /// True when the screen is wider than it is tall, as a folded device is when it is open in landscape.
     @State private var isLandscape = false
-    /// UIKit's hinge status as a raw value, nil until it reports one. Only folding iPhones report it.
-    @State private var hingeStatus: Int?
 
     enum Step: Hashable {
         case welcome
@@ -53,17 +53,8 @@ public struct OnboardingView: View {
                     }
                 }
             }
-            #if os(iOS)
-            .background {
-                if #available(iOS 27.1, *) {
-                    HingeReader(status: $hingeStatus)
-                        .frame(width: 0, height: 0)
-                }
-            }
-            #endif
-            .environment(\.layoutTarget, layoutTarget)
             .onChange(of: layoutTarget) { _, new in
-                hingeLog.info("target: \(String(describing: new), privacy: .public), hinge status \(String(describing: hingeStatus), privacy: .public)")
+                hingeLog.info("target: \(String(describing: new), privacy: .public)")
             }
         }
     }
@@ -99,18 +90,6 @@ public struct OnboardingView: View {
     /// The shape the registry gives device sign-in for this target and orientation.
     private var signInShape: LayoutShape {
         OnboardingLayouts.registry.shape(for: .deviceSignIn, target: layoutTarget, isLandscape: isLandscape) ?? .single
-    }
-
-    /// The target this screen is laid out for: the platform, and the hinge posture where UIKit reports one.
-    private var layoutTarget: LayoutTarget {
-        LayoutTarget.resolve(platform: LayoutPlatform.current, posture: hingePosture)
-    }
-
-    private var hingePosture: HingePosture {
-        #if os(iOS)
-        if #available(iOS 27.1, *) { return HingePosture(hingeStatus: hingeStatus) }
-        #endif
-        return .none
     }
 
     private func singleColumnWelcome(maxWidth: CGFloat?) -> some View {

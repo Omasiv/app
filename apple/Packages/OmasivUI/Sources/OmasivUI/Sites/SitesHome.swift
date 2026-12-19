@@ -31,9 +31,10 @@ public struct SitesHome: View {
     @State private var tokenSignIn = false
     /// The site's collections, for its sidebar sections.
     @State private var collections: [OmasivKit.Collection] = []
-    /// Landscape with a regular width: a folded phone held open. The sites sit on the left half, the site on the right.
-    @State private var wideLayout = false
+    /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
+    @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var isLandscape = false
 
     /// The width of the whole window, which the sidebar's percentages are taken from.
     @State private var windowWidth: CGFloat = 1000
@@ -64,9 +65,15 @@ public struct SitesHome: View {
         selectedSiteID.flatMap { id in model.sites.first { $0.id == id } }
     }
 
+    /// The iPad uses the Mac's sidebar layout (ADR 0107) at regular width. A narrow iPad window (an iPhone-width
+    /// window) uses the iPhone layout. The iPhone and the Duo keep the tabs and the registry.
     public var body: some View {
         #if os(iOS)
-        phoneBody
+        if LayoutPlatform.current == .pad && sizeClass == .regular {
+            splitBody
+        } else {
+            phoneBody
+        }
         #else
         splitBody
         #endif
@@ -156,30 +163,32 @@ public struct SitesHome: View {
         .background {
             GeometryReader { proxy in
                 Color.clear.task(id: proxy.size) {
-                    wideLayout = proxy.size.width > proxy.size.height && sizeClass == .regular
+                    isLandscape = proxy.size.width > proxy.size.height
                 }
             }
         }
     }
 
-    /// Landscape on a folded phone: the sites list on the left half, the detail on the right half.
-    /// Each half is exactly half the width, clipped, so a wide row in either one cannot push the other past the hinge.
+    /// The shape the registry gives the sites list for this target and orientation.
+    private var siteListShape: LayoutShape {
+        SitesLayouts.registry.shape(for: .siteList, target: layoutTarget, isLandscape: isLandscape) ?? .single
+    }
+
+    private var isSplit: Bool {
+        if case .split = siteListShape { return true }
+        return false
+    }
+
+    /// The sites list beside the detail in a split. The list takes the registry's primary width and the detail the rest,
+    /// with a gap centred on the crease. Each side is clipped, so a wide row cannot push the other across the hinge.
     private func wideSplit<Detail: View>(@ViewBuilder _ detail: () -> Detail) -> some View {
-        let detailView = detail()
-        return GeometryReader { proxy in
-            let half = (proxy.size.width - 1) / 2
-            HStack(spacing: 0) {
-                SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
-                    .padding(.trailing, Halves.gutter)
-                    .frame(width: half, height: proxy.size.height)
-                    .clipped()
-                Divider()
-                detailView
-                    .padding(.leading, Halves.gutter)
-                    .frame(width: half, height: proxy.size.height)
-                    .clipped()
-            }
+        AdaptiveScreen(shape: siteListShape) {
+            SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
+                .clipped()
+        } secondary: {
+            detail().clipped()
         }
+        .background(Palette.page.ignoresSafeArea())
     }
 
     /// Closes the open site, which brings back the app's tabs. In the landscape split it leaves the sites list with its
@@ -195,17 +204,22 @@ public struct SitesHome: View {
     /// A site's page: alone in portrait, beside the sites list in the landscape split.
     @ViewBuilder
     private func sitePage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        if wideLayout {
-            wideSplit(content)
-        } else {
-            content()
+        Group {
+            if isSplit {
+                wideSplit(content)
+            } else {
+                content()
+            }
         }
+        #if os(iOS)
+        .toolbarBackground(Palette.page, for: .navigationBar)
+        #endif
     }
 
     private var appTabs: some View {
         TabView {
             NavigationStack {
-                if wideLayout {
+                if isSplit {
                     wideSplit {
                         ContentUnavailableView("Choose a site", systemImage: "square.stack",
                                                description: Text("The site you open shows here."))
@@ -214,6 +228,9 @@ public struct SitesHome: View {
                     SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
                 }
             }
+            #if os(iOS)
+            .toolbarBackground(Palette.page, for: .navigationBar)
+            #endif
             .tabItem { Label("Sites", systemImage: "square.stack") }
 
             NavigationStack {
@@ -226,6 +243,9 @@ public struct SitesHome: View {
             }
             .tabItem { Label("Account", systemImage: "person.crop.circle") }
         }
+        #if os(iOS)
+        .toolbarBackground(Palette.page, for: .tabBar)
+        #endif
     }
 
     /// The open site's tabs. Overview leads back to the Sites tab. Health and Deploys are still reached from its rows.
@@ -256,6 +276,9 @@ public struct SitesHome: View {
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }
+        #if os(iOS)
+        .toolbarBackground(Palette.page, for: .tabBar)
+        #endif
         .task(id: site.id) {
             selection = .site(site.id, .overview)
             await loadCollections()
@@ -363,14 +386,14 @@ public struct SitesHome: View {
     private func siteSection(_ site: Site, _ section: SiteSection) -> some View {
         switch section {
         case .overview:
-            SiteOverviewView(model: model, site: site)
+            SiteOverviewView(model: model, site: site, inSidebarLayout: true)
         case .collection(let name):
             EntriesView(model: model, site: site, collection: name,
                         title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
         case .health:
-            HealthView(model: model, site: site)
+            HealthView(inSidebarLayout: true, model: model, site: site)
         case .deploys:
-            DeploysView(model: model, site: site)
+            DeploysView(inSidebarLayout: true, model: model, site: site)
         case .settings:
             SiteSettingsView(model: model, site: site)
         }
@@ -399,10 +422,20 @@ struct SiteCard: View {
     let sites: [Site]
     let onSelect: (UUID) -> Void
 
-    @State private var choosing = false
-
     var body: some View {
-        Button { choosing = true } label: {
+        Menu {
+            ForEach(sites) { other in
+                Button {
+                    onSelect(other.id)
+                } label: {
+                    if other.id == site.id {
+                        Label(other.name, systemImage: "checkmark")
+                    } else {
+                        Text(other.name)
+                    }
+                }
+            }
+        } label: {
             HStack(spacing: 10) {
                 SiteBadge(name: site.name, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
@@ -425,54 +458,5 @@ struct SiteCard: View {
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-        .popover(isPresented: $choosing, arrowEdge: .trailing) {
-            SitePicker(sites: sites, selectedID: site.id) { id in
-                choosing = false
-                onSelect(id)
-            }
-        }
-    }
-}
-
-/// The sites to switch to, in the card's popover. The current site has a checkmark. It sizes to its rows and scrolls
-/// only when there are many sites.
-struct SitePicker: View {
-    let sites: [Site]
-    let selectedID: UUID?
-    let onSelect: (UUID) -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(sites) { site in
-                    Button { onSelect(site.id) } label: {
-                        HStack(spacing: 10) {
-                            SiteBadge(name: site.name, size: 24)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(site.name)
-                                    .lineLimit(1)
-                                Text(site.host.isEmpty ? site.url : site.host)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 12)
-                            Image(systemName: "checkmark")
-                                .font(.caption.weight(.semibold))
-                                .opacity(site.id == selectedID ? 1 : 0)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(6)
-        }
-        .frame(width: 240)
-        .frame(maxHeight: 360)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

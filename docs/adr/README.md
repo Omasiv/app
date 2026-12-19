@@ -112,3 +112,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0104](0104-activity-log-kept-by-the-shell.md) | Activity log kept on the device by the shell | accepted | 2026-12-18 |
 | [0105](0105-adaptive-layouts-per-screen-and-target.md) | Adaptive layouts per screen and target, from one registry | accepted | 2026-12-19 |
 | [0106](0106-full-clone-with-blobs-on-device.md) | Full clone with blobs on device, superseding the partial clone | accepted | 2026-12-19 |
+| [0107](0107-ipad-uses-the-mac-sidebar.md) | The iPad uses the Mac's sidebar layout, amending ADR 0105 for the iPad target | accepted | 2026-12-19 |

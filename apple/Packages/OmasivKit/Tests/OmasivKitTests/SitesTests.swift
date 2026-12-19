@@ -45,6 +45,17 @@ struct SitesTests {
         }
     }
 
+    @Test func aSiteIsOnThisDeviceOnlyOnceItsFolderIsThere() throws {
+        let client = SiteClient(dataDir: tempDir(), credentials: MemoryCredentialStore(),
+                                signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""))
+        let site = Site(name: "Blog", url: "file:///nonexistent/blog.git")
+        #expect(client.hasClone(site) == false)
+        try FileManager.default.createDirectory(at: client.folder(for: site), withIntermediateDirectories: true)
+        #expect(client.hasClone(site) == false)
+        try Data().write(to: client.folder(for: site).appendingPathComponent("HEAD"))
+        #expect(client.hasClone(site))
+    }
+
     @Test func aSiteWithoutACloneHasNoOverview() async throws {
         let client = SiteClient(dataDir: tempDir(), credentials: MemoryCredentialStore(),
                                 signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""))

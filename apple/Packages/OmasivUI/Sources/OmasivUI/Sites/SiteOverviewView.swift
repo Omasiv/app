@@ -6,20 +6,26 @@ import SwiftUI
 public struct SiteOverviewView: View {
     let model: AppModel
     let site: Site
+    /// On the iPad's sidebar layout the sidebar holds Health and Deploys, so the page switch is not shown and the
+    /// title is large and left-aligned (ADR 0107).
+    var inSidebarLayout = false
 
     @State private var overview: SiteOverview?
     @State private var progress: SyncProgress?
     @State private var problem: String?
     @State private var busy = false
+    /// Whether the site's clone is on this device. Until it is, the pages cannot be read.
+    @State private var cloned = true
     @State private var showingActivity = false
     /// The window's width. Below `wideWidth` the activity is a collapsed card that opens a sheet.
     @State private var width: CGFloat = 1000
 
     private static let wideWidth: CGFloat = 640
 
-    public init(model: AppModel, site: Site) {
+    public init(model: AppModel, site: Site, inSidebarLayout: Bool = false) {
         self.model = model
         self.site = site
+        self.inSidebarLayout = inSidebarLayout
     }
 
     /// The pages in the overview. On a phone they are the segments of a control at the top; the Mac shows only the overview,
@@ -44,13 +50,15 @@ public struct SiteOverviewView: View {
         Group {
             #if os(iOS)
             // The control is pinned under the navigation bar; the page scrolls beneath it.
-            content
-                #if os(iOS)
-                .modifier(SoftTopEdge())
-                #endif
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    pageTabs
-                }
+            if inSidebarLayout {
+                content
+            } else {
+                content
+                    .modifier(SoftTopEdge())
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        pageTabs
+                    }
+            }
             #else
             content
             #endif
@@ -65,7 +73,7 @@ public struct SiteOverviewView: View {
         }
         .navigationTitle(site.name)
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(inSidebarLayout ? .large : .inline)
         #endif
         .toolbar {
             // Deploys has its own refresh, so Fetch is offered only on the overview page.
@@ -113,17 +121,26 @@ public struct SiteOverviewView: View {
 
     @ViewBuilder
     private var content: some View {
+        if cloned {
+            pageContent
+        } else {
+            NotClonedView(model: model, site: site) { Task { await load() } }
+        }
+    }
+
+    @ViewBuilder
+    private var pageContent: some View {
         #if os(iOS)
         switch page {
         case .overview:
-            overviewScroll
+            overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry, inSidebarLayout: inSidebarLayout)
         case .health:
             HealthView(model: model, site: site)
         case .deploys:
             DeploysView(model: model, site: site)
         }
         #else
-        overviewScroll
+        overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
         #endif
     }
 
@@ -328,6 +345,8 @@ public struct SiteOverviewView: View {
 
     /// Reads the overview on this device. Fetching from the origin is a separate step.
     private func load() async {
+        cloned = model.client.hasClone(site)
+        guard cloned else { return }
         problem = nil
         do {
             overview = try await model.client.overview(site)
