@@ -70,7 +70,7 @@ func (e cfEnvelope) check() error {
 
 const (
 	kindPages  = "pages"
-	kindWorker = "worker"
+	kindWorker = KindWorker
 )
 
 type cfRef struct{ kind, account, key string }
@@ -104,32 +104,60 @@ func (cf *Cloudflare) accounts(ctx context.Context, token string) ([]cfAccount, 
 	return out.Result, nil
 }
 
-func (cf *Cloudflare) Verify(ctx context.Context, token string) error {
+// tokenAccounts are the accounts to read: the typed one, else those the token can list. A typed account
+// gets its name when the token can list it.
+func (cf *Cloudflare) tokenAccounts(ctx context.Context, token, account string) ([]Account, error) {
 	as, err := cf.accounts(ctx, token)
+	if account != "" {
+		for _, a := range as {
+			if a.ID == account {
+				return []Account{{ID: a.ID, Name: a.Name}}, nil
+			}
+		}
+		return []Account{{ID: account, Name: account}}, nil
+	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(as) == 0 {
-		return &repo.Error{Code: repo.CodeInvalid,
-			Err: errors.New("this token can't list Cloudflare accounts; it needs Account Settings: Read")}
+		return nil, &repo.Error{Code: repo.CodeInvalid,
+			Err: errors.New("this token can't list your Cloudflare accounts; enter the account ID too")}
 	}
-	return nil
+	out := make([]Account, 0, len(as))
+	for _, a := range as {
+		out = append(out, Account(a))
+	}
+	return out, nil
 }
 
-func (cf *Cloudflare) Projects(ctx context.Context, token string) ([]Project, error) {
-	as, err := cf.accounts(ctx, token)
+func (cf *Cloudflare) Verify(ctx context.Context, token, account string) ([]Account, error) {
+	as, err := cf.tokenAccounts(ctx, token, account)
+	if err != nil {
+		return nil, err
+	}
+	// A typed account proves nothing about the token, so it is checked by listing its projects.
+	if account != "" {
+		if _, err := cf.pagesProjects(ctx, token, as[0]); err != nil {
+			return nil, err
+		}
+	}
+	return as, nil
+}
+
+func (cf *Cloudflare) Projects(ctx context.Context, token, account string) ([]Project, error) {
+	as, err := cf.tokenAccounts(ctx, token, account)
 	if err != nil {
 		return nil, err
 	}
 	var out []Project
 	for _, a := range as {
-		pages, err := cf.pagesProjects(ctx, token, a.ID)
+		pages, err := cf.pagesProjects(ctx, token, a)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, pages...)
 		// Workers need their own permissions; a token without them still lists its Pages projects.
-		if ws, err := cf.workers(ctx, token, a.ID); err == nil {
+		if ws, err := cf.workers(ctx, token, a); err == nil {
 			out = append(out, ws...)
 		}
 	}
@@ -143,7 +171,7 @@ type cfPagesProject struct {
 
 // pagesProjects walks the pages of an account's Pages projects. Pages accepts only small page
 // sizes, so the default size is used and the pages are walked, up to 20 of them.
-func (cf *Cloudflare) pagesProjects(ctx context.Context, token, account string) ([]Project, error) {
+func (cf *Cloudflare) pagesProjects(ctx context.Context, token string, account Account) ([]Project, error) {
 	var out []Project
 	for page := 1; page <= 20; page++ {
 		var resp struct {
@@ -151,7 +179,7 @@ func (cf *Cloudflare) pagesProjects(ctx context.Context, token, account string) 
 			Result []cfPagesProject `json:"result"`
 		}
 		q := url.Values{"page": {strconv.Itoa(page)}}
-		if err := cf.c.getJSON(ctx, token, cfAccountPath(account)+"/pages/projects", q, &resp); err != nil {
+		if err := cf.c.getJSON(ctx, token, cfAccountPath(account.ID)+"/pages/projects", q, &resp); err != nil {
 			return nil, err
 		}
 		if err := resp.check(); err != nil {
@@ -159,9 +187,9 @@ func (cf *Cloudflare) pagesProjects(ctx context.Context, token, account string) 
 		}
 		for _, p := range resp.Result {
 			out = append(out, Project{
-				ID:      kindPages + "/" + account + "/" + p.Name,
+				ID:      kindPages + "/" + account.ID + "/" + p.Name,
 				Name:    p.Name,
-				Account: account,
+				Account: account.Name,
 				URL:     "https://" + p.Subdomain,
 			})
 		}
@@ -177,12 +205,12 @@ type cfWorker struct {
 	Tag string `json:"tag"`
 }
 
-func (cf *Cloudflare) workers(ctx context.Context, token, account string) ([]Project, error) {
+func (cf *Cloudflare) workers(ctx context.Context, token string, account Account) ([]Project, error) {
 	var resp struct {
 		cfEnvelope
 		Result []cfWorker `json:"result"`
 	}
-	if err := cf.c.getJSON(ctx, token, cfAccountPath(account)+"/workers/scripts", nil, &resp); err != nil {
+	if err := cf.c.getJSON(ctx, token, cfAccountPath(account.ID)+"/workers/scripts", nil, &resp); err != nil {
 		return nil, err
 	}
 	if err := resp.check(); err != nil {
@@ -195,9 +223,10 @@ func (cf *Cloudflare) workers(ctx context.Context, token, account string) ([]Pro
 			tag = w.ID // the script name stands in for a missing tag
 		}
 		out = append(out, Project{
-			ID:      kindWorker + "/" + account + "/" + tag,
+			ID:      kindWorker + "/" + account.ID + "/" + tag,
 			Name:    w.ID,
-			Account: account,
+			Account: account.Name,
+			Kind:    KindWorker,
 		})
 	}
 	return out, nil

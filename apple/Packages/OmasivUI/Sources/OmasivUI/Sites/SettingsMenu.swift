@@ -1,0 +1,35 @@
+/// The settings' groups, for the sidebar of the Mac and the iPad and for the list on the iPhone and the Duo.
+enum SettingsMenu {
+    struct Item: Identifiable {
+        let route: SettingsRoute
+        let title: String
+        let symbol: String
+
+        var id: SettingsRoute { route }
+    }
+
+    struct Group: Identifiable {
+        let title: String
+        let items: [Item]
+
+        var id: String { title }
+    }
+
+    static var groups: [Group] {
+        [
+            Group(
+                title: "Accounts",
+                items: [
+                    Item(route: .accounts, title: "Git accounts", symbol: "person.crop.circle"),
+                    Item(route: .deployHosts, title: "Deploy hosts", symbol: "paperplane"),
+                ]),
+            Group(
+                title: "App",
+                items: [
+                    Item(route: .appearance, title: "Appearance", symbol: "paintpalette"),
+                    Item(route: .sync, title: "Sync & offline", symbol: "arrow.triangle.2.circlepath"),
+                    Item(route: .about, title: "About", symbol: "info.circle"),
+                ]),
+        ]
+    }
+}

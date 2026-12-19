@@ -22,7 +22,7 @@ private func site(_ name: String, host: String = "github.com") -> SyncedSite {
 }
 
 /// A store that fails the steps it is told to, as a locked keychain does.
-private actor FaultyStore: CredentialStore {
+actor FaultyStore: CredentialStore {
     private var items: [String: GitCredential]
     private var refusesSaves = false
     private var refusesRemovals = false
@@ -64,10 +64,11 @@ private actor FlakyCloud: StateBacking {
 }
 
 @MainActor
-private struct Device {
+struct Device {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     var store: any CredentialStore = MemoryCredentialStore()
     var cloud: any StateBacking = MemoryStateBacking()
+    var deployHosts: (any DeployHostReader)?
 
     /// Writes the state file an installed app has, which also means the device syncs (ADR 0110).
     func seed(_ state: DeviceState, syncs: Bool = true) throws {
@@ -82,7 +83,7 @@ private struct Device {
     func launch() async -> AppModel {
         let model = AppModel(
             dataDir: dir, credentials: store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-            cloud: cloud, namespace: "test")
+            cloud: cloud, namespace: "test", deployHosts: deployHosts)
         await model.load()
         return model
     }
@@ -371,7 +372,7 @@ struct GitAccountActionTests {
         let bob = try await model.saveCredential(credential("bob"), host: "github.com")
         let blog = try #require(model.sites.first { $0.name == "blog" })
         try await model.setAccount(bob.id, for: blog)
-        try await model.setDeploy(for: blog, host: .netlify, project: "p", token: "d")
+        try await model.setDeploy(for: blog, host: nil, token: nil, project: "", projectName: "")
         #expect(accountOf("blog", in: model) == bob.id)
     }
 

@@ -14,8 +14,12 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
     public var prefix: String
     /// The host the site deploys to (a `DeployHost` raw value), when the user set one. Optional, so older records decode.
     public var deployHost: String?
-    /// The project on that host: a Netlify site ID, a Vercel project ID or a Cloudflare Pages project name.
+    /// The project on that host, as the core takes it: the `id` of a `DeployProject`.
     public var deployProject: String?
+    /// The project's name, for display.
+    public var deployProjectName: String?
+    /// The deploy token the site uses (ADR 0126). Nil when it has none, or the user has yet to choose one.
+    public var deployTokenID: UUID?
     /// The account the site signs in with (ADR 0125). Nil when it has none, or the user has yet to choose one.
     public var accountID: UUID?
 
@@ -25,7 +29,8 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
     public init(
         id: UUID = UUID(), name: String, url: String, liveURL: String? = nil,
         branch: String = defaultBranch, prefix: String = defaultPrefix,
-        deployHost: String? = nil, deployProject: String? = nil, accountID: UUID? = nil
+        deployHost: String? = nil, deployProject: String? = nil, deployProjectName: String? = nil,
+        deployTokenID: UUID? = nil, accountID: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -35,6 +40,8 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
         self.prefix = prefix
         self.deployHost = deployHost
         self.deployProject = deployProject
+        self.deployProjectName = deployProjectName
+        self.deployTokenID = deployTokenID
         self.accountID = accountID
     }
 
@@ -48,6 +55,8 @@ public struct Site: Codable, Identifiable, Hashable, Sendable {
         prefix = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .prefix), Self.defaultPrefix)
         deployHost = try c.decodeIfPresent(String.self, forKey: .deployHost)
         deployProject = try c.decodeIfPresent(String.self, forKey: .deployProject)
+        deployProjectName = try c.decodeIfPresent(String.self, forKey: .deployProjectName)
+        deployTokenID = try c.decodeIfPresent(UUID.self, forKey: .deployTokenID)
         accountID = try c.decodeIfPresent(UUID.self, forKey: .accountID)
     }
 

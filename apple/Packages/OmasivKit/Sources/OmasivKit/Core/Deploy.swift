@@ -13,19 +13,36 @@ public enum DeployHost: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .netlify: "Netlify"
         case .vercel: "Vercel"
-        case .cloudflarePages: "Cloudflare Pages"
+        case .cloudflarePages: "Cloudflare"
         }
     }
 
-    /// Where the host's token is kept. It is kept apart from the git tokens, which use the git host as the key.
-    public var credentialKey: String { "deploy:\(rawValue)" }
+    /// Where the host's token was kept while a host could have only one (ADR 0126). Builds without token records still
+    /// read it.
+    public var legacyCredentialKey: String { "deploy:\(rawValue)" }
 
-    /// What the project field asks for on this host.
-    public var projectHint: String {
+    /// The page where the user makes a token.
+    public var tokenPage: URL {
         switch self {
-        case .netlify: "Site ID"
-        case .vercel: "Project ID"
-        case .cloudflarePages: "Project name"
+        case .netlify: URL(string: "https://app.netlify.com/user/applications#personal-access-tokens")!
+        case .vercel: URL(string: "https://vercel.com/account/settings/tokens")!
+        case .cloudflarePages: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!
+        }
+    }
+
+    /// True for a Cloudflare project saved as a plain name, which the core cannot use: it needs the kind and the account.
+    public func needsProjectAgain(_ project: String) -> Bool {
+        self == .cloudflarePages && !project.hasPrefix("pages/") && !project.hasPrefix("worker/")
+    }
+
+    /// A failed call in words that name the host.
+    func explained(_ error: OmasivError) -> OmasivError {
+        switch error.code {
+        case "auth":
+            OmasivError(code: error.code, message: "\(title) refused the token. Check it and its permissions.")
+        case "network":
+            OmasivError(code: error.code, message: "Could not read from \(title): \(error.message)")
+        default: error
         }
     }
 }
@@ -54,3 +71,11 @@ extension DeployStatus {
         }
     }
 }
+
+/// Asks deploy hosts about a token. The app uses `SiteClient`, and tests use a fake.
+public protocol DeployHostReader: Sendable {
+    func deployAccounts(_ host: DeployHost, token: String, accountID: String) async throws -> [DeployAccount]
+    func deployProjects(_ host: DeployHost, token: String, accountID: String) async throws -> [DeployProject]
+}
+
+extension SiteClient: DeployHostReader {}

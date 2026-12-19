@@ -73,7 +73,7 @@ func TestNetlifyProjectsAndBuilds(t *testing.T) {
 		},
 	})
 	n := NewNetlify(srv.URL + "/api/v1")
-	ps, err := n.Projects(context.Background(), "tok")
+	ps, err := n.Projects(context.Background(), "tok", "")
 	if err != nil || len(ps) != 1 || ps[0].ID != "s1" || ps[0].URL != "https://blog.netlify.app" {
 		t.Fatalf("Projects = %+v, %v", ps, err)
 	}
@@ -100,12 +100,12 @@ func TestNetlifyLogsAreUnavailable(t *testing.T) {
 }
 
 func TestBadTokenIsAuthCode(t *testing.T) {
-	srv := fake(t, "right", map[string]any{"/api/v1/user": map[string]any{}})
-	err := NewNetlify(srv.URL+"/api/v1").Verify(context.Background(), "wrong")
+	srv := fake(t, "right", map[string]any{"/api/v1/user": map[string]any{"id": "u1"}})
+	_, err := NewNetlify(srv.URL+"/api/v1").Verify(context.Background(), "wrong", "")
 	if codeOf(err) != repo.CodeAuth {
 		t.Fatalf("Verify with a wrong token: code %q, err %v", codeOf(err), err)
 	}
-	if err := NewNetlify(srv.URL+"/api/v1").Verify(context.Background(), "right"); err != nil {
+	if _, err := NewNetlify(srv.URL+"/api/v1").Verify(context.Background(), "right", ""); err != nil {
 		t.Fatalf("Verify with the right token: %v", err)
 	}
 }
@@ -161,4 +161,49 @@ func TestVercelLogTailsStdoutAndStderr(t *testing.T) {
 
 func writeJSON(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+func TestVerifyReturnsTheUser(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		body map[string]any
+		host func(base string) Provider
+		want Account
+		code repo.Code
+	}{
+		{"netlify", "/user", map[string]any{"id": "u1", "full_name": "Alice", "email": "alice@example.com"},
+			func(b string) Provider { return NewNetlify(b) }, Account{"u1", "Alice"}, ""},
+		{"netlify with no name", "/user", map[string]any{"id": "u1", "email": "alice@example.com"},
+			func(b string) Provider { return NewNetlify(b) }, Account{"u1", "alice@example.com"}, ""},
+		{"netlify with no id", "/user", map[string]any{"full_name": "Alice"},
+			func(b string) Provider { return NewNetlify(b) }, Account{}, repo.CodeNetwork},
+		{"vercel", "/v2/user", map[string]any{"user": map[string]any{"id": "v1", "username": "alice"}},
+			func(b string) Provider { return NewVercel(b) }, Account{"v1", "alice"}, ""},
+		{"vercel with no id", "/v2/user", map[string]any{"user": map[string]any{}},
+			func(b string) Provider { return NewVercel(b) }, Account{}, repo.CodeNetwork},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := tt.host(fake(t, "tok", map[string]any{tt.path: tt.body}).URL).Verify(context.Background(), "tok", "")
+			if tt.code != "" {
+				if codeOf(err) != tt.code {
+					t.Fatalf("Verify = %+v, %v", got, err)
+				}
+				return
+			}
+			if err != nil || len(got) != 1 || got[0] != tt.want {
+				t.Fatalf("Verify = %+v, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestVercelProjectsHaveNoAccountName(t *testing.T) {
+	srv := fake(t, "tok", map[string]any{"/v10/projects": map[string]any{
+		"projects": []map[string]any{{"id": "prj_1", "name": "blog", "accountId": "acc_x"}}}})
+	ps, err := NewVercel(srv.URL).Projects(context.Background(), "tok", "")
+	if err != nil || len(ps) != 1 || ps[0].ID != "prj_1" || ps[0].Name != "blog" || ps[0].Account != "" {
+		t.Fatalf("projects = %+v, %v", ps, err)
+	}
 }

@@ -22,10 +22,13 @@ public struct GitCredential: Codable, Equatable, Sendable {
 
     /// Where a git account's sign-in is kept (ADR 0125).
     public static func key(account: UUID) -> String { "git:\(account.uuidString.lowercased())" }
+
+    /// Where a deploy token is kept (ADR 0126). The provider of such an item is "deploy".
+    public static func key(deployToken: UUID) -> String { "deploy:\(deployToken.uuidString.lowercased())" }
 }
 
-/// Keeps each sign-in under a key: `GitCredential.key(account:)` for a git account, `DeployHost.credentialKey` for a
-/// deploy host.
+/// Keeps each sign-in under a key: `GitCredential.key(account:)` for a git account, `key(deployToken:)` for a
+/// deploy token.
 public protocol CredentialStore: Sendable {
     func load(key: String) async throws -> GitCredential?
     func save(_ credential: GitCredential, key: String) async throws

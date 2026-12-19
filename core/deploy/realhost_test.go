@@ -19,10 +19,10 @@ func realHost(t *testing.T, p Provider, envName string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	if err := p.Verify(ctx, token); err != nil {
+	if _, err := p.Verify(ctx, token, ""); err != nil {
 		t.Fatalf("%s Verify: %v", p.Name(), err)
 	}
-	ps, err := p.Projects(ctx, token)
+	ps, err := p.Projects(ctx, token, "")
 	if err != nil {
 		t.Fatalf("%s Projects: %v", p.Name(), err)
 	}

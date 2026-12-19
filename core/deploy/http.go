@@ -3,6 +3,7 @@ package deploy
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -66,4 +67,19 @@ func statusError(resp *http.Response) error {
 		return &repo.Error{Code: repo.CodeNetwork, Err: fmt.Errorf("host answered %s", resp.Status)}
 	}
 	return nil
+}
+
+// userAccount is the account of a host whose tokens belong to one user. An answer without an ID is an
+// error: two tokens are compared by it.
+func userAccount(id, name, email string) ([]Account, error) {
+	if id == "" {
+		return nil, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("the host did not say who the token belongs to")}
+	}
+	if name == "" {
+		name = email
+	}
+	if name == "" {
+		name = id
+	}
+	return []Account{{ID: id, Name: name}}, nil
 }

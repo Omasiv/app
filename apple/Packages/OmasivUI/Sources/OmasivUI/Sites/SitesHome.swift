@@ -444,13 +444,13 @@ public struct SitesHome: View {
                 }
             }
         }
-        Section("Accounts") {
-            Label("Git accounts", systemImage: "person.crop.circle")
-                .tag(Destination.appSettings(.accounts))
-        }
-        Section("App") {
-            Label("Sync & offline", systemImage: "arrow.triangle.2.circlepath")
-                .tag(Destination.appSettings(.sync))
+        ForEach(SettingsMenu.groups) { group in
+            Section(group.title) {
+                ForEach(group.items) { item in
+                    Label(item.title, systemImage: item.symbol)
+                        .tag(Destination.appSettings(item.route))
+                }
+            }
         }
     }
 

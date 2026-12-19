@@ -29,8 +29,13 @@ public struct OmasivRootView: View {
             .environment(\.layoutTarget, layoutTarget)
             .onChange(of: scenePhase) { _, phase in
                 // Another device may have changed the sites while this one was in the background (ADR 0109).
-                if phase == .active { Task { await model.refresh() } }
+                if phase == .active {
+                    // A window opened since then has the system's theme.
+                    model.appearance.theme.apply()
+                    Task { await model.refresh() }
+                }
             }
+            .onChange(of: model.appearance.theme, initial: true) { _, theme in theme.apply() }
     }
 
     /// The target every screen is laid out for: the window's platform (ADR 0108), and the hinge posture where UIKit

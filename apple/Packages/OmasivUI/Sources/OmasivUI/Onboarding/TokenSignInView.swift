@@ -94,13 +94,11 @@ struct TokenSignInView: View {
         Button {
             Task { await save() }
         } label: {
-            Text(replacing == nil ? "Save and continue" : "Replace token")
+            FilledPillLabel(title: replacing == nil ? "Save and continue" : "Replace token", isFullWidth: true)
                 .font(.headline)
-                .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
+        .prominentPillStyle()
         .controlSize(.large)
         .disabled(!canSave)
     }

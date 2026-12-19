@@ -198,9 +198,9 @@ public struct OnboardingView: View {
             Button {
                 step = .deviceSignIn(.github)
             } label: {
-                Text("Sign in with GitHub").frame(maxWidth: .infinity)
+                FilledPillLabel(title: "Sign in with GitHub", isFullWidth: true)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentPillStyle()
             .keyboardShortcut(.defaultAction)
 
             if sizeClass == .compact {
@@ -211,13 +211,13 @@ public struct OnboardingView: View {
                     } label: {
                         Text("GitLab").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .pillStyle()
                     Button {
                         step = .token
                     } label: {
                         Text("Access token").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .pillStyle()
                 }
             } else {
                 Button {
@@ -225,14 +225,14 @@ public struct OnboardingView: View {
                 } label: {
                     Text("Sign in with GitLab").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .pillStyle()
 
                 Button {
                     step = .token
                 } label: {
                     Text("Use an access token").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .pillStyle()
             }
 
             // Restoring is an explicit choice: it turns iCloud sync on for this device (ADR 0110).
@@ -243,7 +243,7 @@ public struct OnboardingView: View {
                     if restoring { ProgressView() } else { Text("Restore from iCloud").frame(maxWidth: .infinity) }
                 }
             }
-            .buttonStyle(.bordered)
+            .pillStyle()
             .disabled(restoring)
             // The caption says what restoring brings back, and turns into the note when iCloud had nothing (ADR 0110).
             if let restoreNote {

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/Omasiv/app/core/deploy"
@@ -167,5 +168,95 @@ func TestDeployStatusNeverPutsTheTokenInAnError(t *testing.T) {
 	}
 	if strings.Contains(r.Message, wrong) {
 		t.Fatalf("the error carries the token: %q", r.Message)
+	}
+}
+
+// deployLists serves a user and some projects for each host. It refuses any token but deployToken.
+func deployLists(t *testing.T) (srv *httptest.Server, requests *atomic.Int32) {
+	t.Helper()
+	requests = &atomic.Int32{}
+	bodies := map[string]string{
+		"/netlify/user": `{"id":"u1","full_name":"Alice"}`,
+		"/netlify/sites": `[{"id":"s2","name":"zebra","account_slug":"home"},{"id":"s1","name":"Blog","account_slug":"work"},` +
+			`{"id":"s3","name":"apple","account_slug":"Work"}]`,
+		"/vercel/v2/user":                   `{"user":{"id":"v1","username":"alice"}}`,
+		"/vercel/v10/projects":              `{"projects":[]}`,
+		"/cf/accounts":                      `{"success":true,"result":[{"id":"acc1","name":"Me"}]}`,
+		"/cf/accounts/acc1/pages/projects":  `{"success":true,"result":[{"name":"blog"}]}`,
+		"/cf/accounts/acc1/workers/scripts": `{"success":true,"result":[{"id":"api","tag":"tag1"}]}`,
+	}
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		if r.Header.Get("Authorization") != "Bearer "+deployToken {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		body, ok := bodies[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+	prev := newDeployRegistry
+	newDeployRegistry = func() *deploy.Registry {
+		return deploy.NewRegistry(deploy.NewNetlify(srv.URL+"/netlify"), deploy.NewVercel(srv.URL+"/vercel"),
+			deploy.NewCloudflare(srv.URL+"/cf"))
+	}
+	t.Cleanup(func() { newDeployRegistry = prev })
+	return srv, requests
+}
+
+func TestDeployAccountsAndProjects(t *testing.T) {
+	deployLists(t)
+	tests := []struct{ host, accounts, projects string }{
+		{"netlify", `[{"id":"u1","name":"Alice"}]`,
+			`[{"id":"s2","name":"zebra","account":"home","kind":""},{"id":"s3","name":"apple","account":"Work","kind":""},` +
+				`{"id":"s1","name":"Blog","account":"work","kind":""}]`},
+		{"vercel", `[{"id":"v1","name":"alice"}]`, `[]`},
+		{"cloudflare-pages", `[{"id":"acc1","name":"Me"}]`,
+			`[{"id":"worker/acc1/tag1","name":"api","account":"Me","kind":"worker"},` +
+				`{"id":"pages/acc1/blog","name":"blog","account":"Me","kind":""}]`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.host, func(t *testing.T) {
+			if r := DeployAccounts(tt.host, deployToken, ""); r.Code != "" || r.Value != tt.accounts {
+				t.Errorf("accounts: %q %q %s", r.Code, r.Message, r.Value)
+			}
+			if r := DeployProjects(tt.host, deployToken, ""); r.Code != "" || r.Value != tt.projects {
+				t.Errorf("projects: %q %q %s", r.Code, r.Message, r.Value)
+			}
+		})
+	}
+}
+
+func TestDeployAccountsAndProjectsFailures(t *testing.T) {
+	srv, requests := deployLists(t)
+	const wrong = "the-wrong-token-value"
+	calls := map[string]func(host, token, account string) *Reply{"accounts": DeployAccounts, "projects": DeployProjects}
+	for name, call := range calls {
+		for _, host := range []string{"netlify", "vercel", "cloudflare-pages"} {
+			r := call(host, wrong, "")
+			if r.Code != string(repo.CodeAuth) || strings.Contains(r.Message+r.DetailJSON, wrong) {
+				t.Errorf("%s on %s, refused: %q %q", name, host, r.Code, r.Message)
+			}
+		}
+		before := requests.Load()
+		if r := call("nope", deployToken, ""); r.Code != string(repo.CodeInvalid) {
+			t.Errorf("%s, unknown host: %q", name, r.Code)
+		}
+		if r := call("netlify", "", ""); r.Code != string(repo.CodeInvalid) {
+			t.Errorf("%s, no token: %q", name, r.Code)
+		}
+		if requests.Load() != before {
+			t.Errorf("%s: a bad call reached the host", name)
+		}
+	}
+	srv.Close()
+	for name, call := range calls {
+		if r := call("netlify", deployToken, ""); r.Code != string(repo.CodeNetwork) || strings.Contains(r.Message, deployToken) {
+			t.Errorf("%s, closed server: %q %q", name, r.Code, r.Message)
+		}
 	}
 }

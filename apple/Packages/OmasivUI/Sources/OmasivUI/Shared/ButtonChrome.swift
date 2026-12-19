@@ -1,0 +1,175 @@
+import SwiftUI
+
+// The app's button chrome: capsules, in glass where the system has it (ADR 0115). Use these, not `.bordered`, which draws a
+// rectangle on the Mac.
+
+extension View {
+    /// The pill of an ordinary action. A destructive button gets the danger pill.
+    func pillStyle() -> some View { buttonStyle(PillButtonStyle()) }
+
+    /// The filled pill of a page's main action, or of the selected choice.
+    func prominentPillStyle() -> some View {
+        prominentActionStyle().buttonBorderShape(.capsule)
+    }
+
+    /// A button alone on a settings row: the pill on the Mac, and the plain list button where rows are touch targets.
+    @ViewBuilder
+    func rowActionStyle() -> some View {
+        #if os(macOS)
+            pillStyle()
+        #else
+            self
+        #endif
+    }
+}
+
+/// A neutral pill, or a red one for a button with the destructive role. The system's `.glass` style is not used, because it
+/// fills with the app's accent and makes every action look like the main one.
+struct PillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PillBody(configuration: configuration)
+    }
+
+    private struct PillBody: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.controlSize) private var controlSize
+
+        private var isDanger: Bool { configuration.role == .destructive }
+        private var isLarge: Bool { controlSize == .large || controlSize == .extraLarge }
+
+        private var padding: (horizontal: CGFloat, vertical: CGFloat) {
+            #if os(macOS)
+                isLarge ? (16, 7) : (12, 4)
+            #else
+                isLarge ? (20, 14) : (14, 8)
+            #endif
+        }
+
+        var body: some View {
+            let label = configuration.label
+                .foregroundStyle(isDanger ? Palette.red : Palette.text)
+                .padding(.horizontal, padding.horizontal)
+                .padding(.vertical, padding.vertical)
+                .contentShape(Capsule())
+            surface(label)
+                .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.7 : 1)
+        }
+
+        @ViewBuilder
+        private func surface(_ label: some View) -> some View {
+            if #available(anyAppleOS 26, *) {
+                label.glassEffect(
+                    isDanger ? .regular.tint(Palette.red.opacity(0.2)).interactive() : .regular.interactive(),
+                    in: .capsule)
+            } else {
+                label.background(isDanger ? Palette.red.opacity(0.12) : Palette.text.opacity(0.08), in: Capsule())
+            }
+        }
+    }
+}
+
+/// The control's translucent capsule: Liquid Glass on OS 26 and later, a material before that.
+struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(anyAppleOS 26, *) {
+            content.glassEffect(.regular, in: .capsule)
+        } else {
+            content.background(.regularMaterial, in: Capsule())
+        }
+    }
+}
+
+/// One choice out of a few, as segments in one glass capsule. The selected segment has a soft highlight, as the site's page
+/// tabs do.
+struct PillSegments<Value: Hashable & Identifiable>: View {
+    let title: String
+    let options: [Value]
+    let label: (Value) -> String
+    @Binding var selection: Value
+    @Namespace private var namespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options) { option in
+                let isSelected = option == selection
+                Button {
+                    selection = option
+                } label: {
+                    Text(label(option))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, Self.verticalPadding)
+                        .frame(maxWidth: .infinity)
+                        .background {
+                            if isSelected {
+                                Capsule().fill(Palette.text.opacity(0.14)).matchedGeometryEffect(
+                                    id: "selected", in: namespace)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .modifier(GlassCapsule())
+        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
+        // VoiceOver and Voice Control get the system's own segmented picker.
+        .accessibilityRepresentation {
+            Picker(title, selection: $selection) {
+                ForEach(options) { Text(label($0)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private static var verticalPadding: CGFloat {
+        #if os(macOS)
+            5
+        #else
+            10
+        #endif
+    }
+}
+
+/// The words on a filled pill, in the colour that reads on the accent. White is too faint on the dark scheme's pale accent.
+struct FilledPillLabel: View {
+    let title: String
+    var isFullWidth = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Text(title)
+            .fontWeight(.semibold)
+            .foregroundStyle(isEnabled ? Palette.accentInk : Palette.muted)
+            .frame(maxWidth: isFullWidth ? .infinity : nil)
+    }
+}
+
+/// A form's main action, under its groups and not on a card: at the trailing edge, or the full width of a compact screen.
+struct FormMainAction: View {
+    let title: String
+    var isEnabled = true
+    let action: () -> Void
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    private var isFullWidth: Bool { sizeClass == .compact }
+
+    var body: some View {
+        Section {
+            Button(action: action) {
+                FilledPillLabel(title: title, isFullWidth: isFullWidth)
+            }
+            .prominentPillStyle()
+            .controlSize(.large)
+            .disabled(!isEnabled)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+    }
+}

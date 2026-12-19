@@ -21,42 +21,50 @@ private func contrast(_ a: UInt32, _ b: UInt32) -> Double {
     return (hi + 0.05) / (lo + 0.05)
 }
 
-@Suite("Palette")
+@Suite("Palettes")
 struct PaletteTests {
-    @Test func textOnThePanelIsReadableInBothSchemes() {
-        #expect(contrast(Swatches.text.light, Swatches.panel.light) >= 4.5)
-        #expect(contrast(Swatches.text.dark, Swatches.panel.dark) >= 4.5)
-    }
-
-    @Test func mutedTextOnThePanelIsReadableInBothSchemes() {
-        #expect(contrast(Swatches.muted.light, Swatches.panel.light) >= 4.5)
-        #expect(contrast(Swatches.muted.dark, Swatches.panel.dark) >= 4.5)
-    }
-
-    @Test func accentOnThePanelIsReadableInBothSchemes() {
-        #expect(contrast(Swatches.accent.light, Swatches.panel.light) >= 4.5)
-        #expect(contrast(Swatches.accent.dark, Swatches.panel.dark) >= 4.5)
-    }
-
-    @Test func labelOnTheAccentFillIsReadableInBothSchemes() {
-        #expect(contrast(Swatches.accentInk.light, Swatches.accent.light) >= 4.5)
-        #expect(contrast(Swatches.accentInk.dark, Swatches.accent.dark) >= 4.5)
-    }
-
-    @Test func errorTextOnThePanelIsReadableInBothSchemes() {
-        #expect(contrast(Swatches.red.light, Swatches.panel.light) >= 4.5)
-        #expect(contrast(Swatches.red.dark, Swatches.panel.dark) >= 4.5)
-    }
-
-    @Test func theWhiteIconOnASwipeActionIsReadableInBothSchemes() {
-        for fill in [Swatches.dangerFill, Swatches.accentFill, Swatches.neutralFill] {
+    @Test(arguments: PaletteName.allCases)
+    func everyPaletteIsReadable(_ name: PaletteName) {
+        let colors = name.swatches
+        for surface in [colors.panel, colors.sunk] {
+            for ink in [colors.text, colors.muted, colors.accent, colors.red] {
+                #expect(contrast(ink.light, surface.light) >= 4.5)
+                #expect(contrast(ink.dark, surface.dark) >= 4.5)
+            }
+        }
+        #expect(contrast(colors.accentInk.light, colors.accent.light) >= 4.5)
+        #expect(contrast(colors.accentInk.dark, colors.accent.dark) >= 4.5)
+        for fill in [colors.accentFill, Swatches.dangerFill, Swatches.neutralFill] {
             #expect(contrast(0xffffff, fill.light) >= 4.5)
             #expect(contrast(0xffffff, fill.dark) >= 4.5)
         }
     }
 
-    @Test func accentMatchesPressroomsDefault() {
-        // Pressroom ui/theme/src/tokens.ts: accent #5b54c8 (light), #a39cff (dark).
-        #expect(Swatches.accent == ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff))
+    /// Pressroom's values, from ui/theme/src/tokens.ts: panel, sunk, line, text, muted, accent, accentInk.
+    @Test(
+        arguments: [
+            (
+                PaletteName.standard, [0xfaf7f0, 0xefe9dd, 0xddd5c5, 0x1e1b26, 0x58546a, 0x5b54c8, 0xffffff],
+                [0x1e1b26, 0x272431, 0x383445, 0xefeae0, 0xb5b0c0, 0xa39cff, 0x17142b]
+            ),
+            (
+                .paper, [0xf5eedf, 0xece4d1, 0xcfc2a2, 0x2b2317, 0x5b4d38, 0x8a4b1f, 0xffffff],
+                [0x211d15, 0x2b261c, 0x433b2c, 0xeee5d2, 0xbdb29b, 0xe6aa72, 0x1f1408]
+            ),
+            (
+                .slate, [0xf3f6fa, 0xe5ebf3, 0xc6d1df, 0x16202e, 0x475567, 0x2a5bd7, 0xffffff],
+                [0x141a23, 0x1c2430, 0x2f3b4d, 0xe3eaf3, 0xa7b4c5, 0x93b8ff, 0x0c1730]
+            ),
+            (
+                .contrast, [0xffffff, 0xf0f0f0, 0x000000, 0x000000, 0x1a1a1a, 0x0000b8, 0xffffff],
+                [0x000000, 0x121212, 0xffffff, 0xffffff, 0xf0f0f0, 0xffff4d, 0x000000]
+            ),
+        ] as [(PaletteName, [UInt32], [UInt32])])
+    func thePalettesArePressrooms(_ name: PaletteName, light: [UInt32], dark: [UInt32]) {
+        let c = name.swatches
+        let all = [c.panel, c.sunk, c.line, c.text, c.muted, c.accent, c.accentInk]
+        #expect(all.map(\.light) == light)
+        #expect(all.map(\.dark) == dark)
+        #expect(c.red == ThemeSwatch(light: 0xb42318, dark: 0xffa199))
     }
 }

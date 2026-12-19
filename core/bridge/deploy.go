@@ -1,9 +1,12 @@
 package bridge
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/Omasiv/app/core/deploy"
@@ -71,4 +74,61 @@ func DeployStatus(host, token, project, branch string) *Reply {
 	}
 	out.URL = b.URL
 	return &Reply{Value: encode(out)}
+}
+
+// DeployAccounts checks a deploy host's token and returns the accounts it reads (ADR 0126). account is an account ID the
+// person typed, or "". The core keeps nothing.
+func DeployAccounts(host, token, account string) *Reply {
+	p, err := deployProvider(host, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), deployStatusTimeout)
+	defer cancel()
+	as, err := p.Verify(ctx, token, account)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := make([]wire.DeployAccount, 0, len(as))
+	for _, a := range as {
+		out = append(out, wire.DeployAccount{ID: a.ID, Name: a.Name})
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// DeployProjects lists the projects a token can read, by account and then name (ADR 0126). account is as for
+// DeployAccounts.
+func DeployProjects(host, token, account string) *Reply {
+	p, err := deployProvider(host, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), deployStatusTimeout)
+	defer cancel()
+	ps, err := p.Projects(ctx, token, account)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := make([]wire.DeployProject, 0, len(ps))
+	for _, q := range ps {
+		out = append(out, wire.DeployProject{ID: q.ID, Name: q.Name, Account: q.Account, Kind: q.Kind})
+	}
+	slices.SortStableFunc(out, func(a, b wire.DeployProject) int {
+		return cmp.Or(
+			strings.Compare(strings.ToLower(a.Account), strings.ToLower(b.Account)),
+			strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)))
+	})
+	return &Reply{Value: encode(out)}
+}
+
+// deployProvider finds a host for a call that needs a token.
+func deployProvider(host, token string) (deploy.Provider, error) {
+	p := newDeployRegistry().Get(host)
+	if p == nil {
+		return nil, &repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("unknown deploy host %q", host)}
+	}
+	if token == "" {
+		return nil, errNoToken
+	}
+	return p, nil
 }

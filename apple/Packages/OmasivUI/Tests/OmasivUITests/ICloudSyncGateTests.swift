@@ -64,6 +64,7 @@ struct ICloudSyncGateTests {
             Site(name: "blog", url: "https://github.com/a/blog.git")
         ])
         let model = makeModel(dir: dir, cloud: cloud)
+        try await saveNetlifyToken(in: model)
         await model.load()
         let site = try #require(model.sites.first)
         try await model.setICloudSync(true)
@@ -75,7 +76,8 @@ struct ICloudSyncGateTests {
         #expect(model.iCloudSync == false)
 
         // A change made while sync is off stays on this device.
-        try await model.setDeploy(for: site, host: .netlify, project: "site-1", token: "t")
+        try await model.setDeploy(
+            for: site, host: .netlify, token: model.deployTokens.first?.id, project: "site-1", projectName: "")
         #expect(try await storedState(cloud) == stored)
         #expect(model.sites.first?.deployProject == "site-1")
     }
@@ -248,9 +250,11 @@ struct UnreachableICloudTests {
 
     @Test func aChangeIsSavedOnTheDevice() async throws {
         let (model, file) = try makeModel(sites: [site("blog")])
+        try await saveNetlifyToken(in: model)
         await model.load()
         let blog = try #require(model.sites.first)
-        try await model.setDeploy(for: blog, host: .netlify, project: "site-1", token: "t")
+        try await model.setDeploy(
+            for: blog, host: .netlify, token: model.deployTokens.first?.id, project: "site-1", projectName: "")
         #expect(model.sites.first?.deployProject == "site-1")
         #expect(model.problem != nil)
         let saved = try JSONDecoder().decode(DeviceState.self, from: Data(contentsOf: file))
@@ -276,4 +280,11 @@ struct UnreachableICloudTests {
         await model.load()
         await #expect(throws: (any Error).self) { try await model.setICloudSync(true) }
     }
+}
+
+/// Saves a token as a build without token records does. The model gives it a record when it loads (ADR 0126).
+@MainActor
+private func saveNetlifyToken(in model: AppModel) async throws {
+    try await model.credentials.save(
+        GitCredential(provider: "deploy", username: "", token: "t"), key: DeployHost.netlify.legacyCredentialKey)
 }

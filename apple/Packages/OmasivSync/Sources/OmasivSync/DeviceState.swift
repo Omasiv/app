@@ -69,6 +69,10 @@ public struct SyncedSite: Codable, Equatable, Identifiable, Sendable {
     public var deployHost: String?
     /// The project on the deploy host, when set.
     public var deployProject: String?
+    /// The project's name on the host, for display: its id may not say what it is.
+    public var deployProjectName: String?
+    /// The deploy token the site uses, when one was chosen (ADR 0126).
+    public var deployTokenID: UUID?
     /// The account the site signs in with, when one was chosen (ADR 0125).
     public var accountID: UUID?
     /// True once the site has been removed. The record is kept so the removal reaches the other devices.
@@ -106,6 +110,8 @@ public struct SyncedSite: Codable, Equatable, Identifiable, Sendable {
         prefix = Self.orDefault(try c.decodeIfPresent(String.self, forKey: .prefix), Self.defaultPrefix)
         deployHost = try c.decodeIfPresent(String.self, forKey: .deployHost)
         deployProject = try c.decodeIfPresent(String.self, forKey: .deployProject)
+        deployProjectName = try c.decodeIfPresent(String.self, forKey: .deployProjectName)
+        deployTokenID = try c.decodeIfPresent(UUID.self, forKey: .deployTokenID)
         accountID = try c.decodeIfPresent(UUID.self, forKey: .accountID)
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
         removed = try c.decode(Bool.self, forKey: .removed)
@@ -127,10 +133,24 @@ public struct DeviceState: Codable, Equatable, Sendable {
     public private(set) var accounts: [SyncedAccount]
     /// One record per site ID, sorted by ID.
     public private(set) var sites: [SyncedSite]
+    /// One record per deploy token ID, sorted by ID.
+    public private(set) var deployTokens: [SyncedDeployToken]
 
-    public init(accounts: [SyncedAccount] = [], sites: [SyncedSite] = []) {
+    public init(
+        accounts: [SyncedAccount] = [], sites: [SyncedSite] = [], deployTokens: [SyncedDeployToken] = []
+    ) {
         self.accounts = Self.normalized(accounts, key: \.id)
         self.sites = Self.normalized(sites, key: \.id)
+        self.deployTokens = Self.normalized(deployTokens, key: \.id)
+    }
+
+    /// A list written before deploy tokens had records has none.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            accounts: try c.decode([SyncedAccount].self, forKey: .accounts),
+            sites: try c.decode([SyncedSite].self, forKey: .sites),
+            deployTokens: try c.decodeIfPresent([SyncedDeployToken].self, forKey: .deployTokens) ?? [])
     }
 
     /// The accounts that are still signed in, sorted by host, then username.
@@ -163,6 +183,34 @@ public struct DeviceState: Codable, Equatable, Sendable {
         return result
     }
 
+    /// The deploy tokens that have not been removed, sorted by host, then label.
+    public var activeDeployTokens: [SyncedDeployToken] {
+        deployTokens.filter { !$0.removed }.sorted {
+            ($0.host, $0.label.lowercased(), $0.id.uuidString) < ($1.host, $1.label.lowercased(), $1.id.uuidString)
+        }
+    }
+
+    /// The deploy token a site uses (ADR 0126), by the rules of `accountID(for:)`: the one it names, or the only one for
+    /// its deploy host. A site keeps a token that was removed, and a token is never used for another host.
+    public func deployTokenID(for site: SyncedSite) -> UUID? {
+        guard let host = site.deployHost else { return nil }
+        let onHost = deployTokens.filter { $0.host == host }
+        if let named = site.deployTokenID { return onHost.contains { $0.id == named } ? named : nil }
+        let active = onHost.filter { !$0.removed }
+        return active.count == 1 ? active[0].id : nil
+    }
+
+    /// Gives a deploy token to the sites on its host that name none, as `namingAccounts` does for an account.
+    public func namingDeployTokens(on host: String, as id: UUID, now: Date) -> DeviceState {
+        var result = self
+        for var site in activeSites where site.deployTokenID == nil && site.deployHost == host {
+            site.deployTokenID = id
+            site.updatedAt = now
+            result.upsert(site)
+        }
+        return result
+    }
+
     /// The sites that are still on the list, sorted by name (case-insensitive).
     public var activeSites: [SyncedSite] {
         sites.filter { !$0.removed }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -173,35 +221,50 @@ public struct DeviceState: Codable, Equatable, Sendable {
         accounts = Self.normalized(accounts.filter { $0.id != account.id } + [account], key: \.id)
     }
 
+    /// Records a change to a deploy token, newer than anything already here.
+    public mutating func upsert(_ token: SyncedDeployToken) {
+        deployTokens = Self.normalized(deployTokens.filter { $0.id != token.id } + [token], key: \.id)
+    }
+
     /// Records a change to a site, newer than anything already here.
     public mutating func upsert(_ site: SyncedSite) {
         sites = Self.normalized(sites.filter { $0.id != site.id } + [site], key: \.id)
     }
 
-    /// Writes down the account each site uses, for the sites that name none: the one `other` names for the same site, or
-    /// the only one on its host here. Call it on both sides before a merge, which can bring a host a second account. The
-    /// update time stays as it is, so this never wins over a change the user made (ADR 0125).
-    func namingAccounts(knownTo other: DeviceState) -> DeviceState {
-        let known = Dictionary(other.sites.map { ($0.id, $0.accountID) }, uniquingKeysWith: { first, _ in first })
+    /// Writes down the account and the deploy token each site uses, for the sites that name none: the ones `other` names
+    /// for the same site, or the only ones on its hosts here. Call it on both sides before a merge, which can bring a host
+    /// a second one, or a list an older build saved without them. The update time stays as it is, so this never wins over
+    /// a change the user made (ADR 0125, 0126).
+    func namingChoices(knownTo other: DeviceState) -> DeviceState {
+        let known = Dictionary(other.sites.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var result = self
-        for var site in activeSites where site.accountID == nil {
-            guard let account = (known[site.id] ?? nil) ?? accountID(for: site) else { continue }
-            site.accountID = account
-            result.upsert(site)
+        for site in activeSites {
+            let theirs = known[site.id]
+            var named = site
+            named.accountID = site.accountID ?? theirs?.accountID ?? accountID(for: site)
+            if let theirs, theirs.deployHost == site.deployHost {
+                named.deployTokenID = site.deployTokenID ?? theirs.deployTokenID
+                if theirs.deployProject == site.deployProject {
+                    named.deployProjectName = site.deployProjectName ?? theirs.deployProjectName
+                }
+            }
+            named.deployTokenID = named.deployTokenID ?? deployTokenID(for: site)
+            if named != site { result.upsert(named) }
         }
         return result
     }
 
-    /// Merges what two devices have, keeping the account each one's sites use.
-    static func mergedKeepingAccounts(_ a: DeviceState, _ b: DeviceState) -> DeviceState {
-        merged(a.namingAccounts(knownTo: b), b.namingAccounts(knownTo: a))
+    /// Merges what two devices have, keeping the account and the deploy token each one's sites use.
+    public static func mergedKeepingChoices(_ a: DeviceState, _ b: DeviceState) -> DeviceState {
+        merged(a.namingChoices(knownTo: b), b.namingChoices(knownTo: a))
     }
 
     /// Merges two states. Commutative, associative and idempotent, so the order devices sync in does not matter.
     public static func merged(_ a: DeviceState, _ b: DeviceState) -> DeviceState {
         DeviceState(
             accounts: pickLatest(a.accounts + b.accounts, key: \.id, precedes: accountPrecedes),
-            sites: pickLatest(a.sites + b.sites, key: \.id, precedes: sitePrecedes))
+            sites: pickLatest(a.sites + b.sites, key: \.id, precedes: sitePrecedes),
+            deployTokens: pickLatest(a.deployTokens + b.deployTokens, key: \.id, precedes: deployTokenPrecedes))
     }
 
     // MARK: - Ordering
@@ -215,15 +278,23 @@ public struct DeviceState: Codable, Equatable, Sendable {
         (x.updatedAt, x.removed ? 1 : 0, rest(of: x)) < (y.updatedAt, y.removed ? 1 : 0, rest(of: y))
     }
 
+    private static func deployTokenPrecedes(_ x: SyncedDeployToken, _ y: SyncedDeployToken) -> Bool {
+        (x.updatedAt, x.removed ? 1 : 0, rest(of: x)) < (y.updatedAt, y.removed ? 1 : 0, rest(of: y))
+    }
+
     /// Every other field in a fixed order, so records that differ in any of them have one order on every device.
     private static func rest(of a: SyncedAccount) -> String {
         [a.provider, a.username, a.host, a.label, a.authorName, a.authorEmail].joined(separator: "\u{1}")
     }
 
+    private static func rest(of t: SyncedDeployToken) -> String {
+        ([t.host, t.label, t.accountID] + t.accounts.flatMap { [$0.id, $0.name] }).joined(separator: "\u{1}")
+    }
+
     private static func rest(of s: SyncedSite) -> String {
         [
             s.name, s.url, s.liveURL ?? "", s.branch, s.prefix, s.deployHost ?? "", s.deployProject ?? "",
-            s.accountID?.uuidString ?? "",
+            s.accountID?.uuidString ?? "", s.deployTokenID?.uuidString ?? "", s.deployProjectName ?? "",
         ].joined(separator: "\u{1}")
     }
 

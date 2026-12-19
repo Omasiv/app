@@ -60,6 +60,13 @@ enum SettingsRoute: Hashable {
     /// `again` is the account the sign-in is meant to renew.
     case signIn(SignInHost, again: UUID?)
     case token(replacing: UUID?)
+    case deployHosts
+    /// One deploy token's page, on the phone.
+    case deployToken(UUID)
+    case addDeployToken(DeployHost)
+    case replaceDeployToken(UUID)
+    case appearance
+    case about
 }
 
 struct SettingsRouteView: View {
@@ -89,6 +96,24 @@ struct SettingsRouteView: View {
         case .token(let replacing):
             TokenSignInView(model: model, replacing: account(replacing), onCancel: { dismiss() }) { _ in dismiss() }
                 .navigationTitle("Access token")
+        case .deployHosts:
+            DeployHostsView(model: model)
+        case .appearance:
+            AppearancePage(model: model)
+        case .about:
+            AboutPage()
+        case .deployToken(let id):
+            DeployTokenPage(model: model, id: id)
+        case .addDeployToken(let host):
+            DeployTokenForm(model: model, host: host) { _ in dismiss() }
+        case .replaceDeployToken(let id):
+            if let token = model.deployTokens.first(where: { $0.id == id }),
+                let host = DeployHost(rawValue: token.host)
+            {
+                DeployTokenForm(model: model, host: host, replacing: token) { _ in dismiss() }
+            } else {
+                ContentUnavailableView("This token was removed", systemImage: "paperplane")
+            }
         }
     }
 
@@ -112,18 +137,26 @@ struct SettingsRootList: View {
                     .font(.title.bold())
                     .listRowBackground(Color.clear)
             }
-            Section {
-                row(.accounts, title: "Git accounts", symbol: "person.crop.circle", detail: accountsDetail)
-                row(
-                    .sync, title: "Sync & offline", symbol: "arrow.triangle.2.circlepath",
-                    detail: model.iCloudSync ? "On" : "Off")
+            ForEach(SettingsMenu.groups) { group in
+                Section(group.title) {
+                    ForEach(group.items) { item in
+                        row(item.route, title: item.title, symbol: item.symbol, detail: detail(of: item.route))
+                    }
+                }
             }
         }
         .settingsList()
     }
 
-    private var accountsDetail: String {
-        model.accounts.isEmpty ? "None" : String(model.accounts.count)
+    private func detail(of route: SettingsRoute) -> String {
+        switch route {
+        case .accounts: model.accounts.isEmpty ? "None" : String(model.accounts.count)
+        case .deployHosts: model.deployTokens.isEmpty ? "None" : String(model.deployTokens.count)
+        case .appearance: model.appearance.palette.title
+        case .sync: model.iCloudSync ? "On" : "Off"
+        case .about: AppVersion.current
+        default: ""
+        }
     }
 
     private func row(_ route: SettingsRoute, title: String, symbol: String, detail: String) -> some View {
@@ -237,9 +270,11 @@ extension View {
             .background(Palette.page.ignoresSafeArea())
     }
 
-    /// A settings form: grouped, as System Settings lays it out (ADR 0115), on the app's palette.
+    /// A settings form: grouped, as System Settings lays it out (ADR 0115), on the app's palette. On the Mac its buttons are
+    /// pills unless they say otherwise.
     func settingsForm() -> some View {
         formStyle(.grouped)
+            .rowActionStyle()
             .scrollContentBackground(.hidden)
             .background(Palette.page.ignoresSafeArea())
     }
@@ -265,19 +300,8 @@ struct SyncNowControl: View {
         .animation(.default, value: model.isSyncing)
     }
 
-    @ViewBuilder
     private var syncButton: some View {
-        #if os(macOS)
-            // The Mac's pill: glass where macOS 26 provides it (ADR 0115), a bordered capsule otherwise.
-            let button = Button("Sync now") { Task { await model.refresh() } }
-            if #available(anyAppleOS 26, *) {
-                button.buttonStyle(.glass).buttonBorderShape(.capsule)
-            } else {
-                button.buttonStyle(.bordered).buttonBorderShape(.capsule)
-            }
-        #else
-            // Touch targets keep the plain list button.
-            Button("Sync now") { Task { await model.refresh() } }
-        #endif
+        Button("Sync now") { Task { await model.refresh() } }
+            .rowActionStyle()
     }
 }

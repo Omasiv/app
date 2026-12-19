@@ -203,6 +203,30 @@ public struct DeployStatus: Codable, Equatable, Sendable {
     }
 }
 
+public struct DeployAccount: Codable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+public struct DeployProject: Codable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let account: String
+    public let kind: String
+
+    public init(id: String, name: String, account: String, kind: String) {
+        self.id = id
+        self.name = name
+        self.account = account
+        self.kind = kind
+    }
+}
+
 public struct DevtoCollection: Codable, Equatable, Sendable {
     public let name: String
     public let post: String

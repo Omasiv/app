@@ -35,3 +35,17 @@ grouped form: a card per group, a header above it, a footer under it, and contro
 - Builds: the Mac (with signing on, as Xcode builds it), the iPad Air 11-inch (M4), the iPhone 18 Pro Max and the iPhone Duo.
 - On device: check the Mac's Accounts and Sync & offline pages (grouped cards, headers and footers, the switch, the glass
   "Sync now" button), and that the iPhone and iPad lists are unchanged.
+
+## Amendment (2026-12-19): the pill is the default, and it covers every settings button
+
+The Git accounts, Deploy hosts and Appearance pages were built with the system's bordered button and segmented control, which
+are rectangles on the Mac. Decision 3 now has shared code in `ButtonChrome.swift`:
+
+- `settingsForm()` gives the Mac's buttons the pill, so a new page has it without asking. Buttons beside a row's text use it on
+  the iPad too.
+- A form's main action (`FormMainAction`) is a filled pill under the groups, not a row on a card.
+- The pill is the app's own style on the system's glass. The `.glass` button style fills with the app's accent, which made every
+  action look like the main one. An ordinary pill is neutral, and one with the destructive role is red.
+- The theme choice is one segmented glass capsule (`PillSegments`) on every target. The selected segment has a soft highlight, as
+  the site's page tabs do.
+- Onboarding, the sign-in screens, Add Site, "Get the site" and the Mac's activity sheet use the same pills, on every target.

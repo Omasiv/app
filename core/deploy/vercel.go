@@ -41,26 +41,35 @@ func NewVercel(base string) *Vercel {
 func (v *Vercel) ID() string   { return VercelID }
 func (v *Vercel) Name() string { return "Vercel" }
 
-func (v *Vercel) Verify(ctx context.Context, token string) error {
-	return v.c.getJSON(ctx, token, vercelUserPath, nil, nil)
+func (v *Vercel) Verify(ctx context.Context, token, _ string) ([]Account, error) {
+	var out struct {
+		User struct {
+			ID       string `json:"id"`
+			Username string `json:"username"`
+			Email    string `json:"email"`
+		} `json:"user"`
+	}
+	if err := v.c.getJSON(ctx, token, vercelUserPath, nil, &out); err != nil {
+		return nil, err
+	}
+	return userAccount(out.User.ID, out.User.Username, out.User.Email)
 }
 
 type vercelProjects struct {
 	Projects []struct {
-		ID        string `json:"id"`
-		Name      string `json:"name"`
-		AccountID string `json:"accountId"`
+		ID   string `json:"id"`
+		Name string `json:"name"`
 	} `json:"projects"`
 }
 
-func (v *Vercel) Projects(ctx context.Context, token string) ([]Project, error) {
+func (v *Vercel) Projects(ctx context.Context, token, _ string) ([]Project, error) {
 	var page vercelProjects
 	if err := v.c.getJSON(ctx, token, vercelProjectsPath, url.Values{"limit": {"100"}}, &page); err != nil {
 		return nil, err
 	}
 	out := make([]Project, 0, len(page.Projects))
 	for _, p := range page.Projects {
-		out = append(out, Project{ID: p.ID, Name: p.Name, Account: p.AccountID})
+		out = append(out, Project{ID: p.ID, Name: p.Name})
 	}
 	return out, nil
 }

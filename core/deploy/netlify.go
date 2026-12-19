@@ -35,8 +35,16 @@ func NewNetlify(base string) *Netlify {
 func (n *Netlify) ID() string   { return NetlifyID }
 func (n *Netlify) Name() string { return "Netlify" }
 
-func (n *Netlify) Verify(ctx context.Context, token string) error {
-	return n.c.getJSON(ctx, token, "/user", nil, nil)
+func (n *Netlify) Verify(ctx context.Context, token, _ string) ([]Account, error) {
+	var u struct {
+		ID       string `json:"id"`
+		FullName string `json:"full_name"`
+		Email    string `json:"email"`
+	}
+	if err := n.c.getJSON(ctx, token, "/user", nil, &u); err != nil {
+		return nil, err
+	}
+	return userAccount(u.ID, u.FullName, u.Email)
 }
 
 type netlifySite struct {
@@ -47,7 +55,7 @@ type netlifySite struct {
 	AccountSlug string `json:"account_slug"`
 }
 
-func (n *Netlify) Projects(ctx context.Context, token string) ([]Project, error) {
+func (n *Netlify) Projects(ctx context.Context, token, _ string) ([]Project, error) {
 	var sites []netlifySite
 	if err := n.c.getJSON(ctx, token, "/sites", url.Values{"filter": {"all"}}, &sites); err != nil {
 		return nil, err

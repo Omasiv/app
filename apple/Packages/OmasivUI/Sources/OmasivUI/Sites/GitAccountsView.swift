@@ -85,8 +85,9 @@ struct GitAccountsView: View {
                     }
                     Button("Add host with a token") { route = .token(replacing: nil) }
                 }
-                .buttonStyle(.bordered)
-                .listRowBackground(Palette.sunk)
+                .pillStyle()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
             if !rows.isEmpty { identities }
         }
@@ -300,32 +301,6 @@ private struct IdentitySummary: View {
     }
 }
 
-/// A name with a short word after it, or under it when they do not fit on one line.
-private struct NameAndBadge: View {
-    let name: String
-    let badge: String?
-    let color: Color
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) { parts }
-            VStack(alignment: .leading, spacing: 2) { parts }
-        }
-    }
-
-    @ViewBuilder
-    private var parts: some View {
-        Text(name)
-            .fontWeight(.semibold)
-            .foregroundStyle(Palette.text)
-        if let badge {
-            Text(badge)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(color)
-        }
-    }
-}
-
 /// The host's picture of the user, or two letters. It adds nothing to the name beside it, so VoiceOver skips it.
 private struct AccountPicture: View {
     let row: GitAccounts.Row
@@ -373,38 +348,6 @@ extension GitAccounts.Row {
     fileprivate var signOutTitle: String { SignInHost(rawValue: account.provider) == nil ? "Remove" : "Sign out" }
     fileprivate var signOutQuestion: String {
         SignInHost(rawValue: account.provider) == nil ? "Remove \(account.label)?" : "Sign out of \(account.label)?"
-    }
-}
-
-/// A row's text with its buttons at the end, or under the text when the row is too narrow for both.
-private struct RowWithActions<Content: View, Actions: View>: View {
-    @ViewBuilder let content: Content
-    @ViewBuilder let actions: Actions
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                content.frame(maxWidth: .infinity, alignment: .leading)
-                actions.fixedSize()
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                content.frame(maxWidth: .infinity, alignment: .leading)
-                WrappingButtons { actions }
-            }
-        }
-        .buttonStyle(.bordered)
-    }
-}
-
-/// Buttons in a line, or one under the other when the line is too short for them.
-private struct WrappingButtons<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { content.fixedSize() }
-            VStack(alignment: .leading, spacing: 8) { content }
-        }
     }
 }
 
@@ -463,8 +406,6 @@ private struct IdentityFields: View {
                 }
                 if let uses { LabeledContent("Used for", value: uses) }
                 if let problem { Text(problem).foregroundStyle(Palette.red) }
-                Button(busy ? "Saving…" : "Save") { Task { await save() } }
-                    .disabled(busy || !isChanged || label.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .listRowBackground(Palette.sunk)
         } header: {
@@ -472,6 +413,10 @@ private struct IdentityFields: View {
         } footer: {
             Text("The name and email on commits the app makes.")
         }
+        FormMainAction(
+            title: busy ? "Saving…" : "Save",
+            isEnabled: !busy && isChanged && !label.trimmingCharacters(in: .whitespaces).isEmpty
+        ) { Task { await save() } }
     }
 
     private func save() async {

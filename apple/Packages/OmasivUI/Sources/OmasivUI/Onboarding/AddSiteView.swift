@@ -295,10 +295,10 @@ public struct AddSiteView: View {
                 Button {
                     Task { await add() }
                 } label: {
-                    Text(busy ? "Adding…" : "Add site").frame(maxWidth: .infinity)
+                    FilledPillLabel(title: busy ? "Adding…" : "Add site", isFullWidth: true)
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .prominentPillStyle()
                 .disabled(chosenURL.isEmpty || busy)
                 if let onCancel {
                     Button("Cancel", action: onCancel)
@@ -315,13 +315,18 @@ public struct AddSiteView: View {
                 if let onCancel {
                     Button("Cancel", action: onCancel)
                         .keyboardShortcut(.cancelAction)
+                        .pillStyle()
                         .controlSize(.large)
                 }
-                Button(busy ? "Adding…" : "Add site") { Task { await add() } }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(chosenURL.isEmpty || busy)
+                Button {
+                    Task { await add() }
+                } label: {
+                    FilledPillLabel(title: busy ? "Adding…" : "Add site")
+                }
+                .keyboardShortcut(.defaultAction)
+                .prominentPillStyle()
+                .controlSize(.large)
+                .disabled(chosenURL.isEmpty || busy)
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 20)
@@ -340,7 +345,7 @@ public struct AddSiteView: View {
             if repos.repositories.isEmpty, let url = URL(string: repos.installURL), !repos.installURL.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("No repositories yet. Install the app on the repositories you want to use.")
-                    Link("Install the app on GitHub", destination: url)
+                    Link(destination: url) { Text("Install the app on GitHub").foregroundStyle(Palette.accent) }
                 }
             } else if repos.truncated {
                 Text("Showing the first \(repos.repositories.count) repositories. Enter an address for any other.")

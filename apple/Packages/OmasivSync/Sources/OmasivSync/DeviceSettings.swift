@@ -5,9 +5,15 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     /// Whether this device syncs its sites and accounts through iCloud. Nil until the device has decided: an existing
     /// device is set to on when this setting is first read, and a new device stays unset, which means off.
     public var iCloudSync: Bool?
+    /// Light, dark or the system's, and the palette (ADR 0127). Nil until the user chooses. They are kept as text, so that
+    /// a choice this build does not know stays in the file.
+    public var theme: String?
+    public var palette: String?
 
-    public init(iCloudSync: Bool? = nil) {
+    public init(iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil) {
         self.iCloudSync = iCloudSync
+        self.theme = theme
+        self.palette = palette
     }
 }
 
@@ -23,6 +29,13 @@ public struct DeviceSettingsStore: Sendable {
     public func load() throws -> DeviceSettings {
         guard FileManager.default.fileExists(atPath: file.path) else { return DeviceSettings() }
         return try JSONDecoder().decode(DeviceSettings.self, from: Data(contentsOf: file))
+    }
+
+    /// Changes some settings and keeps the rest. A file that cannot be read is replaced.
+    public func change(_ edit: (inout DeviceSettings) -> Void) throws {
+        var settings = (try? load()) ?? DeviceSettings()
+        edit(&settings)
+        try save(settings)
     }
 
     /// Writes the settings, replacing the file atomically.

@@ -97,14 +97,49 @@ public actor SiteClient {
         else {
             throw OmasivError(code: "invalid", message: "This site has no deploy host.")
         }
-        guard let credential = try await credentials.load(key: host.credentialKey) else {
-            throw OmasivError(code: "invalid", message: "Add a \(host.title) token to check deploys.")
+        guard let tokenID = site.deployTokenID else {
+            throw OmasivError(code: "invalid", message: "Choose a deploy token in this site's settings.")
+        }
+        guard let credential = try await credentials.load(key: GitCredential.key(deployToken: tokenID)) else {
+            throw OmasivError(code: "invalid", message: "This device has no token for \(host.title).")
+        }
+        guard !host.needsProjectAgain(project) else {
+            throw OmasivError(code: "invalid", message: "Choose this site's project again.")
         }
         let token = credential.token
         let branch = site.branch
         return try await Task.detached {
             try CoreReply.value(DeployStatus.self, from: BridgeDeployStatus(host.rawValue, token, project, branch))
         }.value
+    }
+
+    /// Checks a deploy token with its host and returns the accounts it reads (ADR 0126). Nothing is saved.
+    /// - Parameter accountID: the Cloudflare account ID the user typed, or "".
+    public nonisolated func deployAccounts(
+        _ host: DeployHost, token: String, accountID: String
+    ) async throws -> [DeployAccount] {
+        try await Self.asking(host) {
+            try CoreReply.value([DeployAccount].self, from: BridgeDeployAccounts(host.rawValue, token, accountID))
+        }
+    }
+
+    /// The projects a deploy token can read. `accountID` is as for `deployAccounts`.
+    public nonisolated func deployProjects(
+        _ host: DeployHost, token: String, accountID: String
+    ) async throws -> [DeployProject] {
+        try await Self.asking(host) {
+            try CoreReply.value([DeployProject].self, from: BridgeDeployProjects(host.rawValue, token, accountID))
+        }
+    }
+
+    private nonisolated static func asking<T: Sendable>(
+        _ host: DeployHost, _ call: @escaping @Sendable () throws -> T
+    ) async throws -> T {
+        do {
+            return try await Task.detached { try call() }.value
+        } catch let e as OmasivError {
+            throw host.explained(e)
+        }
     }
 
     /// The collections the site's schema declares.

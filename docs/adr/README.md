@@ -130,3 +130,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0123](0123-activity-page-layout-and-actions.md) | The Activity page is one column with a site filter, and each event records its action; amends ADR 0104 | accepted | 2026-12-19 |
 | [0124](0124-health-page-groups-issues-by-problem.md) | The Health page groups issues by problem, and its rows have no actions yet | accepted | 2026-12-19 |
 | [0125](0125-several-git-accounts-per-host.md) | Several git accounts per host, each with a derived id, and each site names its account; amends ADR 0099 and 0122 | accepted | 2026-12-19 |
+| [0126](0126-several-deploy-tokens-per-host.md) | Several deploy tokens per host, checked before they are saved, and a site picks its project from a list; amends ADR 0103 | accepted | 2026-12-19 |
+| [0127](0127-appearance-is-a-device-setting.md) | Theme and palette are settings of the device, and `Palette` reads one observed choice | accepted | 2026-12-19 |

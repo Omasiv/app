@@ -118,15 +118,8 @@ struct GitAccounts: Equatable {
                 "\(sites[0]) uses this account. It stays on this device, and signing in to it again reconnects it.\(after)"
         default:
             return
-                "\(names(sites)) use this account. They stay on this device, and signing in to it again reconnects them.\(after)"
+                "\(SiteNames.joined(sites)) use this account. They stay on this device, and signing in to it again reconnects them.\(after)"
         }
-    }
-
-    /// "A and B", "A, B and C", "A, B and 2 more".
-    private static func names(_ sites: [String]) -> String {
-        sites.count <= 3
-            ? "\(sites.dropLast().joined(separator: ", ")) and \(sites[sites.count - 1])"
-            : "\(sites[0]), \(sites[1]) and \(sites.count - 2) more"
     }
 }
 

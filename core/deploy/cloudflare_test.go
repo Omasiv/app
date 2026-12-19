@@ -5,13 +5,15 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Omasiv/app/core/repo"
 )
 
 // cfFake answers the Cloudflare paths the provider reads, each under the v4 base. Paths not in
-// want answer 404, as the real API does for an unknown project.
+// want answer 404, as the real API does for an unknown project. A number is answered as that status.
 func cfFake(t *testing.T, token string, want map[string]any) *Cloudflare {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -22,6 +24,10 @@ func cfFake(t *testing.T, token string, want map[string]any) *Cloudflare {
 		body, ok := want[r.URL.Path]
 		if !ok {
 			http.NotFound(w, r)
+			return
+		}
+		if status, ok := body.(int); ok {
+			http.Error(w, "no", status)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -46,11 +52,12 @@ func TestCloudflareProjectsListPagesAndWorkers(t *testing.T) {
 			map[string]any{"id": "site-worker", "tag": "tag1"},
 		}),
 	})
-	ps, err := cf.Projects(context.Background(), "tok")
+	ps, err := cf.Projects(context.Background(), "tok", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ps) != 2 || ps[0].ID != "pages/acc1/blog" || ps[1].ID != "worker/acc1/tag1" || ps[1].Name != "site-worker" {
+	if len(ps) != 2 || ps[0].ID != "pages/acc1/blog" || ps[1].ID != "worker/acc1/tag1" || ps[1].Name != "site-worker" ||
+		ps[0].Account != "Me" || ps[0].Kind != "" || ps[1].Kind != KindWorker {
 		t.Fatalf("projects = %+v", ps)
 	}
 }
@@ -120,7 +127,7 @@ func TestCloudflareEnvelopeFailureIsNetworkWithMessage(t *testing.T) {
 
 func TestCloudflareRefusedTokenIsAuth(t *testing.T) {
 	cf := cfFake(t, "right", map[string]any{})
-	err := cf.Verify(context.Background(), "wrong")
+	_, err := cf.Verify(context.Background(), "wrong", "")
 	var re *repo.Error
 	if !errors.As(err, &re) || re.Code != repo.CodeAuth {
 		t.Fatalf("Verify = %v, want auth", err)
@@ -134,5 +141,49 @@ func TestCloudflareRejectsBadProjectID(t *testing.T) {
 	}
 	if _, _, err := cf.Log(context.Background(), "tok", "nope/x/y", "d", 1); err == nil {
 		t.Fatal("an unknown kind was accepted")
+	}
+}
+
+func TestCloudflareVerifyReturnsTheAccounts(t *testing.T) {
+	two := ok([]any{map[string]any{"id": "acc1", "name": "Me"}, map[string]any{"id": "acc2", "name": "Work"}})
+	pages := ok([]any{})
+	tests := []struct {
+		name, account string
+		want          map[string]any
+		got           []Account
+		code          repo.Code
+	}{
+		{"all it can list", "", map[string]any{"/accounts": two}, []Account{{"acc1", "Me"}, {"acc2", "Work"}}, ""},
+		{"none to list", "", map[string]any{"/accounts": ok([]any{})}, nil, repo.CodeInvalid},
+		{"a typed account it cannot list", "acc1",
+			map[string]any{"/accounts": http.StatusForbidden, "/accounts/acc1/pages/projects": pages},
+			[]Account{{"acc1", "acc1"}}, ""},
+		{"a typed account with a name", "acc2",
+			map[string]any{"/accounts": two, "/accounts/acc2/pages/projects": pages}, []Account{{"acc2", "Work"}}, ""},
+		{"a typed account it cannot read", "acc9",
+			map[string]any{"/accounts": two, "/accounts/acc9/pages/projects": http.StatusForbidden}, nil, repo.CodeAuth},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := cfFake(t, "tok", tt.want).Verify(context.Background(), "tok", tt.account)
+			if codeOf(err) != tt.code || (err != nil) != (tt.code != "") || !slices.Equal(got, tt.got) {
+				t.Fatalf("Verify = %+v, %v", got, err)
+			}
+			if tt.code == repo.CodeInvalid && !strings.Contains(err.Error(), "account ID") {
+				t.Fatalf("the message does not ask for the account ID: %v", err)
+			}
+		})
+	}
+}
+
+func TestCloudflareProjectsWithoutWorkersPermission(t *testing.T) {
+	cf := cfFake(t, "tok", map[string]any{
+		"/accounts":                      http.StatusForbidden,
+		"/accounts/acc1/pages/projects":  ok([]any{map[string]any{"name": "blog"}}),
+		"/accounts/acc1/workers/scripts": http.StatusForbidden,
+	})
+	ps, err := cf.Projects(context.Background(), "tok", "acc1")
+	if err != nil || len(ps) != 1 || ps[0].ID != "pages/acc1/blog" || ps[0].Account != "acc1" {
+		t.Fatalf("projects = %+v, %v", ps, err)
 	}
 }

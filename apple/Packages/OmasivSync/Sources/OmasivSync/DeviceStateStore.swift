@@ -36,7 +36,7 @@ public actor DeviceStateStore {
     public func syncWithPrevious(local: DeviceState) async throws -> DeviceState {
         let current = try await sync(local: local)
         guard let previous = try await previous() else { return current }
-        return try await sync(local: DeviceState.mergedKeepingAccounts(current, previous))
+        return try await sync(local: DeviceState.mergedKeepingChoices(current, previous))
     }
 
     /// The state stored by any device, or an empty state.
@@ -50,7 +50,7 @@ public actor DeviceStateStore {
     public func sync(local: DeviceState) async throws -> DeviceState {
         for _ in 0..<Self.maxAttempts {
             let stored = try await backing.fetch(key: key)
-            let merged = DeviceState.mergedKeepingAccounts(local, stored.state ?? DeviceState())
+            let merged = DeviceState.mergedKeepingChoices(local, stored.state ?? DeviceState())
             if try await backing.replace(merged, key: key, ifVersion: stored.version) {
                 return merged
             }

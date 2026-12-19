@@ -255,10 +255,14 @@ public struct SiteOverviewView: View {
                 Divider()
                 HStack {
                     Spacer()
-                    Button("Done") { showingActivity = false }
-                        .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                    Button {
+                        showingActivity = false
+                    } label: {
+                        FilledPillLabel(title: "Done")
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .prominentPillStyle()
+                    .controlSize(.large)
                 }
                 .padding(16)
             }
@@ -394,17 +398,6 @@ public struct SiteOverviewView: View {
 }
 
 #if os(iOS)
-    /// The control's translucent capsule: Liquid Glass on iOS 26 and later, a material before that.
-    private struct GlassCapsule: ViewModifier {
-        func body(content: Content) -> some View {
-            if #available(anyAppleOS 26, *) {
-                content.glassEffect(.regular, in: .capsule)
-            } else {
-                content.background(.regularMaterial, in: Capsule())
-            }
-        }
-    }
-
     /// Apple's progressive blur under the top of a scrolling page: the content softly fades out behind a control pinned there.
     private struct SoftTopEdge: ViewModifier {
         func body(content: Content) -> some View {

@@ -37,11 +37,18 @@ const (
 	TriggerUnknown = "unknown"
 )
 
+// Account is one account a token can read: a Netlify or Vercel user, or a Cloudflare account.
+type Account struct{ ID, Name string }
+
+// KindWorker marks a project that is a Cloudflare Worker.
+const KindWorker = "worker"
+
 // Project is one site a host hosts for the token's account.
 type Project struct {
 	ID      string // the host's id, stored in the site's link
 	Name    string
-	Account string // the account or team it belongs to, "" when the host has none
+	Account string // the name of the account or team it belongs to, "" when the host does not give one
+	Kind    string // KindWorker, or "" for a site
 	URL     string // the public address, when known
 }
 
@@ -67,10 +74,12 @@ type Provider interface {
 	ID() string
 	// Name is the label a person sees, such as "Netlify".
 	Name() string
-	// Verify checks that the token is accepted, before it is saved.
-	Verify(ctx context.Context, token string) error
-	// Projects lists the sites the token can see.
-	Projects(ctx context.Context, token string) ([]Project, error)
+	// Verify checks that the token is accepted, before it is saved, and returns the accounts it reads.
+	// account is an account ID the person typed, or "". Only Cloudflare uses it: a token with few
+	// permissions cannot list its accounts there.
+	Verify(ctx context.Context, token, account string) ([]Account, error)
+	// Projects lists the sites the token can see. account is as for Verify.
+	Projects(ctx context.Context, token, account string) ([]Project, error)
 	// Builds lists a project's newest builds, newest first, at most limit of them.
 	Builds(ctx context.Context, token, project string, limit int) ([]Build, error)
 	// Log returns the last tail lines of a build's log, and the total count of lines. It returns

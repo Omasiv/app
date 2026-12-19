@@ -13,6 +13,8 @@ public final class AppModel {
     /// A note about the sign-in sync that did not finish. It is information, not a failure: the sites still sync (ADR 0121).
     public private(set) var signInNote: String?
     public private(set) var accounts: [SyncedAccount] = []
+    /// The deploy tokens the user has added, by host and then label (ADR 0126).
+    public private(set) var deployTokens: [SyncedDeployToken] = []
     /// Said on the accounts page after signing in to another account than the one meant (ADR 0125).
     private(set) var accountNote: String?
     /// Each site's counts, from its overview on this device. Filled by refreshHealth().
@@ -57,6 +59,11 @@ public final class AppModel {
     public private(set) var isSyncing = false
     /// The accounts whose own sign-in has been found on this device, so it is not looked for again (ADR 0125).
     private var ownSignIns: Set<UUID> = []
+    /// The hosts whose old deploy token has its record, so it is not looked for again (ADR 0126).
+    private var movedDeployTokens: Set<DeployHost> = []
+    private let deployHosts: any DeployHostReader
+    /// The theme and the palette (ADR 0127).
+    public let appearance: Appearance
     private let dataDir: URL
     private let githubAppSlug: String
 
@@ -64,19 +71,42 @@ public final class AppModel {
     ///   - cloud: where the state is synced: CloudKit for the app, memory for tests (ADR 0122).
     ///   - legacyKeyValues: the iCloud key-value store the app used before CloudKit. Its list is merged once, on the first load.
     ///   - namespace: "" for the release app, "dev" for a debug build (ADR 0097, ADR 0099).
+    ///   - deployHosts: who is asked about a deploy token. Nil asks the hosts themselves.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
-        legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = ""
+        legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "",
+        deployHosts: (any DeployHostReader)? = nil, appearance: Appearance = .shared
     ) {
+        self.appearance = appearance
         self.githubAppSlug = githubAppSlug
         self.dataDir = dataDir
         self.credentials = credentials
         self.signIn = signIn
-        self.client = SiteClient(dataDir: dataDir, credentials: credentials, signIn: signIn)
+        let client = SiteClient(dataDir: dataDir, credentials: credentials, signIn: signIn)
+        self.client = client
+        self.deployHosts = deployHosts ?? client
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace
         self.legacyKeyValues = legacyKeyValues
+        // Read here and not in load(), so that the first screen already has the user's look.
+        if let settings = try? DeviceSettingsStore(file: settingsFile).load() { appearance.show(settings) }
+    }
+
+    /// Changes the theme on this device (ADR 0127). Nothing changes when it cannot be saved.
+    public func setTheme(_ theme: ThemeMode) throws {
+        try changeAppearance { $0.theme = theme.rawValue }
+    }
+
+    /// Changes the palette on this device, as `setTheme` does the theme.
+    public func setPalette(_ palette: PaletteName) throws {
+        try changeAppearance { $0.palette = palette.rawValue }
+    }
+
+    private func changeAppearance(_ edit: (inout DeviceSettings) -> Void) throws {
+        let store = DeviceSettingsStore(file: settingsFile)
+        try store.change(edit)
+        appearance.show(try store.load())
     }
 
     /// Reads this device's copy, merges it with iCloud and publishes the result. A list written by an earlier shell
@@ -154,7 +184,7 @@ public final class AppModel {
                 "sign-in sync (on: \(on, privacy: .public)) failed: \(String(describing: error), privacy: .public)")
             signInNote = "Sign-ins did not move to iCloud on this device. Sign in again here to keep them."
         }
-        try DeviceSettingsStore(file: settingsFile).save(DeviceSettings(iCloudSync: on))
+        try DeviceSettingsStore(file: settingsFile).change { $0.iCloudSync = on }
         iCloudSync = on
         Self.log.info("sites sync set to \(on, privacy: .public)")
         try await syncNow()
@@ -271,36 +301,207 @@ public final class AppModel {
         return site
     }
 
-    /// Sets a site's deploy host and project, and saves its token when one is given (ADR 0103). A nil host clears the
-    /// deploy. The first save for a host needs a token; later saves may leave it empty to keep the saved one.
-    public func setDeploy(for site: Site, host: DeployHost?, project: String, token: String) async throws {
+    /// Sets the project a site deploys to and the token that reads it (ADR 0126). A nil host clears the deploy. The token
+    /// must be one for the host.
+    public func setDeploy(
+        for site: Site, host: DeployHost?, token: UUID?, project: String, projectName: String
+    ) async throws {
         let project = project.trimmingCharacters(in: .whitespacesAndNewlines)
-        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         if let host {
-            guard !project.isEmpty else {
-                throw OmasivError(
-                    code: "invalid", message: "Enter the \(host.projectHint.lowercased()) on \(host.title).")
+            guard let token, deployTokens.contains(where: { $0.id == token && $0.host == host.rawValue }) else {
+                throw OmasivError(code: "invalid", message: "Choose a token for \(host.title).")
             }
-            if token.isEmpty, try await credentials.load(key: host.credentialKey) == nil {
-                throw OmasivError(code: "invalid", message: "Enter the \(host.title) access token.")
-            }
-            if !token.isEmpty {
-                try await credentials.save(
-                    GitCredential(provider: "deploy", username: "", token: token), key: host.credentialKey)
+            guard !project.isEmpty, !host.needsProjectAgain(project) else {
+                throw OmasivError(code: "invalid", message: "Choose a project on \(host.title).")
             }
         }
         guard var current = state.activeSites.first(where: { $0.id == site.id }) else { return }
         current.deployHost = host?.rawValue
+        current.deployTokenID = host == nil ? nil : token
         current.deployProject = host == nil ? nil : project
+        current.deployProjectName = host == nil || projectName.isEmpty ? nil : projectName
         current.updatedAt = Date()
         state.upsert(current)
         try await keepChange()
         healthReader.forgetDeploy(site.id)
     }
 
-    /// Whether a token is saved for a deploy host. The token itself is never read back into the screen.
-    public func hasDeployToken(for host: DeployHost) async -> Bool {
-        (try? await credentials.load(key: host.credentialKey)) != nil
+    /// Whether this device has the token itself. One that came from another device may not be here yet.
+    public func hasDeployToken(_ token: SyncedDeployToken) async -> Bool {
+        (try? await credentials.load(key: GitCredential.key(deployToken: token.id))) != nil
+    }
+
+    /// Checks a token with its host and keeps it (ADR 0126). A token for the same accounts as a saved one replaces it, and
+    /// keeps its name unless a new one is given.
+    /// - Parameter accountID: the Cloudflare account ID the user typed, or "".
+    @discardableResult
+    public func addDeployToken(
+        _ host: DeployHost, token: String, accountID: String, label: String
+    ) async throws -> SyncedDeployToken {
+        let token = try Self.entered(token, for: host)
+        let accountID = accountID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let accounts = try await accounts(of: token, on: host, accountID: accountID)
+        // A token from before the records may be for these accounts too, so it is asked first.
+        for saved in deployTokens where saved.host == host.rawValue && saved.accounts.isEmpty {
+            await learnAccounts(of: saved)
+        }
+        var record =
+            deployTokens.first { $0.host == host.rawValue && Set($0.accounts.map(\.id)) == Set(accounts.map(\.id)) }
+            ?? SyncedDeployToken(
+                host: host.rawValue, label: accounts.map(\.name).joined(separator: ", "), updatedAt: Date())
+        if !label.isEmpty { record.label = label }
+        record.accounts = accounts
+        record.accountID = accountID
+        try await keep(token, as: record)
+        return record
+    }
+
+    /// Replaces a token with a new one for the same account. Its sites stay as they are.
+    public func replaceDeployToken(_ token: String, for saved: SyncedDeployToken) async throws {
+        guard let host = DeployHost(rawValue: saved.host),
+            let current = deployTokens.first(where: { $0.id == saved.id })
+        else { return }
+        let token = try Self.entered(token, for: host)
+        let accounts = try await accounts(of: token, on: host, accountID: current.accountID)
+        if current.accounts.isEmpty { await learnAccounts(of: current) }
+        // Read again, because the token may have been removed while its host answered.
+        guard var record = deployTokens.first(where: { $0.id == saved.id }) else {
+            throw OmasivError(code: "invalid", message: "This token was removed. Add it as a new token instead.")
+        }
+        let known = Set(record.accounts.map(\.id))
+        guard known.isEmpty || !known.isDisjoint(with: accounts.map(\.id)) else {
+            throw OmasivError(
+                code: "invalid", message: "This token is for another account. Add it as a new token instead.")
+        }
+        record.accounts = accounts
+        try await keep(token, as: record)
+    }
+
+    /// Removes a token from this device, and from the other devices that sync. Its sites keep their project, and show no
+    /// deploy status until another token is chosen. When the token cannot be removed it stays listed.
+    public func removeDeployToken(_ token: SyncedDeployToken) async throws {
+        guard var record = deployTokens.first(where: { $0.id == token.id }) else { return }
+        if let old = Self.legacyKey(of: record) { try await credentials.remove(key: old) }
+        try await credentials.remove(key: GitCredential.key(deployToken: record.id))
+        nameOnlyDeployToken(on: record.host)
+        record.removed = true
+        record.updatedAt = Date()
+        state.upsert(record)
+        try await keepChange()
+        forgetDeploys(on: record.host)
+    }
+
+    /// Whether removing a token here removes it from the user's other devices, as `isSignInShared` says for an account.
+    func isDeployTokenShared(_ token: SyncedDeployToken) async -> Bool {
+        do {
+            if try await credentials.isShared(key: GitCredential.key(deployToken: token.id)) { return true }
+            guard let old = Self.legacyKey(of: token) else { return false }
+            return try await credentials.isShared(key: old)
+        } catch {
+            return true
+        }
+    }
+
+    /// The projects a token can read.
+    public func deployProjects(for token: SyncedDeployToken) async throws -> [DeployProject] {
+        guard let host = DeployHost(rawValue: token.host) else { return [] }
+        guard let secret = try await credentials.load(key: GitCredential.key(deployToken: token.id)) else {
+            throw OmasivError(code: "invalid", message: "This device has no token for \(host.title).")
+        }
+        let projects = try await deployHosts.deployProjects(host, token: secret.token, accountID: token.accountID)
+        if token.accounts.isEmpty { await learnAccounts(of: token) }
+        return projects
+    }
+
+    private static func entered(_ token: String, for host: DeployHost) throws -> String {
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { throw OmasivError(code: "invalid", message: "Enter the \(host.title) token.") }
+        return token
+    }
+
+    private func accounts(
+        of token: String, on host: DeployHost, accountID: String
+    ) async throws -> [DeployAccountRef] {
+        try await deployHosts.deployAccounts(host, token: token, accountID: accountID)
+            .map { DeployAccountRef(id: $0.id, name: $0.name) }
+    }
+
+    /// Fills in the accounts of a token that was saved before they were recorded. Nothing changes when the host cannot say.
+    private func learnAccounts(of token: SyncedDeployToken) async {
+        guard let host = DeployHost(rawValue: token.host),
+            let secret = try? await credentials.load(key: GitCredential.key(deployToken: token.id)),
+            let accounts = try? await accounts(of: secret.token, on: host, accountID: token.accountID),
+            var record = deployTokens.first(where: { $0.id == token.id }), record.accounts.isEmpty
+        else { return }
+        // The time stays, so that this does not win over a removal or a change made on another device.
+        record.accounts = accounts
+        state.upsert(record)
+        do {
+            try await keepChange()
+        } catch {
+            Self.log.error("a deploy token's accounts were not saved: \(Self.describe(error), privacy: .public)")
+        }
+    }
+
+    /// Saves a checked token and then its record, so that a listed token is one that was saved.
+    private func keep(_ token: String, as record: SyncedDeployToken) async throws {
+        var record = record
+        try await credentials.save(
+            GitCredential(provider: "deploy", username: "", token: token),
+            key: GitCredential.key(deployToken: record.id))
+        nameOnlyDeployToken(on: record.host, besides: record.id)
+        record.updatedAt = Date()
+        state.upsert(record)
+        try await keepChange()
+        forgetDeploys(on: record.host)
+    }
+
+    /// When a host has one token, writes it down on the sites that use it without naming it, as `nameOnlyAccount` does.
+    private func nameOnlyDeployToken(on host: String, besides other: UUID? = nil) {
+        let here = state.activeDeployTokens.filter { $0.host == host }
+        guard here.count == 1, here[0].id != other else { return }
+        state = state.namingDeployTokens(on: host, as: here[0].id, now: Date())
+    }
+
+    private func forgetDeploys(on host: String) {
+        for site in sites where site.deployHost == host { healthReader.forgetDeploy(site.id) }
+    }
+
+    /// Where the token was kept while its host could have only one. Nil for a token added since.
+    private static func legacyKey(of token: SyncedDeployToken) -> String? {
+        guard let host = DeployHost(rawValue: token.host), token.id == SyncedDeployToken.legacyID(host: token.host)
+        else { return nil }
+        return host.legacyCredentialKey
+    }
+
+    /// Gives each token saved before ADR 0126 a record and its own key. The old item stays: a device that has not been
+    /// updated still reads it. A removed token is not brought back, and a copy that fails is tried again on the next sync.
+    private func moveDeployTokens() async {
+        for host in DeployHost.allCases where !movedDeployTokens.contains(host) {
+            let id = SyncedDeployToken.legacyID(host: host.rawValue)
+            let record = state.deployTokens.first { $0.id == id }
+            guard record?.removed != true else { continue }
+            let key = GitCredential.key(deployToken: id)
+            do {
+                guard let old = try await credentials.load(key: host.legacyCredentialKey) else { continue }
+                if try await credentials.load(key: key) == nil {
+                    try await credentials.save(old, key: key)
+                    guard try await credentials.load(key: key) == old else { continue }
+                }
+            } catch {
+                Self.log.error("a deploy token did not move: \(Self.describe(error), privacy: .public)")
+                continue
+            }
+            if !state.deployTokens.contains(where: { $0.id == id }) {
+                nameOnlyDeployToken(on: host.rawValue)
+                // The earliest time, so that any change or removal made on another device wins.
+                state.upsert(
+                    SyncedDeployToken(
+                        id: id, host: host.rawValue, label: host.title, updatedAt: Date(timeIntervalSince1970: 0)))
+            }
+            movedDeployTokens.insert(host)
+        }
     }
 
     /// Fetches one site from a list's menu or swipe action. A failure shows as the model's problem, as a fetch from the
@@ -515,15 +716,19 @@ public final class AppModel {
     /// Writes this device's copy and publishes the list, then merges with iCloud when this device syncs (ADR 0110). The
     /// device's copy comes first, so its sites work without a network or an iCloud account.
     private func syncNow() async throws {
+        await moveDeployTokens()
         try writeLocal()
         publish()
         await moveSignIns()
         guard iCloudSync else { return }
         let firstSync = !FileManager.default.fileExists(atPath: previousListMarker.path)
-        state =
+        let synced =
             firstSync
             ? try await deviceStore.syncWithPrevious(local: state) : try await deviceStore.sync(local: state)
+        // The user may have changed something while iCloud answered.
+        state = DeviceState.mergedKeepingChoices(state, synced)
         lastSynced = Date()
+        await moveDeployTokens()
         try writeLocal()
         if firstSync { try Data().write(to: previousListMarker) }
         publish()
@@ -575,15 +780,18 @@ public final class AppModel {
     private func publish() {
         activity = withCurrentSiteIDs(loggedActivity)
         accounts = state.activeAccounts
-        sites = state.activeSites.map { Self.site($0, account: state.accountID(for: $0)) }
+        deployTokens = state.activeDeployTokens
+        sites = state.activeSites.map {
+            Self.site($0, account: state.accountID(for: $0), deployToken: state.deployTokenID(for: $0))
+        }
     }
 
-    /// A site as the screens use it, with the account it signs in with.
-    private static func site(_ record: SyncedSite, account: UUID?) -> Site {
+    /// A site as the screens use it, with the account it signs in with and the deploy token it uses.
+    private static func site(_ record: SyncedSite, account: UUID?, deployToken: UUID? = nil) -> Site {
         Site(
             id: record.id, name: record.name, url: record.url, liveURL: record.liveURL, branch: record.branch,
             prefix: record.prefix, deployHost: record.deployHost, deployProject: record.deployProject,
-            accountID: account)
+            deployProjectName: record.deployProjectName, deployTokenID: deployToken, accountID: account)
     }
 
     private var localFile: URL {

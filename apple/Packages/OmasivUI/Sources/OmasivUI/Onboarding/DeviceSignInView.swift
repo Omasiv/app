@@ -116,9 +116,9 @@ struct DeviceSignInView: View {
             Button {
                 if let url = URL(string: device.verificationURI) { openURL(url) }
             } label: {
-                Text("Open \(host.label)").frame(maxWidth: .infinity)
+                FilledPillLabel(title: "Open \(host.label)", isFullWidth: true)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentPillStyle()
             .keyboardShortcut(.defaultAction)
 
             HStack(spacing: 8) {
@@ -149,7 +149,7 @@ struct DeviceSignInView: View {
             } label: {
                 Label(copied ? "Code copied" : "Copy code", systemImage: copied ? "checkmark" : "doc.on.doc")
             }
-            .buttonStyle(.bordered)
+            .pillStyle()
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
@@ -178,9 +178,9 @@ struct DeviceSignInView: View {
                 Button {
                     attempt += 1
                 } label: {
-                    Text("Try Again").frame(maxWidth: .infinity)
+                    FilledPillLabel(title: "Try Again", isFullWidth: true)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentPillStyle()
                 .keyboardShortcut(.defaultAction)
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.borderless)

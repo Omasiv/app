@@ -21,11 +21,14 @@ struct NotClonedView: View {
             )
             .foregroundStyle(Palette.muted)
             .multilineTextAlignment(.center)
-            Button(busy ? "Getting the site…" : "Get the site") { Task { await get() } }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(busy)
+            Button {
+                Task { await get() }
+            } label: {
+                FilledPillLabel(title: busy ? "Getting the site…" : "Get the site")
+            }
+            .prominentPillStyle()
+            .controlSize(.large)
+            .disabled(busy)
             if let problem {
                 Text(problem)
                     .foregroundStyle(Palette.red)

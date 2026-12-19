@@ -6,7 +6,7 @@ import SwiftUI
     import UIKit
 #endif
 
-/// One colour with a value for each appearance. Values are Pressroom's default palette (`ui/theme/src/tokens.ts`), which
+/// One colour with a value for each appearance. Values are Pressroom's palettes (`ui/theme/src/tokens.ts`), which
 /// the brand README matches. A swatch is a fixed pair of hex values, so it can be checked without a display.
 public struct ThemeSwatch: Equatable, Sendable {
     public let light: UInt32
@@ -15,6 +15,14 @@ public struct ThemeSwatch: Equatable, Sendable {
     public init(light: UInt32, dark: UInt32) {
         self.light = light
         self.dark = dark
+    }
+
+    /// The colour for one scheme, whatever the app shows. For the previews of the palettes.
+    func fixed(_ scheme: ColorScheme) -> Color {
+        let hex = scheme == .dark ? dark : light
+        return Color(
+            .sRGB, red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255,
+            blue: Double(hex & 0xff) / 255)
     }
 
     /// The colour that follows the system appearance.
@@ -51,37 +59,28 @@ public struct ThemeSwatch: Equatable, Sendable {
     #endif
 }
 
-/// The colours the app uses. Screens take their colours from here, not from hex values or system defaults.
+/// The fills behind the white icons the system draws on swipe actions. They are deep in both schemes: the dark scheme's red
+/// is pale, for text, and a white icon is lost on it. They are the same in every palette.
 public enum Swatches {
-    /// The page: one surface, as Pressroom's flat design language (ADR 0084) has it.
-    public static let panel = ThemeSwatch(light: 0xfaf7f0, dark: 0x1e1b26)
-    /// A recessed surface for cards on the page.
-    public static let sunk = ThemeSwatch(light: 0xefe9dd, dark: 0x272431)
-    public static let line = ThemeSwatch(light: 0xddd5c5, dark: 0x383445)
-    public static let text = ThemeSwatch(light: 0x1e1b26, dark: 0xefeae0)
-    public static let muted = ThemeSwatch(light: 0x58546a, dark: 0xb5b0c0)
-    public static let accent = ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff)
-    public static let accentInk = ThemeSwatch(light: 0xffffff, dark: 0x17142b)
-    public static let red = ThemeSwatch(light: 0xb42318, dark: 0xffa199)
-
-    // Fills behind the white icons the system draws on swipe actions. They are deep in both schemes: the dark scheme's
-    // accent and red are pale, for text, and a white icon is lost on them.
     public static let dangerFill = ThemeSwatch(light: 0xb42318, dark: 0xc4321f)
-    public static let accentFill = ThemeSwatch(light: 0x5b54c8, dark: 0x5b54c8)
     public static let neutralFill = ThemeSwatch(light: 0x58546a, dark: 0x6b6780)
 }
 
-/// The app's colours as SwiftUI colours.
+/// The app's colours, in the palette the user chose (ADR 0127). Screens take their colours from here, not from hex values or
+/// system defaults. A view that reads one is drawn again when the palette changes.
+@MainActor
 public enum Palette {
-    public static var page: Color { Swatches.panel.color }
-    public static var sunk: Color { Swatches.sunk.color }
-    public static var line: Color { Swatches.line.color }
-    public static var text: Color { Swatches.text.color }
-    public static var muted: Color { Swatches.muted.color }
-    public static var accent: Color { Swatches.accent.color }
-    public static var accentInk: Color { Swatches.accentInk.color }
-    public static var red: Color { Swatches.red.color }
+    private static var swatches: SwatchSet { Appearance.shared.palette.swatches }
+
+    public static var page: Color { swatches.panel.color }
+    public static var sunk: Color { swatches.sunk.color }
+    public static var line: Color { swatches.line.color }
+    public static var text: Color { swatches.text.color }
+    public static var muted: Color { swatches.muted.color }
+    public static var accent: Color { swatches.accent.color }
+    public static var accentInk: Color { swatches.accentInk.color }
+    public static var red: Color { swatches.red.color }
+    public static var accentFill: Color { swatches.accentFill.color }
     public static var dangerFill: Color { Swatches.dangerFill.color }
-    public static var accentFill: Color { Swatches.accentFill.color }
     public static var neutralFill: Color { Swatches.neutralFill.color }
 }

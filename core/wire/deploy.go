@@ -16,3 +16,18 @@ type DeployStatus struct {
 	URL           string `json:"url"`
 	Message       string `json:"message"`
 }
+
+// DeployAccount is one account a deploy host's token reads (ADR 0126). DeployAccounts returns a list of them.
+type DeployAccount struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// DeployProject is one project a site can deploy to (ADR 0126). ID is what DeployStatus takes. Account is the name of the
+// account it belongs to, or "". Kind is "worker" for a Cloudflare Worker, or "".
+type DeployProject struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Account string `json:"account"`
+	Kind    string `json:"kind"`
+}
