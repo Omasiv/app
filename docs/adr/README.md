@@ -117,3 +117,9 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0109](0109-derived-site-ids-and-sync-on-foreground.md) | A site's id is derived from its repository, and the device syncs when it comes to the foreground | accepted | 2026-12-19 |
 | [0110](0110-explicit-icloud-restore-and-device-sync-setting.md) | iCloud sync is a per-device choice, and onboarding restores from iCloud explicitly | accepted | 2026-12-19 |
 | [0111](0111-the-split-column-is-the-page-frame.md) | A page in the split view's detail column fills the column; the frame is not centred again | accepted | 2026-12-19 |
+| [0112](0112-app-settings-and-sync-offline.md) | App settings are one sheet with tabs grouped as the app's own, and Sync & offline is the first | accepted | 2026-12-19 |
+| [0113](0113-settings-root-list-and-pages.md) | Settings is a root list of rows, each row a page; the Duo's book posture shows the page beside the list | accepted | 2026-12-19 |
+| [0114](0114-settings-open-changes-the-sidebar.md) | With Settings open, the Mac's and iPad's sidebar becomes the settings' nav | accepted | 2026-12-19 |
+| [0115](0115-mac-settings-pages-as-grouped-forms.md) | The Mac's settings pages are grouped forms, and the action on a settings row uses glass where macOS 26 provides it | accepted | 2026-12-19 |
+| [0116](0116-grouped-site-list-on-mac-and-ipad.md) | The site list on the Mac and iPad is a grouped page, with one column header and the main action as glass | accepted | 2026-12-19 |
+| [0118](0118-site-page-margin-and-type-on-ipad.md) | The site page margin is 20 pt on the iPad and 24 pt elsewhere, shared by the site list and the overview; the iPad's list text is larger | accepted | 2026-12-19 |

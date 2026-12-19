@@ -128,3 +128,26 @@ struct SyncedSiteMigrationLoadTests {
         #expect(model.sites.count == 1)
     }
 }
+
+@Suite("Last synced time")
+@MainActor
+struct LastSyncedTests {
+    @Test func noTimeIsShownWhileSyncIsOff() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
+                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+                             cloud: MemoryKeyValueBacking(), namespace: "test")
+        await model.load()
+        #expect(model.lastSynced == nil)
+    }
+
+    @Test func turningSyncOnRecordsATime() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
+                             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+                             cloud: MemoryKeyValueBacking(), namespace: "test")
+        await model.load()
+        try await model.setICloudSync(true)
+        #expect(model.lastSynced != nil)
+    }
+}

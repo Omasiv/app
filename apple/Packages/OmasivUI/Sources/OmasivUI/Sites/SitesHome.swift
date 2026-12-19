@@ -10,6 +10,8 @@ public struct SitesHome: View {
         case sites
         case activity
         case site(UUID, SiteSection)
+        /// A settings page. With the settings open, the sidebar becomes the settings' nav (ADR 0114).
+        case appSettings(SettingsRoute)
     }
 
     /// The sections a site has in the sidebar.
@@ -27,8 +29,6 @@ public struct SitesHome: View {
     /// The site open on the iPhone. While one is open the tab bar shows that site's tabs instead of the app's.
     @State private var openSiteID: UUID?
     @State private var adding = false
-    @State private var signingIn: SignInHost?
-    @State private var tokenSignIn = false
     /// The site's collections, for its sidebar sections.
     @State private var collections: [OmasivKit.Collection] = []
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
@@ -81,8 +81,11 @@ public struct SitesHome: View {
     private var splitBody: some View {
         withSheets(
             NavigationSplitView {
+                VStack(spacing: 0) {
                 List(selection: $selection) {
-                    if let site = selectedSite {
+                    if isSettingsOpen {
+                        settingsNav
+                    } else if let site = selectedSite {
                         Section {
                             SiteCard(site: site, sites: model.sites,
                                      onSelect: { id in selection = .site(id, .overview) })
@@ -126,10 +129,20 @@ public struct SitesHome: View {
                 }
                 .navigationTitle("Omasiv")
                 .task(id: selectedSiteID) { await loadCollections() }
-                .safeAreaInset(edge: .bottom) {
-                    accountMenu
-                        .padding()
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                // Settings sits at the foot of the sidebar, pinned below the list (ADR 0115). It is hidden while Settings
+                // is open, as the desktop hides its foot in settings.
+                if !isSettingsOpen {
+                    Divider()
+                    Button { selection = .appSettings(.accounts) } label: {
+                        Label("Settings", systemImage: "gearshape")
+                            .foregroundStyle(Palette.text)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
                 }
                 .navigationSplitViewColumnWidth(
                     min: Self.sidebarMinimum,
@@ -237,10 +250,8 @@ public struct SitesHome: View {
             }
             .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
 
-            NavigationStack {
-                phoneAccount
-            }
-            .tabItem { Label("Account", systemImage: "person.crop.circle") }
+            AppSettingsPage(model: model)
+                .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         #if os(iOS)
         .toolbarBackground(Palette.page, for: .tabBar)
@@ -301,23 +312,6 @@ public struct SitesHome: View {
         }
     }
 
-    private var phoneAccount: some View {
-        List {
-            if let name = model.accounts.first?.username {
-                Section {
-                    Label(name, systemImage: "person.crop.circle")
-                }
-            }
-            Section {
-                ForEach(SignInHost.allCases, id: \.self) { host in
-                    Button("Sign in with \(host.label)") { signingIn = host }
-                }
-                Button("Use an access token") { tokenSignIn = true }
-            } header: {
-                Text("Sign in")
-            }
-        }
-    }
 
     /// The sheets for adding a site and signing in. Both the Mac and the iPhone present them.
     private func withSheets<V: View>(_ content: V) -> some View {
@@ -327,18 +321,7 @@ public struct SitesHome: View {
                 AddSiteView(model: model, onAdded: { adding = false }, onCancel: { adding = false })
             }
         }
-        .sheet(item: $signingIn) { host in
-            NavigationStack {
-                DeviceSignInView(model: model, host: host, onSignedIn: { signingIn = nil }, onCancel: { signingIn = nil })
-                    .navigationTitle("Sign In")
-            }
-        }
-        .sheet(isPresented: $tokenSignIn) {
-            NavigationStack {
-                TokenSignInView(model: model, onCancel: { tokenSignIn = false }) { _ in tokenSignIn = false }
-                    .navigationTitle("Access token")
-            }
-        }
+
     }
 
     /// Reads the selected site's collections for its sidebar sections. Nothing is read when no site is selected.
@@ -361,6 +344,11 @@ public struct SitesHome: View {
         case .activity:
             NavigationStack {
                 ActivityView(model: model)
+            }
+        case .appSettings(let route):
+            NavigationStack {
+                SettingsRouteView(model: model, route: route)
+                    .navigationDestination(for: SettingsRoute.self) { SettingsRouteView(model: model, route: $0) }
             }
         case .site(let id, let section):
             if let site = model.sites.first(where: { $0.id == id }) {
@@ -398,26 +386,44 @@ public struct SitesHome: View {
         }
     }
 
-    private var accountMenu: some View {
-        let name = model.accounts.first?.username ?? "Accounts"
-        return Menu {
-            ForEach(SignInHost.allCases, id: \.self) { host in
-                Button("Sign in with \(host.label)") { signingIn = host }
-            }
-            Button("Use an access token") { tokenSignIn = true }
-            Divider()
-            // This device's own setting (ADR 0110). Turning it off stops changes moving; it does not remove iCloud's copy.
-            Toggle("Sync sites and sign-ins with iCloud", isOn: Binding(
-                get: { model.iCloudSync },
-                set: { on in Task { try? await model.setICloudSync(on) } }
-            ))
-        } label: {
-            HStack(spacing: 8) {
-                SiteBadge(name: name, size: 24)
-                Text(name)
+    private var isSettingsOpen: Bool {
+        if case .appSettings = selection { return true }
+        return false
+    }
+
+    /// The sidebar with Settings open (ADR 0114): the account, then the settings' groups. The selected group's page shows
+    /// in the detail column. "All sites" goes back to the list.
+    @ViewBuilder
+    private var settingsNav: some View {
+        Section {
+            Label("All sites", systemImage: "chevron.backward")
+                .tag(Destination.sites)
+        }
+        Section {
+            HStack(spacing: 10) {
+                SiteBadge(name: accountName, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(accountName)
+                        .font(.headline)
+                    Text("\(model.accounts.count) \(model.accounts.count == 1 ? "account" : "accounts") · \(model.sites.count) \(model.sites.count == 1 ? "site" : "sites")")
+                        .font(.caption)
+                        .foregroundStyle(Palette.muted)
+                }
             }
         }
-        .menuStyle(.borderlessButton)
+        Section("Accounts") {
+            Label("Accounts", systemImage: "person.crop.circle")
+                .tag(Destination.appSettings(.accounts))
+        }
+        Section("App") {
+            Label("Sync & offline", systemImage: "arrow.triangle.2.circlepath")
+                .tag(Destination.appSettings(.sync))
+        }
+    }
+
+    /// The account's name, as the settings' header shows it.
+    private var accountName: String {
+        model.accounts.first?.username ?? "Settings"
     }
 }
 

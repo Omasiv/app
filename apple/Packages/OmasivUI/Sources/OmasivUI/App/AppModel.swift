@@ -29,6 +29,8 @@ public final class AppModel {
     private let deviceStore: DeviceStateStore
     /// Whether this device syncs through iCloud (ADR 0110). Off until the device has decided.
     public private(set) var iCloudSync = false
+    /// When this device last merged with iCloud. Nil while sync is off or before the first merge (ADR 0112).
+    public private(set) var lastSynced: Date?
     private let dataDir: URL
     private var cloudObserver: NSObjectProtocol?
     private let githubAppSlug: String
@@ -347,6 +349,7 @@ public final class AppModel {
     private func syncNow() async throws {
         if iCloudSync {
             state = try await deviceStore.sync(local: state)
+            lastSynced = Date()
         }
         try writeLocal()
         publish()

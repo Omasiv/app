@@ -11,6 +11,7 @@ public struct SiteListView: View {
 
     /// The list's measured width. Below `compactWidth` the table gives way to rows with the counts on a line of their own.
     @State private var compact = false
+    @Environment(\.layoutTarget) private var layoutTarget
 
     public init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void) {
         self.model = model
@@ -26,26 +27,25 @@ public struct SiteListView: View {
     }
 
 
+    /// The Mac and the iPad group the sites in a grouped page, the way System Settings does (ADR 0116). The phone and the
+    /// Duo keep their list until their turn.
+    private var isGrouped: Bool {
+        layoutTarget == .mac || layoutTarget == .iPad
+    }
+
     public var body: some View {
         let groups = SiteGroups.make(sites: model.sites, health: model.health, deploy: model.deploy)
-        List {
-            ForEach(groups) { group in
-                Section {
-                    ForEach(group.sites) { site in
-                        Button { onOpen(site.id) } label: {
-                            SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
-                        }
-                        .buttonStyle(.plain)
-                        .listRowBackground(Palette.sunk)
-                    }
-                } header: {
-                    SectionHeader(title: group.title, compact: compact)
-                }
+        Group {
+            if isGrouped {
+                ScrollView { groupedCards(groups) }
+                    .background(Palette.page.ignoresSafeArea())
+            } else {
+                List { content(groups) }
+                    .listStyle(.inset)
+                    .scrollContentBackground(.hidden)
+                    .background(Palette.page.ignoresSafeArea())
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
-        .background(Palette.page.ignoresSafeArea())
         .navigationTitle("Sites")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -61,7 +61,7 @@ public struct SiteListView: View {
                         .labelStyle(.titleAndIcon)
                         .padding(.horizontal, 8)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentActionStyle()
             }
         }
         .task { await model.refreshHealth() }
@@ -71,28 +71,85 @@ public struct SiteListView: View {
             }
         }
     }
-}
 
-/// A section title with the column names, so the numbers in each row have a heading. In a narrow list only the title
-/// shows, since each row labels its own counts.
-struct SectionHeader: View {
-    let title: String
-    var compact = false
-
-    var body: some View {
-        if compact {
-            Text(title)
-        } else {
-            HStack {
-                Text(title)
-                Spacer()
-                HStack(spacing: 0) {
-                    Text("Drafts").frame(width: Columns.drafts, alignment: .trailing)
-                    Text("Conflicts").frame(width: Columns.conflicts, alignment: .trailing)
-                    Text("Health").frame(width: Columns.health, alignment: .trailing)
+    /// The grouped cards on the Mac and iPad. They use the site overview's measure, a 900 pt column with 24 pt of padding,
+    /// so the two screens' edges line up. A `Form` caps its own width, so the cards are drawn here (ADR 0116).
+    private func groupedCards(_ groups: [SiteGroups.Group]) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ColumnTitles()
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 10))
+            ForEach(groups) { group in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(group.title)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Palette.muted)
+                        .padding(.horizontal, 18)
+                    VStack(spacing: 0) {
+                        ForEach(Array(group.sites.enumerated()), id: \.element.id) { index, site in
+                            if index > 0 {
+                                Divider().overlay(Palette.line)
+                            }
+                            Button { onOpen(site.id) } label: {
+                                SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 8)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 6)
+                    .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
         }
+        .padding(SitePageMetrics.margin(for: layoutTarget))
+        .frame(maxWidth: 900, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: SitePageMetrics.alignment(for: layoutTarget))
+    }
+
+    /// The column titles once, then one section per attention group.
+    @ViewBuilder
+    private func content(_ groups: [SiteGroups.Group]) -> some View {
+        if !compact {
+            Section {
+                ColumnTitles()
+            }
+            .listRowBackground(Color.clear)
+        }
+        ForEach(groups) { group in
+            Section {
+                ForEach(group.sites) { site in
+                    Button { onOpen(site.id) } label: {
+                        SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Palette.sunk)
+                }
+            } header: {
+                Text(group.title)
+            }
+        }
+    }
+}
+
+/// The column names above the counts. Its widths match the rows' so each number sits under its name.
+struct ColumnTitles: View {
+    @Environment(\.layoutTarget) private var layoutTarget
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Site")
+            Spacer()
+            HStack(spacing: 0) {
+                Text("Drafts").frame(width: Columns.drafts, alignment: .trailing)
+                Text("Conflicts").frame(width: Columns.conflicts, alignment: .trailing)
+                Text("Health").frame(width: Columns.health, alignment: .trailing)
+            }
+        }
+        .font((layoutTarget == .iPad ? Font.subheadline : Font.caption).weight(.semibold))
+        .foregroundStyle(Palette.muted)
     }
 }
 
@@ -104,6 +161,7 @@ enum Columns {
 
 /// One site in the list: an initial badge, the name and the host, then its counts.
 struct SiteRow: View {
+    @Environment(\.layoutTarget) private var layoutTarget
     let site: Site
     let health: SiteHealth?
     let deploy: DeployHealth?
@@ -131,13 +189,13 @@ struct SiteRow: View {
     private var labels: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(site.name)
-                .font(.body.weight(.medium))
+                .font(layoutTarget == .iPad ? .title3.weight(.medium) : .body.weight(.medium))
             Text(site.host.isEmpty ? site.url : site.host)
-                .font(.caption)
+                .font(layoutTarget == .iPad ? .subheadline : .caption)
                 .foregroundStyle(.secondary)
             if let deployLine {
                 Text(deployLine.text)
-                    .font(.caption)
+                    .font(layoutTarget == .iPad ? .subheadline : .caption)
                     .foregroundStyle(deployLine.failed ? .red : .secondary)
                     .lineLimit(1)
             }
@@ -200,7 +258,7 @@ struct SiteRow: View {
                     .frame(width: Columns.health, alignment: .trailing)
                     .help("\(status.issues) health checks found something to fix: SEO, validation, missing files, images, broken links or old drafts.")
             }
-            .font(.callout.monospacedDigit())
+            .font((layoutTarget == .iPad ? Font.body : Font.callout).monospacedDigit())
         case .unavailable(let reason):
             Text(reason)
                 .font(.caption)

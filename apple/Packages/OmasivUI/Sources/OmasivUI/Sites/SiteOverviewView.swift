@@ -165,9 +165,9 @@ public struct SiteOverviewView: View {
                     collapsedActivity
                 }
             }
-            .padding(24)
+            .padding(SitePageMetrics.margin(for: layoutTarget))
             .frame(maxWidth: 900, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: SitePageMetrics.alignment(for: layoutTarget))
         }
     }
 
