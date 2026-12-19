@@ -83,6 +83,7 @@ public struct OnboardingView: View {
         }
         // A change of posture cross-fades between the layouts instead of jumping. Reduce Motion turns it off.
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: welcomeShape)
+            .background(Palette.page.ignoresSafeArea())
     }
 
     /// The shape the registry gives welcome for this target and orientation.
@@ -558,7 +559,7 @@ struct TokenSignInView: View {
                 Text("The token is kept in the keychain on this device. It is not written to the site.")
             }
             if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
+                Section { Text(problem).foregroundStyle(Palette.red) }
             }
             Button("Save and continue") { Task { await save() } }
                 .disabled(hostName.isEmpty || username.isEmpty || token.isEmpty)

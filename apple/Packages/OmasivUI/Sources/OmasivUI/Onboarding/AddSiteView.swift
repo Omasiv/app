@@ -173,7 +173,7 @@ public struct AddSiteView: View {
 
     private var cardFill: Color {
         #if os(iOS)
-        Color(.secondarySystemGroupedBackground)
+        Palette.sunk
         #else
         Color.secondary.opacity(0.12)
         #endif
@@ -259,7 +259,7 @@ public struct AddSiteView: View {
             }
         }
         if let problem {
-            Section { Text(problem).foregroundStyle(.red) }
+            Section { Text(problem).foregroundStyle(Palette.red) }
         }
     }
 
@@ -324,7 +324,7 @@ public struct AddSiteView: View {
         if loadingRepos {
             Text("Loading your repositories…")
         } else if let listProblem {
-            Text(listProblem).foregroundStyle(.red)
+            Text(listProblem).foregroundStyle(Palette.red)
         } else if let repos {
             if repos.repositories.isEmpty, let url = URL(string: repos.installURL), !repos.installURL.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {

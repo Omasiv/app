@@ -9,6 +9,13 @@ public struct OmasivRootView: View {
     }
 
     public var body: some View {
+        content
+            .background(Palette.page.ignoresSafeArea())
+            .tint(Palette.accent)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if !model.loaded {
             ProgressView()
         } else if let problem = model.problem, model.sites.isEmpty {

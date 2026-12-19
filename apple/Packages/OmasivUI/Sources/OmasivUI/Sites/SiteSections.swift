@@ -15,7 +15,7 @@ struct EntriesView: View {
     var body: some View {
         List {
             if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
+                Section { Text(problem).foregroundStyle(Palette.red) }
             }
             if let list {
                 Section {
@@ -69,7 +69,7 @@ struct HealthView: View {
     var body: some View {
         List {
             if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
+                Section { Text(problem).foregroundStyle(Palette.red) }
             }
             if let overview {
                 if overview.issues.isEmpty {
@@ -139,7 +139,7 @@ struct DeploysView: View {
                 case .status(let s):
                     Section { Text(s.message.isEmpty ? "No builds of \(site.branch) yet." : s.message).foregroundStyle(.secondary) }
                 case .unavailable(let reason):
-                    Section { Text(reason).foregroundStyle(.red) }
+                    Section { Text(reason).foregroundStyle(Palette.red) }
                 }
             }
         }
@@ -207,7 +207,7 @@ struct SiteSettingsView: View {
             }
 
             if let problem {
-                Section { Text(problem).foregroundStyle(.red) }
+                Section { Text(problem).foregroundStyle(Palette.red) }
             }
         }
         .formStyle(.grouped)

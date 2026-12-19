@@ -132,7 +132,7 @@ public struct SiteOverviewView: View {
             VStack(alignment: .leading, spacing: 28) {
                 header
                 if let problem {
-                    Text(problem).foregroundStyle(.red)
+                    Text(problem).foregroundStyle(Palette.red)
                 }
                 if let progress {
                     Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
