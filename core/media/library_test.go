@@ -286,3 +286,22 @@ func mediaTargets() []schema.Media {
 			Bucket: "blog", PublicURL: "https://cdn.example.com", Prefix: "img/", Endpoint: "https://s3.example.com"}},
 	}
 }
+
+func TestUsageReadsAPathInAngleBracketsWithItsSpaces(t *testing.T) {
+	files := baseFiles()
+	files["static/images/Two Words/c.png"] = &fstest.MapFile{Data: []byte("c")}
+	files["static/images/d<e.png"] = &fstest.MapFile{Data: []byte("d")}
+	files["content/posts/spaced.md"] = &fstest.MapFile{
+		Data: []byte("---\ntitle: Spaced\n---\n![](</images/Two Words/c.png>) and ![](</images/unused.jpg>) ![](/images/d<e.png)\n"),
+	}
+	p, err := Library(context.Background(), snapOf(files), nil, Query{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"repo:static/images/Two Words/c.png", "repo:static/images/unused.jpg", "repo:static/images/d<e.png"} {
+		a, ok := byID(p, id)
+		if !ok || len(a.Usage) != 1 || a.Usage[0].Path != "content/posts/spaced.md" {
+			t.Errorf("%s usage = %+v (found %v); the body uses it", id, a.Usage, ok)
+		}
+	}
+}

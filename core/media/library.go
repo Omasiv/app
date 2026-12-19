@@ -307,8 +307,9 @@ func listPrefix(p string) string {
 }
 
 var (
-	// markdownDest is the destination of a Markdown link or image: the part in ](…).
-	markdownDest = regexp.MustCompile(`\]\(\s*<?([^)\s>]+)`)
+	// markdownDest is the destination of a Markdown link or image: the part in ](…), in angle brackets, where it may
+	// hold spaces, or bare.
+	markdownDest = regexp.MustCompile(`\]\(\s*(?:<([^<>\n]+)>|([^)\s<>][^)\s>]*))`)
 )
 
 // scanUsage records which entries refer to which assets. An entry's references are its image fields and the link and
@@ -336,7 +337,7 @@ func scanUsage(ctx context.Context, snap content.Snapshot, sc schema.Schema, ass
 			draft := draftOf(snap, s.Ref.Path)
 			refs := fieldRefs(c.Fields, e.Fields, nil)
 			for _, m := range markdownDest.FindAllStringSubmatch(e.Body, -1) {
-				refs = append(refs, m[1])
+				refs = append(refs, m[1]+m[2]) // only one of the two matches
 			}
 			for _, ref := range refs {
 				for _, id := range resolve(sc.Media, s.Ref.Path, ref) {

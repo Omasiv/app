@@ -101,7 +101,8 @@ type imageRef struct {
 }
 
 var (
-	markdownImage = regexp.MustCompile(`!\[[^\]]*\]\(\s*<?([^)\s>]+)`)
+	// markdownImage is an image's destination: in angle brackets, where it may hold spaces, or bare.
+	markdownImage = regexp.MustCompile(`!\[[^\]]*\]\(\s*(?:<([^<>\n]+)>|([^)\s<>][^)\s>]*))`)
 	htmlImage     = regexp.MustCompile(`(?i)<img[^>]*?\ssrc\s*=\s*["']([^"']+)["']`)
 )
 
@@ -109,7 +110,7 @@ var (
 func missingImages(site fs.FS, targets []schema.Media, c schema.Collection, e content.Entry) ([]Issue, error) {
 	var refs []imageRef
 	for _, m := range markdownImage.FindAllStringSubmatch(e.Body, -1) {
-		refs = append(refs, imageRef{src: m[1]})
+		refs = append(refs, imageRef{src: m[1] + m[2]}) // only one of the two matches
 	}
 	for _, m := range htmlImage.FindAllStringSubmatch(e.Body, -1) {
 		refs = append(refs, imageRef{src: m[1]})

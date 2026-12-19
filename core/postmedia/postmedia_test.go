@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -114,5 +115,13 @@ func TestEnsureRunsBeforeAFileIsRead(t *testing.T) {
 	}
 	if len(asked) == 0 {
 		t.Fatal("the files were read without being ensured")
+	}
+}
+
+func TestImagesReadsAPathInAngleBracketsWithItsSpaces(t *testing.T) {
+	got := Images([]byte("![Two people](</images/Two Words/a.png>) ![A red door](</images/b.png> \"title\") ![The sea](c<d.png)"))
+	want := []Image{{Src: "/images/Two Words/a.png", Alt: "Two people"}, {Src: "/images/b.png", Alt: "A red door"}, {Src: "c<d.png", Alt: "The sea"}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("images = %+v, want %+v", got, want)
 	}
 }

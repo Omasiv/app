@@ -1,6 +1,7 @@
 package overview
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -144,5 +145,27 @@ collections:
 	v := byCheck(o.Issues, CheckValidation)
 	if len(v) != 1 || v[0].Ref.Path != "content/posts/empty.md" || v[0].Field != "body" || v[0].Detail != "Body is required" {
 		t.Fatalf("validation issues = %+v, want one Body is required on empty.md only", v)
+	}
+}
+
+func TestAnImagePathInAngleBracketsKeepsItsSpaces(t *testing.T) {
+	s := open(t, seed(t, map[string][]byte{
+		"omasiv.yml":                    []byte(rulesSiteConfig),
+		"static/images/Two Words/a.png": []byte("x"),
+		"content/posts/a.md": []byte("---\ntitle: A\n---\n" +
+			"![](</images/Two Words/a.png>)\n![](</images/Two Words/gone.png>)\n" +
+			"![alt](/images/titled.png \"A title\")\n![](</images/plain.png>)\n![](/images/a<b.png)\n"),
+	}))
+	o, err := Build(s, snapOf(t, s), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, is := range byCheck(o.Issues, CheckMissingImage) {
+		got = append(got, is.File)
+	}
+	want := []string{"/images/Two Words/gone.png", "/images/titled.png", "/images/plain.png", "/images/a<b.png"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("missing images = %q, want %q", got, want)
 	}
 }

@@ -36,7 +36,8 @@ type Image struct {
 	Alt string `json:"alt,omitempty"`
 }
 
-var imageRef = regexp.MustCompile(`!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)`)
+// imageRef is an image: its alt text, then its destination in angle brackets, where it may hold spaces, or bare.
+var imageRef = regexp.MustCompile(`!\[([^\]]*)\]\(\s*(?:<([^<>\n]+)>|([^)\s<>][^)\s>]*))(?:\s+"[^"]*")?\s*\)`)
 
 // Images lists the body's Markdown images, first MaxImages, in order, each once. body is the entry's text
 // without its frontmatter.
@@ -44,7 +45,7 @@ func Images(body []byte) []Image {
 	var out []Image
 	seen := map[string]bool{}
 	for _, m := range imageRef.FindAllSubmatch(body, -1) {
-		src := strings.TrimSpace(string(m[2]))
+		src := strings.TrimSpace(string(m[2]) + string(m[3])) // only one of the two matches
 		if src == "" || seen[src] || strings.HasPrefix(src, "data:") {
 			continue
 		}
