@@ -95,6 +95,7 @@ public struct SiteListView: View {
                                 SiteRow(site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
                                     .padding(.horizontal, 18)
                                     .padding(.vertical, 8)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
@@ -183,6 +184,7 @@ struct SiteRow: View {
             }
         }
         .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 
     /// The name, the host and the last deploy.

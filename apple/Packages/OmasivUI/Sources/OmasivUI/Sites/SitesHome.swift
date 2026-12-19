@@ -267,6 +267,7 @@ public struct SitesHome: View {
                 }
                 .toolbar { backToSites }
             }
+            .id(isSplit)
             .tabItem { Label("Overview", systemImage: "square.grid.2x2") }
 
             NavigationStack {
@@ -365,6 +366,9 @@ public struct SitesHome: View {
                             }
                         }
                 }
+                // Rebuild the stack when the window crosses the split size, so a toolbar grouped at the small size
+                // does not carry into the full-size window (ADR 0118).
+                .id(isSplit)
             }
         }
     }
