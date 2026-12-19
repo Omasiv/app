@@ -14,7 +14,9 @@ public struct OmasivRootView: View {
 
     public var body: some View {
         content
-            .background(Palette.page.ignoresSafeArea())
+            .background {
+                if paintsWindow { Palette.page.ignoresSafeArea() }
+            }
             .tint(Palette.accent)
             #if os(iOS)
             .background {
@@ -43,6 +45,16 @@ public struct OmasivRootView: View {
         if #available(iOS 27.1, *) { return HingePosture(hingeStatus: hingeStatus) }
         #endif
         return .none
+    }
+
+    /// On the Mac, the sites split view paints only its detail column, so the sidebar can show the window's translucent
+    /// material (ADR 0115). Everything else paints the whole window.
+    private var paintsWindow: Bool {
+        #if os(macOS)
+        return !(model.loaded && !model.sites.isEmpty)
+        #else
+        return true
+        #endif
     }
 
     @ViewBuilder

@@ -161,6 +161,7 @@ public struct SitesHome: View {
             } detail: {
                 detail
                     .environment(\.inSplitColumn, true)
+                    .background(Palette.page.ignoresSafeArea())
             }
             .background {
                 GeometryReader { proxy in
