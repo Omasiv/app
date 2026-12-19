@@ -48,6 +48,13 @@ struct PaletteTests {
         #expect(contrast(Swatches.red.dark, Swatches.panel.dark) >= 4.5)
     }
 
+    @Test func theWhiteIconOnASwipeActionIsReadableInBothSchemes() {
+        for fill in [Swatches.dangerFill, Swatches.accentFill, Swatches.neutralFill] {
+            #expect(contrast(0xffffff, fill.light) >= 4.5)
+            #expect(contrast(0xffffff, fill.dark) >= 4.5)
+        }
+    }
+
     @Test func accentMatchesPressroomsDefault() {
         // Pressroom ui/theme/src/tokens.ts: accent #5b54c8 (light), #a39cff (dark).
         #expect(Swatches.accent == ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff))

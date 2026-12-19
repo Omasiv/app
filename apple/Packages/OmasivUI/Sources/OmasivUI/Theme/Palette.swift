@@ -63,6 +63,12 @@ public enum Swatches {
     public static let accent = ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff)
     public static let accentInk = ThemeSwatch(light: 0xffffff, dark: 0x17142b)
     public static let red = ThemeSwatch(light: 0xb42318, dark: 0xffa199)
+
+    // Fills behind the white icons the system draws on swipe actions. They are deep in both schemes: the dark scheme's
+    // accent and red are pale, for text, and a white icon is lost on them.
+    public static let dangerFill = ThemeSwatch(light: 0xb42318, dark: 0xc4321f)
+    public static let accentFill = ThemeSwatch(light: 0x5b54c8, dark: 0x5b54c8)
+    public static let neutralFill = ThemeSwatch(light: 0x58546a, dark: 0x6b6780)
 }
 
 /// The app's colours as SwiftUI colours.
@@ -75,4 +81,7 @@ public enum Palette {
     public static var accent: Color { Swatches.accent.color }
     public static var accentInk: Color { Swatches.accentInk.color }
     public static var red: Color { Swatches.red.color }
+    public static var dangerFill: Color { Swatches.dangerFill.color }
+    public static var accentFill: Color { Swatches.accentFill.color }
+    public static var neutralFill: Color { Swatches.neutralFill.color }
 }

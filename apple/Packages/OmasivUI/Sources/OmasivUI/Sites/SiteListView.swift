@@ -179,7 +179,7 @@ public struct SiteListView: View {
                             site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
                     }
                     .buttonStyle(.plain)
-                    .listRowBackground(Palette.sunk)
+                    .listRowBackground(Palette.page)
                     .contextMenu { siteMenu(site) }
                     .swipeActions(edge: .leading) {
                         Button {
@@ -187,7 +187,7 @@ public struct SiteListView: View {
                         } label: {
                             Label("Open", systemImage: "arrow.right.circle")
                         }
-                        .tint(.blue)
+                        .tint(Palette.neutralFill)
                     }
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) {
@@ -195,12 +195,14 @@ public struct SiteListView: View {
                         } label: {
                             Label("Remove", systemImage: "trash")
                         }
+                        // The app's tint reaches swipe actions, so the destructive role alone does not make this red.
+                        .tint(Palette.dangerFill)
                         Button {
                             Task { await model.fetchSite(site) }
                         } label: {
                             Label("Fetch", systemImage: "arrow.clockwise")
                         }
-                        .tint(.green)
+                        .tint(Palette.accentFill)
                     }
                 }
             } header: {
