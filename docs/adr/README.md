@@ -110,3 +110,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0102](0102-site-list-grouping-health-activity.md) | Site list grouping, health and activity | proposed | 2026-12-18 |
 | [0103](0103-deploy-status-bridge.md) | Deploy status bridge: a site's last build from its deploy host | accepted | 2026-12-18 |
 | [0104](0104-activity-log-kept-by-the-shell.md) | Activity log kept on the device by the shell | accepted | 2026-12-18 |
+| [0105](0105-adaptive-layouts-per-screen-and-target.md) | Adaptive layouts per screen and target, from one registry | accepted | 2026-12-19 |
