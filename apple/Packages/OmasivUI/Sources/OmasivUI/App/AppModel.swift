@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import OmasivKit
 import OmasivSync
+import OSLog
 
 /// The app's state: the accounts and sites on this device, kept in step with the user's other devices through iCloud
 /// (ADR 0099), and the calls that change them.
@@ -9,6 +10,8 @@ import OmasivSync
 @Observable
 public final class AppModel {
     public private(set) var sites: [Site] = []
+    /// A note about the sign-in sync that did not finish. It is information, not a failure: the sites still sync (ADR 0121).
+    public private(set) var signInNote: String?
     public private(set) var accounts: [SyncedAccount] = []
     /// Each site's counts, from its overview on this device. Filled by refreshHealth().
     public private(set) var health: [UUID: SiteHealth] = [:]
@@ -27,25 +30,30 @@ public final class AppModel {
     public let client: SiteClient
     private var state = DeviceState()
     private let deviceStore: DeviceStateStore
+    private let namespace: String
+    /// The key-value store the state used before CloudKit (ADR 0122). Read once, to bring the list over.
+    private let legacyKeyValues: KeyValueBacking?
     /// Whether this device syncs through iCloud (ADR 0110). Off until the device has decided.
     public private(set) var iCloudSync = false
     /// When this device last merged with iCloud. Nil while sync is off or before the first merge (ADR 0112).
     public private(set) var lastSynced: Date?
     private let dataDir: URL
-    private var cloudObserver: NSObjectProtocol?
     private let githubAppSlug: String
 
     /// - Parameters:
-    ///   - cloud: where the state is synced. The app passes iCloud; tests pass memory.
+    ///   - cloud: where the state is synced: CloudKit for the app, memory for tests (ADR 0122).
+    ///   - legacyKeyValues: the iCloud key-value store the app used before CloudKit. Its list is merged once, on the first load.
     ///   - namespace: "" for the release app, "dev" for a debug build (ADR 0097, ADR 0099).
-    public init(dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: KeyValueBacking, namespace: String,
-                githubAppSlug: String = "") {
+    public init(dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
+                legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "") {
         self.githubAppSlug = githubAppSlug
         self.dataDir = dataDir
         self.credentials = credentials
         self.signIn = signIn
         self.client = SiteClient(dataDir: dataDir, credentials: credentials, signIn: signIn)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
+        self.namespace = namespace
+        self.legacyKeyValues = legacyKeyValues
     }
 
     /// Reads this device's copy, merges it with iCloud and publishes the result. A list written by an earlier shell
@@ -56,6 +64,7 @@ public final class AppModel {
         try? await credentials.setSynchronizable(iCloudSync)
         do {
             state = try readLocal() ?? migratedSites()
+            try migrateLegacyState()
             try await syncNow()
             try await migrateSiteIDs()
             problem = nil
@@ -99,12 +108,23 @@ public final class AppModel {
 
     /// Turns iCloud sync on or off for this device (ADR 0110). Turning it on merges what iCloud holds. Turning it off
     /// keeps this device's list and stops further changes from moving; it does not change what iCloud holds.
+    /// A failure to move sign-ins into iCloud Keychain does not stop the sites: it leaves a note instead (ADR 0121).
     public func setICloudSync(_ on: Bool) async throws {
-        try await credentials.setSynchronizable(on)
+        signInNote = nil
+        do {
+            try await credentials.setSynchronizable(on)
+        } catch {
+            Self.log.error("sign-in sync (on: \(on, privacy: .public)) failed: \(String(describing: error), privacy: .public)")
+            signInNote = "Sign-ins did not move to iCloud on this device. Sign in again here to keep them."
+        }
         try DeviceSettingsStore(file: settingsFile).save(DeviceSettings(iCloudSync: on))
         iCloudSync = on
+        Self.log.info("sites sync set to \(on, privacy: .public)")
         try await syncNow()
+        Self.log.info("sites merged with iCloud: \(self.state.activeSites.count, privacy: .public) listed")
     }
+
+    private static let log = Logger(subsystem: "app.omasiv", category: "sync")
 
     /// Turns iCloud sync on for this device and merges what iCloud holds. Returns whether iCloud has any sites. The
     /// onboarding's "Restore from iCloud" calls it (ADR 0110).
@@ -113,18 +133,19 @@ public final class AppModel {
         return !state.activeSites.isEmpty
     }
 
-    /// Follows changes made on another device. Keep the returned token while the app runs.
-    public func observeCloudChanges(in cloud: UbiquitousKeyValueBacking) {
-        cloudObserver = cloud.observeChanges { [weak self] in
-            Task { @MainActor in
-                guard let self else { return }
-                do {
-                    try await self.syncNow()
-                } catch {
-                    self.problem = Self.describe(error)
-                }
-            }
+    /// Brings the list from the key-value store into this device's state, once. A marker file records that it ran, so a
+    /// later load never merges the old copy again (ADR 0122).
+    private func migrateLegacyState() throws {
+        guard let legacy = legacyKeyValues, !FileManager.default.fileExists(atPath: migrationMarker.path) else { return }
+        if let old = try DeviceStateStore.legacyKeyValueState(in: legacy, namespace: namespace) {
+            state = DeviceState.merged(state, old)
         }
+        try FileManager.default.createDirectory(at: migrationMarker.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: migrationMarker)
+    }
+
+    private var migrationMarker: URL {
+        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent("cloudkit-migrated")
     }
 
     /// Clones a new site and adds it to the list. The site is kept only when the clone succeeds; a partial clone is
@@ -211,8 +232,32 @@ public final class AppModel {
         }
     }
 
-    /// Removes a site from this device. Stub: not built yet, so the list's Remove item is disabled until it is.
-    public func removeSite(_ site: Site) async {}
+    /// Removes a site: its clone folder on this device is deleted, then the removal is recorded so it reaches the other
+    /// devices that sync (ADR 0119, 0120). If the folder cannot be deleted the site stays listed and the problem shows.
+    /// The caller confirms first: unpublished commits and drafts in the clone are lost.
+    public func removeSite(_ site: Site) async {
+        guard let current = state.sites.first(where: { $0.id == site.id && !$0.removed }) else { return }
+        problem = nil
+        let folder = client.folder(for: site)
+        do {
+            if FileManager.default.fileExists(atPath: folder.path) {
+                try FileManager.default.removeItem(at: folder)
+            }
+        } catch {
+            problem = Self.describe(error)
+            return
+        }
+        var removed = current
+        removed.removed = true
+        removed.updatedAt = Date()
+        state.upsert(removed)
+        record(.sync, site: site, ok: true, message: "Removed \(site.name) from this device")
+        do {
+            try await syncNow()
+        } catch {
+            problem = Self.describe(error)
+        }
+    }
 
     /// Fetches the site's latest commits from its host, and logs the result (ADR 0104).
     public func fetch(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
@@ -246,6 +291,13 @@ public final class AppModel {
         try await credentials.save(credential, host: host)
         state.upsert(SyncedAccount(host: host, provider: credential.provider, username: credential.username, updatedAt: Date()))
         try await syncNow()
+        // A sign-in made here is the fix the note asks for, so the note goes (ADR 0121).
+        signInNote = nil
+    }
+
+    /// The user closed the sign-in note.
+    public func dismissSignInNote() {
+        signInNote = nil
     }
 
 #if DEBUG

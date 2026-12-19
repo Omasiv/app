@@ -123,3 +123,7 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0115](0115-mac-settings-pages-as-grouped-forms.md) | The Mac's settings pages are grouped forms, and the action on a settings row uses glass where macOS 26 provides it | accepted | 2026-12-19 |
 | [0116](0116-grouped-site-list-on-mac-and-ipad.md) | The site list on the Mac and iPad is a grouped page, with one column header and the main action as glass | accepted | 2026-12-19 |
 | [0118](0118-site-page-margin-and-type-on-ipad.md) | The site page margin is 20 pt on the iPad and 24 pt elsewhere, shared by the site list and the overview; the iPad's list text is larger | accepted | 2026-12-19 |
+| [0119](0119-remove-a-site-keeps-its-clone.md) | Removing a site from the list marks it removed in the device state and keeps its clone on the device | accepted | 2026-12-19 |
+| [0120](0120-remove-a-site-deletes-its-clone.md) | Removing a site deletes its clone folder too, after an explicit confirmation; supersedes ADR 0119's keep-the-folder decision | accepted | 2026-12-19 |
+| [0121](0121-sign-in-sync-is-a-note-not-a-failure.md) | A sign-in that cannot move into iCloud Keychain is a note, not a failure; the sites still sync and restore | accepted | 2026-12-19 |
+| [0122](0122-sites-sync-through-cloudkit.md) | Sites and sign-in records sync through CloudKit, not the iCloud key-value store | accepted | 2026-12-19 |

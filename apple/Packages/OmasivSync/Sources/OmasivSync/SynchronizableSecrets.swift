@@ -72,8 +72,13 @@ public struct SynchronizableSecrets: Sendable {
             add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
             let added = SecItemAdd(add as CFDictionary, nil)
             guard added == errSecSuccess || added == errSecDuplicateItem else { throw SecretStoreError(status: added) }
-            query[kSecAttrAccount as String] = account
-            let removed = SecItemDelete(query as CFDictionary)
+            // The local copy only: the delete matches the unsynchronized item by service and account. The lookup query's
+            // return and match-all options are refused by SecItemDelete (-50), so they are not used here.
+            let local: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                        kSecAttrService as String: service,
+                                        kSecAttrAccount as String: account,
+                                        kSecAttrSynchronizable as String: false]
+            let removed = SecItemDelete(local as CFDictionary)
             guard removed == errSecSuccess || removed == errSecItemNotFound else { throw SecretStoreError(status: removed) }
         }
     }

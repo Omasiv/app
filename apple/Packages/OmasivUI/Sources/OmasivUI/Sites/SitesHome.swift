@@ -66,15 +66,25 @@ public struct SitesHome: View {
 
     /// The iPad's sidebar layout (ADR 0107) is the regular-width iPad target (ADR 0108). Everything else keeps the tabs.
     public var body: some View {
-        #if os(iOS)
-        if layoutTarget == .iPad {
+        Group {
+            #if os(iOS)
+            if layoutTarget == .iPad {
+                splitBody
+            } else {
+                phoneBody
+            }
+            #else
             splitBody
-        } else {
-            phoneBody
+            #endif
         }
-        #else
-        splitBody
-        #endif
+        .onChange(of: model.sites.map(\.id)) { _, ids in closeRemovedSite(listed: ids) }
+    }
+
+    /// A site removed from the list (ADR 0119) closes its page: the phone goes back to the app's tabs, and the split view
+    /// goes back to the sites list, rather than showing a page for a site that is no longer there.
+    private func closeRemovedSite(listed ids: [UUID]) {
+        if let open = openSiteID, !ids.contains(open) { openSiteID = nil }
+        if case .site(let id, _)? = selection, !ids.contains(id) { selection = .sites }
     }
 
     /// The Mac: a sidebar beside the content.

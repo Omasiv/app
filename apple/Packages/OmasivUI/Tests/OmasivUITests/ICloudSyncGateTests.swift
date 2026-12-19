@@ -10,7 +10,11 @@ struct ICloudSyncGateTests {
     private let namespace = "test"
     private var key: String { "omasiv.device-state.\(namespace).v1" }
 
-    private func makeModel(dir: URL, cloud: MemoryKeyValueBacking, credentials: MemoryCredentialStore = MemoryCredentialStore()) -> AppModel {
+    private func storedState(_ cloud: MemoryStateBacking) async throws -> DeviceState? {
+        try await cloud.fetch(key: key).state
+    }
+
+    private func makeModel(dir: URL, cloud: MemoryStateBacking, credentials: MemoryCredentialStore = MemoryCredentialStore()) -> AppModel {
         AppModel(dataDir: dir, credentials: credentials,
                  signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
                  cloud: cloud, namespace: namespace)
@@ -21,65 +25,65 @@ struct ICloudSyncGateTests {
     }
 
     @Test func aNewDeviceDoesNotTouchICloud() async throws {
-        let cloud = MemoryKeyValueBacking()
+        let cloud = MemoryStateBacking()
         let model = makeModel(dir: tempDir(), cloud: cloud)
         await model.load()
         #expect(model.iCloudSync == false)
-        #expect(cloud.data(forKey: key) == nil)
+        #expect(try await storedState(cloud) == nil)
     }
 
     @Test func restoringTurnsSyncOnAndReportsWhetherICloudHadSites() async throws {
-        let cloud = MemoryKeyValueBacking()
+        let cloud = MemoryStateBacking()
         let model = makeModel(dir: tempDir(), cloud: cloud)
         await model.load()
         let found = try await model.restoreFromICloud()
         #expect(found == false)
         #expect(model.iCloudSync)
-        #expect(cloud.data(forKey: key) != nil)
+        #expect(try await storedState(cloud) != nil)
     }
 
     @Test func aDeviceWithAStateFileKeepsSyncing() async throws {
         let dir = tempDir()
-        let first = makeModel(dir: dir, cloud: MemoryKeyValueBacking())
+        let first = makeModel(dir: dir, cloud: MemoryStateBacking())
         await first.load()
         try await first.setICloudSync(true)
 
-        let second = makeModel(dir: dir, cloud: MemoryKeyValueBacking())
+        let second = makeModel(dir: dir, cloud: MemoryStateBacking())
         await second.load()
         #expect(second.iCloudSync)
     }
 
     @Test func turningSyncOffStopsWritesToICloud() async throws {
-        let cloud = MemoryKeyValueBacking()
+        let cloud = MemoryStateBacking()
         let dir = tempDir()
         try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([Site(name: "blog", url: "https://github.com/a/blog.git")])
         let model = makeModel(dir: dir, cloud: cloud)
         await model.load()
         let site = try #require(model.sites.first)
         try await model.setICloudSync(true)
-        let whileOn = cloud.data(forKey: key)
+        let whileOn = try await storedState(cloud)
         #expect(whileOn != nil)
 
         try await model.setICloudSync(false)
-        let stored = cloud.data(forKey: key)
+        let stored = try await storedState(cloud)
         #expect(model.iCloudSync == false)
 
         // A change made while sync is off stays on this device.
         try await model.setDeploy(for: site, host: .netlify, project: "site-1", token: "t")
-        #expect(cloud.data(forKey: key) == stored)
+        #expect(try await storedState(cloud) == stored)
         #expect(model.sites.first?.deployProject == "site-1")
     }
 
     @Test func aNewDeviceKeepsSignInsLocal() async throws {
         let creds = MemoryCredentialStore()
-        let model = makeModel(dir: tempDir(), cloud: MemoryKeyValueBacking(), credentials: creds)
+        let model = makeModel(dir: tempDir(), cloud: MemoryStateBacking(), credentials: creds)
         await model.load()
         #expect(await creds.synchronizable == false)
     }
 
     @Test func restoringSyncsSignInsToo() async throws {
         let creds = MemoryCredentialStore()
-        let model = makeModel(dir: tempDir(), cloud: MemoryKeyValueBacking(), credentials: creds)
+        let model = makeModel(dir: tempDir(), cloud: MemoryStateBacking(), credentials: creds)
         await model.load()
         _ = try await model.restoreFromICloud()
         #expect(await creds.synchronizable == true)
@@ -87,7 +91,7 @@ struct ICloudSyncGateTests {
 
     @Test func turningSyncOffStopsNewSignInsSyncing() async throws {
         let creds = MemoryCredentialStore()
-        let model = makeModel(dir: tempDir(), cloud: MemoryKeyValueBacking(), credentials: creds)
+        let model = makeModel(dir: tempDir(), cloud: MemoryStateBacking(), credentials: creds)
         await model.load()
         try await model.setICloudSync(true)
         try await model.setICloudSync(false)
@@ -96,12 +100,12 @@ struct ICloudSyncGateTests {
 
     @Test func anExistingDeviceSyncsSignIns() async throws {
         let dir = tempDir()
-        let first = makeModel(dir: dir, cloud: MemoryKeyValueBacking())
+        let first = makeModel(dir: dir, cloud: MemoryStateBacking())
         await first.load()
         try await first.setICloudSync(true)
 
         let creds = MemoryCredentialStore()
-        let second = makeModel(dir: dir, cloud: MemoryKeyValueBacking(), credentials: creds)
+        let second = makeModel(dir: dir, cloud: MemoryStateBacking(), credentials: creds)
         await second.load()
         #expect(await creds.synchronizable == true)
     }
@@ -123,7 +127,7 @@ struct SyncedSiteMigrationLoadTests {
         try JSONEncoder().encode(state).write(to: file)
         let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                              signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryKeyValueBacking(), namespace: "test")
+                             cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         #expect(model.sites.count == 1)
     }
@@ -136,7 +140,7 @@ struct LastSyncedTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                              signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryKeyValueBacking(), namespace: "test")
+                             cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         #expect(model.lastSynced == nil)
     }
@@ -145,7 +149,7 @@ struct LastSyncedTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                              signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryKeyValueBacking(), namespace: "test")
+                             cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         try await model.setICloudSync(true)
         #expect(model.lastSynced != nil)

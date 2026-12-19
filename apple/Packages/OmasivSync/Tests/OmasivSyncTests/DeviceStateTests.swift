@@ -85,23 +85,25 @@ struct DeviceStateMergeTests {
 
 @Suite("Device state store")
 struct DeviceStateStoreTests {
-    @Test func aFreshStoreIsEmpty() async {
-        let store = DeviceStateStore(backing: MemoryKeyValueBacking(), namespace: "")
-        #expect(await store.stored() == DeviceState())
+    @Test func aFreshStoreIsEmpty() async throws {
+        let store = DeviceStateStore(backing: KeyValueStateBacking(MemoryKeyValueBacking()), namespace: "")
+        let got = try await store.stored()
+        #expect(got == DeviceState())
     }
 
     @Test func syncWritesTheMergedStateBack() async throws {
         let backing = MemoryKeyValueBacking()
-        let store = DeviceStateStore(backing: backing, namespace: "")
+        let store = DeviceStateStore(backing: KeyValueStateBacking(backing), namespace: "")
         let id = UUID()
         let local = DeviceState(sites: [SyncedSite(id: id, name: "blog", url: "https://x.example/b.git", updatedAt: Date())])
         let merged = try await store.sync(local: local)
-        #expect(await store.stored() == merged)
+        let got = try await store.stored()
+        #expect(got == merged)
     }
 
     @Test func aChangeFromAnotherDeviceIsMergedIn() async throws {
         let backing = MemoryKeyValueBacking()
-        let store = DeviceStateStore(backing: backing, namespace: "")
+        let store = DeviceStateStore(backing: KeyValueStateBacking(backing), namespace: "")
         let phone = DeviceState(accounts: [SyncedAccount(host: "gitlab.com", provider: "gitlab", username: "alice", updatedAt: Date())])
         backing.simulateRemoteWrite(try JSONEncoder().encode(phone), forKey: "omasiv.device-state.v1")
 
@@ -111,13 +113,49 @@ struct DeviceStateStoreTests {
         #expect(merged.activeSites.map(\.name) == ["blog"])
     }
 
+    @Test func aSaveThatLosesARaceIsMergedAndRetried() async throws {
+        let backing = MemoryStateBacking()
+        let store = DeviceStateStore(backing: backing, namespace: "")
+        let phone = DeviceState(accounts: [SyncedAccount(host: "gitlab.com", provider: "gitlab", username: "alice", updatedAt: Date())])
+        try await backing.replace(phone, key: "omasiv.device-state.v1", ifVersion: nil)
+        await backing.simulateConflicts(2)
+
+        let mac = DeviceState(sites: [SyncedSite(id: UUID(), name: "blog", url: "https://x.example/b.git", updatedAt: Date())])
+        let merged = try await store.sync(local: mac)
+
+        #expect(merged.activeAccounts.map(\.host) == ["gitlab.com"])
+        #expect(merged.activeSites.map(\.name) == ["blog"])
+        let stored = try await store.stored()
+        #expect(stored == merged)
+    }
+
+    @Test func aSaveThatKeepsLosingFailsLoudly() async {
+        let backing = MemoryStateBacking()
+        let store = DeviceStateStore(backing: backing, namespace: "")
+        await backing.simulateConflicts(100)
+        await #expect(throws: DeviceStateError.conflict) {
+            _ = try await store.sync(local: DeviceState())
+        }
+    }
+
+    @Test func theLegacyKeyValueStateIsReadForMigration() throws {
+        let backing = MemoryKeyValueBacking()
+        let state = DeviceState(sites: [SyncedSite(id: UUID(), name: "old", url: "https://x.example/o.git", updatedAt: Date())])
+        backing.simulateRemoteWrite(try JSONEncoder().encode(state), forKey: "omasiv.device-state.v1")
+        let legacy = try DeviceStateStore.legacyKeyValueState(in: backing, namespace: "")
+        #expect(legacy?.activeSites.map(\.name) == ["old"])
+        #expect(try DeviceStateStore.legacyKeyValueState(in: backing, namespace: "dev") == nil)
+    }
+
     @Test func releaseAndDevelopmentKeepSeparateState() async throws {
         let backing = MemoryKeyValueBacking()
-        let release = DeviceStateStore(backing: backing, namespace: "")
-        let dev = DeviceStateStore(backing: backing, namespace: "dev")
+        let release = DeviceStateStore(backing: KeyValueStateBacking(backing), namespace: "")
+        let dev = DeviceStateStore(backing: KeyValueStateBacking(backing), namespace: "dev")
         try await dev.sync(local: DeviceState(sites: [SyncedSite(id: UUID(), name: "test", url: "https://x.example/t.git", updatedAt: Date())]))
-        #expect(await release.stored() == DeviceState())
-        #expect(await dev.stored().activeSites.count == 1)
+        let releaseState = try await release.stored()
+        #expect(releaseState == DeviceState())
+        let devSites = try await dev.stored().activeSites.count
+        #expect(devSites == 1)
     }
 }
 

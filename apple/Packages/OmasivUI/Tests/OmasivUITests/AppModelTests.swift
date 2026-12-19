@@ -11,7 +11,7 @@ struct AppModelTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         return AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                         signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                        cloud: MemoryKeyValueBacking(), namespace: "test")
+                        cloud: MemoryStateBacking(), namespace: "test")
     }
 
     @Test func anEmptyDataFolderHasNoSitesAndIsLoaded() async {
@@ -80,7 +80,7 @@ struct SiteHealthModelTests {
         try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([legacy])
         let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                              signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryKeyValueBacking(), namespace: "test")
+                             cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         // The site moves to the id derived from its repository (ADR 0109).
         let site = try #require(model.sites.first)
@@ -119,7 +119,7 @@ struct DeploySettingsTests {
         try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([legacy])
         let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                              signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-                             cloud: MemoryKeyValueBacking(), namespace: "test")
+                             cloud: MemoryStateBacking(), namespace: "test")
         await model.load()
         let site = try #require(model.sites.first)
         do {

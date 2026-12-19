@@ -11,7 +11,7 @@ enum PreviewSupport {
             dataDir: FileManager.default.temporaryDirectory.appendingPathComponent("preview-\(UUID().uuidString)", isDirectory: true),
             credentials: MemoryCredentialStore(),
             signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-            cloud: MemoryKeyValueBacking(),
+            cloud: MemoryStateBacking(),
             namespace: "preview")
     }
 }

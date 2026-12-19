@@ -11,6 +11,8 @@ public struct SiteListView: View {
 
     /// The list's measured width. Below `compactWidth` the table gives way to rows with the counts on a line of their own.
     @State private var compact = false
+    /// The site waiting for the user to confirm its removal (ADR 0119).
+    @State private var removing: Site?
     @Environment(\.layoutTarget) private var layoutTarget
 
     public init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void) {
@@ -35,7 +37,13 @@ public struct SiteListView: View {
 
     public var body: some View {
         let groups = SiteGroups.make(sites: model.sites, health: model.health, deploy: model.deploy)
-        Group {
+        VStack(spacing: 0) {
+            if let note = model.signInNote {
+                StatusNote(text: note, onDismiss: { model.dismissSignInNote() })
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+            }
+            Group {
             if isGrouped {
                 ScrollView { groupedCards(groups) }
                     .background(Palette.page.ignoresSafeArea())
@@ -45,8 +53,17 @@ public struct SiteListView: View {
                     .scrollContentBackground(.hidden)
                     .background(Palette.page.ignoresSafeArea())
             }
+            }
         }
         .navigationTitle("Sites")
+        .alert("Delete \(removing?.name ?? "this site")?", isPresented: Binding(
+            get: { removing != nil }, set: { if !$0 { removing = nil } }
+        ), presenting: removing) { site in
+            Button("Delete Everything", role: .destructive) { Task { await model.removeSite(site) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { site in
+            Text("This deletes \(site.name)'s folder on this device, including any commits and drafts that were not published, and removes the site from your other devices that sync. This can't be undone.")
+        }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -117,11 +134,9 @@ public struct SiteListView: View {
         Button { onOpen(site.id) } label: { Label("Open", systemImage: "arrow.right.circle") }
         Button { Task { await model.fetchSite(site) } } label: { Label("Fetch", systemImage: "arrow.clockwise") }
         Divider()
-        // Stub: removing a site is built next (AppModel.removeSite).
-        Button(role: .destructive) { Task { await model.removeSite(site) } } label: {
+        Button(role: .destructive) { removing = site } label: {
             Label("Remove from This Device", systemImage: "trash")
         }
-        .disabled(true)
     }
 
     /// The column titles once, then one section per attention group.
@@ -147,6 +162,9 @@ public struct SiteListView: View {
                             .tint(.blue)
                     }
                     .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) { removing = site } label: {
+                            Label("Remove", systemImage: "trash")
+                        }
                         Button { Task { await model.fetchSite(site) } } label: {
                             Label("Fetch", systemImage: "arrow.clockwise")
                         }

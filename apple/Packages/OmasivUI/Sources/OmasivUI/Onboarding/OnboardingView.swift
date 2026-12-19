@@ -14,6 +14,7 @@ public struct OnboardingView: View {
     /// The restore from iCloud is running, and the note it left when iCloud had no sites (ADR 0110).
     @State private var restoring = false
     @State private var restoreNote: String?
+    @State private var restoreProblem = false
 
     enum Step: Hashable {
         case welcome
@@ -102,9 +103,11 @@ public struct OnboardingView: View {
         Task {
             do {
                 let found = try await model.restoreFromICloud()
+                restoreProblem = false
                 if !found { restoreNote = "iCloud has no sites yet. Sign in to set this device up instead." }
             } catch {
-                restoreNote = "Could not reach iCloud: \(error.localizedDescription)"
+                restoreProblem = true
+                restoreNote = "Could not restore from iCloud. \(AppModel.describe(error)) Check your connection and try again."
             }
             restoring = false
         }
@@ -221,11 +224,15 @@ public struct OnboardingView: View {
             .buttonStyle(.bordered)
             .disabled(restoring)
             // The caption says what restoring brings back, and turns into the note when iCloud had nothing (ADR 0110).
-            Text(restoreNote ?? "Brings back your sites and sign-ins from iCloud.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            if let restoreNote {
+                StatusNote(text: restoreNote, isProblem: restoreProblem)
+            } else {
+                Text("Brings back your sites and sign-ins from iCloud.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
 
             Button("Continue without signing in") { step = .addSite(nil) }
                 .buttonStyle(.borderless)
