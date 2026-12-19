@@ -1,8 +1,8 @@
 import Foundation
 import OmasivKit
 
-/// The home screen's activity, grouped by day (ADR 0104). Newest first. A run of successful syncs of one site collapses
-/// into one row with a count. A failure is never collapsed.
+/// The home screen's activity, grouped by day (ADR 0104). Newest first. A run of successful fetches of one site
+/// collapses into one row with a count. Adds, removals and failures always keep their own row (ADR 0123).
 public enum ActivityGroups {
     /// The newest events the home screen shows. The activity page shows the whole log.
     public static let shown = 50
@@ -37,9 +37,10 @@ public enum ActivityGroups {
         while index < newest.count {
             let event = newest[index]
             let day = calendar.startOfDay(for: event.at)
-            if event.ok && event.kind == .sync {
+            if event.ok && event.action == .fetch {
                 var end = index + 1
-                while end < newest.count, newest[end].ok, newest[end].kind == .sync, newest[end].siteID == event.siteID,
+                while end < newest.count, newest[end].ok, newest[end].action == .fetch,
+                    newest[end].siteID == event.siteID,
                     calendar.startOfDay(for: newest[end].at) == day
                 {
                     end += 1
@@ -63,6 +64,28 @@ public enum ActivityGroups {
             }
         }
         return days
+    }
+
+    /// The events of one site, or all of them when there is no filter.
+    static func events(_ events: [ActivityEvent], for siteID: UUID?) -> [ActivityEvent] {
+        guard let siteID else { return events }
+        return events.filter { $0.siteID == siteID }
+    }
+
+    /// The filter to use: a site that is no longer listed falls back to all sites.
+    static func validFilter(_ siteID: UUID?, listed: [UUID]) -> UUID? {
+        siteID.flatMap { listed.contains($0) ? $0 : nil }
+    }
+
+    /// The events that offer "Fetch again": a failed fetch that is still the newest event of a listed site. The newest
+    /// is by time, and the later entry in the log wins a tie.
+    static func retryable(_ events: [ActivityEvent], listed: Set<UUID>) -> Set<UUID> {
+        var newest: [UUID: ActivityEvent] = [:]
+        for event in events where listed.contains(event.siteID) {
+            if let held = newest[event.siteID], held.at > event.at { continue }
+            newest[event.siteID] = event
+        }
+        return Set(newest.values.filter { !$0.ok && $0.action == .fetch }.map(\.id))
     }
 
     static func title(for day: Date, calendar: Calendar, now: Date) -> String {

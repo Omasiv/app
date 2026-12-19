@@ -61,4 +61,30 @@ struct RemoveSiteTests {
         #expect(model.sites.isEmpty)
         #expect(model.problem == nil)
     }
+
+    @Test func aRemovalIsLoggedAsARemoval() async throws {
+        let (model, site, _) = try modelWithSite()
+        await model.load()
+        await model.removeSite(site)
+        #expect(model.activity.last?.action == .remove)
+    }
+
+    @Test func aFailedFetchIsLoggedAsAFetch() async throws {
+        let (model, site, _) = try modelWithSite()
+        await model.load()
+        // The site has no clone here, so the fetch fails before it reaches the network.
+        await model.fetchSite(site)
+        #expect(model.activity.last?.action == .fetch)
+        #expect(model.activity.last?.ok == false)
+    }
+
+    @Test func aSiteIsMarkedFetchingOnlyWhileItsFetchRuns() async throws {
+        let (model, site, _) = try modelWithSite()
+        await model.load()
+        let fetch = Task { await model.fetchSite(site) }
+        while !model.fetching.contains(site.id), model.activity.isEmpty { await Task.yield() }
+        #expect(model.fetching == [site.id])
+        await fetch.value
+        #expect(model.fetching.isEmpty)
+    }
 }

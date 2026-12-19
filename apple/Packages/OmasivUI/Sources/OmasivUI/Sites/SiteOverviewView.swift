@@ -18,6 +18,8 @@ public struct SiteOverviewView: View {
     /// Whether the site's clone is on this device. Until it is, the pages cannot be read.
     @State private var cloned = true
     @State private var showingActivity = false
+    /// The site's newest event when the activity sheet opened.
+    @State private var newestBeforeSheet: UUID?
     /// The window's width. Below `wideWidth` the activity is a collapsed card that opens a sheet.
     @State private var width: CGFloat = 1000
 
@@ -68,7 +70,13 @@ public struct SiteOverviewView: View {
                 Color.clear.task(id: proxy.size.width) { width = proxy.size.width }
             }
         }
-        .sheet(isPresented: $showingActivity) {
+        .sheet(
+            isPresented: $showingActivity,
+            // A fetch from the sheet may have changed the counts. Without one, the page keeps what it shows.
+            onDismiss: {
+                if recent.first?.id != newestBeforeSheet { Task { await load() } }
+            }
+        ) {
             activitySheet
         }
         .navigationTitle(site.name)
@@ -272,8 +280,11 @@ public struct SiteOverviewView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            let retryable = ActivityGroups.retryable(model.activity, listed: [site.id])
             ForEach(recent) { event in
-                ActivityRow(row: .event(event))
+                ActivityRow(
+                    row: .event(event), isFetching: model.fetching.contains(site.id),
+                    onFetchAgain: retryable.contains(event.id) ? { Task { await fetch() } } : nil)
             }
         }
         .padding(16)
@@ -284,6 +295,7 @@ public struct SiteOverviewView: View {
     /// The narrow-window version of the activity card: one button that opens the full activity in a sheet.
     private var collapsedActivity: some View {
         Button {
+            newestBeforeSheet = recent.first?.id
             showingActivity = true
         } label: {
             HStack(spacing: 12) {

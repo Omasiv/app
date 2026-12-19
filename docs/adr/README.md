@@ -127,3 +127,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0120](0120-remove-a-site-deletes-its-clone.md) | Removing a site deletes its clone folder too, after an explicit confirmation; supersedes ADR 0119's keep-the-folder decision | accepted | 2026-12-19 |
 | [0121](0121-sign-in-sync-is-a-note-not-a-failure.md) | A sign-in that cannot move into iCloud Keychain is a note, not a failure; the sites still sync and restore | accepted | 2026-12-19 |
 | [0122](0122-sites-sync-through-cloudkit.md) | Sites and sign-in records sync through CloudKit, not the iCloud key-value store | accepted | 2026-12-19 |
+| [0123](0123-activity-page-layout-and-actions.md) | The Activity page is one column with a site filter, and each event records its action; amends ADR 0104 | accepted | 2026-12-19 |

@@ -48,6 +48,17 @@ struct AppModelTests {
         }
     }
 
+    @Test func aFailedAddIsLoggedAsAnAdd() async throws {
+        let model = makeModel()
+        await model.load()
+        // Nothing listens on this port of the local machine, so the clone is refused at once.
+        await #expect(throws: (any Error).self) {
+            _ = try await model.addSite(url: "https://127.0.0.1:1/alice/blog.git", name: "", liveURL: "") { _ in }
+        }
+        #expect(model.activity.last?.action == .add)
+        #expect(model.activity.last?.ok == false)
+    }
+
     @Test func theDefaultNameIsTheRepositoryNameWithoutGit() throws {
         let url = try #require(URL(string: "https://github.com/alice/my-blog.git"))
         #expect(AppModel.defaultName(for: url) == "my-blog")

@@ -25,13 +25,19 @@ public final class AppModel {
         await healthReader.refresh(sites: sites, includeDeploy: includeDeploy)
     }
 
-    /// This device's saves, publishes and syncs, oldest first (ADR 0104).
+    /// This device's saves, publishes and syncs, oldest first (ADR 0104), each under its site's current id.
     public private(set) var activity: [ActivityEvent] = []
+    /// The events as the log holds them. An event from before ADR 0109 has its site's old, random id.
+    private var loggedActivity: [ActivityEvent] = [] {
+        didSet { activity = withCurrentSiteIDs(loggedActivity) }
+    }
     /// False until the state has been read and merged with iCloud.
     public private(set) var loaded = false
     public private(set) var problem: String?
     /// True when this device's own list could not be read. A failed iCloud sync does not set it.
     public private(set) var stateUnreadable = false
+    /// The sites being fetched now, so every screen can hold back a second fetch (ADR 0123).
+    public private(set) var fetching: Set<UUID> = []
 
     public let credentials: CredentialStore
     public let signIn: SignInClient
@@ -72,7 +78,7 @@ public final class AppModel {
     /// Reads this device's copy, merges it with iCloud and publishes the result. A list written by an earlier shell
     /// build is brought over the first time, if it exists.
     public func load() async {
-        activity = (try? activityLog.load()) ?? []
+        loggedActivity = (try? activityLog.load()) ?? []
         loadICloudSetting()
         try? await credentials.setSynchronizable(iCloudSync)
         do {
@@ -215,11 +221,11 @@ public final class AppModel {
         do {
             try await client.clone(site, progress: progress)
         } catch {
-            record(.sync, site: site, ok: false, message: Self.describe(error))
+            record(.sync, .add, site: site, ok: false, message: Self.describe(error))
             if !hadCopy { try? FileManager.default.removeItem(at: client.folder(for: site)) }
             throw error
         }
-        record(.sync, site: site, ok: true, message: "Added \(site.name)")
+        record(.sync, .add, site: site, ok: true, message: "Added \(site.name)")
         state.upsert(
             SyncedSite(
                 id: site.id, name: site.name, url: site.url, liveURL: site.liveURL,
@@ -291,7 +297,7 @@ public final class AppModel {
         removed.removed = true
         removed.updatedAt = Date()
         state.upsert(removed)
-        record(.sync, site: site, ok: true, message: "Removed \(site.name) from this device")
+        record(.sync, .remove, site: site, ok: true, message: "Removed \(site.name) from this device")
         do {
             try await syncNow()
         } catch {
@@ -301,13 +307,15 @@ public final class AppModel {
 
     /// Fetches the site's latest commits from its host, and logs the result (ADR 0104).
     public func fetch(_ site: Site, progress: @escaping @Sendable (SyncProgress) -> Void = { _ in }) async throws {
+        fetching.insert(site.id)
+        defer { fetching.remove(site.id) }
         do {
             try await client.fetch(site, progress: progress)
         } catch {
-            record(.sync, site: site, ok: false, message: Self.describe(error))
+            record(.sync, .fetch, site: site, ok: false, message: Self.describe(error))
             throw error
         }
-        record(.sync, site: site, ok: true, message: "Fetched \(site.name)")
+        record(.sync, .fetch, site: site, ok: true, message: "Fetched \(site.name)")
     }
 
     private var activityLog: ActivityLog {
@@ -319,12 +327,13 @@ public final class AppModel {
     }
 
     /// Adds a save, publish or sync to the device's log. A log that cannot be written is kept in memory for this run.
-    private func record(_ kind: ActivityKind, site: Site, ok: Bool, message: String) {
-        let event = ActivityEvent(kind: kind, siteID: site.id, siteName: site.name, ok: ok, message: message)
+    private func record(_ kind: ActivityKind, _ action: ActivityAction, site: Site, ok: Bool, message: String) {
+        let event = ActivityEvent(
+            kind: kind, siteID: site.id, siteName: site.name, ok: ok, message: message, action: action)
         if let kept = try? activityLog.append(event) {
-            activity = kept
+            loggedActivity = kept
         } else {
-            activity.append(event)
+            loggedActivity.append(event)
         }
     }
 
@@ -412,7 +421,21 @@ public final class AppModel {
         iCloudSync = settings.iCloudSync ?? false
     }
 
+    /// Gives events logged under a retired site id the id derived from that site's repository (ADR 0109). The list keeps
+    /// the retired records, so the log file itself does not need to change.
+    private func withCurrentSiteIDs(_ events: [ActivityEvent]) -> [ActivityEvent] {
+        let current = Dictionary(
+            state.sites.map { ($0.id, SiteIdentity.id(url: $0.url, branch: $0.branch, prefix: $0.prefix)) },
+            uniquingKeysWith: { first, _ in first })
+        return events.map { event in
+            var event = event
+            event.siteID = current[event.siteID] ?? event.siteID
+            return event
+        }
+    }
+
     private func publish() {
+        activity = withCurrentSiteIDs(loggedActivity)
         accounts = state.activeAccounts
         sites = state.activeSites.map {
             Site(

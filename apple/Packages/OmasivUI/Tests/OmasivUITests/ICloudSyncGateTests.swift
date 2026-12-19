@@ -139,6 +139,30 @@ struct SyncedSiteMigrationLoadTests {
         await model.load()
         #expect(model.sites.count == 1)
     }
+
+    @Test func activityLoggedUnderARetiredIdBelongsToTheSite() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let old = SyncedSite(
+            id: UUID(), name: "blog", url: "https://github.com/a/blog.git",
+            updatedAt: Date(timeIntervalSince1970: 1_000))
+        let shell = dir.appendingPathComponent("shell", isDirectory: true)
+        try FileManager.default.createDirectory(at: shell, withIntermediateDirectories: true)
+        try JSONEncoder().encode(DeviceState(sites: [old])).write(to: shell.appendingPathComponent("device-state.json"))
+        try ActivityLog(file: shell.appendingPathComponent("activity.json")).append(
+            ActivityEvent(kind: .sync, siteID: old.id, siteName: "blog", ok: true, message: "Added blog"))
+
+        // The first launch migrates the id. The second finds it already migrated, as on a device updated earlier.
+        for _ in 0..<2 {
+            let model = AppModel(
+                dataDir: dir, credentials: MemoryCredentialStore(),
+                signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+                cloud: MemoryStateBacking(), namespace: "test")
+            await model.load()
+            let site = try #require(model.sites.first)
+            #expect(site.id != old.id)
+            #expect(ActivityGroups.events(model.activity, for: site.id).map(\.message) == ["Added blog"])
+        }
+    }
 }
 
 @Suite("Last synced time")

@@ -263,7 +263,7 @@ public struct SitesHome: View {
             .tabItem { Label("Sites", systemImage: "square.stack") }
 
             NavigationStack {
-                ActivityView(model: model)
+                ActivityView(model: model, onOpen: { openSiteID = $0 })
             }
             .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
 
@@ -363,7 +363,7 @@ public struct SitesHome: View {
             }
         case .activity:
             NavigationStack {
-                ActivityView(model: model)
+                ActivityView(model: model, onOpen: { id in selection = .site(id, .overview) })
             }
         case .appSettings(let route):
             NavigationStack {

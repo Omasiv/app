@@ -7,6 +7,13 @@ public enum ActivityKind: String, Codable, CaseIterable, Sendable {
     case sync
 }
 
+/// What a logged sync did to its site (ADR 0123).
+public enum ActivityAction: String, Codable, CaseIterable, Sendable {
+    case add
+    case remove
+    case fetch
+}
+
 /// One save, publish or sync the shell made on this device, successful or not (ADR 0104).
 public struct ActivityEvent: Codable, Identifiable, Equatable, Sendable {
     public let id: UUID
@@ -17,10 +24,12 @@ public struct ActivityEvent: Codable, Identifiable, Equatable, Sendable {
     public var ok: Bool
     /// What happened, in words the list shows: "Added blog", or the error's text when ok is false.
     public var message: String
+    /// What the sync did. Nil for an event logged before actions were, or with an action this version does not know.
+    public var action: ActivityAction?
 
     public init(
         id: UUID = UUID(), at: Date = Date(), kind: ActivityKind, siteID: UUID, siteName: String, ok: Bool,
-        message: String
+        message: String, action: ActivityAction? = nil
     ) {
         self.id = id
         self.at = at
@@ -29,6 +38,20 @@ public struct ActivityEvent: Codable, Identifiable, Equatable, Sendable {
         self.siteName = siteName
         self.ok = ok
         self.message = message
+        self.action = action
+    }
+
+    /// An unknown action loads as none, so one event from a newer version does not lose the whole log.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        at = try values.decode(Date.self, forKey: .at)
+        kind = try values.decode(ActivityKind.self, forKey: .kind)
+        siteID = try values.decode(UUID.self, forKey: .siteID)
+        siteName = try values.decode(String.self, forKey: .siteName)
+        ok = try values.decode(Bool.self, forKey: .ok)
+        message = try values.decode(String.self, forKey: .message)
+        action = try values.decodeIfPresent(String.self, forKey: .action).flatMap(ActivityAction.init(rawValue:))
     }
 }
 
