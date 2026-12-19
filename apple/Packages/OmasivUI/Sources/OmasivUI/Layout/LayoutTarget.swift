@@ -62,3 +62,10 @@ public enum LayoutFamily: Hashable, CaseIterable, Sendable {
     case book
     case tablet
 }
+
+extension LayoutPlatform {
+    /// The platform a window is laid out as (ADR 0108). An iPad window at iPhone width is laid out as an iPhone.
+    public static func forWindow(_ platform: LayoutPlatform, compactWidth: Bool) -> LayoutPlatform {
+        platform == .pad && compactWidth ? .phone : platform
+    }
+}

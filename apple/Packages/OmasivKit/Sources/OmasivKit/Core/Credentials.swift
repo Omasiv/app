@@ -26,15 +26,29 @@ public protocol CredentialStore: Sendable {
     func load(host: String) async throws -> GitCredential?
     func save(_ credential: GitCredential, host: String) async throws
     func remove(host: String) async throws
+    /// Whether new sign-ins are saved to iCloud Keychain. Turning it on moves this device's local sign-ins there (ADR 0110).
+    func setSynchronizable(_ on: Bool) async throws
 }
 
 /// Keeps credentials in the keychain as synchronizable items, so iCloud Keychain carries them to the user's other devices
 /// (ADR 0099). Each host is one item. The service name keeps a debug build's credentials apart from the release app's.
-public struct KeychainCredentialStore: CredentialStore {
+public actor KeychainCredentialStore: CredentialStore {
     private let secrets: SynchronizableSecrets
+    /// Whether new sign-ins go to iCloud Keychain. Set from the device's sync setting (ADR 0110).
+    private var synchronizable = false
 
     public init(service: String) {
         self.secrets = SynchronizableSecrets(service: service)
+    }
+
+    public func setSynchronizable(_ on: Bool) async throws {
+        synchronizable = on
+        guard on else { return }
+        do {
+            try secrets.synchronizeLocalItems()
+        } catch let e as SecretStoreError {
+            throw OmasivError(code: "keychain", message: "the keychain could not sync the sign-ins (\(e.status))")
+        }
     }
 
     public func load(host: String) async throws -> GitCredential? {
@@ -44,7 +58,7 @@ public struct KeychainCredentialStore: CredentialStore {
 
     public func save(_ credential: GitCredential, host: String) async throws {
         do {
-            try secrets.save(try JSONEncoder().encode(credential), account: host)
+            try secrets.save(try JSONEncoder().encode(credential), account: host, synchronizable: synchronizable)
         } catch let e as SecretStoreError {
             throw OmasivError(code: "keychain", message: "the keychain could not save the sign-in (\(e.status))")
         }
@@ -70,8 +84,12 @@ public struct KeychainCredentialStore: CredentialStore {
 /// Keeps credentials in memory. For tests and previews.
 public actor MemoryCredentialStore: CredentialStore {
     private var items: [String: GitCredential] = [:]
+    /// The flag the sync setting last gave. Memory is never shared, so it only records the setting for the tests.
+    public private(set) var synchronizable = false
 
     public init() {}
+
+    public func setSynchronizable(_ on: Bool) async throws { synchronizable = on }
 
     public func load(host: String) async throws -> GitCredential? { items[host] }
     public func save(_ credential: GitCredential, host: String) async throws { items[host] = credential }

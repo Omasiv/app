@@ -155,6 +155,23 @@ struct SynchronizableSecretsTests {
     }
 }
 
+@Suite("Local secrets move to iCloud Keychain")
+struct SecretMigrationTests {
+    /// Same signed-host condition as the round-trip test above (ADR 0110).
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["OMASIV_KEYCHAIN_TESTS"] == "1"))
+    func aLocalSecretBecomesSynchronizableAndIsStillFound() throws {
+        let service = "app.omasiv.sync.test.\(UUID().uuidString)"
+        let secrets = SynchronizableSecrets(service: service)
+        defer { try? secrets.remove(account: "github.com") }
+        try secrets.save(Data("local".utf8), account: "github.com", synchronizable: false)
+        try secrets.synchronizeLocalItems()
+        #expect(try secrets.load(account: "github.com") == Data("local".utf8))
+        // A second pass has nothing local left to move, and changes nothing.
+        try secrets.synchronizeLocalItems()
+        #expect(try secrets.load(account: "github.com") == Data("local".utf8))
+    }
+}
+
 @Suite("Synced site decoding")
 struct SyncedSiteDecodingTests {
     @Test func aRecordFromBeforeTheBranchWasKeptDecodesWithTheDefaults() throws {

@@ -33,7 +33,6 @@ public struct SitesHome: View {
     @State private var collections: [OmasivKit.Collection] = []
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
     @Environment(\.layoutTarget) private var layoutTarget
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var isLandscape = false
 
     /// The width of the whole window, which the sidebar's percentages are taken from.
@@ -65,11 +64,10 @@ public struct SitesHome: View {
         selectedSiteID.flatMap { id in model.sites.first { $0.id == id } }
     }
 
-    /// The iPad uses the Mac's sidebar layout (ADR 0107) at regular width. A narrow iPad window (an iPhone-width
-    /// window) uses the iPhone layout. The iPhone and the Duo keep the tabs and the registry.
+    /// The iPad's sidebar layout (ADR 0107) is the regular-width iPad target (ADR 0108). Everything else keeps the tabs.
     public var body: some View {
         #if os(iOS)
-        if LayoutPlatform.current == .pad && sizeClass == .regular {
+        if layoutTarget == .iPad {
             splitBody
         } else {
             phoneBody
@@ -368,14 +366,14 @@ public struct SitesHome: View {
                 NavigationStack {
                     siteSection(site, section)
                         .toolbar {
-                            #if os(macOS)
+                            // The split layout (the Mac and the iPad, ADR 0107) needs a way back to the list. The
+                            // phone layout does not show this column.
                             ToolbarItem(placement: .navigation) {
                                 Button { selection = .sites } label: {
                                     Label("All sites", systemImage: "chevron.backward")
                                 }
                                 .help("Back to all sites")
                             }
-                            #endif
                         }
                 }
             }
@@ -386,14 +384,14 @@ public struct SitesHome: View {
     private func siteSection(_ site: Site, _ section: SiteSection) -> some View {
         switch section {
         case .overview:
-            SiteOverviewView(model: model, site: site, inSidebarLayout: true)
+            SiteOverviewView(model: model, site: site)
         case .collection(let name):
             EntriesView(model: model, site: site, collection: name,
                         title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
         case .health:
-            HealthView(inSidebarLayout: true, model: model, site: site)
+            HealthView(model: model, site: site)
         case .deploys:
-            DeploysView(inSidebarLayout: true, model: model, site: site)
+            DeploysView(model: model, site: site)
         case .settings:
             SiteSettingsView(model: model, site: site)
         }
@@ -406,6 +404,12 @@ public struct SitesHome: View {
                 Button("Sign in with \(host.label)") { signingIn = host }
             }
             Button("Use an access token") { tokenSignIn = true }
+            Divider()
+            // This device's own setting (ADR 0110). Turning it off stops changes moving; it does not remove iCloud's copy.
+            Toggle("Sync sites and sign-ins with iCloud", isOn: Binding(
+                get: { model.iCloudSync },
+                set: { on in Task { try? await model.setICloudSync(on) } }
+            ))
         } label: {
             HStack(spacing: 8) {
                 SiteBadge(name: name, size: 24)

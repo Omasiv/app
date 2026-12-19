@@ -6,9 +6,10 @@ import SwiftUI
 public struct SiteOverviewView: View {
     let model: AppModel
     let site: Site
-    /// On the iPad's sidebar layout the sidebar holds Health and Deploys, so the page switch is not shown and the
-    /// title is large and left-aligned (ADR 0107).
-    var inSidebarLayout = false
+    @Environment(\.layoutTarget) private var layoutTarget
+    /// The iPad's sidebar layout (ADR 0107, 0108): the sidebar holds Health and Deploys, so the page switch is not
+    /// shown and the title is large and left-aligned.
+    private var inSidebarLayout: Bool { layoutTarget == .iPad }
 
     @State private var overview: SiteOverview?
     @State private var progress: SyncProgress?
@@ -22,10 +23,9 @@ public struct SiteOverviewView: View {
 
     private static let wideWidth: CGFloat = 640
 
-    public init(model: AppModel, site: Site, inSidebarLayout: Bool = false) {
+    public init(model: AppModel, site: Site) {
         self.model = model
         self.site = site
-        self.inSidebarLayout = inSidebarLayout
     }
 
     /// The pages in the overview. On a phone they are the segments of a control at the top; the Mac shows only the overview,
@@ -133,7 +133,7 @@ public struct SiteOverviewView: View {
         #if os(iOS)
         switch page {
         case .overview:
-            overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry, inSidebarLayout: inSidebarLayout)
+            overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
         case .health:
             HealthView(model: model, site: site)
         case .deploys:

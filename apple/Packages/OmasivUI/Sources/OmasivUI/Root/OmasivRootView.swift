@@ -5,6 +5,8 @@ public struct OmasivRootView: View {
     let model: AppModel
     /// UIKit's hinge status as a raw value, nil until it reports one. Only folding iPhones report it.
     @State private var hingeStatus: Int?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(model: AppModel) {
         self.model = model
@@ -23,11 +25,17 @@ public struct OmasivRootView: View {
             }
             #endif
             .environment(\.layoutTarget, layoutTarget)
+            .onChange(of: scenePhase) { _, phase in
+                // Another device may have changed the sites while this one was in the background (ADR 0109).
+                if phase == .active { Task { await model.refresh() } }
+            }
     }
 
-    /// The target every screen is laid out for: the platform, and the hinge posture where UIKit reports one (ADR 0105).
+    /// The target every screen is laid out for: the window's platform (ADR 0108), and the hinge posture where UIKit
+    /// reports one (ADR 0105).
     private var layoutTarget: LayoutTarget {
-        LayoutTarget.resolve(platform: LayoutPlatform.current, posture: hingePosture)
+        let platform = LayoutPlatform.forWindow(LayoutPlatform.current, compactWidth: sizeClass == .compact)
+        return LayoutTarget.resolve(platform: platform, posture: hingePosture)
     }
 
     private var hingePosture: HingePosture {

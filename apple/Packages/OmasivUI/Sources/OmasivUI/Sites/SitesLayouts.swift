@@ -1,5 +1,7 @@
 /// The sites screen laid out through the registry (ADR 0105): the sites list beside the open site in a split, and one
 /// column otherwise. The Mac keeps its own sidebar (NavigationSplitView) and does not read this registry yet.
+/// The `tablet` entries serve the Duo full-open posture only. The iPad's sidebar (ADR 0107, 0108) does not read them,
+/// so the two have their own layouts now.
 enum SitesLayoutScreen: LayoutScreen {
     case siteList
 }

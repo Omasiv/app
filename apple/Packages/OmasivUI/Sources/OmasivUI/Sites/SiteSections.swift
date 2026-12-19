@@ -60,8 +60,9 @@ struct EntriesView: View {
 
 /// The site's health issues, as the overview counts them (ADR 0063).
 struct HealthView: View {
-    /// In the iPad's sidebar layout (ADR 0107) the split view gives the page its column.
-    var inSidebarLayout = false
+    @Environment(\.layoutTarget) private var layoutTarget
+    /// The iPad's sidebar layout (ADR 0107, 0108): the split view gives the page its column.
+    private var inSidebarLayout: Bool { layoutTarget == .iPad }
 
     let model: AppModel
     let site: Site
@@ -101,12 +102,12 @@ struct HealthView: View {
                 NotClonedView(model: model, site: site) { Task { await load() } }
             }
         }
-        .registryLayout(SiteLayoutScreen.health, in: SiteLayouts.registry, inSidebarLayout: inSidebarLayout)
+        .registryLayout(SiteLayoutScreen.health, in: SiteLayouts.registry)
         #if os(macOS)
         .navigationTitle("Health")
         #endif
         #if os(iOS)
-        .modifier(SidebarPageTitle(title: "Health", active: inSidebarLayout))
+        .modifier(SidebarPageTitle(title: "Health"))
         #endif
         .task { await load() }
         .refreshable { await load() }
@@ -126,8 +127,9 @@ struct HealthView: View {
 
 /// The last build on the publish branch, from the site's deploy host (ADR 0103).
 struct DeploysView: View {
-    /// In the iPad's sidebar layout (ADR 0107) the split view gives the page its column.
-    var inSidebarLayout = false
+    @Environment(\.layoutTarget) private var layoutTarget
+    /// The iPad's sidebar layout (ADR 0107, 0108): the split view gives the page its column.
+    private var inSidebarLayout: Bool { layoutTarget == .iPad }
 
     let model: AppModel
     let site: Site
@@ -173,12 +175,12 @@ struct DeploysView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry, inSidebarLayout: inSidebarLayout)
+        .registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
         #if os(macOS)
         .navigationTitle("Deploys")
         #endif
         #if os(iOS)
-        .modifier(SidebarPageTitle(title: "Deploys", active: inSidebarLayout))
+        .modifier(SidebarPageTitle(title: "Deploys"))
         #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -287,10 +289,11 @@ struct SiteSettingsView: View {
 /// the page keeps the site's title, which the overview sets.
 private struct SidebarPageTitle: ViewModifier {
     let title: String
-    let active: Bool
+    @Environment(\.layoutTarget) private var layoutTarget
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        if active {
+        if layoutTarget == .iPad {
             content
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.large)

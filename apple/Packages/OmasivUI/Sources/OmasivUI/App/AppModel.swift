@@ -27,6 +27,8 @@ public final class AppModel {
     public let client: SiteClient
     private var state = DeviceState()
     private let deviceStore: DeviceStateStore
+    /// Whether this device syncs through iCloud (ADR 0110). Off until the device has decided.
+    public private(set) var iCloudSync = false
     private let dataDir: URL
     private var cloudObserver: NSObjectProtocol?
     private let githubAppSlug: String
@@ -48,14 +50,65 @@ public final class AppModel {
     /// build is brought over the first time, if it exists.
     public func load() async {
         activity = (try? activityLog.load()) ?? []
+        loadICloudSetting()
+        try? await credentials.setSynchronizable(iCloudSync)
         do {
             state = try readLocal() ?? migratedSites()
             try await syncNow()
+            try await migrateSiteIDs()
             problem = nil
         } catch {
             problem = Self.describe(error)
         }
         loaded = true
+    }
+
+    /// Merges with iCloud and publishes, so a change made on another device shows here. The app calls it when it comes
+    /// to the foreground (ADR 0109).
+    public func refresh() async {
+        do {
+            try await syncNow()
+            try await migrateSiteIDs()
+            problem = nil
+        } catch {
+            problem = Self.describe(error)
+        }
+    }
+
+    /// Moves sites whose ids are not derived from their repository (ADR 0109). Their clones follow, and the change syncs.
+    private func migrateSiteIDs() async throws {
+        let (migrated, moves) = state.migratingSiteIDs(now: Date())
+        guard !moves.isEmpty else { return }
+        for move in moves {
+            moveClone(from: move.from, to: move.to)
+        }
+        state = migrated
+        try await syncNow()
+    }
+
+    /// Moves a clone folder to its new site id, when the new folder does not exist yet. Otherwise the old clone stays.
+    private func moveClone(from old: UUID, to new: UUID) {
+        let fm = FileManager.default
+        let source = client.folder(for: Site(id: old, name: "", url: ""))
+        let target = client.folder(for: Site(id: new, name: "", url: ""))
+        guard fm.fileExists(atPath: source.path), !fm.fileExists(atPath: target.path) else { return }
+        try? fm.moveItem(at: source, to: target)
+    }
+
+    /// Turns iCloud sync on or off for this device (ADR 0110). Turning it on merges what iCloud holds. Turning it off
+    /// keeps this device's list and stops further changes from moving; it does not change what iCloud holds.
+    public func setICloudSync(_ on: Bool) async throws {
+        try await credentials.setSynchronizable(on)
+        try DeviceSettingsStore(file: settingsFile).save(DeviceSettings(iCloudSync: on))
+        iCloudSync = on
+        try await syncNow()
+    }
+
+    /// Turns iCloud sync on for this device and merges what iCloud holds. Returns whether iCloud has any sites. The
+    /// onboarding's "Restore from iCloud" calls it (ADR 0110).
+    public func restoreFromICloud() async throws -> Bool {
+        try await setICloudSync(true)
+        return !state.activeSites.isEmpty
     }
 
     /// Follows changes made on another device. Keep the returned token while the app runs.
@@ -93,13 +146,20 @@ public final class AppModel {
             throw OmasivError(code: "invalid", message: "Enter the folder for drafts, such as omasiv.")
         }
         let given = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let site = Site(name: given.isEmpty ? Self.defaultName(for: parsed) : given, url: address, liveURL: live.isEmpty ? nil : live,
-                        branch: publishBranch, prefix: draftFolder)
+        let site = Site(id: SiteIdentity.id(url: address, branch: publishBranch, prefix: draftFolder),
+                        name: given.isEmpty ? Self.defaultName(for: parsed) : given, url: address,
+                        liveURL: live.isEmpty ? nil : live, branch: publishBranch, prefix: draftFolder)
+        // The id is derived from the repository (ADR 0109), so the same repository is the same site: it is not added twice.
+        if state.activeSites.contains(where: { $0.id == site.id }) {
+            throw OmasivError(code: "exists", message: "\(site.name) is already on this device.")
+        }
+        // A clone that was already here is never deleted: only a copy this attempt made is removed on failure.
+        let hadCopy = client.hasClone(site)
         do {
             try await client.clone(site, progress: progress)
         } catch {
             record(.sync, site: site, ok: false, message: Self.describe(error))
-            try? FileManager.default.removeItem(at: await client.folder(for: site))
+            if !hadCopy { try? FileManager.default.removeItem(at: client.folder(for: site)) }
             throw error
         }
         record(.sync, site: site, ok: true, message: "Added \(site.name)")
@@ -283,10 +343,29 @@ public final class AppModel {
     // MARK: - State
 
     /// Merges with iCloud, writes this device's copy, and publishes the list.
+    /// Merges with iCloud only when this device syncs (ADR 0110). Otherwise the change stays on the device.
     private func syncNow() async throws {
-        state = try await deviceStore.sync(local: state)
+        if iCloudSync {
+            state = try await deviceStore.sync(local: state)
+        }
         try writeLocal()
         publish()
+    }
+
+    private var settingsFile: URL {
+        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent("device-settings.json")
+    }
+
+    /// Reads the sync setting. A device that already keeps its state (from before this setting) is set to on, so
+    /// it keeps syncing; the file is written once so the setting is then the user's choice.
+    private func loadICloudSetting() {
+        let store = DeviceSettingsStore(file: settingsFile)
+        var settings = (try? store.load()) ?? DeviceSettings()
+        if settings.iCloudSync == nil {
+            settings.iCloudSync = FileManager.default.fileExists(atPath: localFile.path)
+            try? store.save(settings)
+        }
+        iCloudSync = settings.iCloudSync ?? false
     }
 
     private func publish() {

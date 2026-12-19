@@ -23,31 +23,23 @@ private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModi
     @Environment(\.layoutTarget) private var layoutTarget
     @State private var isLandscape = false
 
-    func body(content: Content) -> some View {
-        let shape = registry.shape(for: screen, target: layoutTarget, isLandscape: isLandscape) ?? .single
-        AdaptiveScreen(shape: shape) {
-            content.padding(.horizontal, LayoutInset.horizontal(for: shape))
-        }
-        .background(Palette.page.ignoresSafeArea())
-        .background {
-            GeometryReader { proxy in
-                Color.clear.task(id: proxy.size) { isLandscape = proxy.size.width > proxy.size.height }
-            }
-        }
-    }
-}
-
-extension View {
-    /// The registry's layout, except in the iPad's sidebar layout (ADR 0107). There the split view has already given
-    /// the screen its column, and a centred frame would narrow the scroll view and its nav bar background with it.
     @ViewBuilder
-    func registryLayout<Screen: LayoutScreen & Sendable>(
-        _ screen: Screen, in registry: LayoutRegistry<Screen>, inSidebarLayout: Bool
-    ) -> some View {
-        if inSidebarLayout {
-            self.background(Palette.page.ignoresSafeArea())
+    func body(content: Content) -> some View {
+        if layoutTarget == .iPad {
+            // The iPad's sidebar (ADR 0107) has already given the screen its column. A centred frame would narrow the
+            // scroll view and its nav bar background with it.
+            content.background(Palette.page.ignoresSafeArea())
         } else {
-            self.registryLayout(screen, in: registry)
+            let shape = registry.shape(for: screen, target: layoutTarget, isLandscape: isLandscape) ?? .single
+            AdaptiveScreen(shape: shape) {
+                content.padding(.horizontal, LayoutInset.horizontal(for: shape))
+            }
+            .background(Palette.page.ignoresSafeArea())
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.task(id: proxy.size) { isLandscape = proxy.size.width > proxy.size.height }
+                }
+            }
         }
     }
 }

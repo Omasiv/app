@@ -11,6 +11,9 @@ public struct OnboardingView: View {
     @Environment(\.layoutTarget) private var layoutTarget
     /// True when the screen is wider than it is tall, as a folded device is when it is open in landscape.
     @State private var isLandscape = false
+    /// The restore from iCloud is running, and the note it left when iCloud had no sites (ADR 0110).
+    @State private var restoring = false
+    @State private var restoreNote: String?
 
     enum Step: Hashable {
         case welcome
@@ -90,6 +93,21 @@ public struct OnboardingView: View {
     /// The shape the registry gives device sign-in for this target and orientation.
     private var signInShape: LayoutShape {
         OnboardingLayouts.registry.shape(for: .deviceSignIn, target: layoutTarget, isLandscape: isLandscape) ?? .single
+    }
+
+    /// Turns iCloud sync on and merges what it holds. The list appears on its own when iCloud had sites.
+    private func restoreFromICloud() {
+        restoring = true
+        restoreNote = nil
+        Task {
+            do {
+                let found = try await model.restoreFromICloud()
+                if !found { restoreNote = "iCloud has no sites yet. Sign in to set this device up instead." }
+            } catch {
+                restoreNote = "Could not reach iCloud: \(error.localizedDescription)"
+            }
+            restoring = false
+        }
     }
 
     private func singleColumnWelcome(maxWidth: CGFloat?) -> some View {
@@ -193,6 +211,21 @@ public struct OnboardingView: View {
                 }
                 .buttonStyle(.bordered)
             }
+
+            // Restoring is an explicit choice: it turns iCloud sync on for this device (ADR 0110).
+            Button { restoreFromICloud() } label: {
+                Group {
+                    if restoring { ProgressView() } else { Text("Restore from iCloud").frame(maxWidth: .infinity) }
+                }
+            }
+            .buttonStyle(.bordered)
+            .disabled(restoring)
+            // The caption says what restoring brings back, and turns into the note when iCloud had nothing (ADR 0110).
+            Text(restoreNote ?? "Brings back your sites and sign-ins from iCloud.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
 
             Button("Continue without signing in") { step = .addSite(nil) }
                 .buttonStyle(.borderless)

@@ -76,12 +76,15 @@ struct AppModelTests {
 struct SiteHealthModelTests {
     @Test func aSiteNotSetUpHereReportsWhy() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let site = Site(name: "blog", url: "https://github.com/a/blog.git")
-        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([site])
+        let legacy = Site(name: "blog", url: "https://github.com/a/blog.git")
+        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([legacy])
         let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                              signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
                              cloud: MemoryKeyValueBacking(), namespace: "test")
         await model.load()
+        // The site moves to the id derived from its repository (ADR 0109).
+        let site = try #require(model.sites.first)
+        #expect(site.id == SiteIdentity.id(url: legacy.url, branch: legacy.branch, prefix: legacy.prefix))
         await model.refreshHealth()
         guard case .unavailable(let reason) = model.health[site.id] else {
             Issue.record("a site with no clone reported counts")
@@ -112,12 +115,13 @@ struct TimedReadTests {
 struct DeploySettingsTests {
     @Test func aHostNeedsAProjectAndAFirstTokenToBeSaved() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let site = Site(name: "blog", url: "https://github.com/a/blog.git")
-        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([site])
+        let legacy = Site(name: "blog", url: "https://github.com/a/blog.git")
+        try SiteStore(file: dir.appendingPathComponent("shell/sites.json")).save([legacy])
         let model = AppModel(dataDir: dir, credentials: MemoryCredentialStore(),
                              signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
                              cloud: MemoryKeyValueBacking(), namespace: "test")
         await model.load()
+        let site = try #require(model.sites.first)
         do {
             try await model.setDeploy(for: site, host: .netlify, project: "", token: "t")
             Issue.record("a host with no project was saved")

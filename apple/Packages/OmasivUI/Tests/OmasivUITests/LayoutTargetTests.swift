@@ -31,3 +31,20 @@ struct LayoutTargetTests {
         #expect(LayoutTarget.mac.family == .mac)
     }
 }
+
+@Suite("Platform for a window")
+struct PlatformForWindowTests {
+    @Test func aCompactIPadWindowIsLaidOutAsAPhone() {
+        #expect(LayoutPlatform.forWindow(.pad, compactWidth: true) == .phone)
+    }
+
+    @Test func aRegularIPadWindowStaysAnIPad() {
+        #expect(LayoutPlatform.forWindow(.pad, compactWidth: false) == .pad)
+    }
+
+    @Test func thePhoneAndTheMacAreUnchanged() {
+        #expect(LayoutPlatform.forWindow(.phone, compactWidth: true) == .phone)
+        #expect(LayoutPlatform.forWindow(.phone, compactWidth: false) == .phone)
+        #expect(LayoutPlatform.forWindow(.mac, compactWidth: true) == .mac)
+    }
+}
