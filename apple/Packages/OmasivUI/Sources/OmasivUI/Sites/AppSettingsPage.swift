@@ -212,15 +212,9 @@ struct SyncPage: View {
         #if os(macOS)
             Form {
                 Section {
-                    Toggle(
-                        "Sync sites and sign-ins with iCloud",
-                        isOn: Binding(
-                            get: { model.iCloudSync },
-                            set: { on in Task { try? await model.setICloudSync(on) } }
-                        )
-                    )
-                    .toggleStyle(.switch)
-                    .listRowBackground(Palette.sunk)
+                    Toggle("Sync sites and sign-ins with iCloud", isOn: iCloudBinding(model))
+                        .toggleStyle(.switch)
+                        .listRowBackground(Palette.sunk)
                     LabeledContent("Last synced") {
                         Text(lastSyncedText)
                             .foregroundStyle(Palette.muted)
@@ -238,9 +232,7 @@ struct SyncPage: View {
                 } header: {
                     Text("Sync & offline")
                 } footer: {
-                    Text(
-                        "Sites and sign-ins are shared with your other devices that use the same Apple ID. Turning this off keeps sign-ins that are already shared with them. Changes are kept on this device and sent when you sync or publish."
-                    )
+                    Text(syncFooterText)
                 }
             }
             .settingsForm()
@@ -248,14 +240,8 @@ struct SyncPage: View {
         #else
             List {
                 Section {
-                    Toggle(
-                        "Sync sites and sign-ins with iCloud",
-                        isOn: Binding(
-                            get: { model.iCloudSync },
-                            set: { on in Task { try? await model.setICloudSync(on) } }
-                        )
-                    )
-                    .listRowBackground(Palette.sunk)
+                    Toggle("Sync sites and sign-ins with iCloud", isOn: iCloudBinding(model))
+                        .listRowBackground(Palette.sunk)
                     LabeledContent("Last synced") {
                         Text(lastSyncedText)
                     }
@@ -268,15 +254,24 @@ struct SyncPage: View {
                             .listRowBackground(Palette.sunk)
                     }
                 } footer: {
-                    Text(
-                        "Sites and sign-ins are shared with your other devices that use the same Apple ID. Turning this off keeps sign-ins that are already shared with them. Changes are kept on this device and sent when you sync or publish."
-                    )
+                    Text(syncFooterText)
                 }
             }
             .settingsList()
             .navigationTitle("Sync & offline")
             .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    private func iCloudBinding(_ model: AppModel) -> Binding<Bool> {
+        Binding(
+            get: { model.iCloudSync },
+            set: { on in Task { try? await model.setICloudSync(on) } }
+        )
+    }
+
+    private var syncFooterText: String {
+        "Sites and sign-ins are shared with your other devices that use the same Apple ID. Turning this off keeps sign-ins that are already shared with them. Changes are kept on this device and sent when you sync or publish."
     }
 
     private var lastSyncedText: String {
