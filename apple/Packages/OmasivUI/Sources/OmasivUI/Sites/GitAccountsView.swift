@@ -22,6 +22,8 @@ struct GitAccountsView: View {
             .task(id: KeyInputs(records: model.accounts, iCloudSync: model.iCloudSync)) {
                 await status.follow(model)
             }
+            // The Library and the Reader may use an account too.
+            .task { await model.readRepositories() }
             .onDisappear { model.dismissAccountNote() }
             .onChange(of: form) { _, opened in
                 // The note is about the last sign-in, and a new form starts another.
@@ -135,6 +137,8 @@ struct GitAccountPage: View {
             .task(id: KeyInputs(records: model.accounts, iCloudSync: model.iCloudSync)) {
                 await status.follow(model, only: id)
             }
+            // The Library and the Reader may use an account too.
+            .task { await model.readRepositories() }
             .onDisappear { model.dismissAccountNote() }
             .onChange(of: form) { _, opened in
                 // The note is about the last sign-in, and a new form starts another.
@@ -206,7 +210,8 @@ final class GitAccountStatus {
         let every = Set(model.accounts.map(\.id))
         return GitAccounts(
             accounts: model.accounts, sites: model.sites, present: present ?? every,
-            checks: checks, shared: model.iCloudSync ? every : shared ?? every
+            checks: checks, shared: model.iCloudSync ? every : shared ?? every,
+            repositories: model.repositories
         ).rows
     }
 

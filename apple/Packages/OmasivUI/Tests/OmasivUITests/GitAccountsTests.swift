@@ -24,11 +24,12 @@ struct GitAccountsTests {
 
     private func rows(
         _ accounts: [SyncedAccount], sites: [Site] = [], missing: [SyncedAccount] = [],
-        checks: [UUID: AccountCheck] = [:], shared: Bool = false
+        checks: [UUID: AccountCheck] = [:], shared: Bool = false,
+        repositories: [AccountRepository: RepositoryStatus] = [:]
     ) -> [GitAccounts.Row] {
         GitAccounts(
             accounts: accounts, sites: sites, present: Set(accounts.map(\.id)).subtracting(missing.map(\.id)),
-            checks: checks, shared: shared ? Set(accounts.map(\.id)) : []
+            checks: checks, shared: shared ? Set(accounts.map(\.id)) : [], repositories: repositories
         ).rows
     }
 
@@ -50,6 +51,24 @@ struct GitAccountsTests {
         let picture = URL(string: "https://example.com/a.png")
         #expect(rows([alice], checks: [alice.id: .working(avatar: picture)])[0].avatar == picture)
         #expect(rows([alice])[0].avatar == nil)
+    }
+
+    @Test func theLibraryAndTheReaderCountAsUses() {
+        func linked(_ account: SyncedAccount?) -> RepositoryStatus {
+            RepositoryStatus(isSet: true, url: "https://github.com/a/own.git", accountID: account?.id)
+        }
+        let both = rows(
+            [alice, bob], sites: [site("Docs", bob)], repositories: [.library: linked(bob), .reader: linked(bob)])
+        #expect(both.map(\.uses) == ["No sites", "Library, Reader, Docs"])
+        #expect(both[1].identityUses == "All sites")
+        #expect(both[0].signOutMessage.hasPrefix("You can sign in again later."))
+        #expect(both[1].signOutMessage.hasPrefix("Your Library, your Reader and Docs use this account."))
+
+        let one = rows([alice], repositories: [.library: linked(alice), .reader: linked(nil)])[0]
+        #expect(one.uses == "Library" && one.identityUses == "No sites")
+        #expect(one.signOutMessage.hasPrefix("Your Library uses this account. It stays on this device"))
+        // On this device only, so no account is used.
+        #expect(rows([alice], repositories: [.library: RepositoryStatus(isSet: true)])[0].uses == "No sites")
     }
 
     @Test func eachAccountNamesTheSitesThatUseIt() {

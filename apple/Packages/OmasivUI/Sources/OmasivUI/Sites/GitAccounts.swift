@@ -30,7 +30,7 @@ struct GitAccounts: Equatable {
         let account: SyncedAccount
         let state: SignInState
         let avatar: URL?
-        /// The sites that use the account.
+        /// The sites that use the account, and the Library and the Reader when they do.
         let uses: String
         /// The sites its identity covers. The default identity covers every site that has no other.
         let identityUses: String
@@ -48,23 +48,30 @@ struct GitAccounts: Equatable {
     ///   - present: the accounts this device has a sign-in for.
     ///   - checks: what the hosts said, for the accounts that were asked about.
     ///   - shared: the accounts whose sign-out reaches the user's other devices.
+    ///   - repositories: where the Library and the Reader are on this device (ADR 0131).
     init(
-        accounts: [SyncedAccount], sites: [Site], present: Set<UUID>, checks: [UUID: AccountCheck], shared: Set<UUID>
+        accounts: [SyncedAccount], sites: [Site], present: Set<UUID>, checks: [UUID: AccountCheck], shared: Set<UUID>,
+        repositories: [AccountRepository: RepositoryStatus] = [:]
     ) {
         let standard = Self.defaultAccount(accounts, sites: sites)?.id
         rows = accounts.map { account in
             let mine = sites.filter { $0.accountID == account.id }.map(\.name)
-            let uses = mine.isEmpty ? "No sites" : mine.joined(separator: ", ")
+            let own = AccountRepository.allCases.filter { kind in
+                repositories[kind].map { $0.isLinked && $0.accountID == account.id } ?? false
+            }.map(\.title)
+            let siteUses = mine.isEmpty ? "No sites" : mine.joined(separator: ", ")
             let isDefault = account.id == standard
             var avatar: URL?
             if case .working(let picture) = checks[account.id] { avatar = picture }
             return Row(
                 account: account,
                 state: Self.state(account, isPresent: present.contains(account.id), check: checks[account.id]),
-                avatar: avatar, uses: uses,
-                identityUses: isDefault ? Self.defaultUses(account, among: accounts, sites: sites) : uses,
+                avatar: avatar, uses: own.isEmpty ? siteUses : (own + mine).joined(separator: ", "),
+                // The Library and the Reader do not commit with the account's identity.
+                identityUses: isDefault ? Self.defaultUses(account, among: accounts, sites: sites) : siteUses,
                 commitsAs: Self.commitsAs(account), isDefault: isDefault,
-                signOutMessage: Self.signOutMessage(sites: mine, shared: shared.contains(account.id)))
+                signOutMessage: Self.signOutMessage(
+                    users: own.map { "your \($0)" } + mine, shared: shared.contains(account.id)))
         }
     }
 
@@ -108,18 +115,23 @@ struct GitAccounts: Equatable {
         return parts.isEmpty ? nil : "commits as \(parts.joined(separator: " "))"
     }
 
-    private static func signOutMessage(sites: [String], shared: Bool) -> String {
+    private static func signOutMessage(users: [String], shared: Bool) -> String {
         let after = shared ? " Your other devices are signed out too." : ""
-        switch sites.count {
+        switch users.count {
         case 0:
             return "You can sign in again later.\(after)"
         case 1:
             return
-                "\(sites[0]) uses this account. It stays on this device, and signing in to it again reconnects it.\(after)"
+                "\(sentenceStart(users[0])) uses this account. It stays on this device, and signing in to it again reconnects it.\(after)"
         default:
             return
-                "\(SiteNames.joined(sites)) use this account. They stay on this device, and signing in to it again reconnects them.\(after)"
+                "\(sentenceStart(SiteNames.joined(users))) use this account. They stay on this device, and signing in to it again reconnects them.\(after)"
         }
+    }
+
+    /// Only "your Library" and "your Reader" change: a site's name stays as the user wrote it.
+    private static func sentenceStart(_ text: String) -> String {
+        text.hasPrefix("your ") ? "Y" + text.dropFirst() : text
     }
 }
 
