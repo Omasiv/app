@@ -1,0 +1,92 @@
+import Foundation
+import OmasivEditor
+import SwiftUI
+
+/// What the Library opens beside its list, or over it.
+enum LibraryPlace: Hashable {
+    case link(String)
+    /// A note's id, the scratchpad's, or the key of a note that has not been made.
+    case note(String)
+
+    /// The addresses that a note's links to other files in the Library get. Nothing outside the app opens them.
+    static let root = URL(string: "omasiv-library:///")!
+
+    /// Where the links in a note start from: its own folder.
+    static func base(isScratchpad: Bool) -> URL {
+        isScratchpad ? root : root.appendingPathComponent("notes", isDirectory: true)
+    }
+
+    init?(link url: URL) {
+        guard url.scheme == Self.root.scheme else { return nil }
+        let path = url.path
+        // Pressroom writes a link to a saved page from the Library's root, also in a note.
+        if let match = path.wholeMatch(of: /\/(?:notes\/)?saved\/([A-Za-z0-9-]+)(?:\/.*)?/) {
+            self = .link(String(match.1))
+        } else if let match = path.wholeMatch(of: /\/(?:notes\/)*([0-9a-f]{32})\.md/) {
+            self = .note(String(match.1))
+        } else {
+            return nil
+        }
+    }
+}
+
+/// A note as a finished page.
+struct NotePreview: View {
+    let note: NoteContent
+    let isScratchpad: Bool
+    let reading: ReadingStyle
+    let onOpen: (LibraryPlace) -> Void
+    @State private var segments: [CopySegment] = []
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                if note.body.trimmed.isEmpty {
+                    Text("Nothing written yet").foregroundStyle(Palette.muted)
+                }
+                ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                    switch segment {
+                    case .text(let text):
+                        CopyTextView(text: text, marks: [], reading: reading, actions: CopyActions(openLink: open))
+                    case .picture(let picture): CopyPictureView(picture: picture)
+                    case .table(let table): CopyTableView(table: table, reading: reading)
+                    }
+                }
+            }
+            .padding(.horizontal, MarkdownEditor.sideMargin)
+            .padding(.vertical, 8)
+            .frame(maxWidth: reading.width.points + 2 * MarkdownEditor.sideMargin, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .task(id: note.body) {
+            let (body, base) = (note.body, LibraryPlace.base(isScratchpad: isScratchpad))
+            let found = await Task.detached { SavedCopy.segments(Self.page(body), page: base) }.value
+            if !Task.isCancelled { segments = found }
+        }
+    }
+
+    private func open(_ url: URL) {
+        if let place = LibraryPlace(link: url) { onOpen(place) } else { openURL(url) }
+    }
+
+    /// The text as it is drawn: without the marks the scratchpad keeps for itself, and with boxes for tasks.
+    nonisolated static func page(_ body: String) -> String {
+        var isCode = false
+        return body.split(separator: "\n", omittingEmptySubsequences: false).compactMap { line -> String? in
+            var line = String(line)
+            let start = line.trimmingCharacters(in: .whitespaces)
+            if start.hasPrefix("```") || start.hasPrefix("~~~") { isCode.toggle() }
+            guard !isCode else { return line }
+            let words = line.replacing(/<!--.*?-->/, with: "")
+            if words != line {
+                // A line with nothing else goes too.
+                if words.allSatisfy(\.isWhitespace) { return nil }
+                line = words
+            }
+            return line.replacing(/^(\s*(?:[-*+]|\d+[.)])\s+)\[([ xX])\](?=\s)/) { match in
+                match.1 + (match.2 == " " ? "\u{2610}" : "\u{2611}")
+            }
+        }.joined(separator: "\n")
+    }
+}

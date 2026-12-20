@@ -60,6 +60,8 @@ extension AppModel {
     /// Deletes this device's copy.
     /// - Parameter onlyCopy: the user was told that there is no other copy, and agreed.
     func removeRepository(_ kind: AccountRepository, onlyCopy: Bool) async throws {
+        // The core refuses to delete what was not sent, so it has to know of it.
+        if kind == .library { await saveNotes() }
         try await change(kind, "Removing") {
             try await self.repositoryKeeper.remove(kind, onlyCopy: onlyCopy)
             self.repositoryConflicts[kind] = nil
@@ -67,6 +69,8 @@ extension AppModel {
     }
 
     func syncRepository(_ kind: AccountRepository) async throws {
+        // What is being written goes with this sync.
+        if kind == .library { await saveNotes() }
         let account = repositories[kind]?.accountID
         try await change(kind, "Syncing") {
             self.show(try await self.repositoryKeeper.sync(kind, account: account), for: kind)
@@ -112,7 +116,10 @@ extension AppModel {
         }
         await readRepository(kind)
         // The change may have brought other files, or taken them all away.
-        if kind == .library { await readSavedItems() }
+        if kind == .library {
+            await readSavedItems()
+            await readNotes()
+        }
     }
 
     /// Tells the user's other devices which repository was chosen. They ask before they download it.

@@ -35,7 +35,7 @@ enum SavedCopy {
             plain.append(AttributedString(markdown), as: CopyParagraph())
             return plain.string.isEmpty ? [] : [.text(plain)]
         }
-        var builder = Builder()
+        var builder = Builder(page: page)
         for run in text.runs {
             builder.add(text[run.range], run: run, pictureLinks: pictureLinks)
         }
@@ -59,8 +59,12 @@ enum SavedCopy {
     }
 
     /// Only what a browser or a mail app opens.
-    fileprivate static func safe(_ link: URL?) -> URL? {
+    /// - Parameter page: where the text is from. Only the user's own notes can link to another file in the Library.
+    fileprivate static func safe(_ link: URL?, page: URL? = nil) -> URL? {
         guard let link else { return nil }
+        if page?.scheme == LibraryPlace.root.scheme, LibraryPlace(link: link.absoluteURL) != nil {
+            return link.absoluteURL
+        }
         return link.scheme?.lowercased() == "mailto" ? link : SavedRow.webURL(link.absoluteString)
     }
 
@@ -87,6 +91,7 @@ enum SavedCopy {
     }
 
     private struct Builder {
+        let page: URL?
         private var segments: [CopySegment] = []
         private var text = CopyText()
         private var paragraph: (text: AttributedString, shape: CopyParagraph)?
@@ -94,12 +99,14 @@ enum SavedCopy {
         private var seenItems: Set<Int> = []
         private var table: (id: Int, value: CopyTable, row: Int, cell: Int)?
 
+        init(page: URL?) { self.page = page }
+
         mutating func add(
             _ piece: AttributedSubstring, run: AttributedString.Runs.Run, pictureLinks: [URL: URL]
         ) {
             let parts = run.presentationIntent?.components ?? []
             var words = AttributedString(piece)
-            words.link = SavedCopy.safe(run.link)
+            words.link = SavedCopy.safe(run.link, page: page)
             if let image = run.imageURL {
                 let name = String(piece.characters).replacingOccurrences(of: "\u{FFFC}", with: "").trimmed
                 let isInTable = parts.contains { if case .table = $0.kind { true } else { false } }

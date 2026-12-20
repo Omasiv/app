@@ -8,15 +8,16 @@ import SwiftUI
 
 /// What the user can do with the text of a copy.
 struct CopyActions {
-    var highlight: (String) -> Void
-    var quote: (String) -> Void
+    /// Nil in text that is not a saved copy.
+    var highlight: ((String) -> Void)?
+    var quote: ((String) -> Void)?
     /// A press on a highlight, by its position in the item's list.
-    var openHighlight: (Int) -> Void
+    var openHighlight: ((Int) -> Void)?
     var openLink: (URL) -> Void
 
     @MainActor
     func open(_ url: URL) {
-        if let number = CopyStyle.highlight(of: url) { openHighlight(number) } else { openLink(url) }
+        if let number = CopyStyle.highlight(of: url) { openHighlight?(number) } else { openLink(url) }
     }
 }
 
@@ -123,7 +124,7 @@ struct CopyTextView {
 
         override func menu(for event: NSEvent) -> NSMenu? {
             let menu = super.menu(for: event)
-            guard !passage.isEmpty else { return menu }
+            guard !passage.isEmpty, coordinator?.view.actions.highlight != nil else { return menu }
             let mine = [
                 NSMenuItem(title: "Highlight", action: #selector(highlightSelection), keyEquivalent: "e"),
                 NSMenuItem(title: "Copy as Quote", action: #selector(quoteSelection), keyEquivalent: ""),
@@ -139,7 +140,7 @@ struct CopyTextView {
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
             let keys = event.modifierFlags.intersection([.command, .shift, .option, .control])
             if keys == .command, event.charactersIgnoringModifiers == "e", window?.firstResponder === self,
-                !passage.isEmpty
+                !passage.isEmpty, coordinator?.view.actions.highlight != nil
             {
                 highlightSelection()
                 return true
@@ -147,8 +148,8 @@ struct CopyTextView {
             return super.performKeyEquivalent(with: event)
         }
 
-        @objc private func highlightSelection() { coordinator?.view.actions.highlight(passage) }
-        @objc private func quoteSelection() { coordinator?.view.actions.quote(passage) }
+        @objc private func highlightSelection() { coordinator?.view.actions.highlight?(passage) }
+        @objc private func quoteSelection() { coordinator?.view.actions.quote?(passage) }
     }
 #else
     extension CopyTextView: UIViewRepresentable {
@@ -183,13 +184,13 @@ struct CopyTextView {
             _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
         ) -> UIMenu? {
             let passage = view.text.passage(range)
-            guard !passage.isEmpty else { return nil }
+            guard !passage.isEmpty, view.actions.highlight != nil else { return nil }
             let mine = [
                 UIAction(title: "Highlight", image: UIImage(systemName: "highlighter")) { [weak self] _ in
-                    self?.view.actions.highlight(passage)
+                    self?.view.actions.highlight?(passage)
                 },
                 UIAction(title: "Copy as Quote", image: UIImage(systemName: "text.quote")) { [weak self] _ in
-                    self?.view.actions.quote(passage)
+                    self?.view.actions.quote?(passage)
                 },
             ]
             return UIMenu(children: mine + suggestedActions)

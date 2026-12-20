@@ -7,6 +7,9 @@ enum LibraryForm: Hashable, Identifiable {
     case note(id: String, text: String)
     /// The fields are a highlight's own. Its text and time say which one it is.
     case highlight(id: String, text: String, added: String, note: String)
+    /// The key of an open note.
+    case tags(String)
+    case noteConflict(String)
 
     var id: Self { self }
 
@@ -25,6 +28,10 @@ extension View {
             case .highlight(let id, let text, let added, let note):
                 HighlightForm(
                     model: model, id: id, highlight: SavedHighlight(text: text, added: added, note: note))
+            case .tags(let key):
+                if let session = model.noteSession(key) { NoteTagsForm(session: session) }
+            case .noteConflict(let key):
+                if let session = model.noteSession(key) { NoteConflictForm(model: model, session: session) }
             }
         }
     }

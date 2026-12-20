@@ -32,6 +32,14 @@ public final class AppModel {
     var savedProblem: String?
     /// The links whose pages are being read now.
     var savingLinks = 0
+    /// The notes in the Library with their text, newest first (ADR 0135). Nil until they have been read.
+    var notes: [Note]?
+    var scratchpad: Note?
+    /// The files among the notes that are not notes.
+    var noteProblems: [NoteDiagnostic] = []
+    /// The notes that are open, and the ones whose text could not be saved.
+    var noteSessions: [NoteSession] = []
+    @ObservationIgnored var hasReadDrafts = false
     /// Goes up whenever the saved links were read, so that an open one is read again.
     var savedRevision = 0
     /// Said on the accounts page after signing in to another account than the one meant (ADR 0125).
@@ -84,6 +92,7 @@ public final class AppModel {
     let serviceReader: any ServiceReader
     let repositoryKeeper: any RepositoryKeeper
     let savedKeeper: any SavedItemKeeper
+    let noteKeeper: any NoteKeeper
     /// The service accounts whose secret is being saved, so that an old removal does not delete it (ADR 0128).
     var savingServices: Set<UUID> = []
     /// Whether this device's sign-ins have moved to iCloud Keychain since the app started or sync was turned on.
@@ -103,12 +112,14 @@ public final class AppModel {
     ///   - services: who is asked about a service account, in the same way.
     ///   - repositories: who keeps the Library and the Reader. Nil keeps them with the core.
     ///   - saved: who keeps the links saved in the Library, in the same way.
+    ///   - notes: who keeps its notes, in the same way.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
         legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "",
         deployHosts: (any DeployHostReader)? = nil, services: (any ServiceReader)? = nil,
         repositories: (any RepositoryKeeper)? = nil,
         saved: (any SavedItemKeeper)? = nil,
+        notes: (any NoteKeeper)? = nil,
         appearance: Appearance = .shared
     ) {
         self.appearance = appearance
@@ -122,6 +133,7 @@ public final class AppModel {
         self.serviceReader = services ?? client
         self.repositoryKeeper = repositories ?? client
         self.savedKeeper = saved ?? client
+        self.noteKeeper = notes ?? client
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace
@@ -809,10 +821,10 @@ public final class AppModel {
         }
     }
 
-    private var settingsFile: URL {
-        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(
-            "device-settings.json")
-    }
+    /// The folder for the app's own files on this device.
+    var shellFolder: URL { dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true) }
+
+    private var settingsFile: URL { shellFolder.appendingPathComponent("device-settings.json") }
 
     /// Reads the sync setting. A device that already keeps its state (from before this setting) is set to on, so
     /// it keeps syncing; the file is written once so the setting is then the user's choice.

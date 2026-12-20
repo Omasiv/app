@@ -1,0 +1,246 @@
+import SwiftUI
+
+/// A button of the screen's own, after the editor's.
+public struct EditorAction: Identifiable {
+    public let title: String
+    let symbol: String
+    let run: @MainActor () -> Void
+    public var id: String { title }
+
+    public init(_ title: String, symbol: String, run: @escaping @MainActor () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.run = run
+    }
+}
+
+/// Where the commands are.
+public enum EditorBarPlace: Sendable {
+    /// Above the text, for the Mac and the iPad.
+    case top
+    /// Above the keyboard while the user writes, for a phone.
+    case keyboard
+}
+
+/// A Markdown editor: the text with its signs in view, and a bar of commands (ADR 0136). It fills its space and scrolls by
+/// itself.
+public struct MarkdownEditor: View {
+    /// The space at each side of the text.
+    public nonisolated static let sideMargin: CGFloat = 20
+
+    @Binding var text: String
+    let prompt: String
+    let theme: EditorTheme
+    let controller: MarkdownEditorController
+    let bar: EditorBarPlace
+    let actions: [EditorAction]
+
+    public init(
+        text: Binding<String>, prompt: String = "", theme: EditorTheme, controller: MarkdownEditorController,
+        bar: EditorBarPlace, actions: [EditorAction] = []
+    ) {
+        _text = text
+        self.prompt = prompt
+        self.theme = theme
+        self.controller = controller
+        self.bar = bar
+        self.actions = actions
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            if bar == .top {
+                TopBar(theme: theme, controller: controller, actions: actions)
+                    .padding(.horizontal, Self.sideMargin - CommandButton.inset)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: theme.column + 2 * Self.sideMargin, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+            }
+            MarkdownTextView(text: $text, theme: theme, controller: controller)
+                .overlay(alignment: .top) { if text.isEmpty { placeholder } }
+            if bar == .keyboard, controller.isFocused {
+                KeyboardBar(theme: theme, controller: controller, actions: actions)
+            }
+        }
+    }
+
+    private var placeholder: some View {
+        Text(prompt)
+            .font(Font(theme.body as CTFont))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Self.sideMargin)
+            .padding(.top, 8)
+            .frame(maxWidth: theme.column + 2 * Self.sideMargin, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct TopBar: View {
+    let theme: EditorTheme
+    let controller: MarkdownEditorController
+    let actions: [EditorAction]
+
+    private let words: [MarkdownCommand] = [.bold, .italic, .strikethrough, .code, .link]
+    private let lines: [MarkdownCommand] = [.bulletList, .numberedList, .taskList, .quote, .codeBlock]
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 2) {
+                HeadingMenu(theme: theme, controller: controller)
+                ForEach(words, id: \.self) { CommandButton(command: $0, theme: theme, controller: controller) }
+                divider
+                ForEach(lines, id: \.self) { CommandButton(command: $0, theme: theme, controller: controller) }
+                if !actions.isEmpty {
+                    divider
+                    ForEach(actions) { action in
+                        Button(action: action.run) {
+                            Label(action.title, systemImage: action.symbol)
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: CommandButton.size)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(theme.text)
+                    }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    }
+
+    private var divider: some View {
+        Rectangle().fill(theme.muted.opacity(0.3)).frame(width: 1, height: 16).padding(.horizontal, 6)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct KeyboardBar: View {
+    let theme: EditorTheme
+    let controller: MarkdownEditorController
+    let actions: [EditorAction]
+
+    private let shown: [MarkdownCommand] = [.bold, .italic, .link, .bulletList, .taskList, .quote]
+    private let more: [MarkdownCommand] = [.numberedList, .strikethrough, .code, .codeBlock]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            HeadingMenu(theme: theme, controller: controller).frame(maxWidth: .infinity)
+            ForEach(shown, id: \.self) {
+                CommandButton(command: $0, theme: theme, controller: controller).frame(maxWidth: .infinity)
+            }
+            Menu {
+                ForEach(more, id: \.self) { CommandToggle(command: $0, controller: controller) }
+                if !actions.isEmpty { Divider() }
+                ForEach(actions) { Button($0.title, systemImage: $0.symbol, action: $0.run) }
+            } label: {
+                CommandLabel(isOn: !controller.active.isDisjoint(with: more), theme: theme) {
+                    Image(systemName: "ellipsis")
+                }
+            }
+            .accessibilityLabel("More formatting")
+            .frame(maxWidth: .infinity)
+            Button {
+                controller.endEditing()
+            } label: {
+                CommandLabel(isOn: false, theme: theme) { Image(systemName: "keyboard.chevron.compact.down") }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide the keyboard")
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 6)
+        .background(theme.page)
+        .overlay(alignment: .top) { Divider() }
+    }
+}
+
+private struct HeadingMenu: View {
+    let theme: EditorTheme
+    let controller: MarkdownEditorController
+
+    private var level: Int? {
+        controller.active.compactMap { if case .heading(let level) = $0 { level } else { nil } }.first
+    }
+
+    var body: some View {
+        Menu {
+            ForEach(1...3, id: \.self) { CommandToggle(command: .heading($0), controller: controller) }
+        } label: {
+            CommandLabel(isOn: level != nil, theme: theme) {
+                Text(level.map { "H\($0)" } ?? "H").fontWeight(.semibold)
+            }
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Heading")
+        .accessibilityLabel("Heading")
+        .accessibilityValue(level.map { "Level \($0)" } ?? "None")
+    }
+}
+
+/// A command in a menu, with a tick when it is on.
+private struct CommandToggle: View {
+    let command: MarkdownCommand
+    let controller: MarkdownEditorController
+
+    var body: some View {
+        Toggle(
+            isOn: Binding(get: { controller.active.contains(command) }, set: { _ in controller.run(command) })
+        ) {
+            if case .heading = command {
+                Text(command.title)
+            } else {
+                Label(command.title, systemImage: command.symbol)
+            }
+        }
+    }
+}
+
+private struct CommandButton: View {
+    #if os(macOS)
+        static let size: CGFloat = 28
+    #else
+        static let size: CGFloat = 44
+    #endif
+    /// From a button's edge to its symbol, so that the first one lines up with the text.
+    static let inset: CGFloat = 8
+
+    let command: MarkdownCommand
+    let theme: EditorTheme
+    let controller: MarkdownEditorController
+
+    private var isOn: Bool { controller.active.contains(command) }
+
+    var body: some View {
+        Button {
+            controller.run(command)
+        } label: {
+            CommandLabel(isOn: isOn, theme: theme) { Image(systemName: command.symbol) }
+        }
+        .buttonStyle(.plain)
+        .help(command.key.map { "\(command.title) (\u{2318}\($0.uppercased()))" } ?? command.title)
+        .accessibilityLabel(command.title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// A symbol in a capsule, which is filled while the command is on.
+private struct CommandLabel<Content: View>: View {
+    let isOn: Bool
+    let theme: EditorTheme
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .foregroundStyle(isOn ? theme.accent : theme.text)
+            .frame(minWidth: 30, minHeight: 28)
+            .background { if isOn { Capsule().fill(theme.accent.opacity(0.16)) } }
+            .frame(minHeight: CommandButton.size)
+            .contentShape(Rectangle())
+    }
+}

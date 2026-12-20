@@ -19,6 +19,7 @@ struct SavedItemView: View {
     @State private var form: LibraryForm?
     @State private var deleting: SavedItemSummary?
     @Environment(\.openURL) private var openURL
+    @Environment(\.hasButtonsInPage) private var hasButtonsInPage
 
     private var reading: ReadingStyle { model.appearance.reading }
     private var summary: SavedItemSummary? { model.savedItems?.first { $0.id == id } }
@@ -47,8 +48,14 @@ struct SavedItemView: View {
         // A sync or an edit changes what is open here.
         .task(id: model.savedRevision) { await load() }
         .toolbar {
-            if item != nil {
+            if item != nil, !hasButtonsInPage {
                 ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
+            }
+        }
+        // Over the page, so that it stays while the text scrolls.
+        .overlay(alignment: .topTrailing) {
+            if item != nil, hasButtonsInPage {
+                PageButtons { ReadingButton(model: model) }.padding(.top, 12).padding(.trailing, 20)
             }
         }
         .libraryFormSheet(model: model, form: $form)
@@ -92,6 +99,7 @@ struct SavedItemView: View {
             }
         }
         .textSelection(.enabled)
+        .padding(.trailing, hasButtonsInPage ? 56 : 0)
         WrappingButtons {
             if let url = SavedRow.webURL(item.url) {
                 Button("Open the page") { openURL(url) }

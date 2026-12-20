@@ -35,6 +35,14 @@ public struct OmasivRootView: View {
                     Task { await model.refresh() }
                 }
             }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { Task { await model.saveNotes() } }
+            }
+            #if os(macOS)
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    model.keepNoteDrafts()
+                }
+            #endif
             .onChange(of: model.appearance.theme, initial: true) { _, theme in theme.apply() }
     }
 

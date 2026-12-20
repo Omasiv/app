@@ -1,0 +1,95 @@
+import Foundation
+import Observation
+
+#if os(macOS)
+    import AppKit
+#else
+    import UIKit
+#endif
+
+/// Runs commands in an editor, and says which ones are on at the cursor.
+@MainActor
+@Observable
+public final class MarkdownEditorController {
+    public private(set) var active: Set<MarkdownCommand> = []
+    /// The cursor is in the text. Only the iPhone and the iPad tell.
+    public internal(set) var isFocused = false
+
+    #if os(macOS)
+        @ObservationIgnored private weak var view: MarkdownNSTextView?
+    #else
+        @ObservationIgnored private weak var view: MarkdownUITextView?
+    #endif
+    @ObservationIgnored private var wantsFocus = false
+
+    public init() {}
+
+    public func run(_ command: MarkdownCommand) {
+        guard let (text, selection) = state else { return }
+        if let edit = MarkdownEditing.edit(command, in: text, selection: selection) { view?.make(edit) }
+        focus()
+    }
+
+    /// Puts the cursor in the text, also when the text is not on the screen yet.
+    public func focus() {
+        guard let view else {
+            wantsFocus = true
+            return
+        }
+        #if os(macOS)
+            view.window?.makeFirstResponder(view)
+        #else
+            view.becomeFirstResponder()
+        #endif
+    }
+
+    public func endEditing() {
+        #if os(iOS)
+            view?.resignFirstResponder()
+        #endif
+    }
+
+    /// - Returns: false when it is a plain new line, which the text view makes itself.
+    func newLine() -> Bool {
+        guard let (text, selection) = state, let edit = MarkdownEditing.newLine(in: text, selection: selection) else {
+            return false
+        }
+        view?.make(edit)
+        return true
+    }
+
+    func readSelection() {
+        guard let (text, selection) = state, NSMaxRange(selection) <= (text as NSString).length else { return }
+        let found = MarkdownEditing.active(in: text, selection: selection)
+        if found != active { active = found }
+    }
+
+    private var state: (String, NSRange)? {
+        #if os(macOS)
+            return view.map { ($0.string, $0.selectedRange()) }
+        #else
+            // Words that are still being composed are left alone.
+            guard let view, view.markedTextRange == nil else { return nil }
+            return (view.text, view.selectedRange)
+        #endif
+    }
+
+    #if os(macOS)
+        func attach(_ view: MarkdownNSTextView) {
+            self.view = view
+            attached()
+        }
+    #else
+        func attach(_ view: MarkdownUITextView) {
+            self.view = view
+            attached()
+        }
+    #endif
+
+    private func attached() {
+        guard wantsFocus else { return }
+        wantsFocus = false
+        // The view is in its window only after this update.
+        DispatchQueue.main.async { self.focus() }
+    }
+}

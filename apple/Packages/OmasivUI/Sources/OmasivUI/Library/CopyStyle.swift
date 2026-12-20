@@ -1,3 +1,4 @@
+import OmasivEditor
 import SwiftUI
 
 #if os(macOS)
@@ -97,7 +98,7 @@ enum CopyStyle {
         case .body: break
         case .heading(let level):
             let heading = reading.font(level == 1 ? .title2 : level == 2 ? .title3 : .headline)
-            found[.font] = adding(bold: true, italic: false, to: heading)
+            found[.font] = heading.adding(bold: true)
             style.paragraphSpacingBefore = 10
             style.paragraphSpacing = 8
         case .code:
@@ -130,7 +131,7 @@ enum CopyStyle {
         let isItalic = piece.style.contains(.emphasized)
         if isBold || isItalic, let old = result.attribute(.font, at: piece.range.location, effectiveRange: nil) {
             if let old = old as? PlatformFont {
-                result.addAttribute(.font, value: adding(bold: isBold, italic: isItalic, to: old), range: piece.range)
+                result.addAttribute(.font, value: old.adding(bold: isBold, italic: isItalic), range: piece.range)
             }
         }
         if piece.style.contains(.strikethrough) {
@@ -143,20 +144,6 @@ enum CopyStyle {
                     .underlineStyle: NSUnderlineStyle.single.rawValue,
                 ], range: piece.range)
         }
-    }
-
-    private static func adding(bold: Bool, italic: Bool, to font: PlatformFont) -> PlatformFont {
-        var traits = font.fontDescriptor.symbolicTraits
-        #if os(macOS)
-            if bold { traits.insert(.bold) }
-            if italic { traits.insert(.italic) }
-            return NSFont(descriptor: font.fontDescriptor.withSymbolicTraits(traits), size: font.pointSize) ?? font
-        #else
-            if bold { traits.insert(.traitBold) }
-            if italic { traits.insert(.traitItalic) }
-            guard let descriptor = font.fontDescriptor.withSymbolicTraits(traits) else { return font }
-            return UIFont(descriptor: descriptor, size: font.pointSize)
-        #endif
     }
 }
 

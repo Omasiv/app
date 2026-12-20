@@ -7,6 +7,7 @@ extension AppModel {
     func readLibrary() async {
         await readRepository(.library)
         await readSavedItems()
+        await readNotes()
     }
 
     func readSavedItems() async {

@@ -75,7 +75,7 @@ struct LibraryModelTests {
 
     private func launch(isSet: Bool = true) async -> AppModel {
         if isSet { await keeper.set { $0.kept[.library] = RepositoryStatus(isSet: true) } }
-        let model = await Device(repositories: keeper, saved: saved).launch()
+        let model = await Device(repositories: keeper, saved: saved, notes: FakeNotes()).launch()
         await model.readLibrary()
         return model
     }
@@ -176,10 +176,17 @@ struct SavedRowTests {
 
     @Test func theSyncLineCountsWhatWaits() {
         let url = "https://github.com/a/b"
-        #expect(LibrarySync.waiting(RepositoryStatus()) == nil)
-        #expect(LibrarySync.waiting(RepositoryStatus(isSet: true)) == "On this device only")
-        #expect(LibrarySync.waiting(RepositoryStatus(isSet: true, url: url)) == nil)
-        #expect(LibrarySync.waiting(RepositoryStatus(isSet: true, url: url, pending: 1)) == "1 change to sync")
+        func line(_ status: RepositoryStatus?, work: String? = nil) -> LibrarySync? { LibrarySync(status, work: work) }
+        #expect(line(nil) == nil && line(RepositoryStatus()) == nil)
+        let alone = line(RepositoryStatus(isSet: true))
+        #expect(alone?.title == "On this device only" && alone?.canSync == false)
+        // Other devices may have sent something, so it can sync with nothing waiting here.
+        let linked = line(RepositoryStatus(isSet: true, url: url))
+        #expect(linked?.title == "Sync" && linked?.canSync == true)
+        #expect(line(RepositoryStatus(isSet: true, url: url, pending: 1))?.title == "1 change to sync")
+        #expect(line(RepositoryStatus(isSet: true, url: url, pending: 2))?.title == "2 changes to sync")
+        let busy = line(RepositoryStatus(isSet: true, url: url, pending: 2), work: "Syncing")
+        #expect(busy?.title == "Syncing" && busy?.canSync == false && busy?.isWorking == true)
     }
 
     @Test func aPageShowsTheNewestHighlights() {

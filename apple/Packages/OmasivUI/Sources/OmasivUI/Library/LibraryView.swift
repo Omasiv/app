@@ -1,12 +1,21 @@
 import OmasivKit
 import SwiftUI
 
-/// The links saved in the Library (ADR 0132). The list is beside the open item where there is room, and the item opens over
-/// the list elsewhere.
+enum LibrarySection: String, CaseIterable, Identifiable {
+    case links, notes
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+}
+
+/// The links and the notes in the Library (ADR 0132, 0135). The list is beside the open item where there is room, and the item
+/// opens over the list elsewhere.
 struct LibraryView: View {
     let model: AppModel
 
-    @State private var openID: String?
+    @State private var section = LibrarySection.links
+    @State private var open: LibraryPlace?
+    @State private var deletingNote: NoteToDelete?
     @State private var words = ""
     @State private var form: LibraryForm?
     @State private var settingsForm: SettingsForm?
@@ -21,9 +30,12 @@ struct LibraryView: View {
         if case .split = shape { return true }
         return false
     }
+    /// The open Duo puts a window's buttons in its side rail, for the list and the open item alike.
+    private var hasButtonsInPage: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
     var body: some View {
         page
+            .environment(\.hasButtonsInPage, hasButtonsInPage)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.page.ignoresSafeArea())
             .background {
@@ -31,10 +43,13 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .toolbar { tools }
+            #if os(iOS)
+                .toolbar(hasButtonsInPage ? .hidden : .automatic, for: .navigationBar)
+            #endif
             .navigationDestination(
-                item: Binding(get: { isSplit ? nil : openID }, set: { if !isSplit { openID = $0 } })
-            ) { id in
-                SavedItemView(model: model, id: id) { openID = nil }
+                item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
+            ) { place in
+                detail(place)
                     .background(Palette.page.ignoresSafeArea())
                     #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
@@ -42,7 +57,8 @@ struct LibraryView: View {
             }
             .libraryFormSheet(model: model, form: $form)
             .settingsFormSheet(model: model, form: $settingsForm)
-            .confirmsDeleting($deleting, model: model) { if openID == $0 { openID = nil } }
+            .confirmsDeleting($deleting, model: model) { if open == .link($0) { open = nil } }
+            .confirmsDeletingNote($deletingNote, model: model) { if open == .note($0) { open = nil } }
             .task { await model.readLibrary() }
     }
 
@@ -51,26 +67,26 @@ struct LibraryView: View {
         if let status {
             if !status.isSet {
                 LibrarySetupView(model: model, status: status) { settingsForm = $0 }
-            } else if let items = model.savedItems, items.isEmpty {
-                VStack(spacing: 0) {
-                    notices.padding()
-                    ContentUnavailableView {
-                        Label("Nothing saved yet", systemImage: "books.vertical")
-                    } description: {
-                        Text("Save a link to keep a copy of its text, with your note.")
-                    } actions: {
-                        Button("Save a link") { form = .save }.pillStyle()
-                    }
-                }
             } else {
                 AdaptiveScreen(shape: shape) {
-                    list.searchable(text: $words, prompt: "Search titles and notes")
+                    if isSplit {
+                        ListPanel(isAtScreenEdge: hasButtonsInPage) {
+                            if hasButtonsInPage { panelTitle }
+                            sections
+                            PanelSearchField(prompt: searchPrompt, text: $words)
+                        } content: {
+                            list
+                        }
+                    } else {
+                        list.searchable(text: $words, prompt: searchPrompt)
+                    }
                 } secondary: {
-                    if let openID {
-                        SavedItemView(model: model, id: openID) { self.openID = nil }.id(openID)
+                    if let open {
+                        detail(open)
                     } else {
                         ContentUnavailableView(
-                            "Choose a link", systemImage: "books.vertical",
+                            section == .links ? "Choose a link" : "Choose a note",
+                            systemImage: section == .links ? "books.vertical" : "note.text",
                             description: Text("The one you open shows here."))
                     }
                 }
@@ -83,15 +99,64 @@ struct LibraryView: View {
         }
     }
 
+    /// A new identity for each, so that a note is saved when another one takes its place.
+    @ViewBuilder
+    private func detail(_ place: LibraryPlace) -> some View {
+        switch place {
+        case .link(let id): SavedItemView(model: model, id: id) { open = nil }.id(place)
+        case .note(let key):
+            NoteView(model: model, key: key, onOpen: { open = $0 }, onClose: { open = nil }).id(place)
+        }
+    }
+
+    private var searchPrompt: String { section == .links ? "Search links" : "Search notes" }
+
+    private var panelTitle: some View {
+        HStack {
+            Text("Library")
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Palette.text)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            PageButtons { addButton }
+        }
+    }
+
+    private var sections: some View {
+        PillSegments(
+            title: "Show", options: LibrarySection.allCases, label: \.title,
+            selection: Binding(
+                get: { section },
+                set: { new in
+                    guard new != section else { return }
+                    section = new
+                    words = ""
+                    open = nil
+                }))
+    }
+
+    private var addButton: some View {
+        Button {
+            if section == .links { form = .save } else { newNote() }
+        } label: {
+            Label(section == .links ? "Save a link" : "New note", systemImage: "plus")
+        }
+        .help(section == .links ? "Save a link" : "New note")
+    }
+
     private var list: some View {
-        let found = SavedRow.matching(model.savedItems ?? [], words)
-        return List {
-            notices.listRowBackground(Color.clear)
-            ForEach(found, id: \.id) { item in
-                row(item)
+        List {
+            if !isSplit {
+                sections
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
-            if found.isEmpty, model.savedItems != nil {
-                ContentUnavailableView.search(text: words).listRowBackground(Color.clear)
+            notices
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            switch section {
+            case .links: links
+            case .notes: notes
             }
         }
         #if os(iOS)
@@ -100,7 +165,157 @@ struct LibraryView: View {
             .listStyle(.inset)
         #endif
         .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let line = LibrarySync(status, work: model.repositoryWork[.library]) {
+                LibrarySyncLine(sync: line) { Task { await sync() } }
+                    // The rows end above it, and do not show through.
+                    .background(isSplit ? Palette.sunk : Palette.page)
+                    .overlay(alignment: .top) { Palette.line.frame(height: 1) }
+            }
+        }
     }
+
+    @ViewBuilder
+    private var links: some View {
+        let found = SavedRow.matching(model.savedItems ?? [], words)
+        ForEach(found, id: \.id) { item in
+            row(item)
+        }
+        if let all = model.savedItems, found.isEmpty {
+            if all.isEmpty {
+                ContentUnavailableView {
+                    Label("Nothing saved yet", systemImage: "books.vertical")
+                } description: {
+                    Text("Save a link to keep a copy of its text, with your note.")
+                } actions: {
+                    Button("Save a link") { form = .save }.pillStyle()
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            } else {
+                ContentUnavailableView.search(text: words).listRowBackground(Color.clear)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var notes: some View {
+        if let all = model.notes {
+            let found = NoteRow.all(all, sessions: model.noteSessions, words: words)
+            if words.trimmed.isEmpty { scratchpadRow }
+            ForEach(found) { noteRow($0) }
+            if found.isEmpty {
+                if words.trimmed.isEmpty {
+                    ContentUnavailableView {
+                        Label("No notes yet", systemImage: "note.text")
+                    } actions: {
+                        Button("New note") { newNote() }.pillStyle()
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } else {
+                    ContentUnavailableView.search(text: words).listRowBackground(Color.clear)
+                }
+            }
+            ForEach(model.noteProblems, id: \.path) { problem in
+                Text("\(problem.path) can't be read: \(problem.message)")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.muted)
+                    .listRowBackground(Color.clear)
+            }
+        }
+    }
+
+    private var scratchpadRow: some View {
+        let key = NoteSession.scratchpad
+        let session = model.noteSession(key)
+        let text = NoteRow.excerpt(session?.content.body ?? model.scratchpad?.body ?? "")
+        return placeRow(.note(key), isCard: true) {
+            Label("Scratchpad", systemImage: "pencil.and.scribble").fontWeight(.semibold).foregroundStyle(Palette.text)
+            Text(text.isEmpty ? "A place to think as you go" : text)
+                .font(.subheadline)
+                .foregroundStyle(Palette.muted)
+                .lineLimit(2)
+            if session?.conflict != nil || session?.problem != nil {
+                Text("Not saved").font(.subheadline).foregroundStyle(Palette.red)
+            }
+        }
+    }
+
+    private func noteRow(_ row: NoteRow) -> some View {
+        placeRow(.note(row.id)) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(row.title).fontWeight(.semibold).foregroundStyle(Palette.text).lineLimit(1)
+                Spacer(minLength: 0)
+                Text(row.day).font(.footnote).foregroundStyle(Palette.muted).fixedSize()
+            }
+            if !row.excerpt.isEmpty {
+                Text(row.excerpt).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)
+            }
+            if row.needsAttention { Text("Not saved").font(.footnote).foregroundStyle(Palette.red) }
+            if !row.tags.isEmpty {
+                Text(row.tags).font(.footnote).foregroundStyle(Palette.accent).lineLimit(1)
+            }
+        }
+        .contextMenu {
+            Button("Copy the text", systemImage: "doc.on.doc") {
+                let body = model.noteSession(row.id)?.content.body ?? model.notes?.first { $0.id == row.id }?.body
+                copyToPasteboard(body ?? "")
+            }
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                deletingNote = NoteToDelete(key: row.id, title: row.title)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            // It asks first, so it has no destructive role: the list would take the row away at once.
+            Button {
+                deletingNote = NoteToDelete(key: row.id, title: row.title)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .tint(Palette.dangerFill)
+        }
+    }
+
+    /// - Parameter isCard: it stands out from the rows under it.
+    private func placeRow(
+        _ place: LibraryPlace, isCard: Bool = false, @ViewBuilder content: () -> some View
+    ) -> some View {
+        let isOpen = isSplit && isShown(place)
+        let card = isSplit ? Palette.page : Palette.sunk
+        return Button {
+            if !isShown(place) { open = place }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) { content() }
+                .padding(.vertical, isCard ? 8 : 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
+        // The lines start at the same place, also under a row that starts with a symbol.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        .listRowSeparator(isSplit || isCard ? .hidden : .automatic)
+        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(isOpen ? Palette.accent.opacity(0.18) : isCard ? card : Color.clear)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2))
+    }
+
+    /// A note that was made while it is open has two names: the key it was opened with, and its id.
+    private func isShown(_ place: LibraryPlace) -> Bool {
+        if open == place { return true }
+        guard case .note(let shown) = open, case .note(let key) = place, let session = model.noteSession(shown) else {
+            return false
+        }
+        return session.key == key || session.noteID == key
+    }
+
+    private func newNote() { open = .note(NoteSession.newKey()) }
 
     /// What is waiting or went wrong, above the links.
     @ViewBuilder
@@ -108,15 +323,11 @@ struct LibraryView: View {
         if let problem = model.savedProblem { Text(problem).foregroundStyle(Palette.red) }
         if let problem = model.repositoryProblems[.library] { Text(problem).foregroundStyle(Palette.red) }
         if model.savingLinks > 0 { working("Saving") }
-        if let work = model.repositoryWork[.library] { working(work) }
         if model.repositoryConflicts[.library] != nil {
             Button("Some files changed on two devices. Choose versions") {
                 settingsForm = .repositoryConflicts(.library)
             }
             .rowActionStyle()
-        }
-        if let waiting = status.flatMap(LibrarySync.waiting) {
-            Text(waiting).font(.subheadline).foregroundStyle(Palette.muted)
         }
     }
 
@@ -130,28 +341,16 @@ struct LibraryView: View {
 
     private func row(_ item: SavedItemSummary) -> some View {
         let row = SavedRow(item)
-        let isOpen = isSplit && openID == item.id
-        return Button {
-            openID = item.id
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.title)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Palette.text)
-                    .lineLimit(3)
-                Text(row.details).font(.subheadline).foregroundStyle(Palette.muted)
-                if !row.note.isEmpty {
-                    Text(row.note).font(.subheadline).foregroundStyle(Palette.text).lineLimit(2)
-                }
+        return placeRow(.link(item.id)) {
+            Text(row.title)
+                .fontWeight(.semibold)
+                .foregroundStyle(Palette.text)
+                .lineLimit(3)
+            Text(row.details).font(.subheadline).foregroundStyle(Palette.muted)
+            if !row.note.isEmpty {
+                Text(row.note).font(.subheadline).foregroundStyle(Palette.text).lineLimit(2)
             }
-            .padding(.vertical, 4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOpen ? .isSelected : [])
-        .listRowBackground(isOpen ? Palette.sunk : Color.clear)
         .contextMenu { menu(item) }
         .swipeActions(edge: .trailing) {
             // It asks first, so it has no destructive role: the list would take the row away at once.
@@ -185,24 +384,8 @@ struct LibraryView: View {
 
     @ToolbarContentBuilder
     private var tools: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            if let status, status.isSet {
-                if status.isLinked {
-                    Button {
-                        Task { await sync() }
-                    } label: {
-                        Label("Sync", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                    .disabled(model.repositoryWork[.library] != nil)
-                    .help(LibrarySync.waiting(status) ?? "Sync the Library")
-                }
-                Button {
-                    form = .save
-                } label: {
-                    Label("Save a link", systemImage: "plus")
-                }
-                .help("Save a link")
-            }
+        ToolbarItem(placement: .primaryAction) {
+            if status?.isSet == true, !hasButtonsInPage { addButton }
         }
     }
 
@@ -210,19 +393,6 @@ struct LibraryView: View {
         // A failure shows above the links.
         try? await model.syncRepository(.library)
         if model.repositoryConflicts[.library] != nil { settingsForm = .repositoryConflicts(.library) }
-    }
-}
-
-/// What the Library says about its sync.
-enum LibrarySync {
-    static func waiting(_ status: RepositoryStatus) -> String? {
-        guard status.isSet else { return nil }
-        guard status.isLinked else { return "On this device only" }
-        switch status.pending {
-        case 0: return nil
-        case 1: return "1 change to sync"
-        default: return "\(status.pending) changes to sync"
-        }
     }
 }
 
@@ -238,7 +408,7 @@ private struct LibrarySetupView: View {
         ContentUnavailableView {
             Label("Set up your Library", systemImage: "books.vertical")
         } description: {
-            Text("Save links with a copy of their text, and your notes on them.")
+            Text("Save links with a copy of their text, and write notes.")
             Text(row.offer ?? row.note)
             if let problem = model.repositoryProblems[.library] { Text(problem).foregroundStyle(Palette.red) }
         } actions: {

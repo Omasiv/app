@@ -11,7 +11,7 @@ enum LibraryLayouts {
             .mac: FamilyLayout(landscape: .split(.fraction(0.38)), portrait: .single),
             .phone: FamilyLayout(landscape: .single, portrait: .single),
             .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
-            .tablet: FamilyLayout(landscape: .split(.fraction(0.38)), portrait: .single),
+            .tablet: FamilyLayout(landscape: .split(.fraction(0.4)), portrait: .single),
         ]
     ])
 
