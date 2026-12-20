@@ -1716,8 +1716,9 @@ public struct ReaderItem: Codable, Equatable, Sendable {
     public let tags: [String]
     public let image: String
     public let read: Bool
+    public let enclosure: ReaderEnclosure
 
-    public init(id: String, sourceId: String, title: String, url: String, author: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool) {
+    public init(id: String, sourceId: String, title: String, url: String, author: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool, enclosure: ReaderEnclosure) {
         self.id = id
         self.sourceId = sourceId
         self.title = title
@@ -1730,6 +1731,21 @@ public struct ReaderItem: Codable, Equatable, Sendable {
         self.tags = tags
         self.image = image
         self.read = read
+        self.enclosure = enclosure
+    }
+}
+
+public struct ReaderEnclosure: Codable, Equatable, Sendable {
+    public let url: String
+    public let type: String
+    public let seconds: Int64
+    public let image: String
+
+    public init(url: String, type: String, seconds: Int64, image: String) {
+        self.url = url
+        self.type = type
+        self.seconds = seconds
+        self.image = image
     }
 }
 

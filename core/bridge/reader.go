@@ -234,6 +234,9 @@ func readerItemWire(v reader.ItemView) wire.ReaderItem {
 		Summary: it.Summary, Content: it.Content, Comments: it.Comments, Tags: nonNilStrings(it.Tags),
 		Image: it.Image, Read: v.Read,
 	}
+	if e := it.Enclosure; e != nil {
+		row.Enclosure = wire.ReaderEnclosure{URL: e.URL, Type: e.Type, Seconds: e.Seconds, Image: e.Image}
+	}
 	if !it.Published.IsZero() {
 		row.Published = it.Published.UTC().Format(time.RFC3339)
 	}

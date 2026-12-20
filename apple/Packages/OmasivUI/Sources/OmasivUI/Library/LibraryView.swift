@@ -50,6 +50,7 @@ struct LibraryView: View {
     @State private var deleting: SavedItemSummary?
     @State private var size = CGSize.zero
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(OpenPane.self) private var openPane: OpenPane?
     @Environment(\.openURL) private var openURL
 
     private var status: RepositoryStatus? { model.repositories[.library] }
@@ -75,6 +76,7 @@ struct LibraryView: View {
             .background {
                 GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
             }
+            .onChange(of: listWidth, initial: true) { _, width in openPane?.lead = width ?? 0 }
             .navigationTitle("Library")
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true ? listWidth : nil,

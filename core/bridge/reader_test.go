@@ -13,7 +13,7 @@ import (
 const readerFeed = `<?xml version="1.0"?>
 <rss version="2.0"><channel><title>Bridge Blog</title><link>SERVER/</link>
 <item><title>First</title><link>https://blog.example/first</link><guid>first</guid><description>Hello</description></item>
-<item><title>Second</title><link>https://blog.example/second</link><guid>second</guid><description>Again</description></item>
+<item><title>Second</title><link>https://blog.example/second</link><guid>second</guid><enclosure url="https://cdn.example/2.mp3" type="audio/mpeg" length="9"/><description>Again</description></item>
 </channel></rss>`
 
 func readerServer(t *testing.T) *httptest.Server {
@@ -172,7 +172,14 @@ func TestReaderPostsOfSeveralFeeds(t *testing.T) {
 	if r := ReaderPost(dataDir, ids[0], "gone"); r.Code != "notFound" {
 		t.Fatalf("a post that is gone: code = %q, want notFound", r.Code)
 	}
-	if found := list(wire.ReaderPostQuery{Words: "SECOND again", SourceID: ids[0]}); found.Total != 1 || found.Posts[0].Title != "Second" {
+	want := wire.ReaderEnclosure{}
+	if one.Title == "Second" {
+		want = wire.ReaderEnclosure{URL: "https://cdn.example/2.mp3", Type: "audio/mpeg"}
+	}
+	if one.Enclosure != want {
+		t.Fatalf("enclosure = %+v, want %+v", one.Enclosure, want)
+	}
+	if found := list(wire.ReaderPostQuery{Words: "SECOND again", SourceID: ids[0]}); found.Total != 1 || found.Posts[0].Title != "Second" || found.Posts[0].Enclosure.URL == "" {
 		t.Fatalf("search: %+v", found)
 	}
 	if r := ReaderMarkPostsRead(dataDir, encode(wire.ReaderPostQuery{Words: "second"})); r.Code != "invalid" {

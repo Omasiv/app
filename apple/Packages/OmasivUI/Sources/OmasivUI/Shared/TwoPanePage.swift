@@ -27,11 +27,11 @@ extension View {
         if #available(anyAppleOS 26, *) {
             #if os(macOS)
                 // The system's own effect is see-through only over the first pane. Over the second it is solid or not there.
-                clipShape(OpenAtTop())
+                clipShape(OpenAtTop(isOpenAtFoot: true))
                     .scrollEdgeEffectHidden(true, for: .top)
                     .overlay { if isOpen { BarGlass() } }
             #else
-                clipShape(OpenAtTop())
+                clipShape(OpenAtTop(isOpenAtFoot: true))
                     .scrollEdgeEffectStyle(target == .iPad && !isBehindBar ? .hard : nil, for: .top)
             #endif
         } else {

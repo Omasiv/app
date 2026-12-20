@@ -158,3 +158,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0151](0151-every-way-to-add-a-feed-is-in-one-dialog.md) | Every way to add a feed is in one dialog | accepted | 2026-12-20 |
 | [0152](0152-searching-posts-and-the-icons-of-feeds.md) | Searching posts, and the icons of feeds | accepted | 2026-12-20 |
 | [0153](0153-a-feed-goes-to-its-new-address.md) | A feed goes to its new address with its posts | accepted | 2026-12-20 |
+| [0154](0154-one-player-in-a-floating-pill.md) | One player for podcasts, in a floating pill | accepted | 2026-12-20 |

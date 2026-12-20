@@ -1,0 +1,151 @@
+import Foundation
+import OmasivKit
+import Testing
+
+@testable import OmasivUI
+
+func episode(
+    _ id: String, seconds: Int64 = 1000, url: String = "http://cdn.example/a.mp3", type: String = "audio/mpeg"
+) -> ReaderItem {
+    post(
+        id, title: "Episode \(id)", image: "https://a.example/post.png",
+        enclosure: ReaderEnclosure(url: url, type: type, seconds: seconds, image: ""))
+}
+
+@MainActor
+final class FakePlayback: PlaybackEngine {
+    var onState: (PlaybackState) -> Void = { _ in }
+    var onTime: (Double, Double?) -> Void = { _, _ in }
+    var onEnd: () -> Void = {}
+    var onFailure: (String) -> Void = { _ in }
+    private(set) var asked: [String] = []
+
+    func load(_ file: URL, at seconds: Double) { asked.append("load \(file.absoluteString) \(Int(seconds))") }
+    func play(speed: Double) {
+        asked.append("play \(speed)")
+        onState(.playing)
+    }
+    func pause() {
+        asked.append("pause")
+        onState(.paused)
+    }
+    func seek(_ seconds: Double) { asked.append("seek \(Int(seconds))") }
+    func unload() { asked.append("unload") }
+}
+
+@Suite("The player")
+@MainActor
+struct PlayerTests {
+    private final class Played { var posts: [String] = [] }
+    private let engine = FakePlayback()
+    private let played = Played()
+    private let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        .appendingPathComponent("player.json")
+
+    private func player() -> EpisodePlayer {
+        EpisodePlayer(file: file, engine: engine) { [played] in played.posts.append($0.id) }
+    }
+    private func make(_ id: String) throws -> Episode { try #require(Episode(episode(id), feed: "Show")) }
+
+    @Test func onlyAudioIsAnEpisode() throws {
+        let one = try make("1")
+        #expect(one.file.absoluteString == "https://cdn.example/a.mp3" && one.show == "Show" && one.seconds == 1000)
+        #expect(one.cover?.lastPathComponent == "post.png", "an episode without a cover has the post's picture")
+        #expect(Episode(post("1"), feed: "") == nil && Episode(episode("1", url: "nope"), feed: "") == nil)
+        let video = episode("1", url: "https://a.example/v.mp4", type: "video/mp4")
+        #expect(Episode(video, feed: "") == nil && Episode.video(video)?.lastPathComponent == "v.mp4")
+        #expect(PostRow(episode("1"), feed: "").episode == "17 min" && PostRow(post("1"), feed: "").episode == nil)
+    }
+
+    @Test func anEpisodeGoesOnFromItsPlace() throws {
+        let (one, two) = (try make("1"), try make("2"))
+        let first = player()
+        first.play(one)
+        #expect(first.isPlaying && first.length == 1000)
+        engine.onTime(200, 990)
+        #expect(first.length == 990, "the file knows its length better than the feed")
+        first.skip(EpisodePlayer.forward)
+        first.skip(-EpisodePlayer.back)
+        first.setSpeed(1.5)
+        first.play(two)
+        first.pause()
+        #expect(!first.isPlaying && first.isCurrent(two))
+
+        // After the app was closed.
+        let later = player()
+        #expect(later.episode == nil && later.speed == 1.5)
+        later.play(one)
+        #expect(later.time == 215)
+        #expect(Array(engine.asked.suffix(2)) == ["load https://cdn.example/a.mp3 215", "play 1.5"])
+        later.seek(5000)
+        #expect(later.time == 1000, "not after its end")
+        later.close()
+        #expect(later.episode == nil && !later.isPlaying && engine.asked.last == "unload")
+    }
+
+    @Test func itIsReadWhenMostOfItWasPlayed() throws {
+        let player = player()
+        player.play(try make("1"))
+        engine.onTime(500, 1000)
+        #expect(played.posts.isEmpty)
+        engine.onTime(900, 1000)
+        engine.onTime(950, 1000)
+        engine.onEnd()
+        #expect(played.posts == ["1"], "once")
+        #expect(!player.isPlaying && player.time == 0 && player.memory.places.isEmpty)
+    }
+
+    @Test func theQueueGoesOnByItself() throws {
+        let (one, two, three) = (try make("1"), try make("2"), try make("3"))
+        let player = player()
+        player.play(one)
+        for next in [one, two, two, three] { player.addToQueue(next) }
+        #expect(player.queue.map(\.id) == ["2", "3"])
+        player.removeFromQueue(three)
+        engine.onEnd()
+        #expect(player.isCurrent(two) && player.isPlaying && player.queue.isEmpty)
+        player.next()
+        #expect(player.isCurrent(two))
+    }
+
+    @Test func aFailureSaysSoAndCanBeTriedAgain() throws {
+        let player = player()
+        player.play(try make("1"))
+        engine.onTime(300, 1000)
+        engine.onFailure("No network")
+        engine.onState(.waiting)
+        #expect(player.problem == "No network" && !player.isPlaying && player.episode != nil)
+        player.toggle()
+        #expect(player.problem == nil && player.isPlaying && player.time == 300)
+        #expect(engine.asked.filter { $0.hasPrefix("load") }.count == 2)
+    }
+
+    @Test func fewPlacesAreKept() throws {
+        var memory = PlayerMemory()
+        let start = Date(timeIntervalSince1970: 0)
+        for n in 0..<70 {
+            memory.keep(100, of: 1000, in: try make("\(n)"), now: start.addingTimeInterval(Double(n)))
+        }
+        #expect(memory.places.count == PlayerMemory.most)
+        #expect(try memory.place(make("9")) == 0 && memory.place(make("10")) == 100)
+        for seconds in [5.0, 990] {
+            memory.keep(seconds, of: 1000, in: try make("50"))
+            #expect(try memory.place(make("50")) == 0, "nothing to go back to")
+        }
+        memory.keep(400, of: 0, in: try make("50"))
+        #expect(try memory.place(make("50")) == 400, "a length that is not known")
+    }
+
+    @Test func timesAreShort() {
+        #expect(PlayTime.clock(760) == "12:40" && PlayTime.clock(3847) == "1:04:07" && PlayTime.clock(.nan) == "0:00")
+        #expect(PlayTime.length(3847) == "64 min" && PlayTime.length(20) == "1 min" && PlayTime.length(0).isEmpty)
+    }
+
+    @Test func anOpenEpisodeStaysUnreadUntilItWasPlayed() async throws {
+        let fake = FakeReader()
+        await fake.set { ($0.sources, $0.kept) = ([feed("a")], [episode("1")]) }
+        let model = await Device(reader: fake).launch()
+        await model.reader.show(.everything)
+        #expect(model.player.episode == nil && model.reader.posts?.first?.enclosure.seconds == 1000)
+    }
+}

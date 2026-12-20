@@ -61,8 +61,12 @@ struct ListPanel<Header: View, Content: View>: View {
 
 /// Clips the other sides. What is in a pane goes on behind the bar.
 struct OpenAtTop: Shape {
+    /// It goes on at the foot too, behind the player's pill.
+    var isOpenAtFoot = false
+
     func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.minX, y: rect.minY - 1000, width: rect.width, height: rect.height + 1000))
+        let foot: CGFloat = isOpenAtFoot ? 1000 : 0
+        return Path(CGRect(x: rect.minX, y: rect.minY - 1000, width: rect.width, height: rect.height + 1000 + foot))
     }
 }
 

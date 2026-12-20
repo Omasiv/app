@@ -38,6 +38,7 @@ public struct SitesHome: View {
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
     @Environment(\.layoutTarget) private var layoutTarget
     @State private var isLandscape = false
+    @State private var openPane = OpenPane()
 
     /// The width of the whole window, which the sidebar's percentages are taken from.
     @State private var windowWidth: CGFloat = 1000
@@ -57,6 +58,14 @@ public struct SitesHome: View {
 
     public init(model: AppModel) {
         self.model = model
+    }
+
+    /// The page can have a list beside what is open, and says how wide that is.
+    private var hasList: Bool {
+        switch selection {
+        case .library?, .reader?: true
+        default: false
+        }
     }
 
     private var selectedSiteID: UUID? {
@@ -178,6 +187,8 @@ public struct SitesHome: View {
                     max: Self.sidebarWidths(window: windowWidth).max)
             } detail: {
                 detail
+                    .environment(openPane)
+                    .playerPill(model.player, lead: hasList ? openPane.lead : 0)
                     .environment(\.inSplitColumn, true)
                     .background(Palette.page.ignoresSafeArea())
             }
@@ -317,6 +328,7 @@ public struct SitesHome: View {
         }
         #if os(iOS)
             .toolbarBackground(Palette.page, for: .tabBar)
+            .playerAccessory(model.player)
         #endif
     }
 
@@ -351,6 +363,7 @@ public struct SitesHome: View {
         }
         #if os(iOS)
             .toolbarBackground(Palette.page, for: .tabBar)
+            .playerAccessory(model.player)
         #endif
         .task(id: site.id) {
             selection = .site(site.id, .overview)

@@ -303,6 +303,6 @@ extension ReaderItem {
     func marked(_ read: Bool) -> ReaderItem {
         ReaderItem(
             id: id, sourceId: sourceId, title: title, url: url, author: author, published: published, summary: summary,
-            content: content, comments: comments, tags: tags, image: image, read: read)
+            content: content, comments: comments, tags: tags, image: image, read: read, enclosure: enclosure)
     }
 }

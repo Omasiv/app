@@ -11,6 +11,8 @@ struct PostRow: Equatable, Identifiable {
     let excerpt: String
     let picture: URL?
     let isRead: Bool
+    /// How long its episode is, or "Episode". Nil when it has none.
+    let episode: String?
 
     var id: String { post.id }
 
@@ -23,6 +25,7 @@ struct PostRow: Equatable, Identifiable {
         date = Self.date(item.published, now: now, locale: locale, timeZone: timeZone)
         picture = SavedRow.webURL(item.image)
         isRead = item.read
+        episode = Episode(item, feed: feed).map { $0.seconds > 0 ? PlayTime.length($0.seconds) : "Episode" }
     }
 
     /// A short post has no title, and is called by its first words.

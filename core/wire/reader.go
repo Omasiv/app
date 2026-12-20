@@ -37,6 +37,16 @@ type ReaderItem struct {
 	Tags      []string `json:"tags"`
 	Image     string   `json:"image"`
 	Read      bool     `json:"read"`
+	// Enclosure is the episode of a podcast. Its URL is "" when the post has none.
+	Enclosure ReaderEnclosure `json:"enclosure"`
+}
+
+// ReaderEnclosure is an audio or video file of a post (ADR 0154). Seconds is 0 when the feed does not say. Image is its cover.
+type ReaderEnclosure struct {
+	URL     string `json:"url"`
+	Type    string `json:"type"`
+	Seconds int    `json:"seconds"`
+	Image   string `json:"image"`
 }
 
 // ReaderPostQuery chooses the posts of a list (ADR 0147). A SourceID goes before a Folder; neither means every source.

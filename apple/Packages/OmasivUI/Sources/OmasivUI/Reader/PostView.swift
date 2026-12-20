@@ -2,7 +2,7 @@ import OmasivKit
 import SwiftUI
 
 /// An open post: its text, the whole page when the feed has only a start, and its Hacker News discussion (ADR 0148). Opening it
-/// marks it read.
+/// marks it read, and an episode is marked when it was played (ADR 0154).
 struct PostView: View {
     let model: AppModel
     let post: PostID
@@ -32,6 +32,11 @@ struct PostView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         header(item)
+                        if let episode = Episode(item, feed: feedName) {
+                            EpisodeCard(player: model.player, episode: episode)
+                        } else if let video = Episode.video(item) {
+                            Button("Open the video") { openURL(video) }.pillStyle()
+                        }
                         content(item)
                         if let address = PostText.discussion(item) {
                             DiscussionView(address: address, reading: reading, keeper: model.reader.keeper)
@@ -117,7 +122,7 @@ struct PostView: View {
             guard !Task.isCancelled else { return }
             item = found
             problem = nil
-            if !found.read { Task { await model.reader.setRead(post, true) } }
+            if !found.read, Episode(found, feed: "") == nil { Task { await model.reader.setRead(post, true) } }
             if model.savedItems == nil { await model.readLibrary() }
             if feed?.readable == true, PostText.page(found) != nil { await fetchPage(found) }
         } catch {

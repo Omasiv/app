@@ -106,6 +106,8 @@ public final class AppModel {
     let mapKeeper: any MapKeeper
     /// The Reader's feeds and posts (ADR 0148).
     let reader: ReaderModel
+    /// Plays the episodes of podcasts (ADR 0154).
+    let player: EpisodePlayer
     /// The service accounts whose secret is being saved, so that an old removal does not delete it (ADR 0128).
     var savingServices: Set<UUID> = []
     /// Whether this device's sign-ins have moved to iCloud Keychain since the app started or sync was turned on.
@@ -157,7 +159,12 @@ public final class AppModel {
         self.savedKeeper = saved ?? client
         self.noteKeeper = notes ?? client
         self.mapKeeper = maps ?? client
-        self.reader = ReaderModel(keeper: reader ?? client)
+        let readerModel = ReaderModel(keeper: reader ?? client)
+        self.reader = readerModel
+        self.player = EpisodePlayer(
+            file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("player.json")
+        ) { post in Task { await readerModel.setRead(post, true) } }
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace

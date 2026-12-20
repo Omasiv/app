@@ -8,6 +8,7 @@
 	<string>$(OMASIV_APP_GROUP)</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UILaunchScreen</key>

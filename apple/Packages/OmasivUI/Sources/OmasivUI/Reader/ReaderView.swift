@@ -20,6 +20,7 @@ struct ReaderView: View {
     @State private var settingsForm: SettingsForm?
     @State private var size = CGSize.zero
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(OpenPane.self) private var openPane: OpenPane?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -40,6 +41,7 @@ struct ReaderView: View {
             .background {
                 GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
             }
+            .onChange(of: listWidth, initial: true) { _, width in openPane?.lead = width ?? 0 }
             .navigationTitle(hasFeeds ? reader.title : "Reader")
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true && hasFeeds ? listWidth : nil,
@@ -325,6 +327,14 @@ struct ReaderView: View {
                                 .lineLimit(3)
                             if !row.excerpt.isEmpty {
                                 Text(row.excerpt).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)
+                            }
+                            if let episode = row.episode {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "headphones").accessibilityLabel("Podcast")
+                                    Text(episode)
+                                }
+                                .font(.footnote)
+                                .foregroundStyle(Palette.muted)
                             }
                         }
                         Spacer(minLength: 0)

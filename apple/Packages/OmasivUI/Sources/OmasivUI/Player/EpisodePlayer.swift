@@ -1,0 +1,222 @@
+import Foundation
+import OSLog
+import Observation
+
+/// What the sound does now.
+enum PlaybackState: Equatable {
+    case paused
+    /// It is to play, and waits for the network.
+    case waiting
+    case playing
+}
+
+/// What plays the sound: the system's player in the app, and a stand-in in tests.
+@MainActor
+protocol PlaybackEngine: AnyObject {
+    var onState: (PlaybackState) -> Void { get set }
+    /// The time, and the length when it is known.
+    var onTime: (Double, Double?) -> Void { get set }
+    var onEnd: () -> Void { get set }
+    var onFailure: (String) -> Void { get set }
+
+    func load(_ file: URL, at seconds: Double)
+    func play(speed: Double)
+    func pause()
+    func seek(_ seconds: Double)
+    func unload()
+}
+
+/// The app's one player (ADR 0154). It belongs to the app, so it goes on while the user moves between pages.
+@MainActor
+@Observable
+final class EpisodePlayer {
+    static let speeds = [0.75, 1, 1.25, 1.5, 1.75, 2]
+    static let back = 15.0
+    static let forward = 30.0
+    /// An episode counts as read from here, because few play the music at the end.
+    static let playedShare = 0.9
+
+    private(set) var episode: Episode?
+    private(set) var state = PlaybackState.paused
+    private(set) var time = 0.0
+    private(set) var length = 0.0
+    private(set) var queue: [Episode] = []
+    private(set) var problem: String?
+    var speed: Double { memory.speed }
+
+    private(set) var memory: PlayerMemory
+    @ObservationIgnored private let file: URL
+    @ObservationIgnored private let makeEngine: () -> any PlaybackEngine
+    @ObservationIgnored private var engine: (any PlaybackEngine)?
+    @ObservationIgnored private var controls: SystemControls?
+    @ObservationIgnored private let usesSystemControls: Bool
+    @ObservationIgnored private let onPlayed: (PostID) -> Void
+    /// The episode that was marked read, so that it is done once.
+    @ObservationIgnored private var played: String?
+    @ObservationIgnored private var keptAt = 0.0
+
+    /// - Parameters:
+    ///   - file: where the speed and the places are kept.
+    ///   - engine: what plays. Nil is the system's player, which is made when something plays.
+    ///   - onPlayed: an episode was played nearly to its end.
+    init(file: URL, engine: (any PlaybackEngine)? = nil, onPlayed: @escaping (PostID) -> Void) {
+        self.file = file
+        self.onPlayed = onPlayed
+        usesSystemControls = engine == nil
+        makeEngine = { engine ?? SystemPlayback() }
+        memory = PlayerMemory.read(file)
+    }
+
+    var isPlaying: Bool { state != .paused }
+    func isCurrent(_ episode: Episode) -> Bool { self.episode?.id == episode.id }
+    func isQueued(_ episode: Episode) -> Bool { queue.contains { $0.id == episode.id } }
+
+    // MARK: Playing
+
+    /// Plays an episode from where it was left. The one that is loaded goes on.
+    func play(_ episode: Episode) {
+        queue.removeAll { $0.id == episode.id }
+        if isCurrent(episode), problem == nil { return play() }
+        keepPlace()
+        let engine = readyEngine()
+        self.episode = episode
+        (problem, played) = (nil, nil)
+        (time, length) = (memory.place(episode), episode.seconds)
+        keptAt = time
+        engine.load(episode.file, at: time)
+        engine.play(speed: speed)
+        controls?.show(self, isNew: true)
+    }
+
+    func play() {
+        guard let episode else { return }
+        if problem != nil { return play(episode) }
+        engine?.play(speed: speed)
+    }
+
+    func pause() {
+        engine?.pause()
+        keepPlace()
+    }
+
+    func toggle() { if isPlaying { pause() } else { play() } }
+
+    func seek(_ seconds: Double) {
+        guard episode != nil else { return }
+        time = max(0, length > 0 ? min(seconds, length) : seconds)
+        engine?.seek(time)
+        controls?.show(self)
+    }
+
+    func skip(_ seconds: Double) { seek(time + seconds) }
+
+    func setSpeed(_ speed: Double) {
+        memory.speed = speed
+        write()
+        if isPlaying { engine?.play(speed: speed) }
+        controls?.show(self)
+    }
+
+    /// Closes the player. The place is kept.
+    func close() {
+        keepPlace()
+        engine?.unload()
+        (episode, state, time, length, queue, problem) = (nil, .paused, 0, 0, [], nil)
+        controls?.clear()
+    }
+
+    // MARK: Up next
+
+    func addToQueue(_ episode: Episode) {
+        guard !isCurrent(episode), !isQueued(episode) else { return }
+        queue.append(episode)
+        controls?.show(self)
+    }
+
+    func removeFromQueue(_ episode: Episode) {
+        queue.removeAll { $0.id == episode.id }
+        controls?.show(self)
+    }
+
+    func next() { if let next = queue.first { play(next) } }
+
+    // MARK: What the engine says
+
+    private func readyEngine() -> any PlaybackEngine {
+        if let engine { return engine }
+        let made = makeEngine()
+        made.onState = { [weak self] in self?.changed($0) }
+        made.onTime = { [weak self] in self?.passed($0, of: $1) }
+        made.onEnd = { [weak self] in self?.ended() }
+        made.onFailure = { [weak self] in self?.failed($0) }
+        engine = made
+        if usesSystemControls { controls = SystemControls(self) }
+        return made
+    }
+
+    private func changed(_ state: PlaybackState) {
+        // The system goes on waiting for a file that failed.
+        guard episode != nil, self.state != state, problem == nil || state == .paused else { return }
+        self.state = state
+        // The system pauses too, when headphones are taken off.
+        if state == .paused { keepPlace() }
+        controls?.show(self)
+    }
+
+    private func passed(_ seconds: Double, of length: Double?) {
+        guard let episode else { return }
+        time = seconds
+        if let length, length != self.length {
+            self.length = length
+            controls?.show(self)
+        }
+        if self.length > 0, time >= self.length * Self.playedShare { markPlayed(episode) }
+        if abs(time - keptAt) >= 10 { keepPlace() }
+    }
+
+    private func ended() {
+        guard let episode else { return }
+        markPlayed(episode)
+        (time, state) = (length, .paused)
+        keepPlace()
+        if queue.isEmpty {
+            // Play starts it again.
+            time = 0
+            engine?.seek(0)
+            controls?.show(self)
+        } else {
+            next()
+        }
+    }
+
+    private func failed(_ words: String) {
+        guard episode != nil else { return }
+        keepPlace()
+        (problem, state) = (words, .paused)
+        engine?.pause()
+        controls?.show(self)
+    }
+
+    private func markPlayed(_ episode: Episode) {
+        guard played != episode.id else { return }
+        played = episode.id
+        onPlayed(episode.post)
+    }
+
+    private func keepPlace() {
+        guard let episode else { return }
+        keptAt = time
+        memory.keep(time, of: length, in: episode)
+        write()
+    }
+
+    private func write() {
+        do {
+            try memory.write(file)
+        } catch {
+            // It plays all the same. Only the place is lost when the app quits.
+            Logger(subsystem: "com.omasiv.app", category: "player").error(
+                "The player's places could not be written: \(error.localizedDescription)")
+        }
+    }
+}
