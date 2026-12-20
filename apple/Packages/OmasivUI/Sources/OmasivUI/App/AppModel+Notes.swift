@@ -38,12 +38,14 @@ extension AppModel {
     }
 
     /// Saves what an earlier run of the app left as drafts. One that cannot be saved stays in the list.
-    private func saveLeftDrafts() async {
+    func saveLeftDrafts() async {
         guard !hasReadDrafts else { return }
         hasReadDrafts = true
-        for draft in noteDrafts.all() where noteSession(draft.key) == nil {
-            let session = NoteSession(draft, keeper: noteKeeper, drafts: noteDrafts)
-            noteSessions.append(session)
+        // All at once, so that nobody opens one without what its draft holds.
+        let left = noteDrafts.all().filter { noteSession($0.key) == nil }
+            .map { NoteSession($0, keeper: noteKeeper, drafts: noteDrafts) }
+        noteSessions += left
+        for session in left {
             await session.commit()
             dropSettledNotes()
         }

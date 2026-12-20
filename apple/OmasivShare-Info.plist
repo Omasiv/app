@@ -7,7 +7,9 @@
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>NSExtensionActivationRule</key>
-			<string>SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $file, (ANY $file.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url") AND NOT (ANY $file.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url")).@count &gt;= 1).@count &gt;= 1</string>
+			<string>SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $file, (ANY $file.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url" OR ANY $file.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text") AND NOT (ANY $file.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url")).@count &gt;= 1).@count &gt;= 1</string>
+			<key>NSExtensionJavaScriptPreprocessingFile</key>
+			<string>SharedPage</string>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.share-services</string>

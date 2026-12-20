@@ -10,6 +10,9 @@ public protocol SavedItemKeeper: Sendable {
     /// Reads the page and saves the link with a copy of its text. A page that cannot be read is saved without one. A link
     /// that is saved already gets the new note, when there is one.
     func saveLink(_ url: String, note: String) async throws -> SavedItem
+    /// Saves the link with a passage of its page as a highlight, and the note on that. A passage that is there already is not added
+    /// again (ADR 0140).
+    func saveQuote(_ text: String, of url: String, note: String) async throws -> SavedItem
     func setSavedNote(_ id: String, note: String) async throws -> SavedItem
     func setSavedHighlights(_ id: String, _ highlights: [SavedHighlight]) async throws -> SavedItem
     /// Reads the page again. When that fails the old copy stays, and the answer says why.
@@ -31,6 +34,16 @@ extension SiteClient: SavedItemKeeper {
     public nonisolated func saveLink(_ url: String, note: String) async throws -> SavedItem {
         let dir = repositoriesDir
         let json = try Self.json(["url": url, "note": note])
+        return try await Self.savedCall { try CoreReply.value(SavedItem.self, from: BridgeSavedSave(dir, json)) }
+    }
+
+    public nonisolated func saveQuote(_ text: String, of url: String, note: String) async throws -> SavedItem {
+        struct Input: Encodable {
+            let url: String
+            let quotes: [[String: String]]
+        }
+        let dir = repositoriesDir
+        let json = try Self.json(Input(url: url, quotes: [["text": text, "note": note]]))
         return try await Self.savedCall { try CoreReply.value(SavedItem.self, from: BridgeSavedSave(dir, json)) }
     }
 

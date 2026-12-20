@@ -310,7 +310,7 @@ func GetSaved(ctx context.Context, r *repo.Repo, id string) (Saved, error) {
 }
 
 // SaveItem saves a link with a copy of its text when one can be fetched. A link already saved is updated instead: the
-// note, when given, replaces the old one, and the highlights are added. The network is used before the library is
+// note, when given, replaces the old one, and the highlights that are not there yet are added. The network is used before the library is
 // locked.
 func SaveItem(ctx context.Context, c *http.Client, r *repo.Repo, in SaveInput, now time.Time) (Saved, error) {
 	g, err := grab(ctx, c, in.URL)
@@ -355,12 +355,12 @@ func SaveItem(ctx context.Context, c *http.Client, r *repo.Repo, in SaveInput, n
 	}
 	for _, h := range in.Highlights {
 		if h = strings.TrimSpace(h); h != "" {
-			it.Highlights = append(it.Highlights, Highlight{Text: h, Added: now.UTC()})
+			it.Highlights = addHighlight(it.Highlights, Highlight{Text: h, Added: now.UTC()})
 		}
 	}
 	for _, q := range in.Quotes {
 		if t := strings.TrimSpace(q.Text); t != "" {
-			it.Highlights = append(it.Highlights, Highlight{Text: t, Note: strings.TrimSpace(q.Note), Added: now.UTC()})
+			it.Highlights = addHighlight(it.Highlights, Highlight{Text: t, Note: strings.TrimSpace(q.Note), Added: now.UTC()})
 		}
 	}
 	b, err := encodeItem(it)
@@ -372,6 +372,19 @@ func SaveItem(ctx context.Context, c *http.Client, r *repo.Repo, in SaveInput, n
 		return Saved{}, err
 	}
 	return savedOf(id, it, copyText), nil
+}
+
+// addHighlight adds a highlight. One with the same text is kept as it is, with the new note if there is one (ADR 0140).
+func addHighlight(list []Highlight, h Highlight) []Highlight {
+	for i := range list {
+		if list[i].Text == h.Text {
+			if h.Note != "" {
+				list[i].Note = h.Note
+			}
+			return list
+		}
+	}
+	return append(list, h)
 }
 
 // setCopy changes an item's copy in the changes list: text "" removes it, anything else is a copy in state.

@@ -45,4 +45,13 @@ struct SavedItemTests {
         #expect(try await client.saveLink(url, note: "second").id == first.id)
         #expect(try await client.savedItems().map(\.note) == ["second"])
     }
+
+    @Test func aQuoteIsKeptOnceOnItsLink() async throws {
+        try await client.create(.library)
+        let first = try await client.saveLink(url, note: "first")
+        _ = try await client.saveQuote("words", of: url, note: "why")
+        let item = try await client.saveQuote("words", of: url, note: "")
+        #expect(item.id == first.id && item.note == "first")
+        #expect(item.highlightList.map(\.text) == ["words"] && item.highlightList.map(\.note) == ["why"])
+    }
 }

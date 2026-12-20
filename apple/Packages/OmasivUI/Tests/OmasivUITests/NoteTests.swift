@@ -6,7 +6,7 @@ import Testing
 
 private let first = String(repeating: "a", count: 32)
 
-private func sample(_ id: String, _ revision: String, title: String = "Title", body: String = "", tags: [String] = [])
+func sample(_ id: String, _ revision: String, title: String = "Title", body: String = "", tags: [String] = [])
     -> Note
 {
     Note(id: id, title: title, revision: revision, tags: tags, created: "", updated: "2026-12-20T10:00:00Z", body: body)

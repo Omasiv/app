@@ -59,10 +59,10 @@ struct LibraryView: View {
             .confirmsDeletingNote($deletingNote, model: model) { if open == .note($0) { open = nil } }
             .task {
                 await model.readLibrary()
-                await model.takeSharedLinks()
+                await model.takeSharedItems()
             }
             .onChange(of: status?.isSet) { _, isSet in
-                if isSet == true { Task { await model.takeSharedLinks() } }
+                if isSet == true { Task { await model.takeSharedItems() } }
             }
     }
 
@@ -170,14 +170,14 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var links: some View {
-        let waiting = SavedRow.matching(model.waitingLinks, words)
+        let waiting = SavedRow.matching(model.waitingItems, words)
         let found = SavedRow.matching(model.savedItems ?? [], words)
         ForEach(waiting) { waitingRow($0) }
         ForEach(found, id: \.id) { item in
             row(item)
         }
         if let all = model.savedItems, found.isEmpty, waiting.isEmpty {
-            if all.isEmpty, model.waitingLinks.isEmpty {
+            if all.isEmpty, model.waitingItems.isEmpty {
                 ContentUnavailableView {
                     Label("Nothing saved yet", systemImage: "books.vertical")
                 } description: {
@@ -331,8 +331,8 @@ struct LibraryView: View {
     }
 
     /// There is nothing to open yet, so it is not a button.
-    private func waitingRow(_ link: SharedLink) -> some View {
-        let row = SavedRow(link)
+    private func waitingRow(_ item: SharedItem) -> some View {
+        let row = SavedRow(item)
         return VStack(alignment: .leading, spacing: 3) {
             Text(row.title).fontWeight(.semibold).foregroundStyle(Palette.muted).lineLimit(3)
             Text(row.details).font(.subheadline).foregroundStyle(Palette.muted)
@@ -348,9 +348,14 @@ struct LibraryView: View {
         .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
         .listRowBackground(Color.clear)
         .contextMenu {
-            Button("Copy link", systemImage: "link") { copyToPasteboard(link.url) }
+            if !item.url.isEmpty {
+                Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
+            }
+            if !item.text.isEmpty {
+                Button("Copy text", systemImage: "doc.on.doc") { copyToPasteboard(item.text) }
+            }
             Divider()
-            Button("Don't save it", systemImage: "xmark", role: .destructive) { model.dropSharedLink(link.id) }
+            Button("Don't save it", systemImage: "xmark", role: .destructive) { model.dropSharedItem(item.id) }
         }
     }
 
@@ -425,11 +430,11 @@ private struct LibrarySetupView: View {
         } description: {
             Text("Save links with a copy of their text, and write notes.")
             Text(row.offer ?? row.note)
-            if !model.waitingLinks.isEmpty {
+            if !model.waitingItems.isEmpty {
                 Text(
-                    model.waitingLinks.count == 1
-                        ? "1 shared link waits until then."
-                        : "\(model.waitingLinks.count) shared links wait until then.")
+                    model.waitingItems.count == 1
+                        ? "1 shared item waits until then."
+                        : "\(model.waitingItems.count) shared items wait until then.")
             }
             if let problem = model.repositoryProblems[.library] { Text(problem).foregroundStyle(Palette.red) }
         } actions: {

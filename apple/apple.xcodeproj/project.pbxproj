@@ -7,12 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		F91D9D2830D15C5B0081887B /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F91D9D2730D15C5B0081887B /* AppIcon.icon */; };
 		A0000000000000000000A001 /* OmasivUI in Frameworks */ = {isa = PBXBuildFile; productRef = A0000000000000000000B001 /* OmasivUI */; };
 		A0000000000000000000A002 /* OmasivKit in Frameworks */ = {isa = PBXBuildFile; productRef = A0000000000000000000B002 /* OmasivKit */; };
 		A0000000000000000000A003 /* OmasivInbox in Frameworks */ = {isa = PBXBuildFile; productRef = A0000000000000000000B003 /* OmasivInbox */; };
 		A0000000000000000000A004 /* OmasivInbox in Frameworks */ = {isa = PBXBuildFile; productRef = A0000000000000000000B004 /* OmasivInbox */; };
 		A0000000000000000000A005 /* OmasivShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000220 /* OmasivShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F91D9D2830D15C5B0081887B /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F91D9D2730D15C5B0081887B /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,30 +39,11 @@
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* Omasiv.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Omasiv.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		F91D9D2730D15C5B0081887B /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
-		F91D9D2930D15DEF0081887B /* Omasiv-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Omasiv-Info.plist"; sourceTree = "<group>"; };
 		000000000000000000000220 /* OmasivShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OmasivShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000221 /* OmasivShare-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "OmasivShare-Info.plist"; sourceTree = "<group>"; };
+		F91D9D2730D15C5B0081887B /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		F91D9D2930D15DEF0081887B /* Omasiv-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Omasiv-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin XCLocalSwiftPackageReference section */
-		A0000000000000000000C001 /* XCLocalSwiftPackageReference "Packages/OmasivUI" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/OmasivUI;
-		};
-		A0000000000000000000C002 /* XCLocalSwiftPackageReference "Packages/OmasivKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/OmasivKit;
-		};
-		A0000000000000000000C003 /* XCLocalSwiftPackageReference "Packages/OmasivCore" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/OmasivCore;
-		};
-		A0000000000000000000C004 /* XCLocalSwiftPackageReference "Packages/OmasivInbox" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/OmasivInbox;
-		};
-/* End XCLocalSwiftPackageReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		000000000000000000000010 /* MyApp */ = {
@@ -76,29 +57,6 @@
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		A0000000000000000000B001 /* OmasivUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A0000000000000000000C001 /* XCLocalSwiftPackageReference "Packages/OmasivUI" */;
-			productName = OmasivUI;
-		};
-		A0000000000000000000B002 /* OmasivKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A0000000000000000000C002 /* XCLocalSwiftPackageReference "Packages/OmasivKit" */;
-			productName = OmasivKit;
-		};
-		A0000000000000000000B003 /* OmasivInbox */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A0000000000000000000C004 /* XCLocalSwiftPackageReference "Packages/OmasivInbox" */;
-			productName = OmasivInbox;
-		};
-		A0000000000000000000B004 /* OmasivInbox */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A0000000000000000000C004 /* XCLocalSwiftPackageReference "Packages/OmasivInbox" */;
-			productName = OmasivInbox;
-		};
-/* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		000000000000000130000000 /* Frameworks */ = {
@@ -217,16 +175,16 @@
 			);
 			mainGroup = 000000000000000000000001;
 			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 90;
-			productRefGroup = 000000000000000000000020 /* Products */;
-			projectDirPath = "";
-			projectRoot = "";
 			packageReferences = (
 				A0000000000000000000C001 /* XCLocalSwiftPackageReference "Packages/OmasivUI" */,
 				A0000000000000000000C002 /* XCLocalSwiftPackageReference "Packages/OmasivKit" */,
 				A0000000000000000000C003 /* XCLocalSwiftPackageReference "Packages/OmasivCore" */,
 				A0000000000000000000C004 /* XCLocalSwiftPackageReference "Packages/OmasivInbox" */,
 			);
+			preferredProjectObjectVersion = 90;
+			productRefGroup = 000000000000000000000020 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
 			targets = (
 				000000000000000100000000 /* Omasiv */,
 				000000000000000200000000 /* OmasivShare */,
@@ -329,8 +287,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				ONLY_ACTIVE_ARCH = YES;
 				OMASIV_APP_GROUP = group.com.omasiv.app.debug;
+				ONLY_ACTIVE_ARCH = YES;
 				PROJECT_UNIQUE_VALUE = YV1HE5UJ;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
@@ -465,7 +423,7 @@
 				WATCHOS_DEPLOYMENT_TARGET = 27.0;
 				XROS_DEPLOYMENT_TARGET = 27.0;
 			};
-			name = Release-AppStore;
+			name = "Release-AppStore";
 		};
 		000000000000000014000000 /* Release-DeveloperID configuration for PBXProject "apple" */ = {
 			isa = XCBuildConfiguration;
@@ -528,21 +486,21 @@
 				WATCHOS_DEPLOYMENT_TARGET = 27.0;
 				XROS_DEPLOYMENT_TARGET = 27.0;
 			};
-			name = Release-DeveloperID;
+			name = "Release-DeveloperID";
 		};
 		000000000000000111000000 /* Debug configuration for PBXNativeTarget "Omasiv" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = Omasiv.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
+				ENABLE_APP_SANDBOX = YES;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = NO;
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
-				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -585,14 +543,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = Omasiv.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
+				ENABLE_APP_SANDBOX = YES;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = NO;
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
-				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -635,14 +593,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = "Omasiv-AppStore.entitlements";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
-				CODE_SIGN_ENTITLEMENTS = Omasiv-AppStore.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
+				ENABLE_APP_SANDBOX = YES;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
-				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -678,21 +636,21 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Release-AppStore;
+			name = "Release-AppStore";
 		};
 		000000000000000114000000 /* Release-DeveloperID configuration for PBXNativeTarget "Omasiv" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = Omasiv.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
+				ENABLE_APP_SANDBOX = NO;
 				"ENABLE_APP_SANDBOX[sdk=macosx*]" = NO;
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
-				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -728,24 +686,30 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Release-DeveloperID;
+			name = "Release-DeveloperID";
 		};
 		000000000000000211000000 /* Debug configuration for PBXNativeTarget "OmasivShare" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = OmasivShare.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
-				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_APP_SANDBOX = YES;
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OmasivShare-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.omasiv.app.debug.share;
@@ -767,19 +731,25 @@
 		000000000000000212000000 /* Release configuration for PBXNativeTarget "OmasivShare" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = OmasivShare.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
-				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_APP_SANDBOX = YES;
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OmasivShare-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.omasiv.app.share;
@@ -801,19 +771,25 @@
 		000000000000000213000000 /* Release-AppStore configuration for PBXNativeTarget "OmasivShare" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = OmasivShare.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
-				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_APP_SANDBOX = YES;
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OmasivShare-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.omasiv.app.share;
@@ -830,24 +806,30 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Release-AppStore;
+			name = "Release-AppStore";
 		};
 		000000000000000214000000 /* Release-DeveloperID configuration for PBXNativeTarget "OmasivShare" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_ENTITLEMENTS = OmasivShare.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8QB9GBLWP5;
-				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				ENABLE_APP_SANDBOX = YES;
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OmasivShare-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.omasiv.app.share;
@@ -864,7 +846,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
-			name = Release-DeveloperID;
+			name = "Release-DeveloperID";
 		};
 /* End XCBuildConfiguration section */
 
@@ -900,6 +882,48 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A0000000000000000000C001 /* XCLocalSwiftPackageReference "Packages/OmasivUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/OmasivUI;
+		};
+		A0000000000000000000C002 /* XCLocalSwiftPackageReference "Packages/OmasivKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/OmasivKit;
+		};
+		A0000000000000000000C003 /* XCLocalSwiftPackageReference "Packages/OmasivCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/OmasivCore;
+		};
+		A0000000000000000000C004 /* XCLocalSwiftPackageReference "Packages/OmasivInbox" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/OmasivInbox;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A0000000000000000000B001 /* OmasivUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0000000000000000000C001 /* XCLocalSwiftPackageReference "Packages/OmasivUI" */;
+			productName = OmasivUI;
+		};
+		A0000000000000000000B002 /* OmasivKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0000000000000000000C002 /* XCLocalSwiftPackageReference "Packages/OmasivKit" */;
+			productName = OmasivKit;
+		};
+		A0000000000000000000B003 /* OmasivInbox */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0000000000000000000C004 /* XCLocalSwiftPackageReference "Packages/OmasivInbox" */;
+			productName = OmasivInbox;
+		};
+		A0000000000000000000B004 /* OmasivInbox */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0000000000000000000C004 /* XCLocalSwiftPackageReference "Packages/OmasivInbox" */;
+			productName = OmasivInbox;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 000000000000000000000000 /* Project object */;
 }

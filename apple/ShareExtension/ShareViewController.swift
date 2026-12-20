@@ -1,8 +1,7 @@
 import OmasivInbox
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// What the system shows for Omasiv in the Share menu. It leaves the link in the app's inbox and closes (ADR 0139).
+/// What the system shows for Omasiv in the Share menu. It leaves the item in the app's inbox and closes (ADR 0139, 0140).
 @objc(ShareViewController)
 final class ShareViewController: PlatformViewController {
     #if os(macOS)
@@ -36,34 +35,3 @@ final class ShareViewController: PlatformViewController {
 #else
     typealias PlatformViewController = UIViewController
 #endif
-
-/// What the other app shares: the address of a page, and what it calls the page.
-struct SharedPage {
-    let url: URL
-    let title: String
-
-    /// - Returns: nil when there is no web page among the items.
-    static func read(_ items: [NSExtensionItem]) async -> SharedPage? {
-        for item in items {
-            for provider in item.attachments ?? []
-            where provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                guard let url = await address(provider), SharedLink(url: url) != nil else { continue }
-                return SharedPage(url: url, title: title(items))
-            }
-        }
-        return nil
-    }
-
-    /// Safari gives the page twice, and not every one has the title. Some apps give the address again in place of a title.
-    private static func title(_ items: [NSExtensionItem]) -> String {
-        items.flatMap { [$0.attributedTitle?.string, $0.attributedContentText?.string] }
-            .compactMap { $0?.split(whereSeparator: \.isNewline).first.map(String.init) }
-            .first { !$0.hasPrefix("http") } ?? ""
-    }
-
-    private static func address(_ provider: NSItemProvider) async -> URL? {
-        await withCheckedContinuation { done in
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in done.resume(returning: url) }
-        }
-    }
-}

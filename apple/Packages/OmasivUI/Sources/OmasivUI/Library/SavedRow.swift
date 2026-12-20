@@ -18,18 +18,28 @@ struct SavedRow: Equatable {
         details = parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    /// A link from another app that is not saved yet (ADR 0139).
-    init(_ link: SharedLink) {
-        title = link.title.isEmpty ? link.url : link.title
-        note = link.note
-        details = [URL(string: link.url)?.host() ?? "", "Waiting"].filter { !$0.isEmpty }.joined(separator: " · ")
+    /// Something from another app that is not saved yet (ADR 0139, 0140).
+    init(_ item: SharedItem) {
+        let name = item.title.isEmpty ? item.url : item.title
+        let isPage = item.kind.readsPage
+        title = isPage ? name : NoteRow.title(of: item.text)
+        note = item.note.isEmpty && isPage ? item.text : item.note
+        let kind =
+            switch item.kind {
+            case .link: ""
+            case .quote: "Quote"
+            case .note: "New note"
+            case .scratchpad: "Scratchpad"
+            }
+        details = [URL(string: item.url)?.host() ?? "", kind, "Waiting"].filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
-    static func matching(_ links: [SharedLink], _ words: String) -> [SharedLink] {
+    static func matching(_ items: [SharedItem], _ words: String) -> [SharedItem] {
         let words = words.trimmed
-        guard !words.isEmpty else { return links }
-        return links.filter { link in
-            [link.title, link.url, link.note].contains { $0.localizedStandardContains(words) }
+        guard !words.isEmpty else { return items }
+        return items.filter { item in
+            [item.title, item.url, item.text, item.note].contains { $0.localizedStandardContains(words) }
         }
     }
 

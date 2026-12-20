@@ -42,7 +42,7 @@ struct ContentView: View {
                 legacyKeyValues: UbiquitousKeyValueBacking(),
                 namespace: namespace,
                 githubAppSlug: SignInConfig.githubAppSlug,
-                linkInbox: LinkInbox.shared())
+                shareInbox: ShareInbox.shared())
             // A CloudKit push means another device changed the state: merge and publish it (ADR 0122).
             CloudChanges.handler = { await app.refresh() }
             Task {

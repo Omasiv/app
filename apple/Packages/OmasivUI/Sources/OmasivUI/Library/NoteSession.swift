@@ -173,6 +173,26 @@ final class NoteSession {
         return await task.value
     }
 
+    /// Adds text at the end and saves it, with what the user was writing. When it cannot be saved it is taken out again.
+    /// - Returns: why it was not added, or nil.
+    func append(_ text: String) async -> String? {
+        while let commitTask { _ = await commitTask.value }
+        guard conflict == nil, !isGone else { return "Choose a version of the scratchpad first." }
+        let added = (content.body.trimmed.isEmpty ? "" : "\n\n") + text + "\n"
+        edit { $0.body += added }
+        let isSaved = await commit()
+        // What the user wrote after it in the meantime makes it part of their text.
+        guard !isSaved, isChanged, content.body.hasSuffix(added) else { return nil }
+        let reason = problem ?? "The scratchpad was changed somewhere else."
+        edit { $0.body.unicodeScalars.removeLast(added.unicodeScalars.count) }
+        if !isChanged {
+            problem = nil
+            if case .changed(let note) = conflict { take(note) }
+        }
+        keepDraft()
+        return reason
+    }
+
     private func write() async -> Bool {
         let sent = content
         do {

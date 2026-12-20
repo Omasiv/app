@@ -49,6 +49,11 @@ private actor FakeSaved: SavedItemKeeper {
         items.insert(summary("new", note: note), at: 0)
         return try item("new")
     }
+    func saveQuote(_ text: String, of url: String, note: String) async throws -> SavedItem {
+        try ask("quote \(url) \(text)|\(note)")
+        items.insert(summary("new"), at: 0)
+        return try item("new")
+    }
     func setSavedNote(_ id: String, note: String) async throws -> SavedItem {
         try ask("note \(id) \(note)")
         return try item(id)
@@ -68,25 +73,28 @@ private actor FakeSaved: SavedItemKeeper {
     }
 }
 
-@Suite("Links from other apps")
+@Suite("Links and text from other apps")
 @MainActor
-struct SharedLinkTests {
+struct SharedItemTests {
     private let saved = FakeSaved()
+    private let notes = FakeNotes()
     private let keeper = FakeKeeper()
-    private let inbox = LinkInbox(
+    private let inbox = ShareInbox(
         folder: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true))
 
     private func share(_ name: String, at seconds: TimeInterval = 0) throws {
         let url = try #require(URL(string: "https://example.com/\(name)"))
         try inbox.add(
             try #require(
-                SharedLink(url: url, title: name, note: "why", shared: Date(timeIntervalSince1970: seconds))))
+                SharedItem(
+                    .link, of: SharedContent(url: url, title: name), note: "why",
+                    shared: Date(timeIntervalSince1970: seconds))))
     }
 
     private func launch(isSet: Bool = true, isOnline: Bool = true) async -> AppModel {
         if isSet { await keeper.set { $0.kept[.library] = RepositoryStatus(isSet: true) } }
         return await Device(
-            repositories: keeper, saved: saved, notes: FakeNotes(), inbox: inbox, isOnline: isOnline
+            repositories: keeper, saved: saved, notes: notes, inbox: inbox, isOnline: isOnline
         ).launch()
     }
 
@@ -94,10 +102,10 @@ struct SharedLinkTests {
         try share("b", at: 2)
         try share("a", at: 1)
         let model = await launch()
-        await model.takeSharedLinks()
+        await model.takeSharedItems()
         #expect(await saved.asked == ["save https://example.com/a why", "save https://example.com/b why"])
-        #expect(inbox.all().isEmpty && model.waitingLinks.isEmpty && model.savedItems?.count == 2)
-        await model.takeSharedLinks()
+        #expect(inbox.all().isEmpty && model.waitingItems.isEmpty && model.savedItems?.count == 2)
+        await model.takeSharedItems()
         #expect(await saved.asked.count == 2 && model.savingLinks == 0)
     }
 
@@ -106,12 +114,12 @@ struct SharedLinkTests {
         try share("a", at: 1)
         try share("b", at: 2)
         let model = await launch(isSet: isSet, isOnline: isOnline)
-        await model.takeSharedLinks()
+        await model.takeSharedItems()
         #expect(await saved.asked.isEmpty)
-        #expect(model.waitingLinks.map(\.title) == ["b", "a"] && inbox.all().count == 2)
-        let first = try #require(model.waitingLinks.first)
-        model.dropSharedLink(first.id)
-        #expect(model.waitingLinks.map(\.title) == ["a"] && inbox.all().map(\.title) == ["a"])
+        #expect(model.waitingItems.map(\.title) == ["b", "a"] && inbox.all().count == 2)
+        let first = try #require(model.waitingItems.first)
+        model.dropSharedItem(first.id)
+        #expect(model.waitingItems.map(\.title) == ["a"] && inbox.all().map(\.title) == ["a"])
     }
 
     @Test func aLinkThatCannotBeSavedStays() async throws {
@@ -119,19 +127,87 @@ struct SharedLinkTests {
         try share("b", at: 2)
         await saved.set { $0.refusal = OmasivError(code: "x", message: "disk full") }
         let model = await launch()
-        await model.takeSharedLinks()
+        await model.takeSharedItems()
         #expect(await saved.asked.count == 2, "each is tried once")
-        #expect(model.savedProblem == "disk full" && model.waitingLinks.count == 2)
+        #expect(model.savedProblem == "disk full" && model.waitingItems.count == 2)
         await saved.set { $0.refusal = nil }
-        await model.takeSharedLinks()
+        await model.takeSharedItems()
         #expect(model.savedProblem == nil && inbox.all().isEmpty)
     }
 
     @Test func aWaitingRowSaysWhereItIsFrom() throws {
         let url = try #require(URL(string: "https://example.com/a"))
-        let link = try #require(SharedLink(url: url, note: "why"))
+        let link = try #require(SharedItem(.link, of: SharedContent(url: url), note: "why"))
         #expect(SavedRow(link).title == "https://example.com/a" && SavedRow(link).details == "example.com · Waiting")
         #expect(SavedRow.matching([link], "WHY").count == 1 && SavedRow.matching([link], "zzz").isEmpty)
+        let pad = try #require(SharedItem(.scratchpad, of: SharedContent(text: "First\nsecond")))
+        #expect(SavedRow(pad).title == "First" && SavedRow(pad).details == "Scratchpad · Waiting")
+        #expect(SavedRow.matching([pad], "SECOND").count == 1)
+    }
+
+    private func share(_ kind: SharedItem.Kind, _ text: String, note: String = "") throws {
+        let page = SharedContent(url: URL(string: "https://example.com/a_(b)"), title: "A [page]", text: text)
+        try inbox.add(try #require(SharedItem(kind, of: page, note: note)))
+    }
+
+    @Test func aQuoteIsSavedOnItsLink() async throws {
+        try share(.quote, "words", note: "why")
+        let model = await launch()
+        await model.takeSharedItems()
+        #expect(await saved.asked == ["quote https://example.com/a_(b) words|why"])
+        #expect(inbox.all().isEmpty)
+    }
+
+    @Test func textNeedsNoNetwork() async throws {
+        try share(.quote, "quoted")
+        try share(.note, "First\nsecond", note: "why")
+        let model = await launch(isOnline: false)
+        await model.takeSharedItems()
+        #expect(
+            await notes.asked == [
+                "create First|why\n\nFirst\nsecond\n\n[A \\[page\\]](https://example.com/a_%28b%29)"
+            ])
+        #expect(await saved.asked.isEmpty)
+        #expect(inbox.all().map(\.kind) == [.quote] && model.waitingItems.count == 1)
+    }
+
+    @Test func scratchpadTextGoesAfterWhatIsBeingWritten() async throws {
+        await notes.set { $0.pad = sample("scratchpad", "r0", body: "old") }
+        let model = await launch()
+        let open = try await model.openNote(NoteSession.scratchpad)
+        open.edit { $0.body = "old and new" }
+        try inbox.add(try #require(SharedItem(.scratchpad, of: SharedContent(text: "words"))))
+        await model.takeSharedItems()
+        #expect(await notes.pad.body == "old and new\n\nwords\n")
+        #expect(open.content.body == "old and new\n\nwords\n" && inbox.all().isEmpty)
+    }
+
+    @Test func scratchpadTextThatCannotBeSavedIsAddedOnceLater() async throws {
+        await notes.set {
+            $0.pad = sample("scratchpad", "r0", body: "old")
+            $0.refusal = OmasivError(code: "x", message: "disk full")
+        }
+        let model = await launch()
+        let open = try await model.openNote(NoteSession.scratchpad)
+        try inbox.add(try #require(SharedItem(.scratchpad, of: SharedContent(text: "words"))))
+        await model.takeSharedItems()
+        #expect(model.savedProblem == "disk full" && inbox.all().count == 1)
+        #expect(open.content.body == "old" && open.isSettled)
+        await notes.set { $0.refusal = nil }
+        await model.takeSharedItems()
+        #expect(await notes.pad.body == "old\n\nwords\n")
+        #expect(inbox.all().isEmpty && model.savedProblem == nil)
+    }
+
+    @Test func scratchpadTextWaitsWhileTheUserHasAVersionToChoose() async throws {
+        await notes.set { $0.pad = sample("scratchpad", "r0", body: "old") }
+        let model = await launch()
+        let open = try await model.openNote(NoteSession.scratchpad)
+        open.edit { $0.body = "mine" }
+        open.refresh(sample("scratchpad", "r1", body: "theirs"))
+        try inbox.add(try #require(SharedItem(.scratchpad, of: SharedContent(text: "words"))))
+        await model.takeSharedItems()
+        #expect(open.content.body == "mine" && open.conflict != nil && inbox.all().count == 1)
     }
 }
 

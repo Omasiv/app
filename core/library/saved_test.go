@@ -63,6 +63,24 @@ func TestSaveItemKeepsACopyAndUpdatesTheSameLink(t *testing.T) {
 	}
 }
 
+func TestSaveItemKeepsAQuoteOnce(t *testing.T) {
+	up := true
+	srv := articleServer(t, &up)
+	_, r := newLibrary(t)
+	var got Saved
+	for _, q := range []Quote{{Text: "a passage", Note: "why"}, {Text: " a passage\n"}, {Text: "another"}, {Text: "another", Note: "later"}} {
+		var err error
+		in := SaveInput{URL: srv.URL + "/article", Quotes: []Quote{q}}
+		if got, err = SaveItem(context.Background(), srv.Client(), r, in, t0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := got.HighlightList
+	if len(h) != 2 || h[0].Text != "a passage" || h[0].Note != "why" || h[1].Text != "another" || h[1].Note != "later" {
+		t.Fatalf("highlights = %+v", h)
+	}
+}
+
 func TestSaveItemRecordsAFailedCopyAndRefusesOtherSchemes(t *testing.T) {
 	up := true
 	srv := articleServer(t, &up)

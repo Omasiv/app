@@ -3,7 +3,7 @@ import Network
 import OmasivInbox
 import OmasivKit
 
-/// The links that other apps share with this one (ADR 0139).
+/// What other apps share with this one (ADR 0139, 0140).
 extension AppModel {
     /// Whether the system has a network now.
     public nonisolated static func hasNetwork() async -> Bool {
@@ -11,44 +11,79 @@ extension AppModel {
         return true
     }
 
-    private func readWaitingLinks() { waitingLinks = linkInbox.map { $0.all().reversed() } ?? [] }
+    private func readWaitingItems() { waitingItems = shareInbox.map { $0.all().reversed() } ?? [] }
 
-    /// Saves the links that wait. Each stays in the inbox until it is in the Library, so a failure or a quit loses nothing.
-    func takeSharedLinks() async {
-        guard let linkInbox, !isTakingLinks else { return }
-        isTakingLinks = true
-        defer { isTakingLinks = false }
-        readWaitingLinks()
-        guard !waitingLinks.isEmpty else { return }
+    /// Saves what waits. Each item stays in the inbox until it is in the Library, so a failure or a quit loses nothing.
+    func takeSharedItems() async {
+        guard let shareInbox, !isTakingItems else { return }
+        isTakingItems = true
+        defer { isTakingItems = false }
+        readWaitingItems()
+        guard !waitingItems.isEmpty else { return }
         await readRepository(.library)
-        // Without a network the save would keep no title and no copy.
-        guard repositories[.library]?.isSet == true, await isOnline() else { return }
+        guard repositories[.library]?.isSet == true else { return }
+        // Without a network a link would keep no title and no copy. Text needs none.
+        let isOnline = await isOnline()
+        var tried: Set<UUID> = []
+        func next() -> SharedItem? {
+            shareInbox.all().first { !tried.contains($0.id) && (isOnline || !$0.kind.readsPage) }
+        }
+        guard next() != nil else { return }
         savingLinks += 1
         defer { savingLinks -= 1 }
-        var tried: Set<UUID> = []
         var failure: String?
         // More may come in while a page is being read.
-        while let link = linkInbox.all().first(where: { !tried.contains($0.id) }) {
-            tried.insert(link.id)
+        while let item = next() {
+            tried.insert(item.id)
             do {
-                _ = try await savedKeeper.saveLink(link.url, note: link.note)
-                try linkInbox.remove(link.id)
+                try await save(item)
+                try shareInbox.remove(item.id)
             } catch {
                 failure = Self.describe(error)
             }
-            readWaitingLinks()
+            readWaitingItems()
         }
         await readLibrary()
         if let failure { savedProblem = failure }
     }
 
-    /// Drops a link that waits.
-    func dropSharedLink(_ id: UUID) {
+    private func save(_ item: SharedItem) async throws {
+        switch item.kind {
+        case .link: _ = try await savedKeeper.saveLink(item.url, note: item.note)
+        case .quote: _ = try await savedKeeper.saveQuote(item.text, of: item.url, note: item.note)
+        case .note:
+            _ = try await noteKeeper.createNote(title: NoteRow.title(of: item.text), body: item.markdown, tags: [])
+        case .scratchpad:
+            // An earlier run of the app may have left a draft of it.
+            await saveLeftDrafts()
+            let pad = try await openNote(NoteSession.scratchpad)
+            let reason = await pad.append(item.markdown)
+            await closeNote(pad)
+            if let reason { throw OmasivError(code: "scratchpad", message: reason) }
+        }
+    }
+
+    /// Drops an item that waits.
+    func dropSharedItem(_ id: UUID) {
         do {
-            try linkInbox?.remove(id)
+            try shareInbox?.remove(id)
         } catch {
             savedProblem = Self.describe(error)
         }
-        readWaitingLinks()
+        readWaitingItems()
+    }
+}
+
+extension SharedItem {
+    /// The user's words, the passage, and a link to the page it is from.
+    var markdown: String {
+        var parts = [note, text].filter { !$0.isEmpty }
+        if !url.isEmpty {
+            let name = title.isEmpty ? URL(string: url)?.host() ?? url : title
+            let label = name.replacing(/[\[\]\\]/) { "\\" + $0.output }
+            let target = url.replacing("(", with: "%28").replacing(")", with: "%29")
+            parts.append("[\(label)](\(target))")
+        }
+        return parts.joined(separator: "\n\n")
     }
 }

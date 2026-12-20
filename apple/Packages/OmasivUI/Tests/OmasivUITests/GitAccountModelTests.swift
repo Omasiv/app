@@ -74,7 +74,7 @@ struct Device {
     var repositories: (any RepositoryKeeper)?
     var saved: (any SavedItemKeeper)?
     var notes: (any NoteKeeper)?
-    var inbox: LinkInbox?
+    var inbox: ShareInbox?
     var isOnline = true
 
     /// Writes the state file an installed app has, which also means the device syncs (ADR 0110).
@@ -92,7 +92,7 @@ struct Device {
         let model = AppModel(
             dataDir: dir, credentials: store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
             cloud: cloud, namespace: "test", deployHosts: deployHosts, services: services,
-            repositories: repositories, saved: saved, notes: notes, linkInbox: inbox, isOnline: { isOnline })
+            repositories: repositories, saved: saved, notes: notes, shareInbox: inbox, isOnline: { isOnline })
         await model.load()
         return model
     }
