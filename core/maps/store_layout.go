@@ -9,9 +9,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // finite reports whether every number in a layout is a finite number, which a saved canvas must be.
@@ -38,14 +36,14 @@ func finite(l CanvasLayout) error {
 	return nil
 }
 
-// SaveLayout saves the canvas of map id (layout.yml only) in one publish-branch commit. Positions merge: each incoming
+// SaveLayout saves the canvas of map id (layout.yml only) in one commit. Positions merge: each incoming
 // position replaces the stored one for its key, and stored positions the caller does not send are kept, so a node out of
 // scope or cut by the cap keeps its place. The view is replaced. A layout that would not change makes no commit.
-func SaveLayout(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevision string, l CanvasLayout, author repo.Signature) (View, error) {
+func SaveLayout(ctx context.Context, s Store, id, expectedRevision string, l CanvasLayout) (View, error) {
 	if err := finite(l); err != nil {
 		return View{}, err
 	}
-	f, err := readMapFiles(snap, id)
+	f, err := readMapFiles(ctx, s, id)
 	if err != nil {
 		return View{}, err
 	}
@@ -56,6 +54,10 @@ func SaveLayout(ctx context.Context, t Target, snap content.Snapshot, id, expect
 	if p.revision != expectedRevision {
 		return View{}, ErrStale
 	}
+	in, err := s.Library(ctx)
+	if err != nil {
+		return View{}, err
+	}
 	merged := make(map[string]Position, len(p.l.Positions)+len(l.Positions))
 	for k, pos := range p.l.Positions {
 		merged[k] = pos
@@ -65,7 +67,7 @@ func SaveLayout(ctx context.Context, t Target, snap content.Snapshot, id, expect
 	}
 	next := Layout{Version: SupportedVersion, Positions: merged, View: l.View}
 	if reflect.DeepEqual(next, p.l) {
-		return viewOfFiles(id, f, snap)
+		return viewOfFiles(id, f, in)
 	}
 	layoutYML, err := EncodeLayout(next)
 	if err != nil {
@@ -76,21 +78,21 @@ func SaveLayout(ctx context.Context, t Target, snap content.Snapshot, id, expect
 		return View{}, err
 	}
 	changes := []repo.Change{{Path: path.Join(dir, "layout.yml"), Content: layoutYML}}
-	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Save map layout", author); err != nil {
+	if err := s.Commit(changes, "Save map layout"); err != nil {
 		return View{}, err
 	}
 	f.layoutYML = layoutYML
-	return viewOfFiles(id, f, snap)
+	return viewOfFiles(id, f, in)
 }
 
-// Refresh rebuilds the discovered layer of map id from the site as it is now, and commits it only when it changed. A
+// Refresh rebuilds the discovered layer of map id from the Library as it is now, and commits it only when it changed. A
 // refresh that finds nothing new makes no commit.
-func Refresh(ctx context.Context, t Target, snap content.Snapshot, id string, author repo.Signature) (View, error) {
+func Refresh(ctx context.Context, s Store, id string) (View, error) {
 	dir, err := mapDir(id)
 	if err != nil {
 		return View{}, err
 	}
-	f, err := readMapFiles(snap, id)
+	f, err := readMapFiles(ctx, s, id)
 	if err != nil {
 		return View{}, err
 	}
@@ -98,9 +100,13 @@ func Refresh(ctx context.Context, t Target, snap content.Snapshot, id string, au
 	if err != nil {
 		return View{}, err
 	}
-	in, _, err := gather(snap, p.m.Scope)
+	in, err := s.Library(ctx)
 	if err != nil {
 		return View{}, err
+	}
+	if len(p.m.Scope.Sites) > 0 {
+		p.diagnostics = append(p.diagnostics, "this map draws from sites, which this version cannot read; it was not refreshed")
+		return p.view(in), nil
 	}
 	data, err := EncodeDiscovered(Discover(p.m.Scope, in))
 	if err != nil {
@@ -108,11 +114,11 @@ func Refresh(ctx context.Context, t Target, snap content.Snapshot, id string, au
 	}
 	next := f
 	next.discoveredYML = data
-	idx, err := indexBytes(id, next, snap)
+	idx, err := indexBytes(id, next, in)
 	if err != nil {
 		return View{}, err
 	}
-	stored, err := readOptional(snap, path.Join(dir, "index.md"))
+	stored, err := s.Read(ctx, path.Join(dir, "index.md"))
 	if err != nil {
 		return View{}, err
 	}
@@ -124,34 +130,41 @@ func Refresh(ctx context.Context, t Target, snap content.Snapshot, id string, au
 		changes = append(changes, repo.Change{Path: path.Join(dir, "index.md"), Content: idx})
 	}
 	if len(changes) > 0 {
-		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Refresh map", author); err != nil {
+		if err := s.Commit(changes, "Refresh map"); err != nil {
 			return View{}, err
 		}
 	}
-	return viewOfFiles(id, next, snap)
+	return viewOfFiles(id, next, in)
 }
 
-// UpdateScope replaces the scope of map id and rebuilds its discovery, in one publish-branch commit. expectedRevision
+// UpdateScope replaces the scope of map id and rebuilds its discovery, in one commit. expectedRevision
 // must be the revision the caller read. A scope that would not change, with discovery that would not change, makes no
 // commit.
-func UpdateScope(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevision string, scope Scope, author repo.Signature, now time.Time) (View, error) {
+func UpdateScope(ctx context.Context, s Store, id, expectedRevision string, scope Scope, now time.Time) (View, error) {
 	dir, err := mapDir(id)
 	if err != nil {
 		return View{}, err
 	}
-	f, err := readMapFiles(snap, id)
+	f, err := readMapFiles(ctx, s, id)
 	if err != nil {
 		return View{}, err
 	}
 	if revisionOf(f.mapYML, f.layoutYML) != expectedRevision {
 		return View{}, ErrStale
 	}
+	p, err := parseFiles(id, f)
+	if err != nil {
+		return View{}, err
+	}
 	scope = normalizeScope(scope)
+	if len(p.m.Scope.Sites) > 0 || len(scope.Sites) > 0 {
+		return View{}, errSites
+	}
 	mapYML, err := PatchMap(f.mapYML, MapEdit{Scope: &scope}, now)
 	if err != nil {
 		return View{}, err
 	}
-	in, _, err := gather(snap, scope)
+	in, err := s.Library(ctx)
 	if err != nil {
 		return View{}, err
 	}
@@ -168,11 +181,11 @@ func UpdateScope(ctx context.Context, t Target, snap content.Snapshot, id, expec
 	}
 	next := f
 	next.mapYML, next.discoveredYML = mapYML, data
-	idx, err := indexBytes(id, next, snap)
+	idx, err := indexBytes(id, next, in)
 	if err != nil {
 		return View{}, err
 	}
-	stored, err := readOptional(snap, path.Join(dir, "index.md"))
+	stored, err := s.Read(ctx, path.Join(dir, "index.md"))
 	if err != nil {
 		return View{}, err
 	}
@@ -180,9 +193,9 @@ func UpdateScope(ctx context.Context, t Target, snap content.Snapshot, id, expec
 		changes = append(changes, repo.Change{Path: path.Join(dir, "index.md"), Content: idx})
 	}
 	if len(changes) > 0 {
-		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Update map scope", author); err != nil {
+		if err := s.Commit(changes, "Update map scope"); err != nil {
 			return View{}, err
 		}
 	}
-	return viewOfFiles(id, next, snap)
+	return viewOfFiles(id, next, in)
 }

@@ -70,7 +70,7 @@ func Merge(m MapFile, d Discovered, l Layout, live Titles) Graph {
 		if present {
 			n.Title = title
 		}
-		n.Missing = !present && (n.Type == Entry)
+		n.Missing = !present && (n.Type == Entry || n.Type == Note || n.Type == Saved)
 		if p, ok := l.Positions[key]; ok {
 			x, y := p.X, p.Y
 			n.X, n.Y = &x, &y

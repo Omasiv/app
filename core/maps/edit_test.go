@@ -8,22 +8,22 @@ import (
 	"testing"
 )
 
-// editSiteWithMap is a site with one tagged post, and a posts map of it.
-func editSiteWithMap(t *testing.T) (*Target, View) {
+// libraryWithMap is a Library with one tagged note, and a map of it.
+func libraryWithMap(t *testing.T) (*fakeStore, View) {
 	t.Helper()
-	s := storeSite(t, nil)
-	view, err := Create(context.Background(), Target{Site: s}, storeSnap(t, s),
-		NewMap{Title: "Editing", Scope: Scope{Collections: []string{"posts"}}}, storeAuthor, storeAt)
+	s := newStore(nil)
+	view, err := Create(context.Background(), s,
+		NewMap{Title: "Editing", Scope: postScope}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Target{Site: s}, view
+	return s, view
 }
 
 // editAt applies ops to the map at its current revision, failing the test on error.
-func editAt(t *testing.T, tg *Target, view View, ops ...Op) View {
+func editAt(t *testing.T, tg *fakeStore, view View, ops ...Op) View {
 	t.Helper()
-	next, err := Edit(context.Background(), *tg, storeSnap(t, tg.Site), view.ID, view.Revision, ops, storeAuthor, storeAt)
+	next, err := Edit(context.Background(), tg, view.ID, view.Revision, ops, storeAt)
 	if err != nil {
 		t.Fatalf("Edit(%v): %v", ops, err)
 	}
@@ -45,13 +45,13 @@ func manualPlanKeys(v View) []string {
 	return out
 }
 
-func entryKeyOf(t *testing.T, v View) string {
+func noteKeyOf(t *testing.T, v View) string {
 	t.Helper()
-	return entryNodeOf(t, v).Key
+	return noteNodeOf(t, v).Key
 }
 
 func TestEditAddPlannedNode(t *testing.T) {
-	tg, view := editSiteWithMap(t)
+	tg, view := libraryWithMap(t)
 	next := editAt(t, tg, view, Op{Name: "addNode", Node: planNode("Idea")})
 	keys := manualPlanKeys(next)
 	if len(keys) != 1 || !strings.HasPrefix(keys[0], "plan:") {
@@ -60,7 +60,7 @@ func TestEditAddPlannedNode(t *testing.T) {
 }
 
 func TestEditAddManualEdgeAndLabel(t *testing.T) {
-	tg, view := editSiteWithMap(t)
+	tg, view := libraryWithMap(t)
 	view = editAt(t, tg, view, Op{Name: "addNode", Node: planNode("A")}, Op{Name: "addNode", Node: planNode("B")})
 	keys := manualPlanKeys(view)
 	a, b := keys[0], keys[1]
@@ -79,8 +79,8 @@ func TestEditAddManualEdgeAndLabel(t *testing.T) {
 }
 
 func TestEditExcludeAndRestoreDiscoveredEdge(t *testing.T) {
-	tg, view := editSiteWithMap(t)
-	entry := entryKeyOf(t, view)
+	tg, view := libraryWithMap(t)
+	entry := noteKeyOf(t, view)
 	edge := &Edge{From: entry, To: TagKey("go"), Kind: KindTag}
 	view = editAt(t, tg, view, Op{Name: "excludeEdge", Edge: edge})
 	if len(view.Graph.Excluded) != 1 {
@@ -98,36 +98,36 @@ func TestEditExcludeAndRestoreDiscoveredEdge(t *testing.T) {
 }
 
 func TestEditStaleRevisionRejected(t *testing.T) {
-	tg, view := editSiteWithMap(t)
-	before := storeSnap(t, tg.Site).Rev
-	_, err := Edit(context.Background(), *tg, storeSnap(t, tg.Site), view.ID, "old-revision", []Op{{Name: "addNode", Node: planNode("X")}}, storeAuthor, storeAt)
+	tg, view := libraryWithMap(t)
+	before := tg.commits
+	_, err := Edit(context.Background(), tg, view.ID, "old-revision", []Op{{Name: "addNode", Node: planNode("X")}}, storeAt)
 	if !errors.Is(err, ErrStale) {
 		t.Fatalf("err = %v, want ErrStale", err)
 	}
-	if storeSnap(t, tg.Site).Rev != before {
+	if tg.commits != before {
 		t.Fatal("a stale edit moved the branch")
 	}
 }
 
 func TestEditInvalidOpWritesNothing(t *testing.T) {
-	tg, view := editSiteWithMap(t)
-	before := storeSnap(t, tg.Site).Rev
-	_, err := Edit(context.Background(), *tg, storeSnap(t, tg.Site), view.ID, view.Revision,
+	tg, view := libraryWithMap(t)
+	before := tg.commits
+	_, err := Edit(context.Background(), tg, view.ID, view.Revision,
 		[]Op{{Name: "addNode", Node: planNode("fine")}, {Name: "removeEdge", Edge: &Edge{From: "plan:a", To: "plan:b"}}},
-		storeAuthor, storeAt)
+		storeAt)
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("err = %v, want ErrInvalid", err)
 	}
-	if storeSnap(t, tg.Site).Rev != before {
+	if tg.commits != before {
 		t.Fatal("an invalid edit moved the branch; the first op must not be kept")
 	}
 }
 
 func TestEditRemoveNodeRefusesDiscoveredAndDropsManualEdges(t *testing.T) {
-	tg, view := editSiteWithMap(t)
-	entry := entryKeyOf(t, view)
-	if _, err := Edit(context.Background(), *tg, storeSnap(t, tg.Site), view.ID, view.Revision,
-		[]Op{{Name: "removeNode", Key: entry}}, storeAuthor, storeAt); !errors.Is(err, ErrInvalid) {
+	tg, view := libraryWithMap(t)
+	entry := noteKeyOf(t, view)
+	if _, err := Edit(context.Background(), tg, view.ID, view.Revision,
+		[]Op{{Name: "removeNode", Key: entry}}, storeAt); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("removing a discovered node: err = %v, want ErrInvalid", err)
 	}
 	view = editAt(t, tg, view, Op{Name: "addNode", Node: planNode("A")}, Op{Name: "addNode", Node: planNode("B")})
@@ -143,14 +143,14 @@ func TestEditRemoveNodeRefusesDiscoveredAndDropsManualEdges(t *testing.T) {
 }
 
 func TestEditRelinkMovesEverythingThatNamesTheNode(t *testing.T) {
-	tg, view := editSiteWithMap(t)
+	tg, view := libraryWithMap(t)
 	view = editAt(t, tg, view, Op{Name: "addNode", Node: planNode("A")}, Op{Name: "addNode", Node: planNode("B")})
 	keys := manualPlanKeys(view)
 	a, b := keys[0], keys[1]
 	view = editAt(t, tg, view, Op{Name: "addEdge", Edge: &Edge{From: a, To: b, Kind: KindLink}})
 	// Save a position for a, then relink a to a new key.
-	view, err := SaveLayout(context.Background(), *tg, storeSnap(t, tg.Site), view.ID, view.Revision,
-		CanvasLayout{Positions: map[string]Position{a: {X: 7, Y: 8}}}, storeAuthor)
+	view, err := SaveLayout(context.Background(), tg, view.ID, view.Revision,
+		CanvasLayout{Positions: map[string]Position{a: {X: 7, Y: 8}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,16 +176,16 @@ func TestEditRelinkMovesEverythingThatNamesTheNode(t *testing.T) {
 }
 
 func TestEditDismissesAVanishedAnnotatedEdge(t *testing.T) {
-	tg, view := editSiteWithMap(t)
-	entry := entryKeyOf(t, view)
+	tg, view := libraryWithMap(t)
+	entry := noteKeyOf(t, view)
 	edge := &Edge{From: entry, To: TagKey("go"), Kind: KindTag}
 	view = editAt(t, tg, view, Op{Name: "annotateEdge", Edge: edge, Text: "keep this"})
 	// The author draws both endpoints, so the edge can still be shown once discovery stops finding it.
 	view = editAt(t, tg, view,
-		Op{Name: "addNode", Node: &Node{Key: entry, Type: Entry, Title: "Hello"}},
+		Op{Name: "addNode", Node: &Node{Key: entry, Type: Note, Title: "Hello"}},
 		Op{Name: "addNode", Node: &Node{Key: TagKey("go"), Type: Tag, Title: "go"}})
 	// Narrow the scope so the tag edge is no longer discovered.
-	view, err := UpdateScope(context.Background(), *tg, storeSnap(t, tg.Site), view.ID, view.Revision, Scope{Collections: []string{"guides"}}, storeAuthor, storeAt)
+	view, err := UpdateScope(context.Background(), tg, view.ID, view.Revision, Scope{Library: LibraryScope{Saved: true}}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,16 +207,16 @@ func TestEditDismissesAVanishedAnnotatedEdge(t *testing.T) {
 }
 
 func TestEditKeepsCommentsInTheFile(t *testing.T) {
-	s := storeSite(t, fixtureFiles(t))
-	view, err := Get(context.Background(), storeSnap(t, s), fixtureID)
+	s := newStore(fixtureFiles(t))
+	view, err := Get(context.Background(), s, fixtureID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Edit(context.Background(), Target{Site: s}, storeSnap(t, s), fixtureID, view.Revision,
-		[]Op{{Name: "addNode", Node: planNode("New")}}, storeAuthor, storeAt); err != nil {
+	if _, err := Edit(context.Background(), s, fixtureID, view.Revision,
+		[]Op{{Name: "addNode", Node: planNode("New")}}, storeAt); err != nil {
 		t.Fatal(err)
 	}
-	data, err := fs.ReadFile(storeSnap(t, s).Main, "maps/"+fixtureID+"/map.yml")
+	data, err := fs.ReadFile(s.files, "maps/"+fixtureID+"/map.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,19 +227,19 @@ func TestEditKeepsCommentsInTheFile(t *testing.T) {
 
 func TestEditOfAnUnsupportedMapIsReadOnly(t *testing.T) {
 	const id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-	s := storeSite(t, map[string][]byte{"maps/" + id + "/map.yml": []byte("version: 2\nid: " + id + "\n")})
+	s := newStore(map[string][]byte{"maps/" + id + "/map.yml": []byte("version: 2\nid: " + id + "\n")})
 	rev := revisionOf([]byte("version: 2\nid: "+id+"\n"), nil)
-	_, err := Edit(context.Background(), Target{Site: s}, storeSnap(t, s), id, rev, []Op{{Name: "addNode", Node: planNode("X")}}, storeAuthor, storeAt)
+	_, err := Edit(context.Background(), s, id, rev, []Op{{Name: "addNode", Node: planNode("X")}}, storeAt)
 	if !errors.Is(err, ErrReadOnly) {
 		t.Fatalf("err = %v, want ErrReadOnly", err)
 	}
 }
 
 func TestEditWithNoChangesMakesNoCommit(t *testing.T) {
-	tg, view := editSiteWithMap(t)
-	before := storeSnap(t, tg.Site).Rev
+	tg, view := libraryWithMap(t)
+	before := tg.commits
 	view = editAt(t, tg, view)
-	if storeSnap(t, tg.Site).Rev != before {
+	if tg.commits != before {
 		t.Fatal("an edit with no ops moved the branch")
 	}
 	if view.Revision == "" {

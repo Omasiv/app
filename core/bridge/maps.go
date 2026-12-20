@@ -6,17 +6,17 @@ import (
 	"sort"
 	"time"
 
+	"github.com/Omasiv/app/core/library"
 	"github.com/Omasiv/app/core/maps"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/wire"
 )
 
-// Maps (ADRs 0059 and 0060). A map is listed, opened, created, deleted, drawn, refreshed, re-scoped and laid out here. The
-// editing operations come in a later slice. A new map, a scope, and a layout are passed as JSON.
+// Maps of the Library (ADR 0141). A new map, a scope, a layout and the edits are passed as JSON.
 
 // mapScopeFromWire is the core's scope for a wire scope.
 func mapScopeFromWire(w wire.MapScope) maps.Scope {
-	return maps.Scope{Collections: w.Collections, Tags: w.Tags, Seeds: w.Seeds}
+	return maps.Scope{Library: maps.LibraryScope{Notes: w.Notes, Saved: w.Saved}, Tags: w.Tags, Seeds: w.Seeds}
 }
 
 func mapEdgeWire(e maps.Edge) wire.MapEdge {
@@ -32,7 +32,7 @@ func mapViewWire(v maps.View) wire.MapView {
 		Revision:    v.Revision,
 		Created:     v.Created.UTC().Format(time.RFC3339),
 		Updated:     v.Updated.UTC().Format(time.RFC3339),
-		Scope:       wire.MapScope{Collections: v.Scope.Collections, Tags: v.Scope.Tags, Seeds: v.Scope.Seeds},
+		Scope:       wire.MapScope{Notes: v.Scope.Library.Notes, Saved: v.Scope.Library.Saved, Tags: v.Scope.Tags, Seeds: v.Scope.Seeds},
 		Exclusions:  v.Exclusions,
 		Dismissed:   v.Dismissed,
 		Diagnostics: append([]string{}, v.Diagnostics...),
@@ -76,13 +76,13 @@ func mapViewWire(v maps.View) wire.MapView {
 	return out
 }
 
-// MapsList lists the maps of the site, with a diagnostic for each folder that could not be read.
-func MapsList(dir, branch, prefix, username, token string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+// MapsList lists the maps of the Library, with a diagnostic for each folder that could not be read.
+func MapsList(dataDir string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	l, err := maps.List(context.Background(), st.snap)
+	l, err := library.ListMaps(context.Background(), r)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -97,12 +97,12 @@ func MapsList(dir, branch, prefix, username, token string) *Reply {
 }
 
 // MapGet returns one map as drawn.
-func MapGet(dir, branch, prefix, username, token, id string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+func MapGet(dataDir, id string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	v, err := maps.Get(context.Background(), st.snap, id)
+	v, err := library.GetMap(context.Background(), r, id)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -110,8 +110,8 @@ func MapGet(dir, branch, prefix, username, token, id string) *Reply {
 }
 
 // MapCreate creates a map from newJSON (a wire.MapNew) and returns it as drawn.
-func MapCreate(dir, branch, prefix, username, token, newJSON, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+func MapCreate(dataDir, newJSON string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
@@ -120,7 +120,7 @@ func MapCreate(dir, branch, prefix, username, token, newJSON, name, email string
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
 	in := maps.NewMap{Title: w.Title, Purpose: w.Purpose, Scope: mapScopeFromWire(w.Scope)}
-	v, err := maps.Create(context.Background(), maps.Target{Site: st.s}, st.snap, in, signature(name, email), time.Now())
+	v, err := library.CreateMap(context.Background(), r, in, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -128,20 +128,20 @@ func MapCreate(dir, branch, prefix, username, token, newJSON, name, email string
 }
 
 // MapDelete removes a map. revision is the Revision the caller read; a map that changed since is refused as stale.
-func MapDelete(dir, branch, prefix, username, token, id, revision, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+func MapDelete(dataDir, id, revision string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	if err := maps.Delete(context.Background(), maps.Target{Site: st.s}, st.snap, id, revision, signature(name, email)); err != nil {
+	if err := library.DeleteMap(context.Background(), r, id, revision, time.Now()); err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}
 }
 
 // MapSaveLayout saves the canvas of a map. layoutJSON is a wire.MapLayout; revision is the Revision the caller read.
-func MapSaveLayout(dir, branch, prefix, username, token, id, revision, layoutJSON, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+func MapSaveLayout(dataDir, id, revision, layoutJSON string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
@@ -156,20 +156,20 @@ func MapSaveLayout(dir, branch, prefix, username, token, id, revision, layoutJSO
 	for _, p := range w.Positions {
 		l.Positions[p.Key] = maps.Position{X: p.X, Y: p.Y}
 	}
-	v, err := maps.SaveLayout(context.Background(), maps.Target{Site: st.s}, st.snap, id, revision, l, signature(name, email))
+	v, err := library.SaveMapLayout(context.Background(), r, id, revision, l, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
 	return &Reply{Value: encode(mapViewWire(v))}
 }
 
-// MapRefresh rebuilds a map's discovery from the site as it is now, and returns the map as drawn.
-func MapRefresh(dir, branch, prefix, username, token, id, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+// MapRefresh rebuilds a map's discovery from the Library as it is now, and returns the map as drawn.
+func MapRefresh(dataDir, id string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	v, err := maps.Refresh(context.Background(), maps.Target{Site: st.s}, st.snap, id, signature(name, email))
+	v, err := library.RefreshMap(context.Background(), r, id, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -178,8 +178,8 @@ func MapRefresh(dir, branch, prefix, username, token, id, name, email string) *R
 
 // MapUpdateScope replaces a map's scope, rebuilds its discovery, and returns the map as drawn. scopeJSON is a
 // wire.MapScope; revision is the Revision the caller read.
-func MapUpdateScope(dir, branch, prefix, username, token, id, revision, scopeJSON, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+func MapUpdateScope(dataDir, id, revision, scopeJSON string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
@@ -187,7 +187,7 @@ func MapUpdateScope(dir, branch, prefix, username, token, id, revision, scopeJSO
 	if err := json.Unmarshal([]byte(scopeJSON), &w); err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
-	v, err := maps.UpdateScope(context.Background(), maps.Target{Site: st.s}, st.snap, id, revision, mapScopeFromWire(w), signature(name, email), time.Now())
+	v, err := library.UpdateMapScope(context.Background(), r, id, revision, mapScopeFromWire(w), time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -218,8 +218,8 @@ func mapOpsFromWire(ws []wire.MapOp) []maps.Op {
 
 // MapEdit applies ops (a JSON array of wire.MapOp) to a map in order, in one commit. revision is the Revision the caller
 // read. An invalid op refuses the whole edit as "invalid", and writes nothing.
-func MapEdit(dir, branch, prefix, username, token, id, revision, opsJSON, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+func MapEdit(dataDir, id, revision, opsJSON string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
@@ -227,36 +227,36 @@ func MapEdit(dir, branch, prefix, username, token, id, revision, opsJSON, name, 
 	if err := json.Unmarshal([]byte(opsJSON), &ws); err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
-	v, err := maps.Edit(context.Background(), maps.Target{Site: st.s}, st.snap, id, revision, mapOpsFromWire(ws), signature(name, email), time.Now())
+	v, err := library.EditMap(context.Background(), r, id, revision, mapOpsFromWire(ws), time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
 	return &Reply{Value: encode(mapViewWire(v))}
 }
 
-// MapRender draws map id as SVG and Mermaid without writing anything, for saving a copy outside the site.
-func MapRender(dir, branch, prefix, username, token, id string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+// MapRender draws map id as SVG and Mermaid without writing anything, for saving a copy outside the Library.
+func MapRender(dataDir, id string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	r, err := maps.RenderOf(context.Background(), st.snap, id)
+	d, err := library.RenderMap(context.Background(), r, id)
 	if err != nil {
 		return failureReply(err)
 	}
 	return &Reply{Value: encode(wire.MapRenders{
-		Svg: string(r.SVG), Mermaid: string(r.Mermaid),
-		SvgWarnings: r.SVGWarnings, MermaidWarnings: r.MermaidWarnings,
+		Svg: string(d.SVG), Mermaid: string(d.Mermaid),
+		SvgWarnings: d.SVGWarnings, MermaidWarnings: d.MermaidWarnings,
 	})}
 }
 
-// MapExport stores map id's renders in the site as renders/map.svg and renders/map.mmd, in one commit, when they changed.
-func MapExport(dir, branch, prefix, username, token, id, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
+// MapExport stores map id's renders in the Library as renders/map.svg and renders/map.mmd, in one commit, when they changed.
+func MapExport(dataDir, id string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	e, err := maps.ExportMap(context.Background(), maps.Target{Site: st.s}, st.snap, id, signature(name, email))
+	e, err := library.ExportMap(context.Background(), r, id, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}

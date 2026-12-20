@@ -1,15 +1,13 @@
 package maps
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io/fs"
 	"path"
 	"strings"
-
-	"github.com/Omasiv/app/core/content"
 )
 
 // mapDir returns the folder of a map, after checking the id is 32 lowercase hex.
@@ -37,35 +35,23 @@ type mapFiles struct {
 	mapYML, layoutYML, discoveredYML []byte
 }
 
-// readOptional reads p from the snapshot. nil means the file does not exist.
-func readOptional(snap content.Snapshot, p string) ([]byte, error) {
-	if err := snap.Ensure(p); err != nil {
-		return nil, err
-	}
-	data, err := fs.ReadFile(snap.Main, p)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	return data, err
-}
-
 // readMapFiles reads the three files of map id. A missing map.yml is ErrNotFound.
-func readMapFiles(snap content.Snapshot, id string) (mapFiles, error) {
+func readMapFiles(ctx context.Context, s Store, id string) (mapFiles, error) {
 	var f mapFiles
 	dir, err := mapDir(id)
 	if err != nil {
 		return f, err
 	}
-	if f.mapYML, err = readOptional(snap, path.Join(dir, "map.yml")); err != nil {
+	if f.mapYML, err = s.Read(ctx, path.Join(dir, "map.yml")); err != nil {
 		return f, err
 	}
 	if f.mapYML == nil {
 		return f, ErrNotFound
 	}
-	if f.layoutYML, err = readOptional(snap, path.Join(dir, "layout.yml")); err != nil {
+	if f.layoutYML, err = s.Read(ctx, path.Join(dir, "layout.yml")); err != nil {
 		return f, err
 	}
-	if f.discoveredYML, err = readOptional(snap, path.Join(dir, "discovered.yml")); err != nil {
+	if f.discoveredYML, err = s.Read(ctx, path.Join(dir, "discovered.yml")); err != nil {
 		return f, err
 	}
 	return f, nil
@@ -114,9 +100,30 @@ func parseFiles(id string, f mapFiles) (parsed, error) {
 	return out, nil
 }
 
-// view draws the parsed map with titles as the live titles of its nodes. A node whose key is absent from titles is
-// missing.
-func (p parsed) view(titles Titles) View {
+// errSites refuses a change that would need a site's entries, which are not read yet (ADR 0141).
+var errSites = fmt.Errorf("%w: this map draws from sites, which this version cannot read", ErrInvalid)
+
+// titles is the live title of every note and saved item. An entry keeps its stored title, because no site is read.
+func (p parsed) titles(in Inputs) Titles {
+	titles := make(Titles, len(in.Notes)+len(in.Saved))
+	for _, n := range in.Notes {
+		titles[NoteKey(n.ID)] = n.Title
+	}
+	for _, it := range in.Saved {
+		titles[SavedKey(it.ID)] = it.Title
+	}
+	for _, list := range [][]Node{p.d.Nodes, p.m.Nodes} {
+		for _, n := range list {
+			if n.Type == Entry {
+				titles[n.Key] = n.Title
+			}
+		}
+	}
+	return titles
+}
+
+// view draws the parsed map. A node whose note or saved item is not in the Library is missing.
+func (p parsed) view(in Inputs) View {
 	return View{
 		ID:          p.m.ID,
 		Title:       p.m.Title,
@@ -128,15 +135,15 @@ func (p parsed) view(titles Titles) View {
 		Exclusions:  nonNilStrings(p.m.Exclusions),
 		Dismissed:   nonNilStrings(p.m.Dismissed),
 		Annotations: nonNilAnnotations(p.m.Annotations),
-		Graph:       Merge(p.m, p.d, p.l, titles),
+		Graph:       Merge(p.m, p.d, p.l, p.titles(in)),
 		Diagnostics: p.diagnostics,
 	}
 }
 
 // normalizeScope makes every list non-nil, so the file writes empty lists rather than nulls.
 func normalizeScope(s Scope) Scope {
-	if s.Collections == nil {
-		s.Collections = []string{}
+	if s.Sites == nil {
+		s.Sites = []SiteScope{}
 	}
 	if s.Tags == nil {
 		s.Tags = []string{}
@@ -161,17 +168,13 @@ func nonNilAnnotations(v map[string]string) map[string]string {
 	return v
 }
 
-// encodeLayers is the three files of a new map, with discovery built from the site as snap shows it.
-func encodeLayers(m MapFile, l Layout, scope Scope, snap content.Snapshot) (mapFiles, error) {
+// encodeLayers is the three files of a new map, with discovery built from in.
+func encodeLayers(m MapFile, l Layout, scope Scope, in Inputs) (mapFiles, error) {
 	mapYML, err := EncodeMap(m)
 	if err != nil {
 		return mapFiles{}, err
 	}
 	layoutYML, err := EncodeLayout(l)
-	if err != nil {
-		return mapFiles{}, err
-	}
-	in, _, err := gather(snap, scope)
 	if err != nil {
 		return mapFiles{}, err
 	}
@@ -182,28 +185,20 @@ func encodeLayers(m MapFile, l Layout, scope Scope, snap content.Snapshot) (mapF
 	return mapFiles{mapYML: mapYML, layoutYML: layoutYML, discoveredYML: discoveredYML}, nil
 }
 
-// indexBytes is the index.md of a map built from files, with the titles the snapshot shows.
-func indexBytes(id string, f mapFiles, snap content.Snapshot) ([]byte, error) {
+// indexBytes is the index.md of a map built from files.
+func indexBytes(id string, f mapFiles, in Inputs) ([]byte, error) {
 	p, err := parseFiles(id, f)
 	if err != nil {
 		return nil, err
 	}
-	titles, err := titlesOf(snap)
-	if err != nil {
-		return nil, err
-	}
-	return RenderIndex(p.m, p.view(titles).Graph), nil
+	return RenderIndex(p.m, p.view(in).Graph), nil
 }
 
-// viewOfFiles draws a map from the files it is about to be, with the titles the snapshot shows.
-func viewOfFiles(id string, f mapFiles, snap content.Snapshot) (View, error) {
+// viewOfFiles draws a map from the files it is about to be.
+func viewOfFiles(id string, f mapFiles, in Inputs) (View, error) {
 	p, err := parseFiles(id, f)
 	if err != nil {
 		return View{}, err
 	}
-	titles, err := titlesOf(snap)
-	if err != nil {
-		return View{}, err
-	}
-	return p.view(titles), nil
+	return p.view(in), nil
 }

@@ -33,14 +33,15 @@ func sampleMap() MapFile {
 		Created: testCreated,
 		Updated: testCreated,
 		Scope: Scope{
-			Collections: []string{},
-			Tags:        []string{"go"},
-			Seeds:       []string{},
+			Sites:   []SiteScope{{SiteID: "blog", Collections: []string{}}},
+			Library: LibraryScope{Notes: true},
+			Tags:    []string{"go"},
+			Seeds:   []string{},
 		},
-		Nodes: []Node{{Key: EntryKey("posts/a.md"), Type: Entry, Title: "First post"}},
+		Nodes: []Node{{Key: EntryKey("blog", "posts/a.md"), Type: Entry, Title: "First post"}},
 		Edges: []Edge{
 			{
-				From:  EntryKey("posts/a.md"),
+				From:  EntryKey("blog", "posts/a.md"),
 				To:    TagKey("go"),
 				Kind:  KindManual,
 				Label: "about",
@@ -49,7 +50,7 @@ func sampleMap() MapFile {
 		Exclusions: []string{},
 		Dismissed:  []string{},
 		Annotations: map[string]string{
-			EntryKey("posts/a.md") + "|" + TagKey("go") + "|manual": "a note",
+			EntryKey("blog", "posts/a.md") + "|" + TagKey("go") + "|manual": "a note",
 		},
 	}
 }
@@ -90,7 +91,10 @@ func TestParseMapFixture(t *testing.T) {
 	if got.Title != "Spring series" || len(got.Nodes) != 1 || len(got.Edges) != 1 {
 		t.Fatalf("fixture parsed as %#v", got)
 	}
-	if got.Annotations["entry:posts/a.md|tag:go|manual"] != "a note" {
+	if !got.Scope.Library.Notes || got.Scope.Library.Saved {
+		t.Fatalf("library scope = %#v", got.Scope.Library)
+	}
+	if got.Annotations["entry:blog:posts/a.md|tag:go|manual"] != "a note" {
 		t.Fatalf("annotations = %#v", got.Annotations)
 	}
 }
@@ -136,7 +140,7 @@ func TestPatchMapKeepsCommentsAndUnrelatedKeys(t *testing.T) {
 	}
 	nodes := append(
 		append([]Node{}, current.Nodes...),
-		Node{Key: EntryKey("posts/b.md"), Type: Entry, Title: "Second post"},
+		Node{Key: EntryKey("blog", "posts/b.md"), Type: Entry, Title: "Second post"},
 	)
 	got, err := PatchMap(src, MapEdit{Nodes: &nodes}, testAt)
 	if err != nil {
@@ -151,14 +155,15 @@ func TestPatchMapKeepsCommentsAndUnrelatedKeys(t *testing.T) {
 func TestPatchMapGoldens(t *testing.T) {
 	title := "Quiet map revised"
 	scope := Scope{
-		Collections: []string{"posts"},
-		Tags:        []string{"go", "hugo"},
-		Seeds:       []string{EntryKey("posts/a.md")},
+		Sites:   []SiteScope{{SiteID: "blog", Collections: []string{"posts"}}},
+		Library: LibraryScope{Notes: true, Saved: true},
+		Tags:    []string{"go", "hugo"},
+		Seeds:   []string{EntryKey("blog", "posts/a.md")},
 	}
-	exclusions := []string{EntryKey("posts/a.md") + "|" + TagKey("go") + "|link"}
+	exclusions := []string{EntryKey("blog", "posts/a.md") + "|" + TagKey("go") + "|link"}
 	annotations := map[string]string{
-		EntryKey("posts/a.md") + "|" + TagKey("go") + "|manual": "a revised note",
-		TagKey("go") + "|" + TagKey("hugo") + "|link":           "same topic",
+		EntryKey("blog", "posts/a.md") + "|" + TagKey("go") + "|manual": "a revised note",
+		TagKey("go") + "|" + TagKey("hugo") + "|link":                   "same topic",
 	}
 	cases := []struct {
 		name, fixture, golden string
@@ -235,7 +240,7 @@ func TestPatchMapUnknownKeysPreserved(t *testing.T) {
 		"# Hand-edit freely; the app keeps these comments.\n",
 		"x-layout: grid\n",
 		"# A key from a newer hand edit; the app must leave it alone.\n",
-		`"entry:posts/a.md|tag:go|manual": "a note"`,
+		`"entry:blog:posts/a.md|tag:go|manual": "a note"`,
 	} {
 		if !strings.Contains(string(got), fragment) {
 			t.Fatalf("patch lost %q in:\n%s", fragment, got)

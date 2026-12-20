@@ -3,11 +3,13 @@ package wire
 // CodeAlreadyExists is a create refused because a map with the id already exists (ADR 0059).
 const CodeAlreadyExists = "alreadyExists"
 
-// MapScope says which content a map is drawn from (ADR 0059).
+// MapScope says what a map is drawn from (ADR 0141): the notes, the saved links, or both. With Tags, only what has one of
+// them. Seeds are node keys that are always drawn.
 type MapScope struct {
-	Collections []string `json:"collections"`
-	Tags        []string `json:"tags"`
-	Seeds       []string `json:"seeds"`
+	Notes bool     `json:"notes"`
+	Saved bool     `json:"saved"`
+	Tags  []string `json:"tags"`
+	Seeds []string `json:"seeds"`
 }
 
 // MapSummary is a map in the list. Nodes is the number of nodes it draws. Updated is RFC 3339, UTC.
@@ -46,8 +48,8 @@ type MapCanvas struct {
 	Zoom float64 `json:"zoom"`
 }
 
-// MapGraphNode is a node as drawn. HasPosition says whether X and Y are the saved position; Missing is set for an
-// entry the site no longer has; Manual is set for a node the author added.
+// MapGraphNode is a node as drawn. HasPosition says whether X and Y are the saved position; Missing is set for a
+// note or saved link the Library no longer has; Manual is set for a node the author added.
 type MapGraphNode struct {
 	Key         string  `json:"key"`
 	Type        string  `json:"type"`

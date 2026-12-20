@@ -54,6 +54,15 @@ func maskSpans(s string, res ...*regexp.Regexp) string {
 	return string(b)
 }
 
+// URLs is the target of each link in body, in order of appearance, as extractLinks finds them.
+func URLs(body string) []string {
+	var out []string
+	for _, l := range extractLinks(body) {
+		out = append(out, l.URL)
+	}
+	return out
+}
+
 // extractLinks lists the links in body in order of appearance, duplicates kept: markdown links, HTML anchors,
 // autolinks, bare URLs and reference definitions. Images, code blocks, inline code and HTML comments are left out.
 func extractLinks(body string) []rawLink {

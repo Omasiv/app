@@ -48,13 +48,32 @@ func RenderIndex(m MapFile, g Graph) []byte {
 // scopeSentence describes what discovery reads, in words.
 func scopeSentence(s Scope) string {
 	var parts []string
-	if len(s.Collections) == 0 {
-		parts = append(parts, "every collection")
-	} else {
-		parts = append(parts, "collections "+strings.Join(s.Collections, ", "))
+	for _, site := range s.Sites {
+		if len(site.Collections) == 0 {
+			parts = append(parts, fmt.Sprintf("site %s (all collections)", site.SiteID))
+			continue
+		}
+		parts = append(
+			parts,
+			fmt.Sprintf(
+				"site %s (collections %s)",
+				site.SiteID,
+				strings.Join(site.Collections, ", "),
+			),
+		)
+	}
+	if s.Library.Notes && s.Library.Saved {
+		parts = append(parts, "library notes and saved items")
+	} else if s.Library.Notes {
+		parts = append(parts, "library notes")
+	} else if s.Library.Saved {
+		parts = append(parts, "library saved items")
 	}
 	if len(s.Tags) > 0 {
 		parts = append(parts, "tags "+strings.Join(s.Tags, ", "))
+	}
+	if len(parts) == 0 {
+		return "This map draws from nothing yet; it only shows what you add by hand."
 	}
 	return "This map draws from " + strings.Join(parts, "; ") + "."
 }

@@ -1,10 +1,12 @@
 package maps
 
 import (
+	"context"
 	"errors"
+	"io/fs"
 	"time"
 
-	"github.com/Omasiv/app/core/site"
+	"github.com/Omasiv/app/core/repo"
 )
 
 // The errors a caller can test for. The bridge maps each to a reply code.
@@ -16,9 +18,17 @@ var (
 	ErrInvalid  = errors.New("maps: invalid value")
 )
 
-// Target is the site a map is written to.
-type Target struct {
-	Site *site.Site
+// Store is the Library that maps are kept in and drawn from (ADR 0141). The library package implements it. A caller that
+// changes a map holds the Library's write lock for the whole call.
+type Store interface {
+	// Root is the Library as it is now.
+	Root() (fs.FS, error)
+	// Read returns a file's bytes, or nil when there is no such file.
+	Read(ctx context.Context, path string) ([]byte, error)
+	// Library is every note and saved item that can be read.
+	Library(ctx context.Context) (Inputs, error)
+	// Commit applies changes in one local commit.
+	Commit(changes []repo.Change, message string) error
 }
 
 // Summary is a map in the list: its title, its drawn node count and when it was last updated.

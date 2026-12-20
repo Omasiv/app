@@ -7,28 +7,28 @@ import (
 	"testing"
 )
 
-// entryNodeOf is the drawn node of the first entry of the view, by its key.
-func entryNodeOf(t *testing.T, v View) GraphNode {
+// noteNodeOf is the drawn node of the first note of the view, by its key.
+func noteNodeOf(t *testing.T, v View) GraphNode {
 	t.Helper()
 	for _, n := range v.Graph.Nodes {
-		if n.Type == Entry {
+		if n.Type == Note {
 			return n
 		}
 	}
-	t.Fatalf("no entry node in %+v", v.Graph.Nodes)
+	t.Fatalf("no note node in %+v", v.Graph.Nodes)
 	return GraphNode{}
 }
 
-func TestCreateDiscoversTheSite(t *testing.T) {
+func TestCreateDiscoversTheLibrary(t *testing.T) {
 	ctx := context.Background()
-	s := storeSite(t, nil)
-	view, err := Create(ctx, Target{Site: s}, storeSnap(t, s), NewMap{Title: "Posts", Scope: Scope{Collections: []string{"posts"}}}, storeAuthor, storeAt)
+	s := newStore(nil)
+	view, err := Create(ctx, s, NewMap{Title: "Posts", Scope: postScope}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := entryNodeOf(t, view)
+	e := noteNodeOf(t, view)
 	if e.Title != "Hello" || e.Missing || e.Manual {
-		t.Fatalf("entry node = %+v, want the live title, not missing, not the author's", e)
+		t.Fatalf("note node = %+v, want the live title, not missing, not the author's", e)
 	}
 	foundTag := false
 	for _, n := range view.Graph.Nodes {
@@ -39,7 +39,7 @@ func TestCreateDiscoversTheSite(t *testing.T) {
 	if !foundTag {
 		t.Fatalf("the tag of the entry is not drawn: %+v", view.Graph.Nodes)
 	}
-	again, err := Get(ctx, storeSnap(t, s), view.ID)
+	again, err := Get(ctx, s, view.ID)
 	if err != nil || len(again.Graph.Nodes) != len(view.Graph.Nodes) {
 		t.Fatalf("get after create = %d nodes, %v", len(again.Graph.Nodes), err)
 	}
@@ -47,60 +47,60 @@ func TestCreateDiscoversTheSite(t *testing.T) {
 
 func TestRefreshWithNothingNewMakesNoCommit(t *testing.T) {
 	ctx := context.Background()
-	s := storeSite(t, nil)
-	view, err := Create(ctx, Target{Site: s}, storeSnap(t, s), NewMap{Title: "Posts", Scope: Scope{Collections: []string{"posts"}}}, storeAuthor, storeAt)
+	s := newStore(nil)
+	view, err := Create(ctx, s, NewMap{Title: "Posts", Scope: postScope}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := storeSnap(t, s).Rev
-	if _, err := Refresh(ctx, Target{Site: s}, storeSnap(t, s), view.ID, storeAuthor); err != nil {
+	before := s.commits
+	if _, err := Refresh(ctx, s, view.ID); err != nil {
 		t.Fatal(err)
 	}
-	if after := storeSnap(t, s).Rev; after != before {
-		t.Fatalf("a refresh with nothing new moved the branch: %s -> %s", before, after)
+	if after := s.commits; after != before {
+		t.Fatalf("a refresh with nothing new moved the branch: %d -> %d", before, after)
 	}
 }
 
 func TestSaveLayoutMergesPositionsAndKeepsOthers(t *testing.T) {
 	ctx := context.Background()
-	s := storeSite(t, nil)
-	view, err := Create(ctx, Target{Site: s}, storeSnap(t, s), NewMap{Title: "Posts", Scope: Scope{Collections: []string{"posts"}}}, storeAuthor, storeAt)
+	s := newStore(nil)
+	view, err := Create(ctx, s, NewMap{Title: "Posts", Scope: postScope}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry := entryNodeOf(t, view)
-	first, err := SaveLayout(ctx, Target{Site: s}, storeSnap(t, s), view.ID, view.Revision,
-		CanvasLayout{Positions: map[string]Position{entry.Key: {X: 10, Y: 20}}, View: CanvasView{Zoom: 1.5}}, storeAuthor)
+	entry := noteNodeOf(t, view)
+	first, err := SaveLayout(ctx, s, view.ID, view.Revision,
+		CanvasLayout{Positions: map[string]Position{entry.Key: {X: 10, Y: 20}}, View: CanvasView{Zoom: 1.5}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := entryNodeOf(t, first); n.X == nil || *n.X != 10 || *n.Y != 20 {
+	if n := noteNodeOf(t, first); n.X == nil || *n.X != 10 || *n.Y != 20 {
 		t.Fatalf("saved position = %+v", n)
 	}
 	// A second save that names only a tag keeps the entry's position.
-	second, err := SaveLayout(ctx, Target{Site: s}, storeSnap(t, s), view.ID, first.Revision,
-		CanvasLayout{Positions: map[string]Position{TagKey("go"): {X: 1, Y: 2}}, View: CanvasView{Zoom: 1.5}}, storeAuthor)
+	second, err := SaveLayout(ctx, s, view.ID, first.Revision,
+		CanvasLayout{Positions: map[string]Position{TagKey("go"): {X: 1, Y: 2}}, View: CanvasView{Zoom: 1.5}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := entryNodeOf(t, second); n.X == nil || *n.X != 10 {
+	if n := noteNodeOf(t, second); n.X == nil || *n.X != 10 {
 		t.Fatalf("the entry's position was lost by a save that did not name it: %+v", n)
 	}
 }
 
 func TestSaveLayoutRefusesStaleAndNonFiniteValues(t *testing.T) {
 	ctx := context.Background()
-	s := storeSite(t, nil)
-	view, err := Create(ctx, Target{Site: s}, storeSnap(t, s), NewMap{Title: "Posts", Scope: Scope{Collections: []string{"posts"}}}, storeAuthor, storeAt)
+	s := newStore(nil)
+	view, err := Create(ctx, s, NewMap{Title: "Posts", Scope: postScope}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = SaveLayout(ctx, Target{Site: s}, storeSnap(t, s), view.ID, "old-revision", CanvasLayout{}, storeAuthor)
+	_, err = SaveLayout(ctx, s, view.ID, "old-revision", CanvasLayout{})
 	if !errors.Is(err, ErrStale) {
 		t.Fatalf("stale save: err = %v, want ErrStale", err)
 	}
-	_, err = SaveLayout(ctx, Target{Site: s}, storeSnap(t, s), view.ID, view.Revision,
-		CanvasLayout{View: CanvasView{Zoom: math.NaN()}}, storeAuthor)
+	_, err = SaveLayout(ctx, s, view.ID, view.Revision,
+		CanvasLayout{View: CanvasView{Zoom: math.NaN()}})
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("non-finite save: err = %v, want ErrInvalid", err)
 	}
@@ -108,23 +108,23 @@ func TestSaveLayoutRefusesStaleAndNonFiniteValues(t *testing.T) {
 
 func TestUpdateScopeRediscoversAndRefusesStale(t *testing.T) {
 	ctx := context.Background()
-	s := storeSite(t, nil)
-	view, err := Create(ctx, Target{Site: s}, storeSnap(t, s), NewMap{Title: "Posts", Scope: Scope{Collections: []string{"posts"}}}, storeAuthor, storeAt)
+	s := newStore(nil)
+	view, err := Create(ctx, s, NewMap{Title: "Posts", Scope: postScope}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := UpdateScope(ctx, Target{Site: s}, storeSnap(t, s), view.ID, "old-revision", Scope{}, storeAuthor, storeAt); !errors.Is(err, ErrStale) {
+	if _, err := UpdateScope(ctx, s, view.ID, "old-revision", Scope{}, storeAt); !errors.Is(err, ErrStale) {
 		t.Fatalf("stale scope update: err = %v, want ErrStale", err)
 	}
-	updated, err := UpdateScope(ctx, Target{Site: s}, storeSnap(t, s), view.ID, view.Revision, Scope{Collections: []string{"guides"}}, storeAuthor, storeAt)
+	updated, err := UpdateScope(ctx, s, view.ID, view.Revision, Scope{Library: LibraryScope{Saved: true}}, storeAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.Scope.Collections[0] != "guides" {
+	if !updated.Scope.Library.Saved || updated.Scope.Library.Notes {
 		t.Fatalf("scope = %+v", updated.Scope)
 	}
 	for _, n := range updated.Graph.Nodes {
-		if n.Type == Entry && !n.Missing {
+		if n.Type == Note && !n.Missing {
 			t.Fatalf("an entry outside the new scope is still drawn: %+v", n)
 		}
 	}
@@ -134,15 +134,15 @@ func TestRefreshCommitsWhenDiscoveryChanged(t *testing.T) {
 	ctx := context.Background()
 	const id = "11111111111111111111111111111111"
 	mapYML := "version: 1\nid: " + id + "\ntitle: Seeded\ncreated: 2026-11-27T10:30:00Z\nupdated: 2026-11-27T10:30:00Z\n" +
-		"scope:\n  collections: [posts]\n  tags: []\n  seeds: []\nnodes: []\nedges: []\nexclusions: []\ndismissed: []\nannotations: {}\n"
-	s := storeSite(t, map[string][]byte{"maps/" + id + "/map.yml": []byte(mapYML)})
-	before := storeSnap(t, s).Rev
-	view, err := Refresh(ctx, Target{Site: s}, storeSnap(t, s), id, storeAuthor)
+		"scope:\n  library: {notes: true, saved: false}\n  tags: []\n  seeds: []\nnodes: []\nedges: []\nexclusions: []\ndismissed: []\nannotations: {}\n"
+	s := newStore(map[string][]byte{"maps/" + id + "/map.yml": []byte(mapYML)})
+	before := s.commits
+	view, err := Refresh(ctx, s, id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after := storeSnap(t, s).Rev; after == before {
+	if after := s.commits; after == before {
 		t.Fatal("a refresh that found new discovery made no commit")
 	}
-	entryNodeOf(t, view)
+	noteNodeOf(t, view)
 }

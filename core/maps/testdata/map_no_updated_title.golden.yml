@@ -5,7 +5,10 @@ title: Quiet map revised
 created: 2026-11-27T10:30:00Z
 purpose: Notes only
 scope:
-  collections: []
+  sites: []
+  library:
+    notes: false
+    saved: false
   tags: []
   seeds: []
 nodes: []

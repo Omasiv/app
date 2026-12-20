@@ -14,13 +14,13 @@ func sampleDiscovered() Discovered {
 		Nodes: []Node{
 			{Key: TagKey("go"), Type: Tag, Title: "go"},
 			{
-				Key:   EntryKey("posts/b.md"),
+				Key:   EntryKey("blog", "posts/b.md"),
 				Type:  Entry,
 				Title: "Second",
 				URL:   "https://example.com/b",
 			},
 			{
-				Key:   EntryKey("posts/a.md"),
+				Key:   EntryKey("blog", "posts/a.md"),
 				Type:  Entry,
 				Title: "First",
 				Note:  "draft",
@@ -29,14 +29,14 @@ func sampleDiscovered() Discovered {
 		},
 		Edges: []Edge{
 			{
-				From:   EntryKey("posts/b.md"),
+				From:   EntryKey("blog", "posts/b.md"),
 				To:     TagKey("go"),
 				Kind:   KindTag,
 				Reason: "tagged go",
 			},
 			{
-				From:   EntryKey("posts/a.md"),
-				To:     EntryKey("posts/b.md"),
+				From:   EntryKey("blog", "posts/a.md"),
+				To:     EntryKey("blog", "posts/b.md"),
 				Kind:   KindLink,
 				Reason: "links to b",
 			},
@@ -51,7 +51,7 @@ func shuffledDiscovered() Discovered {
 		InputDigest: "sha256:abc123",
 		Nodes: []Node{
 			{
-				Key:   EntryKey("posts/a.md"),
+				Key:   EntryKey("blog", "posts/a.md"),
 				Type:  Entry,
 				Title: "First",
 				Note:  "draft",
@@ -59,7 +59,7 @@ func shuffledDiscovered() Discovered {
 			},
 			{Key: TagKey("go"), Type: Tag, Title: "go"},
 			{
-				Key:   EntryKey("posts/b.md"),
+				Key:   EntryKey("blog", "posts/b.md"),
 				Type:  Entry,
 				Title: "Second",
 				URL:   "https://example.com/b",
@@ -67,13 +67,13 @@ func shuffledDiscovered() Discovered {
 		},
 		Edges: []Edge{
 			{
-				From:   EntryKey("posts/a.md"),
-				To:     EntryKey("posts/b.md"),
+				From:   EntryKey("blog", "posts/a.md"),
+				To:     EntryKey("blog", "posts/b.md"),
 				Kind:   KindLink,
 				Reason: "links to b",
 			},
 			{
-				From:   EntryKey("posts/b.md"),
+				From:   EntryKey("blog", "posts/b.md"),
 				To:     TagKey("go"),
 				Kind:   KindTag,
 				Reason: "tagged go",

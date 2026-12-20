@@ -49,7 +49,7 @@ func findEdge(t *testing.T, g Graph, id string) GraphEdge {
 }
 
 func TestMergeUnionsManualAndDiscovered(t *testing.T) {
-	a, b := EntryKey("a.md"), EntryKey("b.md")
+	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
 	d := Discovered{
 		Version: SupportedVersion,
 		Nodes: []Node{
@@ -105,7 +105,7 @@ func TestMergeUnionsManualAndDiscovered(t *testing.T) {
 }
 
 func TestMergeHidesExcludedEdge(t *testing.T) {
-	a, b, c := EntryKey("a.md"), EntryKey("b.md"), EntryKey("c.md")
+	a, b, c := EntryKey("s", "a.md"), EntryKey("s", "b.md"), EntryKey("s", "c.md")
 	d := Discovered{
 		Version: SupportedVersion,
 		Nodes: []Node{
@@ -134,7 +134,7 @@ func TestMergeHidesExcludedEdge(t *testing.T) {
 }
 
 func TestMergeKeepsAnnotatedVanishedEdge(t *testing.T) {
-	a, b := EntryKey("a.md"), EntryKey("b.md")
+	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
 	d := Discovered{
 		Version: SupportedVersion,
 		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
@@ -161,7 +161,7 @@ func TestMergeKeepsAnnotatedVanishedEdge(t *testing.T) {
 }
 
 func TestMergeDropsUnannotatedVanishedEdge(t *testing.T) {
-	a, b := EntryKey("a.md"), EntryKey("b.md")
+	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
 	nodes := []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}}
 	edge := Edge{From: a, To: b, Kind: KindLink, Reason: "links to this entry"}
 
@@ -186,7 +186,7 @@ func TestMergeDropsUnannotatedVanishedEdge(t *testing.T) {
 }
 
 func TestMergeDismissedVanishedEdgeGone(t *testing.T) {
-	a, b := EntryKey("a.md"), EntryKey("b.md")
+	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
 	d := Discovered{
 		Version: SupportedVersion,
 		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
@@ -208,7 +208,7 @@ func TestMergeDismissedVanishedEdgeGone(t *testing.T) {
 }
 
 func TestMergeMissingNodeKeepsLastTitle(t *testing.T) {
-	gone := EntryKey("gone.md")
+	gone := EntryKey("s", "gone.md")
 	m := MapFile{Nodes: []Node{
 		{Key: gone, Type: Entry, Title: "Old title"},
 		{Key: TagKey("go"), Type: Tag, Title: "go"},
@@ -232,7 +232,7 @@ func TestMergeMissingNodeKeepsLastTitle(t *testing.T) {
 }
 
 func TestMergeManualNodesOutsideScopeKept(t *testing.T) {
-	outside := EntryKey("x.md")
+	outside := EntryKey("other", "x.md")
 	m := MapFile{Nodes: []Node{{Key: outside, Type: Entry, Title: "Outside"}}}
 	live := Titles{outside: "Outside"}
 
@@ -248,7 +248,7 @@ func TestMergeManualNodesOutsideScopeKept(t *testing.T) {
 }
 
 func TestMergeAppliesLayout(t *testing.T) {
-	a, b := EntryKey("a.md"), EntryKey("b.md")
+	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
 	d := Discovered{
 		Version: SupportedVersion,
 		Nodes:   []Node{{Key: a, Type: Entry, Title: "A"}, {Key: b, Type: Entry, Title: "B"}},
@@ -328,7 +328,7 @@ func TestMergeManualAloneOverCapWarns(t *testing.T) {
 }
 
 func TestMergeDropsEdgeWithoutEndpoint(t *testing.T) {
-	a := EntryKey("a.md")
+	a := EntryKey("s", "a.md")
 	d := Discovered{Version: SupportedVersion, Nodes: []Node{{Key: a, Type: Entry, Title: "A"}}}
 	m := MapFile{Edges: []Edge{{From: a, To: PlanKey("nowhere"), Kind: KindManual}}}
 
@@ -343,7 +343,7 @@ func TestMergeDropsEdgeWithoutEndpoint(t *testing.T) {
 }
 
 func TestVanishedAnnotatedSkipsExcluded(t *testing.T) {
-	a, b := EntryKey("a.md"), EntryKey("b.md")
+	a, b := EntryKey("s", "a.md"), EntryKey("s", "b.md")
 	id := a + "|" + b + "|link"
 	m := MapFile{
 		Annotations: map[string]string{id: "kept aside"},
@@ -381,7 +381,7 @@ func TestGraphJSONIsCamelCase(t *testing.T) {
 	x, y := 1.5, 2.5
 	g := Graph{
 		Nodes: []GraphNode{
-			{Node: Node{Key: "entry:a", Type: Entry, Title: "A"}, Missing: true, X: &x, Y: &y},
+			{Node: Node{Key: "note:a", Type: Note, Title: "A"}, Missing: true, X: &x, Y: &y},
 		},
 		Edges:    []GraphEdge{{Edge: Edge{From: "a", To: "b", Kind: KindLink}, Annotated: true}},
 		Excluded: []Edge{},

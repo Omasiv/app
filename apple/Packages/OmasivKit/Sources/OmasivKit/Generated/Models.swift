@@ -698,12 +698,14 @@ public struct LibraryStatus: Codable, Equatable, Sendable {
 }
 
 public struct MapScope: Codable, Equatable, Sendable {
-    public let collections: [String]
+    public let notes: Bool
+    public let saved: Bool
     public let tags: [String]
     public let seeds: [String]
 
-    public init(collections: [String], tags: [String], seeds: [String]) {
-        self.collections = collections
+    public init(notes: Bool, saved: Bool, tags: [String], seeds: [String]) {
+        self.notes = notes
+        self.saved = saved
         self.tags = tags
         self.seeds = seeds
     }

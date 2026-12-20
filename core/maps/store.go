@@ -12,17 +12,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // List returns the readable maps, newest first (then by id), with the node count each draws, and a diagnostic for each
 // folder it cannot read. A folder that is not a map id, has no map.yml, has an unsupported version, or whose map.yml names
 // another id is a diagnostic.
-func List(ctx context.Context, snap content.Snapshot) (Listing, error) {
+func List(ctx context.Context, s Store) (Listing, error) {
 	out := Listing{Maps: []Summary{}, Diagnostics: []Diagnostic{}}
-	entries, err := fs.ReadDir(snap.Main, "maps")
+	root, err := s.Root()
+	if err != nil {
+		return out, err
+	}
+	entries, err := fs.ReadDir(root, "maps")
 	if errors.Is(err, fs.ErrNotExist) {
 		return out, nil
 	}
@@ -42,7 +44,7 @@ func List(ctx context.Context, snap content.Snapshot) (Listing, error) {
 			diagnose("folder name is not a map id")
 			continue
 		}
-		f, err := readMapFiles(snap, name)
+		f, err := readMapFiles(ctx, s, name)
 		if errors.Is(err, ErrNotFound) {
 			diagnose("map.yml is missing")
 			continue
@@ -76,8 +78,8 @@ func List(ctx context.Context, snap content.Snapshot) (Listing, error) {
 }
 
 // Get returns one map as drawn, with the live titles of its nodes. A map this build cannot read is ErrReadOnly.
-func Get(ctx context.Context, snap content.Snapshot, id string) (View, error) {
-	f, err := readMapFiles(snap, id)
+func Get(ctx context.Context, s Store, id string) (View, error) {
+	f, err := readMapFiles(ctx, s, id)
 	if err != nil {
 		return View{}, err
 	}
@@ -85,21 +87,23 @@ func Get(ctx context.Context, snap content.Snapshot, id string) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	titles, err := titlesOf(snap)
+	in, err := s.Library(ctx)
 	if err != nil {
 		return View{}, err
 	}
-	return p.view(titles), nil
+	return p.view(in), nil
 }
 
-// Create writes a new map in one publish-branch commit: map.yml, an empty layout.yml, and the first discovered.yml built
-// from the site as it is now. The base is snap, so a branch that moved since it was read is refused. The id is random,
-// and an id already in use is ErrExists.
-func Create(ctx context.Context, t Target, snap content.Snapshot, in NewMap, author repo.Signature, now time.Time) (View, error) {
-	if strings.TrimSpace(in.Title) == "" {
-		in.Title = "Untitled map"
+// Create writes a new map in one commit: map.yml, an empty layout.yml, and the first discovered.yml built
+// from the Library as it is now. The id is random, and an id already in use is ErrExists.
+func Create(ctx context.Context, s Store, next NewMap, now time.Time) (View, error) {
+	if strings.TrimSpace(next.Title) == "" {
+		next.Title = "Untitled map"
 	}
-	scope := normalizeScope(in.Scope)
+	scope := normalizeScope(next.Scope)
+	if len(scope.Sites) > 0 {
+		return View{}, errSites
+	}
 	var idBytes [16]byte
 	if _, err := rand.Read(idBytes[:]); err != nil {
 		return View{}, fmt.Errorf("maps: id: %w", err)
@@ -109,26 +113,30 @@ func Create(ctx context.Context, t Target, snap content.Snapshot, in NewMap, aut
 	if err != nil {
 		return View{}, err
 	}
-	if _, err := fs.Stat(snap.Main, dir); err == nil {
+	if old, err := s.Read(ctx, path.Join(dir, "map.yml")); err != nil {
+		return View{}, err
+	} else if old != nil {
 		return View{}, ErrExists
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	}
+	in, err := s.Library(ctx)
+	if err != nil {
 		return View{}, err
 	}
 	at := now.UTC()
 	m := MapFile{
 		Version: SupportedVersion,
 		ID:      id,
-		Title:   in.Title,
-		Purpose: in.Purpose,
+		Title:   next.Title,
+		Purpose: next.Purpose,
 		Created: at,
 		Updated: at,
 		Scope:   scope,
 	}
-	f, err := encodeLayers(m, Layout{Version: SupportedVersion, Positions: map[string]Position{}}, scope, snap)
+	f, err := encodeLayers(m, Layout{Version: SupportedVersion, Positions: map[string]Position{}}, scope, in)
 	if err != nil {
 		return View{}, err
 	}
-	idx, err := indexBytes(id, f, snap)
+	idx, err := indexBytes(id, f, in)
 	if err != nil {
 		return View{}, err
 	}
@@ -138,21 +146,21 @@ func Create(ctx context.Context, t Target, snap content.Snapshot, in NewMap, aut
 		{Path: path.Join(dir, "discovered.yml"), Content: f.discoveredYML},
 		{Path: path.Join(dir, "index.md"), Content: idx},
 	}
-	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Create map "+in.Title, author); err != nil {
+	if err := s.Commit(changes, "Create map "+next.Title); err != nil {
 		return View{}, err
 	}
-	return viewOfFiles(id, f, snap)
+	return viewOfFiles(id, f, in)
 }
 
-// Delete removes every file of a map in one publish-branch commit. expectedRevision must be the revision the caller
+// Delete removes every file of a map in one commit. expectedRevision must be the revision the caller
 // read; a different one is ErrStale and nothing is removed. Only the raw bytes are needed, so a map this build cannot
-// read can still be deleted. Entries are not touched.
-func Delete(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevision string, author repo.Signature) error {
+// read can still be deleted. Notes and saved items are not touched.
+func Delete(ctx context.Context, s Store, id, expectedRevision string) error {
 	dir, err := mapDir(id)
 	if err != nil {
 		return err
 	}
-	f, err := readMapFiles(snap, id)
+	f, err := readMapFiles(ctx, s, id)
 	if err != nil {
 		return err
 	}
@@ -160,7 +168,11 @@ func Delete(ctx context.Context, t Target, snap content.Snapshot, id, expectedRe
 		return ErrStale
 	}
 	var changes []repo.Change
-	err = fs.WalkDir(snap.Main, dir, func(p string, d fs.DirEntry, err error) error {
+	root, err := s.Root()
+	if err != nil {
+		return err
+	}
+	err = fs.WalkDir(root, dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -175,6 +187,5 @@ func Delete(ctx context.Context, t Target, snap content.Snapshot, id, expectedRe
 	if len(changes) == 0 {
 		return ErrNotFound
 	}
-	_, err = t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Delete map "+id, author)
-	return err
+	return s.Commit(changes, "Delete map "+id)
 }

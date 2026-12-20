@@ -5,9 +5,7 @@ import (
 	"context"
 	"path"
 
-	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Renders is a map drawn as an SVG and a Mermaid flowchart (ADR 0062), with the warnings of each render alone.
@@ -30,9 +28,9 @@ type Export struct {
 	MermaidWarnings []string
 }
 
-// RenderOf draws map id from the site as snap shows it. It writes nothing; it is for saving a copy outside the site.
-func RenderOf(ctx context.Context, snap content.Snapshot, id string) (Renders, error) {
-	f, err := readMapFiles(snap, id)
+// RenderOf draws map id from the Library. It writes nothing; it is for saving a copy outside the Library.
+func RenderOf(ctx context.Context, s Store, id string) (Renders, error) {
+	f, err := readMapFiles(ctx, s, id)
 	if err != nil {
 		return Renders{}, err
 	}
@@ -40,11 +38,11 @@ func RenderOf(ctx context.Context, snap content.Snapshot, id string) (Renders, e
 	if err != nil {
 		return Renders{}, err
 	}
-	titles, err := titlesOf(snap)
+	in, err := s.Library(ctx)
 	if err != nil {
 		return Renders{}, err
 	}
-	v := p.view(titles)
+	v := p.view(in)
 	svg, svgWarnings := RenderSVG(v.Title, v.Graph)
 	mmd, mmdWarnings := RenderMermaid(v.Title, v.Graph)
 	return Renders{
@@ -55,15 +53,15 @@ func RenderOf(ctx context.Context, snap content.Snapshot, id string) (Renders, e
 	}, nil
 }
 
-// ExportMap renders map id and stores the renders as renders/map.svg and renders/map.mmd, in one publish-branch commit,
+// ExportMap renders map id and stores the renders as renders/map.svg and renders/map.mmd, in one commit,
 // "Export map". When both match what is stored, nothing is written. The map's files are not touched, so its revision does
 // not change. A map this build cannot read is ErrReadOnly and is not written.
-func ExportMap(ctx context.Context, t Target, snap content.Snapshot, id string, author repo.Signature) (Export, error) {
+func ExportMap(ctx context.Context, s Store, id string) (Export, error) {
 	dir, err := mapDir(id)
 	if err != nil {
 		return Export{}, err
 	}
-	r, err := RenderOf(ctx, snap, id)
+	r, err := RenderOf(ctx, s, id)
 	if err != nil {
 		return Export{}, err
 	}
@@ -82,7 +80,7 @@ func ExportMap(ctx context.Context, t Target, snap content.Snapshot, id string, 
 		p       string
 		content []byte
 	}{{svgPath, r.SVG}, {mmdPath, r.Mermaid}} {
-		stored, err := readOptional(snap, item.p)
+		stored, err := s.Read(ctx, item.p)
 		if err != nil {
 			return Export{}, err
 		}
@@ -93,7 +91,7 @@ func ExportMap(ctx context.Context, t Target, snap content.Snapshot, id string, 
 	if len(changes) == 0 {
 		return out, nil
 	}
-	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Export map", author); err != nil {
+	if err := s.Commit(changes, "Export map"); err != nil {
 		return Export{}, err
 	}
 	out.Changed = true

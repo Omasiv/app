@@ -12,9 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // Op is one author edit to a map (ADR 0061). Name says which change; each op reads only the fields it needs: Node for
@@ -54,11 +52,10 @@ func knownEdgeKind(k EdgeKind) bool {
 	return false
 }
 
-// creatableNodeType reports whether an author may add a node of type t. Note, saved and reader nodes come from their own
-// slices and are not added by hand here.
+// creatableNodeType reports whether an author may add a node of type t. Reader items cannot be added yet (ADR 0141).
 func creatableNodeType(t NodeType) bool {
 	switch t {
-	case Entry, Tag, URL, Plan:
+	case Note, Saved, Entry, Tag, URL, Plan:
 		return true
 	}
 	return false
@@ -441,15 +438,15 @@ func (st *mapEdit) apply(op Op) error {
 	return invalidOp("unknown op %q", op.Name)
 }
 
-// Edit applies ops in order to map id and commits the result in one publish-branch commit, "Edit map". expectedRevision
+// Edit applies ops in order to map id and commits the result in one commit, "Edit map". expectedRevision
 // must match the map as it is now, or the edit is ErrStale. An invalid op aborts the whole edit with ErrInvalid and writes
 // nothing. An edit that changes nothing makes no commit.
-func Edit(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevision string, ops []Op, author repo.Signature, now time.Time) (View, error) {
+func Edit(ctx context.Context, s Store, id, expectedRevision string, ops []Op, now time.Time) (View, error) {
 	dir, err := mapDir(id)
 	if err != nil {
 		return View{}, err
 	}
-	f, err := readMapFiles(snap, id)
+	f, err := readMapFiles(ctx, s, id)
 	if err != nil {
 		return View{}, err
 	}
@@ -459,6 +456,10 @@ func Edit(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevi
 	}
 	if p.revision != expectedRevision {
 		return View{}, ErrStale
+	}
+	in, err := s.Library(ctx)
+	if err != nil {
+		return View{}, err
 	}
 	st := mapEdit{m: p.m, l: p.l}
 	st.m.Nodes = append([]Node(nil), p.m.Nodes...)
@@ -503,9 +504,9 @@ func Edit(ctx context.Context, t Target, snap content.Snapshot, id, expectedRevi
 		next.layoutYML = layoutYML
 	}
 	if len(changes) > 0 {
-		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), changes, "Edit map", author); err != nil {
+		if err := s.Commit(changes, "Edit map"); err != nil {
 			return View{}, err
 		}
 	}
-	return viewOfFiles(id, next, snap)
+	return viewOfFiles(id, next, in)
 }

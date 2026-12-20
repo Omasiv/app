@@ -12,8 +12,12 @@ func TestRenderIndexIsDeterministicAndLinksNotes(t *testing.T) {
 		Title:   "Spring series",
 		Purpose: "Plan the spring posts.",
 		Scope: Scope{
-			Collections: []string{"posts", "notes"},
-			Tags:        []string{"go", "rust"},
+			Sites: []SiteScope{
+				{SiteID: "blog", Collections: []string{"posts", "notes"}},
+				{SiteID: "docs"},
+			},
+			Library: LibraryScope{Notes: true, Saved: true},
+			Tags:    []string{"go", "rust"},
 		},
 	}
 	g := Graph{Nodes: []GraphNode{
@@ -31,7 +35,9 @@ func TestRenderIndexIsDeterministicAndLinksNotes(t *testing.T) {
 	for _, want := range []string{
 		"# Spring series\n",
 		"Plan the spring posts.",
-		"This map draws from collections posts, notes; tags go, rust.",
+		"site blog (collections posts, notes); site docs (all collections); library notes and saved items; tags go, rust.",
+		"library notes and saved items",
+		"tags go, rust",
 		"- [First](../../notes/aaaa.md)\n- [Second \\[draft\\]](../../notes/bbbb.md)\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -48,7 +54,7 @@ func TestRenderIndexEmptyMap(t *testing.T) {
 	if !strings.HasPrefix(out, "# Untitled map\n") {
 		t.Fatalf("empty title: %q", out)
 	}
-	if !strings.Contains(out, "draws from every collection") ||
+	if !strings.Contains(out, "draws from nothing") ||
 		!strings.Contains(out, "No notes on this map yet.") {
 		t.Fatalf("empty map: %q", out)
 	}

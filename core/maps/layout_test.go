@@ -31,8 +31,8 @@ func sampleLayout() Layout {
 	return Layout{
 		Version: SupportedVersion,
 		Positions: map[string]Position{
-			TagKey("go"):           {X: 10, Y: -4.5},
-			EntryKey("posts/a.md"): {X: 120, Y: 40},
+			TagKey("go"):                                {X: 10, Y: -4.5},
+			EntryKey("blog", "posts/a.md"):              {X: 120, Y: 40},
 			PlanKey("0123456789abcdef0123456789abcdef"): {X: -30, Y: 0},
 		},
 		View: CanvasView{X: 5, Y: 6, Zoom: 1.25},
@@ -59,7 +59,7 @@ func TestEncodeLayoutSortsKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys := []string{
-		EntryKey("posts/a.md"),
+		EntryKey("blog", "posts/a.md"),
 		PlanKey("0123456789abcdef0123456789abcdef"),
 		TagKey("go"),
 	}

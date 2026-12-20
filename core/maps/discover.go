@@ -9,9 +9,11 @@ import (
 	"strings"
 )
 
-// EntryInput is one entry of the site as discovery sees it. Links and Relations hold entry paths, or full entry keys
-// ("entry:<path>"). External holds raw URLs the entry cites.
+// EntryInput is one site entry as discovery sees it. Links and Relations hold
+// entry paths within SiteID, or full entry keys ("entry:<siteId>:<path>") to
+// reach another site. External holds raw URLs cited by the entry.
 type EntryInput struct {
+	SiteID     string
 	Path       string
 	Title      string
 	Collection string
@@ -21,26 +23,54 @@ type EntryInput struct {
 	Relations  []string
 }
 
-// Inputs is everything discovery may read: the entries of the site.
-type Inputs struct {
-	Entries []EntryInput
+// NoteInput is one Library note. Links holds note ids; URLs holds raw URLs.
+type NoteInput struct {
+	ID    string
+	Title string
+	Tags  []string
+	Links []string
+	URLs  []string
 }
 
-// Discover builds the discovered layer of a map from its scope and the site's entries. Output does not depend on the
-// order of the inputs. It is a pure function: no I/O.
+// SavedInput is one saved Library item.
+type SavedInput struct {
+	ID    string
+	Title string
+	URL   string
+	Tags  []string
+}
+
+// Inputs is everything discovery may read. core/api fills it from sites and
+// the Library.
+type Inputs struct {
+	Entries []EntryInput
+	Notes   []NoteInput
+	Saved   []SavedInput
+}
+
+// Discover builds the discovered layer of a map from scope and inputs. Output
+// does not depend on the order of the inputs. It is a pure function: no I/O.
 func Discover(scope Scope, in Inputs) Discovered {
 	entries := normalizeEntries(in.Entries)
+	notes := normalizeNotes(in.Notes)
+	saved := normalizeSaved(in.Saved)
 
-	// Scope first: the digest covers exactly the entries scope lets discovery read.
-	var scoped []EntryInput
+	// Scope first: the digest covers exactly what scope lets discovery read.
+	var scoped Inputs
 	for _, e := range entries {
-		if inCollections(scope.Collections, e.Collection) {
-			scoped = append(scoped, e)
+		if inSites(scope.Sites, e.SiteID, e.Collection) {
+			scoped.Entries = append(scoped.Entries, e)
 		}
 	}
-	digest := digestInputs(Inputs{Entries: scoped})
+	if scope.Library.Notes {
+		scoped.Notes = notes
+	}
+	if scope.Library.Saved {
+		scoped.Saved = saved
+	}
+	digest := digestInputs(scoped)
 
-	// Tags and seeds decide what is drawn. Seeds bypass the tag filter.
+	// Tag filter and seeds decide what is drawn. Seeds bypass the tag filter.
 	wantTags := make(map[string]bool, len(scope.Tags))
 	for _, t := range scope.Tags {
 		if name := tagName(t); name != "" {
@@ -72,23 +102,54 @@ func Discover(scope Scope, in Inputs) Discovered {
 		edges[e.ID()] = e
 	}
 
-	var included []EntryInput
-	for _, e := range scoped {
-		key := EntryKey(e.Path)
+	var incEntries []EntryInput
+	entryKeys := map[string]bool{}
+	for _, e := range scoped.Entries {
+		key := EntryKey(e.SiteID, e.Path)
 		if !pass(key, e.Tags) {
 			continue
 		}
-		included = append(included, e)
+		incEntries = append(incEntries, e)
+		entryKeys[key] = true
 		nodes[key] = Node{Key: key, Type: Entry, Title: e.Title}
 	}
+	var incNotes []NoteInput
+	for _, n := range scoped.Notes {
+		key := NoteKey(n.ID)
+		if !pass(key, n.Tags) {
+			continue
+		}
+		incNotes = append(incNotes, n)
+		nodes[key] = Node{Key: key, Type: Note, Title: n.Title}
+	}
+	var incSaved []SavedInput
+	savedByURL := map[string]string{}
+	for _, s := range scoped.Saved {
+		key := SavedKey(s.ID)
+		if !pass(key, s.Tags) {
+			continue
+		}
+		incSaved = append(incSaved, s)
+		nodes[key] = Node{Key: key, Type: Saved, Title: s.Title, URL: s.URL}
+		if s.URL != "" {
+			if _, dup := savedByURL[URLKey(s.URL)]; !dup {
+				savedByURL[URLKey(s.URL)] = key
+			}
+		}
+	}
 
-	// citeURL links the citing node to the url node of the cited address.
+	// citeURL links the citing node to the saved item with the same URL, or
+	// to a url node created for the cited URL.
 	citeURL := func(from, raw string) {
 		raw = strings.TrimSpace(raw)
 		if raw == "" {
 			return
 		}
 		urlKey := URLKey(raw)
+		if saved, ok := savedByURL[urlKey]; ok {
+			addEdge(Edge{From: from, To: saved, Kind: KindLink, Reason: "cites this saved URL"})
+			return
+		}
 		if _, ok := nodes[urlKey]; !ok {
 			nodes[urlKey] = Node{Key: urlKey, Type: URL, Title: raw, URL: raw}
 		}
@@ -96,29 +157,64 @@ func Discover(scope Scope, in Inputs) Discovered {
 	}
 
 	// entryRef resolves a link or relation value to an entry key.
-	entryRef := func(ref string) string {
+	entryRef := func(siteID, ref string) string {
 		if strings.HasPrefix(ref, "entry:") {
 			return ref
 		}
-		return EntryKey(ref)
+		return EntryKey(siteID, ref)
 	}
 
-	for _, e := range included {
-		from := EntryKey(e.Path)
+	for _, e := range incEntries {
+		from := EntryKey(e.SiteID, e.Path)
 		for _, l := range e.Links {
-			addEdge(Edge{From: from, To: entryRef(l), Kind: KindLink, Reason: "links to this entry"})
+			addEdge(
+				Edge{
+					From:   from,
+					To:     entryRef(e.SiteID, l),
+					Kind:   KindLink,
+					Reason: "links to this entry",
+				},
+			)
 		}
 		for _, r := range e.Relations {
-			addEdge(Edge{From: from, To: entryRef(r), Kind: KindRelation, Reason: "relation field points here"})
+			addEdge(
+				Edge{
+					From:   from,
+					To:     entryRef(e.SiteID, r),
+					Kind:   KindRelation,
+					Reason: "relation field points here",
+				},
+			)
 		}
 		for _, u := range e.External {
 			citeURL(from, u)
 		}
 		addTagEdges(from, e.Tags, addEdge, nodes)
 	}
+	for _, n := range incNotes {
+		from := NoteKey(n.ID)
+		for _, l := range n.Links {
+			addEdge(
+				Edge{
+					From:   from,
+					To:     NoteKey(l),
+					Kind:   KindNoteLink,
+					Reason: "note links to this note",
+				},
+			)
+		}
+		for _, u := range n.URLs {
+			citeURL(from, u)
+		}
+		addTagEdges(from, n.Tags, addEdge, nodes)
+	}
+	for _, s := range incSaved {
+		addTagEdges(SavedKey(s.ID), s.Tags, addEdge, nodes)
+	}
 
-	// Edges may point at nodes that were never drawn (out of scope, filtered out, deleted). Those are dropped here, along
-	// with any edge touching a node the cap removes.
+	// Edges may point at nodes that were never drawn (out-of-scope or
+	// filtered-out entries, missing notes). Those are dropped here, along with
+	// any edge touching a node the cap removes.
 	keys := make([]string, 0, len(nodes))
 	for k := range nodes {
 		keys = append(keys, k)
@@ -126,8 +222,8 @@ func Discover(scope Scope, in Inputs) Discovered {
 	sort.Strings(keys)
 	truncated := len(keys) > MaxNodes
 	if truncated {
-		// Seeds are always kept (first in key order if there are too many), then the rest of the room goes to the other
-		// keys in key order.
+		// Seeds are always kept (first in key order if there are too many),
+		// then the rest of the room goes to the other keys in key order.
 		picked := make([]string, 0, MaxNodes)
 		chosen := make(map[string]bool, MaxNodes)
 		for _, k := range keys {
@@ -167,8 +263,8 @@ func Discover(scope Scope, in Inputs) Discovered {
 	}
 }
 
-// addTagEdges draws one tag edge per tag from an item to its tag node, and creates the tag node. Tags are shared nodes,
-// so there are no item-to-item edges.
+// addTagEdges draws one tag edge per tag from an item to its tag node, and
+// creates the tag node. Tags are shared nodes, so no item-to-item edges.
 func addTagEdges(from string, tags []string, addEdge func(Edge), nodes map[string]Node) {
 	for _, t := range tags {
 		name := tagName(t)
@@ -188,21 +284,26 @@ func tagName(tag string) string {
 	return strings.ToLower(strings.TrimSpace(tag))
 }
 
-// inCollections reports whether an entry of collection is in scope. An empty list means every collection.
-func inCollections(collections []string, collection string) bool {
-	if len(collections) == 0 {
-		return true
-	}
-	for _, c := range collections {
-		if c == collection {
+// inSites reports whether an entry in collection of siteID is in scope.
+func inSites(sites []SiteScope, siteID, collection string) bool {
+	for _, s := range sites {
+		if s.SiteID != siteID {
+			continue
+		}
+		if len(s.Collections) == 0 {
 			return true
+		}
+		for _, c := range s.Collections {
+			if c == collection {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-// normalizeEntries returns entries with sorted, de-duplicated lists, in a canonical order that does not depend on the
-// input order.
+// normalizeEntries returns entries with sorted, de-duplicated lists, in a
+// canonical order that does not depend on the input order.
 func normalizeEntries(in []EntryInput) []EntryInput {
 	out := make([]EntryInput, 0, len(in))
 	for _, e := range in {
@@ -212,11 +313,32 @@ func normalizeEntries(in []EntryInput) []EntryInput {
 		e.Relations = uniqueSorted(e.Relations)
 		out = append(out, e)
 	}
-	return canonicalItems(out, func(e EntryInput) string { return EntryKey(e.Path) })
+	return canonicalItems(out, func(e EntryInput) string { return EntryKey(e.SiteID, e.Path) })
 }
 
-// canonicalItems orders items by key, then by their JSON form, and keeps the first of each key. Duplicate keys therefore
-// resolve the same way for any input order.
+func normalizeNotes(in []NoteInput) []NoteInput {
+	out := make([]NoteInput, 0, len(in))
+	for _, n := range in {
+		n.Tags = uniqueSorted(n.Tags)
+		n.Links = uniqueSorted(n.Links)
+		n.URLs = uniqueSorted(n.URLs)
+		out = append(out, n)
+	}
+	return canonicalItems(out, func(n NoteInput) string { return NoteKey(n.ID) })
+}
+
+func normalizeSaved(in []SavedInput) []SavedInput {
+	out := make([]SavedInput, 0, len(in))
+	for _, s := range in {
+		s.Tags = uniqueSorted(s.Tags)
+		out = append(out, s)
+	}
+	return canonicalItems(out, func(s SavedInput) string { return SavedKey(s.ID) })
+}
+
+// canonicalItems orders items by key, then by their JSON form, and keeps the
+// first of each key. Duplicate keys therefore resolve the same way for any
+// input order.
 func canonicalItems[T any](items []T, key func(T) string) []T {
 	type keyed struct {
 		key, full string
@@ -259,7 +381,8 @@ func uniqueSorted(ss []string) []string {
 	return out
 }
 
-// digestInputs returns the hex SHA-256 of the canonical JSON of inputs, which must already be normalized.
+// digestInputs returns the hex sha256 of the canonical JSON of inputs, which
+// must already be normalized.
 func digestInputs(in Inputs) string {
 	// Plain data with string fields: Marshal cannot fail.
 	buf, _ := json.Marshal(in)
