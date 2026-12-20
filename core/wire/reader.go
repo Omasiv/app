@@ -25,11 +25,13 @@ type ReaderSource struct {
 
 // ReaderItem is one post as the device keeps it. Content is Markdown; Summary is plain text.
 type ReaderItem struct {
-	ID        string   `json:"id"`
-	SourceID  string   `json:"sourceId"`
-	Title     string   `json:"title"`
-	URL       string   `json:"url"`
-	Author    string   `json:"author"`
+	ID       string `json:"id"`
+	SourceID string `json:"sourceId"`
+	Title    string `json:"title"`
+	URL      string `json:"url"`
+	Author   string `json:"author"`
+	// BoostedBy is who passed the post on; "" when its author's own post was followed.
+	BoostedBy string   `json:"boostedBy"`
 	Published string   `json:"published"`
 	Summary   string   `json:"summary"`
 	Content   string   `json:"content"`
@@ -75,6 +77,16 @@ type ReaderOutcome struct {
 	Title       string `json:"title"`
 	SiteURL     string `json:"siteUrl"`
 	Error       string `json:"error"`
+}
+
+// ReaderFollowing is what refreshing a source that needs an account did (ADR 0157). SignIn says that the account has to sign in again
+// first. Account and Secret are a Bluesky session as it is now, which the shell saves in place of the one it passed, also when there
+// is an error: a session's refresh works once. Both are "" when there is nothing to save.
+type ReaderFollowing struct {
+	Outcome ReaderOutcome `json:"outcome"`
+	SignIn  bool          `json:"signIn"`
+	Account string        `json:"account"`
+	Secret  string        `json:"secret"`
 }
 
 // ReaderCandidate is a source that discovery found for what the author typed. Kind and URL are what to subscribe to.

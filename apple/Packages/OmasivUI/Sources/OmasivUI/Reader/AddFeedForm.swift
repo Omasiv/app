@@ -6,7 +6,9 @@ import UniformTypeIdentifiers
 /// address, and the user chooses when it has more than one.
 struct AddFeedForm: View {
     let reader: ReaderModel
-    let onAdded: () -> Void
+    /// The accounts whose people can be followed here.
+    let following: [ReaderCandidate]
+    let onAdded: (ReaderPlace) -> Void
 
     @State private var address = ""
     /// What was found at `address`, when there is something to choose.
@@ -51,7 +53,7 @@ struct AddFeedForm: View {
         @ViewBuilder
         private var content: some View {
             if let opened {
-                FeedListForm(reader: reader, list: opened.list, onBack: { self.opened = nil }, onFollowed: finish)
+                FeedListForm(reader: reader, list: opened.list, onBack: { self.opened = nil }, onFollowed: { finish() })
             } else {
                 form
             }
@@ -109,6 +111,19 @@ struct AddFeedForm: View {
                 .listRowBackground(Palette.sunk)
                 .disabled(busy)
             }
+            if address.trimmed.isEmpty, !following.isEmpty {
+                Section {
+                    ForEach(following, id: \.url) { feed in
+                        Button(feed.title, systemImage: "person.2") { Task { await follow(feed) } }
+                    }
+                } header: {
+                    Text("People you follow")
+                } footer: {
+                    Text("Posts from everyone the account follows, in a list of their own. They don't count as unread.")
+                }
+                .listRowBackground(Palette.sunk)
+                .disabled(busy)
+            }
             if address.trimmed.isEmpty {
                 Section {
                     Button("Import from a file", systemImage: "square.and.arrow.down") { isImporting = true }
@@ -144,7 +159,7 @@ struct AddFeedForm: View {
             .frame(height: 460)
         #else
             .navigationDestination(item: $opened) { choice in
-                FeedListForm(reader: reader, list: choice.list, onBack: {}, onFollowed: finish)
+                FeedListForm(reader: reader, list: choice.list, onBack: {}, onFollowed: { finish() })
             }
         #endif
         .formSheet(
@@ -172,9 +187,20 @@ struct AddFeedForm: View {
         return !text.contains(where: \.isWhitespace) && text.contains { $0 == "." || $0 == ":" }
     }
 
-    private func finish() {
-        onAdded()
+    private func finish(_ place: ReaderPlace = .everything) {
+        onAdded(place)
         dismiss()
+    }
+
+    private func follow(_ feed: ReaderCandidate) async {
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            finish(.feed(try await reader.follow(feed)))
+        } catch {
+            problem = Self.describe(error)
+        }
     }
 
     private func add() async {

@@ -40,21 +40,28 @@ func Refresh(
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			out[i] = refreshOne(ctx, st, f, s, now)
+			out[i] = refreshOne(ctx, st, f, s, now, FirstPosts, func(v Validators, _ time.Time) (Result, error) {
+				return f.Fetch(ctx, s, v)
+			})
 		}()
 	}
 	wg.Wait()
 	return out
 }
 
-func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.Time) Outcome {
+// refreshOne keeps what fetch gets, given what the last one left and when that was. The first one keeps the newest posts, as many as
+// first says.
+func refreshOne(
+	ctx context.Context, st *Store, f *Fetcher, s Source, now time.Time, first int,
+	fetch func(v Validators, last time.Time) (Result, error),
+) Outcome {
 	o := Outcome{Source: s}
 	prev, err := st.State(s.ID)
 	if err != nil {
 		o.Err = err
 		return o
 	}
-	res, err := f.Fetch(ctx, s, prev.Validators)
+	res, err := fetch(prev.Validators, prev.LastFetch)
 	if err != nil {
 		prev.LastError, prev.ErrorStatus = err.Error(), 0
 		if prev.FailingSince.IsZero() {
@@ -77,7 +84,7 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 		items := res.Items
 		if prev.LastFetch.IsZero() {
 			// A feed's first read keeps only its newest posts, not the whole back catalogue.
-			items = Newest(items, 0)
+			items = Newest(items, first)
 			for _, item := range items {
 				if prev.FirstFetchCutoff.IsZero() || item.Published.Before(prev.FirstFetchCutoff) {
 					prev.FirstFetchCutoff = item.Published

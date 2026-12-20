@@ -177,7 +177,7 @@ func ReaderFollowMoves(dataDir, idsJSON string) *Reply {
 
 // ReaderRefresh fetches sources and returns what each did. idsJSON is a JSON array of source ids, which are always
 // fetched; "" or "[]" means refreshing everything, which fetches only the sources that are due. A source that fails keeps its items and records its error; one failure never fails
-// the refresh. Sources this build does not fetch come back with an error.
+// the refresh. Sources this build does not fetch come back with an error. Those that need an account are left to ReaderRefreshFollowing.
 func ReaderRefresh(dataDir, idsJSON string) *Reply {
 	r, err := subscriptions.Open(dataDir, repo.Options{})
 	if err != nil {
@@ -203,7 +203,7 @@ func ReaderRefresh(dataDir, idsJSON string) *Reply {
 		}
 	} else {
 		for _, s := range sources {
-			if containsString(ids, s.ID) {
+			if containsString(ids, s.ID) && !s.Kind.NeedsAccount() {
 				chosen = append(chosen, s)
 			}
 		}
@@ -214,15 +214,19 @@ func ReaderRefresh(dataDir, idsJSON string) *Reply {
 	}
 	out := []wire.ReaderOutcome{}
 	for _, o := range outcomes {
-		row := wire.ReaderOutcome{
-			SourceID: o.Source.ID, Added: o.Added, NotModified: o.NotModified, Title: o.Title, SiteURL: o.SiteURL,
-		}
-		if o.Err != nil {
-			row.Error = o.Err.Error()
-		}
-		out = append(out, row)
+		out = append(out, readerOutcomeWire(o))
 	}
 	return &Reply{Value: encode(out)}
+}
+
+func readerOutcomeWire(o reader.Outcome) wire.ReaderOutcome {
+	row := wire.ReaderOutcome{
+		SourceID: o.Source.ID, Added: o.Added, NotModified: o.NotModified, Title: o.Title, SiteURL: o.SiteURL,
+	}
+	if o.Err != nil {
+		row.Error = o.Err.Error()
+	}
+	return row
 }
 
 // ReaderItems lists a source's items on this device, newest first, with their read marks.
@@ -241,7 +245,7 @@ func ReaderItems(dataDir, sourceID string) *Reply {
 func readerItemWire(v reader.ItemView) wire.ReaderItem {
 	it := v.Item
 	row := wire.ReaderItem{
-		ID: it.ID, SourceID: it.SourceID, Title: it.Title, URL: it.URL, Author: it.Author,
+		ID: it.ID, SourceID: it.SourceID, Title: it.Title, URL: it.URL, Author: it.Author, BoostedBy: it.BoostedBy,
 		Summary: it.Summary, Content: it.Content, Comments: it.Comments, Tags: nonNilStrings(it.Tags),
 		Image: it.Image, Read: v.Read,
 	}

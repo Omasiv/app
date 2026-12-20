@@ -1709,6 +1709,7 @@ public struct ReaderItem: Codable, Equatable, Sendable {
     public let title: String
     public let url: String
     public let author: String
+    public let boostedBy: String
     public let published: String
     public let summary: String
     public let content: String
@@ -1718,12 +1719,13 @@ public struct ReaderItem: Codable, Equatable, Sendable {
     public let read: Bool
     public let enclosure: ReaderEnclosure
 
-    public init(id: String, sourceId: String, title: String, url: String, author: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool, enclosure: ReaderEnclosure) {
+    public init(id: String, sourceId: String, title: String, url: String, author: String, boostedBy: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool, enclosure: ReaderEnclosure) {
         self.id = id
         self.sourceId = sourceId
         self.title = title
         self.url = url
         self.author = author
+        self.boostedBy = boostedBy
         self.published = published
         self.summary = summary
         self.content = content
@@ -1790,6 +1792,20 @@ public struct ReaderOutcome: Codable, Equatable, Sendable {
         self.title = title
         self.siteUrl = siteUrl
         self.error = error
+    }
+}
+
+public struct ReaderFollowing: Codable, Equatable, Sendable {
+    public let outcome: ReaderOutcome
+    public let signIn: Bool
+    public let account: String
+    public let secret: String
+
+    public init(outcome: ReaderOutcome, signIn: Bool, account: String, secret: String) {
+        self.outcome = outcome
+        self.signIn = signIn
+        self.account = account
+        self.secret = secret
     }
 }
 

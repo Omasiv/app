@@ -36,6 +36,9 @@ var opmlType = map[Kind]string{
 	KindFeed:     "rss",
 	KindBluesky:  "bluesky",
 	KindStandard: "standard-site",
+
+	KindBlueskyFollowing:   "bluesky-following",
+	KindFediverseFollowing: "fediverse-following",
 }
 
 // ReadOPML reads subscriptions. A top-level outline with children is a folder; deeper nesting
@@ -56,6 +59,10 @@ func ReadOPML(r io.Reader) ([]Source, error) {
 				kind = KindBluesky
 			case "standard-site":
 				kind = KindStandard
+			case "bluesky-following":
+				kind = KindBlueskyFollowing
+			case "fediverse-following":
+				kind = KindFediverseFollowing
 			}
 			s := NewSource(kind, o.XMLURL, name)
 			s.SiteURL, s.Folder = strings.TrimSpace(o.HTMLURL), folder

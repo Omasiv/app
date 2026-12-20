@@ -22,6 +22,7 @@ struct PostView: View {
 
     private var reading: ReadingStyle { model.appearance.reading }
     private var feed: ReaderSource? { model.reader.feed(post.feed) }
+    private var isFollowing: Bool { feed?.isFollowing == true }
     private var feedName: String { feed.map(ReaderModel.name) ?? "" }
     /// The list knows of a mark that was made after this was opened.
     private var isRead: Bool { model.reader.posts?.first { $0.id == post.id }?.read ?? true }
@@ -62,7 +63,7 @@ struct PostView: View {
                 }
             } marks: {
                 if let item, layoutTarget.hasWideBar {
-                    markButton
+                    if !isFollowing { markButton }
                     wholePageButton(item)
                 }
             } more: {
@@ -71,6 +72,9 @@ struct PostView: View {
             }
         }
     }
+
+    /// The page with more of the post. A post of someone the user follows is all here.
+    private func page(_ item: ReaderItem) -> URL? { isFollowing ? nil : PostText.page(item) }
 
     private func openButton(_ url: URL) -> some View {
         Button("Open the page", systemImage: "safari") { openURL(url) }.help("Open the page in the browser")
@@ -87,7 +91,7 @@ struct PostView: View {
 
     @ViewBuilder
     private func wholePageButton(_ item: ReaderItem) -> some View {
-        if PostText.page(item) != nil {
+        if page(item) != nil {
             Button("Read the whole page here", systemImage: "doc.plaintext") { Task { await fetchPage(item) } }
                 .help("Read the whole page here")
                 .disabled(isFetching || isWholePage)
@@ -99,7 +103,7 @@ struct PostView: View {
         Menu {
             if !layoutTarget.hasWideBar {
                 if let url = SavedRow.webURL(item.url) { openButton(url) }
-                markButton
+                if !isFollowing { markButton }
                 wholePageButton(item)
             }
             if let url = SavedRow.webURL(item.comments) {
@@ -124,7 +128,7 @@ struct PostView: View {
             problem = nil
             if !found.read, Episode(found, feed: "") == nil { Task { await model.reader.setRead(post, true) } }
             if model.savedItems == nil { await model.readLibrary() }
-            if feed?.readable == true, PostText.page(found) != nil { await fetchPage(found) }
+            if feed?.readable == true, page(found) != nil { await fetchPage(found) }
         } catch {
             guard !Task.isCancelled else { return }
             problem =
@@ -140,7 +144,7 @@ struct PostView: View {
     }
 
     private func fetchPage(_ item: ReaderItem) async {
-        guard !isFetching, let page = PostText.page(item) else { return }
+        guard !isFetching, let page = page(item) else { return }
         isFetching = true
         actionProblem = nil
         defer { isFetching = false }
@@ -156,7 +160,7 @@ struct PostView: View {
     private func header(_ item: ReaderItem) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title.isEmpty ? feedName : item.title)
+                Text([item.title, isFollowing ? item.author : "", feedName].first { !$0.isEmpty } ?? "")
                     .font(.title.weight(.bold))
                     .foregroundStyle(Palette.text)
                     .accessibilityAddTraits(.isHeader)
@@ -169,7 +173,10 @@ struct PostView: View {
 
     private func details(_ item: ReaderItem) -> String {
         let name = item.title.isEmpty || item.author == feedName ? "" : feedName
-        return [name, item.author, SavedRow.day(item.published, now: Date()), PostText.minutes(text)]
+        // The writer of a followed post is its heading.
+        let author = isFollowing && item.title.isEmpty ? "" : item.author
+        let boost = item.boostedBy.isEmpty ? "" : "Boosted by \(item.boostedBy)"
+        return [name, author, boost, SavedRow.day(item.published, now: Date()), PostText.minutes(text)]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
@@ -216,7 +223,7 @@ struct PostView: View {
                 Text("Reading the page").foregroundStyle(Palette.muted)
             }
             .accessibilityElement(children: .combine)
-        } else if !isWholePage, PostText.page(item) != nil, !PostText.isPicture(segments),
+        } else if !isWholePage, page(item) != nil, !PostText.isPicture(segments),
             PostText.words(text) <= PostText.shortText
         {
             Button("Read the whole page here") { Task { await fetchPage(item) } }.pillStyle()

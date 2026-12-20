@@ -121,7 +121,7 @@ final class ServiceSignIn {
         try Task.checkCancellation()
         if let again, again.identity != got.did { throw otherAccount() }
         #if DEBUG
-            Self.logScope(got.metadata)
+            Self.logScope(got.credentials)
         #endif
         phase = .saving
         return .done(
@@ -133,9 +133,10 @@ final class ServiceSignIn {
     }
 
     #if DEBUG
-        /// What Bluesky allowed, which can be less than what was asked for. The metadata has no secret.
-        private static func logScope(_ metadata: String) {
-            let fields = try? JSONSerialization.jsonObject(with: Data(metadata.utf8)) as? [String: Any]
+        /// What Bluesky allowed, which can be less than what was asked for. Nothing else of the credentials is
+        /// logged.
+        private static func logScope(_ credentials: String) {
+            let fields = try? JSONSerialization.jsonObject(with: Data(credentials.utf8)) as? [String: Any]
             let scope = fields?["Scope"] as? String ?? "unknown"
             Logger(subsystem: "com.omasiv.app", category: "sign-in").notice(
                 "Bluesky allowed: \(scope, privacy: .public)")

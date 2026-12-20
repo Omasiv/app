@@ -31,11 +31,12 @@ type Schedule struct {
 	Next time.Time
 }
 
-// ScheduleOf works out the schedule of sources at now, reading each source's fetch state from st.
+// ScheduleOf works out the schedule of sources at now, reading each source's fetch state from st. One that needs an
+// account is not in it.
 func ScheduleOf(sources []Source, st *Store, now time.Time) (Schedule, error) {
 	out := Schedule{Due: []string{}}
 	for _, s := range sources {
-		if s.Paused {
+		if s.Paused || s.Kind.NeedsAccount() {
 			continue
 		}
 		state, err := st.State(s.ID)

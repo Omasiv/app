@@ -31,6 +31,9 @@ const (
 
 // Server is the fake. Safe for concurrent use.
 type Server struct {
+	// Timeline is the JSON that app.bsky.feed.getTimeline answers with. "" refuses it, as for a sign-in without the permission.
+	Timeline string
+
 	mu sync.Mutex
 
 	nonce      string
@@ -328,6 +331,13 @@ func (f *Server) handleXRPC(w http.ResponseWriter, r *http.Request, writeJSON fu
 		f.records[uri] = body.Record
 		w.Header().Set("DPoP-Nonce", f.nonce)
 		writeJSON(200, map[string]string{"uri": uri, "cid": "bafy" + rkey})
+	case "app.bsky.feed.getTimeline":
+		if f.Timeline == "" {
+			writeJSON(403, map[string]string{"error": "ScopeMissingError"})
+			return
+		}
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		writeJSON(200, json.RawMessage(f.Timeline))
 	case "com.atproto.repo.getRecord":
 		uri := recordURI(r.URL.Query().Get("repo"), r.URL.Query().Get("collection"), r.URL.Query().Get("rkey"))
 		v, ok := f.records[uri]

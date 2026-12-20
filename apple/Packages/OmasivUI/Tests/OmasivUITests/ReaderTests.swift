@@ -10,10 +10,11 @@ import UniformTypeIdentifiers
 func feed(
     _ id: String, _ title: String = "", folder: String = "", unread: Int64 = 0, error: String = "",
     supported: Bool = true, paused: Bool = false, readable: Bool = false,
-    every: Int64 = 0, icon: String = "", movedTo: String = ""
+    every: Int64 = 0, icon: String = "", movedTo: String = "",
+    kind: String = "feed", url: String? = nil
 ) -> ReaderSource {
     ReaderSource(
-        id: id, kind: "feed", url: "https://\(id).example/feed", title: title, siteUrl: "", folder: folder,
+        id: id, kind: kind, url: url ?? "https://\(id).example/feed", title: title, siteUrl: "", folder: folder,
         paused: paused,
         readable: readable, everyMinutes: every, supported: supported, unread: unread, lastFetch: "", lastError: error,
         errorStatus: 0,
@@ -23,11 +24,12 @@ func feed(
 func post(
     _ id: String, _ feed: String = "a", title: String = "Title", at published: String = "2026-12-20T08:00:00Z",
     url: String = "https://a.example/post", summary: String = "", content: String = "", comments: String = "",
-    image: String = "", read: Bool = false,
+    image: String = "", read: Bool = false, boostedBy: String = "",
     enclosure: ReaderEnclosure = ReaderEnclosure(url: "", type: "", seconds: 0, image: "")
 ) -> ReaderItem {
     ReaderItem(
-        id: id, sourceId: feed, title: title, url: url, author: "", published: published, summary: summary,
+        id: id, sourceId: feed, title: title, url: url, author: "", boostedBy: boostedBy, published: published,
+        summary: summary,
         content: content, comments: comments, tags: [], image: image, read: read, enclosure: enclosure)
 }
 
@@ -60,7 +62,8 @@ actor FakeReader: ReaderKeeper {
             return feed(
                 source.id, source.title, folder: source.folder, unread: Int64(unread), error: source.lastError,
                 supported: source.supported, paused: source.paused, readable: source.readable,
-                every: source.everyMinutes, icon: source.icon, movedTo: source.movedTo)
+                every: source.everyMinutes, icon: source.icon, movedTo: source.movedTo,
+                kind: source.kind, url: source.url)
         }
     }
     func posts(_ query: ReaderPostQuery) async throws -> ReaderPostList {
@@ -94,6 +97,17 @@ actor FakeReader: ReaderKeeper {
         kept += arriving
         arriving = []
     }
+    /// The session that the service renewed, if it did.
+    var renewed: (account: String, secret: String)?
+    var signIn = false
+    func refreshFollowing(_ id: String, account: String, secret: String) async throws -> ReaderFollowing {
+        try ask("following \(id) \(account) \(secret)")
+        _ = await gate.pass()
+        if !signIn { kept += arriving.filter { $0.sourceId == id } }
+        return ReaderFollowing(
+            outcome: ReaderOutcome(sourceId: id, added: 0, notModified: false, title: "", siteUrl: "", error: ""),
+            signIn: signIn, account: renewed?.account ?? "", secret: renewed?.secret ?? "")
+    }
     func article(_ url: String) async throws -> ReaderArticle {
         try ask("article")
         return ReaderArticle(url: url, title: "", byline: "", site: "", markdown: "The whole page")
@@ -108,7 +122,7 @@ actor FakeReader: ReaderKeeper {
     }
     func addFeed(_ found: ReaderCandidate) async throws -> ReaderSource {
         try ask("add \(found.url)")
-        let added = feed("new", found.title)
+        let added = feed("new", found.title, kind: found.kind, url: found.url)
         sources.append(added)
         return added
     }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,6 +85,8 @@ func (f *fake) UploadMedia(_ context.Context, m fediverse.Media) (string, error)
 	f.media = append(f.media, id)
 	return id, nil
 }
+
+func (f *fake) Home(context.Context, url.Values, any) error { return nil }
 
 func (f *fake) Replies(_ context.Context, id string) (fediverse.Thread, error) {
 	if id == "gone" {

@@ -173,6 +173,11 @@ func (m *mastodon) Post(ctx context.Context, in PostInput) (Post, error) {
 	return Post{ID: v.ID, URL: v.URL}, nil
 }
 
+func (m *mastodon) Home(ctx context.Context, q url.Values, out any) error {
+	_, err := m.call(ctx, http.MethodGet, "/api/v1/timelines/home?"+q.Encode(), nil, nil, out)
+	return err
+}
+
 func (m *mastodon) Replies(ctx context.Context, id string) (Thread, error) {
 	seg := url.PathEscape(id)
 	var st struct {

@@ -35,7 +35,16 @@ final class ReaderModel {
     private(set) var isRefreshing = false
     var problem: String?
 
+    /// The feeds of people the user follows whose account has to sign in first, by their ids.
+    private(set) var needsSignIn: Set<String> = []
+    /// Why such a feed could not be asked at all.
+    private(set) var followingProblem: String?
+
     let keeper: any ReaderKeeper
+    /// Asks a feed that needs an account. It returns false when the user has to sign in first.
+    @ObservationIgnored var readFollowing: (ReaderSource) async throws -> Bool = { _ in true }
+    /// The requests in progress. A Bluesky session renews only once, so two must not use it at the same time.
+    @ObservationIgnored private var asking: [String: Task<Bool, any Error>] = [:]
     private var lastRefresh: Date?
     /// Goes up with each reading of the list, so that a slow one does not take the place of a newer one.
     private var reading = 0
@@ -49,13 +58,30 @@ final class ReaderModel {
 
     // MARK: Names
 
+    /// The feeds that are in the lists of all posts and of the folders.
+    private var webFeeds: [ReaderSource] { (feeds ?? []).filter { !$0.isFollowing } }
+
+    /// The feeds of everyone an account follows.
+    var following: [ReaderSource] {
+        (feeds ?? []).filter(\.isFollowing)
+            .sorted { Self.name($0).localizedStandardCompare(Self.name($1)) == .orderedAscending }
+    }
+
+    /// The feed of the list, when it is one of those.
+    var shownFollowing: ReaderSource? { Self.following(place, in: feeds) }
+
+    private static func following(_ place: ReaderPlace, in feeds: [ReaderSource]?) -> ReaderSource? {
+        guard case .feed(let id) = place else { return nil }
+        return feeds?.first { $0.id == id && $0.isFollowing }
+    }
+
     var folders: [String] {
-        Array(Set((feeds ?? []).map(\.folder))).filter { !$0.isEmpty }
+        Array(Set(webFeeds.map(\.folder))).filter { !$0.isEmpty }
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     func feeds(in folder: String) -> [ReaderSource] {
-        (feeds ?? []).filter { $0.folder == folder }
+        webFeeds.filter { $0.folder == folder }
             .sorted { Self.name($0).localizedStandardCompare(Self.name($1)) == .orderedAscending }
     }
 
@@ -78,12 +104,14 @@ final class ReaderModel {
     }
 
     /// The feeds of the list that could not be read the last time. One that this build cannot read is not among them.
-    var failing: [ReaderSource] { feeds(of: place).filter { $0.supported && !$0.lastError.isEmpty } }
+    var failing: [ReaderSource] {
+        feeds(of: place).filter { $0.supported && !$0.lastError.isEmpty && !needsSignIn.contains($0.id) }
+    }
 
     private func feeds(of place: ReaderPlace) -> [ReaderSource] {
         switch place {
-        case .everything: feeds ?? []
-        case .folder(let name): (feeds ?? []).filter { $0.folder == name }
+        case .everything: webFeeds
+        case .folder(let name): webFeeds.filter { $0.folder == name }
         case .feed(let id): (feeds ?? []).filter { $0.id == id }
         }
     }
@@ -146,7 +174,8 @@ final class ReaderModel {
             case .folder(let name): ("", name)
             case .feed(let id): (id, "")
             }
-        return ReaderPostQuery(sourceId: feed, folder: folder, unread: !showsRead, words: "", limit: 0)
+        return ReaderPostQuery(
+            sourceId: feed, folder: folder, unread: !showsRead && shownFollowing == nil, words: "", limit: 0)
     }
 
     // MARK: Read marks
@@ -211,7 +240,12 @@ final class ReaderModel {
         isRefreshing = true
         defer { isRefreshing = false }
         do {
-            try await keeper.refreshFeeds(ids)
+            let asked = following.filter { ids.isEmpty ? !$0.paused : ids.contains($0.id) }
+            let others = ids.filter { id in !asked.contains { $0.id == id } }
+            async let people: Void = ask(asked)
+            // The core asks every feed when none is named.
+            if ids.isEmpty || !others.isEmpty { try await keeper.refreshFeeds(others) }
+            await people
             if ids.isEmpty { lastRefresh = Date() }
             await read(keepingRead: keepingRead)
         } catch {
@@ -219,12 +253,34 @@ final class ReaderModel {
         }
     }
 
+    private func ask(_ feeds: [ReaderSource]) async {
+        for feed in feeds {
+            let task = asking[feed.id] ?? Task { try await readFollowing(feed) }
+            asking[feed.id] = task
+            // What went wrong at the service is kept with the feed. This is the keychain or the like.
+            do {
+                if try await task.value { needsSignIn.remove(feed.id) } else { needsSignIn.insert(feed.id) }
+                followingProblem = nil
+            } catch {
+                followingProblem = AppModel.describe(error)
+            }
+            asking[feed.id] = nil
+        }
+    }
+
     /// Follows a feed and gets its posts.
-    func follow(_ found: ReaderCandidate) async throws {
+    /// - Returns: the feed's id.
+    @discardableResult
+    func follow(_ found: ReaderCandidate) async throws -> String {
         let added = try await keeper.addFeed(found)
         // A feed that does not answer is followed all the same, and says so in the list.
-        if added.supported { try? await keeper.refreshFeeds([added.id]) }
+        if added.isFollowing {
+            await ask([added])
+        } else if added.supported {
+            try? await keeper.refreshFeeds([added.id])
+        }
         await read(keepingRead: true)
+        return added.id
     }
 
     /// Follows feeds from a curated list, and gets their posts.
@@ -302,7 +358,8 @@ extension ReaderPostQuery {
 extension ReaderItem {
     func marked(_ read: Bool) -> ReaderItem {
         ReaderItem(
-            id: id, sourceId: sourceId, title: title, url: url, author: author, published: published, summary: summary,
+            id: id, sourceId: sourceId, title: title, url: url, author: author, boostedBy: boostedBy,
+            published: published, summary: summary,
             content: content, comments: comments, tags: tags, image: image, read: read, enclosure: enclosure)
     }
 }

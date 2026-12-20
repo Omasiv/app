@@ -16,6 +16,11 @@ public protocol ReaderKeeper: Sendable {
     /// Asks the feeds for new posts.
     /// - Parameter ids: the feeds to ask. None asks every feed that is due.
     func refreshFeeds(_ ids: [String]) async throws
+    /// Asks a feed that is read with the user's own account for new posts (ADR 0157).
+    /// - Parameters:
+    ///   - account: a Bluesky session's metadata, or a fediverse server's address.
+    ///   - secret: the session's credentials, or the token.
+    func refreshFollowing(_ id: String, account: String, secret: String) async throws -> ReaderFollowing
     /// The text of a web page, for a post that has only a summary.
     func article(_ url: String) async throws -> ReaderArticle
     /// The Hacker News discussion at an address.
@@ -38,6 +43,14 @@ public protocol ReaderKeeper: Sendable {
     func followMoves(_ ids: [String]) async throws -> [String]
     /// Leaves feeds, and deletes their posts from this device.
     func removeFeeds(_ ids: [String]) async throws
+}
+
+extension ReaderSource {
+    public static let blueskyFollowing = "bluesky-following"
+    public static let fediverseFollowing = "fediverse-following"
+
+    /// The posts of everyone an account of the user follows. They are only in their own list, and are not counted as unread.
+    public var isFollowing: Bool { [Self.blueskyFollowing, Self.fediverseFollowing].contains(kind) }
 }
 
 extension ReaderSourceChange {
@@ -89,6 +102,15 @@ extension SiteClient: ReaderKeeper {
         // What went wrong with a feed is kept with it.
         _ = try await Self.readerCall {
             try CoreReply.value([ReaderOutcome].self, from: BridgeReaderRefresh(dir, json))
+        }
+    }
+
+    public nonisolated func refreshFollowing(
+        _ id: String, account: String, secret: String
+    ) async throws -> ReaderFollowing {
+        let dir = repositoriesDir
+        return try await Self.readerCall {
+            try CoreReply.value(ReaderFollowing.self, from: BridgeReaderRefreshFollowing(dir, id, account, secret))
         }
     }
 

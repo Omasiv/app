@@ -46,18 +46,30 @@ struct ManageFeedsView: View {
                 leaving.map { Self.question($0.ids.compactMap(reader.feed)) } ?? "", isPresented: isShown($leaving),
                 titleVisibility: .visible, presenting: leaving
             ) { feeds in
-                Button("Unfollow", role: .destructive) { run { try await reader.unfollow(feeds.ids) } }
+                Button(isFollowing(feeds) ? "Remove" : "Unfollow", role: .destructive) {
+                    run { try await reader.unfollow(feeds.ids) }
+                }
                 Button("Cancel", role: .cancel) {}
-            } message: { _ in
+            } message: { feeds in
                 Text(
-                    isLinked
-                        ? "Posts go from this device, and the next sync unfollows on your other devices. Links you saved stay."
-                        : "Posts go from this device. Links you saved stay.")
+                    isFollowing(feeds)
+                        ? "Its posts go from the Reader. The account and the people it follows stay as they are."
+                        : isLinked
+                            ? "Posts go from this device, and the next sync unfollows on your other devices. Links you saved stay."
+                            : "Posts go from this device. Links you saved stay.")
             }
     }
 
+    private func isFollowing(_ feeds: Feeds) -> Bool {
+        feeds.ids.compactMap(reader.feed).contains(where: \.isFollowing)
+    }
+
     static func question(_ feeds: [ReaderSource]) -> String {
-        feeds.count == 1 ? "Unfollow \u{201C}\(ReaderModel.name(feeds[0]))\u{201D}?" : "Unfollow \(feeds.count) feeds?"
+        if let feed = feeds.first, feed.isFollowing {
+            return "Remove the \(Following.place(feed)) list of \(ReaderModel.name(feed))?"
+        }
+        return feeds.count == 1
+            ? "Unfollow \u{201C}\(ReaderModel.name(feeds[0]))\u{201D}?" : "Unfollow \(feeds.count) feeds?"
     }
 
     private func isShown(_ feeds: Binding<Feeds?>) -> Binding<Bool> {
@@ -77,6 +89,13 @@ struct ManageFeedsView: View {
                     Button("Use them") { followMoves(moved) }.pillStyle()
                 }
                 .listRowBackground(Color.clear)
+            }
+            if !reader.following.isEmpty {
+                Section {
+                    ForEach(reader.following, id: \.id) { followingRow($0) }
+                } header: {
+                    Text("Following").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted).textCase(nil)
+                }
             }
             ForEach(reader.folders, id: \.self) { section($0, title: $0) }
             if !reader.feeds(in: "").isEmpty { section("", title: reader.folders.isEmpty ? "Feeds" : "No folder") }
@@ -112,6 +131,42 @@ struct ManageFeedsView: View {
             }
             .font(.subheadline.weight(.semibold))
             .textCase(nil)
+        }
+    }
+
+    /// A list of people the user follows. It is in no folder, so it is not chosen with the others.
+    private func followingRow(_ feed: ReaderSource) -> some View {
+        let remove = Button("Remove", systemImage: "trash") { leaving = Feeds(ids: [feed.id]) }
+        return HStack(spacing: 10) {
+            FeedBadge(feed: feed, size: 28).opacity(feed.paused ? 0.5 : 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ReaderModel.name(feed)).foregroundStyle(Palette.text).lineLimit(1)
+                Text(Following.place(feed)).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
+                if let state = FeedText.state(feed) {
+                    Text(state.text).font(.footnote).lineLimit(2)
+                        .foregroundStyle(state.isProblem ? Palette.red : Palette.muted)
+                }
+            }
+            Spacer(minLength: 0)
+            Menu {
+                pauseButton([feed])
+                remove
+            } label: {
+                Image(systemName: "ellipsis").foregroundStyle(Palette.text)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("Actions for \(ReaderModel.name(feed))")
+        }
+        .padding(.vertical, 2)
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .trailing) {
+            remove.tint(Palette.dangerFill)
+            pauseButton([feed]).tint(Palette.neutralFill)
         }
     }
 

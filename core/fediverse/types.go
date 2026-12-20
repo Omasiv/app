@@ -2,6 +2,7 @@ package fediverse
 
 import (
 	"context"
+	"net/url"
 	"time"
 
 	"github.com/Omasiv/app/core/repo"
@@ -25,6 +26,8 @@ type Provider interface {
 	// UploadMedia uploads one image and returns its id, for PostInput.MediaIDs.
 	UploadMedia(ctx context.Context, m Media) (string, error)
 	Replies(ctx context.Context, id string) (Thread, error)
+	// Home reads a page of the posts of who the account follows into out, as the server gives them. q has its "limit" and "max_id".
+	Home(ctx context.Context, q url.Values, out any) error
 }
 
 // InstanceInfo is what the editor needs to size a post.

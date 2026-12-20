@@ -171,7 +171,11 @@ func checkAddress(kind Kind, address string) error {
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			return ErrAddress
 		}
-	case KindBluesky, KindStandard:
+	case KindFediverseFollowing:
+		if fediverseServer(address) == "" {
+			return ErrAddress
+		}
+	case KindBluesky, KindStandard, KindBlueskyFollowing:
 		if actor, _ := atAddress(address); actor == "" {
 			return ErrAddress
 		}

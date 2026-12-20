@@ -22,10 +22,19 @@ const (
 	KindFeed     Kind = "feed"          // RSS, Atom or JSON Feed over HTTP
 	KindBluesky  Kind = "bluesky"       // an account's posts
 	KindStandard Kind = "standard-site" // a Standard.site publication's documents
+	// The posts of everyone that a signed-in account follows (ADR 0157).
+	KindBlueskyFollowing   Kind = "bluesky-following"   // at://<did>
+	KindFediverseFollowing Kind = "fediverse-following" // https://<server>/@<name>
 )
 
 // Supported reports whether this build fetches sources of this kind.
-func (k Kind) Supported() bool { return k == KindFeed || k == KindBluesky || k == KindStandard }
+func (k Kind) Supported() bool {
+	return k == KindFeed || k == KindBluesky || k == KindStandard || k.NeedsAccount()
+}
+
+// NeedsAccount reports whether a source of this kind is read with the user's own account. Its posts are only in its own list, it
+// has no unread count, and only RefreshFollowing fetches it.
+func (k Kind) NeedsAccount() bool { return k == KindBlueskyFollowing || k == KindFediverseFollowing }
 
 // Source is one subscription.
 type Source struct {
@@ -52,11 +61,13 @@ type Options struct {
 
 // Item is one post, as the device keeps it.
 type Item struct {
-	ID        string    `json:"id"`
-	SourceID  string    `json:"sourceID"`
-	Title     string    `json:"title"`
-	URL       string    `json:"url"`
-	Author    string    `json:"author,omitempty"`
+	ID       string `json:"id"`
+	SourceID string `json:"sourceID"`
+	Title    string `json:"title"`
+	URL      string `json:"url"`
+	Author   string `json:"author,omitempty"`
+	// BoostedBy is who passed the post on to the people who follow them; Published is then when they did.
+	BoostedBy string    `json:"boostedBy,omitempty"`
 	Published time.Time `json:"published"`
 	// Summary is plain text; Content is Markdown. Either may be empty.
 	Summary string `json:"summary,omitempty"`

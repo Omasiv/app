@@ -34,10 +34,22 @@ struct ReaderView: View {
     private var listWidth: CGFloat? { LibraryLayouts.listWidth(shape, total: size.width) }
     private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
-    var body: some View {
+    /// The page, which asks again when an account may have signed in. Apart from `body`, which is too long for the compiler with it.
+    private var signedInPage: some View {
         page
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.page.ignoresSafeArea())
+            .onChange(of: settingsForm) { old, new in
+                guard new == nil, reader.shownFollowing != nil else { return }
+                switch old {
+                case .editService, .addService: Task { await reader.refresh() }
+                default: break
+                }
+            }
+    }
+
+    var body: some View {
+        signedInPage
             .background {
                 GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
             }
@@ -68,7 +80,7 @@ struct ReaderView: View {
             .sheet(isPresented: $isAdding) {
                 Task { await model.readRepository(.reader) }
             } content: {
-                AddFeedForm(reader: reader) { added() }
+                AddFeedForm(reader: reader, following: model.followingToAdd.map(\.feed)) { added($0) }
             }
             .sheet(isPresented: $isManaging) {
                 // What changed is counted in the line about syncing.
@@ -214,7 +226,10 @@ struct ReaderView: View {
             if let posts = reader.posts {
                 ForEach(posts, id: \.id) { post in
                     let feed = reader.feed(post.sourceId)
-                    row(PostRow(post, feed: feed.map(ReaderModel.name) ?? ""), feed: feed)
+                    row(
+                        PostRow(
+                            post, feed: feed?.isFollowing == true ? post.author : feed.map(ReaderModel.name) ?? ""),
+                        feed: feed)
                 }
                 if posts.isEmpty {
                     nothing
@@ -263,6 +278,12 @@ struct ReaderView: View {
             }
             .rowActionStyle()
         }
+        if reader.shownFollowing != nil, let problem = reader.followingProblem {
+            Text(problem).foregroundStyle(Palette.red)
+        }
+        if let feed = signedOut, reader.posts?.isEmpty == false, let form = model.signInForm(for: feed) {
+            Button("Sign in to \(Following.place(feed)) to see new posts") { settingsForm = form }.rowActionStyle()
+        }
         if reader.isRefreshing {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
@@ -273,6 +294,11 @@ struct ReaderView: View {
         } else if let note = failure {
             Text(note).font(.subheadline).foregroundStyle(Palette.muted)
         }
+    }
+
+    /// The feed of the list, when its account has to sign in first.
+    private var signedOut: ReaderSource? {
+        reader.shownFollowing.flatMap { reader.needsSignIn.contains($0.id) ? $0 : nil }
     }
 
     private var failure: String? {
@@ -286,11 +312,23 @@ struct ReaderView: View {
     private var nothing: some View {
         if !reader.words.isEmpty {
             ContentUnavailableView.search(text: reader.words)
+        } else if let feed = signedOut {
+            ContentUnavailableView {
+                Label("Sign in to \(Following.place(feed))", systemImage: "person.crop.circle")
+            } description: {
+                Text(
+                    "This list is read with your account \(ReaderModel.name(feed)), which isn't signed in on this device."
+                )
+            } actions: {
+                if let form = model.signInForm(for: feed) {
+                    Button("Sign in") { settingsForm = form }.pillStyle()
+                }
+            }
         } else if case .feed(let id) = place, reader.feed(id)?.supported == false {
             ContentUnavailableView(
                 "Not read yet", systemImage: "newspaper",
                 description: Text("The Reader keeps this feed, but can't read this kind yet."))
-        } else if reader.showsRead {
+        } else if reader.showsRead || reader.shownFollowing != nil {
             ContentUnavailableView("No posts yet", systemImage: "newspaper")
         } else {
             ContentUnavailableView {
@@ -302,17 +340,24 @@ struct ReaderView: View {
     }
 
     private func row(_ row: PostRow, feed: ReaderSource?) -> some View {
-        OpeningRow(isOpen: open == row.post, isSplit: isSplit, mark: Self.mark, onOpen: { open = row.post }) {
+        let isFollowing = feed?.isFollowing == true
+        return OpeningRow(isOpen: open == row.post, isSplit: isSplit, mark: Self.mark, onOpen: { open = row.post }) {
             HStack(alignment: .top, spacing: 8) {
                 Circle()
-                    .fill(row.isRead ? Color.clear : Palette.accent)
+                    .fill(row.isRead || isFollowing ? Color.clear : Palette.accent)
                     .frame(width: 8, height: 8)
                     .padding(.top, 4)
                     .accessibilityLabel("Unread")
-                    .accessibilityHidden(row.isRead)
+                    .accessibilityHidden(row.isRead || isFollowing)
                 VStack(alignment: .leading, spacing: 3) {
+                    if !row.boostedBy.isEmpty {
+                        Label("Boosted by \(row.boostedBy)", systemImage: "arrow.2.squarepath")
+                            .font(.footnote)
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
+                    }
                     HStack(spacing: 6) {
-                        if let feed { FeedBadge(feed: feed, size: 16) }
+                        if let feed, !isFollowing { FeedBadge(feed: feed, size: 16) }
                         Text(row.feed).lineLimit(1)
                         Spacer(minLength: 2)
                         Text(row.date).fixedSize()
@@ -322,7 +367,7 @@ struct ReaderView: View {
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(row.title)
-                                .fontWeight(row.isRead ? .regular : .semibold)
+                                .fontWeight(row.isRead || isFollowing ? .regular : .semibold)
                                 .foregroundStyle(row.isRead ? Palette.muted : Palette.text)
                                 .lineLimit(3)
                             if !row.excerpt.isEmpty {
@@ -344,13 +389,15 @@ struct ReaderView: View {
             }
         }
         .contextMenu {
-            markButton(row)
+            if !isFollowing { markButton(row) }
             if let post = reader.posts?.first(where: { $0.id == row.id }), let url = SavedRow.webURL(post.url) {
                 Button("Open the page", systemImage: "safari") { openURL(url) }
                 Button("Copy link", systemImage: "link") { copyToPasteboard(post.url) }
             }
         }
-        .swipeActions(edge: .leading) { markButton(row).tint(Palette.neutralFill) }
+        .swipeActions(edge: .leading) {
+            if !isFollowing { markButton(row).tint(Palette.neutralFill) }
+        }
     }
 
     private func markButton(_ row: PostRow) -> some View {
@@ -399,6 +446,11 @@ struct ReaderView: View {
                 show(.everything, showsRead: true)
             }
         }
+        if !reader.following.isEmpty {
+            Section("Following") {
+                ForEach(reader.following, id: \.id) { feedChoice($0) }
+            }
+        }
         ForEach(reader.folders, id: \.self) { folder in
             Menu {
                 choice("Everything in \(folder)", symbol: "folder", isOn: place == .folder(folder)) {
@@ -443,6 +495,7 @@ struct ReaderView: View {
     // MARK: Buttons
 
     private var unreadCount: String {
+        if let feed = reader.shownFollowing { return "Following on \(Following.place(feed))" }
         let unread = reader.unread(place)
         return unread == 0 ? "" : "\(unread) unread"
     }
@@ -461,12 +514,14 @@ struct ReaderView: View {
             Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
                 .keyboardShortcut("r")
                 .disabled(reader.isRefreshing)
-            Toggle(
-                "Show read posts", systemImage: "eye",
-                isOn: Binding(get: { reader.showsRead }, set: { show(place, showsRead: $0) }))
-            Divider()
-            Button("Mark all read", systemImage: "checkmark.circle") { isMarkingAll = true }
-                .disabled(reader.unread(place) == 0)
+            if reader.shownFollowing == nil {
+                Toggle(
+                    "Show read posts", systemImage: "eye",
+                    isOn: Binding(get: { reader.showsRead }, set: { show(place, showsRead: $0) }))
+                Divider()
+                Button("Mark all read", systemImage: "checkmark.circle") { isMarkingAll = true }
+                    .disabled(reader.unread(place) == 0)
+            }
             Divider()
             Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
         } label: {
@@ -475,8 +530,8 @@ struct ReaderView: View {
         .menuIndicator(.hidden)
     }
 
-    /// A new feed shows its posts with the others.
-    private func added() { if place != .everything { place = .everything } }
+    /// A new feed shows its posts with the others, and one of people the user follows in its own list.
+    private func added(_ shown: ReaderPlace) { if place != shown { place = shown } }
 
     private func sync() async {
         // A failure shows above the posts.
@@ -535,23 +590,26 @@ struct ReaderSidebar<Tag: Hashable>: View {
     let tag: (ReaderPlace) -> Tag
 
     var body: some View {
+        if !reader.following.isEmpty {
+            Section("Following") { rows(reader.following) }
+        }
         ForEach(reader.folders, id: \.self) { folder in
             Section {
                 Label("All of \(folder)", systemImage: "folder")
                     .badge(reader.unread(.folder(folder)))
                     .tag(tag(.folder(folder)))
-                feeds(in: folder)
+                rows(reader.feeds(in: folder))
             } header: {
                 Text(folder)
             }
         }
         if !reader.feeds(in: "").isEmpty {
-            Section("Feeds") { feeds(in: "") }
+            Section("Feeds") { rows(reader.feeds(in: "")) }
         }
     }
 
-    private func feeds(in folder: String) -> some View {
-        ForEach(reader.feeds(in: folder), id: \.id) { feed in
+    private func rows(_ feeds: [ReaderSource]) -> some View {
+        ForEach(feeds, id: \.id) { feed in
             Label {
                 Text(ReaderModel.name(feed)).lineLimit(1)
             } icon: {

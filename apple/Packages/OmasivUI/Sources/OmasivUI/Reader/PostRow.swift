@@ -5,7 +5,9 @@ import OmasivKit
 struct PostRow: Equatable, Identifiable {
     let post: PostID
     let title: String
+    /// The feed, or the writer in a list of people the user follows.
     let feed: String
+    let boostedBy: String
     /// When it was published: the time today, and the day before that.
     let date: String
     let excerpt: String
@@ -22,6 +24,7 @@ struct PostRow: Equatable, Identifiable {
         title = Self.title(item, feed: feed)
         excerpt = item.title.isEmpty || item.summary == item.title ? "" : item.summary
         self.feed = feed
+        boostedBy = item.boostedBy
         date = Self.date(item.published, now: now, locale: locale, timeZone: timeZone)
         picture = SavedRow.webURL(item.image)
         isRead = item.read

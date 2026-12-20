@@ -169,6 +169,7 @@ public final class AppModel {
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace
         self.legacyKeyValues = legacyKeyValues
+        readerModel.readFollowing = { [weak self] feed in try await self?.refreshFollowing(feed) ?? true }
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() { appearance.show(settings) }
     }

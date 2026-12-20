@@ -59,6 +59,9 @@ type bskyPost struct {
 		CreatedAt string      `json:"createdAt"`
 		Facets    []bskyFacet `json:"facets"`
 	} `json:"record"`
+	Labels []struct {
+		Val string `json:"val"`
+	} `json:"labels"`
 	Embed     json.RawMessage `json:"embed"`
 	IndexedAt string          `json:"indexedAt"`
 }
@@ -118,15 +121,30 @@ func (f *Fetcher) bluesky(ctx context.Context, s Source) (Result, error) {
 			return Result{}, ErrSignedInOnly
 		}
 		res.Title, res.SiteURL, res.Icon = author.name(), author.page(), webAddress(author.Avatar)
-		res.Items = append(res.Items, bskyItem(e.Post))
+		res.Items = append(res.Items, bskyItem(e.Post, false))
 	}
 	return res, nil
 }
 
-func bskyItem(p bskyPost) Item {
+// isSensitive says whether the post's pictures are labelled as ones to ask about first.
+func (p bskyPost) isSensitive() bool {
+	for _, l := range p.Labels {
+		switch l.Val {
+		case "porn", "sexual", "nudity", "graphic-media", "gore", "nsfl":
+			return true
+		}
+	}
+	return false
+}
+
+// bskyItem is a post. isSignedIn says that it was read with the user's account, so it can quote those who ask for that.
+func bskyItem(p bskyPost, isSignedIn bool) Item {
 	address := p.Author.page() + "/post/" + p.URI[strings.LastIndex(p.URI, "/")+1:]
 	parts := []string{escapeLines(richText(strings.TrimSpace(p.Record.Text), p.Record.Facets))}
-	embed := bskyEmbed(p.Embed, address)
+	embed := bskyEmbed(p.Embed, address, isSignedIn)
+	if p.isSensitive() {
+		embed.image = ""
+	}
 	parts = append(parts, embed.parts...)
 	return Item{
 		ID: p.URI, URL: address, Author: p.Author.name(),
@@ -197,7 +215,7 @@ type bskyMedia struct {
 	about string   // says what it is, for a post with no text
 }
 
-func bskyEmbed(raw json.RawMessage, address string) bskyMedia {
+func bskyEmbed(raw json.RawMessage, address string, isSignedIn bool) bskyMedia {
 	var e struct {
 		Type   string `json:"$type"`
 		Images []struct {
@@ -247,14 +265,14 @@ func bskyEmbed(raw json.RawMessage, address string) bskyMedia {
 		out.parts = append(out.parts, "[Watch the video on Bluesky]("+address+")")
 		out.image, out.about = webAddress(e.Thumbnail), firstNonEmpty(e.Alt, "Video")
 	case "app.bsky.embed.record#view":
-		out = bskyQuote(e.Record)
+		out = bskyQuote(e.Record, isSignedIn)
 	case "app.bsky.embed.recordWithMedia#view":
-		out = bskyEmbed(e.Media, address)
+		out = bskyEmbed(e.Media, address, isSignedIn)
 		var inner struct {
 			Record json.RawMessage `json:"record"`
 		}
 		if json.Unmarshal(e.Record, &inner) == nil {
-			quote := bskyQuote(inner.Record)
+			quote := bskyQuote(inner.Record, isSignedIn)
 			out.parts = append(out.parts, quote.parts...)
 			out.about = firstNonEmpty(out.about, quote.about)
 		}
@@ -263,7 +281,7 @@ func bskyEmbed(raw json.RawMessage, address string) bskyMedia {
 }
 
 // bskyQuote is a quoted post as a blockquote that names its author. One that was deleted or blocked has nothing to show.
-func bskyQuote(raw json.RawMessage) bskyMedia {
+func bskyQuote(raw json.RawMessage, isSignedIn bool) bskyMedia {
 	var q struct {
 		Type   string     `json:"$type"`
 		URI    string     `json:"uri"`
@@ -273,7 +291,7 @@ func bskyQuote(raw json.RawMessage) bskyMedia {
 		} `json:"value"`
 	}
 	if len(raw) == 0 || json.Unmarshal(raw, &q) != nil || q.Type != "app.bsky.embed.record#viewRecord" ||
-		q.Author.isSignedInOnly() {
+		!isSignedIn && q.Author.isSignedInOnly() {
 		return bskyMedia{}
 	}
 	address := q.Author.page() + "/post/" + q.URI[strings.LastIndex(q.URI, "/")+1:]

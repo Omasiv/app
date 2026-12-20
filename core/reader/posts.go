@@ -18,13 +18,14 @@ const DefaultPosts = 500
 // readers is how many sources' files are read at a time.
 const readers = 4
 
-// PostQuery chooses posts (ADR 0147). A SourceID goes before a Folder; neither means every source.
+// PostQuery chooses posts (ADR 0147). A SourceID goes before a Folder; neither means every source but
+// those that need an account.
 type PostQuery struct {
 	SourceID string
 	Folder   string
 	// Unread leaves out what was read.
 	Unread bool
-	// Words must all be in a post, its title, its author or its source's title. Their case does not matter.
+	// Words must all be in a post, its title, its author or who boosted it or its source's title. Their case does not matter.
 	Words string
 	// Limit is the most posts returned; 0 or less means DefaultPosts.
 	Limit int
@@ -39,6 +40,7 @@ func (q PostQuery) Pick(sources []Source) []Source {
 			if s.ID == q.SourceID {
 				out = append(out, s)
 			}
+		case s.Kind.NeedsAccount():
 		case q.Folder == "" || s.Folder == q.Folder:
 			out = append(out, s)
 		}
@@ -92,7 +94,7 @@ func hasWords(it Item, source string, words []string) bool {
 	if len(words) == 0 {
 		return true
 	}
-	text := strings.ToLower(strings.Join([]string{it.Title, it.Author, source, it.Summary, it.Content}, "\n"))
+	text := strings.ToLower(strings.Join([]string{it.Title, it.Author, it.BoostedBy, source, it.Summary, it.Content}, "\n"))
 	for _, w := range words {
 		if !strings.Contains(text, w) {
 			return false
@@ -124,7 +126,7 @@ func UnreadCounts(st *Store, sources []Source) (map[string]int, error) {
 	out := make(map[string]int, len(sources))
 	for i, list := range lists {
 		for _, v := range list {
-			if !v.Read {
+			if !v.Read && !sources[i].Kind.NeedsAccount() {
 				out[sources[i].ID]++
 			}
 		}
