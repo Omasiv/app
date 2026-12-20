@@ -118,12 +118,12 @@ struct DeploysView: View {
         #if os(iOS)
             .modifier(SidebarPageTitle(title: "Deploys"))
         #endif
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(busy ? "Checking…" : "Check", systemImage: "arrow.clockwise") { Task { await check() } }
-                    .disabled(busy || site.deployHost == nil)
-            }
-        }
+        .pageAction(
+            PageAction(
+                title: busy ? "Checking…" : "Check", symbol: "arrow.clockwise",
+                isEnabled: !busy && site.deployHost != nil
+            ) { Task { await check() } }
+        )
         .task { await check() }
     }
 

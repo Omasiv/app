@@ -20,13 +20,13 @@ struct SitesLayoutsTests {
         #expect(SitesLayouts.registry.shape(for: .siteList, target: .duoBook, isLandscape: false) == .single)
     }
 
-    @Test func theSitesListTakesOneThirdOnTheFullOpenFoldAndIPad() {
+    @Test func theSitesPanelIsAsWideAsTheLibrarysOnTheOpenDuo() {
+        for target in [LayoutTarget.duoBook, .duoFull] {
+            let sites = SitesLayouts.registry.shape(for: .siteList, target: target, isLandscape: true)
+            #expect(sites == LibraryLayouts.registry.shape(for: .saved, target: target, isLandscape: true))
+        }
         #expect(
-            SitesLayouts.registry.shape(for: .siteList, target: .duoFull, isLandscape: true)
-                == .split(.fraction(1.0 / 3.0)))
-        #expect(
-            SitesLayouts.registry.shape(for: .siteList, target: .iPad, isLandscape: true)
-                == .split(.fraction(1.0 / 3.0)))
+            SitesLayouts.registry.shape(for: .siteList, target: .duoFull, isLandscape: true) == .split(.fraction(0.4)))
         #expect(SitesLayouts.registry.shape(for: .siteList, target: .iPad, isLandscape: false) == .single)
     }
 }

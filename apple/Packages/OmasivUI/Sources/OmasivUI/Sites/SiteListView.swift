@@ -9,6 +9,15 @@ public struct SiteListView: View {
     /// Opens a site: the sidebar selects its overview.
     let onOpen: (UUID) -> Void
 
+    /// The list beside an open site, on a panel with the list's own buttons (ADR 0137).
+    struct Panel {
+        let openID: UUID?
+        /// Closes the open site, which brings back the app's tabs.
+        let onClose: () -> Void
+    }
+
+    private let panel: Panel?
+
     /// The list's measured width. Below `compactWidth` the table gives way to rows with the counts on a line of their own.
     @State private var compact = false
     /// The site waiting for the user to confirm its removal (ADR 0119).
@@ -16,9 +25,14 @@ public struct SiteListView: View {
     @Environment(\.layoutTarget) private var layoutTarget
 
     public init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void) {
+        self.init(model: model, onAdd: onAdd, onOpen: onOpen, panel: nil)
+    }
+
+    init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void, panel: Panel?) {
         self.model = model
         self.onAdd = onAdd
         self.onOpen = onOpen
+        self.panel = panel
     }
 
     /// The table needs about 440pt with the list's insets: the counts (200pt), the badge, and room for the title.
@@ -36,24 +50,26 @@ public struct SiteListView: View {
 
     public var body: some View {
         let groups = SiteGroups.make(sites: model.sites, health: model.health, deploy: model.deploy)
-        VStack(spacing: 0) {
-            if let note = model.signInNote {
-                StatusNote(text: note, onDismiss: { model.dismissSignInNote() })
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
-            }
-            Group {
-                if isGrouped {
-                    ScrollView { groupedCards(groups) }
-                        .background(Palette.page.ignoresSafeArea())
-                } else {
+        Group {
+            if let panel {
+                ListPanel(isAtScreenEdge: true) {
+                    PanelTitle(
+                        title: "Sites", back: panel.openID == nil ? nil : ("Close the site", panel.onClose)
+                    ) {
+                        refreshButton
+                        Button(action: onAdd) { Label("Add site", systemImage: "plus") }
+                    }
+                    signInNote
+                } content: {
                     List { content(groups) }
-                        .listStyle(.inset)
+                        .listStyle(.plain)
                         .scrollContentBackground(.hidden)
-                        .background(Palette.page.ignoresSafeArea())
                 }
+            } else {
+                page(groups)
             }
         }
+
         .navigationTitle("Sites")
         .alert(
             "Delete \(removing?.name ?? "this site")?",
@@ -70,27 +86,60 @@ public struct SiteListView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    Task { await model.refreshHealth(includeDeploy: true) }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                if panel == nil {
+                    refreshButton
+                    Button {
+                        onAdd()
+                    } label: {
+                        Label("Add site", systemImage: "plus")
+                            .labelStyle(.titleAndIcon)
+                            .padding(.horizontal, 8)
+                    }
+                    .prominentActionStyle()
                 }
-                .help("Refresh the drafts, conflicts and health of every site")
-
-                Button {
-                    onAdd()
-                } label: {
-                    Label("Add site", systemImage: "plus")
-                        .labelStyle(.titleAndIcon)
-                        .padding(.horizontal, 8)
-                }
-                .prominentActionStyle()
             }
         }
         .task { await model.refreshHealth() }
         .background {
             GeometryReader { proxy in
-                Color.clear.task(id: proxy.size.width) { compact = Self.isCompact(width: proxy.size.width) }
+                Color.clear.task(id: proxy.size.width) {
+                    // A panel takes up some of the width, so the table never fits on one.
+                    compact = panel != nil || Self.isCompact(width: proxy.size.width)
+                }
+            }
+        }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            Task { await model.refreshHealth(includeDeploy: true) }
+        } label: {
+            Label("Refresh", systemImage: "arrow.clockwise")
+        }
+        .help("Refresh the drafts, conflicts and health of every site")
+    }
+
+    @ViewBuilder
+    private var signInNote: some View {
+        if let note = model.signInNote { StatusNote(text: note, onDismiss: { model.dismissSignInNote() }) }
+    }
+
+    /// The list as a page of its own.
+    private func page(_ groups: [SiteGroups.Group]) -> some View {
+        VStack(spacing: 0) {
+            signInNote
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+            Group {
+                if isGrouped {
+                    ScrollView { groupedCards(groups) }
+                        .background(Palette.page.ignoresSafeArea())
+                } else {
+                    List { content(groups) }
+                        .listStyle(.inset)
+                        .scrollContentBackground(.hidden)
+                        .background(Palette.page.ignoresSafeArea())
+                }
             }
         }
     }
@@ -179,7 +228,7 @@ public struct SiteListView: View {
                             site: site, health: model.health[site.id], deploy: model.deploy[site.id], compact: compact)
                     }
                     .buttonStyle(.plain)
-                    .listRowBackground(Palette.page)
+                    .modifier(SiteRowPlace(isOnPanel: panel != nil, isOpen: panel?.openID == site.id))
                     .contextMenu { siteMenu(site) }
                     .swipeActions(edge: .leading) {
                         Button {
@@ -208,6 +257,24 @@ public struct SiteListView: View {
             } header: {
                 Text(group.title)
             }
+        }
+    }
+}
+
+/// A row on the page, or on the panel with the highlight of the open site.
+private struct SiteRowPlace: ViewModifier {
+    let isOnPanel: Bool
+    let isOpen: Bool
+
+    func body(content: Content) -> some View {
+        if isOnPanel {
+            content
+                .accessibilityAddTraits(isOpen ? .isSelected : [])
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
+                .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : Color.clear)
+        } else {
+            content.listRowBackground(Palette.page)
         }
     }
 }
@@ -315,6 +382,7 @@ struct SiteRow: View {
             }
             .font(.caption.monospacedDigit())
             .lineLimit(1)
+            .minimumScaleFactor(0.8)
         } else {
             counts
         }

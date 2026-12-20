@@ -33,19 +33,12 @@ struct HealthView: View {
         #if os(iOS)
             .modifier(SidebarPageTitle(title: "Health"))
         #endif
-        .toolbar {
-            if cloned {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        Task { await check() }
-                    } label: {
-                        Label("Check again", systemImage: "arrow.clockwise")
-                    }
-                    .help("Check the site's health again")
-                    .disabled(checking)
-                }
-            }
-        }
+        .pageAction(
+            cloned
+                ? PageAction(title: "Check again", symbol: "arrow.clockwise", isEnabled: !checking) {
+                    Task { await check() }
+                } : nil
+        )
         .task(id: site.id) { await check() }
         .onChange(of: model.fetching.contains(site.id)) { _, isFetching in
             if !isFetching { Task { await check() } }

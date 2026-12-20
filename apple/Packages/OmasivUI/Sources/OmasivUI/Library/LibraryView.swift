@@ -71,7 +71,7 @@ struct LibraryView: View {
                 AdaptiveScreen(shape: shape) {
                     if isSplit {
                         ListPanel(isAtScreenEdge: hasButtonsInPage) {
-                            if hasButtonsInPage { panelTitle }
+                            if hasButtonsInPage { PanelTitle(title: "Library") { addButton } }
                             sections
                             PanelSearchField(prompt: searchPrompt, text: $words)
                         } content: {
@@ -110,17 +110,6 @@ struct LibraryView: View {
     }
 
     private var searchPrompt: String { section == .links ? "Search links" : "Search notes" }
-
-    private var panelTitle: some View {
-        HStack {
-            Text("Library")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(Palette.text)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            PageButtons { addButton }
-        }
-    }
 
     private var sections: some View {
         PillSegments(
@@ -299,11 +288,7 @@ struct LibraryView: View {
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowSeparator(isSplit || isCard ? .hidden : .automatic)
         .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(isOpen ? Palette.accent.opacity(0.18) : isCard ? card : Color.clear)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2))
+        .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : isCard ? card : Color.clear)
     }
 
     /// A note that was made while it is open has two names: the key it was opened with, and its id.

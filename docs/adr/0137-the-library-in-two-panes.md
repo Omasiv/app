@@ -1,4 +1,4 @@
-# 0137: The Library's list is a panel, and each pane has its own buttons
+# 0137: A list beside its open item is a panel, and each pane has its own buttons
 
 - Status: accepted
 - Date: 2026-12-20
@@ -20,11 +20,18 @@ so the list's and the note's buttons were mixed there, and the search field was 
 3. **The sync line is at the foot of the list**, says what is waiting, and is the sync button. It has a strip of its own, so no row is behind it. This holds in one column too.
 4. **The scratchpad is a card** over the notes. A note has its date at the right. The open row is a rounded highlight.
 
+5. **The site list is the same panel on the open Duo**, partly and fully open, in landscape. Its header has Refresh, Add site, and the
+   button that closes the open site. The site's pages show their one button at the top right. The panel is 40 per cent of the width
+   when the Duo is fully open, as the Library's is, and half of it at the hinge. The Mac and the iPad keep the grouped page
+   (ADR 0116).
+
 ## Consequences
 
-- `ListPanel`, `PanelSearchField` and `PageButtons` can be used by other pages with two columns.
+- A page names its button once, with `pageAction`, and it is in the toolbar or in the page.
+
+- `ListPanel`, `PanelTitle`, `PanelSearchField` and `PageButtons` are shared, for other pages with two columns.
 - In one column the system's search field and toolbar stay.
 
 ## Verification
 
-`LibraryTests` (the sync line) in OmasivUI. How it looks is checked by the user on the devices.
+`LibraryTests` (the sync line) and `SitesLayoutsTests` in OmasivUI. How it looks is checked by the user on the devices.

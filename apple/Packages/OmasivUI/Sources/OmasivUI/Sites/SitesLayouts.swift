@@ -12,7 +12,8 @@ enum SitesLayouts {
             .mac: FamilyLayout(landscape: .split(.fraction(1.0 / 3.0)), portrait: .single),
             .phone: FamilyLayout(landscape: .single, portrait: .single),
             .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
-            .tablet: FamilyLayout(landscape: .split(.fraction(1.0 / 3.0)), portrait: .single),
+            // As wide as the Library's, so the panel stays the same from tab to tab.
+            .tablet: FamilyLayout(landscape: .split(.fraction(0.4)), portrait: .single),
         ]
     ])
 }
