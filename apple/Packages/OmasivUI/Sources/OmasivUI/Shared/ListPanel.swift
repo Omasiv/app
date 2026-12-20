@@ -59,8 +59,8 @@ struct ListPanel<Header: View, Content: View>: View {
     }
 }
 
-/// Clips the other sides. The rows go on behind the bar.
-private struct OpenAtTop: Shape {
+/// Clips the other sides. What is in a pane goes on behind the bar.
+struct OpenAtTop: Shape {
     func path(in rect: CGRect) -> Path {
         Path(CGRect(x: rect.minX, y: rect.minY - 1000, width: rect.width, height: rect.height + 1000))
     }

@@ -17,18 +17,31 @@ extension View {
                 buttons: buttons()))
     }
 
-    /// Where the open item ends, beside a list. The list goes on behind the bar, which is glass over it. The open item stops at
-    /// the bar's foot.
-    /// - Parameter isBehindBar: it goes on behind the iPad's bar too, as a map does.
+    /// The top of the open item, beside a list. On the Mac and the iPad it goes on behind the bar, which is glass over it, as it
+    /// is over the list.
+    /// - Parameters:
+    ///   - isOpen: something is open, and not only the words that say so.
+    ///   - isBehindBar: it is behind the bar without the glass, as a map is.
     @ViewBuilder
-    func openPaneEdges(target: LayoutTarget, isBehindBar: Bool = false) -> some View {
-        #if os(macOS)
-            clipped()
-        #else
-            let stops = target == .iPad && !isBehindBar
-            let edges = clipShape(Rectangle().inset(by: -1000).offset(y: stops ? 1000 : 0))
-            if #available(iOS 26, *) { edges.scrollEdgeEffectHidden(stops, for: .top) } else { edges }
-        #endif
+    func openPaneEdges(target: LayoutTarget, isOpen: Bool, isBehindBar: Bool = false) -> some View {
+        if #available(anyAppleOS 26, *) {
+            #if os(macOS)
+                // The system's own effect is see-through only over the first pane. Over the second it is solid or not there.
+                clipShape(OpenAtTop())
+                    .scrollEdgeEffectHidden(true, for: .top)
+                    .overlay { if isOpen { BarGlass() } }
+            #else
+                clipShape(OpenAtTop())
+                    .scrollEdgeEffectStyle(target == .iPad && !isBehindBar ? .hard : nil, for: .top)
+            #endif
+        } else {
+            // The bar has no glass of its own over one pane, so a page stops at its foot.
+            #if os(macOS)
+                clipped()
+            #else
+                clipShape(Rectangle().inset(by: -1000).offset(y: target == .iPad && !isBehindBar ? 1000 : 0))
+            #endif
+        }
     }
 
     /// A line from the top of the window to its foot.
@@ -45,6 +58,28 @@ extension View {
         }
     }
 }
+
+#if os(macOS)
+    /// The glass over the part of a pane that is behind the window's bar.
+    @available(macOS 26, *)
+    private struct BarGlass: View {
+        var body: some View {
+            GeometryReader { proxy in
+                let height = proxy.safeAreaInsets.top
+                ZStack(alignment: .bottom) {
+                    Color.clear.glassEffect(.regular, in: .rect)
+                    // Keeps the bar's buttons clear over a white picture.
+                    Palette.page.opacity(0.5)
+                    Palette.line.frame(height: 1)
+                }
+                .frame(height: height)
+                .offset(y: -height)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+#endif
 
 private struct TwoPaneBar<Title: View, Buttons: View>: ViewModifier {
     let target: LayoutTarget

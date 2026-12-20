@@ -20,6 +20,7 @@ open post and the open link had a row of buttons under their title. The user poi
    The list goes on behind its header, which is the system's glass over it, also where the Library's switch and search are. The title is in one
    line with the text of the rows, and an unread post's dot is before that line.
 3. **The open item's buttons are in the bar, in groups**: open and save, marks, then reading options and the menu. The row under the title is gone.
+   On the Mac and the iPad the open item goes on behind the bar too, under the same glass.
    The phone and the Duo have saving, the reading options and the menu, which has the rest.
 4. **A post's row has its own date** in place of the headings: the time today, then Yesterday, then the date.
 5. **A map is beside the list**, and on the iPad and the open Duo it still goes on behind the bar.
@@ -28,6 +29,8 @@ open post and the open link had a row of buttons under their title. The user poi
 
 - The bar's item measures where it starts, because the sidebar's button can be before it. SwiftUI has no columns in the bar of such a page.
 - The iPad's bar makes one button out of an item with a menu in it, so the item's content is in a view of its own (`BarContent`).
+- On the Mac the glass over the open item is the app's own (`BarGlass`). The system's effect is see-through only over the first of two panes under
+  one bar, and hiding the bar's background takes it from both.
 - Below version 26 of the systems the title and the list's buttons are where the system puts them.
 
 ## Verification

@@ -166,7 +166,7 @@ struct ReaderView: View {
                         "Choose a post", systemImage: "newspaper", description: Text("The one you open shows here."))
                 }
             }
-            .openPaneEdges(target: layoutTarget)
+            .openPaneEdges(target: layoutTarget, isOpen: open != nil)
         }
     }
 

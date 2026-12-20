@@ -147,7 +147,7 @@ struct LibraryView: View {
                         description: Text("The one you open shows here."))
                 }
             }
-            .openPaneEdges(target: layoutTarget, isBehindBar: isMapBeside)
+            .openPaneEdges(target: layoutTarget, isOpen: open != nil, isBehindBar: isMapBeside)
         }
     }
 
