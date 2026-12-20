@@ -22,7 +22,7 @@ func readerSlot(dataDir string) account.Slot {
 }
 
 func readerRepoWire(st account.Setting) wire.ReaderRepo {
-	return wire.ReaderRepo{Set: st.Set, RepoURL: st.RepoURL, Branch: st.Branch, AccountID: st.AccountID}
+	return wire.ReaderRepo{Set: st.Set, RepoURL: st.RepoURL, Branch: st.Branch, AccountID: st.AccountID, LastSync: st.LastSync}
 }
 
 // ReaderRepoStatus returns the Reader's repository on this device. Set is false when there is none.
@@ -67,6 +67,16 @@ func ReaderRepoSet(dataDir, url, branch, accountID, username, token string, even
 	return &Reply{Value: encode(readerRepoWire(st))}
 }
 
+// ReaderRepoReplace downloads the Reader repository at url in place of the linked one that is here. A failure changes nothing. Changes that
+// were not synced are lost, so the shell asks first.
+func ReaderRepoReplace(dataDir, url, branch, accountID, username, token string, events EventCallback) *Reply {
+	st, err := readerSlot(dataDir).Replace(context.Background(), url, branch, accountID, options(username, token, events))
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(readerRepoWire(st))}
+}
+
 // ReaderRepoUnlink takes the remote away and keeps the local Reader repository.
 func ReaderRepoUnlink(dataDir string) *Reply {
 	st, err := readerSlot(dataDir).Unlink()
@@ -76,9 +86,10 @@ func ReaderRepoUnlink(dataDir string) *Reply {
 	return &Reply{Value: encode(readerRepoWire(st))}
 }
 
-// ReaderRepoRemove deletes the Reader repository on this device. A device-only one is refused.
-func ReaderRepoRemove(dataDir string) *Reply {
-	if err := readerSlot(dataDir).Remove(); err != nil {
+// ReaderRepoRemove deletes the Reader repository on this device. A device-only one is refused unless
+// onlyCopy is set, as for LibraryRemove.
+func ReaderRepoRemove(dataDir string, onlyCopy bool) *Reply {
+	if err := readerSlot(dataDir).Remove(onlyCopy); err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}

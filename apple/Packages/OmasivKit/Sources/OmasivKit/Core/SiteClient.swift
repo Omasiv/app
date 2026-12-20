@@ -17,7 +17,7 @@ public actor SiteClient {
     /// The folder under the data directory that this app owns. The earlier app's files sit beside it and are not read.
     public static let shellFolder = "shell"
 
-    private let dataDir: URL
+    let dataDir: URL
     private let credentials: CredentialStore
     private let tokens: TokenKeeper
 

@@ -137,25 +137,29 @@ public struct DeviceState: Codable, Equatable, Sendable {
     public private(set) var deployTokens: [SyncedDeployToken]
     /// One record per service account ID, sorted by ID.
     public private(set) var services: [SyncedServiceAccount]
+    /// Where the Library and the Reader are kept, at most one record for each.
+    public private(set) var repositories: [SyncedRepository]
 
     public init(
         accounts: [SyncedAccount] = [], sites: [SyncedSite] = [], deployTokens: [SyncedDeployToken] = [],
-        services: [SyncedServiceAccount] = []
+        services: [SyncedServiceAccount] = [], repositories: [SyncedRepository] = []
     ) {
         self.accounts = Self.normalized(accounts, key: \.id)
         self.sites = Self.normalized(sites, key: \.id)
         self.deployTokens = Self.normalized(deployTokens, key: \.id)
         self.services = Self.normalized(services, key: \.id)
+        self.repositories = Self.normalized(repositories, key: \.id)
     }
 
-    /// A list written before deploy tokens or services had records has none.
+    /// A list written before deploy tokens, services or repositories had records has none.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             accounts: try c.decode([SyncedAccount].self, forKey: .accounts),
             sites: try c.decode([SyncedSite].self, forKey: .sites),
             deployTokens: try c.decodeIfPresent([SyncedDeployToken].self, forKey: .deployTokens) ?? [],
-            services: try c.decodeIfPresent([SyncedServiceAccount].self, forKey: .services) ?? [])
+            services: try c.decodeIfPresent([SyncedServiceAccount].self, forKey: .services) ?? [],
+            repositories: try c.decodeIfPresent([SyncedRepository].self, forKey: .repositories) ?? [])
     }
 
     /// The accounts that are still signed in, sorted by host, then username.
@@ -244,6 +248,11 @@ public struct DeviceState: Codable, Equatable, Sendable {
         services = Self.normalized(services.filter { $0.id != account.id } + [account], key: \.id)
     }
 
+    /// Records where the Library or the Reader is kept, newer than anything already here.
+    public mutating func upsert(_ repository: SyncedRepository) {
+        repositories = Self.normalized(repositories.filter { $0.id != repository.id } + [repository], key: \.id)
+    }
+
     /// Records a change to a site, newer than anything already here.
     public mutating func upsert(_ site: SyncedSite) {
         sites = Self.normalized(sites.filter { $0.id != site.id } + [site], key: \.id)
@@ -283,7 +292,8 @@ public struct DeviceState: Codable, Equatable, Sendable {
             accounts: pickLatest(a.accounts + b.accounts, key: \.id, precedes: accountPrecedes),
             sites: pickLatest(a.sites + b.sites, key: \.id, precedes: sitePrecedes),
             deployTokens: pickLatest(a.deployTokens + b.deployTokens, key: \.id, precedes: deployTokenPrecedes),
-            services: pickLatest(a.services + b.services, key: \.id, precedes: servicePrecedes))
+            services: pickLatest(a.services + b.services, key: \.id, precedes: servicePrecedes),
+            repositories: pickLatest(a.repositories + b.repositories, key: \.id, precedes: repositoryPrecedes))
     }
 
     // MARK: - Ordering
@@ -305,6 +315,10 @@ public struct DeviceState: Codable, Equatable, Sendable {
         (x.updatedAt, x.removed ? 1 : 0, rest(of: x)) < (y.updatedAt, y.removed ? 1 : 0, rest(of: y))
     }
 
+    private static func repositoryPrecedes(_ x: SyncedRepository, _ y: SyncedRepository) -> Bool {
+        (x.updatedAt, rest(of: x)) < (y.updatedAt, rest(of: y))
+    }
+
     /// Every other field in a fixed order, so records that differ in any of them have one order on every device.
     private static func rest(of a: SyncedAccount) -> String {
         [a.provider, a.username, a.host, a.label, a.authorName, a.authorEmail].joined(separator: "\u{1}")
@@ -316,6 +330,10 @@ public struct DeviceState: Codable, Equatable, Sendable {
 
     private static func rest(of a: SyncedServiceAccount) -> String {
         [a.service, a.identity, a.label, a.address, a.region].joined(separator: "\u{1}")
+    }
+
+    private static func rest(of r: SyncedRepository) -> String {
+        [r.url, r.branch, r.accountID?.uuidString ?? ""].joined(separator: "\u{1}")
     }
 
     private static func rest(of s: SyncedSite) -> String {

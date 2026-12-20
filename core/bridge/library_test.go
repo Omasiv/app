@@ -24,7 +24,7 @@ func TestLibraryLifecycleOverTheBridge(t *testing.T) {
 	if r := LibraryCreate(dataDir); r.Code != "alreadyExists" {
 		t.Fatalf("second create: code = %q, want alreadyExists", r.Code)
 	}
-	if r := LibraryRemove(dataDir); r.Code != "invalid" {
+	if r := LibraryRemove(dataDir, false); r.Code != "invalid" {
 		t.Fatalf("remove device-only: code = %q, want invalid", r.Code)
 	}
 
@@ -60,7 +60,7 @@ func TestLibrarySetFromAnotherDevice(t *testing.T) {
 	if r := LibrarySet(t.TempDir(), url, "nope", "acct", "", "", nil); r.Code != "notFound" {
 		t.Fatalf("missing branch: code = %q, want notFound", r.Code)
 	}
-	if r := LibraryRemove(second); r.Code != "" {
+	if r := LibraryRemove(second, false); r.Code != "" {
 		t.Fatalf("remove linked: code = %q", r.Code)
 	}
 	mustValue(t, LibraryStatus(second), &st)

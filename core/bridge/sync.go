@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/Omasiv/app/core/account"
 	"github.com/Omasiv/app/core/filesync"
 	"github.com/Omasiv/app/core/library"
 	"github.com/Omasiv/app/core/repo"
@@ -25,6 +26,17 @@ func syncStateWire(res filesync.Result) wire.SyncState {
 		})
 	}
 	return out
+}
+
+// syncReply records when a sync matched the remote, and returns its result.
+func syncReply(slot account.Slot, res filesync.Result, err error) *Reply {
+	if err == nil && res.Synced {
+		err = slot.MarkSynced(time.Now())
+	}
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(syncStateWire(res))}
 }
 
 // LibrarySyncStatus returns how many files changed here since the last sync. It makes no network call.
@@ -48,10 +60,7 @@ func LibrarySync(dataDir, username, token string, events EventCallback) *Reply {
 		return failureReply(err)
 	}
 	res, err := library.Sync(context.Background(), r, time.Now())
-	if err != nil {
-		return failureReply(err)
-	}
-	return &Reply{Value: encode(syncStateWire(res))}
+	return syncReply(librarySlot(dataDir), res, err)
 }
 
 // LibrarySyncResolve syncs with the side given for each conflicting file in choicesJSON, a JSON array of {path, side}.
@@ -70,8 +79,5 @@ func LibrarySyncResolve(dataDir, expectedRevision, choicesJSON, username, token 
 		return failureReply(err)
 	}
 	res, err := library.Resolve(context.Background(), r, expectedRevision, choices, time.Now())
-	if err != nil {
-		return failureReply(err)
-	}
-	return &Reply{Value: encode(syncStateWire(res))}
+	return syncReply(librarySlot(dataDir), res, err)
 }

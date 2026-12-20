@@ -31,10 +31,7 @@ func ReaderSync(dataDir, username, token string, events EventCallback) *Reply {
 		return failureReply(err)
 	}
 	res, err := subscriptions.Sync(context.Background(), r, time.Now())
-	if err != nil {
-		return failureReply(err)
-	}
-	return &Reply{Value: encode(syncStateWire(res))}
+	return syncReply(readerSlot(dataDir), res, err)
 }
 
 // ReaderSyncResolve syncs with the side given for each conflicting file in choicesJSON, a JSON array of {path, side}.
@@ -53,8 +50,5 @@ func ReaderSyncResolve(dataDir, expectedRevision, choicesJSON, username, token s
 		return failureReply(err)
 	}
 	res, err := subscriptions.Resolve(context.Background(), r, expectedRevision, choices, time.Now())
-	if err != nil {
-		return failureReply(err)
-	}
-	return &Reply{Value: encode(syncStateWire(res))}
+	return syncReply(readerSlot(dataDir), res, err)
 }

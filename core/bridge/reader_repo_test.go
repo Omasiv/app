@@ -27,7 +27,7 @@ func TestReaderRepoLifecycleOverTheBridge(t *testing.T) {
 	if r := ReaderRepoCreate(dir); r.Code != "alreadyExists" {
 		t.Fatalf("second create: code = %q, want alreadyExists", r.Code)
 	}
-	if r := ReaderRepoRemove(dir); r.Code != "invalid" {
+	if r := ReaderRepoRemove(dir, false); r.Code != "invalid" {
 		t.Fatalf("remove device-only: code = %q, want invalid", r.Code)
 	}
 
@@ -58,7 +58,7 @@ func TestReaderRepoLifecycleOverTheBridge(t *testing.T) {
 	if st.RepoURL != "" {
 		t.Fatalf("unlinked = %+v", st)
 	}
-	if r := ReaderRepoRemove(other); r.Code != "" {
+	if r := ReaderRepoRemove(other, false); r.Code != "" {
 		t.Fatalf("remove linked: code = %q", r.Code)
 	}
 	mustValue(t, ReaderRepoStatus(other), &st)

@@ -686,12 +686,14 @@ public struct LibraryStatus: Codable, Equatable, Sendable {
     public let repoURL: String
     public let branch: String
     public let accountID: String
+    public let lastSync: String
 
-    public init(set: Bool, repoURL: String, branch: String, accountID: String) {
+    public init(set: Bool, repoURL: String, branch: String, accountID: String, lastSync: String) {
         self.set = set
         self.repoURL = repoURL
         self.branch = branch
         self.accountID = accountID
+        self.lastSync = lastSync
     }
 }
 
@@ -1758,12 +1760,14 @@ public struct ReaderRepo: Codable, Equatable, Sendable {
     public let repoURL: String
     public let branch: String
     public let accountID: String
+    public let lastSync: String
 
-    public init(set: Bool, repoURL: String, branch: String, accountID: String) {
+    public init(set: Bool, repoURL: String, branch: String, accountID: String, lastSync: String) {
         self.set = set
         self.repoURL = repoURL
         self.branch = branch
         self.accountID = accountID
+        self.lastSync = lastSync
     }
 }
 

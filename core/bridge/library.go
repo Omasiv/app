@@ -20,7 +20,7 @@ func librarySlot(dataDir string) account.Slot {
 }
 
 func libraryWire(st account.Setting) wire.LibraryStatus {
-	return wire.LibraryStatus{Set: st.Set, RepoURL: st.RepoURL, Branch: st.Branch, AccountID: st.AccountID}
+	return wire.LibraryStatus{Set: st.Set, RepoURL: st.RepoURL, Branch: st.Branch, AccountID: st.AccountID, LastSync: st.LastSync}
 }
 
 // LibraryStatus returns the library on this device. Set is false when there is none.
@@ -61,6 +61,16 @@ func LibrarySet(dataDir, url, branch, accountID, username, token string, events 
 	return &Reply{Value: encode(libraryWire(st))}
 }
 
+// LibraryReplace downloads the library at url in place of the linked one that is here. A failure changes nothing. Changes that
+// were not synced are lost, so the shell asks first.
+func LibraryReplace(dataDir, url, branch, accountID, username, token string, events EventCallback) *Reply {
+	st, err := librarySlot(dataDir).Replace(context.Background(), url, branch, accountID, options(username, token, events))
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(libraryWire(st))}
+}
+
 // LibraryUnlink takes the remote away and keeps the local library, which is device-only again.
 func LibraryUnlink(dataDir string) *Reply {
 	st, err := librarySlot(dataDir).Unlink()
@@ -70,9 +80,10 @@ func LibraryUnlink(dataDir string) *Reply {
 	return &Reply{Value: encode(libraryWire(st))}
 }
 
-// LibraryRemove deletes the library on this device. A device-only library is refused.
-func LibraryRemove(dataDir string) *Reply {
-	if err := librarySlot(dataDir).Remove(); err != nil {
+// LibraryRemove deletes the library on this device. A device-only library is refused unless onlyCopy is set,
+// which says that the user agreed to lose the only copy.
+func LibraryRemove(dataDir string, onlyCopy bool) *Reply {
+	if err := librarySlot(dataDir).Remove(onlyCopy); err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}

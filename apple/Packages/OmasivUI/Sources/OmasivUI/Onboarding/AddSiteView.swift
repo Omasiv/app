@@ -10,19 +10,11 @@ public struct AddSiteView: View {
     /// Shown as a form sheet, whose bar has Cancel and the main action (ADR 0130). Onboarding has nothing to cancel to.
     let isSheet: Bool
 
-    /// The account the repositories are listed for, once the user or the caller has chosen one.
-    @State private var account: UUID?
-    /// The account `repos` was read for.
-    @State private var listedAccount: UUID?
-    @State private var repos: RepoList?
-    @State private var choice = ""
-    @State private var address = ""
+    @State private var chooser: RepositoryChooser
     @State private var name = ""
     @State private var branch = Site.defaultBranch
     @State private var folder = Site.defaultPrefix
     @State private var liveAddress = ""
-    @State private var loadingRepos = false
-    @State private var listProblem: String?
     @State private var progress: SyncProgress?
     @State private var problem: String?
     @State private var busy = false
@@ -35,8 +27,6 @@ public struct AddSiteView: View {
         case address, name, branch, folder, liveAddress
     }
 
-    private static let typedAddress = "typed"
-
     /// The layout the registry gives this screen (ADR 0105). A split puts the repositories on one side and the site fields
     /// and the action on the other; a single column keeps the repository menu.
     let shape: LayoutShape
@@ -47,24 +37,14 @@ public struct AddSiteView: View {
         shape: LayoutShape = .single
     ) {
         self.model = model
-        _account = State(initialValue: account)
+        _chooser = State(initialValue: RepositoryChooser(model: model, account: account))
         self.onAdded = onAdded
         self.isSheet = isSheet
         self.shape = shape
     }
 
-    private var listAccount: SyncedAccount? {
-        model.accounts.first { $0.id == account } ?? GitAccounts.defaultAccount(model.accounts, sites: model.sites)
-    }
-
-    private var chosenURL: String {
-        choice == Self.typedAddress ? address.trimmingCharacters(in: .whitespacesAndNewlines) : choice
-    }
-
-    /// Typing an address is chosen for the user when there is no list, so it is not input by itself.
     private var hasInput: Bool {
-        busy || !(choice.isEmpty || choice == Self.typedAddress)
-            || ![address, name, liveAddress].allSatisfy(\.isEmpty)
+        busy || chooser.hasInput || ![name, liveAddress].allSatisfy(\.isEmpty)
     }
 
     public var body: some View {
@@ -75,7 +55,7 @@ public struct AddSiteView: View {
                 .formSheet(
                     title: "Add site", state: FormSheetState(hasInput: hasInput),
                     closeTitle: busy ? "Close" : "Cancel",
-                    action: FormSheetAction(title: "Add", isEnabled: !chosenURL.isEmpty, isRunning: busy) {
+                    action: FormSheetAction(title: "Add", isEnabled: !chooser.chosenURL.isEmpty, isRunning: busy) {
                         Task { await add() }
                     }
                 )
@@ -95,7 +75,7 @@ public struct AddSiteView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: listAccount?.id) { await loadRepos() }
+        .task(id: chooser.listAccount?.id) { await chooser.load { (name, branch) = ("", Site.defaultBranch) } }
     }
 
     /// One column: a menu for the repository, then the site fields, then the action.
@@ -103,36 +83,8 @@ public struct AddSiteView: View {
         VStack(spacing: 0) {
             styled(
                 Form {
-                    if model.accounts.count > 1 {
-                        Section { accountPicker }
-                    }
-                    Section {
-                        Picker("Repository", selection: $choice) {
-                            Text("Choose a repository").tag("")
-                            ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
-                                Text(repo.fullName).tag(repo.cloneURL)
-                            }
-                            Text("Enter an address").tag(Self.typedAddress)
-                        }
-                        .pickerStyle(.menu)
-                        .disabled(loadingRepos)
-                        .onChange(of: choice) { _, new in pick(new) }
-
-                        if choice == Self.typedAddress {
-                            LabeledContent("Address") {
-                                TextField(
-                                    "Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary)
-                                )
-                                .focused($focus, equals: .address)
-                                .labelsHidden()
-                                .plainEntry(url: true)
-                            }
-                        }
-                    } header: {
-                        Text("Repository")
-                    } footer: {
-                        repositoryFooter
-                    }
+                    RepositorySections(chooser: chooser, onPick: pick)
+                        .disabled(busy)
                     // Beside the repository, so that a failure is in view on a phone.
                     progressAndProblem
                     siteSection
@@ -170,7 +122,7 @@ public struct AddSiteView: View {
     private var repositoryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             if model.accounts.count > 1 {
-                LabeledContent("Account") { accountPicker.labelsHidden() }
+                LabeledContent("Account") { RepositoryAccountPicker(chooser: chooser).disabled(busy).labelsHidden() }
                     .padding(.horizontal, 16)
             }
             Text("Repository")
@@ -185,22 +137,11 @@ public struct AddSiteView: View {
             }
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(cardFill))
             .frame(maxHeight: .infinity)
-            repositoryFooter
+            RepositoryListNote(chooser: chooser)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 16)
         }
-    }
-
-    /// Whose repositories to list. Shown only when there is a choice (ADR 0125).
-    private var accountPicker: some View {
-        Picker("Account", selection: Binding(get: { listAccount?.id }, set: { account = $0 })) {
-            ForEach(model.accounts) { account in
-                Text(account.label).tag(Optional(account.id))
-            }
-        }
-        .pickerStyle(.menu)
-        .disabled(busy)
     }
 
     private var cardFill: Color {
@@ -214,14 +155,14 @@ public struct AddSiteView: View {
     /// The repositories as selectable rows, the chosen one checked, then the option to type an address.
     @ViewBuilder
     private var repositoryRows: some View {
-        ForEach(repos?.repositories ?? [], id: \.cloneURL) { repo in
+        ForEach(chooser.repos?.repositories ?? [], id: \.cloneURL) { repo in
             Button {
                 choose(repo.cloneURL)
             } label: {
                 HStack {
                     Text(repo.fullName)
                     Spacer()
-                    if choice == repo.cloneURL {
+                    if chooser.choice == repo.cloneURL {
                         Image(systemName: "checkmark")
                             .foregroundStyle(.tint)
                     }
@@ -231,15 +172,15 @@ public struct AddSiteView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(loadingRepos)
+            .disabled(chooser.isLoading)
         }
         Button {
-            choose(Self.typedAddress)
+            choose(RepositoryChooser.typedAddress)
         } label: {
             HStack {
                 Text("Enter an address")
                 Spacer()
-                if choice == Self.typedAddress {
+                if chooser.choice == RepositoryChooser.typedAddress {
                     Image(systemName: "checkmark")
                         .foregroundStyle(.tint)
                 }
@@ -249,8 +190,8 @@ public struct AddSiteView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        if choice == Self.typedAddress {
-            TextField("Address", text: $address, prompt: Text("https://…").foregroundStyle(.secondary))
+        if chooser.choice == RepositoryChooser.typedAddress {
+            TextField("Address", text: $chooser.address, prompt: Text("https://…").foregroundStyle(.secondary))
                 .focused($focus, equals: .address)
                 .plainEntry(url: true)
         }
@@ -309,7 +250,7 @@ public struct AddSiteView: View {
 
     /// Chooses a repository, or the typed address, from the list.
     private func choose(_ value: String) {
-        choice = value
+        chooser.choice = value
         pick(value)
     }
 
@@ -326,7 +267,7 @@ public struct AddSiteView: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .prominentPillStyle()
-                .disabled(chosenURL.isEmpty || busy)
+                .disabled(chooser.chosenURL.isEmpty || busy)
             }
             .controlSize(.large)
             .padding(.horizontal, 24)
@@ -342,7 +283,7 @@ public struct AddSiteView: View {
                 .keyboardShortcut(.defaultAction)
                 .prominentPillStyle()
                 .controlSize(.large)
-                .disabled(chosenURL.isEmpty || busy)
+                .disabled(chooser.chosenURL.isEmpty || busy)
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 20)
@@ -351,64 +292,14 @@ public struct AddSiteView: View {
         #endif
     }
 
-    @ViewBuilder
-    private var repositoryFooter: some View {
-        if loadingRepos {
-            Text("Loading your repositories…")
-        } else if let listProblem {
-            Text(listProblem).foregroundStyle(Palette.red)
-        } else if let repos {
-            if repos.repositories.isEmpty, let url = URL(string: repos.installURL), !repos.installURL.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("No repositories yet. Install the app on the repositories you want to use.")
-                    Link(destination: url) { Text("Install the app on GitHub").foregroundStyle(Palette.accent) }
-                }
-            } else if repos.truncated {
-                Text("Showing the first \(repos.repositories.count) repositories. Enter an address for any other.")
-            }
-        }
-    }
-
     /// Fills the name and address from the chosen repository. The name is the repository's name, which the user may change.
     private func pick(_ value: String) {
-        guard value != Self.typedAddress, let repo = repos?.repositories.first(where: { $0.cloneURL == value }) else {
-            return
-        }
-        address = repo.cloneURL
+        guard value != RepositoryChooser.typedAddress,
+            let repo = chooser.repos?.repositories.first(where: { $0.cloneURL == value })
+        else { return }
+        chooser.address = repo.cloneURL
         name = String(repo.fullName.split(separator: "/").last ?? Substring(repo.fullName))
         if !repo.defaultBranch.isEmpty { branch = repo.defaultBranch }
-    }
-
-    /// Reads the account's repositories. Another account starts the choice again, and an answer that arrives after the
-    /// account was changed is dropped.
-    private func loadRepos() async {
-        guard let listAccount else {
-            choice = Self.typedAddress
-            return
-        }
-        guard listedAccount != listAccount.id else { return }
-        if listedAccount != nil {
-            (choice, address, name, branch) = ("", "", "", Site.defaultBranch)
-        }
-        listedAccount = listAccount.id
-        repos = nil
-        listProblem = nil
-        loadingRepos = true
-        do {
-            let found = try await model.repositories(for: listAccount)
-            guard !Task.isCancelled else { return abandonList(of: listAccount) }
-            repos = found
-        } catch {
-            guard !Task.isCancelled else { return abandonList(of: listAccount) }
-            if (error as? OmasivError)?.code != "unsupported" { listProblem = AppModel.describe(error) }
-            choice = Self.typedAddress
-        }
-        loadingRepos = false
-    }
-
-    /// Forgets a read that was cancelled, so that the page reads the list again if it comes back.
-    private func abandonList(of account: SyncedAccount) {
-        if listedAccount == account.id { listedAccount = nil }
     }
 
     private func add() async {
@@ -417,8 +308,8 @@ public struct AddSiteView: View {
         defer { busy = false }
         do {
             _ = try await model.addSite(
-                url: chosenURL, name: name, branch: branch, prefix: folder, liveURL: liveAddress,
-                account: listAccount?.id
+                url: chooser.chosenURL, name: name, branch: branch, prefix: folder, liveURL: liveAddress,
+                account: chooser.listAccount?.id
             ) { p in
                 Task { @MainActor in progress = p }
             }

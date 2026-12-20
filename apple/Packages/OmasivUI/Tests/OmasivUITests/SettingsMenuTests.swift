@@ -9,12 +9,14 @@ struct SettingsMenuTests {
         #expect(SettingsMenu.groups.map(\.title) == ["Accounts", "Services", "App"])
         #expect(
             SettingsMenu.groups.map { $0.items.map(\.title) } == [
-                ["Git accounts"], ["Fediverse", "Object storage", "Micropub", "dev.to", "Deploy hosts"],
+                ["Git accounts", "Library & Reader"],
+                ["Fediverse", "Object storage", "Micropub", "dev.to", "Deploy hosts"],
                 ["Appearance", "Sync & offline", "About"],
             ])
         #expect(
             SettingsMenu.groups.flatMap { $0.items.map(\.route) } == [
-                .accounts, .service(.fediverse), .service(.storage), .service(.micropub), .service(.devto),
+                .accounts, .repositories, .service(.fediverse), .service(.storage), .service(.micropub),
+                .service(.devto),
                 .deployHosts, .appearance, .sync, .about,
             ])
     }

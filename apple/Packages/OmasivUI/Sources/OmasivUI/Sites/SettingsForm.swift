@@ -13,6 +13,8 @@ enum SettingsForm: Hashable, Identifiable {
     case addService(Service)
     case editService(UUID)
     case testStorage(UUID)
+    case repository(AccountRepository, RepositoryPurpose)
+    case repositoryConflicts(AccountRepository)
 
     var id: Self { self }
 }
@@ -70,6 +72,10 @@ private struct SettingsFormView: View {
             } else {
                 removed
             }
+        case .repository(let kind, let purpose):
+            RepositoryForm(model: model, kind: kind, purpose: purpose) { dismiss() }
+        case .repositoryConflicts(let kind):
+            RepositoryConflictForm(model: model, kind: kind) { dismiss() }
         case .testStorage(let id):
             if let storage = serviceAccount(id) {
                 StorageTestView(model: model, storage: storage)

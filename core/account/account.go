@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"time"
 
 	"github.com/Omasiv/app/core/repo"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -23,6 +24,8 @@ type Setting struct {
 	RepoURL   string `json:"repoURL"`
 	Branch    string `json:"branch"`
 	AccountID string `json:"accountID"`
+	// LastSync is when this device last matched the remote, in RFC 3339. "" when it never has.
+	LastSync string `json:"lastSync,omitempty"`
 }
 
 // Errors the caller can tell apart.
@@ -159,7 +162,7 @@ func (s Slot) Attach(ctx context.Context, url, accountID string, opts repo.Optio
 	if err := r.SetRef(SyncedRef(cur.Branch), tip); err != nil {
 		return cur, err
 	}
-	cur.RepoURL, cur.AccountID = url, accountID
+	cur.RepoURL, cur.AccountID, cur.LastSync = url, accountID, stamp(time.Now())
 	if err := s.save(cur); err != nil {
 		return cur, err
 	}
@@ -178,38 +181,106 @@ func (s Slot) Set(ctx context.Context, url, branch, accountID string, opts repo.
 	if _, err := os.Stat(s.dir()); err == nil {
 		return Setting{}, ErrOnDisk
 	}
-	tmp := s.dir() + ".tmp"
-	_ = os.RemoveAll(tmp)
-	r, err := repo.Clone(ctx, url, tmp, opts)
+	tmp, err := s.download(ctx, url, branch, opts)
 	if err != nil {
-		_ = os.RemoveAll(tmp)
-		return Setting{}, err
-	}
-	tips, err := r.Refs(branchRef(branch))
-	if err != nil {
-		_ = os.RemoveAll(tmp)
-		return Setting{}, err
-	}
-	tip, ok := tips[branchRef(branch)]
-	if !ok {
-		_ = os.RemoveAll(tmp)
-		return Setting{}, ErrNoBranch
-	}
-	if err := r.SetRef(SyncedRef(branch), tip); err != nil {
-		_ = os.RemoveAll(tmp)
 		return Setting{}, err
 	}
 	if err := os.Rename(tmp, s.dir()); err != nil {
 		_ = os.RemoveAll(tmp)
 		return Setting{}, fmt.Errorf("account: place %s: %w", s.Name, err)
 	}
-	st := Setting{Set: true, RepoURL: url, Branch: branch, AccountID: accountID}
+	st := Setting{Set: true, RepoURL: url, Branch: branch, AccountID: accountID, LastSync: stamp(time.Now())}
 	if err := s.save(st); err != nil {
 		_ = os.RemoveAll(s.dir())
 		return Setting{}, err
 	}
 	return st, nil
 }
+
+// download clones the repository at url beside the slot and records branch as synced. branch must exist there. It returns
+// the clone's folder, and leaves nothing behind when it fails.
+func (s Slot) download(ctx context.Context, url, branch string, opts repo.Options) (string, error) {
+	tmp := s.dir() + ".tmp"
+	_ = os.RemoveAll(tmp)
+	fail := func(err error) (string, error) {
+		_ = os.RemoveAll(tmp)
+		return "", err
+	}
+	r, err := repo.Clone(ctx, url, tmp, opts)
+	if err != nil {
+		return fail(err)
+	}
+	tips, err := r.Refs(branchRef(branch))
+	if err != nil {
+		return fail(err)
+	}
+	tip, ok := tips[branchRef(branch)]
+	if !ok {
+		return fail(ErrNoBranch)
+	}
+	if err := r.SetRef(SyncedRef(branch), tip); err != nil {
+		return fail(err)
+	}
+	return tmp, nil
+}
+
+// Replace clones another repository into a linked slot, in place of the copy that is there. The old copy is deleted only
+// once the new one is in place, so a failure changes nothing. Changes that were not synced go with the old copy: the caller
+// asks first. A device-only repository is refused, because it may be the only copy.
+func (s Slot) Replace(ctx context.Context, url, branch, accountID string, opts repo.Options) (Setting, error) {
+	cur, err := s.load()
+	if err != nil {
+		return Setting{}, err
+	}
+	if !cur.Set {
+		return cur, ErrNotSet
+	}
+	if cur.RepoURL == "" {
+		return cur, ErrDeviceOnly
+	}
+	tmp, err := s.download(ctx, url, branch, opts)
+	if err != nil {
+		return cur, err
+	}
+	old := s.dir() + ".old"
+	_ = os.RemoveAll(old)
+	if err := os.Rename(s.dir(), old); err != nil {
+		_ = os.RemoveAll(tmp)
+		return cur, fmt.Errorf("account: set %s aside: %w", s.Name, err)
+	}
+	back := func(err error) (Setting, error) {
+		_ = os.RemoveAll(tmp)
+		_ = os.RemoveAll(s.dir())
+		if undo := os.Rename(old, s.dir()); undo != nil {
+			return cur, errors.Join(err, undo)
+		}
+		return cur, err
+	}
+	if err := os.Rename(tmp, s.dir()); err != nil {
+		return back(fmt.Errorf("account: place %s: %w", s.Name, err))
+	}
+	st := Setting{Set: true, RepoURL: url, Branch: branch, AccountID: accountID, LastSync: stamp(time.Now())}
+	if err := s.save(st); err != nil {
+		return back(err)
+	}
+	_ = os.RemoveAll(old)
+	return st, nil
+}
+
+// MarkSynced records that this device matched the remote at now.
+func (s Slot) MarkSynced(now time.Time) error {
+	cur, err := s.load()
+	if err != nil {
+		return err
+	}
+	if cur.RepoURL == "" {
+		return ErrNoRemote
+	}
+	cur.LastSync = stamp(now)
+	return s.save(cur)
+}
+
+func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339) }
 
 // Unlink takes the remote away and keeps the local copy, so the slot is device-only again.
 func (s Slot) Unlink() (Setting, error) {
@@ -230,16 +301,16 @@ func (s Slot) Unlink() (Setting, error) {
 	if err := r.RemoveRemote(); err != nil {
 		return cur, err
 	}
-	cur.RepoURL, cur.AccountID = "", ""
+	cur.RepoURL, cur.AccountID, cur.LastSync = "", "", ""
 	if err := s.save(cur); err != nil {
 		return cur, err
 	}
 	return cur, nil
 }
 
-// Remove deletes the slot's copy and setting. A device-only repository is refused: it may hold the only copy of its
-// history. Unlink it first only if its remote is still the copy you want to keep.
-func (s Slot) Remove() error {
+// Remove deletes the slot's copy and setting. A device-only repository may be the only copy, so it is refused unless
+// onlyCopy says that the user was told so and agreed.
+func (s Slot) Remove(onlyCopy bool) error {
 	cur, err := s.load()
 	if err != nil {
 		return err
@@ -247,7 +318,7 @@ func (s Slot) Remove() error {
 	if !cur.Set {
 		return ErrNotSet
 	}
-	if cur.RepoURL == "" {
+	if cur.RepoURL == "" && !onlyCopy {
 		return ErrDeviceOnly
 	}
 	if err := os.RemoveAll(s.dir()); err != nil {

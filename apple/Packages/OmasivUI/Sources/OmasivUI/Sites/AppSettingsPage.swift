@@ -55,6 +55,8 @@ enum SettingsRoute: Hashable {
     case accounts
     /// One account's page, on the phone.
     case account(UUID)
+    /// Where the Library and the Reader are kept (ADR 0131).
+    case repositories
     case sync
     case deployHosts
     /// One deploy token's page, on the phone.
@@ -77,6 +79,8 @@ struct SettingsRouteView: View {
             GitAccountsView(model: model)
         case .account(let id):
             GitAccountPage(model: model, id: id)
+        case .repositories:
+            RepositoriesPage(model: model)
         case .sync:
             SyncPage(model: model)
         case .deployHosts:

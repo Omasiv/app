@@ -7,4 +7,6 @@ type LibraryStatus struct {
 	RepoURL   string `json:"repoURL"`
 	Branch    string `json:"branch"`
 	AccountID string `json:"accountID"`
+	// LastSync is when this device last matched the remote, in RFC 3339, or "".
+	LastSync string `json:"lastSync"`
 }

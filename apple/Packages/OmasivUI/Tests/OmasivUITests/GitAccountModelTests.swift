@@ -70,6 +70,7 @@ struct Device {
     var cloud: any StateBacking = MemoryStateBacking()
     var deployHosts: (any DeployHostReader)?
     var services: (any ServiceReader)?
+    var repositories: (any RepositoryKeeper)?
 
     /// Writes the state file an installed app has, which also means the device syncs (ADR 0110).
     func seed(_ state: DeviceState, syncs: Bool = true) throws {
@@ -84,7 +85,8 @@ struct Device {
     func launch() async -> AppModel {
         let model = AppModel(
             dataDir: dir, credentials: store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
-            cloud: cloud, namespace: "test", deployHosts: deployHosts, services: services)
+            cloud: cloud, namespace: "test", deployHosts: deployHosts, services: services,
+            repositories: repositories)
         await model.load()
         return model
     }

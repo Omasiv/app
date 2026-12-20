@@ -21,7 +21,10 @@ enum SettingsMenu {
         [
             Group(
                 title: "Accounts",
-                items: [Item(route: .accounts, title: "Git accounts", symbol: "person.crop.circle")]),
+                items: [
+                    Item(route: .accounts, title: "Git accounts", symbol: "person.crop.circle"),
+                    Item(route: .repositories, title: "Library & Reader", symbol: "books.vertical"),
+                ]),
             Group(
                 title: "Services",
                 items: Service.shown.map { Item(route: .service($0), title: $0.title, symbol: $0.symbol) }

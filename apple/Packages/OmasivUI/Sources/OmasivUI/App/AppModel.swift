@@ -17,6 +17,15 @@ public final class AppModel {
     public private(set) var deployTokens: [SyncedDeployToken] = []
     /// The accounts on the services a site can use (ADR 0128).
     public private(set) var services: [SyncedServiceAccount] = []
+    /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
+    var repositories: [AccountRepository: RepositoryStatus] = [:]
+    /// Where the user last chose to keep them, on this device or another.
+    private(set) var repositoryChoices: [SyncedRepository] = []
+    /// What is running now for each, such as "Downloading".
+    var repositoryWork: [AccountRepository: String] = [:]
+    var repositoryProblems: [AccountRepository: String] = [:]
+    /// The files changed on two devices, for the user to choose from. Nothing is sent until they have.
+    var repositoryConflicts: [AccountRepository: SyncState] = [:]
     /// Said on the accounts page after signing in to another account than the one meant (ADR 0125).
     private(set) var accountNote: String?
     /// Each site's counts, from its overview on this device. Filled by refreshHealth().
@@ -65,6 +74,7 @@ public final class AppModel {
     private var movedDeployTokens: Set<DeployHost> = []
     private let deployHosts: any DeployHostReader
     let serviceReader: any ServiceReader
+    let repositoryKeeper: any RepositoryKeeper
     /// The service accounts whose secret is being saved, so that an old removal does not delete it (ADR 0128).
     var savingServices: Set<UUID> = []
     /// Whether this device's sign-ins have moved to iCloud Keychain since the app started or sync was turned on.
@@ -82,10 +92,12 @@ public final class AppModel {
     ///   - namespace: "" for the release app, "dev" for a debug build (ADR 0097, ADR 0099).
     ///   - deployHosts: who is asked about a deploy token. Nil asks the hosts themselves.
     ///   - services: who is asked about a service account, in the same way.
+    ///   - repositories: who keeps the Library and the Reader. Nil keeps them with the core.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
         legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "",
         deployHosts: (any DeployHostReader)? = nil, services: (any ServiceReader)? = nil,
+        repositories: (any RepositoryKeeper)? = nil,
         appearance: Appearance = .shared
     ) {
         self.appearance = appearance
@@ -97,6 +109,7 @@ public final class AppModel {
         self.client = client
         self.deployHosts = deployHosts ?? client
         self.serviceReader = services ?? client
+        self.repositoryKeeper = repositories ?? client
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace
@@ -809,6 +822,7 @@ public final class AppModel {
         accounts = state.activeAccounts
         deployTokens = state.activeDeployTokens
         services = state.activeServices
+        repositoryChoices = state.repositories
         sites = state.activeSites.map {
             Self.site($0, account: state.accountID(for: $0), deployToken: state.deployTokenID(for: $0))
         }
