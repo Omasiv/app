@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -22,7 +23,7 @@ func readerSourceWire(s reader.Source, st *reader.Store, unread int) (wire.Reade
 	}
 	out := wire.ReaderSource{
 		ID: s.ID, Kind: string(s.Kind), URL: s.URL, Title: s.Title, SiteURL: s.SiteURL, Folder: s.Folder,
-		Paused: s.Paused, Readable: s.Readable, Supported: s.Kind == reader.KindFeed,
+		Paused: s.Paused, Readable: s.Readable, EveryMinutes: int(s.Every / time.Minute), Supported: s.Kind == reader.KindFeed,
 		Unread: unread, LastError: state.LastError, ErrorStatus: state.ErrorStatus, MovedTo: state.MovedTo,
 	}
 	if !state.LastFetch.IsZero() {
@@ -90,20 +91,28 @@ func readerAdd(dataDir string, kind reader.Kind, address, title, folder string) 
 	return &Reply{Value: encode(row)}
 }
 
-// ReaderRemoveSource unsubscribes from source id and forgets its items on this device.
-func ReaderRemoveSource(dataDir, id string) *Reply {
+// ReaderRemoveSources unsubscribes from the sources in idsJSON, a JSON array of ids, as one commit, and forgets their items on
+// this device. An id that is not there is ignored.
+func ReaderRemoveSources(dataDir, idsJSON string) *Reply {
+	var ids []string
+	if err := json.Unmarshal([]byte(idsJSON), &ids); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
 	r, err := subscriptions.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
 	err = subscriptions.Change(context.Background(), r, "Unsubscribe", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
-		return reader.Unsubscribe(cur, id), nil
+		return reader.Unsubscribe(cur, ids...), nil
 	})
 	if err != nil {
 		return failureReply(err)
 	}
-	if err := reader.NewStore(dataDir).Forget(id); err != nil {
-		return failureReply(err)
+	st := reader.NewStore(dataDir)
+	for _, id := range ids {
+		if err := st.Forget(id); err != nil {
+			return failureReply(err)
+		}
 	}
 	return &Reply{}
 }
@@ -299,21 +308,55 @@ func ReaderAddSource(dataDir, kind, address, title, folder string) *Reply {
 	return readerAdd(dataDir, reader.Kind(kind), address, title, folder)
 }
 
-// ReaderSetOptions changes a subscription's pause, its refresh interval in minutes (0 for every refresh) and whether its
-// posts are read in full. An unknown id is "notFound"; a negative interval is "invalid".
-func ReaderSetOptions(dataDir, id string, paused bool, everyMinutes int, readable bool) *Reply {
-	o := reader.Options{Paused: paused, Readable: readable, Every: time.Duration(everyMinutes) * time.Minute}
+// ReaderChangeSources makes the wire.ReaderSourceChange in changeJSON to every source in idsJSON, a JSON array of ids, as one
+// commit. An unknown id is "notFound"; a change that can't be made is "invalid". Then nothing is changed.
+func ReaderChangeSources(dataDir, idsJSON, changeJSON string) *Reply {
+	var ids []string
+	if err := json.Unmarshal([]byte(idsJSON), &ids); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
+	change, err := sourceChange(changeJSON)
+	if err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
 	r, err := subscriptions.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	err = subscriptions.Change(context.Background(), r, "Set options", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
-		return reader.WithOptions(cur, id, o)
+	err = subscriptions.Change(context.Background(), r, "Change subscriptions", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+		return reader.ChangeSources(cur, ids, change)
 	})
 	if err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}
+}
+
+// sourceChange reads a wire.ReaderSourceChange.
+func sourceChange(changeJSON string) (reader.SourceChange, error) {
+	var w wire.ReaderSourceChange
+	var out reader.SourceChange
+	if err := json.Unmarshal([]byte(changeJSON), &w); err != nil {
+		return out, err
+	}
+	for _, field := range w.Fields {
+		switch field {
+		case "title":
+			out.Title = &w.Title
+		case "folder":
+			out.Folder = &w.Folder
+		case "paused":
+			out.Paused = &w.Paused
+		case "readable":
+			out.Readable = &w.Readable
+		case "everyMinutes":
+			every := time.Duration(w.EveryMinutes) * time.Minute
+			out.Every = &every
+		default:
+			return out, fmt.Errorf("unknown field %q", field)
+		}
+	}
+	return out, nil
 }
 
 // ReaderSchedule says what a refresh of everything would do now: the sources due, and when the next one becomes due.

@@ -7,12 +7,14 @@ import Testing
 
 func feed(
     _ id: String, _ title: String = "", folder: String = "", unread: Int64 = 0, error: String = "",
-    supported: Bool = true, paused: Bool = false, readable: Bool = false
+    supported: Bool = true, paused: Bool = false, readable: Bool = false,
+    every: Int64 = 0
 ) -> ReaderSource {
     ReaderSource(
         id: id, kind: "feed", url: "https://\(id).example/feed", title: title, siteUrl: "", folder: folder,
         paused: paused,
-        readable: readable, supported: supported, unread: unread, lastFetch: "", lastError: error, errorStatus: 0,
+        readable: readable, everyMinutes: every, supported: supported, unread: unread, lastFetch: "", lastError: error,
+        errorStatus: 0,
         movedTo: "")
 }
 
@@ -50,7 +52,8 @@ actor FakeReader: ReaderKeeper {
             let unread = kept.filter { $0.sourceId == source.id && !$0.read }.count
             return feed(
                 source.id, source.title, folder: source.folder, unread: Int64(unread), error: source.lastError,
-                supported: source.supported, paused: source.paused, readable: source.readable)
+                supported: source.supported, paused: source.paused, readable: source.readable,
+                every: source.everyMinutes)
         }
     }
     func posts(_ query: ReaderPostQuery) async throws -> ReaderPostList {
@@ -101,6 +104,23 @@ actor FakeReader: ReaderKeeper {
         sources.append(added)
         return added
     }
+    func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws {
+        try ask("change \(ids.joined(separator: " ")): \(change.fields.joined(separator: " "))")
+        func new<T>(_ field: String, _ value: T, _ old: T) -> T { change.fields.contains(field) ? value : old }
+        sources = sources.map {
+            guard ids.contains($0.id) else { return $0 }
+            return feed(
+                $0.id, new("title", change.title, $0.title), folder: new("folder", change.folder, $0.folder),
+                paused: new("paused", change.paused, $0.paused),
+                readable: new("readable", change.readable, $0.readable),
+                every: new("everyMinutes", change.everyMinutes, $0.everyMinutes))
+        }
+    }
+    func removeFeeds(_ ids: [String]) async throws {
+        try ask("remove \(ids.joined(separator: " "))")
+        sources.removeAll { ids.contains($0.id) }
+        kept.removeAll { ids.contains($0.sourceId) }
+    }
 }
 
 @Suite("The Reader")
@@ -133,6 +153,34 @@ struct ReaderTests {
         #expect(Set(ids(reader)) == ["2", "3"] && reader.title == "B")
         await reader.show(.everything)
         #expect(reader.title == "All posts" && ids(reader).count == 3)
+    }
+
+    @Test func severalFeedsAreChangedAndLeftAtOnce() async throws {
+        let reader = await reader([feed("a", "A"), feed("b", "B"), feed("c", "C")], [post("1"), post("2", "b")])
+        try await reader.change(["a", "b"], ReaderSourceChange(folder: "Code"))
+        #expect(reader.feeds(in: "Code").map(\.id) == ["a", "b"] && reader.feeds(in: "").map(\.id) == ["c"])
+        // Read while the list is open, its post goes with the feed all the same.
+        await reader.setRead(PostID(post("1")), true)
+        try await reader.unfollow(["a", "c"])
+        #expect(reader.feeds?.map(\.id) == ["b"] && ids(reader) == ["2"])
+        #expect(await fake.asked == ["change a b: folder", "read 1", "remove a c"])
+
+        await fake.set { $0.refusal = OmasivError(code: "notFound", message: "gone") }
+        await #expect(throws: OmasivError.self) { try await reader.unfollow(["b"]) }
+        #expect(reader.feeds?.map(\.id) == ["b"])
+    }
+
+    @Test func aFeedsSettingsSaveOnlyWhatChanged() {
+        let old = FeedDraft(feed("a", every: 30))
+        #expect(old.title == "a.example" && old.change(from: old).fields.isEmpty)
+        var draft = old
+        (draft.title, draft.folder, draft.paused) = (" Jane ", " Code ", true)
+        let change = draft.change(from: old)
+        #expect(change.fields == ["title", "folder", "paused"] && change.title == "Jane" && change.folder == "Code")
+        #expect(FeedText.intervals(with: 30) == [0, 30, 60, 1440, 10080] && FeedText.intervals(with: 60).count == 4)
+        #expect(FeedText.address(feed("a")) == "a.example/feed")
+        #expect(FeedText.state(feed("a", error: "404"))?.isProblem == true && FeedText.state(feed("a")) == nil)
+        #expect(FeedText.state(feed("a", error: "404", paused: true))?.text == "Paused")
     }
 
     @Test func aMarkMadeWhileTheListIsReadStays() async {

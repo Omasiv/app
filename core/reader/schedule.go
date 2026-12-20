@@ -73,7 +73,7 @@ func SetOptions(dir, id string, o Options) error {
 	if err != nil {
 		return err
 	}
-	next, err := WithOptions(sources, id, o)
+	next, err := ChangeSources(sources, []string{id}, SourceChange{Paused: &o.Paused, Readable: &o.Readable, Every: &o.Every})
 	if err != nil {
 		return err
 	}

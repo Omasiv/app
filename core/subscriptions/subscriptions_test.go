@@ -82,7 +82,7 @@ func TestDuplicateAndUnknownAreRefusedWithoutCommitting(t *testing.T) {
 		t.Fatalf("duplicate: err = %v, want ErrDuplicate", err)
 	}
 	if err := Change(context.Background(), r, "Options", t0, func(cur []reader.Source) ([]reader.Source, error) {
-		return reader.WithOptions(cur, "nope", reader.Options{})
+		return reader.ChangeSources(cur, []string{"nope"}, reader.SourceChange{})
 	}); !errors.Is(err, reader.ErrNoSource) {
 		t.Fatalf("unknown id: err = %v, want ErrNoSource", err)
 	}

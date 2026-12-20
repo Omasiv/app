@@ -1674,6 +1674,7 @@ public struct ReaderSource: Codable, Equatable, Sendable {
     public let folder: String
     public let paused: Bool
     public let readable: Bool
+    public let everyMinutes: Int64
     public let supported: Bool
     public let unread: Int64
     public let lastFetch: String
@@ -1681,7 +1682,7 @@ public struct ReaderSource: Codable, Equatable, Sendable {
     public let errorStatus: Int64
     public let movedTo: String
 
-    public init(id: String, kind: String, url: String, title: String, siteUrl: String, folder: String, paused: Bool, readable: Bool, supported: Bool, unread: Int64, lastFetch: String, lastError: String, errorStatus: Int64, movedTo: String) {
+    public init(id: String, kind: String, url: String, title: String, siteUrl: String, folder: String, paused: Bool, readable: Bool, everyMinutes: Int64, supported: Bool, unread: Int64, lastFetch: String, lastError: String, errorStatus: Int64, movedTo: String) {
         self.id = id
         self.kind = kind
         self.url = url
@@ -1690,6 +1691,7 @@ public struct ReaderSource: Codable, Equatable, Sendable {
         self.folder = folder
         self.paused = paused
         self.readable = readable
+        self.everyMinutes = everyMinutes
         self.supported = supported
         self.unread = unread
         self.lastFetch = lastFetch
@@ -1806,6 +1808,24 @@ public struct ReaderArticle: Codable, Equatable, Sendable {
         self.byline = byline
         self.site = site
         self.markdown = markdown
+    }
+}
+
+public struct ReaderSourceChange: Codable, Equatable, Sendable {
+    public let fields: [String]
+    public let title: String
+    public let folder: String
+    public let paused: Bool
+    public let readable: Bool
+    public let everyMinutes: Int64
+
+    public init(fields: [String], title: String, folder: String, paused: Bool, readable: Bool, everyMinutes: Int64) {
+        self.fields = fields
+        self.title = title
+        self.folder = folder
+        self.paused = paused
+        self.readable = readable
+        self.everyMinutes = everyMinutes
     }
 }
 

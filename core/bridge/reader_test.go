@@ -58,7 +58,7 @@ func TestReaderAddRefreshReadAndRemove(t *testing.T) {
 	if len(sources) != 1 || sources[0].Unread != 1 {
 		t.Fatalf("sources = %+v, want one unread", sources)
 	}
-	if r := ReaderRemoveSource(dataDir, src.ID); r.Code != "" {
+	if r := ReaderRemoveSources(dataDir, encode([]string{src.ID})); r.Code != "" {
 		t.Fatalf("remove: %s", r.Code)
 	}
 	mustValue(t, ReaderSources(dataDir), &sources)
@@ -107,12 +107,15 @@ func TestReaderScheduleAndOptions(t *testing.T) {
 	srv := readerServer(t)
 	var src wire.ReaderSource
 	mustValue(t, ReaderAddFeed(dataDir, srv.URL+"/feed.xml", "Bridge", ""), &src)
+	change := func(minutes int, id string) *Reply {
+		return ReaderChangeSources(dataDir, encode([]string{id}), encode(wire.ReaderSourceChange{Fields: []string{"everyMinutes"}, EveryMinutes: minutes}))
+	}
 	var sched wire.ReaderSchedule
 	mustValue(t, ReaderSchedule(dataDir), &sched)
 	if len(sched.Due) != 1 || sched.NextAt != "" {
 		t.Fatalf("a new source is due at once: %+v", sched)
 	}
-	if r := ReaderSetOptions(dataDir, src.ID, false, 60, false); r.Code != "" {
+	if r := change(60, src.ID); r.Code != "" {
 		t.Fatalf("set options: %s", r.Code)
 	}
 	var outcomes []wire.ReaderOutcome
@@ -128,10 +131,10 @@ func TestReaderScheduleAndOptions(t *testing.T) {
 	if len(outcomes) != 0 {
 		t.Fatalf("refresh of everything fetched a source still inside its interval: %+v", outcomes)
 	}
-	if r := ReaderSetOptions(dataDir, src.ID, false, -5, false); r.Code != "invalid" {
+	if r := change(-5, src.ID); r.Code != "invalid" {
 		t.Fatalf("negative interval: code = %q, want invalid", r.Code)
 	}
-	if r := ReaderSetOptions(dataDir, "nope", true, 0, false); r.Code != "notFound" {
+	if r := change(0, "nope"); r.Code != "notFound" {
 		t.Fatalf("unknown source: code = %q, want notFound", r.Code)
 	}
 }
@@ -184,5 +187,67 @@ func TestReaderPostsOfSeveralFeeds(t *testing.T) {
 	}
 	if left := list(wire.ReaderPostQuery{Unread: true}); left.Total != 0 || left.Posts == nil {
 		t.Fatalf("after everything was read: %+v", left)
+	}
+}
+
+func TestReaderManagesSeveralFeeds(t *testing.T) {
+	dataDir := t.TempDir()
+	mustValue(t, ReaderRepoCreate(dataDir), &wire.ReaderRepo{})
+	var ids []string
+	for _, name := range []string{"a", "b", "c"} {
+		var src wire.ReaderSource
+		mustValue(t, ReaderAddFeed(dataDir, "https://"+name+".example/feed", name, "Old"), &src)
+		ids = append(ids, src.ID)
+	}
+	list := func() []wire.ReaderSource {
+		var out []wire.ReaderSource
+		mustValue(t, ReaderSources(dataDir), &out)
+		return out
+	}
+	change := func(ids []string, c wire.ReaderSourceChange) string {
+		return ReaderChangeSources(dataDir, encode(ids), encode(c)).Code
+	}
+	if code := change(ids[:2], wire.ReaderSourceChange{Fields: []string{"folder", "paused"}, Folder: " New ", Paused: true, Title: "ignored"}); code != "" {
+		t.Fatalf("move and pause: %s", code)
+	}
+	if code := change(ids[2:], wire.ReaderSourceChange{Fields: []string{"title", "everyMinutes", "readable"}, Title: " See ", EveryMinutes: 60, Readable: true}); code != "" {
+		t.Fatalf("settings: %s", code)
+	}
+	// The file groups by folder, so the rows are found by id.
+	got := map[string]wire.ReaderSource{}
+	for _, s := range list() {
+		got[s.ID] = s
+	}
+	a, b, c := got[ids[0]], got[ids[1]], got[ids[2]]
+	if a.Folder != "New" || !a.Paused || a.Title != "a" || b.Folder != "New" || !b.Paused {
+		t.Fatalf("after the move: %+v %+v", a, b)
+	}
+	if c.Title != "See" || c.EveryMinutes != 60 || !c.Readable || c.Folder != "Old" || c.Paused {
+		t.Fatalf("after the settings: %+v", c)
+	}
+
+	before := encode(list())
+	for name, tc := range map[string]struct {
+		ids    []string
+		change wire.ReaderSourceChange
+		want   string
+	}{
+		"one is gone":       {[]string{ids[0], "nope"}, wire.ReaderSourceChange{Fields: []string{"folder"}}, "notFound"},
+		"title for several": {ids, wire.ReaderSourceChange{Fields: []string{"title"}, Title: "x"}, "invalid"},
+		"empty title":       {ids[:1], wire.ReaderSourceChange{Fields: []string{"title"}, Title: " "}, "invalid"},
+		"unknown field":     {ids[:1], wire.ReaderSourceChange{Fields: []string{"url"}}, "invalid"},
+	} {
+		if code := change(tc.ids, tc.change); code != tc.want {
+			t.Errorf("%s: code = %q, want %q", name, code, tc.want)
+		}
+	}
+	if after := encode(list()); after != before {
+		t.Fatalf("a refused change changed something:\n%s\n%s", before, after)
+	}
+	if r := ReaderRemoveSources(dataDir, encode([]string{ids[0], ids[2], "nope"})); r.Code != "" {
+		t.Fatalf("remove: %s", r.Code)
+	}
+	if left := list(); len(left) != 1 || left[0].ID != ids[1] {
+		t.Fatalf("left: %+v", left)
 	}
 }

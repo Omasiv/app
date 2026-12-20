@@ -23,6 +23,26 @@ public protocol ReaderKeeper: Sendable {
     /// The feeds at what the user typed: a site, a feed or a handle.
     func findFeeds(_ text: String) async throws -> [ReaderCandidate]
     func addFeed(_ found: ReaderCandidate) async throws -> ReaderSource
+    /// Makes one change to several feeds. "notFound" when one of them is gone, and then nothing is changed.
+    func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws
+    /// Leaves feeds, and deletes their posts from this device.
+    func removeFeeds(_ ids: [String]) async throws
+}
+
+extension ReaderSourceChange {
+    /// A change to the fields that are given.
+    public init(
+        title: String? = nil, folder: String? = nil, paused: Bool? = nil, readable: Bool? = nil,
+        everyMinutes: Int64? = nil
+    ) {
+        let given = [
+            ("title", title != nil), ("folder", folder != nil), ("paused", paused != nil),
+            ("readable", readable != nil), ("everyMinutes", everyMinutes != nil),
+        ]
+        self.init(
+            fields: given.filter(\.1).map(\.0), title: title ?? "", folder: folder ?? "", paused: paused ?? false,
+            readable: readable ?? false, everyMinutes: everyMinutes ?? 0)
+    }
 }
 
 extension SiteClient: ReaderKeeper {
@@ -79,6 +99,16 @@ extension SiteClient: ReaderKeeper {
             try CoreReply.value(
                 ReaderSource.self, from: BridgeReaderAddSource(dir, found.kind, found.url, found.title, ""))
         }
+    }
+
+    public nonisolated func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws {
+        let (dir, ids, json) = (repositoriesDir, try Self.readerJSON(ids), try Self.readerJSON(change))
+        try await Self.readerCall { try CoreReply.empty(BridgeReaderChangeSources(dir, ids, json)) }
+    }
+
+    public nonisolated func removeFeeds(_ ids: [String]) async throws {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(ids))
+        try await Self.readerCall { try CoreReply.empty(BridgeReaderRemoveSources(dir, json)) }
     }
 
     private nonisolated static func readerJSON(_ value: some Encodable) throws -> String {

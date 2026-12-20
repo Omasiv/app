@@ -61,23 +61,49 @@ func Subscribe(sources []Source, kind Kind, address, title, folder string) ([]So
 	return append(slices.Clone(sources), s), s, nil
 }
 
-// Unsubscribe returns sources without subscription id. An unknown id leaves them as they are.
-func Unsubscribe(sources []Source, id string) []Source {
-	return slices.DeleteFunc(slices.Clone(sources), func(s Source) bool { return s.ID == id })
+// Unsubscribe returns sources without the subscriptions ids. An unknown id is ignored.
+func Unsubscribe(sources []Source, ids ...string) []Source {
+	return slices.DeleteFunc(slices.Clone(sources), func(s Source) bool { return slices.Contains(ids, s.ID) })
 }
 
-// WithOptions returns sources with subscription id's options set to o. ErrNoSource when id is not there; ErrOptions when the
-// interval is negative. sources itself is not changed.
-func WithOptions(sources []Source, id string, o Options) ([]Source, error) {
-	if o.Every < 0 {
+// SourceChange is what to change in a subscription. A nil field stays as it is.
+type SourceChange struct {
+	Title, Folder    *string
+	Paused, Readable *bool
+	Every            *time.Duration
+}
+
+// ChangeSources returns sources with c made to each subscription in ids. ErrNoSource when one is not there, and ErrOptions for a
+// negative interval, an empty title, or one title for several subscriptions; then nothing is changed. sources itself is not changed.
+func ChangeSources(sources []Source, ids []string, c SourceChange) ([]Source, error) {
+	if c.Every != nil && *c.Every < 0 {
 		return nil, fmt.Errorf("%w: an interval can't be negative", ErrOptions)
 	}
-	out := slices.Clone(sources)
-	i := slices.IndexFunc(out, func(s Source) bool { return s.ID == id })
-	if i < 0 {
-		return nil, ErrNoSource
+	if c.Title != nil && (len(ids) != 1 || strings.TrimSpace(*c.Title) == "") {
+		return nil, fmt.Errorf("%w: a title is for one subscription, and can't be empty", ErrOptions)
 	}
-	out[i].Options = o
+	out := slices.Clone(sources)
+	for _, id := range ids {
+		i := slices.IndexFunc(out, func(s Source) bool { return s.ID == id })
+		if i < 0 {
+			return nil, ErrNoSource
+		}
+		if c.Title != nil {
+			out[i].Title = strings.TrimSpace(*c.Title)
+		}
+		if c.Folder != nil {
+			out[i].Folder = strings.TrimSpace(*c.Folder)
+		}
+		if c.Paused != nil {
+			out[i].Paused = *c.Paused
+		}
+		if c.Readable != nil {
+			out[i].Readable = *c.Readable
+		}
+		if c.Every != nil {
+			out[i].Every = *c.Every
+		}
+	}
 	return out, nil
 }
 

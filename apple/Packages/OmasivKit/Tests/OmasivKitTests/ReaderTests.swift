@@ -26,5 +26,14 @@ struct ReaderTests {
         await #expect { try await client.post("x", feed: added.id) } throws: {
             ($0 as? OmasivError)?.code == "notFound"
         }
+
+        try await client.changeFeeds([added.id], ReaderSourceChange(title: "Mine", folder: "Code", everyMinutes: 60))
+        let changed = try await client.feeds()[0]
+        #expect(changed.title == "Mine" && changed.folder == "Code" && changed.everyMinutes == 60 && !changed.paused)
+        try await client.changeFeeds([added.id], ReaderSourceChange(paused: true))
+        let paused = try await client.feeds()[0]
+        #expect(paused.paused && paused.title == "Mine" && paused.everyMinutes == 60)
+        try await client.removeFeeds([added.id])
+        #expect(try await client.feeds().isEmpty)
     }
 }

@@ -59,7 +59,7 @@ final class ReaderModel {
 
     func feed(_ id: String) -> ReaderSource? { feeds?.first { $0.id == id } }
 
-    static func name(_ feed: ReaderSource) -> String {
+    nonisolated static func name(_ feed: ReaderSource) -> String {
         feed.title.isEmpty ? URL(string: feed.url)?.host() ?? feed.url : feed.title
     }
 
@@ -212,6 +212,21 @@ final class ReaderModel {
         let added = try await keeper.addFeed(found)
         // A feed that does not answer is followed all the same, and says so in the list.
         if added.supported { try? await keeper.refreshFeeds([added.id]) }
+        await read(keepingRead: true)
+    }
+
+    // MARK: Managing feeds
+
+    /// Makes one change to several feeds.
+    func change(_ ids: [String], _ change: ReaderSourceChange) async throws {
+        guard !ids.isEmpty, !change.fields.isEmpty else { return }
+        try await keeper.changeFeeds(ids, change)
+        await read(keepingRead: true)
+    }
+
+    func unfollow(_ ids: [String]) async throws {
+        guard !ids.isEmpty else { return }
+        try await keeper.removeFeeds(ids)
         await read(keepingRead: true)
     }
 }

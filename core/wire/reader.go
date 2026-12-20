@@ -3,20 +3,22 @@ package wire
 // ReaderSource is a subscription as the shell shows it (ADR 0066). Supported says whether this build fetches it; an
 // unsupported one is kept but not refreshed. LastError is "" when the last fetch worked.
 type ReaderSource struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	URL         string `json:"url"`
-	Title       string `json:"title"`
-	SiteURL     string `json:"siteUrl"`
-	Folder      string `json:"folder"`
-	Paused      bool   `json:"paused"`
-	Readable    bool   `json:"readable"`
-	Supported   bool   `json:"supported"`
-	Unread      int    `json:"unread"`
-	LastFetch   string `json:"lastFetch"`
-	LastError   string `json:"lastError"`
-	ErrorStatus int    `json:"errorStatus"`
-	MovedTo     string `json:"movedTo"`
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	URL      string `json:"url"`
+	Title    string `json:"title"`
+	SiteURL  string `json:"siteUrl"`
+	Folder   string `json:"folder"`
+	Paused   bool   `json:"paused"`
+	Readable bool   `json:"readable"`
+	// EveryMinutes is the least time between fetches; 0 is every refresh.
+	EveryMinutes int    `json:"everyMinutes"`
+	Supported    bool   `json:"supported"`
+	Unread       int    `json:"unread"`
+	LastFetch    string `json:"lastFetch"`
+	LastError    string `json:"lastError"`
+	ErrorStatus  int    `json:"errorStatus"`
+	MovedTo      string `json:"movedTo"`
 }
 
 // ReaderItem is one post as the device keeps it. Content is Markdown; Summary is plain text.
@@ -83,4 +85,15 @@ type ReaderArticle struct {
 	Byline   string `json:"byline"`
 	Site     string `json:"site"`
 	Markdown string `json:"markdown"`
+}
+
+// ReaderSourceChange is a change to some subscriptions (ADR 0150). Only the fields named in Fields, by their JSON names, are
+// changed. A title is for one subscription.
+type ReaderSourceChange struct {
+	Fields       []string `json:"fields"`
+	Title        string   `json:"title"`
+	Folder       string   `json:"folder"`
+	Paused       bool     `json:"paused"`
+	Readable     bool     `json:"readable"`
+	EveryMinutes int      `json:"everyMinutes"`
 }

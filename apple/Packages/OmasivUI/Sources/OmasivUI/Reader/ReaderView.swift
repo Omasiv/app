@@ -13,6 +13,7 @@ struct ReaderView: View {
 
     @State private var open: PostID?
     @State private var isAdding = false
+    @State private var isManaging = false
     @State private var isMarkingAll = false
     @State private var settingsForm: SettingsForm?
     @State private var size = CGSize.zero
@@ -61,6 +62,12 @@ struct ReaderView: View {
                     #endif
             }
             .sheet(isPresented: $isAdding) { AddFeedForm(reader: reader) { added() } }
+            .sheet(isPresented: $isManaging) {
+                // What changed is counted in the line about syncing.
+                Task { await model.readRepository(.reader) }
+            } content: {
+                ManageFeedsView(reader: reader, isLinked: status?.isLinked == true)
+            }
             .settingsFormSheet(model: model, form: $settingsForm)
             .confirmationDialog(
                 "Mark everything in \u{201C}\(reader.title)\u{201D} read?", isPresented: $isMarkingAll,
@@ -79,8 +86,9 @@ struct ReaderView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active, status?.isSet == true { Task { await reader.refreshIfOld() } }
             }
-            // A sync from another device can take the shown feed away.
+            // Unfollowing, or a sync from another device, can take the shown feed away.
             .onChange(of: reader.feeds) { _, feeds in
+                if let post = open, let feeds, !feeds.contains(where: { $0.id == post.feed }) { open = nil }
                 if case .feed(let id) = place, let feeds, !feeds.contains(where: { $0.id == id }) {
                     place = .everything
                 }
@@ -426,6 +434,8 @@ struct ReaderView: View {
             Divider()
             Button("Mark all read", systemImage: "checkmark.circle") { isMarkingAll = true }
                 .disabled(reader.unread(place) == 0)
+            Divider()
+            Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
         } label: {
             Label("More actions", systemImage: "ellipsis")
         }
