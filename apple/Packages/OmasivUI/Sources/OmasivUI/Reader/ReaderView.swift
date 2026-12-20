@@ -61,7 +61,11 @@ struct ReaderView: View {
                         .navigationBarTitleDisplayMode(.inline)
                     #endif
             }
-            .sheet(isPresented: $isAdding) { AddFeedForm(reader: reader) { added() } }
+            .sheet(isPresented: $isAdding) {
+                Task { await model.readRepository(.reader) }
+            } content: {
+                AddFeedForm(reader: reader) { added() }
+            }
             .sheet(isPresented: $isManaging) {
                 // What changed is counted in the line about syncing.
                 Task { await model.readRepository(.reader) }
@@ -128,7 +132,9 @@ struct ReaderView: View {
         ContentUnavailableView {
             Label("Follow your first feed", systemImage: "newspaper")
         } description: {
-            Text("Enter the address of a blog or a news site. Its feed is found for you.")
+            Text(
+                "Enter the address of a blog or a news site, choose from lists, or bring your feeds from another reader."
+            )
             if let problem = reader.problem { Text(problem).foregroundStyle(Palette.red) }
         } actions: {
             Button("Add a feed") { isAdding = true }.pillStyle()

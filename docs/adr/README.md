@@ -155,3 +155,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0148](0148-the-reader-screens.md) | The Reader's list and open post | accepted | 2026-12-20 |
 | [0149](0149-flat-panes-with-their-buttons-above-them.md) | The panes are flat, and each has its buttons above it | accepted | 2026-12-20 |
 | [0150](0150-feeds-are-managed-in-one-list.md) | Feeds are managed in one list | accepted | 2026-12-20 |
+| [0151](0151-every-way-to-add-a-feed-is-in-one-dialog.md) | Every way to add a feed is in one dialog | accepted | 2026-12-20 |

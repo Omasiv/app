@@ -1,7 +1,9 @@
 import OmasivKit
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Follows a site: its feed is found from the address, and the user chooses when it has more than one.
+/// Follows feeds: by the address of a site, from a file, or from a curated list (ADR 0151). A site's feed is found from its
+/// address, and the user chooses when it has more than one.
 struct AddFeedForm: View {
     let reader: ReaderModel
     let onAdded: () -> Void
@@ -12,14 +14,59 @@ struct AddFeedForm: View {
     @State private var chosen: String?
     @State private var problem: String?
     @State private var busy = false
+    @State private var lists: [ExploreSource] = []
+    @State private var opened: FeedListChoice?
+    @State private var isImporting = false
+    /// What an import did.
+    @State private var imported: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        content
+            .task { lists = (try? await reader.keeper.feedLists()) ?? [] }
+            // Other readers save the file as either kind.
+            .fileImporter(
+                isPresented: $isImporting,
+                allowedContentTypes: [UTType(filenameExtension: "opml"), .xml].compactMap(\.self)
+            ) { picked in
+                guard case .success(let file) = picked else { return }
+                Task {
+                    busy = true
+                    imported = await reader.importFeeds(from: file)
+                    busy = false
+                }
+            }
+            .alert(
+                "Import feeds", isPresented: Binding(get: { imported != nil }, set: { if !$0 { imported = nil } }),
+                presenting: imported
+            ) { _ in
+                Button("OK") {}
+            } message: {
+                Text($0)
+            }
+    }
+
+    #if os(macOS)
+        // The dialog has no navigation, so a list takes the form's place.
+        @ViewBuilder
+        private var content: some View {
+            if let opened {
+                FeedListForm(reader: reader, list: opened.list, onBack: { self.opened = nil }, onFollowed: finish)
+            } else {
+                form
+            }
+        }
+    #else
+        private var content: some View { form }
+    #endif
+
+    private var form: some View {
         Form {
             Section {
-                LabeledContent("Address") {
+                LabeledContent("Find") {
                     TextField(
-                        "Address", text: $address, prompt: Text("example.com").foregroundStyle(.secondary)
+                        "Address or topic", text: $address,
+                        prompt: Text("example.com or photography").foregroundStyle(.secondary)
                     )
                     .labelsHidden()
                     .plainEntry(url: true)
@@ -29,7 +76,7 @@ struct AddFeedForm: View {
                 if let problem {
                     Text(problem).foregroundStyle(Palette.red)
                 } else {
-                    Text("A blog, a news site or a feed. The feed is found for you.")
+                    Text("The address of a blog or a news site, or a topic to find lists about it.")
                 }
             }
             .listRowBackground(Palette.sunk)
@@ -62,11 +109,47 @@ struct AddFeedForm: View {
                 .listRowBackground(Palette.sunk)
                 .disabled(busy)
             }
+            if address.trimmed.isEmpty {
+                Section {
+                    Button("Import from a file", systemImage: "square.and.arrow.down") { isImporting = true }
+                } footer: {
+                    Text("Another reader can export your feeds as an OPML file.")
+                }
+                .listRowBackground(Palette.sunk)
+                .disabled(busy)
+            }
+            if !matching.isEmpty {
+                Section("Lists of feeds") {
+                    ForEach(matching, id: \.id) { list in
+                        Button {
+                            opened = FeedListChoice(list: list)
+                        } label: {
+                            HStack {
+                                Text(list.title).foregroundStyle(Palette.text)
+                                Spacer()
+                                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Palette.muted).accessibilityHidden(true)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .listRowBackground(Palette.sunk)
+                .disabled(busy)
+            }
         }
         .settingsForm()
+        #if os(macOS)
+            .frame(height: 460)
+        #else
+            .navigationDestination(item: $opened) { choice in
+                FeedListForm(reader: reader, list: choice.list, onBack: {}, onFollowed: finish)
+            }
+        #endif
         .formSheet(
-            title: "Add a feed", state: FormSheetState(hasInput: !address.trimmed.isEmpty, isSaving: busy),
-            height: .half,
+            title: "Add a feed",
+            state: FormSheetState(hasInput: !address.trimmed.isEmpty || opened != nil, isSaving: busy),
             action: FormSheetAction(title: "Add", isEnabled: canAdd, isRunning: busy) { Task { await add() } }
         )
         .onChange(of: address) {
@@ -74,7 +157,25 @@ struct AddFeedForm: View {
         }
     }
 
-    private var canAdd: Bool { !busy && !address.trimmed.isEmpty && (found.isEmpty || chosen != nil) }
+    private var canAdd: Bool { !busy && Self.isAddress(address) && (found.isEmpty || chosen != nil) }
+
+    /// The lists that what was typed is about. All of them before that.
+    private var matching: [ExploreSource] { Self.lists(lists, about: address) }
+
+    static func lists(_ lists: [ExploreSource], about text: String) -> [ExploreSource] {
+        text.trimmed.isEmpty ? lists : lists.filter { $0.title.localizedStandardContains(text.trimmed) }
+    }
+
+    /// Whether it can be a site or a handle. A topic has no dot.
+    static func isAddress(_ text: String) -> Bool {
+        let text = text.trimmed
+        return !text.contains(where: \.isWhitespace) && text.contains { $0 == "." || $0 == ":" }
+    }
+
+    private func finish() {
+        onAdded()
+        dismiss()
+    }
 
     private func add() async {
         busy = true
@@ -91,8 +192,7 @@ struct AddFeedForm: View {
             } else if let feed = found.first(where: { $0.url == chosen }) {
                 try await reader.follow(feed)
             }
-            onAdded()
-            dismiss()
+            finish()
         } catch {
             problem = Self.describe(error)
         }

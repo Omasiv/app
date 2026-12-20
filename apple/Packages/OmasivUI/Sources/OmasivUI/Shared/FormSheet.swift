@@ -32,12 +32,14 @@ struct FormSheetAction {
 
 extension View {
     /// Gives a form shown in a `.sheet` its title, Cancel and main action.
+    /// - Parameter onClose: what the close button does, in place of closing the sheet.
     func formSheet(
         title: String, state: FormSheetState = FormSheetState(), height: FormSheetHeight = .full,
-        closeTitle: String = "Cancel", action: FormSheetAction? = nil
+        closeTitle: String = "Cancel", onClose: (() -> Void)? = nil, action: FormSheetAction? = nil
     ) -> some View {
         modifier(
-            FormSheetChrome(title: title, state: state, height: height, closeTitle: closeTitle, action: action))
+            FormSheetChrome(
+                title: title, state: state, height: height, closeTitle: closeTitle, onClose: onClose, action: action))
     }
 }
 
@@ -46,6 +48,7 @@ private struct FormSheetChrome: ViewModifier {
     let state: FormSheetState
     let height: FormSheetHeight
     let closeTitle: String
+    let onClose: (() -> Void)?
     let action: FormSheetAction?
     @Environment(\.dismiss) private var dismiss
 
@@ -92,7 +95,7 @@ private struct FormSheetChrome: ViewModifier {
     #endif
 
     private var closeButton: some View {
-        Button(closeTitle) { dismiss() }
+        Button(closeTitle) { if let onClose { onClose() } else { dismiss() } }
             .keyboardShortcut(.cancelAction)
             .disabled(!state.canCancel)
     }

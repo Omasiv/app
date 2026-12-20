@@ -33,7 +33,21 @@ struct ReaderTests {
         try await client.changeFeeds([added.id], ReaderSourceChange(paused: true))
         let paused = try await client.feeds()[0]
         #expect(paused.paused && paused.title == "Mine" && paused.everyMinutes == 60)
-        try await client.removeFeeds([added.id])
+        let opml = """
+            <opml version="2.0"><body><outline text="Friends">
+            <outline text="Jane" type="rss" xmlUrl="https://jane.example/feed"/>
+            <outline text="Blog" type="rss" xmlUrl="https://blog.example/feed.xml"/>
+            </outline></body></opml>
+            """
+        #expect(try await client.importFeeds(opml) == ReaderImport(added: 1, skipped: 1))
+        #expect(try await client.feeds().map(\.folder).sorted() == ["Code", "Friends"])
+        await #expect { try await client.importFeeds("hello") } throws: { ($0 as? OmasivError)?.code == "invalid" }
+        let news = try await client.feedList("hacker-news").feeds.map {
+            ExploreFeed(url: $0.url, title: $0.title, folder: "News")
+        }
+        try await client.followFeeds(news)
+        #expect(try await client.feeds().filter { $0.folder == "News" }.map(\.url) == news.map(\.url))
+        try await client.removeFeeds(client.feeds().map(\.id))
         #expect(try await client.feeds().isEmpty)
     }
 }

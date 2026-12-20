@@ -23,6 +23,14 @@ public protocol ReaderKeeper: Sendable {
     /// The feeds at what the user typed: a site, a feed or a handle.
     func findFeeds(_ text: String) async throws -> [ReaderCandidate]
     func addFeed(_ found: ReaderCandidate) async throws -> ReaderSource
+    /// The curated lists of feeds (ADR 0091). Nothing is fetched.
+    func feedLists() async throws -> [ExploreSource]
+    /// A curated list's feeds, from the network or a copy of the last day.
+    func feedList(_ id: String) async throws -> ExploreList
+    /// Follows several feeds, each in its folder. Those that are followed already stay as they are.
+    func followFeeds(_ feeds: [ExploreFeed]) async throws
+    /// Follows the feeds in the text of an OPML file. Those that are followed already stay as they are.
+    func importFeeds(_ opml: String) async throws -> ReaderImport
     /// Makes one change to several feeds. "notFound" when one of them is gone, and then nothing is changed.
     func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws
     /// Leaves feeds, and deletes their posts from this device.
@@ -98,6 +106,26 @@ extension SiteClient: ReaderKeeper {
         return try await Self.readerCall {
             try CoreReply.value(
                 ReaderSource.self, from: BridgeReaderAddSource(dir, found.kind, found.url, found.title, ""))
+        }
+    }
+
+    public nonisolated func feedLists() async throws -> [ExploreSource] { try await Explore.sources() }
+
+    public nonisolated func feedList(_ id: String) async throws -> ExploreList {
+        try await Explore.list(dataDir: URL(fileURLWithPath: repositoriesDir), sourceID: id, refresh: false)
+    }
+
+    public nonisolated func followFeeds(_ feeds: [ExploreFeed]) async throws {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(feeds))
+        _ = try await Self.readerCall {
+            try CoreReply.value(ExploreFollowed.self, from: BridgeExploreFollow(dir, json, ""))
+        }
+    }
+
+    public nonisolated func importFeeds(_ opml: String) async throws -> ReaderImport {
+        let dir = repositoriesDir
+        return try await Self.readerCall {
+            try CoreReply.value(ReaderImport.self, from: BridgeReaderImportOPML(dir, opml))
         }
     }
 

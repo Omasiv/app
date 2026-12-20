@@ -215,6 +215,43 @@ final class ReaderModel {
         await read(keepingRead: true)
     }
 
+    /// Follows feeds from a curated list, and gets their posts.
+    func follow(_ feeds: [ExploreFeed], folder: String) async throws {
+        try await keeper.followFeeds(feeds.map { ExploreFeed(url: $0.url, title: $0.title, folder: folder) })
+        await read(keepingRead: true)
+        Task { await refresh([], keepingRead: true) }
+    }
+
+    /// Follows the feeds in an OPML file, and gets their posts.
+    /// - Returns: what to tell the user.
+    func importFeeds(from file: URL) async -> String {
+        do {
+            let text = try await Task.detached {
+                let isScoped = file.startAccessingSecurityScopedResource()
+                defer { if isScoped { file.stopAccessingSecurityScopedResource() } }
+                return try String(contentsOf: file, encoding: .utf8)
+            }.value
+            let result = try await keeper.importFeeds(text)
+            await read(keepingRead: true)
+            if result.added > 0 { Task { await refresh([], keepingRead: true) } }
+            return Self.describe(result)
+        } catch let error as OmasivError where error.code == "invalid" {
+            return "It isn't an OPML file, or it has an address that isn't a web address. Nothing was added."
+        } catch let error as OmasivError {
+            return AppModel.describe(error)
+        } catch {
+            return "The file can't be read. Nothing was added."
+        }
+    }
+
+    static func describe(_ result: ReaderImport) -> String {
+        if result.added == 0 {
+            return result.skipped == 0 ? "It has no feeds." : "You follow all of its feeds already."
+        }
+        let added = result.added == 1 ? "1 feed was added." : "\(result.added) feeds were added."
+        return result.skipped == 0 ? added : "\(added) You follow \(result.skipped) of them already."
+    }
+
     // MARK: Managing feeds
 
     /// Makes one change to several feeds.

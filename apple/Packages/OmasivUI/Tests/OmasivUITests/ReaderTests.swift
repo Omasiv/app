@@ -34,6 +34,10 @@ actor FakeReader: ReaderKeeper {
     /// What the next refresh brings.
     var arriving: [ReaderItem] = []
     var found: [ReaderCandidate] = []
+    var lists = ["Small Web", "Photography"].map {
+        ExploreSource(id: $0, title: $0, description: "", group: "", url: "", license: "", builtIn: false)
+    }
+    var listed: [ExploreFeed] = []
     var refusal: OmasivError?
     var thread: HNThread?
     let gate = Gate()
@@ -104,6 +108,22 @@ actor FakeReader: ReaderKeeper {
         sources.append(added)
         return added
     }
+    func feedLists() async throws -> [ExploreSource] { lists }
+    func feedList(_ id: String) async throws -> ExploreList {
+        guard let list = lists.first(where: { $0.id == id }) else {
+            throw OmasivError(code: "notFound", message: "gone")
+        }
+        return ExploreList(source: list, feeds: listed, fetchedAt: "", stale: false)
+    }
+    func followFeeds(_ feeds: [ExploreFeed]) async throws {
+        try ask("follow \(feeds.map { "\($0.url) \($0.folder)" }.joined(separator: ", "))")
+        sources += feeds.map { feed($0.title, $0.title, folder: $0.folder) }
+    }
+    func importFeeds(_ opml: String) async throws -> ReaderImport {
+        try ask("import \(opml)")
+        sources.append(feed("i", "Imported"))
+        return ReaderImport(added: 1, skipped: 2)
+    }
     func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws {
         try ask("change \(ids.joined(separator: " ")): \(change.fields.joined(separator: " "))")
         func new<T>(_ field: String, _ value: T, _ old: T) -> T { change.fields.contains(field) ? value : old }
@@ -168,6 +188,54 @@ struct ReaderTests {
         await fake.set { $0.refusal = OmasivError(code: "notFound", message: "gone") }
         await #expect(throws: OmasivError.self) { try await reader.unfollow(["b"]) }
         #expect(reader.feeds?.map(\.id) == ["b"])
+    }
+
+    @Test func aFileOfFeedsIsImported() async throws {
+        let reader = await reader([feed("a")], [])
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).opml")
+        defer { try? FileManager.default.removeItem(at: file) }
+        #expect(await reader.importFeeds(from: file) == "The file can't be read. Nothing was added.")
+        try Data("feeds".utf8).write(to: file)
+        #expect(await reader.importFeeds(from: file) == "1 feed was added. You follow 2 of them already.")
+        #expect(reader.feeds?.count == 2)
+        #expect(await fake.asked.first == "import feeds")
+
+        await fake.set { $0.refusal = OmasivError(code: "invalid", message: "reader: not an OPML file") }
+        #expect(await reader.importFeeds(from: file).hasSuffix("Nothing was added."))
+        #expect(ReaderModel.describe(ReaderImport(added: 0, skipped: 3)) == "You follow all of its feeds already.")
+        #expect(ReaderModel.describe(ReaderImport(added: 0, skipped: 0)) == "It has no feeds.")
+        #expect(ReaderModel.describe(ReaderImport(added: 4, skipped: 0)) == "4 feeds were added.")
+    }
+
+    @Test func feedsAreFoundAndFollowedFromAList() async throws {
+        let many = (0..<300).map { ExploreFeed(url: "https://s\($0).example/feed", title: "Site \($0)", folder: "x") }
+        let odd = [
+            many[0], ExploreFeed(url: "nope", title: "Bad", folder: ""),
+            ExploreFeed(url: "https://b.example/f", title: " ", folder: ""),
+        ]
+        var pick = FeedPick(many + odd)
+        #expect(pick.rows.count == 301 && pick.shown.count == FeedPick.limit && pick.count == 301)
+        #expect(pick.rows.last?.name == "b.example", "a feed without a title has its address")
+        pick.find(" SITE 29 ")
+        #expect(pick.shown.map(\.name) == ["Site 29"] + (290..<300).map { "Site \($0)" })
+        pick.toggle(pick.shown[0])
+        pick.toggle(pick.shown[1])
+        pick.toggle(pick.shown[1])
+        pick.find("nothing")
+        #expect(pick.shown.isEmpty && pick.feeds.map(\.title) == ["Site 29"], "a search keeps what is selected")
+
+        let reader = await reader([feed("a")], [])
+        try await reader.follow(pick.feeds, folder: "Photos")
+        #expect(reader.folders == ["Photos"])
+        #expect(await fake.asked.first == "follow https://s29.example/feed Photos")
+    }
+
+    @Test func aFieldTakesAnAddressOrATopic() async throws {
+        let lists = try await fake.feedLists()
+        #expect(AddFeedForm.lists(lists, about: " ").count == 2)
+        #expect(AddFeedForm.lists(lists, about: "photo").map(\.title) == ["Photography"])
+        #expect(["jane.example", " https://x.example/feed ", "localhost:80"].allSatisfy(AddFeedForm.isAddress))
+        #expect(!["", "photography", "Dr. No", "science fiction"].contains(where: AddFeedForm.isAddress))
     }
 
     @Test func aFeedsSettingsSaveOnlyWhatChanged() {
