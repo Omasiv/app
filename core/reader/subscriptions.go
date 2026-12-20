@@ -24,6 +24,12 @@ var ErrDuplicate = errors.New("reader: already subscribed")
 // ErrAddress is an address that is not a web address this build can fetch.
 var ErrAddress = errors.New("reader: the address must be http or https")
 
+// AddressError is ErrAddress with the address, for a file that has many.
+type AddressError struct{ Address string }
+
+func (e *AddressError) Error() string { return ErrAddress.Error() + ": " + e.Address }
+func (e *AddressError) Unwrap() error { return ErrAddress }
+
 // ParseSubscriptions reads a subscriptions document. An empty document is no subscriptions.
 func ParseSubscriptions(b []byte) ([]Source, error) {
 	sources, err := ReadOPML(bytes.NewReader(b))

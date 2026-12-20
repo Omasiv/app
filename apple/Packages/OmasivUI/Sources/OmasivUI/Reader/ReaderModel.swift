@@ -248,7 +248,9 @@ final class ReaderModel {
             if result.added > 0 { Task { await refresh([], keepingRead: true) } }
             return Self.describe(result)
         } catch let error as OmasivError where error.code == "invalid" {
-            return "It isn't an OPML file, or it has an address that isn't a web address. Nothing was added."
+            return error.ref.isEmpty
+                ? "It isn't an OPML file. Nothing was added."
+                : "\u{201C}\(error.ref)\u{201D} in it isn't a web address. Nothing was added."
         } catch let error as OmasivError {
             return AppModel.describe(error)
         } catch {
@@ -271,6 +273,17 @@ final class ReaderModel {
         guard !ids.isEmpty, !change.fields.isEmpty else { return }
         try await keeper.changeFeeds(ids, change)
         await read(keepingRead: true)
+    }
+
+    /// The feeds whose sites say that they have a new address.
+    var moved: [ReaderSource] { (feeds ?? []).filter { !$0.movedTo.isEmpty } }
+
+    /// - Returns: the names of the feeds whose new address can't be read.
+    func followMoves(_ ids: [String]) async throws -> [String] {
+        let names = ids.reduce(into: [:]) { $0[$1] = feed($1).map(Self.name) }
+        let failed = try await keeper.followMoves(ids)
+        await read(keepingRead: true)
+        return failed.compactMap { names[$0] }
     }
 
     func unfollow(_ ids: [String]) async throws {

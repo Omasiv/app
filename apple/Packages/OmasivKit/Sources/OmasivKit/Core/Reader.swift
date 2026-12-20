@@ -33,6 +33,9 @@ public protocol ReaderKeeper: Sendable {
     func importFeeds(_ opml: String) async throws -> ReaderImport
     /// Makes one change to several feeds. "notFound" when one of them is gone, and then nothing is changed.
     func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws
+    /// Gives feeds the address that their sites moved them to. The posts and read marks stay.
+    /// - Returns: the ids of those whose new address can't be read. They stay as they were.
+    func followMoves(_ ids: [String]) async throws -> [String]
     /// Leaves feeds, and deletes their posts from this device.
     func removeFeeds(_ ids: [String]) async throws
 }
@@ -132,6 +135,13 @@ extension SiteClient: ReaderKeeper {
     public nonisolated func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws {
         let (dir, ids, json) = (repositoriesDir, try Self.readerJSON(ids), try Self.readerJSON(change))
         try await Self.readerCall { try CoreReply.empty(BridgeReaderChangeSources(dir, ids, json)) }
+    }
+
+    public nonisolated func followMoves(_ ids: [String]) async throws -> [String] {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(ids))
+        return try await Self.readerCall {
+            try CoreReply.value(ReaderMoves.self, from: BridgeReaderFollowMoves(dir, json)).failed
+        }
     }
 
     public nonisolated func removeFeeds(_ ids: [String]) async throws {

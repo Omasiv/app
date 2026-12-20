@@ -69,6 +69,15 @@ struct ManageFeedsView: View {
     private var list: some View {
         List {
             if let problem { Text(problem).foregroundStyle(Palette.red).listRowBackground(Color.clear) }
+            let moved = reader.moved
+            if moved.count > 1 {
+                HStack {
+                    Text("\(moved.count) feeds have new addresses.").foregroundStyle(Palette.text)
+                    Spacer(minLength: 8)
+                    Button("Use them") { followMoves(moved) }.pillStyle()
+                }
+                .listRowBackground(Color.clear)
+            }
             ForEach(reader.folders, id: \.self) { section($0, title: $0) }
             if !reader.feeds(in: "").isEmpty { section("", title: reader.folders.isEmpty ? "Feeds" : "No folder") }
             if reader.feeds?.isEmpty == true {
@@ -123,6 +132,10 @@ struct ManageFeedsView: View {
                         Text(name).foregroundStyle(Palette.text).lineLimit(1)
                         Text(FeedText.address(feed)).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
                             .truncationMode(.middle)
+                        if !feed.movedTo.isEmpty {
+                            Text("New address: \(FeedText.short(feed.movedTo))").font(.footnote).lineLimit(2)
+                                .foregroundStyle(Palette.accent)
+                        }
                         if let state = FeedText.state(feed) {
                             Text(state.text).font(.footnote).lineLimit(2)
                                 .foregroundStyle(state.isProblem ? Palette.red : Palette.muted)
@@ -161,6 +174,9 @@ struct ManageFeedsView: View {
 
     @ViewBuilder
     private func actions(_ feed: ReaderSource) -> some View {
+        if !feed.movedTo.isEmpty {
+            Button("Use the new address", systemImage: "arrow.turn.down.right") { followMoves([feed]) }
+        }
         Button("Settings", systemImage: "gearshape") { editing = Feeds(ids: [feed.id]) }
         Menu {
             folders([feed])
@@ -235,6 +251,16 @@ struct ManageFeedsView: View {
         run { try await reader.change(ids, change) }
     }
 
+    private func followMoves(_ feeds: [ReaderSource]) {
+        run {
+            let failed = try await reader.followMoves(feeds.map(\.id))
+            if !failed.isEmpty {
+                problem =
+                    "The new address can't be read: \(failed.formatted(.list(type: .and))). Nothing was changed there."
+            }
+        }
+    }
+
     private func run(_ work: @escaping () async throws -> Void) {
         guard !busy else { return }
         busy = true
@@ -256,11 +282,13 @@ struct ManageFeedsView: View {
 /// A feed's own words in the list and in its settings.
 enum FeedText {
     /// The address without what every address has.
-    static func address(_ feed: ReaderSource) -> String {
-        for scheme in ["https://", "http://"] where feed.url.hasPrefix(scheme) {
-            return String(feed.url.dropFirst(scheme.count))
+    static func address(_ feed: ReaderSource) -> String { short(feed.url) }
+
+    static func short(_ address: String) -> String {
+        for scheme in ["https://", "http://"] where address.hasPrefix(scheme) {
+            return String(address.dropFirst(scheme.count))
         }
-        return feed.url
+        return address
     }
 
     static func state(_ feed: ReaderSource) -> (text: String, isProblem: Bool)? {

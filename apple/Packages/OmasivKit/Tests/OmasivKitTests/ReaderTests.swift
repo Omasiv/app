@@ -41,6 +41,11 @@ struct ReaderTests {
             """
         #expect(try await client.importFeeds(opml) == ReaderImport(added: 1, skipped: 1))
         #expect(try await client.feeds().map(\.folder).sorted() == ["Code", "Friends"])
+        let bad = opml.replacingOccurrences(of: "https://jane.example/feed", with: "ftp://jane.example")
+        await #expect { try await client.importFeeds(bad) } throws: {
+            ($0 as? OmasivError)?.ref == "ftp://jane.example"
+        }
+        #expect(try await client.followMoves([added.id]) == [added.id], "it has not moved")
         await #expect { try await client.importFeeds("hello") } throws: { ($0 as? OmasivError)?.code == "invalid" }
         let news = try await client.feedList("hacker-news").feeds.map {
             ExploreFeed(url: $0.url, title: $0.title, folder: "News")

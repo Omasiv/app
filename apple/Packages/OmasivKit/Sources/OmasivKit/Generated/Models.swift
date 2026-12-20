@@ -1833,6 +1833,14 @@ public struct ReaderSourceChange: Codable, Equatable, Sendable {
     }
 }
 
+public struct ReaderMoves: Codable, Equatable, Sendable {
+    public let failed: [String]
+
+    public init(failed: [String]) {
+        self.failed = failed
+    }
+}
+
 public struct ReaderImport: Codable, Equatable, Sendable {
     public let added: Int64
     public let skipped: Int64

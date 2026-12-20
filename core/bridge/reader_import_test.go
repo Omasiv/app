@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Omasiv/app/core/wire"
@@ -34,8 +35,8 @@ func TestReaderImportOverTheBridge(t *testing.T) {
 		t.Fatalf("not OPML: code = %q, want invalid", r.Code)
 	}
 	bad := `<opml version="2.0"><body><outline type="rss" text="X" xmlUrl="ftp://x.example/feed.xml"/></body></opml>`
-	if r := ReaderImportOPML(dir, bad); r.Code != "invalid" {
-		t.Fatalf("bad address: code = %q, want invalid", r.Code)
+	if r := ReaderImportOPML(dir, bad); r.Code != "invalid" || r.Ref == "" || !strings.Contains(bad, r.Ref) {
+		t.Fatalf("bad address: code = %q, ref = %q, want invalid and the address", r.Code, r.Ref)
 	}
 	mustValue(t, ReaderSources(dir), &list)
 	if len(list) != 2 {

@@ -2,7 +2,6 @@ package reader
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 )
 
@@ -15,7 +14,7 @@ var ErrOPML = errors.New("reader: not an OPML file")
 func Merge(sources, incoming []Source) ([]Source, int, error) {
 	for _, s := range incoming {
 		if err := checkAddress(s.Kind, s.URL); err != nil {
-			return nil, 0, fmt.Errorf("%w: %s", err, s.URL)
+			return nil, 0, &AddressError{Address: s.URL}
 		}
 	}
 	out := slices.Clone(sources)

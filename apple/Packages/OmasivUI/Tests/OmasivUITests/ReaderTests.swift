@@ -10,14 +10,14 @@ import UniformTypeIdentifiers
 func feed(
     _ id: String, _ title: String = "", folder: String = "", unread: Int64 = 0, error: String = "",
     supported: Bool = true, paused: Bool = false, readable: Bool = false,
-    every: Int64 = 0, icon: String = ""
+    every: Int64 = 0, icon: String = "", movedTo: String = ""
 ) -> ReaderSource {
     ReaderSource(
         id: id, kind: "feed", url: "https://\(id).example/feed", title: title, siteUrl: "", folder: folder,
         paused: paused,
         readable: readable, everyMinutes: every, supported: supported, unread: unread, lastFetch: "", lastError: error,
         errorStatus: 0,
-        movedTo: "", icon: icon)
+        movedTo: movedTo, icon: icon)
 }
 
 func post(
@@ -59,7 +59,7 @@ actor FakeReader: ReaderKeeper {
             return feed(
                 source.id, source.title, folder: source.folder, unread: Int64(unread), error: source.lastError,
                 supported: source.supported, paused: source.paused, readable: source.readable,
-                every: source.everyMinutes, icon: source.icon)
+                every: source.everyMinutes, icon: source.icon, movedTo: source.movedTo)
         }
     }
     func posts(_ query: ReaderPostQuery) async throws -> ReaderPostList {
@@ -139,6 +139,10 @@ actor FakeReader: ReaderKeeper {
                 every: new("everyMinutes", change.everyMinutes, $0.everyMinutes))
         }
     }
+    func followMoves(_ ids: [String]) async throws -> [String] {
+        try ask("move \(ids.joined(separator: " "))")
+        return ids.filter { $0 == "bad" }
+    }
     func removeFeeds(_ ids: [String]) async throws {
         try ask("remove \(ids.joined(separator: " "))")
         sources.removeAll { ids.contains($0.id) }
@@ -204,7 +208,9 @@ struct ReaderTests {
         #expect(await fake.asked.first == "import feeds")
 
         await fake.set { $0.refusal = OmasivError(code: "invalid", message: "reader: not an OPML file") }
-        #expect(await reader.importFeeds(from: file).hasSuffix("Nothing was added."))
+        #expect(await reader.importFeeds(from: file) == "It isn't an OPML file. Nothing was added.")
+        await fake.set { $0.refusal = OmasivError(code: "invalid", message: "", ref: "ftp://x") }
+        #expect(await reader.importFeeds(from: file).contains("\u{201C}ftp://x\u{201D}"))
         #expect(ReaderModel.describe(ReaderImport(added: 0, skipped: 3)) == "You follow all of its feeds already.")
         #expect(ReaderModel.describe(ReaderImport(added: 0, skipped: 0)) == "It has no feeds.")
         #expect(ReaderModel.describe(ReaderImport(added: 4, skipped: 0)) == "4 feeds were added.")
@@ -319,6 +325,14 @@ struct ReaderTests {
     private actor Calls {
         private(set) var count = 0
         func add() { count += 1 }
+    }
+
+    @Test func feedsGoToTheirNewAddresses() async throws {
+        let new = "https://new.example/feed/"
+        let reader = await reader([feed("a", "A", movedTo: new), feed("bad", "B", movedTo: new), feed("c")], [])
+        #expect(reader.moved.map(\.id) == ["a", "bad"] && FeedText.short(new) == "new.example/feed/")
+        #expect(try await reader.followMoves(["a", "bad"]) == ["B"])
+        #expect(await fake.asked == ["move a bad"])
     }
 
     @Test func aFeedsSettingsSaveOnlyWhatChanged() {

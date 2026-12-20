@@ -263,3 +263,26 @@ func TestReaderManagesSeveralFeeds(t *testing.T) {
 		t.Fatalf("left: %+v", left)
 	}
 }
+
+func TestReaderFollowsAFeedThatMoved(t *testing.T) {
+	dataDir := t.TempDir()
+	mustValue(t, ReaderRepoCreate(dataDir), &wire.ReaderRepo{})
+	target := readerServer(t)
+	old := httptest.NewServer(http.RedirectHandler(target.URL+"/feed.xml", http.StatusMovedPermanently))
+	t.Cleanup(old.Close)
+	var src wire.ReaderSource
+	mustValue(t, ReaderAddFeed(dataDir, old.URL+"/feed", "Mine", "Code"), &src)
+	mustValue(t, ReaderRefresh(dataDir, ""), &[]wire.ReaderOutcome{})
+	var moves wire.ReaderMoves
+	mustValue(t, ReaderFollowMoves(dataDir, encode([]string{src.ID, "nope"})), &moves)
+	var after []wire.ReaderSource
+	mustValue(t, ReaderSources(dataDir), &after)
+	if len(moves.Failed) != 0 || len(after) != 1 || after[0].URL != target.URL+"/feed.xml" || after[0].MovedTo != "" ||
+		after[0].Title != "Mine" || after[0].Folder != "Code" || after[0].Unread != 2 {
+		t.Fatalf("moves %+v, after %+v", moves, after)
+	}
+	mustValue(t, ReaderFollowMoves(dataDir, encode([]string{after[0].ID})), &moves)
+	if len(moves.Failed) != 1 {
+		t.Fatalf("a feed that has not moved: %+v", moves)
+	}
+}

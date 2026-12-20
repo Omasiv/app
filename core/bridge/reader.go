@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/Omasiv/app/core/clip"
@@ -115,6 +116,52 @@ func ReaderRemoveSources(dataDir, idsJSON string) *Reply {
 		}
 	}
 	return &Reply{}
+}
+
+// ReaderFollowMoves gives the sources in idsJSON, a JSON array of ids, the address that their sites moved them to, as one commit. The
+// posts and read marks stay. A source whose new address can't be read stays as it is, and the reply has its id.
+func ReaderFollowMoves(dataDir, idsJSON string) *Reply {
+	var ids []string
+	if err := json.Unmarshal([]byte(idsJSON), &ids); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	ctx := context.Background()
+	sources, err := subscriptions.Load(ctx, r)
+	if err != nil {
+		return failureReply(err)
+	}
+	st := reader.NewStore(dataDir)
+	out := wire.ReaderMoves{Failed: []string{}}
+	var moves []reader.Move
+	for _, s := range sources {
+		if !slices.Contains(ids, s.ID) {
+			continue
+		}
+		m, err := reader.PrepareMove(ctx, st, &reader.Fetcher{}, s, sources)
+		if err != nil {
+			out.Failed = append(out.Failed, s.ID)
+			continue
+		}
+		moves = append(moves, m)
+	}
+	err = subscriptions.Change(ctx, r, "Follow feeds to their new addresses", time.Now(), func(cur []reader.Source) ([]reader.Source, error) {
+		return reader.ApplyMoves(cur, moves), nil
+	})
+	if err != nil {
+		return failureReply(err)
+	}
+	for _, m := range moves {
+		if m.From.ID != m.To.ID {
+			if err := st.Forget(m.From.ID); err != nil {
+				return failureReply(err)
+			}
+		}
+	}
+	return &Reply{Value: encode(out)}
 }
 
 // ReaderRefresh fetches sources and returns what each did. idsJSON is a JSON array of source ids, which are always

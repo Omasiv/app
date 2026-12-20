@@ -101,3 +101,9 @@ type ReaderSourceChange struct {
 	Readable     bool     `json:"readable"`
 	EveryMinutes int      `json:"everyMinutes"`
 }
+
+// ReaderMoves is what following feeds to their new addresses did (ADR 0153). Failed are the ids of those whose new address can't
+// be read.
+type ReaderMoves struct {
+	Failed []string `json:"failed"`
+}
