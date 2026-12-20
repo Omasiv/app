@@ -1,6 +1,7 @@
 import Foundation
 import OSLog
 import Observation
+import OmasivInbox
 import OmasivKit
 import OmasivSync
 
@@ -32,6 +33,11 @@ public final class AppModel {
     var savedProblem: String?
     /// The links whose pages are being read now.
     var savingLinks = 0
+    /// Links from other apps that are not in the Library yet, newest first (ADR 0139).
+    var waitingLinks: [SharedLink] = []
+    @ObservationIgnored var isTakingLinks = false
+    let linkInbox: LinkInbox?
+    let isOnline: @Sendable () async -> Bool
     /// The notes in the Library with their text, newest first (ADR 0135). Nil until they have been read.
     var notes: [Note]?
     var scratchpad: Note?
@@ -113,6 +119,8 @@ public final class AppModel {
     ///   - repositories: who keeps the Library and the Reader. Nil keeps them with the core.
     ///   - saved: who keeps the links saved in the Library, in the same way.
     ///   - notes: who keeps its notes, in the same way.
+    ///   - linkInbox: where other apps' links come in. Nil takes none.
+    ///   - isOnline: whether a page can be read now.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
         legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "",
@@ -120,9 +128,12 @@ public final class AppModel {
         repositories: (any RepositoryKeeper)? = nil,
         saved: (any SavedItemKeeper)? = nil,
         notes: (any NoteKeeper)? = nil,
+        linkInbox: LinkInbox? = nil, isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
         self.appearance = appearance
+        self.linkInbox = linkInbox
+        self.isOnline = isOnline
         self.githubAppSlug = githubAppSlug
         self.dataDir = dataDir
         self.credentials = credentials

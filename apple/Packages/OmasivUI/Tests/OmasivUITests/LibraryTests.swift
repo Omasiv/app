@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import OmasivInbox
 import OmasivKit
 import OmasivSync
 import Testing
@@ -64,6 +65,73 @@ private actor FakeSaved: SavedItemKeeper {
     func deleteSavedItem(_ id: String) async throws {
         try ask("delete \(id)")
         items.removeAll { $0.id == id }
+    }
+}
+
+@Suite("Links from other apps")
+@MainActor
+struct SharedLinkTests {
+    private let saved = FakeSaved()
+    private let keeper = FakeKeeper()
+    private let inbox = LinkInbox(
+        folder: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true))
+
+    private func share(_ name: String, at seconds: TimeInterval = 0) throws {
+        let url = try #require(URL(string: "https://example.com/\(name)"))
+        try inbox.add(
+            try #require(
+                SharedLink(url: url, title: name, note: "why", shared: Date(timeIntervalSince1970: seconds))))
+    }
+
+    private func launch(isSet: Bool = true, isOnline: Bool = true) async -> AppModel {
+        if isSet { await keeper.set { $0.kept[.library] = RepositoryStatus(isSet: true) } }
+        return await Device(
+            repositories: keeper, saved: saved, notes: FakeNotes(), inbox: inbox, isOnline: isOnline
+        ).launch()
+    }
+
+    @Test func waitingLinksAreSavedAndLeaveTheInbox() async throws {
+        try share("b", at: 2)
+        try share("a", at: 1)
+        let model = await launch()
+        await model.takeSharedLinks()
+        #expect(await saved.asked == ["save https://example.com/a why", "save https://example.com/b why"])
+        #expect(inbox.all().isEmpty && model.waitingLinks.isEmpty && model.savedItems?.count == 2)
+        await model.takeSharedLinks()
+        #expect(await saved.asked.count == 2 && model.savingLinks == 0)
+    }
+
+    @Test(arguments: [(false, true), (true, false)])
+    func linksWaitForALibraryAndANetwork(isSet: Bool, isOnline: Bool) async throws {
+        try share("a", at: 1)
+        try share("b", at: 2)
+        let model = await launch(isSet: isSet, isOnline: isOnline)
+        await model.takeSharedLinks()
+        #expect(await saved.asked.isEmpty)
+        #expect(model.waitingLinks.map(\.title) == ["b", "a"] && inbox.all().count == 2)
+        let first = try #require(model.waitingLinks.first)
+        model.dropSharedLink(first.id)
+        #expect(model.waitingLinks.map(\.title) == ["a"] && inbox.all().map(\.title) == ["a"])
+    }
+
+    @Test func aLinkThatCannotBeSavedStays() async throws {
+        try share("a", at: 1)
+        try share("b", at: 2)
+        await saved.set { $0.refusal = OmasivError(code: "x", message: "disk full") }
+        let model = await launch()
+        await model.takeSharedLinks()
+        #expect(await saved.asked.count == 2, "each is tried once")
+        #expect(model.savedProblem == "disk full" && model.waitingLinks.count == 2)
+        await saved.set { $0.refusal = nil }
+        await model.takeSharedLinks()
+        #expect(model.savedProblem == nil && inbox.all().isEmpty)
+    }
+
+    @Test func aWaitingRowSaysWhereItIsFrom() throws {
+        let url = try #require(URL(string: "https://example.com/a"))
+        let link = try #require(SharedLink(url: url, note: "why"))
+        #expect(SavedRow(link).title == "https://example.com/a" && SavedRow(link).details == "example.com · Waiting")
+        #expect(SavedRow.matching([link], "WHY").count == 1 && SavedRow.matching([link], "zzz").isEmpty)
     }
 }
 

@@ -1,4 +1,5 @@
 import Foundation
+import OmasivInbox
 import OmasivKit
 import OmasivSync
 import Testing
@@ -73,6 +74,8 @@ struct Device {
     var repositories: (any RepositoryKeeper)?
     var saved: (any SavedItemKeeper)?
     var notes: (any NoteKeeper)?
+    var inbox: LinkInbox?
+    var isOnline = true
 
     /// Writes the state file an installed app has, which also means the device syncs (ADR 0110).
     func seed(_ state: DeviceState, syncs: Bool = true) throws {
@@ -85,10 +88,11 @@ struct Device {
 
     /// The app, launched.
     func launch() async -> AppModel {
+        let isOnline = isOnline
         let model = AppModel(
             dataDir: dir, credentials: store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
             cloud: cloud, namespace: "test", deployHosts: deployHosts, services: services,
-            repositories: repositories, saved: saved, notes: notes)
+            repositories: repositories, saved: saved, notes: notes, linkInbox: inbox, isOnline: { isOnline })
         await model.load()
         return model
     }

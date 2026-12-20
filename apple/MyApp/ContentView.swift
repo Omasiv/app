@@ -1,3 +1,4 @@
+import OmasivInbox
 import OmasivKit
 import OmasivSync
 import OmasivUI
@@ -40,7 +41,8 @@ struct ContentView: View {
                 cloud: cloud,
                 legacyKeyValues: UbiquitousKeyValueBacking(),
                 namespace: namespace,
-                githubAppSlug: SignInConfig.githubAppSlug)
+                githubAppSlug: SignInConfig.githubAppSlug,
+                linkInbox: LinkInbox.shared())
             // A CloudKit push means another device changed the state: merge and publish it (ADR 0122).
             CloudChanges.handler = { await app.refresh() }
             Task {

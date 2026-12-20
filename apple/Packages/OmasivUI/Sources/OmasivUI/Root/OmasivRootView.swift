@@ -32,9 +32,13 @@ public struct OmasivRootView: View {
                 if phase == .active {
                     // A window opened since then has the system's theme.
                     model.appearance.theme.apply()
-                    Task { await model.refresh() }
+                    Task {
+                        await model.refresh()
+                        await model.takeSharedLinks()
+                    }
                 }
             }
+            .task(id: model.loaded) { if model.loaded { await model.takeSharedLinks() } }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { Task { await model.saveNotes() } }
             }

@@ -6,11 +6,14 @@ let package = Package(
     name: "OmasivUI",
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [.library(name: "OmasivUI", targets: ["OmasivUI"])],
-    dependencies: [.package(path: "../OmasivEditor"), .package(path: "../OmasivKit"), .package(path: "../OmasivSync")],
+    dependencies: [
+        .package(path: "../OmasivEditor"), .package(path: "../OmasivInbox"), .package(path: "../OmasivKit"),
+        .package(path: "../OmasivSync"),
+    ],
     targets: [
         .target(
             name: "OmasivUI",
-            dependencies: ["OmasivEditor", .product(name: "OmasivKit", package: "omasivkit")]
+            dependencies: ["OmasivEditor", "OmasivInbox", .product(name: "OmasivKit", package: "omasivkit")]
         ),
         .testTarget(name: "OmasivUITests", dependencies: ["OmasivUI"]),
     ]

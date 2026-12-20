@@ -1,4 +1,5 @@
 import Foundation
+import OmasivInbox
 import OmasivKit
 
 /// A saved link as the Library's list shows it.
@@ -15,6 +16,21 @@ struct SavedRow: Equatable {
         if item.highlights > 0 { parts.append(Self.count(item.highlights)) }
         if item.copy == "none" { parts.append("No copy") }
         details = parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// A link from another app that is not saved yet (ADR 0139).
+    init(_ link: SharedLink) {
+        title = link.title.isEmpty ? link.url : link.title
+        note = link.note
+        details = [URL(string: link.url)?.host() ?? "", "Waiting"].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    static func matching(_ links: [SharedLink], _ words: String) -> [SharedLink] {
+        let words = words.trimmed
+        guard !words.isEmpty else { return links }
+        return links.filter { link in
+            [link.title, link.url, link.note].contains { $0.localizedStandardContains(words) }
+        }
     }
 
     static func count(_ highlights: Int64) -> String {

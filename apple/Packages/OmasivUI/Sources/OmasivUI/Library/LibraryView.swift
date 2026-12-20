@@ -1,3 +1,4 @@
+import OmasivInbox
 import OmasivKit
 import SwiftUI
 
@@ -56,7 +57,13 @@ struct LibraryView: View {
             .settingsFormSheet(model: model, form: $settingsForm)
             .confirmsDeleting($deleting, model: model) { if open == .link($0) { open = nil } }
             .confirmsDeletingNote($deletingNote, model: model) { if open == .note($0) { open = nil } }
-            .task { await model.readLibrary() }
+            .task {
+                await model.readLibrary()
+                await model.takeSharedLinks()
+            }
+            .onChange(of: status?.isSet) { _, isSet in
+                if isSet == true { Task { await model.takeSharedLinks() } }
+            }
     }
 
     @ViewBuilder
@@ -163,12 +170,14 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var links: some View {
+        let waiting = SavedRow.matching(model.waitingLinks, words)
         let found = SavedRow.matching(model.savedItems ?? [], words)
+        ForEach(waiting) { waitingRow($0) }
         ForEach(found, id: \.id) { item in
             row(item)
         }
-        if let all = model.savedItems, found.isEmpty {
-            if all.isEmpty {
+        if let all = model.savedItems, found.isEmpty, waiting.isEmpty {
+            if all.isEmpty, model.waitingLinks.isEmpty {
                 ContentUnavailableView {
                     Label("Nothing saved yet", systemImage: "books.vertical")
                 } description: {
@@ -321,6 +330,30 @@ struct LibraryView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// There is nothing to open yet, so it is not a button.
+    private func waitingRow(_ link: SharedLink) -> some View {
+        let row = SavedRow(link)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(row.title).fontWeight(.semibold).foregroundStyle(Palette.muted).lineLimit(3)
+            Text(row.details).font(.subheadline).foregroundStyle(Palette.muted)
+            if !row.note.isEmpty {
+                Text(row.note).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .listRowSeparator(isSplit ? .hidden : .automatic)
+        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+        .listRowBackground(Color.clear)
+        .contextMenu {
+            Button("Copy link", systemImage: "link") { copyToPasteboard(link.url) }
+            Divider()
+            Button("Don't save it", systemImage: "xmark", role: .destructive) { model.dropSharedLink(link.id) }
+        }
+    }
+
     private func row(_ item: SavedItemSummary) -> some View {
         let row = SavedRow(item)
         return placeRow(.link(item.id)) {
@@ -392,6 +425,12 @@ private struct LibrarySetupView: View {
         } description: {
             Text("Save links with a copy of their text, and write notes.")
             Text(row.offer ?? row.note)
+            if !model.waitingLinks.isEmpty {
+                Text(
+                    model.waitingLinks.count == 1
+                        ? "1 shared link waits until then."
+                        : "\(model.waitingLinks.count) shared links wait until then.")
+            }
             if let problem = model.repositoryProblems[.library] { Text(problem).foregroundStyle(Palette.red) }
         } actions: {
             if let work = model.repositoryWork[.library] {
