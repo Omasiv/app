@@ -35,6 +35,21 @@ type ReaderItem struct {
 	Read      bool     `json:"read"`
 }
 
+// ReaderPostQuery chooses the posts of a list (ADR 0147). A SourceID goes before a Folder; neither means every source.
+// Limit 0 means the core's own limit.
+type ReaderPostQuery struct {
+	SourceID string `json:"sourceId"`
+	Folder   string `json:"folder"`
+	Unread   bool   `json:"unread"`
+	Limit    int    `json:"limit"`
+}
+
+// ReaderPostList is the posts of a list, newest first. Their Content is "". Total is how many there are without the limit.
+type ReaderPostList struct {
+	Posts []ReaderItem `json:"posts"`
+	Total int          `json:"total"`
+}
+
 // ReaderOutcome is what refreshing one source did. Error is "" when the fetch worked; NotModified says the server had
 // nothing new.
 type ReaderOutcome struct {

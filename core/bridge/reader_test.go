@@ -135,3 +135,54 @@ func TestReaderScheduleAndOptions(t *testing.T) {
 		t.Fatalf("unknown source: code = %q, want notFound", r.Code)
 	}
 }
+
+func TestReaderPostsOfSeveralFeeds(t *testing.T) {
+	dataDir := t.TempDir()
+	if r := ReaderPosts(dataDir, "{}"); r.Code != "notFound" {
+		t.Fatalf("no repository: code = %q, want notFound", r.Code)
+	}
+	mustValue(t, ReaderRepoCreate(dataDir), &wire.ReaderRepo{})
+	var ids []string
+	for _, folder := range []string{"Code", ""} {
+		var src wire.ReaderSource
+		mustValue(t, ReaderAddFeed(dataDir, readerServer(t).URL+"/feed.xml", "Feed", folder), &src)
+		ids = append(ids, src.ID)
+	}
+	mustValue(t, ReaderRefresh(dataDir, ""), &[]wire.ReaderOutcome{})
+
+	list := func(query wire.ReaderPostQuery) wire.ReaderPostList {
+		t.Helper()
+		var out wire.ReaderPostList
+		mustValue(t, ReaderPosts(dataDir, encode(query)), &out)
+		return out
+	}
+	all := list(wire.ReaderPostQuery{Unread: true, Limit: 3})
+	if len(all.Posts) != 3 || all.Total != 4 || all.Posts[0].Content != "" || all.Posts[0].Published < all.Posts[2].Published {
+		t.Fatalf("every feed: %+v", all)
+	}
+	var one wire.ReaderItem
+	mustValue(t, ReaderPost(dataDir, all.Posts[0].SourceID, all.Posts[0].ID), &one)
+	if one.ID != all.Posts[0].ID || one.Title != all.Posts[0].Title {
+		t.Fatalf("post = %+v", one)
+	}
+	if r := ReaderPost(dataDir, ids[0], "gone"); r.Code != "notFound" {
+		t.Fatalf("a post that is gone: code = %q, want notFound", r.Code)
+	}
+	if r := ReaderPosts(dataDir, "["); r.Code != "invalid" {
+		t.Fatalf("a bad query: code = %q, want invalid", r.Code)
+	}
+
+	if r := ReaderMarkPostsRead(dataDir, encode(wire.ReaderPostQuery{Folder: "Code", Limit: 1})); r.Code != "" {
+		t.Fatalf("mark a folder read: %s", r.Code)
+	}
+	left := list(wire.ReaderPostQuery{Unread: true})
+	if left.Total != 2 || left.Posts[0].SourceID != ids[1] {
+		t.Fatalf("after the folder was read: %+v", left)
+	}
+	if r := ReaderMarkPostsRead(dataDir, "{}"); r.Code != "" {
+		t.Fatalf("mark everything read: %s", r.Code)
+	}
+	if left := list(wire.ReaderPostQuery{Unread: true}); left.Total != 0 || left.Posts == nil {
+		t.Fatalf("after everything was read: %+v", left)
+	}
+}

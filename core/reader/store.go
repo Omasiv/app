@@ -66,10 +66,13 @@ func without(ids []string, id string) []string {
 	return out
 }
 
-// Store is the reader's data on this device, under dir. Safe for concurrent use.
+// storeMu serialises the reader's files. Each call of the bridge has a Store of its own, so a lock in the Store would not
+// keep one call from writing over the marks of another.
+var storeMu sync.RWMutex
+
+// Store is the reader's data on this device, under dir. Safe for concurrent use, also with other Stores of dir.
 type Store struct {
 	dir string
-	mu  sync.Mutex
 }
 
 // NewStore keeps its files under dir (created when first written).
@@ -118,10 +121,33 @@ func writeJSON(path string, v any) error {
 
 // Items returns a source's stored items, newest first.
 func (s *Store) Items(sourceID string) ([]Item, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	storeMu.RLock()
+	defer storeMu.RUnlock()
 	return s.items(sourceID)
 }
+
+// heads returns a source's items without their content, which is most of a file.
+func (s *Store) heads(sourceID string) ([]Item, error) {
+	storeMu.RLock()
+	defer storeMu.RUnlock()
+	var stored []struct {
+		Item
+		Content skipped `json:"content"`
+	}
+	if err := readJSON(s.itemsPath(sourceID), &stored); err != nil {
+		return nil, err
+	}
+	items := make([]Item, len(stored))
+	for i := range stored {
+		items[i] = stored[i].Item
+	}
+	return items, nil
+}
+
+// skipped is a JSON value that is not read.
+type skipped struct{}
+
+func (*skipped) UnmarshalJSON([]byte) error { return nil }
 
 func (s *Store) items(sourceID string) ([]Item, error) {
 	var items []Item
@@ -132,8 +158,8 @@ func (s *Store) items(sourceID string) ([]Item, error) {
 // Merge adds fetched items to a source's stored ones (by id; a refetched item replaces its old copy),
 // keeps the newest maxItems and returns how many were not stored before.
 func (s *Store) Merge(sourceID string, fetched []Item) (added int, err error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	storeMu.Lock()
+	defer storeMu.Unlock()
 	have, err := s.items(sourceID)
 	if err != nil {
 		return 0, err
@@ -166,8 +192,8 @@ func (s *Store) Merge(sourceID string, fetched []Item) (added int, err error) {
 
 // Forget removes everything stored for a source (when it is unsubscribed).
 func (s *Store) Forget(sourceID string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	storeMu.Lock()
+	defer storeMu.Unlock()
 	if err := os.Remove(s.itemsPath(sourceID)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("reader: %w", err)
 	}
@@ -189,8 +215,8 @@ func (s *Store) Forget(sourceID string) error {
 
 // State returns what is known about a source's last fetch.
 func (s *Store) State(sourceID string) (SourceState, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	storeMu.RLock()
+	defer storeMu.RUnlock()
 	var all map[string]SourceState
 	err := readJSON(s.statePath(), &all)
 	return all[sourceID], err
@@ -198,8 +224,8 @@ func (s *Store) State(sourceID string) (SourceState, error) {
 
 // SetState records a source's last fetch.
 func (s *Store) SetState(sourceID string, st SourceState) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	storeMu.Lock()
+	defer storeMu.Unlock()
 	var all map[string]SourceState
 	if err := readJSON(s.statePath(), &all); err != nil {
 		return err
@@ -213,16 +239,25 @@ func (s *Store) SetState(sourceID string, st SourceState) error {
 
 // Read returns a source's read marks.
 func (s *Store) Read(sourceID string) (ReadState, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	storeMu.RLock()
+	defer storeMu.RUnlock()
 	var all map[string]ReadState
 	err := readJSON(s.readPath(), &all)
 	return all[sourceID], err
 }
 
+// reads returns the read marks of every source.
+func (s *Store) reads() (map[string]ReadState, error) {
+	storeMu.RLock()
+	defer storeMu.RUnlock()
+	var all map[string]ReadState
+	err := readJSON(s.readPath(), &all)
+	return all, err
+}
+
 func (s *Store) updateRead(sourceID string, fn func(*ReadState)) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	storeMu.Lock()
+	defer storeMu.Unlock()
 	var all map[string]ReadState
 	if err := readJSON(s.readPath(), &all); err != nil {
 		return err
@@ -280,17 +315,37 @@ func (s *Store) MarkItems(items []Item, read bool) error {
 // MarkAllRead reads everything published up to now or to the newest stored item, whichever is later,
 // and clears the exceptions, so the state stays small.
 func (s *Store) MarkAllRead(sourceID string, now time.Time) error {
-	items, err := s.Items(sourceID)
-	if err != nil {
+	return s.MarkSourcesRead([]string{sourceID}, now)
+}
+
+// MarkSourcesRead is MarkAllRead for several sources, in one write: all of them are marked, or none.
+func (s *Store) MarkSourcesRead(sourceIDs []string, now time.Time) error {
+	if len(sourceIDs) == 0 {
+		return nil
+	}
+	storeMu.Lock()
+	defer storeMu.Unlock()
+	var all map[string]ReadState
+	if err := readJSON(s.readPath(), &all); err != nil {
 		return err
 	}
-	upTo := now
-	for _, it := range items {
-		if it.Published.After(upTo) {
-			upTo = it.Published
-		}
+	if all == nil {
+		all = map[string]ReadState{}
 	}
-	return s.updateRead(sourceID, func(r *ReadState) { *r = ReadState{UpTo: upTo} })
+	for _, id := range sourceIDs {
+		items, err := s.items(id)
+		if err != nil {
+			return err
+		}
+		upTo := now
+		for _, it := range items {
+			if it.Published.After(upTo) {
+				upTo = it.Published
+			}
+		}
+		all[id] = ReadState{UpTo: upTo}
+	}
+	return writeJSON(s.readPath(), all)
 }
 
 // Unread counts a source's unread items.

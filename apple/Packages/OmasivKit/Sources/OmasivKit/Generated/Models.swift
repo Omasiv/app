@@ -1729,6 +1729,30 @@ public struct ReaderItem: Codable, Equatable, Sendable {
     }
 }
 
+public struct ReaderPostQuery: Codable, Equatable, Sendable {
+    public let sourceId: String
+    public let folder: String
+    public let unread: Bool
+    public let limit: Int64
+
+    public init(sourceId: String, folder: String, unread: Bool, limit: Int64) {
+        self.sourceId = sourceId
+        self.folder = folder
+        self.unread = unread
+        self.limit = limit
+    }
+}
+
+public struct ReaderPostList: Codable, Equatable, Sendable {
+    public let posts: [ReaderItem]
+    public let total: Int64
+
+    public init(posts: [ReaderItem], total: Int64) {
+        self.posts = posts
+        self.total = total
+    }
+}
+
 public struct ReaderOutcome: Codable, Equatable, Sendable {
     public let sourceId: String
     public let added: Int64

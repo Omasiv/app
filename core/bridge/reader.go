@@ -3,6 +3,7 @@ package bridge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -14,11 +15,7 @@ import (
 )
 
 // readerSourceWire is a subscription with its device state: the unread count and the last fetch.
-func readerSourceWire(s reader.Source, st *reader.Store) (wire.ReaderSource, error) {
-	unread, err := st.Unread(s.ID)
-	if err != nil {
-		return wire.ReaderSource{}, err
-	}
+func readerSourceWire(s reader.Source, st *reader.Store, unread int) (wire.ReaderSource, error) {
 	state, err := st.State(s.ID)
 	if err != nil {
 		return wire.ReaderSource{}, err
@@ -46,9 +43,13 @@ func ReaderSources(dataDir string) *Reply {
 		return failureReply(err)
 	}
 	st := reader.NewStore(dataDir)
+	unread, err := reader.UnreadCounts(st, sources)
+	if err != nil {
+		return failureReply(err)
+	}
 	out := []wire.ReaderSource{}
 	for _, s := range sources {
-		row, err := readerSourceWire(s, st)
+		row, err := readerSourceWire(s, st, unread[s.ID])
 		if err != nil {
 			return failureReply(err)
 		}
@@ -77,7 +78,12 @@ func readerAdd(dataDir string, kind reader.Kind, address, title, folder string) 
 	if err != nil {
 		return failureReply(err)
 	}
-	row, err := readerSourceWire(added, reader.NewStore(dataDir))
+	st := reader.NewStore(dataDir)
+	unread, err := st.Unread(added.ID)
+	if err != nil {
+		return failureReply(err)
+	}
+	row, err := readerSourceWire(added, st, unread)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -160,18 +166,81 @@ func ReaderItems(dataDir, sourceID string) *Reply {
 	}
 	out := []wire.ReaderItem{}
 	for _, v := range views {
-		it := v.Item
-		row := wire.ReaderItem{
-			ID: it.ID, SourceID: it.SourceID, Title: it.Title, URL: it.URL, Author: it.Author,
-			Summary: it.Summary, Content: it.Content, Comments: it.Comments, Tags: nonNilStrings(it.Tags),
-			Image: it.Image, Read: v.Read,
-		}
-		if !it.Published.IsZero() {
-			row.Published = it.Published.UTC().Format(time.RFC3339)
-		}
-		out = append(out, row)
+		out = append(out, readerItemWire(v))
 	}
 	return &Reply{Value: encode(out)}
+}
+
+func readerItemWire(v reader.ItemView) wire.ReaderItem {
+	it := v.Item
+	row := wire.ReaderItem{
+		ID: it.ID, SourceID: it.SourceID, Title: it.Title, URL: it.URL, Author: it.Author,
+		Summary: it.Summary, Content: it.Content, Comments: it.Comments, Tags: nonNilStrings(it.Tags),
+		Image: it.Image, Read: v.Read,
+	}
+	if !it.Published.IsZero() {
+		row.Published = it.Published.UTC().Format(time.RFC3339)
+	}
+	return row
+}
+
+// readerQuery reads a wire.ReaderPostQuery and the subscriptions it is about.
+func readerQuery(dataDir, queryJSON string) (reader.PostQuery, []reader.Source, error) {
+	var q wire.ReaderPostQuery
+	if err := json.Unmarshal([]byte(queryJSON), &q); err != nil {
+		return reader.PostQuery{}, nil, &repo.Error{Code: repo.CodeInvalid, Err: err}
+	}
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return reader.PostQuery{}, nil, err
+	}
+	sources, err := subscriptions.Load(context.Background(), r)
+	return reader.PostQuery{SourceID: q.SourceID, Folder: q.Folder, Unread: q.Unread, Limit: q.Limit}, sources, err
+}
+
+// ReaderPosts lists the posts of a wire.ReaderPostQuery from all of its sources, newest first, without their content.
+func ReaderPosts(dataDir, queryJSON string) *Reply {
+	q, sources, err := readerQuery(dataDir, queryJSON)
+	if err != nil {
+		return failureReply(err)
+	}
+	views, total, err := reader.Posts(reader.NewStore(dataDir), sources, q)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := wire.ReaderPostList{Posts: make([]wire.ReaderItem, 0, len(views)), Total: total}
+	for _, v := range views {
+		out.Posts = append(out.Posts, readerItemWire(v))
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// ReaderPost is one post with its content. "notFound" when the device no longer holds it.
+func ReaderPost(dataDir, sourceID, itemID string) *Reply {
+	v, err := reader.Post(reader.NewStore(dataDir), sourceID, itemID)
+	if errors.Is(err, reader.ErrNoItem) {
+		err = &repo.Error{Code: repo.CodeNotFound, Err: err}
+	}
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(readerItemWire(v))}
+}
+
+// ReaderMarkPostsRead marks every post of the sources of a wire.ReaderPostQuery read, also those beyond its limit.
+func ReaderMarkPostsRead(dataDir, queryJSON string) *Reply {
+	q, sources, err := readerQuery(dataDir, queryJSON)
+	if err != nil {
+		return failureReply(err)
+	}
+	var ids []string
+	for _, s := range q.Pick(sources) {
+		ids = append(ids, s.ID)
+	}
+	if err := reader.NewStore(dataDir).MarkSourcesRead(ids, time.Now()); err != nil {
+		return failureReply(err)
+	}
+	return &Reply{}
 }
 
 // ReaderSetRead marks the items named by idsJSON (a JSON array of item ids) read or unread.
