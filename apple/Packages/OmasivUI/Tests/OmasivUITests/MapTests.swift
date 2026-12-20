@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import OmasivKit
 import SwiftUI
 import Testing
@@ -114,6 +115,11 @@ actor FakeMaps: MapKeeper {
         let next = view(nodes, edges, revision: "e\(count)")
         kept = next
         return next
+    }
+    func renderMap(_ id: String) async throws -> MapRenders {
+        if let refusal { throw refusal }
+        let title = try await map(id).title
+        return MapRenders(svg: "<svg>\(title)", mermaid: "flowchart", svgWarnings: [], mermaidWarnings: [])
     }
     func refreshMap(_ id: String, sites: [Site]) async throws -> MapView {
         if let refreshed { kept = refreshed }
@@ -397,6 +403,41 @@ struct MapSessionTests {
         #expect(
             try await model.add(.address("https://example.com"), to: session) == "url:https://example.com",
             "the core names an address")
+    }
+
+    @Test func aMapIsExportedAsAFileWithItsName() async throws {
+        let model = await launch(
+            view(
+                [node("note:a", "A", at: CGPoint(x: -50, y: 0)), node("note:b", "B", at: CGPoint(x: 350, y: 200))],
+                [edge("note:a", "note:b")], title: "Trip: day 1/2"))
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        let svg = try await session.export(.svg, scheme: .dark)
+        #expect(svg.name == "Trip- day 1-2.svg" && String(decoding: svg.data, as: UTF8.self).hasPrefix("<svg>"))
+        #expect(try await session.export(.mermaid, scheme: .dark).name.hasSuffix(".mmd"))
+        #expect(MapExportKind.picture.fileName(" ..") == "Map.png")
+
+        var corners: [[UInt8]] = []
+        for scheme in [ColorScheme.light, .dark] {
+            let file = try await session.export(.picture, scheme: scheme)
+            let source = try #require(CGImageSourceCreateWithData(file.data as CFData, nil))
+            let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            #expect(image.width == 1200 && image.height == 624, "everything, with room for names, twice as sharp")
+            var pixel = [UInt8](repeating: 0, count: 4)
+            let context = try #require(
+                CGContext(
+                    data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            corners.append(pixel)
+        }
+        #expect(corners[0][0] > 200 && corners[1][0] < 60, "the colours are the ones the app shows")
+
+        let large = try #require(MapPhoto.frame([.zero, CGPoint(x: 9000, y: 100)]))
+        #expect(large.size.width <= MapPhoto.longest)
+        #expect(CGRect(origin: .zero, size: large.size).contains(large.camera.screen(CGPoint(x: 9000, y: 100))))
+        await fake.set { $0.refusal = OmasivError(code: "readOnly", message: "no") }
+        await #expect(throws: OmasivError.self) { _ = try await session.export(.svg, scheme: .dark) }
     }
 
     @Test func anEditOfAnOldMapIsMadeOnTheNewOne() async throws {

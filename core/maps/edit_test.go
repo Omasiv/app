@@ -300,3 +300,24 @@ func TestEditWithNoChangesMakesNoCommit(t *testing.T) {
 		t.Fatal("no revision")
 	}
 }
+
+func TestRenderPutsNodesWhereTheScreenShowsThem(t *testing.T) {
+	tg, view := libraryWithMap(t)
+	r, err := RenderOf(context.Background(), tg, view.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.SVGWarnings) != 0 {
+		t.Fatalf("warnings = %v: nodes without a saved position are in a grid", r.SVGWarnings)
+	}
+	places := Arrange(view.Graph)
+	placed := view.Graph
+	placed.Nodes = append([]GraphNode(nil), view.Graph.Nodes...)
+	for i, n := range placed.Nodes {
+		at := places[n.Key]
+		placed.Nodes[i].X, placed.Nodes[i].Y = &at.X, &at.Y
+	}
+	if want, _ := RenderSVG(view.Title, placed); string(r.SVG) != string(want) {
+		t.Fatal("the drawing is not the arranged map")
+	}
+}

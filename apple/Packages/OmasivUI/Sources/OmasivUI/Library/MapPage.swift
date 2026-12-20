@@ -38,6 +38,9 @@ struct MapPage: View {
     /// The item that the next press connects.
     @State private var connecting: String?
     @State private var removing: MapItem?
+    @State private var exported: MapExportFile?
+    @State private var isExporting = false
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
 
     init(
@@ -95,6 +98,7 @@ struct MapPage: View {
             Text("It is only on this map. The lines you drew to it go too.")
         }
         .confirmsDeletingMap($deleting, model: model) { _ in onClose() }
+        .exportsMap($exported, onFailure: session.fail)
         // Again when the Library changes, such as after a sync.
         .task(id: model.savedRevision) { await model.refresh(session) }
     }
@@ -178,6 +182,43 @@ struct MapPage: View {
         }
     }
 
+    private var moreMenu: some View {
+        Menu {
+            Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh(session) } }
+                .disabled(session.isRefreshing)
+            Button("What it shows", systemImage: "slider.horizontal.3") { form = .scope }
+                .disabled(session.picture == nil)
+            Menu("Export", systemImage: "square.and.arrow.up") {
+                ForEach(MapExportKind.allCases) { kind in
+                    Button(kind.title, systemImage: kind.symbol) { export(kind) { exported = $0 } }
+                }
+                Divider()
+                Button("Copy as Mermaid", systemImage: "doc.on.doc") {
+                    export(.mermaid) { copyToPasteboard(String(decoding: $0.data, as: UTF8.self)) }
+                }
+            }
+            .disabled(session.picture?.nodes.isEmpty != false)
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                deleting = MapToDelete(id: id, title: session.title)
+            }
+            .disabled(session.picture == nil)
+        } label: {
+            Label("More actions", systemImage: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .disabled(session.isGone)
+    }
+
+    private func export(_ kind: MapExportKind, then use: @escaping @MainActor (MapExportFile) -> Void) {
+        guard !isExporting else { return }
+        isExporting = true
+        Task {
+            defer { isExporting = false }
+            do { use(try await session.export(kind, scheme: scheme)) } catch { session.fail(error) }
+        }
+    }
+
     /// The map's name over the map.
     private func header(_ picture: MapPicture) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -239,21 +280,11 @@ struct MapPage: View {
         }
         .help("Show the whole map")
         .disabled(session.picture?.nodes.isEmpty != false)
-        Menu {
-            Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh(session) } }
-                .disabled(session.isRefreshing)
-            Button("What it shows", systemImage: "slider.horizontal.3") { form = .scope }
-                .disabled(session.picture == nil)
-            Divider()
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                deleting = MapToDelete(id: id, title: session.title)
-            }
-            .disabled(session.picture == nil)
-        } label: {
-            Label("More actions", systemImage: "ellipsis")
+        if isExporting {
+            ProgressView().controlSize(.small).accessibilityLabel("Exporting the map")
+        } else {
+            moreMenu
         }
-        .menuIndicator(.hidden)
-        .disabled(session.isGone)
     }
 
     private func open(_ target: MapItem.Target) {

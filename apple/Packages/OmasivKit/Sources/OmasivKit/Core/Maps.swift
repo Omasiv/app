@@ -19,6 +19,8 @@ public protocol MapKeeper: Sendable {
     func updateMapScope(_ id: String, revision: String, scope: MapScope, sites: [Site]) async throws -> MapView
     /// Applies the user's own changes in one commit, all or none (ADR 0145).
     func editMap(_ id: String, revision: String, ops: [MapOp]) async throws -> MapView
+    /// The map as an SVG and as a Mermaid diagram. Nothing is written.
+    func renderMap(_ id: String) async throws -> MapRenders
 }
 
 extension SiteClient: MapKeeper {
@@ -75,6 +77,11 @@ extension SiteClient: MapKeeper {
         return try await Self.mapCall {
             try CoreReply.value(MapView.self, from: BridgeMapEdit(dir, id, revision, json))
         }
+    }
+
+    public nonisolated func renderMap(_ id: String) async throws -> MapRenders {
+        let dir = repositoriesDir
+        return try await Self.mapCall { try CoreReply.value(MapRenders.self, from: BridgeMapRender(dir, id)) }
     }
 
     /// The sites as the core reads them. One whose sign-in does not work now can still be read from what is on this device.

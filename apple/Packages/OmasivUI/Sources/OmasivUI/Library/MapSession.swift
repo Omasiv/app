@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import Observation
 import OmasivKit
+import SwiftUI
 
 /// A map that is open. Its calls to the core run one after another, so that each one has the revision the last one made
 /// (ADR 0142).
@@ -151,6 +152,22 @@ final class MapSession {
         }
         if let failure { throw failure }
         return isChanged
+    }
+
+    /// The map as it is after the calls before this one, so that a drag that is being saved is on it.
+    func export(_ kind: MapExportKind, scheme: ColorScheme) async throws -> MapExportFile {
+        await last?.value
+        let data: Data
+        switch kind {
+        case .picture:
+            guard let picture, let png = await MapPhoto.png(picture, scheme: scheme, place: place) else {
+                throw OmasivError(code: "export", message: "The picture could not be made.")
+            }
+            data = png
+        case .svg: data = Data(try await keeper.renderMap(id).svg.utf8)
+        case .mermaid: data = Data(try await keeper.renderMap(id).mermaid.utf8)
+        }
+        return MapExportFile(kind: kind, name: kind.fileName(title), data: data)
     }
 
     static func sites(_ sites: [Site], in scope: MapScope?) -> [Site] {

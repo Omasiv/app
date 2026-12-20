@@ -43,6 +43,12 @@ func RenderOf(ctx context.Context, s Store, id string) (Renders, error) {
 		return Renders{}, err
 	}
 	v := p.view(in)
+	// As the screen shows it, also before anything was dragged.
+	places := Arrange(v.Graph)
+	for i, n := range v.Graph.Nodes {
+		at := places[n.Key]
+		v.Graph.Nodes[i].X, v.Graph.Nodes[i].Y = &at.X, &at.Y
+	}
 	svg, svgWarnings := RenderSVG(v.Title, v.Graph)
 	mmd, mmdWarnings := RenderMermaid(v.Title, v.Graph)
 	return Renders{

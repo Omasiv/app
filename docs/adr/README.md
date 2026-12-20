@@ -150,3 +150,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0143](0143-a-map-can-show-the-posts-of-sites.md) | A map can show the posts of sites | accepted | 2026-12-20 |
 | [0144](0144-a-map-is-behind-the-library-panel.md) | On the iPad a map is behind the Library's panel | accepted | 2026-12-20 |
 | [0145](0145-a-map-is-edited-from-its-card.md) | A map is edited from its card | accepted | 2026-12-20 |
+| [0146](0146-a-map-is-exported-as-a-file.md) | A map is exported as a file | accepted | 2026-12-20 |

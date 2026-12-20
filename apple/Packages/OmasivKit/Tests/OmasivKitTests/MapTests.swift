@@ -42,6 +42,9 @@ struct MapTests {
         let drawn = try #require(edited.graph.nodes.first { $0.key == "plan:a" })
         #expect(drawn.manual && drawn.hasPosition && drawn.x == 3 && drawn.y == 4)
 
+        let renders = try await client.renderMap(made.id)
+        #expect(renders.svg.contains("<svg") && renders.mermaid.contains("flowchart") && renders.svgWarnings.isEmpty)
+
         let lost = Site(name: "Blog", url: "https://example.com/blog.git")
         let withSite = MapScope(
             notes: true, saved: false, sites: [MapSiteScope(site: lost.id.uuidString, collections: [])], tags: [],
