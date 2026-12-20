@@ -265,6 +265,9 @@ func mapOpsFromWire(ws []wire.MapOp) []maps.Op {
 				Reason: w.Edge.Reason, Label: w.Edge.Label,
 			}
 		}
+		if w.HasPlace {
+			op.Place = &maps.Position{X: w.X, Y: w.Y}
+		}
 		out = append(out, op)
 	}
 	return out

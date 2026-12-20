@@ -31,10 +31,50 @@ struct MapItem: Equatable, Identifiable {
     let siteID: String?
     /// What Open opens. Nil for a tag and for something that is gone.
     let target: Target?
+    /// The user put it on the map.
+    let isManual: Bool
+    /// The user's words about an idea.
+    let note: String
+    let address: String
+    let color: String
 
     enum Target: Equatable {
         case place(LibraryPlace)
         case web(URL)
+    }
+}
+
+/// A line between two items.
+struct MapLine: Equatable, Hashable, Identifiable {
+    let from: String
+    let to: String
+    let kind: String
+    let reason: String
+    /// The user's own words for it.
+    let label: String
+    /// The user drew it.
+    let isManual: Bool
+    /// It has a label, and what it was found by is gone.
+    let isVanished: Bool
+
+    var id: String { "\(from)|\(to)|\(kind)" }
+    var edge: MapEdge { MapEdge(from: from, to: to, kind: kind, reason: reason, label: label) }
+
+    /// Why there is a line, seen from one of its ends. The user's own words come first.
+    func why(from key: String) -> String {
+        let isFrom = key == from
+        let base: String
+        if !label.isEmpty {
+            base = label
+        } else {
+            switch kind {
+            case "link", "note-link", "relation": base = isFrom ? "Links to it" : "Links here"
+            case "tag": base = isFrom ? "Has this tag" : "Tagged with this"
+            case "manual": base = reason.isEmpty ? "Connected by hand" : reason
+            default: base = reason
+            }
+        }
+        return isVanished ? base + " (no longer in the text)" : base
     }
 }
 
@@ -45,19 +85,17 @@ struct MapConnection: Equatable, Identifiable {
     let title: String
     /// Why they are connected. One for each line between the two.
     var reasons: [String]
+    var lines: [MapLine]
 }
 
 /// A map's items, its lines, and who is connected to whom.
 struct MapPicture: Equatable {
-    struct Line: Equatable {
-        let from: String
-        let to: String
-    }
-
     let nodes: [String: MapItem]
     /// The items with the most connections first. Their names are drawn first too.
     let order: [String]
-    let lines: [Line]
+    let lines: [MapLine]
+    /// Lines that the user took off the map.
+    let hidden: [MapLine]
     let connections: [String: [MapConnection]]
     /// What the user should know about the whole map.
     let notices: [String]
@@ -66,26 +104,37 @@ struct MapPicture: Equatable {
         let graph = view.graph
         var nodes: [String: MapItem] = [:]
         for node in graph.nodes { nodes[node.key] = MapItem(node) }
-        var lines: [Line] = []
+        var lines: [MapLine] = []
         var found: [String: [MapConnection]] = [:]
-        func connect(_ from: String, _ to: String, _ reason: String) {
+        func connect(_ from: String, _ to: String, _ line: MapLine) {
             guard let other = nodes[to] else { return }
+            let reason = line.why(from: from)
             if let index = found[from]?.firstIndex(where: { $0.id == to }) {
                 if found[from]?[index].reasons.contains(reason) == false { found[from]?[index].reasons.append(reason) }
+                found[from]?[index].lines.append(line)
             } else {
-                found[from, default: []].append(MapConnection(id: to, title: other.title, reasons: [reason]))
+                found[from, default: []].append(
+                    MapConnection(id: to, title: other.title, reasons: [reason], lines: [line]))
             }
         }
         for edge in graph.edges where nodes[edge.from] != nil && nodes[edge.to] != nil {
-            lines.append(Line(from: edge.from, to: edge.to))
-            connect(edge.from, edge.to, Self.reason(edge, isFrom: true))
-            connect(edge.to, edge.from, Self.reason(edge, isFrom: false))
+            let line = MapLine(
+                from: edge.from, to: edge.to, kind: edge.kind, reason: edge.reason, label: edge.label,
+                isManual: edge.manual, isVanished: edge.vanished)
+            lines.append(line)
+            connect(edge.from, edge.to, line)
+            connect(edge.to, edge.from, line)
         }
         for key in found.keys {
             found[key]?.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         }
         self.nodes = nodes
         self.lines = lines
+        hidden = graph.excluded.filter { nodes[$0.from] != nil && nodes[$0.to] != nil }.map {
+            MapLine(
+                from: $0.from, to: $0.to, kind: $0.kind, reason: $0.reason, label: $0.label, isManual: false,
+                isVanished: false)
+        }
         connections = found
         order = nodes.values.sorted {
             let (a, b) = (found[$0.id]?.count ?? 0, found[$1.id]?.count ?? 0)
@@ -94,22 +143,6 @@ struct MapPicture: Equatable {
         notices =
             (graph.truncated ? ["This map has room for \(graph.nodes.count) items. The others are left out."] : [])
             + view.diagnostics
-    }
-
-    /// The user's own words for a line come first.
-    private static func reason(_ edge: MapGraphEdge, isFrom: Bool) -> String {
-        let base: String
-        if !edge.label.isEmpty {
-            base = edge.label
-        } else {
-            switch edge.kind {
-            case "link", "note-link", "relation": base = isFrom ? "Links to it" : "Links here"
-            case "tag": base = isFrom ? "Has this tag" : "Tagged with this"
-            case "manual": base = edge.reason.isEmpty ? "Connected by hand" : edge.reason
-            default: base = edge.reason
-            }
-        }
-        return edge.vanished ? base + " (no longer in the text)" : base
     }
 
     func isConnected(_ key: String, to other: String) -> Bool {
@@ -136,6 +169,10 @@ extension MapItem {
         title = kind == .tag ? "#" + name : kind == .url ? Self.short(name) : name
         place = CGPoint(x: node.x, y: node.y)
         isMissing = node.missing
+        isManual = node.manual
+        note = node.note.trimmed
+        address = node.url
+        color = node.color
         let key = node.key.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
         siteID = kind == .entry ? key.split(separator: ":").first.map(String.init) : nil
         switch kind {
@@ -224,6 +261,17 @@ enum MapDrawing {
             best = (item.key, distance)
         }
         return best?.key
+    }
+
+    /// The dots behind a map. They are on the map, so they move and grow with it. Far away every second one fades out, so there
+    /// are never too many.
+    /// - Returns: the space between the dots on the screen, and how strong the ones between every second dot are.
+    static func grid(scale: CGFloat) -> (step: CGFloat, strength: CGFloat) {
+        guard scale.isFinite, scale > 0 else { return (24, 1) }
+        var step = 32 * scale
+        while step < 20 { step *= 2 }
+        while step >= 40 { step /= 2 }
+        return (step, min((step - 20) / 12, 1))
     }
 
     /// A name short enough to draw.

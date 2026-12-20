@@ -8,10 +8,10 @@ import Testing
 
 private func node(
     _ key: String, _ title: String = "", type: String = "note", at: CGPoint = .zero, saved: Bool = false,
-    missing: Bool = false, url: String = ""
+    missing: Bool = false, url: String = "", manual: Bool = false
 ) -> MapGraphNode {
     MapGraphNode(
-        key: key, type: type, title: title, note: "", color: "", url: url, missing: missing, manual: false,
+        key: key, type: type, title: title, note: "", color: "", url: url, missing: missing, manual: manual,
         hasPosition: saved, x: at.x, y: at.y)
 }
 
@@ -26,14 +26,14 @@ private func edge(
 
 private func view(
     _ nodes: [MapGraphNode], _ edges: [MapGraphEdge] = [], revision: String = "r0", title: String = "Trip",
-    truncated: Bool = false
+    truncated: Bool = false, hidden: [MapEdge] = []
 ) -> MapView {
     MapView(
         id: "m1", title: title, purpose: "", revision: revision, created: "", updated: "2026-12-20T10:00:00Z",
         scope: MapScope(notes: true, saved: true, sites: [], tags: [], seeds: []), exclusions: [], dismissed: [],
         annotations: [],
         graph: MapGraph(
-            nodes: nodes, edges: edges, excluded: [], view: MapCanvas(x: 1, y: 2, zoom: 3), truncated: truncated,
+            nodes: nodes, edges: edges, excluded: hidden, view: MapCanvas(x: 1, y: 2, zoom: 3), truncated: truncated,
             warnings: []), diagnostics: [])
 }
 
@@ -46,6 +46,7 @@ actor FakeMaps: MapKeeper {
     private(set) var made: [MapNew] = []
     private(set) var scopes: [MapScope] = []
     private(set) var askedSites: [[String]] = []
+    private(set) var edits: [[MapOp]] = []
     private var count = 0
 
     func set(_ change: @Sendable (isolated FakeMaps) -> Void) { change(self) }
@@ -91,6 +92,28 @@ actor FakeMaps: MapKeeper {
         scopes.append(scope)
         askedSites.append(sites.map(\.name))
         return try await map(id)
+    }
+    /// Only what the tests look at: new items and new lines.
+    func editMap(_ id: String, revision: String, ops: [MapOp]) async throws -> MapView {
+        let now = try await map(id)
+        if let refusal { throw refusal }
+        guard now.revision == revision else { throw OmasivError(code: "stale", message: "changed") }
+        edits.append(ops)
+        count += 1
+        var (nodes, edges) = (now.graph.nodes, now.graph.edges)
+        for op in ops {
+            if op.name == "addNode" {
+                let key = op.node.key.isEmpty ? "url:" + op.node.url : op.node.key
+                nodes.append(
+                    node(
+                        key, op.node.title, type: op.node.type, at: CGPoint(x: op.x, y: op.y), saved: op.hasPlace,
+                        url: op.node.url, manual: true))
+            }
+            if op.name == "addEdge" { edges.append(edge(op.edge.from, op.edge.to, kind: "manual", reason: "")) }
+        }
+        let next = view(nodes, edges, revision: "e\(count)")
+        kept = next
+        return next
     }
     func refreshMap(_ id: String, sites: [Site]) async throws -> MapView {
         if let refreshed { kept = refreshed }
@@ -147,6 +170,41 @@ struct MapPictureTests {
         #expect(picture.nodes["entry:S1:posts/a.md"]?.target == nil && picture.nodes["note:a"]?.siteID == nil)
     }
 
+    @Test func eachLineCanBeChangedByItself() throws {
+        let picture = MapPicture(
+            view(
+                [node("note:a", "A"), node("note:b", "B"), node("plan:c", "C", type: "plan", manual: true)],
+                [
+                    edge("note:a", "note:b"), edge("note:a", "note:b", kind: "manual", label: "leads to"),
+                    edge("note:a", "plan:c", kind: "link", label: "old", vanished: true),
+                ],
+                hidden: [
+                    MapEdge(from: "note:b", to: "note:a", kind: "note-link", reason: "", label: ""),
+                    MapEdge(from: "note:b", to: "note:gone", kind: "note-link", reason: "", label: ""),
+                ]))
+        let connections = try #require(picture.connections["note:a"])
+        #expect(connections.map { $0.lines.map(\.isManual) } == [[false, true], [false]])
+        #expect(
+            connections.flatMap(\.lines).map { MapOp.takeAway($0).name } == [
+                "excludeEdge", "removeEdge", "dismissEdge",
+            ])
+        #expect(picture.hidden.map(\.from) == ["note:b"], "a line that cannot show is not offered")
+        #expect(picture.nodes["plan:c"]?.isManual == true && picture.nodes["plan:c"]?.target == nil)
+    }
+
+    @Test func onlyWhatIsNotOnTheMapIsOffered() {
+        let notes = ["a", "b"].map {
+            Note(
+                id: $0, title: $0 == "b" ? " " : "Alpha", revision: "", tags: [], created: "", updated: "", body: "")
+        }
+        let picture = MapPicture(view([node("note:a")]))
+        let all = MapAddition.choices(notes: notes, links: [], on: picture, words: "")
+        #expect(all == [.item(key: "note:b", kind: .note, title: NoteRow.untitled, url: "")])
+        #expect(MapAddition.choices(notes: notes, links: [], on: nil, words: "alph").count == 1)
+        #expect(MapAddition.address(from: " example.com/a ") == "https://example.com/a")
+        #expect(MapAddition.address(from: "a sauna") == nil && MapAddition.address(from: "ftp://example.com") == nil)
+    }
+
     @Test func theFormKeepsWhatItDoesNotShow() {
         let old = MapScope(
             notes: false, saved: true, sites: [MapSiteScope(site: "gone", collections: ["b", "a"])], tags: ["x"],
@@ -199,6 +257,15 @@ struct MapPictureTests {
     @Test func theMapKnowsHowWideThePanelIs() {
         #expect(LibraryLayouts.panelWidth(.split(.fraction(0.4)), total: 1000) == 384)
         #expect(LibraryLayouts.panelWidth(.single, total: 1000) == 0)
+    }
+
+    @Test func theDotsAreNeverTooCloseAndFadeBeforeTheyGo() {
+        for scale in stride(from: MapCamera.scales.lowerBound, through: MapCamera.scales.upperBound, by: 0.01) {
+            let grid = MapDrawing.grid(scale: scale)
+            #expect((20..<40).contains(grid.step) && (0...1).contains(grid.strength))
+        }
+        #expect(MapDrawing.grid(scale: 1).step == 32 && MapDrawing.grid(scale: 0.5).step == 32)
+        #expect(MapDrawing.grid(scale: 0.63).strength < 0.05, "they are almost gone before every second one goes")
     }
 
     @Test func aPressMeansTheNearestItem() {
@@ -313,6 +380,44 @@ struct MapSessionTests {
         #expect(session.isGone)
     }
 
+    @Test func aNewIdeaIsConnectedAndNothingElseMoves() async throws {
+        let model = await launch(
+            view([node("note:a", at: CGPoint(x: 1, y: 2)), node("note:b", at: CGPoint(x: 9, y: 9), saved: true)]))
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        let key = try #require(
+            try await model.add(
+                .idea(title: " Sauna ", note: ""), to: session, at: CGPoint(x: 5.4, y: 6), from: "note:a"))
+        let ops = try #require(await fake.edits.first)
+        #expect(ops.map(\.name) == ["placeNode", "addNode", "addEdge"], "one commit")
+        #expect(ops[0].key == "note:a" && ops[0].x == 1 && ops[0].y == 2)
+        #expect(ops[1].node.title == "Sauna" && ops[1].x == 5 && ops[2].edge.from == "note:a" && ops[2].edge.to == key)
+        #expect(session.picture?.isConnected("note:a", to: key) == true)
+        #expect(model.maps?.first?.nodes == 3, "the list counts it")
+        #expect(
+            try await model.add(.address("https://example.com"), to: session) == "url:https://example.com",
+            "the core names an address")
+    }
+
+    @Test func anEditOfAnOldMapIsMadeOnTheNewOne() async throws {
+        let model = await launch(view([node("note:a", saved: true)]))
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        await fake.set { $0.kept = view([node("note:a", saved: true), node("note:new", saved: true)], revision: "r9") }
+        var seen: [Int] = []
+        try await model.edit(session) { picture in
+            seen.append(picture.nodes.count)
+            return [.connect("note:a", "note:new")]
+        }
+        #expect(seen == [1, 2], "it looks at the new map again")
+        #expect(session.picture?.isConnected("note:a", to: "note:new") == true)
+        try await model.edit(session) { _ in [] }
+        #expect(await fake.edits.count == 1, "nothing to do saves nothing")
+        await fake.set { $0.refusal = OmasivError(code: "readOnly", message: "It can only be read.") }
+        await #expect(throws: OmasivError.self) { try await model.edit(session) { _ in [.remove("note:a")] } }
+        #expect(session.problem == nil, "who asked says it")
+    }
+
     @Test func aMapReadsOnlyItsOwnSites() async throws {
         _ = await launch(view([node("note:a")]))
         let session = MapSession("m1", keeper: fake)
@@ -369,8 +474,8 @@ struct MapSessionTests {
             let picture = try #require(session.picture)
             func canvas(_ width: CGFloat) -> some View {
                 MapCanvasView(
-                    session: session, picture: picture, selected: .constant(nil), fits: 0, covered: EdgeInsets(),
-                    onMoved: {}
+                    session: session, picture: picture, selected: nil, isConnecting: false, fits: 0,
+                    covered: EdgeInsets(), onPress: { _, _ in }, onAdd: { _ in }, onMoved: {}
                 ).frame(width: width, height: 800)
             }
             let host = NSHostingView(rootView: canvas(1200))

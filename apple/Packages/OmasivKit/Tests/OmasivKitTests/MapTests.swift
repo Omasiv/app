@@ -33,16 +33,25 @@ struct MapTests {
         #expect(
             try await client.refreshMap(made.id, sites: []).revision == fresh.revision, "nothing new writes nothing")
 
+        let empty = MapEdge(from: "", to: "", kind: "", reason: "", label: "")
+        let idea = MapOp(
+            name: "addNode", hasNode: true,
+            node: MapNodeRow(key: "plan:a", type: "plan", title: "Idea", note: "", color: "", url: ""), hasEdge: false,
+            edge: empty, key: "", newKey: "", text: "", hasPlace: true, x: 3, y: 4)
+        let edited = try await client.editMap(made.id, revision: fresh.revision, ops: [idea])
+        let drawn = try #require(edited.graph.nodes.first { $0.key == "plan:a" })
+        #expect(drawn.manual && drawn.hasPosition && drawn.x == 3 && drawn.y == 4)
+
         let lost = Site(name: "Blog", url: "https://example.com/blog.git")
         let withSite = MapScope(
             notes: true, saved: false, sites: [MapSiteScope(site: lost.id.uuidString, collections: [])], tags: [],
             seeds: [])
         await #expect(throws: OmasivError.self, "the site has no clone here") {
-            _ = try await client.updateMapScope(made.id, revision: fresh.revision, scope: withSite, sites: [lost])
+            _ = try await client.updateMapScope(made.id, revision: edited.revision, scope: withSite, sites: [lost])
         }
 
         await #expect(throws: OmasivError.self) { try await client.deleteMap(made.id, revision: made.revision) }
-        try await client.deleteMap(made.id, revision: fresh.revision)
+        try await client.deleteMap(made.id, revision: edited.revision)
         #expect(try await client.maps().maps.isEmpty)
     }
 }

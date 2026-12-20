@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"math"
 	"strings"
 	"testing"
 )
@@ -56,6 +57,59 @@ func TestEditAddPlannedNode(t *testing.T) {
 	keys := manualPlanKeys(next)
 	if len(keys) != 1 || !strings.HasPrefix(keys[0], "plan:") {
 		t.Fatalf("manual plan nodes = %v", keys)
+	}
+}
+
+// nodeOf is the node of v with key.
+func nodeOf(t *testing.T, v View, key string) GraphNode {
+	t.Helper()
+	for _, n := range v.Graph.Nodes {
+		if n.Key == key {
+			return n
+		}
+	}
+	t.Fatalf("no node %q on the map", key)
+	return GraphNode{}
+}
+
+func TestEditPlacesNodesInTheSameCommit(t *testing.T) {
+	tg, view := libraryWithMap(t)
+	note := noteKeyOf(t, view)
+	next := editAt(t, tg, view,
+		Op{Name: "placeNode", Key: note, Place: &Position{X: 5, Y: 6}},
+		Op{Name: "addNode", Node: &Node{Key: "plan:a", Type: Plan, Title: "Idea"}, Place: &Position{X: 7, Y: 8}},
+		Op{Name: "addEdge", Edge: &Edge{From: note, To: "plan:a"}})
+	if n := nodeOf(t, next, note); n.X == nil || *n.X != 5 || *n.Y != 6 {
+		t.Fatalf("the note is at %v, %v", n.X, n.Y)
+	}
+	if n := nodeOf(t, next, "plan:a"); n.X == nil || *n.X != 7 || *n.Y != 8 {
+		t.Fatalf("the idea is at %v, %v", n.X, n.Y)
+	}
+	gone := editAt(t, tg, next, Op{Name: "removeNode", Key: "plan:a"})
+	again := editAt(t, tg, gone, Op{Name: "addNode", Node: &Node{Key: "plan:a", Type: Plan, Title: "Idea"}})
+	if n := nodeOf(t, again, "plan:a"); n.X != nil {
+		t.Fatal("a removed idea left its place behind")
+	}
+	for name, op := range map[string]Op{
+		"no place":     {Name: "placeNode", Key: note},
+		"unknown key":  {Name: "placeNode", Key: "x", Place: &Position{}},
+		"not a number": {Name: "placeNode", Key: note, Place: &Position{X: math.NaN()}},
+	} {
+		if _, err := Edit(context.Background(), tg, again.ID, again.Revision, []Op{op}, storeAt); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: err = %v, want ErrInvalid", name, err)
+		}
+	}
+}
+
+func TestEditGivesAWebAddressTheKeyOfDiscovery(t *testing.T) {
+	tg, view := libraryWithMap(t)
+	next := editAt(t, tg, view, Op{Name: "addNode", Node: &Node{Type: URL, URL: "HTTPS://Example.com/a/#top"}})
+	if n := nodeOf(t, next, "url:https://example.com/a"); !n.Manual {
+		t.Fatal("the address is not the author's")
+	}
+	if _, err := Edit(context.Background(), tg, next.ID, next.Revision,
+		[]Op{{Name: "addNode", Node: &Node{Type: URL}}}, storeAt); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("no address: err = %v, want ErrInvalid", err)
 	}
 }
 

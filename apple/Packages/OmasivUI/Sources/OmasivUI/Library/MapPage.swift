@@ -1,7 +1,25 @@
 import OmasivKit
 import SwiftUI
 
-/// A map from the Library, with the item that is chosen on it (ADR 0142).
+/// What opens over a map.
+private enum MapPageForm: Identifiable {
+    case scope
+    /// - Parameter origin: the item that a new idea is connected to.
+    case add(at: CGPoint?, origin: String?)
+    case edit(MapItem)
+    case label(MapLine)
+
+    var id: String {
+        switch self {
+        case .scope: "scope"
+        case .add: "add"
+        case .edit(let item): item.id
+        case .label(let line): line.id
+        }
+    }
+}
+
+/// A map from the Library, with the item that is chosen on it (ADR 0142, 0145).
 struct MapPage: View {
     let model: AppModel
     let id: String
@@ -16,7 +34,10 @@ struct MapPage: View {
     @State private var cardHeight: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
     @State private var deleting: MapToDelete?
-    @State private var isChoosing = false
+    @State private var form: MapPageForm?
+    /// The item that the next press connects.
+    @State private var connecting: String?
+    @State private var removing: MapItem?
     @Environment(\.openURL) private var openURL
 
     init(
@@ -33,6 +54,7 @@ struct MapPage: View {
 
     /// Nil when a refresh took the chosen item away.
     private var chosen: MapItem? { selected.flatMap { session.picture?.nodes[$0] } }
+    private var origin: MapItem? { connecting.flatMap { session.picture?.nodes[$0] } }
 
     var body: some View {
         Group {
@@ -50,7 +72,28 @@ struct MapPage: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) { tools }
         }
-        .sheet(isPresented: $isChoosing) { MapForm(model: model, session: session) }
+        .sheet(item: $form) { form in
+            switch form {
+            case .scope: MapForm(model: model, session: session)
+            case .add(let place, let origin):
+                MapAddForm(model: model, session: session, place: place, origin: origin) { key in
+                    connecting = nil
+                    selected = key
+                }
+            case .edit(let item): MapIdeaForm(model: model, session: session, item: item)
+            case .label(let line): MapLabelForm(model: model, session: session, line: line)
+            }
+        }
+        .confirmationDialog(
+            "Remove \u{201C}\(removing?.title ?? "")\u{201D}?",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible, presenting: removing
+        ) { item in
+            Button("Remove", role: .destructive) { edit { _ in [.remove(item.id)] } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It is only on this map. The lines you drew to it go too.")
+        }
         .confirmsDeletingMap($deleting, model: model) { _ in onClose() }
         // Again when the Library changes, such as after a sync.
         .task(id: model.savedRevision) { await model.refresh(session) }
@@ -62,14 +105,15 @@ struct MapPage: View {
                 if picture.nodes.isEmpty {
                     ContentUnavailableView(
                         "Nothing on this map yet", systemImage: LibrarySection.maps.symbol,
-                        description: Text("Choose what it shows to add notes, links or sites.")
+                        description: Text("Add an idea, or choose which notes, links and sites it shows.")
                     )
                     .padding(.leading, panel ?? 0)
                 } else {
                     MapCanvasView(
                         session: session, picture: picture,
-                        selected: Binding(get: { chosen?.id }, set: { selected = $0 }), fits: fits,
-                        covered: covered(panel == nil ? EdgeInsets() : proxy.safeAreaInsets)
+                        selected: origin?.id ?? chosen?.id, isConnecting: origin != nil, fits: fits,
+                        covered: covered(panel == nil ? EdgeInsets() : proxy.safeAreaInsets),
+                        onPress: press, onAdd: { form = .add(at: $0, origin: nil) }
                     ) {
                         Task { await model.saveMoves(session) }
                     }
@@ -78,19 +122,59 @@ struct MapPage: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     header(picture).background { heightReader { headerHeight = $0 } }
+                    if let origin {
+                        MapConnectBar(
+                            title: origin.title, onNew: { form = .add(at: nil, origin: origin.id) },
+                            onCancel: { connecting = nil })
+                    }
                     Spacer(minLength: 0)
-                    if let chosen {
+                    if origin == nil, let chosen {
                         MapItemCard(
                             item: chosen, site: model.sites.first { $0.id.uuidString == chosen.siteID }?.name,
                             connections: picture.connections[chosen.id] ?? [],
                             onSelect: { selected = $0 },
-                            onOpen: open, onClose: { selected = nil }
+                            onOpen: open, onAct: act, onClose: { selected = nil }
                         )
                         .background { heightReader { cardHeight = $0 } }
                     }
                 }
                 .padding(.leading, panel ?? 0)
             }
+        }
+    }
+
+    /// An item or a free place was pressed.
+    private func press(_ key: String?, at place: CGPoint) {
+        guard let origin else {
+            selected = key
+            return
+        }
+        guard let key else {
+            form = .add(at: place, origin: origin.id)
+            return
+        }
+        guard key != origin.id else { return }
+        connecting = nil
+        edit { picture in
+            let isThere = picture.lines.contains { $0.isManual && Set([$0.from, $0.to]) == [origin.id, key] }
+            return isThere ? [] : [.connect(origin.id, key)]
+        }
+    }
+
+    private func act(_ action: MapItemAction, on item: MapItem) {
+        switch action {
+        case .connect: connecting = item.id
+        case .edit: form = .edit(item)
+        // An idea is nowhere else. Everything else can be added again.
+        case .remove: if item.kind == .plan { removing = item } else { edit { _ in [.remove(item.id)] } }
+        case .label(let line): form = .label(line)
+        case .takeAway(let line): edit { _ in [.takeAway(line)] }
+        }
+    }
+
+    private func edit(_ change: @escaping @MainActor (MapPicture) -> [MapOp]) {
+        Task {
+            do { try await model.edit(session, change) } catch { session.fail(error) }
         }
     }
 
@@ -129,7 +213,7 @@ struct MapPage: View {
     private func covered(_ safe: EdgeInsets) -> EdgeInsets {
         EdgeInsets(
             top: safe.top + (Self.isNameOverMap ? headerHeight : 0), leading: safe.leading + (panel ?? 0),
-            bottom: safe.bottom + (chosen == nil ? 0 : cardHeight), trailing: safe.trailing)
+            bottom: safe.bottom + (chosen == nil || origin != nil ? 0 : cardHeight), trailing: safe.trailing)
     }
 
     private func heightReader(_ onChange: @escaping (CGFloat) -> Void) -> some View {
@@ -140,6 +224,14 @@ struct MapPage: View {
 
     @ViewBuilder
     private var tools: some View {
+        // Not a plain plus: beside the list, that one makes a new map.
+        Button {
+            form = .add(at: nil, origin: nil)
+        } label: {
+            Label("Add to the map", systemImage: "plus.circle.dashed")
+        }
+        .help("Add an idea, a note or a link to this map")
+        .disabled(session.picture == nil || session.isGone)
         Button {
             fits += 1
         } label: {
@@ -147,27 +239,21 @@ struct MapPage: View {
         }
         .help("Show the whole map")
         .disabled(session.picture?.nodes.isEmpty != false)
-        Button {
-            Task { await model.refresh(session) }
+        Menu {
+            Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh(session) } }
+                .disabled(session.isRefreshing)
+            Button("What it shows", systemImage: "slider.horizontal.3") { form = .scope }
+                .disabled(session.picture == nil)
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                deleting = MapToDelete(id: id, title: session.title)
+            }
+            .disabled(session.picture == nil)
         } label: {
-            Label("Refresh", systemImage: "arrow.clockwise")
+            Label("More actions", systemImage: "ellipsis")
         }
-        .help("Find new notes, links and connections")
-        .disabled(session.isRefreshing || session.isGone)
-        Button {
-            isChoosing = true
-        } label: {
-            Label("What it shows", systemImage: "slider.horizontal.3")
-        }
-        .help("Choose the notes, links and sites on this map")
-        .disabled(session.picture == nil || session.isGone)
-        Button {
-            deleting = MapToDelete(id: id, title: session.title)
-        } label: {
-            Label("Delete", systemImage: "trash")
-        }
-        .help("Delete the map")
-        .disabled(session.picture == nil || session.isGone)
+        .menuIndicator(.hidden)
+        .disabled(session.isGone)
     }
 
     private func open(_ target: MapItem.Target) {
@@ -175,6 +261,58 @@ struct MapPage: View {
         case .place(let place): onOpen(place)
         case .web(let url): openURL(url)
         }
+    }
+}
+
+/// What the user can do with an item and its lines.
+private enum MapItemAction {
+    case connect, edit, remove
+    case label(MapLine)
+    case takeAway(MapLine)
+}
+
+/// Says that the next press connects, over the map.
+private struct MapConnectBar: View {
+    let title: String
+    let onNew: () -> Void
+    let onCancel: () -> Void
+    @AccessibilityFocusState private var isFocused: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                words.lineLimit(1)
+                Spacer(minLength: 0)
+                buttons
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                words
+                buttons
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: 480, alignment: .leading)
+        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 20))
+        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.line) }
+        .padding(.horizontal, 12)
+        .onAppear { isFocused = true }
+    }
+
+    private var words: some View {
+        Text("Connect \u{201C}\(MapDrawing.label(title))\u{201D} to…")
+            .font(.headline)
+            .foregroundStyle(Palette.text)
+            .accessibilityHint("Choose an item on the map")
+            .accessibilityFocused($isFocused)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 8) {
+            Button("New idea", action: onNew).pillStyle()
+            Button("Cancel", action: onCancel).pillStyle().keyboardShortcut(.cancelAction)
+        }
+        // The words beside them get shorter instead.
+        .fixedSize()
     }
 }
 
@@ -186,6 +324,7 @@ private struct MapItemCard: View {
     let connections: [MapConnection]
     let onSelect: (String) -> Void
     let onOpen: (MapItem.Target) -> Void
+    let onAct: (MapItemAction, MapItem) -> Void
     let onClose: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @AccessibilityFocusState private var isFocused: Bool
@@ -213,6 +352,7 @@ private struct MapItemCard: View {
                 .keyboardShortcut(.cancelAction)
                 .accessibilityLabel("Close")
             }
+            if !item.note.isEmpty { Text(item.note).foregroundStyle(Palette.text).lineLimit(4) }
             if connections.isEmpty {
                 Text("No connections").font(.subheadline).foregroundStyle(Palette.muted)
             } else if connections.count <= 3, !typeSize.isAccessibilitySize {
@@ -220,8 +360,9 @@ private struct MapItemCard: View {
             } else {
                 ScrollView { rows }.frame(height: 170)
             }
-            if let target = item.target {
-                Button("Open") { onOpen(target) }.pillStyle()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { buttons }.fixedSize()
+                VStack(alignment: .leading, spacing: 8) { buttons }
             }
         }
         .padding(16)
@@ -233,6 +374,16 @@ private struct MapItemCard: View {
         .onChange(of: item.id) { isFocused = true }
     }
 
+    @ViewBuilder
+    private var buttons: some View {
+        if let target = item.target { Button("Open") { onOpen(target) }.pillStyle() }
+        Button("Connect") { onAct(.connect, item) }.pillStyle()
+        if item.isManual {
+            if item.kind == .plan { Button("Edit") { onAct(.edit, item) }.pillStyle() }
+            Button("Remove") { onAct(.remove, item) }.pillStyle()
+        }
+    }
+
     private var details: String {
         let parts = [item.kind.title, site ?? "", item.isMissing ? "Deleted from your Library" : ""]
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
@@ -241,22 +392,65 @@ private struct MapItemCard: View {
     private var rows: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(connections) { connection in
-                Button {
-                    onSelect(connection.id)
-                } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(connection.title).foregroundStyle(Palette.text).lineLimit(1)
-                        Text(connection.reasons.joined(separator: " · "))
-                            .font(.footnote).foregroundStyle(Palette.muted).lineLimit(2)
+                HStack(spacing: 4) {
+                    Button {
+                        onSelect(connection.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(connection.title).foregroundStyle(Palette.text).lineLimit(1)
+                            Text(connection.reasons.joined(separator: " · "))
+                                .font(.footnote).foregroundStyle(Palette.muted).lineLimit(2)
+                        }
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint("Shows it on the map")
+                    menu(connection)
                 }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint("Shows it on the map")
             }
+        }
+    }
+
+    private func menu(_ connection: MapConnection) -> some View {
+        Menu {
+            ForEach(connection.lines) { line in
+                if connection.lines.count > 1 {
+                    Section(line.why(from: item.id)) { actions(line) }
+                } else {
+                    actions(line)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .foregroundStyle(Palette.muted)
+                #if os(macOS)
+                    .frame(width: 28, height: 28)
+                #else
+                    .frame(width: 44, height: 44)
+                #endif
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel("Line to \(connection.title)")
+    }
+
+    @ViewBuilder
+    private func actions(_ line: MapLine) -> some View {
+        if !line.isVanished {
+            Button(line.label.isEmpty ? "Add a label" : "Change the label", systemImage: "character.cursor.ibeam") {
+                onAct(.label(line), item)
+            }
+        }
+        if line.isManual || line.isVanished {
+            Button("Remove the line", systemImage: "trash", role: .destructive) { onAct(.takeAway(line), item) }
+        } else {
+            Button("Hide the line", systemImage: "eye.slash") { onAct(.takeAway(line), item) }
         }
     }
 }

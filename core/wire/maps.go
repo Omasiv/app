@@ -161,16 +161,20 @@ type MapNodeRow struct {
 }
 
 // MapOp is one edit to a map (ADR 0061). Name says which change. HasNode and HasEdge say whether Node and Edge are set;
-// Key, NewKey and Text are used by the ops that name them.
+// Key, NewKey and Text are used by the ops that name them. HasPlace says whether X and Y are set, for the ops that place a
+// node (ADR 0145).
 type MapOp struct {
-	Name    string     `json:"name"`
-	HasNode bool       `json:"hasNode"`
-	Node    MapNodeRow `json:"node"`
-	HasEdge bool       `json:"hasEdge"`
-	Edge    MapEdge    `json:"edge"`
-	Key     string     `json:"key"`
-	NewKey  string     `json:"newKey"`
-	Text    string     `json:"text"`
+	Name     string     `json:"name"`
+	HasNode  bool       `json:"hasNode"`
+	Node     MapNodeRow `json:"node"`
+	HasEdge  bool       `json:"hasEdge"`
+	Edge     MapEdge    `json:"edge"`
+	Key      string     `json:"key"`
+	NewKey   string     `json:"newKey"`
+	Text     string     `json:"text"`
+	HasPlace bool       `json:"hasPlace"`
+	X        float64    `json:"x"`
+	Y        float64    `json:"y"`
 }
 
 // MapRenders is a map drawn as an SVG and a Mermaid flowchart, with the warnings of each render alone (ADR 0062).

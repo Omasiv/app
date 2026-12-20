@@ -112,7 +112,14 @@ func TestMapEditOverTheBridge(t *testing.T) {
 	mustValue(t, MapGet(dir, bridgeMapID), &view)
 	var edited wire.MapView
 	mustValue(t, MapEdit(dir, bridgeMapID, view.Revision,
-		`[{"name":"addNode","hasNode":true,"node":{"key":"","type":"plan","title":"Idea"}}]`), &edited)
+		`[{"name":"addNode","hasNode":true,"node":{"key":"plan:idea","type":"plan","title":"Idea"},"hasPlace":true,"x":3,"y":4}]`), &edited)
+	placed := false
+	for _, n := range edited.Graph.Nodes {
+		placed = placed || n.Key == "plan:idea" && n.HasPosition && n.X == 3 && n.Y == 4
+	}
+	if !placed {
+		t.Fatalf("the idea is not where it was put: %+v", edited.Graph.Nodes)
+	}
 	if edited.Revision == view.Revision || len(edited.Graph.Nodes) < 2 {
 		t.Fatalf("edited = %+v", edited.Graph.Nodes)
 	}

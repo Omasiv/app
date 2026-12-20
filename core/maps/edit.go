@@ -17,10 +17,10 @@ import (
 
 // Op is one author edit to a map (ADR 0061). Name says which change; each op reads only the fields it needs: Node for
 // addNode and updateNode, Edge for the edge ops, Key for removeNode and updateNode, Key and NewKey for relinkNode, and Text
-// for annotateEdge.
+// for annotateEdge. Place is where addNode and placeNode put the node (ADR 0145).
 //
 // Names: addNode, removeNode, updateNode, addEdge, removeEdge, excludeEdge, restoreEdge, annotateEdge, dismissEdge,
-// relinkNode.
+// relinkNode, placeNode.
 type Op struct {
 	Name   string
 	Node   *Node
@@ -28,6 +28,7 @@ type Op struct {
 	Key    string
 	NewKey string
 	Text   string
+	Place  *Position
 }
 
 // mapEdit is the author layer of one map, and its layout, as ops change them in memory. Nothing is written until every op
@@ -107,20 +108,42 @@ func (st *mapEdit) manualEdgeIndex(from, to string) int {
 	return -1
 }
 
-func (st *mapEdit) addNode(in *Node) error {
+// placeNode saves where the node with key is drawn.
+func (st *mapEdit) placeNode(key string, at *Position) error {
+	if _, ok := TypeOf(key); !ok {
+		return invalidOp("key %q has no known node type", key)
+	}
+	if at == nil {
+		return invalidOp("placeNode needs a place")
+	}
+	if err := finite(CanvasLayout{Positions: map[string]Position{key: *at}}); err != nil {
+		return err
+	}
+	st.l.Version = SupportedVersion
+	st.l.Positions[key] = *at
+	return nil
+}
+
+// addNode adds a manual node. A planned node without a key gets a new one, and a web address gets the key that discovery
+// would give it.
+func (st *mapEdit) addNode(in *Node, at *Position) error {
 	if in == nil {
 		return invalidOp("addNode needs a node")
 	}
 	n := *in
 	if n.Key == "" {
-		if n.Type != Plan {
+		switch {
+		case n.Type == Plan:
+			key, err := newPlanKey()
+			if err != nil {
+				return err
+			}
+			n.Key = key
+		case n.Type == URL && strings.TrimSpace(n.URL) != "":
+			n.Key = URLKey(n.URL)
+		default:
 			return invalidOp("a %s node needs a key", n.Type)
 		}
-		key, err := newPlanKey()
-		if err != nil {
-			return err
-		}
-		n.Key = key
 	}
 	typ, ok := TypeOf(n.Key)
 	if !ok {
@@ -139,6 +162,9 @@ func (st *mapEdit) addNode(in *Node) error {
 		return invalidOp("a map may hold at most %d manual nodes", MaxNodes)
 	}
 	st.m.Nodes = append(st.m.Nodes, n)
+	if at != nil {
+		return st.placeNode(n.Key, at)
+	}
 	return nil
 }
 
@@ -181,6 +207,10 @@ func (st *mapEdit) removeNode(key string) error {
 		}
 	}
 	st.m.Edges = kept
+	if typ, _ := TypeOf(key); typ == Plan {
+		// Nothing else can bring a planned node back, so its place goes too.
+		delete(st.l.Positions, key)
+	}
 	return nil
 }
 
@@ -415,7 +445,9 @@ func removeString(list []string, id string) []string {
 func (st *mapEdit) apply(op Op) error {
 	switch op.Name {
 	case "addNode":
-		return st.addNode(op.Node)
+		return st.addNode(op.Node, op.Place)
+	case "placeNode":
+		return st.placeNode(op.Key, op.Place)
 	case "removeNode":
 		return st.removeNode(op.Key)
 	case "updateNode":

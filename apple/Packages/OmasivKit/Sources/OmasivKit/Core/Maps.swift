@@ -17,6 +17,8 @@ public protocol MapKeeper: Sendable {
     func refreshMap(_ id: String, sites: [Site]) async throws -> MapView
     /// Changes what the map is drawn from.
     func updateMapScope(_ id: String, revision: String, scope: MapScope, sites: [Site]) async throws -> MapView
+    /// Applies the user's own changes in one commit, all or none (ADR 0145).
+    func editMap(_ id: String, revision: String, ops: [MapOp]) async throws -> MapView
 }
 
 extension SiteClient: MapKeeper {
@@ -64,6 +66,14 @@ extension SiteClient: MapKeeper {
         let json = String(decoding: try JSONEncoder().encode(scope), as: UTF8.self)
         return try await Self.mapCall {
             try CoreReply.value(MapView.self, from: BridgeMapUpdateScope(dir, id, revision, json, known))
+        }
+    }
+
+    public nonisolated func editMap(_ id: String, revision: String, ops: [MapOp]) async throws -> MapView {
+        let dir = repositoriesDir
+        let json = String(decoding: try JSONEncoder().encode(ops), as: UTF8.self)
+        return try await Self.mapCall {
+            try CoreReply.value(MapView.self, from: BridgeMapEdit(dir, id, revision, json))
         }
     }
 

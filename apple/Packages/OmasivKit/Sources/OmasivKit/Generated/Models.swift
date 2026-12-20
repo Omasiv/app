@@ -974,8 +974,11 @@ public struct MapOp: Codable, Equatable, Sendable {
     public let key: String
     public let newKey: String
     public let text: String
+    public let hasPlace: Bool
+    public let x: Double
+    public let y: Double
 
-    public init(name: String, hasNode: Bool, node: MapNodeRow, hasEdge: Bool, edge: MapEdge, key: String, newKey: String, text: String) {
+    public init(name: String, hasNode: Bool, node: MapNodeRow, hasEdge: Bool, edge: MapEdge, key: String, newKey: String, text: String, hasPlace: Bool, x: Double, y: Double) {
         self.name = name
         self.hasNode = hasNode
         self.node = node
@@ -984,6 +987,9 @@ public struct MapOp: Codable, Equatable, Sendable {
         self.key = key
         self.newKey = newKey
         self.text = text
+        self.hasPlace = hasPlace
+        self.x = x
+        self.y = y
     }
 }
 

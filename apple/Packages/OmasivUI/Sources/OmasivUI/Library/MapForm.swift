@@ -126,6 +126,7 @@ struct MapForm: View {
                         }
                     }
                 }
+                if let hidden = session?.picture?.hidden, !hidden.isEmpty { hiddenLines(hidden) }
                 Section {
                 } footer: {
                     footer
@@ -165,6 +166,27 @@ struct MapForm: View {
                 }
             }
         }
+    }
+
+    /// They come back at once, and not with Save.
+    private func hiddenLines(_ hidden: [MapLine]) -> some View {
+        Section("Hidden lines") {
+            ForEach(hidden) { line in
+                LabeledContent {
+                    Button("Restore") { Task { await restore(line) } }.pillStyle()
+                } label: {
+                    let names = [line.from, line.to].map { session?.picture?.nodes[$0]?.title ?? "" }
+                    Text(names.joined(separator: " – ")).lineLimit(2)
+                    Text(line.why(from: line.from)).foregroundStyle(Palette.muted)
+                }
+            }
+        }
+    }
+
+    private func restore(_ line: MapLine) async {
+        guard let session else { return }
+        problem = nil
+        do { try await model.edit(session) { _ in [.restore(line)] } } catch { problem = AppModel.describe(error) }
     }
 
     private func collectionsRow(_ all: [OmasivKit.Collection], of site: Site) -> some View {

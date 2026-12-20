@@ -10,11 +10,17 @@ import SwiftUI
 struct MapCanvasView: View {
     let session: MapSession
     let picture: MapPicture
-    @Binding var selected: String?
+    let selected: String?
+    /// The next press chooses what the selected item is connected to, so nothing is dim.
+    let isConnecting: Bool
     /// Each new number shows the whole map again.
     let fits: Int
     /// How much of each side is under something else: the bar, the list, the title and the open item's card.
     let covered: EdgeInsets
+    /// An item, or no item and a place on the map.
+    let onPress: (String?, CGPoint) -> Void
+    /// A free place of the map was held, or double-clicked on the Mac.
+    let onAdd: (CGPoint) -> Void
     let onMoved: () -> Void
 
     @State private var camera = MapCamera()
@@ -22,6 +28,8 @@ struct MapCanvasView: View {
     /// Until the user moves the map, it shows everything, also when the space changes.
     @State private var isMoved = false
     @State private var touch: Touch?
+    /// Each new number is a free place that was held.
+    @State private var holds = 0
     /// How far the fingers have zoomed, and where they started. A pinch that the system stopped has no end.
     @State private var pinch = (start: CGPoint.zero, magnification: CGFloat(1))
     @ScaledMetric(relativeTo: .footnote) private var labelSize: CGFloat = 12
@@ -37,6 +45,8 @@ struct MapCanvasView: View {
             case waiting, panning
             /// The item is at this place of the map.
             case moving(CGPoint)
+            /// It was held, and did what it does.
+            case done
         }
     }
 
@@ -79,12 +89,16 @@ struct MapCanvasView: View {
             .onChange(of: covered) { if isMoved { reveal() } else { fit() } }
             .task(id: holding) {
                 guard holding != nil else { return }
-                try? await Task.sleep(for: .milliseconds(300))
+                // A free place takes longer, because a finger rests there before it moves the map.
+                try? await Task.sleep(for: .milliseconds(touch?.item == nil ? 500 : 300))
                 if !Task.isCancelled { pickUp() }
             }
             .sensoryFeedback(.impact, trigger: movingKey) { _, new in new != nil }
+            .sensoryFeedback(.impact, trigger: holds)
             .accessibilityLabel(session.title.isEmpty ? "Map" : "Map, \(session.title)")
-            .accessibilityChildren { MapOutline(picture: picture) { selected = $0 }.equatable() }
+            .accessibilityChildren {
+                MapOutline(picture: picture, isConnecting: isConnecting) { onPress($0, .zero) }.equatable()
+            }
     }
 
     // MARK: The camera
@@ -129,7 +143,7 @@ struct MapCanvasView: View {
         #if os(macOS)
             return nil
         #else
-            guard let touch, touch.kind == .waiting, touch.item != nil else { return nil }
+            guard let touch, touch.kind == .waiting, touch.item != nil || !isConnecting else { return nil }
             return touch.start
         #endif
     }
@@ -140,8 +154,14 @@ struct MapCanvasView: View {
     }
 
     private func pickUp() {
-        guard let key = touch?.item, touch?.kind == .waiting, let place = session.place(key) else { return }
-        touch?.kind = .moving(place)
+        guard let touch, touch.kind == .waiting else { return }
+        if let key = touch.item {
+            if let place = session.place(key) { self.touch?.kind = .moving(place) }
+        } else {
+            self.touch?.kind = .done
+            holds += 1
+            onAdd(camera.map(touch.start))
+        }
     }
 
     private var press: some Gesture {
@@ -150,7 +170,7 @@ struct MapCanvasView: View {
                 if touch?.start != value.startLocation {
                     touch = Touch(start: value.startLocation, item: item(at: value.startLocation))
                 }
-                guard var now = touch else { return }
+                guard var now = touch, now.kind != .done else { return }
                 let by = CGSize(
                     width: value.translation.width - now.last.width,
                     height: value.translation.height - now.last.height)
@@ -164,7 +184,7 @@ struct MapCanvasView: View {
                 now.last = value.translation
                 isMoved = true
                 switch now.kind {
-                case .waiting: break
+                case .waiting, .done: break
                 case .panning: camera.pan(by)
                 case .moving(let place):
                     now.kind = .moving(
@@ -176,13 +196,20 @@ struct MapCanvasView: View {
                 defer { touch = nil }
                 guard let touch else { return }
                 switch touch.kind {
-                case .waiting: selected = touch.item
-                case .panning: break
+                case .waiting:
+                    #if os(macOS)
+                        if touch.item == nil, !isConnecting, NSApp.currentEvent?.clickCount == 2 {
+                            onAdd(camera.map(touch.start))
+                            return
+                        }
+                    #endif
+                    onPress(touch.item, camera.map(touch.start))
+                case .panning, .done: break
                 case .moving(let place):
                     // Held and let go without a move.
                     guard let key = touch.item else { return }
                     if touch.last == .zero {
-                        selected = key
+                        onPress(key, place)
                     } else {
                         session.move(key, to: place)
                         onMoved()
@@ -227,32 +254,67 @@ struct MapCanvasView: View {
     }
 
     private func isBright(_ key: String) -> Bool {
-        guard let selected else { return true }
+        guard let selected, !isConnecting else { return true }
         return key == selected || picture.isConnected(selected, to: key)
     }
 
     private func draw(_ marks: [Mark], in context: inout GraphicsContext, size: CGSize) {
+        drawGrid(in: context, size: size)
         let points = Dictionary(marks.map { ($0.item.id, $0.at) }, uniquingKeysWith: { first, _ in first })
-        var (plain, bright) = (Path(), Path())
+        // The ones that the user drew are thicker.
+        var (found, drawn, bright) = (Path(), Path(), (found: Path(), drawn: Path()))
         for line in picture.lines {
             guard let from = points[line.from], let to = points[line.to] else { continue }
-            if let selected, line.from == selected || line.to == selected {
-                bright.move(to: from)
-                bright.addLine(to: to)
-            } else {
-                plain.move(to: from)
-                plain.addLine(to: to)
+            func add(_ path: inout Path) {
+                path.move(to: from)
+                path.addLine(to: to)
+            }
+            switch (isSelected(line), line.isManual) {
+            case (true, true): add(&bright.drawn)
+            case (true, false): add(&bright.found)
+            case (false, true): add(&drawn)
+            case (false, false): add(&found)
             }
         }
-        context.stroke(plain, with: .color(Palette.muted.opacity(selected == nil ? 0.45 : 0.15)), lineWidth: 1)
-        context.stroke(bright, with: .color(Palette.accent), lineWidth: 2)
+        let isDim = selected != nil && !isConnecting
+        let plain = Palette.muted.opacity(isDim ? 0.15 : 0.45)
+        context.stroke(found, with: .color(plain), lineWidth: 1)
+        context.stroke(drawn, with: .color(Palette.muted.opacity(isDim ? 0.2 : 0.7)), lineWidth: 2.5)
+        context.stroke(bright.found, with: .color(Palette.accent), lineWidth: 2)
+        context.stroke(bright.drawn, with: .color(Palette.accent), lineWidth: 3.5)
 
         let shown = CGRect(origin: .zero, size: size).insetBy(dx: -40, dy: -40)
         let visible = marks.filter { shown.contains($0.at) }
         // The dim ones are under the others.
         for mark in visible where !isBright(mark.item.id) { draw(mark, in: context, opacity: 0.25) }
         for mark in visible where isBright(mark.item.id) { draw(mark, in: context, opacity: 1) }
-        drawNames(visible, in: context)
+        drawNames(visible, points: points, shown: shown, in: context)
+    }
+
+    private func drawGrid(in context: GraphicsContext, size: CGSize) {
+        let (step, strength) = MapDrawing.grid(scale: camera.scale)
+        // The first dot's number, counted from the map's origin, so that a dot stays the same one when the map moves.
+        let first = (x: Int((-camera.origin.x / step).rounded(.up)), y: Int((-camera.origin.y / step).rounded(.up)))
+        let count = (x: Int(size.width / step) + 1, y: Int(size.height / step) + 1)
+        var (main, between) = (Path(), Path())
+        for row in first.y..<(first.y + count.y) {
+            for column in first.x..<(first.x + count.x) {
+                let dot = CGRect(
+                    x: camera.origin.x + CGFloat(column) * step - 1, y: camera.origin.y + CGFloat(row) * step - 1,
+                    width: 2, height: 2)
+                if row.isMultiple(of: 2), column.isMultiple(of: 2) {
+                    main.addEllipse(in: dot)
+                } else {
+                    between.addEllipse(in: dot)
+                }
+            }
+        }
+        context.fill(main, with: .color(Palette.muted.opacity(0.3)))
+        context.fill(between, with: .color(Palette.muted.opacity(0.3 * strength)))
+    }
+
+    private func isSelected(_ line: MapLine) -> Bool {
+        selected != nil && (line.from == selected || line.to == selected)
     }
 
     private func draw(_ mark: Mark, in context: GraphicsContext, opacity: Double) {
@@ -275,7 +337,8 @@ struct MapCanvasView: View {
         context.fill(shape, with: .color(isOutline ? Palette.page : color))
         context.stroke(
             shape, with: .color(isOutline ? color : Palette.page),
-            style: StrokeStyle(lineWidth: isOutline ? 2 : 1, dash: mark.item.isMissing ? [3, 3] : []))
+            style: StrokeStyle(
+                lineWidth: isOutline ? 2 : 1, dash: mark.item.isMissing || mark.item.kind == .plan ? [3, 3] : []))
     }
 
     private static func diamond(_ box: CGRect) -> Path {
@@ -288,7 +351,9 @@ struct MapCanvasView: View {
         }
     }
 
-    private func drawNames(_ marks: [Mark], in context: GraphicsContext) {
+    private func drawNames(
+        _ marks: [Mark], points: [String: CGPoint], shown: CGRect, in context: GraphicsContext
+    ) {
         var labels = MapLabels()
         // A name may cover a dim item.
         for mark in marks where isBright(mark.item.id) {
@@ -316,15 +381,40 @@ struct MapCanvasView: View {
         let first = movingKey ?? selected
         if let mark = marks.first(where: { $0.item.id == first }) { name(mark, always: true) }
         for mark in marks where mark.item.id != first && isBright(mark.item.id) { name(mark, always: false) }
+
+        // The user's words for a line, where there is room on it.
+        for line in picture.lines where !line.label.isEmpty {
+            let isNear = isSelected(line)
+            guard isNear || (camera.scale >= 0.6 && (selected == nil || isConnecting)), let from = points[line.from],
+                let to = points[line.to]
+            else { continue }
+            let middle = CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2)
+            guard shown.contains(middle) else { continue }
+            let drawn = context.resolve(
+                Text(MapDrawing.label(line.label)).font(.system(size: labelSize - 1).italic())
+                    .foregroundStyle(isNear ? Palette.text : Palette.muted))
+            let size = drawn.measure(in: CGSize(width: 400, height: 100))
+            let box = CGRect(
+                x: middle.x - size.width / 2, y: middle.y - size.height / 2, width: size.width, height: size.height)
+            guard labels.take(box) else { continue }
+            context.fill(
+                Path(roundedRect: box.insetBy(dx: -4, dy: -1), cornerRadius: 5), with: .color(Palette.page.opacity(0.9))
+            )
+            context.draw(drawn, in: box)
+        }
     }
 }
 
 /// The map as a list, for VoiceOver. It does not depend on the camera, so moving the map does not build it again.
 private struct MapOutline: View, Equatable {
     let picture: MapPicture
+    /// A press does something else then.
+    let isConnecting: Bool
     let onSelect: (String) -> Void
 
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.picture == b.picture }
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.picture == b.picture && a.isConnecting == b.isConnecting
+    }
 
     var body: some View {
         VStack {

@@ -49,6 +49,27 @@ extension AppModel {
         await mapsChanged()
     }
 
+    func edit(_ session: MapSession, _ change: @escaping @MainActor (MapPicture) -> [MapOp]) async throws {
+        if try await session.edit(change) { await mapsChanged() }
+    }
+
+    /// Puts something on a map.
+    /// - Parameters:
+    ///   - place: where on the map. Nil puts it near what it is connected to.
+    ///   - origin: the item that a new idea is connected to.
+    /// - Returns: the new item.
+    func add(
+        _ addition: MapAddition, to session: MapSession, at place: CGPoint? = nil, from origin: String? = nil
+    ) async throws -> String? {
+        let node = addition.node(ideaKey: MapAddition.newIdeaKey())
+        try await edit(session) { picture in
+            [.add(node, at: place)]
+                + (origin.flatMap { picture.nodes[$0] }.map { [.connect($0.id, node.key)] } ?? [])
+        }
+        if !node.key.isEmpty { return node.key }
+        return session.picture?.nodes.values.first { $0.isManual && $0.kind == .url && $0.address == node.url }?.id
+    }
+
     func saveMoves(_ session: MapSession) async {
         await Self.finishingInBackground {
             if await session.saveMoves() { await self.mapsChanged() }

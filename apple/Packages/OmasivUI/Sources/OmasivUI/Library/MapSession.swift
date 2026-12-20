@@ -118,6 +118,41 @@ final class MapSession {
         if let failure { throw failure }
     }
 
+    /// Makes the user's own changes, in turn with the other calls. The items without a saved position are saved where they show,
+    /// because a new line would otherwise arrange them again.
+    /// - Parameter change: what to do on the map as it is now. Nothing is saved when there is nothing to do.
+    /// - Returns: whether the map changed.
+    func edit(_ change: @escaping @MainActor (MapPicture) -> [MapOp]) async throws -> Bool {
+        func apply() async throws -> Bool {
+            guard let view, let picture else { return false }
+            let ops = change(picture)
+            guard !ops.isEmpty else { return false }
+            let places = view.graph.nodes.filter { !$0.hasPosition }
+                .map { MapOp.place($0.key, at: CGPoint(x: $0.x, y: $0.y)) }
+            show(try await keeper.editMap(id, revision: view.revision, ops: places + ops))
+            return true
+        }
+        var failure: (any Error)?
+        let isChanged = await inTurn {
+            do {
+                let isChanged: Bool
+                do {
+                    isChanged = try await apply()
+                } catch let error as OmasivError where error.code == "stale" {
+                    self.show(try await self.keeper.map(self.id))
+                    isChanged = try await apply()
+                }
+                self.problem = nil
+                return isChanged
+            } catch {
+                failure = error
+                return false
+            }
+        }
+        if let failure { throw failure }
+        return isChanged
+    }
+
     static func sites(_ sites: [Site], in scope: MapScope?) -> [Site] {
         let wanted = Set(scope?.sites.map(\.site) ?? [])
         return sites.filter { wanted.contains($0.id.uuidString) }
@@ -130,7 +165,8 @@ final class MapSession {
         picture = MapPicture(new)
     }
 
-    private func fail(_ error: any Error) {
+    /// Shows a failure on the map's page.
+    func fail(_ error: any Error) {
         if (error as? OmasivError)?.code == "notFound" { isGone = true } else { problem = AppModel.describe(error) }
     }
 
