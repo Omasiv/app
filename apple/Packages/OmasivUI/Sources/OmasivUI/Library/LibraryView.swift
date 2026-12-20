@@ -61,11 +61,11 @@ struct LibraryView: View {
     /// The open Duo shows the toolbar in its side rail. It has the open item's buttons, and the panel has the list's (ADR 0137).
     private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
-    /// The map that is open beside the list. It is behind the whole page, so the panel does not cut it off. On the Mac it is in
-    /// its own column (ADR 0144).
-    private var mapBeside: LibraryPlace? {
-        guard isSplit, layoutTarget != .mac, case .map = open else { return nil }
-        return open
+    private var listWidth: CGFloat? { LibraryLayouts.listWidth(shape, total: size.width) }
+    /// On the iPad and the open Duo a map goes on behind the bar (ADR 0144).
+    private var isMapBeside: Bool {
+        guard isSplit, layoutTarget != .mac, case .map = open else { return false }
+        return true
     }
 
     var body: some View {
@@ -76,8 +76,14 @@ struct LibraryView: View {
                 GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
             }
             .navigationTitle("Library")
-            .toolbar { tools }
-            .twoPaneBar(target: layoutTarget, isSplit: isSplit) { Text("Library") }
+            .twoPaneBar(
+                target: layoutTarget, listWidth: status?.isSet == true ? listWidth : nil,
+                textEdge: PaneRow.textEdge(), showsButtons: status?.isSet == true
+            ) {
+                Text("Library")
+            } buttons: {
+                addButton
+            }
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { place in
@@ -108,11 +114,7 @@ struct LibraryView: View {
                     text: "Save links with a copy of their text, and write notes."
                 ) { settingsForm = $0 }
             } else {
-                ZStack {
-                    if let mapBeside { detail(mapBeside, in: $open) }
-                    panes
-                }
-                .twoPaneEdges(target: layoutTarget, isSplit: isSplit, isBehindBar: mapBeside != nil)
+                panes.paneDivider(at: listWidth)
             }
         } else if let problem = model.repositoryProblems[.library] {
             ContentUnavailableView(
@@ -123,7 +125,7 @@ struct LibraryView: View {
     }
 
     private var panes: some View {
-        AdaptiveScreen(shape: shape) {
+        AdaptiveScreen(shape: shape, gap: 0) {
             if isSplit {
                 ListPanel(isAtScreenEdge: isOpenDuo, isSearching: isSearching) {
                     if isOpenDuo { PanelTitle(title: "Library") { addButton } }
@@ -136,16 +138,16 @@ struct LibraryView: View {
                 list.searchable(text: $words, prompt: searchPrompt)
             }
         } secondary: {
-            if mapBeside != nil {
-                // The map is behind the panes, and gets the presses.
-                Color.clear.allowsHitTesting(false)
-            } else if let open {
-                detail(open, in: $open)
-            } else {
-                ContentUnavailableView(
-                    section.chooseTitle, systemImage: section.symbol,
-                    description: Text("The one you open shows here."))
+            Group {
+                if let open {
+                    detail(open, in: $open)
+                } else {
+                    ContentUnavailableView(
+                        section.chooseTitle, systemImage: section.symbol,
+                        description: Text("The one you open shows here."))
+                }
             }
+            .openPaneEdges(target: layoutTarget, isBehindBar: isMapBeside)
         }
     }
 
@@ -169,7 +171,7 @@ struct LibraryView: View {
         case .map(let id):
             MapPage(
                 model: model, id: id,
-                panel: mapBeside != nil ? LibraryLayouts.panelWidth(shape, total: size.width) : nil,
+                fillsEdges: isMapBeside,
                 onOpen: { if isSplit { open = $0 } else { overMap = $0 } },
                 onClose: { shown.wrappedValue = nil }
             ).id(place)
@@ -212,6 +214,7 @@ struct LibraryView: View {
                     .listRowSeparator(.hidden)
             }
             notices
+                .listRowInsets(PaneRow.insets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             switch section {
@@ -230,7 +233,7 @@ struct LibraryView: View {
             if let line = LibrarySync(status, work: model.repositoryWork[.library]) {
                 LibrarySyncLine(sync: line) { Task { await sync() } }
                     // The rows end above it, and do not show through.
-                    .background(isSplit ? Palette.sunk : Palette.page)
+                    .background(Palette.page)
                     .overlay(alignment: .top) { Palette.line.frame(height: 1) }
             }
         }
@@ -444,8 +447,7 @@ struct LibraryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .listRowSeparator(isSplit ? .hidden : .automatic)
-        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+        .listRowInsets(PaneRow.insets())
         .listRowBackground(Color.clear)
         .contextMenu {
             if !item.url.isEmpty {
@@ -500,13 +502,6 @@ struct LibraryView: View {
         }
         Divider()
         Button("Delete", systemImage: "trash", role: .destructive) { deleting = item }
-    }
-
-    @ToolbarContentBuilder
-    private var tools: some ToolbarContent {
-        if status?.isSet == true, !isOpenDuo {
-            ToolbarItem(placement: .primaryAction) { addButton }
-        }
     }
 
     private func sync() async {

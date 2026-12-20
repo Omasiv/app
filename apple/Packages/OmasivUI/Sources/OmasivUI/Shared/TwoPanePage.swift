@@ -1,80 +1,187 @@
 import SwiftUI
 
 extension View {
-    /// The bar and the edges of a page that has a list on a panel beside the open item (ADR 0137, 0144).
-    /// - Parameter title: the iPad's title, at the leading side of its bar.
+    /// The bar of a page that has a list beside the open item (ADR 0149). The list's title and buttons are over the list, and the
+    /// open item adds its own. On the open Duo the list's are in its pane.
+    /// - Parameters:
+    ///   - listWidth: nil where the page has one column.
+    ///   - textEdge: where the text of the rows starts in the list. The title is in line with it.
     func twoPaneBar(
-        target: LayoutTarget, isSplit: Bool, @ViewBuilder title: () -> some View
+        target: LayoutTarget, listWidth: CGFloat?, textEdge: CGFloat, subtitle: String = "", showsButtons: Bool,
+        @ViewBuilder title: () -> some View, @ViewBuilder buttons: () -> some View
     ) -> some View {
-        let isOpenDuo = isSplit && [.duoBook, .duoFull].contains(target)
-        return
-            self
-            #if os(iOS)
-                .modifier(
-                    SplitHeader(
-                        isEnabled: target == .iPad && isSplit, isOpenDuo: isOpenDuo, isSplit: isSplit, title: title()))
-            #else
-                .barBesidePanel(isOpenDuo, isTitleLarge: isSplit)
-                // The list scrolls in its panel and does not reach the bar, and then the system's bar is grey. A colour
-                // for the bar would cover the sidebar's part of it too, so it has none, and the page shows.
-                .toolbarBackground(isSplit ? .hidden : .automatic, for: .windowToolbar)
-            #endif
+        modifier(
+            TwoPaneBar(
+                target: target, listWidth: listWidth, textEdge: textEdge, subtitle: subtitle,
+                showsButtons: showsButtons, title: title(),
+                buttons: buttons()))
     }
 
-    /// - Parameter isBehindBar: what is open goes on behind the iPad's bar, as a map does.
-    func twoPaneEdges(target: LayoutTarget, isSplit: Bool, isBehindBar: Bool = false) -> some View {
+    /// Where the open item ends, beside a list. The list goes on behind the bar, which is glass over it. The open item stops at
+    /// the bar's foot.
+    /// - Parameter isBehindBar: it goes on behind the iPad's bar too, as a map does.
+    @ViewBuilder
+    func openPaneEdges(target: LayoutTarget, isBehindBar: Bool = false) -> some View {
         #if os(macOS)
-            // Nothing hides what would scroll behind the title.
-            clipShape(Rectangle().inset(by: isSplit ? 0 : -1000))
+            clipped()
         #else
-            // The bar has no background on the iPad, so a page stops at its foot. The other sides are free, and a map goes
-            // on behind the bar.
-            clipShape(
-                Rectangle().inset(by: -1000).offset(y: target == .iPad && isSplit && !isBehindBar ? 1000 : 0))
+            let stops = target == .iPad && !isBehindBar
+            let edges = clipShape(Rectangle().inset(by: -1000).offset(y: stops ? 1000 : 0))
+            if #available(iOS 26, *) { edges.scrollEdgeEffectHidden(stops, for: .top) } else { edges }
+        #endif
+    }
+
+    /// A line from the top of the window to its foot.
+    func paneDivider(at width: CGFloat?) -> some View {
+        overlay(alignment: .leading) {
+            if let width {
+                Palette.line
+                    .frame(width: 1)
+                    .ignoresSafeArea(edges: .vertical)
+                    .offset(x: width - 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct TwoPaneBar<Title: View, Buttons: View>: ViewModifier {
+    let target: LayoutTarget
+    let listWidth: CGFloat?
+    let textEdge: CGFloat
+    let subtitle: String
+    let showsButtons: Bool
+    let title: Title
+    let buttons: Buttons
+
+    /// Where the page starts in the window.
+    @State private var start: CGFloat?
+
+    private var isOpenDuo: Bool { listWidth != nil && [.duoBook, .duoFull].contains(target) }
+    private var hasHeader: Bool { listWidth != nil && [.mac, .iPad].contains(target) }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            // From macOS 26 the bar's glass is the list's, and goes with the bar's background when that is hidden. Before, the list
+            // does not reach the bar, which is then grey.
+            if #available(macOS 26, *) {
+                bar(content)
+            } else {
+                bar(content).toolbarBackground(listWidth != nil ? .hidden : .automatic, for: .windowToolbar)
+            }
+        #else
+            bar(content)
+        #endif
+    }
+
+    @ViewBuilder
+    private func bar(_ content: Content) -> some View {
+        if #available(anyAppleOS 26, *), hasHeader, let listWidth {
+            content
+                .background { WindowEdgeReader { start = $0 } }
+                .toolbar(removing: .title)
+                .toolbar {
+                    ToolbarItem(placement: Self.leading) {
+                        PaneHeader(
+                            subtitle: subtitle, showsButtons: showsButtons, textEdge: start.map { $0 + textEdge },
+                            end: start.map { $0 + listWidth },
+                            listWidth: listWidth
+                        ) {
+                            title
+                        } buttons: {
+                            buttons
+                        }
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+                #if os(iOS)
+                    // Both panes share one bar, so its title must have a fixed position independent of either scroll edge.
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+                #endif
+        } else {
+            content
+                .barBesidePanel(isOpenDuo, isTitleLarge: listWidth != nil)
+                .toolbar {
+                    if showsButtons, !isOpenDuo {
+                        ToolbarItemGroup(placement: .primaryAction) { buttons }
+                    }
+                }
+        }
+    }
+
+    private static var leading: ToolbarItemPlacement {
+        #if os(macOS)
+            .navigation
+        #else
+            .topBarLeading
         #endif
     }
 }
 
-#if os(iOS)
-    /// Both panes share one toolbar, so its title must have a fixed position independent of either scroll edge.
-    private struct SplitHeader<Title: View>: ViewModifier {
-        let isEnabled: Bool
-        let isOpenDuo: Bool
-        let isSplit: Bool
-        let title: Title
+/// The buttons of what is open, in groups as in Mail: what it is for, its marks, and how it is read (ADR 0149). A small screen
+/// has only the last group, with the others in its menu.
+struct OpenItemTools<Main: View, Marks: View, More: View>: ToolbarContent {
+    let isShown: Bool
+    @ViewBuilder let main: Main
+    @ViewBuilder let marks: Marks
+    @ViewBuilder let more: More
 
-        @ViewBuilder
-        func body(content: Content) -> some View {
-            if #available(anyAppleOS 26, *), isEnabled {
-                content
-                    .toolbarTitleDisplayMode(.inline)
-                    .toolbar(removing: .title)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            title
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(Palette.text)
-                                .accessibilityAddTraits(.isHeader)
-                                // The bar makes a text narrower than its words.
-                                .fixedSize()
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    }
-                    .toolbarBackground(.hidden, for: .navigationBar)
-                    .scrollEdgeEffectHidden(true, for: .top)
-            } else {
-                content.barBesidePanel(isOpenDuo, isTitleLarge: isSplit)
-            }
+    var body: some ToolbarContent {
+        if isShown {
+            ToolbarItemGroup(placement: .primaryAction) { main }
+            space
+            ToolbarItemGroup(placement: .primaryAction) { marks }
+            space
+            ToolbarItemGroup(placement: .primaryAction) { more }
         }
     }
-#endif
 
-/// A row of a list that opens an item. Beside the open item it has a rounded highlight and no lines.
+    @ToolbarContentBuilder
+    private var space: some ToolbarContent {
+        if #available(anyAppleOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+    }
+}
+
+extension LayoutTarget {
+    /// The bar has room for the buttons of an open item, and not only for its menu.
+    var hasWideBar: Bool { self == .mac || self == .iPad }
+}
+
+/// Where the rows of a list start. Their text is in one line with the title over it.
+enum PaneRow {
+    #if os(macOS)
+        /// What the system adds before a row.
+        private static let margin: CGFloat = 16
+        private static let text: CGFloat = 32
+    #else
+        private static let margin: CGFloat = 0
+        private static let text: CGFloat = 20
+    #endif
+
+    /// - Parameter mark: the space of what is before the text. On the Mac the rows have room for it at their start.
+    static func textEdge(mark: CGFloat = 0) -> CGFloat { margin + insets(mark: mark).leading + mark }
+
+    static func insets(mark: CGFloat = 0) -> EdgeInsets {
+        #if os(macOS)
+            let leading = text - margin - mark
+        #else
+            let leading = text
+        #endif
+        return EdgeInsets(top: 6, leading: leading, bottom: 6, trailing: text - margin)
+    }
+}
+
+/// A row of a list that opens an item. Beside the open item it has a rounded highlight.
 struct OpeningRow<Content: View>: View {
     let isOpen: Bool
     let isSplit: Bool
     /// It stands out from the rows under it.
     var isCard = false
+    /// What is before the text, such as a dot. The lines start after it.
+    var mark: CGFloat = 0
     let onOpen: () -> Void
     @ViewBuilder let content: Content
 
@@ -90,12 +197,12 @@ struct OpeningRow<Content: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOpen && isSplit ? .isSelected : [])
-        // The lines start at the same place, also under a row that starts with a symbol.
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-        .listRowSeparator(isSplit || isCard ? .hidden : .automatic)
-        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+        .alignmentGuide(.listRowSeparatorLeading) { _ in mark }
+        .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
+        .listRowSeparator(isCard ? .hidden : .automatic)
+        .listRowInsets(PaneRow.insets(mark: mark))
         .panelRowBackground(
             isOpen && isSplit
-                ? Palette.accent.opacity(0.18) : isCard ? (isSplit ? Palette.page : Palette.sunk) : Color.clear)
+                ? Palette.accent.opacity(0.18) : isCard ? Palette.sunk : Color.clear)
     }
 }

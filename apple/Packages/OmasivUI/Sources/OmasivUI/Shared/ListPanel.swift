@@ -5,46 +5,64 @@ extension EnvironmentValues {
     @Entry var isBesidePanel = false
 }
 
-/// The panel that a list is on when the open item is beside it.
+/// The pane of a list when the open item is beside it. It is flat, with a line after it, and the list goes on behind its header
+/// and the bar, which are glass over it (ADR 0149).
 struct ListPanel<Header: View, Content: View>: View {
-    /// The panel fills the screen's corners, with the same gap at each outer side, and its corners follow the device's.
+    /// The pane reaches the screen's corners, which are round, so its content keeps away from them.
     let isAtScreenEdge: Bool
-    /// The keyboard is for the panel's own search. Only then does the panel make room for it.
+    /// The keyboard is for the pane's own search. Only then does the pane make room for it.
     var isSearching = false
+    var hasHeader = true
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
 
-    private static var gap: CGFloat { 10 }
-    private static var radius: CGFloat { 20 }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 12) { header }
-                .padding(.horizontal, isAtScreenEdge ? 18 : 14)
-                .padding(.top, isAtScreenEdge ? 18 : 14)
-                .padding(.bottom, 8)
-            content
-        }
-        .background(Palette.sunk)
-        .clipShape(shape)
-        .padding(.leading, Self.gap)
-        .padding(.vertical, Self.gap)
-        .ignoresSafeArea(.container, edges: isAtScreenEdge ? [.top, .leading] : [])
-        // At the bottom the gap is enough, also over the iPad's home indicator. The open note's keyboard does not move the panel.
-        // Both are in one step: the iPad can keep some of the keyboard's space after it closes, and the indicator's is then in it.
-        .ignoresSafeArea(isSearching ? .container : .all, edges: .bottom)
+    private var edge: CGFloat { isAtScreenEdge ? 10 : 0 }
+    private static var foot: CGFloat {
+        #if os(macOS)
+            0
+        #else
+            10
+        #endif
     }
 
-    private var shape: AnyShape {
-        if isAtScreenEdge, #available(anyAppleOS 26, *) {
-            return AnyShape(
-                ConcentricRectangle(
-                    topLeadingCorner: .concentric(minimum: .fixed(Self.radius)),
-                    topTrailingCorner: .fixed(Self.radius),
-                    bottomLeadingCorner: .concentric(minimum: .fixed(Self.radius)),
-                    bottomTrailingCorner: .fixed(Self.radius)))
+    var body: some View {
+        bars
+            .padding(.leading, edge)
+            .padding(.bottom, Self.foot)
+            .background(Palette.page)
+            .clipShape(OpenAtTop())
+            .ignoresSafeArea(.container, edges: isAtScreenEdge ? [.top, .leading] : [])
+            // At the bottom the gap is enough, also over the iPad's home indicator. The open note's keyboard does not move the pane.
+            // Both are in one step: the iPad can keep some of the keyboard's space after it closes, and the indicator's is then in it.
+            .ignoresSafeArea(isSearching ? .container : .all, edges: .bottom)
+    }
+
+    @ViewBuilder
+    private var bars: some View {
+        if #available(anyAppleOS 26, *) {
+            content
+                .scrollEdgeEffectStyle(.hard, for: .top)
+                .safeAreaBar(edge: .top, spacing: 0) { if hasHeader { top } }
+        } else {
+            VStack(spacing: 0) {
+                if hasHeader { top }
+                content.clipped()
+            }
         }
-        return AnyShape(RoundedRectangle(cornerRadius: Self.radius))
+    }
+
+    private var top: some View {
+        VStack(spacing: 12) { header }
+            .padding(.horizontal, isAtScreenEdge ? 18 : 14)
+            .padding(.top, edge + (isAtScreenEdge ? 18 : 10))
+            .padding(.bottom, 8)
+    }
+}
+
+/// Clips the other sides. The rows go on behind the bar.
+private struct OpenAtTop: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY - 1000, width: rect.width, height: rect.height + 1000))
     }
 }
 
@@ -80,7 +98,7 @@ struct PanelSearchField: View {
         #else
             .frame(minHeight: 40)
         #endif
-        .background(Palette.page, in: Capsule())
+        .modifier(GlassCapsule())
     }
 }
 
@@ -103,7 +121,11 @@ private struct PageButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Palette.text)
-            .frame(width: 44, height: 44)
+            #if os(macOS)
+                .frame(width: 36, height: 36)
+            #else
+                .frame(width: 44, height: 44)
+            #endif
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
     }

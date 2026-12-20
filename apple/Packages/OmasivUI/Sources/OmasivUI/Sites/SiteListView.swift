@@ -270,7 +270,6 @@ private struct SiteRowPlace: ViewModifier {
         if isOnPanel {
             content
                 .accessibilityAddTraits(isOpen ? .isSelected : [])
-                .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
                 .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : Color.clear)
         } else {

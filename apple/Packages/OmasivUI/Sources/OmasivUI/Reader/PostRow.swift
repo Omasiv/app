@@ -5,8 +5,9 @@ import OmasivKit
 struct PostRow: Equatable, Identifiable {
     let post: PostID
     let title: String
-    /// The feed, and when it was published.
-    let details: String
+    let feed: String
+    /// When it was published: the time today, and the day before that.
+    let date: String
     let excerpt: String
     let picture: URL?
     let isRead: Bool
@@ -18,8 +19,8 @@ struct PostRow: Equatable, Identifiable {
         post = PostID(item)
         title = Self.title(item, feed: feed)
         excerpt = item.title.isEmpty || item.summary == item.title ? "" : item.summary
-        details = [feed, Self.time(item.published, now: now, locale: locale, timeZone: timeZone)]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+        self.feed = feed
+        date = Self.date(item.published, now: now, locale: locale, timeZone: timeZone)
         picture = SavedRow.webURL(item.image)
         isRead = item.read
     }
@@ -29,45 +30,15 @@ struct PostRow: Equatable, Identifiable {
         [item.title, item.summary, item.author, feed, item.url].first { !$0.isEmpty } ?? "Post"
     }
 
-    /// How long ago, for a post of today. The list has the day of the others.
-    static func time(_ published: String, now: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String
+    static func date(_ published: String, now: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String
     {
         guard let date = try? Date(published, strategy: .iso8601) else { return "" }
         var calendar = Calendar.current
         calendar.timeZone = timeZone
-        guard calendar.isDate(date, inSameDayAs: now), date <= now else {
-            return date.formatted(
-                Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone))
+        guard calendar.isDate(date, inSameDayAs: now) else {
+            return SavedRow.day(published, now: now, locale: locale, timeZone: timeZone)
         }
-        if now.timeIntervalSince(date) < 60 { return "Now" }
-        return Date.RelativeFormatStyle(presentation: .numeric, unitsStyle: .narrow, locale: locale)
-            .format(date.addingTimeInterval(Date().timeIntervalSince(now)))
-    }
-
-    struct Day: Equatable, Identifiable {
-        let title: String
-        var rows: [PostRow]
-        var id: String { title }
-    }
-
-    /// The posts by day, in the order of the list. A post dated after today is under today.
-    static func days(
-        _ posts: [ReaderItem], now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current,
-        feed: (String) -> String
-    ) -> [Day] {
-        var days: [Day] = []
-        for item in posts {
-            let row = PostRow(item, feed: feed(item.sourceId), now: now, locale: locale, timeZone: timeZone)
-            let isLater = (try? Date(item.published, strategy: .iso8601)).map { $0 > now } ?? false
-            let day = isLater ? "Today" : SavedRow.day(item.published, now: now, locale: locale, timeZone: timeZone)
-            let title = day.isEmpty ? "No date" : day
-            if let index = days.firstIndex(where: { $0.title == title }) {
-                days[index].rows.append(row)
-            } else {
-                days.append(Day(title: title, rows: [row]))
-            }
-        }
-        return days
+        return date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone))
     }
 }
 

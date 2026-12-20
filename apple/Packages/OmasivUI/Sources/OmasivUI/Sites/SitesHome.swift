@@ -222,15 +222,21 @@ public struct SitesHome: View {
     }
 
     /// The sites list beside the detail in a split. The list takes the registry's primary width and the detail the rest,
-    /// with a gap centred on the crease. The list is on a panel with its own buttons, and the open site's are in the bar
+    /// with a line between them. The list has its own buttons, and the open site's are in the bar
     /// (ADR 0137). Each side is clipped, so a wide row cannot push the other across the hinge.
     private func wideSplit<Detail: View>(@ViewBuilder _ detail: () -> Detail) -> some View {
-        AdaptiveScreen(shape: siteListShape) {
+        AdaptiveScreen(shape: siteListShape, gap: 0) {
             SiteListView(
                 model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 },
                 panel: SiteListView.Panel(openID: openSiteID) { openSiteID = nil })
         } secondary: {
             detail().clipped()
+        }
+        .overlay {
+            GeometryReader { proxy in
+                Color.clear.paneDivider(at: LibraryLayouts.listWidth(siteListShape, total: proxy.size.width))
+            }
+            .allowsHitTesting(false)
         }
         .environment(\.isBesidePanel, true)
         .background(Palette.page.ignoresSafeArea())

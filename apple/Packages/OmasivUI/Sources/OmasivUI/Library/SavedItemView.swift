@@ -1,8 +1,8 @@
 import OmasivKit
 import SwiftUI
 
-/// A saved link: its note, highlights and the copy of its text (ADR 0132). Its own actions are in the page, because it also
-/// shows beside the list. The reading options are in the toolbar, which the Duo's cover shows at the side (ADR 0134).
+/// A saved link: its note, highlights and the copy of its text (ADR 0132). Its actions and the reading
+/// options are in the toolbar, which the Duo shows at the side (ADR 0134, 0149).
 struct SavedItemView: View {
     let model: AppModel
     let id: String
@@ -19,6 +19,7 @@ struct SavedItemView: View {
     @State private var form: LibraryForm?
     @State private var deleting: SavedItemSummary?
     @Environment(\.openURL) private var openURL
+    @Environment(\.layoutTarget) private var layoutTarget
 
     private var reading: ReadingStyle { model.appearance.reading }
     private var summary: SavedItemSummary? { model.savedItems?.first { $0.id == id } }
@@ -47,8 +48,12 @@ struct SavedItemView: View {
         // A sync or an edit changes what is open here.
         .task(id: model.savedRevision) { await load() }
         .toolbar {
-            if item != nil {
-                ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
+            OpenItemTools(isShown: item != nil) {
+                if let item, layoutTarget.hasWideBar { pageButtons(item) }
+            } marks: {
+            } more: {
+                ReadingButton(model: model)
+                if let item { moreMenu(item) }
             }
         }
         .libraryFormSheet(model: model, form: $form)
@@ -92,25 +97,30 @@ struct SavedItemView: View {
             }
         }
         .textSelection(.enabled)
-        WrappingButtons {
-            if let url = SavedRow.webURL(item.url) {
-                Button("Open the page") { openURL(url) }
-            }
-            if let url = SavedRow.webURL(item.discussion), item.discussion != item.url {
-                Button("Discussion") { openURL(url) }
-            }
-            Menu {
-                Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
-                Button("Fetch the copy again", systemImage: "arrow.clockwise") { fetch() }.disabled(isFetching)
-                Divider()
-                Button("Delete", systemImage: "trash", role: .destructive) { deleting = summary }
-            } label: {
-                Image(systemName: "ellipsis").frame(minWidth: 20, minHeight: 20)
-            }
-            .menuIndicator(.hidden)
-            .accessibilityLabel("More actions")
+    }
+
+    @ViewBuilder
+    private func pageButtons(_ item: SavedItem) -> some View {
+        if let url = SavedRow.webURL(item.url) {
+            Button("Open the page", systemImage: "safari") { openURL(url) }.help("Open the page in the browser")
         }
-        .pillStyle()
+        if let url = SavedRow.webURL(item.discussion), item.discussion != item.url {
+            Button("Open the discussion", systemImage: "bubble.left.and.bubble.right") { openURL(url) }
+                .help("Open the discussion")
+        }
+    }
+
+    private func moreMenu(_ item: SavedItem) -> some View {
+        Menu {
+            if !layoutTarget.hasWideBar { pageButtons(item) }
+            Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
+            Button("Fetch the copy again", systemImage: "arrow.clockwise") { fetch() }.disabled(isFetching)
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = summary }
+        } label: {
+            Label("More actions", systemImage: "ellipsis")
+        }
+        .menuIndicator(.hidden)
     }
 
     private func note(_ item: SavedItem) -> some View {

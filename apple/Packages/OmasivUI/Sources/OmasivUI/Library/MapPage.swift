@@ -23,8 +23,8 @@ private enum MapPageForm: Identifiable {
 struct MapPage: View {
     let model: AppModel
     let id: String
-    /// The width of the list's panel over the map's left side. Nil where the map has a page of its own.
-    let panel: CGFloat?
+    /// The map goes on behind the bar and to the screen's edges, beside the list.
+    let fillsEdges: Bool
     let onOpen: (LibraryPlace) -> Void
     let onClose: () -> Void
 
@@ -44,10 +44,10 @@ struct MapPage: View {
     @Environment(\.openURL) private var openURL
 
     init(
-        model: AppModel, id: String, panel: CGFloat?, onOpen: @escaping (LibraryPlace) -> Void,
+        model: AppModel, id: String, fillsEdges: Bool, onOpen: @escaping (LibraryPlace) -> Void,
         onClose: @escaping () -> Void
     ) {
-        self.panel = panel
+        self.fillsEdges = fillsEdges
         self.model = model
         self.id = id
         self.onOpen = onOpen
@@ -111,17 +111,16 @@ struct MapPage: View {
                         "Nothing on this map yet", systemImage: LibrarySection.maps.symbol,
                         description: Text("Add an idea, or choose which notes, links and sites it shows.")
                     )
-                    .padding(.leading, panel ?? 0)
                 } else {
                     MapCanvasView(
                         session: session, picture: picture,
                         selected: origin?.id ?? chosen?.id, isConnecting: origin != nil, fits: fits,
-                        covered: covered(panel == nil ? EdgeInsets() : proxy.safeAreaInsets),
+                        covered: covered(fillsEdges ? proxy.safeAreaInsets : EdgeInsets()),
                         onPress: press, onAdd: { form = .add(at: $0, origin: nil) }
                     ) {
                         Task { await model.saveMoves(session) }
                     }
-                    .ignoresSafeArea(.container, edges: panel == nil ? [] : .all)
+                    .ignoresSafeArea(.container, edges: fillsEdges ? [.vertical, .trailing] : [])
                     .padding(.top, Self.isNameOverMap ? 0 : headerHeight)
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -142,7 +141,6 @@ struct MapPage: View {
                         .background { heightReader { cardHeight = $0 } }
                     }
                 }
-                .padding(.leading, panel ?? 0)
             }
         }
     }
@@ -253,7 +251,7 @@ struct MapPage: View {
 
     private func covered(_ safe: EdgeInsets) -> EdgeInsets {
         EdgeInsets(
-            top: safe.top + (Self.isNameOverMap ? headerHeight : 0), leading: safe.leading + (panel ?? 0),
+            top: safe.top + (Self.isNameOverMap ? headerHeight : 0), leading: 0,
             bottom: safe.bottom + (chosen == nil || origin != nil ? 0 : cardHeight), trailing: safe.trailing)
     }
 

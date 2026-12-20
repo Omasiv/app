@@ -1,5 +1,6 @@
 import Foundation
 import OmasivKit
+import SwiftUI
 import Testing
 
 @testable import OmasivUI
@@ -210,21 +211,25 @@ struct ReaderTests {
         }
         let full = row(post("1", summary: "The start", image: "https://a.example/p.png"))
         #expect(full.title == "Title" && full.excerpt == "The start" && full.picture != nil)
-        #expect(full.details.hasPrefix("Blog · 2"))
+        #expect(full.feed == "Blog")
         #expect(row(post("1", title: "", summary: "Short")).title == "Short")
         #expect(row(post("1", title: "", summary: "Short")).excerpt.isEmpty, "it is the title already")
         #expect(row(post("1", image: "file:///etc/passwd")).picture == nil)
-        #expect(row(post("1", at: "2026-12-18T09:05:00Z")).details == "Blog · 9:05")
-        #expect(row(post("1", at: "")).details == "Blog")
+        #expect(row(post("1", at: "2026-12-20T09:05:00Z")).date == "9:05")
+        #expect(row(post("1", at: "2026-12-19T09:05:00Z")).date == "Yesterday")
+        #expect(row(post("1", at: "2026-12-01T09:05:00Z")).date == "1 Dec")
+        #expect(row(post("1", at: "2027-03-01T00:00:00Z")).date == "1 Mar 2027")
+        #expect(row(post("1", at: "")).date.isEmpty)
+    }
 
-        let days = PostRow.days(
-            [
-                post("5", at: "2027-03-01T00:00:00Z"), post("1"), post("2", at: "2026-12-19T09:00:00Z"),
-                post("3", at: "2026-12-01T09:00:00Z"), post("4", at: ""),
-            ], now: now, locale: Locale(identifier: "en_GB"), timeZone: utc
-        ) { _ in "Blog" }
-        #expect(days.map(\.title) == ["Today", "Yesterday", "1 Dec", "No date"])
-        #expect(days[0].rows.map(\.id) == ["5", "1"])
+    @Test func theListsButtonsEndWhereTheListDoes() {
+        typealias Header = PaneHeader<EmptyView, EmptyView>
+        #expect(Header.width(start: 210, end: 600, listWidth: 400) == 398, "what comes next is after the line")
+        #expect(Header.width(start: 330, end: 600, listWidth: 400) == 278, "after the sidebar's button")
+        #expect(Header.width(start: nil, end: nil, listWidth: 400) == 390)
+        #expect(Header.width(start: 590, end: 600, listWidth: 400) == 160)
+        #expect(Header.leading(start: 184, textEdge: 212) == 28, "in line with the rows")
+        #expect(Header.leading(start: 136, textEdge: 32) == 0 && Header.leading(start: nil, textEdge: nil) == 0)
     }
 
     @Test func aPostKnowsItsPageAndItsDiscussion() {

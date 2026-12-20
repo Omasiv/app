@@ -260,9 +260,9 @@ struct MapPictureTests {
         #expect(moved.screen(CGPoint(x: 500, y: 700)) == CGPoint(x: 195, y: 340), "no further than it must")
     }
 
-    @Test func theMapKnowsHowWideThePanelIs() {
-        #expect(LibraryLayouts.panelWidth(.split(.fraction(0.4)), total: 1000) == 384)
-        #expect(LibraryLayouts.panelWidth(.single, total: 1000) == 0)
+    @Test func theListHasAWidthOnlyBesideAnOpenItem() {
+        #expect(LibraryLayouts.listWidth(.split(.fraction(0.4)), total: 1000) == 400)
+        #expect(LibraryLayouts.listWidth(.single, total: 1000) == nil)
     }
 
     @Test func theDotsAreNeverTooCloseAndFadeBeforeTheyGo() {

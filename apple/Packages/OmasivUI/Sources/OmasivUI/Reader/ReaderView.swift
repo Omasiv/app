@@ -8,6 +8,9 @@ struct ReaderView: View {
     /// Whose posts are shown. The sidebar of the Mac and the iPad chooses it too.
     @Binding var place: ReaderPlace
 
+    /// The dot of an unread post, and the space after it.
+    private static let mark: CGFloat = 16
+
     @State private var open: PostID?
     @State private var isAdding = false
     @State private var isMarkingAll = false
@@ -24,6 +27,7 @@ struct ReaderView: View {
         if case .split = shape { return true }
         return false
     }
+    private var listWidth: CGFloat? { LibraryLayouts.listWidth(shape, total: size.width) }
     private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
     var body: some View {
@@ -34,8 +38,16 @@ struct ReaderView: View {
                 GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
             }
             .navigationTitle(hasFeeds ? reader.title : "Reader")
-            .toolbar { tools }
-            .twoPaneBar(target: layoutTarget, isSplit: isSplit) { titleMenu }
+            .twoPaneBar(
+                target: layoutTarget, listWidth: status?.isSet == true && hasFeeds ? listWidth : nil,
+                textEdge: PaneRow.textEdge(mark: Self.mark), subtitle: unreadCount, showsButtons: status?.isSet == true
+            ) {
+                // The Mac chooses in the sidebar.
+                if layoutTarget == .mac { Text(reader.title) } else { titleMenu }
+            } buttons: {
+                addButton
+                if hasFeeds { moreMenu }
+            }
             #if os(iOS)
                 .modifier(TitleMenu(isOn: !isSplit && hasFeeds) { places })
             #endif
@@ -94,7 +106,7 @@ struct ReaderView: View {
             } else if reader.feeds?.isEmpty == true {
                 noFeeds
             } else {
-                panes.twoPaneEdges(target: layoutTarget, isSplit: isSplit)
+                panes.paneDivider(at: listWidth)
             }
         } else if let problem = model.repositoryProblems[.reader] {
             ContentUnavailableView(
@@ -117,16 +129,21 @@ struct ReaderView: View {
     }
 
     private var panes: some View {
-        AdaptiveScreen(shape: shape) {
+        AdaptiveScreen(shape: shape, gap: 0) {
             if isSplit {
-                ListPanel(isAtScreenEdge: isOpenDuo) {
+                ListPanel(isAtScreenEdge: isOpenDuo, hasHeader: isOpenDuo) {
                     if isOpenDuo {
                         HStack(spacing: 10) {
-                            titleMenu
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(Palette.text)
-                                .lineLimit(1)
-                                .accessibilityAddTraits(.isHeader)
+                            VStack(alignment: .leading, spacing: 0) {
+                                titleMenu
+                                    .font(.title2.weight(.bold))
+                                    .foregroundStyle(Palette.text)
+                                    .accessibilityAddTraits(.isHeader)
+                                if !unreadCount.isEmpty {
+                                    Text(unreadCount).font(.caption).foregroundStyle(Palette.muted)
+                                }
+                            }
+                            .lineLimit(1)
                             Spacer(minLength: 0)
                             PageButtons {
                                 addButton
@@ -141,12 +158,15 @@ struct ReaderView: View {
                 list
             }
         } secondary: {
-            if let open {
-                detail(open)
-            } else {
-                ContentUnavailableView(
-                    "Choose a post", systemImage: "newspaper", description: Text("The one you open shows here."))
+            Group {
+                if let open {
+                    detail(open)
+                } else {
+                    ContentUnavailableView(
+                        "Choose a post", systemImage: "newspaper", description: Text("The one you open shows here."))
+                }
             }
+            .openPaneEdges(target: layoutTarget)
         }
     }
 
@@ -159,17 +179,12 @@ struct ReaderView: View {
     private var list: some View {
         List {
             notices
+                .listRowInsets(PaneRow.insets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             if let posts = reader.posts {
-                ForEach(PostRow.days(posts) { reader.feed($0).map(ReaderModel.name) ?? "" }) { day in
-                    Section {
-                        ForEach(day.rows) { row($0) }
-                    } header: {
-                        Text(day.title)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Palette.muted)
-                    }
+                ForEach(posts, id: \.id) { post in
+                    row(PostRow(post, feed: reader.feed(post.sourceId).map(ReaderModel.name) ?? ""))
                 }
                 if posts.isEmpty {
                     nothing
@@ -203,7 +218,7 @@ struct ReaderView: View {
     private var syncLine: some View {
         if let line = LibrarySync(status, work: model.repositoryWork[.reader]) {
             LibrarySyncLine(sync: line, name: "Reader") { Task { await sync() } }
-                .background(isSplit && hasFeeds ? Palette.sunk : Palette.page)
+                .background(Palette.page)
                 .overlay(alignment: .top) { Palette.line.frame(height: 1) }
         }
     }
@@ -255,26 +270,36 @@ struct ReaderView: View {
     }
 
     private func row(_ row: PostRow) -> some View {
-        OpeningRow(isOpen: open == row.post, isSplit: isSplit, onOpen: { open = row.post }) {
-            HStack(alignment: .top, spacing: 10) {
+        OpeningRow(isOpen: open == row.post, isSplit: isSplit, mark: Self.mark, onOpen: { open = row.post }) {
+            HStack(alignment: .top, spacing: 8) {
                 Circle()
                     .fill(row.isRead ? Color.clear : Palette.accent)
                     .frame(width: 8, height: 8)
-                    .padding(.top, 6)
+                    .padding(.top, 4)
                     .accessibilityLabel("Unread")
                     .accessibilityHidden(row.isRead)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(row.title)
-                        .fontWeight(row.isRead ? .regular : .semibold)
-                        .foregroundStyle(row.isRead ? Palette.muted : Palette.text)
-                        .lineLimit(3)
-                    Text(row.details).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
-                    if !row.excerpt.isEmpty {
-                        Text(row.excerpt).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(row.feed).lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(row.date).fixedSize()
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Palette.muted)
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(row.title)
+                                .fontWeight(row.isRead ? .regular : .semibold)
+                                .foregroundStyle(row.isRead ? Palette.muted : Palette.text)
+                                .lineLimit(3)
+                            if !row.excerpt.isEmpty {
+                                Text(row.excerpt).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        if let picture = row.picture { PostThumbnail(url: picture).opacity(row.isRead ? 0.6 : 1) }
                     }
                 }
-                Spacer(minLength: 0)
-                if let picture = row.picture { PostThumbnail(url: picture).opacity(row.isRead ? 0.6 : 1) }
             }
         }
         .contextMenu {
@@ -376,14 +401,9 @@ struct ReaderView: View {
 
     // MARK: Buttons
 
-    @ToolbarContentBuilder
-    private var tools: some ToolbarContent {
-        if status?.isSet == true, !isOpenDuo || !hasFeeds {
-            ToolbarItemGroup(placement: .primaryAction) {
-                addButton
-                if hasFeeds { moreMenu }
-            }
-        }
+    private var unreadCount: String {
+        let unread = reader.unread(place)
+        return unread == 0 ? "" : "\(unread) unread"
     }
 
     private var addButton: some View {

@@ -18,9 +18,10 @@ enum LibraryLayouts {
     /// The narrowest space that holds two columns. A Mac window can be wider than tall and still be too small.
     static let splitMinimum: CGFloat = 640
 
-    /// The width of the list's panel, with the gap before it.
-    static func panelWidth(_ shape: LayoutShape, total: CGFloat) -> CGFloat {
-        max((shape.primaryWidth(total: total) ?? 0) - AdaptiveScreen<EmptyView, EmptyView>.creaseGap / 2, 0)
+    /// The width of the list beside the open item. Nil with one column.
+    static func listWidth(_ shape: LayoutShape, total: CGFloat) -> CGFloat? {
+        guard case .split = shape else { return nil }
+        return shape.primaryWidth(total: total)
     }
 
     static func shape(target: LayoutTarget, size: CGSize) -> LayoutShape {

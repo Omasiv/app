@@ -18,6 +18,7 @@ struct PostView: View {
     /// Why the page's text or the save did not work. The post is still shown.
     @State private var actionProblem: String?
     @Environment(\.openURL) private var openURL
+    @Environment(\.layoutTarget) private var layoutTarget
 
     private var reading: ReadingStyle { model.appearance.reading }
     private var feed: ReaderSource? { model.reader.feed(post.feed) }
@@ -49,10 +50,63 @@ struct PostView: View {
         }
         .task { await load() }
         .toolbar {
-            if item != nil {
-                ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
+            OpenItemTools(isShown: item != nil) {
+                if let item, let url = SavedRow.webURL(item.url) {
+                    if layoutTarget.hasWideBar { openButton(url) }
+                    saveButton(url)
+                }
+            } marks: {
+                if let item, layoutTarget.hasWideBar {
+                    markButton
+                    wholePageButton(item)
+                }
+            } more: {
+                ReadingButton(model: model)
+                if let item { moreMenu(item) }
             }
         }
+    }
+
+    private func openButton(_ url: URL) -> some View {
+        Button("Open the page", systemImage: "safari") { openURL(url) }.help("Open the page in the browser")
+    }
+
+    private var markButton: some View {
+        Button(
+            isRead ? "Mark as unread" : "Mark as read", systemImage: isRead ? "circle.fill" : "checkmark"
+        ) {
+            Task { await model.reader.setRead(post, !isRead) }
+        }
+        .help(isRead ? "Mark as unread" : "Mark as read")
+    }
+
+    @ViewBuilder
+    private func wholePageButton(_ item: ReaderItem) -> some View {
+        if PostText.page(item) != nil {
+            Button("Read the whole page here", systemImage: "doc.plaintext") { Task { await fetchPage(item) } }
+                .help("Read the whole page here")
+                .disabled(isFetching || isWholePage)
+        }
+    }
+
+    /// What the bar has no room for, and what is seldom used.
+    private func moreMenu(_ item: ReaderItem) -> some View {
+        Menu {
+            if !layoutTarget.hasWideBar {
+                if let url = SavedRow.webURL(item.url) { openButton(url) }
+                markButton
+                wholePageButton(item)
+            }
+            if let url = SavedRow.webURL(item.comments) {
+                Button("Open the discussion", systemImage: "bubble.left.and.bubble.right") { openURL(url) }
+            }
+            if SavedRow.webURL(item.url) != nil {
+                Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
+            }
+        } label: {
+            Label("More actions", systemImage: "ellipsis")
+        }
+        .menuIndicator(.hidden)
     }
 
     private func load() async {
@@ -104,36 +158,6 @@ struct PostView: View {
                 Text(details(item)).font(.subheadline).foregroundStyle(Palette.muted)
             }
             .textSelection(.enabled)
-            WrappingButtons {
-                if let url = SavedRow.webURL(item.url) {
-                    Button("Open the page") { openURL(url) }
-                    saveButton(url)
-                }
-                Menu {
-                    Button(
-                        isRead ? "Mark as unread" : "Mark as read", systemImage: isRead ? "circle.fill" : "checkmark"
-                    ) {
-                        Task { await model.reader.setRead(post, !isRead) }
-                    }
-                    if PostText.page(item) != nil, !isWholePage {
-                        Button("Read the whole page here", systemImage: "doc.plaintext") {
-                            Task { await fetchPage(item) }
-                        }
-                        .disabled(isFetching)
-                    }
-                    if SavedRow.webURL(item.url) != nil {
-                        Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
-                    }
-                    if let url = SavedRow.webURL(item.comments) {
-                        Button("Open the discussion", systemImage: "bubble.left.and.bubble.right") { openURL(url) }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis").frame(minWidth: 20, minHeight: 20)
-                }
-                .menuIndicator(.hidden)
-                .accessibilityLabel("More actions")
-            }
-            .pillStyle()
             if let actionProblem { Text(actionProblem).foregroundStyle(Palette.red) }
         }
     }
@@ -148,11 +172,14 @@ struct PostView: View {
     private func saveButton(_ url: URL) -> some View {
         let isSaved = model.savedItems?.contains { $0.url == url.absoluteString } ?? false
         if isSaving {
-            Button("Saving") {}.disabled(true)
-        } else if isSaved {
-            Button("In your Library") {}.disabled(true)
+            ProgressView().controlSize(.small).accessibilityLabel("Saving to your Library")
         } else if model.repositories[.library]?.isSet == true {
-            Button("Save to Library") { save(url) }
+            Button(isSaved ? "In your Library" : "Save to Library", systemImage: isSaved ? "bookmark.fill" : "bookmark")
+            {
+                save(url)
+            }
+            .help(isSaved ? "In your Library" : "Save to Library")
+            .disabled(isSaved)
         }
     }
 
