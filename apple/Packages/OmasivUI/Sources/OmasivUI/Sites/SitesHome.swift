@@ -160,6 +160,8 @@ public struct SitesHome: View {
                         .buttonStyle(.plain)
                     }
                 }
+                // Nothing is typed in the sidebar, so the keyboard does not lift its foot.
+                .ignoresSafeArea(.keyboard, edges: .bottom)
                 .navigationSplitViewColumnWidth(
                     min: Self.sidebarMinimum,
                     ideal: Self.sidebarWidths(window: windowWidth).ideal,

@@ -44,6 +44,7 @@ struct LibraryView: View {
     @State private var deletingMap: MapToDelete?
     @State private var deletingNote: NoteToDelete?
     @State private var words = ""
+    @FocusState private var isSearching: Bool
     @State private var form: LibraryForm?
     @State private var settingsForm: SettingsForm?
     @State private var deleting: SavedItemSummary?
@@ -60,6 +61,13 @@ struct LibraryView: View {
     /// The open Duo shows the toolbar in its side rail. It has the open item's buttons, and the panel has the list's (ADR 0137).
     private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
+    /// The map that is open beside the list. It is behind the whole page, so the panel does not cut it off. On the Mac it is in
+    /// its own column (ADR 0144).
+    private var mapBeside: LibraryPlace? {
+        guard isSplit, layoutTarget != .mac, case .map = open else { return nil }
+        return open
+    }
+
     var body: some View {
         page
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -69,7 +77,13 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .toolbar { tools }
-            .barBesidePanel(isOpenDuo)
+            #if os(iOS)
+                .modifier(
+                    LibrarySplitHeader(
+                        isEnabled: layoutTarget == .iPad && isSplit, isOpenDuo: isOpenDuo, isSplit: isSplit))
+            #else
+                .barBesidePanel(isOpenDuo, isTitleLarge: isSplit)
+            #endif
             #if os(macOS)
                 // The list scrolls in its panel and does not reach the bar, and then the system's bar is grey. A colour
                 // for the bar would cover the sidebar's part of it too, so it has none, and the page shows.
@@ -102,30 +116,19 @@ struct LibraryView: View {
             if !status.isSet {
                 LibrarySetupView(model: model, status: status) { settingsForm = $0 }
             } else {
-                AdaptiveScreen(shape: shape) {
-                    if isSplit {
-                        ListPanel(isAtScreenEdge: isOpenDuo) {
-                            if isOpenDuo { PanelTitle(title: "Library") { addButton } }
-                            sections
-                            PanelSearchField(prompt: searchPrompt, text: $words)
-                        } content: {
-                            list
-                        }
-                    } else {
-                        list.searchable(text: $words, prompt: searchPrompt)
-                    }
-                } secondary: {
-                    if let open {
-                        detail(open, in: $open)
-                    } else {
-                        ContentUnavailableView(
-                            section.chooseTitle, systemImage: section.symbol,
-                            description: Text("The one you open shows here."))
-                    }
+                ZStack {
+                    if let mapBeside { detail(mapBeside, in: $open) }
+                    panes
                 }
                 #if os(macOS)
                     // Nothing hides what would scroll behind the title.
                     .clipShape(Rectangle().inset(by: isSplit ? 0 : -1000))
+                #elseif os(iOS)
+                    // The bar has no background on the iPad, so a page stops at its foot. The other sides are free, and a
+                    // map goes on behind the bar.
+                    .clipShape(
+                        Rectangle().inset(by: -1000)
+                            .offset(y: layoutTarget == .iPad && isSplit && mapBeside == nil ? 1000 : 0))
                 #endif
             }
         } else if let problem = model.repositoryProblems[.library] {
@@ -133,6 +136,33 @@ struct LibraryView: View {
                 "The Library can't be read", systemImage: "exclamationmark.triangle", description: Text(problem))
         } else {
             ProgressView()
+        }
+    }
+
+    private var panes: some View {
+        AdaptiveScreen(shape: shape) {
+            if isSplit {
+                ListPanel(isAtScreenEdge: isOpenDuo, isSearching: isSearching) {
+                    if isOpenDuo { PanelTitle(title: "Library") { addButton } }
+                    sections
+                    PanelSearchField(prompt: searchPrompt, text: $words, isFocused: $isSearching)
+                } content: {
+                    list
+                }
+            } else {
+                list.searchable(text: $words, prompt: searchPrompt)
+            }
+        } secondary: {
+            if mapBeside != nil {
+                // The map is behind the panes, and gets the presses.
+                Color.clear.allowsHitTesting(false)
+            } else if let open {
+                detail(open, in: $open)
+            } else {
+                ContentUnavailableView(
+                    section.chooseTitle, systemImage: section.symbol,
+                    description: Text("The one you open shows here."))
+            }
         }
     }
 
@@ -155,7 +185,9 @@ struct LibraryView: View {
             ).id(place)
         case .map(let id):
             MapPage(
-                model: model, id: id, onOpen: { if isSplit { open = $0 } else { overMap = $0 } },
+                model: model, id: id,
+                panel: mapBeside != nil ? LibraryLayouts.panelWidth(shape, total: size.width) : nil,
+                onOpen: { if isSplit { open = $0 } else { overMap = $0 } },
                 onClose: { shown.wrappedValue = nil }
             ).id(place)
         }
@@ -518,6 +550,39 @@ struct LibraryView: View {
         if model.repositoryConflicts[.library] != nil { settingsForm = .repositoryConflicts(.library) }
     }
 }
+
+#if os(iOS)
+    /// Both panes share one toolbar, so its title must have a fixed position independent of either scroll edge.
+    private struct LibrarySplitHeader: ViewModifier {
+        let isEnabled: Bool
+        let isOpenDuo: Bool
+        let isSplit: Bool
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if #available(anyAppleOS 26, *), isEnabled {
+                content
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar(removing: .title)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Text("Library")
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(Palette.text)
+                                .accessibilityAddTraits(.isHeader)
+                                // The bar makes a text narrower than its words.
+                                .fixedSize()
+                        }
+                        .sharedBackgroundVisibility(.hidden)
+                    }
+                    .toolbarBackground(.hidden, for: .navigationBar)
+                    .scrollEdgeEffectHidden(true, for: .top)
+            } else {
+                content.barBesidePanel(isOpenDuo, isTitleLarge: isSplit)
+            }
+        }
+    }
+#endif
 
 /// Asks where to keep the Library before anything is saved in it. A copy started here could not take the place of a
 /// repository the user has already (ADR 0131).

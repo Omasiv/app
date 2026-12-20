@@ -5,6 +5,8 @@ import SwiftUI
 struct MapPage: View {
     let model: AppModel
     let id: String
+    /// The width of the list's panel over the map's left side. Nil where the map has a page of its own.
+    let panel: CGFloat?
     let onOpen: (LibraryPlace) -> Void
     let onClose: () -> Void
 
@@ -12,11 +14,16 @@ struct MapPage: View {
     @State private var selected: String?
     @State private var fits = 0
     @State private var cardHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
     @State private var deleting: MapToDelete?
     @State private var isChoosing = false
     @Environment(\.openURL) private var openURL
 
-    init(model: AppModel, id: String, onOpen: @escaping (LibraryPlace) -> Void, onClose: @escaping () -> Void) {
+    init(
+        model: AppModel, id: String, panel: CGFloat?, onOpen: @escaping (LibraryPlace) -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.panel = panel
         self.model = model
         self.id = id
         self.onOpen = onOpen
@@ -50,34 +57,28 @@ struct MapPage: View {
     }
 
     private func page(_ picture: MapPicture) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(session.title)
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(Palette.text)
-                    .lineLimit(2)
-                    .accessibilityAddTraits(.isHeader)
-                Text(MapRow.count(picture.nodes.count)).font(.subheadline).foregroundStyle(Palette.muted)
-                if let problem = session.problem { Text(problem).font(.subheadline).foregroundStyle(Palette.red) }
-                ForEach(picture.notices, id: \.self) {
-                    Text($0).font(.subheadline).foregroundStyle(Palette.muted)
+        GeometryReader { proxy in
+            ZStack(alignment: .topLeading) {
+                if picture.nodes.isEmpty {
+                    ContentUnavailableView(
+                        "Nothing on this map yet", systemImage: LibrarySection.maps.symbol,
+                        description: Text("Choose what it shows to add notes, links or sites.")
+                    )
+                    .padding(.leading, panel ?? 0)
+                } else {
+                    MapCanvasView(
+                        session: session, picture: picture,
+                        selected: Binding(get: { chosen?.id }, set: { selected = $0 }), fits: fits,
+                        covered: covered(panel == nil ? EdgeInsets() : proxy.safeAreaInsets)
+                    ) {
+                        Task { await model.saveMoves(session) }
+                    }
+                    .ignoresSafeArea(.container, edges: panel == nil ? [] : .all)
+                    .padding(.top, Self.isNameOverMap ? 0 : headerHeight)
                 }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            if picture.nodes.isEmpty {
-                ContentUnavailableView(
-                    "Nothing on this map yet", systemImage: LibrarySection.maps.symbol,
-                    description: Text("Choose what it shows to add notes, links or sites."))
-            } else {
-                MapCanvasView(
-                    session: session, picture: picture,
-                    selected: Binding(get: { chosen?.id }, set: { selected = $0 }), fits: fits,
-                    covered: chosen == nil ? 0 : cardHeight
-                ) {
-                    Task { await model.saveMoves(session) }
-                }
-                .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(picture).background { heightReader { headerHeight = $0 } }
+                    Spacer(minLength: 0)
                     if let chosen {
                         MapItemCard(
                             item: chosen, site: model.sites.first { $0.id.uuidString == chosen.siteID }?.name,
@@ -85,16 +86,56 @@ struct MapPage: View {
                             onSelect: { selected = $0 },
                             onOpen: open, onClose: { selected = nil }
                         )
-                        .background {
-                            GeometryReader { proxy in
-                                Color.clear.onChange(of: proxy.size.height, initial: true) { cardHeight = $1 }
-                            }
-                        }
+                        .background { heightReader { cardHeight = $0 } }
                     }
                 }
+                .padding(.leading, panel ?? 0)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The map's name over the map.
+    private func header(_ picture: MapPicture) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(session.title)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
+            Text(MapRow.count(picture.nodes.count)).font(.subheadline).foregroundStyle(Palette.muted)
+            if let problem = session.problem { Text(problem).font(.subheadline).foregroundStyle(Palette.red) }
+            ForEach(picture.notices, id: \.self) {
+                Text($0).font(.subheadline).foregroundStyle(Palette.muted)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        // The map goes on behind it, and the words stay readable.
+        .background(Palette.page.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .allowsHitTesting(false)
+    }
+
+    /// On the Mac the name has its own space above the map.
+    private static var isNameOverMap: Bool {
+        #if os(macOS)
+            false
+        #else
+            true
+        #endif
+    }
+
+    private func covered(_ safe: EdgeInsets) -> EdgeInsets {
+        EdgeInsets(
+            top: safe.top + (Self.isNameOverMap ? headerHeight : 0), leading: safe.leading + (panel ?? 0),
+            bottom: safe.bottom + (chosen == nil ? 0 : cardHeight), trailing: safe.trailing)
+    }
+
+    private func heightReader(_ onChange: @escaping (CGFloat) -> Void) -> some View {
+        GeometryReader { proxy in
+            Color.clear.onChange(of: proxy.size.height, initial: true) { onChange($1) }
+        }
     }
 
     @ViewBuilder

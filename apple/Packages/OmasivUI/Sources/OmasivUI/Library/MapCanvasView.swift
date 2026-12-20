@@ -13,12 +13,14 @@ struct MapCanvasView: View {
     @Binding var selected: String?
     /// Each new number shows the whole map again.
     let fits: Int
-    /// How much of the bottom is under the open item's card.
-    let covered: CGFloat
+    /// How much of each side is under something else: the bar, the list, the title and the open item's card.
+    let covered: EdgeInsets
     let onMoved: () -> Void
 
     @State private var camera = MapCamera()
     @State private var size = CGSize.zero
+    /// Until the user moves the map, it shows everything, also when the space changes.
+    @State private var isMoved = false
     @State private var touch: Touch?
     /// How far the fingers have zoomed, and where they started. A pinch that the system stopped has no end.
     @State private var pinch = (start: CGPoint.zero, magnification: CGFloat(1))
@@ -58,7 +60,7 @@ struct MapCanvasView: View {
             .contentShape(Rectangle())
             .gesture(press.simultaneously(with: magnify))
             #if os(macOS)
-                .background(ScrollReader(onScroll: scroll))
+                .background(ScrollReader(covered: covered, onScroll: scroll))
             #endif
             .background {
                 GeometryReader { proxy in
@@ -66,9 +68,15 @@ struct MapCanvasView: View {
                 }
             }
             .clipped()
-            .onChange(of: fits) { fit() }
-            .onChange(of: selected) { reveal() }
-            .onChange(of: covered) { reveal() }
+            .onChange(of: fits) {
+                isMoved = false
+                fit()
+            }
+            .onChange(of: selected) {
+                isMoved = true
+                reveal()
+            }
+            .onChange(of: covered) { if isMoved { reveal() } else { fit() } }
             .task(id: holding) {
                 guard holding != nil else { return }
                 try? await Task.sleep(for: .milliseconds(300))
@@ -85,7 +93,7 @@ struct MapCanvasView: View {
         guard new.width > 0, new.height > 0 else { return }
         let old = size
         size = new
-        if old == .zero {
+        if !isMoved {
             fit()
         } else {
             camera.pan(CGSize(width: (new.width - old.width) / 2, height: (new.height - old.height) / 2))
@@ -93,19 +101,24 @@ struct MapCanvasView: View {
     }
 
     private func fit() {
-        camera = .fitting(picture.order.compactMap { session.place($0) }, in: size)
+        camera = .fitting(picture.order.compactMap { session.place($0) }, in: shown)
+    }
+
+    /// The part that nothing covers.
+    private var shown: CGRect {
+        CGRect(
+            x: covered.leading, y: covered.top, width: max(size.width - covered.leading - covered.trailing, 0),
+            height: max(size.height - covered.top - covered.bottom, 0))
     }
 
     private func reveal() {
         guard let selected, let place = session.place(selected) else { return }
-        let side: CGFloat = 40
-        camera.reveal(
-            place,
-            in: CGRect(
-                x: side, y: side, width: size.width - 2 * side, height: size.height - covered - 2 * side))
+        let area = shown
+        camera.reveal(place, in: area.insetBy(dx: min(40, area.width / 2.5), dy: min(40, area.height / 2.5)))
     }
 
     private func scroll(_ by: CGSize, zooms: Bool, at point: CGPoint) {
+        isMoved = true
         if zooms { camera.zoom(exp(by.height * 0.01), around: point) } else { camera.pan(by) }
     }
 
@@ -149,6 +162,7 @@ struct MapCanvasView: View {
                     #endif
                 }
                 now.last = value.translation
+                isMoved = true
                 switch now.kind {
                 case .waiting: break
                 case .panning: camera.pan(by)
@@ -182,6 +196,7 @@ struct MapCanvasView: View {
             .onChanged { value in
                 // The fingers mean the map now, not the item under the first of them.
                 if touch?.kind != .panning { touch?.kind = .panning }
+                isMoved = true
                 let before = pinch.start == value.startLocation ? pinch.magnification : 1
                 camera.zoom(value.magnification / before, around: value.startLocation)
                 pinch = (value.startLocation, value.magnification)
@@ -323,14 +338,20 @@ private struct MapOutline: View, Equatable {
 #if os(macOS)
     /// Two fingers on a trackpad, or a wheel, move the map. With Command they zoom. SwiftUI gives a drawing no scroll events.
     private struct ScrollReader: NSViewRepresentable {
+        let covered: EdgeInsets
         let onScroll: (CGSize, Bool, CGPoint) -> Void
 
         func makeNSView(context: Context) -> Reader { Reader() }
-        func updateNSView(_ view: Reader, context: Context) { view.onScroll = onScroll }
+        func updateNSView(_ view: Reader, context: Context) {
+            view.onScroll = onScroll
+            view.leading = covered.leading
+        }
         static func dismantleNSView(_ view: Reader, coordinator: ()) { view.stop() }
 
         final class Reader: NSView {
             var onScroll: (CGSize, Bool, CGPoint) -> Void = { _, _, _ in }
+            /// How much of the left is under the list.
+            var leading: CGFloat = 0
             private var monitor: Any?
             override var isFlipped: Bool { true }
 
@@ -353,7 +374,7 @@ private struct MapOutline: View, Equatable {
                 guard let window, event.window === window, window.attachedSheet == nil, !isHiddenOrHasHiddenAncestor
                 else { return false }
                 let point = convert(event.locationInWindow, from: nil)
-                guard bounds.contains(point) else { return false }
+                guard bounds.contains(point), point.x >= leading else { return false }
                 // The card over the map scrolls itself.
                 if let hit = window.contentView?.hitTest(event.locationInWindow), hit.enclosingScrollView != nil {
                     return false

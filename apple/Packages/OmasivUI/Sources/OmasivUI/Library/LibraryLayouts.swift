@@ -1,4 +1,4 @@
-import CoreGraphics
+import SwiftUI
 
 /// The Library laid out through the registry (ADR 0105, 0132): the list beside the open item, or one column.
 enum LibraryLayoutScreen: LayoutScreen {
@@ -17,6 +17,11 @@ enum LibraryLayouts {
 
     /// The narrowest space that holds two columns. A Mac window can be wider than tall and still be too small.
     static let splitMinimum: CGFloat = 640
+
+    /// The width of the list's panel, with the gap before it.
+    static func panelWidth(_ shape: LayoutShape, total: CGFloat) -> CGFloat {
+        max((shape.primaryWidth(total: total) ?? 0) - AdaptiveScreen<EmptyView, EmptyView>.creaseGap / 2, 0)
+    }
 
     static func shape(target: LayoutTarget, size: CGSize) -> LayoutShape {
         guard size.width >= splitMinimum else { return .single }

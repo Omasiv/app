@@ -190,16 +190,17 @@ struct MapCamera: Equatable {
     }
 
     /// Shows every point. A few items are not made larger than they are drawn.
-    static func fitting(_ points: [CGPoint], in size: CGSize, margin: CGFloat = 60) -> MapCamera {
-        guard let first = points.first, size.width > 0, size.height > 0 else { return MapCamera() }
+    /// - Parameter area: the part of the screen that nothing covers.
+    static func fitting(_ points: [CGPoint], in area: CGRect, margin: CGFloat = 60) -> MapCamera {
+        guard let first = points.first, area.width > 0, area.height > 0 else { return MapCamera() }
         var box = CGRect(origin: first, size: .zero)
         for point in points { box = box.union(CGRect(origin: point, size: .zero)) }
-        let room = CGSize(width: max(size.width - 2 * margin, 40), height: max(size.height - 2 * margin, 40))
+        let room = CGSize(width: max(area.width - 2 * margin, 40), height: max(area.height - 2 * margin, 40))
         let fit = min(room.width / max(box.width, 1), room.height / max(box.height, 1), 1)
         let scale = max(fit, scales.lowerBound)
         return MapCamera(
             scale: scale,
-            origin: CGPoint(x: size.width / 2 - box.midX * scale, y: size.height / 2 - box.midY * scale))
+            origin: CGPoint(x: area.midX - box.midX * scale, y: area.midY - box.midY * scale))
     }
 }
 

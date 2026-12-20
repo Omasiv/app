@@ -148,3 +148,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0141](0141-maps-live-in-the-library.md) | Maps live in the Library | accepted | 2026-12-20 |
 | [0142](0142-maps-are-a-native-canvas-arranged-by-the-core.md) | Maps are a native canvas, arranged by the core | accepted | 2026-12-20 |
 | [0143](0143-a-map-can-show-the-posts-of-sites.md) | A map can show the posts of sites | accepted | 2026-12-20 |
+| [0144](0144-a-map-is-behind-the-library-panel.md) | On the iPad a map is behind the Library's panel | accepted | 2026-12-20 |

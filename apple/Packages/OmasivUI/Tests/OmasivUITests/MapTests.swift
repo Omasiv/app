@@ -182,15 +182,23 @@ struct MapPictureTests {
     @Test func theWholeMapFits() {
         let size = CGSize(width: 390, height: 600)
         let points = [CGPoint(x: -900, y: 50), CGPoint(x: 1400, y: 700), CGPoint(x: 0, y: -800)]
-        let camera = MapCamera.fitting(points, in: size)
+        let camera = MapCamera.fitting(points, in: CGRect(origin: .zero, size: size))
         for point in points { #expect(CGRect(origin: .zero, size: size).contains(camera.screen(point))) }
-        let one = MapCamera.fitting([CGPoint(x: 500, y: 500)], in: size)
+        let one = MapCamera.fitting([CGPoint(x: 500, y: 500)], in: CGRect(origin: .zero, size: size))
         #expect(one.scale == 1 && one.screen(CGPoint(x: 500, y: 500)) == CGPoint(x: 195, y: 300))
-        #expect(MapCamera.fitting([], in: size) == MapCamera())
+        #expect(MapCamera.fitting([], in: CGRect(origin: .zero, size: size)) == MapCamera())
+        let beside = CGRect(x: 300, y: 80, width: 500, height: 500)
+        let besidePanel = MapCamera.fitting(points, in: beside)
+        for point in points { #expect(beside.contains(besidePanel.screen(point)), "not under the list") }
 
         var moved = one
         moved.reveal(CGPoint(x: 500, y: 700), in: CGRect(x: 40, y: 40, width: 310, height: 300))
         #expect(moved.screen(CGPoint(x: 500, y: 700)) == CGPoint(x: 195, y: 340), "no further than it must")
+    }
+
+    @Test func theMapKnowsHowWideThePanelIs() {
+        #expect(LibraryLayouts.panelWidth(.split(.fraction(0.4)), total: 1000) == 384)
+        #expect(LibraryLayouts.panelWidth(.single, total: 1000) == 0)
     }
 
     @Test func aPressMeansTheNearestItem() {
@@ -361,7 +369,7 @@ struct MapSessionTests {
             let picture = try #require(session.picture)
             func canvas(_ width: CGFloat) -> some View {
                 MapCanvasView(
-                    session: session, picture: picture, selected: .constant(nil), fits: 0, covered: 0,
+                    session: session, picture: picture, selected: .constant(nil), fits: 0, covered: EdgeInsets(),
                     onMoved: {}
                 ).frame(width: width, height: 800)
             }

@@ -9,6 +9,8 @@ extension EnvironmentValues {
 struct ListPanel<Header: View, Content: View>: View {
     /// The panel fills the screen's corners, with the same gap at each outer side, and its corners follow the device's.
     let isAtScreenEdge: Bool
+    /// The keyboard is for the panel's own search. Only then does the panel make room for it.
+    var isSearching = false
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
 
@@ -27,8 +29,10 @@ struct ListPanel<Header: View, Content: View>: View {
         .clipShape(shape)
         .padding(.leading, Self.gap)
         .padding(.vertical, Self.gap)
-        // Only the device's own margins. The keyboard still makes the panel shorter.
-        .ignoresSafeArea(.container, edges: isAtScreenEdge ? [.top, .bottom, .leading] : [])
+        .ignoresSafeArea(.container, edges: isAtScreenEdge ? [.top, .leading] : [])
+        // At the bottom the gap is enough, also over the iPad's home indicator. The open note's keyboard does not move the panel.
+        // Both are in one step: the iPad can keep some of the keyboard's space after it closes, and the indicator's is then in it.
+        .ignoresSafeArea(isSearching ? .container : .all, edges: .bottom)
     }
 
     private var shape: AnyShape {
@@ -48,6 +52,7 @@ struct ListPanel<Header: View, Content: View>: View {
 struct PanelSearchField: View {
     let prompt: String
     @Binding var text: String
+    let isFocused: FocusState<Bool>.Binding
 
     var body: some View {
         HStack(spacing: 8) {
@@ -56,6 +61,7 @@ struct PanelSearchField: View {
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .foregroundStyle(Palette.text)
+                .focused(isFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             if !text.isEmpty {
@@ -140,7 +146,10 @@ extension View {
 extension View {
     /// The bar over a panel and the page beside it. The open Duo shows its buttons in the side rail. The panel has the title and
     /// reaches the top of the screen, so the bar shows nothing else (ADR 0137).
-    func barBesidePanel(_ isOn: Bool = true) -> some View { modifier(BarBesidePanel(isOn: isOn)) }
+    /// - Parameter isTitleLarge: the bar keeps the title, as a page's header at its leading side, and needs no row for it.
+    func barBesidePanel(_ isOn: Bool = true, isTitleLarge: Bool = false) -> some View {
+        modifier(BarBesidePanel(isOn: isOn, isTitleLarge: isTitleLarge))
+    }
 
     /// The title of a page that has no header of its own. Beside a panel it is in the page, where the bar shows none.
     func pageTitle(_ title: String) -> some View { modifier(PageTitle(title: title)) }
@@ -148,11 +157,12 @@ extension View {
 
 private struct BarBesidePanel: ViewModifier {
     let isOn: Bool
+    let isTitleLarge: Bool
 
     func body(content: Content) -> some View {
         #if os(iOS)
             hidingTitle(content)
-                .navigationBarTitleDisplayMode(isOn ? .inline : .automatic)
+                .toolbarTitleDisplayMode(isOn ? .inline : isTitleLarge ? .inlineLarge : .automatic)
                 .toolbarBackground(isOn ? .hidden : .automatic, for: .navigationBar)
         #else
             content
