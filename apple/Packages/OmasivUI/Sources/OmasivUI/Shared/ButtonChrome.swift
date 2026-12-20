@@ -149,27 +149,3 @@ struct FilledPillLabel: View {
             .frame(maxWidth: isFullWidth ? .infinity : nil)
     }
 }
-
-/// A form's main action, under its groups and not on a card: at the trailing edge, or the full width of a compact screen.
-struct FormMainAction: View {
-    let title: String
-    var isEnabled = true
-    let action: () -> Void
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    private var isFullWidth: Bool { sizeClass == .compact }
-
-    var body: some View {
-        Section {
-            Button(action: action) {
-                FilledPillLabel(title: title, isFullWidth: isFullWidth)
-            }
-            .prominentPillStyle()
-            .controlSize(.large)
-            .disabled(!isEnabled)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        }
-    }
-}

@@ -8,15 +8,15 @@ struct DeployHostsView: View {
     let model: AppModel
     @Environment(\.layoutTarget) private var layoutTarget
     @State private var status = DeployTokenStatus()
-    /// The page a button opens. Rows on the phone are links of their own.
-    @State private var route: SettingsRoute?
+    /// The form a button opened.
+    @State private var form: SettingsForm?
 
     private var hasRowActions: Bool { layoutTarget == .mac || layoutTarget == .iPad }
 
     var body: some View {
         page
             .navigationTitle("Deploy hosts")
-            .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
+            .settingsFormSheet(model: model, form: $form)
             .removeTokenConfirmation(model: model, status: status) {}
             .task(id: KeyInputs(records: model.deployTokens, iCloudSync: model.iCloudSync)) {
                 await status.follow(model)
@@ -53,14 +53,14 @@ struct DeployHostsView: View {
                         RowWithActions {
                             DeployTokenSummary(row: row)
                         } actions: {
-                            DeployTokenActions(row: row, open: { route = $0 }, remove: { status.leaving = row })
+                            DeployTokenActions(row: row, open: { form = $0 }, remove: { status.leaving = row })
                         }
                     } else {
                         NavigationLink(value: SettingsRoute.deployToken(row.id)) { DeployTokenSummary(row: row) }
                     }
                 }
                 Button(section.rows.isEmpty ? "Connect \(section.host.title)" : "Add a token") {
-                    route = .addDeployToken(section.host)
+                    form = .addDeployToken(section.host)
                 }
                 .accessibilityLabel(
                     section.rows.isEmpty ? "Connect \(section.host.title)" : "Add a \(section.host.title) token")
@@ -82,7 +82,7 @@ struct DeployTokenPage: View {
     let id: UUID
     @Environment(\.dismiss) private var dismiss
     @State private var status = DeployTokenStatus()
-    @State private var route: SettingsRoute?
+    @State private var form: SettingsForm?
 
     private var row: DeployTokens.Row? {
         status.tokens(model).sections.flatMap(\.rows).first { $0.id == id }
@@ -90,7 +90,7 @@ struct DeployTokenPage: View {
 
     var body: some View {
         page
-            .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
+            .settingsFormSheet(model: model, form: $form)
             .removeTokenConfirmation(model: model, status: status) { dismiss() }
             .task(id: KeyInputs(records: model.deployTokens, iCloudSync: model.iCloudSync)) {
                 await status.follow(model)
@@ -112,7 +112,7 @@ struct DeployTokenPage: View {
                 }
                 .listRowBackground(Palette.sunk)
                 Section {
-                    DeployTokenActions(row: row, open: { route = $0 }, remove: { status.leaving = row })
+                    DeployTokenActions(row: row, open: { form = $0 }, remove: { status.leaving = row })
                 }
                 .listRowBackground(Palette.sunk)
             }
@@ -200,7 +200,7 @@ private struct DeployTokenSummary: View {
 
 private struct DeployTokenActions: View {
     let row: DeployTokens.Row
-    let open: (SettingsRoute) -> Void
+    let open: (SettingsForm) -> Void
     let remove: () -> Void
 
     var body: some View {

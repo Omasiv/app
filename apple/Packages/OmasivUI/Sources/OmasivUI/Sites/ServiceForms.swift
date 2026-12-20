@@ -96,17 +96,15 @@ private struct PastedSecretForm: View {
                 }
                 .listRowBackground(Palette.sunk)
             }
-
-            FormMainAction(
-                title: busy ? "Checking the \(word)…" : replacing == nil ? "Add account" : "Replace \(word)",
-                isEnabled: canSave
-            ) { Task { await save() } }
         }
         .settingsForm()
-        .navigationTitle(replacing.map { "Replace \($0.label)" } ?? "Add \(service.title)")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .formSheet(
+            title: replacing.map { "Replace \($0.label)" } ?? "Add \(service.title)",
+            state: FormSheetState(hasInput: ![endpoint, secret, label].allSatisfy(\.isEmpty), isSaving: busy),
+            height: .half,
+            action: FormSheetAction(
+                title: replacing == nil ? "Add" : "Replace", isEnabled: canSave, isRunning: busy
+            ) { Task { await save() } })
     }
 
     private func save() async {
@@ -159,6 +157,13 @@ private struct StorageForm: View {
             && (changing != nil || (!accessKey.trimmed.isEmpty && !secret.trimmed.isEmpty))
     }
 
+    private var hasInput: Bool {
+        let start =
+            changing.map { [$0.label, $0.address, $0.region] }
+            ?? ["", StorageProvider.r2.endpoint, StorageProvider.r2.region]
+        return [label, endpoint, region] != start || !accessKey.isEmpty || !secret.isEmpty
+    }
+
     var body: some View {
         Form {
             Section {
@@ -199,16 +204,14 @@ private struct StorageForm: View {
                         : "Leave both empty to keep the saved keys.")
             }
             .listRowBackground(Palette.sunk)
-
-            FormMainAction(title: changing == nil ? "Add storage" : "Save", isEnabled: canSave) {
-                Task { await save() }
-            }
         }
         .settingsForm()
-        .navigationTitle(changing.map { "Edit \($0.label)" } ?? "Add storage")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .formSheet(
+            title: changing.map { "Edit \($0.label)" } ?? "Add storage",
+            state: FormSheetState(hasInput: hasInput, isSaving: busy),
+            action: FormSheetAction(
+                title: changing == nil ? "Add" : "Save", isEnabled: canSave, isRunning: busy
+            ) { Task { await save() } })
     }
 
     private func field(
@@ -263,15 +266,15 @@ struct StorageTestView: View {
                 Text("Reads the first page of the bucket's list. Nothing is written.")
             }
             .listRowBackground(Palette.sunk)
-            FormMainAction(title: busy ? "Testing…" : "Test", isEnabled: !busy && !bucket.trimmed.isEmpty) {
-                Task { await test() }
-            }
         }
         .settingsForm()
-        .navigationTitle("Test \(storage.label)")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
+        // A test saves nothing, so it can be closed while it runs.
+        .formSheet(
+            title: "Test \(storage.label)", state: FormSheetState(hasInput: !bucket.isEmpty && result == nil),
+            height: .half, closeTitle: "Close",
+            action: FormSheetAction(title: "Test", isEnabled: !bucket.trimmed.isEmpty, isRunning: busy) {
+                Task { await test() }
+            })
     }
 
     private func test() async {

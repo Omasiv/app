@@ -12,16 +12,19 @@ struct TokenSignInView: View {
     var replacing: SyncedAccount?
     /// The layout the registry gives this screen for the target and orientation.
     var shape: LayoutShape = .single
-    let onCancel: () -> Void
+    /// Shown as a form sheet, whose bar has Cancel and the main action (ADR 0130).
+    var isSheet = false
+    var onCancel: () -> Void = {}
     let onSaved: (SyncedAccount) -> Void
 
     @State private var hostName = ""
     @State private var username = ""
     @State private var token = ""
     @State private var problem: String?
+    @State private var busy = false
 
     private var canSave: Bool {
-        !token.isEmpty && (replacing != nil || (!hostName.isEmpty && !username.isEmpty))
+        !busy && !token.isEmpty && (replacing != nil || (!hostName.isEmpty && !username.isEmpty))
     }
 
     /// The width of the form column: the full width on a compact screen, a centred column otherwise.
@@ -33,20 +36,62 @@ struct TokenSignInView: View {
         }
     }
 
+    private var explanation: String {
+        replacing == nil
+            ? "For a git host without a sign-in here. The token is kept in the keychain on this device, never in the site's files."
+            : "The account and its sites stay as they are. Create a new token on the host first."
+    }
+
     var body: some View {
+        if isSheet { sheet } else { screen }
+    }
+
+    private var sheet: some View {
+        Form {
+            Section {
+                if replacing == nil {
+                    LabeledContent("Host") {
+                        TextField("Host", text: $hostName, prompt: Text("git.example.com").foregroundStyle(.secondary))
+                            .labelsHidden()
+                            .plainEntry(url: true)
+                    }
+                    LabeledContent("Username") {
+                        TextField("Username", text: $username, prompt: Text("Required").foregroundStyle(.secondary))
+                            .labelsHidden()
+                            .plainEntry()
+                    }
+                }
+                LabeledContent("Access token") {
+                    SecureField("Access token", text: $token, prompt: Text("Required").foregroundStyle(.secondary))
+                        .labelsHidden()
+                        .plainEntry()
+                }
+                if let problem { Text(problem).foregroundStyle(Palette.red) }
+            } footer: {
+                Text(explanation)
+            }
+            .listRowBackground(Palette.sunk)
+        }
+        .settingsForm()
+        .formSheet(
+            title: replacing.map { "Replace the token for \($0.label)" } ?? "Add host with a token",
+            state: FormSheetState(hasInput: ![hostName, username, token].allSatisfy(\.isEmpty), isSaving: busy),
+            height: .half,
+            action: FormSheetAction(title: replacing == nil ? "Add" : "Replace", isEnabled: canSave, isRunning: busy) {
+                Task { await save() }
+            })
+    }
+
+    private var screen: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(replacing.map { "Replace the token for \($0.label)" } ?? "Use an access token")
                         .font(.title2.weight(.bold))
                         .foregroundStyle(Palette.text)
-                    Text(
-                        replacing == nil
-                            ? "For a git host without a sign-in here. The token is kept in the keychain on this device, never in the site's files."
-                            : "The account and its sites stay as they are. Create a new token on the host first."
-                    )
-                    .font(.body)
-                    .foregroundStyle(Palette.muted)
+                    Text(explanation)
+                        .font(.body)
+                        .foregroundStyle(Palette.muted)
                 }
                 fields
                 if let problem {
@@ -105,6 +150,9 @@ struct TokenSignInView: View {
 
     private func save() async {
         let host = hostName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        busy = true
+        problem = nil
+        defer { busy = false }
         do {
             if let replacing {
                 try await model.replaceToken(token, for: replacing)

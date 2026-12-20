@@ -7,8 +7,8 @@ import SwiftUI
 public struct AddSiteView: View {
     let model: AppModel
     var onAdded: (() -> Void)?
-    /// Set when shown in a sheet, so the footer offers Cancel. Nil in onboarding, where there is nothing to cancel to.
-    var onCancel: (() -> Void)?
+    /// Shown as a form sheet, whose bar has Cancel and the main action (ADR 0130). Onboarding has nothing to cancel to.
+    let isSheet: Bool
 
     /// The account the repositories are listed for, once the user or the caller has chosen one.
     @State private var account: UUID?
@@ -26,6 +26,8 @@ public struct AddSiteView: View {
     @State private var progress: SyncProgress?
     @State private var problem: String?
     @State private var busy = false
+    /// The sheet was closed while its site was being added. It must not close one that was opened since.
+    @State private var isClosed = false
     /// Which field has the keyboard, so Done can dismiss it.
     @FocusState private var focus: Field?
 
@@ -41,13 +43,13 @@ public struct AddSiteView: View {
 
     /// - Parameter account: the account that was just signed in. Nil uses the one most sites use.
     public init(
-        model: AppModel, account: UUID? = nil, onAdded: (() -> Void)? = nil, onCancel: (() -> Void)? = nil,
+        model: AppModel, account: UUID? = nil, onAdded: (() -> Void)? = nil, isSheet: Bool = false,
         shape: LayoutShape = .single
     ) {
         self.model = model
         _account = State(initialValue: account)
         self.onAdded = onAdded
-        self.onCancel = onCancel
+        self.isSheet = isSheet
         self.shape = shape
     }
 
@@ -59,7 +61,31 @@ public struct AddSiteView: View {
         choice == Self.typedAddress ? address.trimmingCharacters(in: .whitespacesAndNewlines) : choice
     }
 
+    /// Typing an address is chosen for the user when there is no list, so it is not input by itself.
+    private var hasInput: Bool {
+        busy || !(choice.isEmpty || choice == Self.typedAddress)
+            || ![address, name, liveAddress].allSatisfy(\.isEmpty)
+    }
+
     public var body: some View {
+        if isSheet {
+            screen
+                .background(Palette.page.ignoresSafeArea())
+                // A clone cannot be stopped and may take minutes, so the sheet can be closed while it goes on.
+                .formSheet(
+                    title: "Add site", state: FormSheetState(hasInput: hasInput),
+                    closeTitle: busy ? "Close" : "Cancel",
+                    action: FormSheetAction(title: "Add", isEnabled: !chosenURL.isEmpty, isRunning: busy) {
+                        Task { await add() }
+                    }
+                )
+                .onDisappear { isClosed = true }
+        } else {
+            screen
+        }
+    }
+
+    private var screen: some View {
         VStack(spacing: 0) {
             switch shape {
             case .split:
@@ -107,14 +133,15 @@ public struct AddSiteView: View {
                     } footer: {
                         repositoryFooter
                     }
-                    siteSection
+                    // Beside the repository, so that a failure is in view on a phone.
                     progressAndProblem
+                    siteSection
                 }
             )
             .frame(maxWidth: 560)
             .padding(.top, 8)
 
-            actions
+            if !isSheet { actions }
         }
     }
 
@@ -300,11 +327,6 @@ public struct AddSiteView: View {
                 .keyboardShortcut(.defaultAction)
                 .prominentPillStyle()
                 .disabled(chosenURL.isEmpty || busy)
-                if let onCancel {
-                    Button("Cancel", action: onCancel)
-                        .keyboardShortcut(.cancelAction)
-                        .buttonStyle(.borderless)
-                }
             }
             .controlSize(.large)
             .padding(.horizontal, 24)
@@ -312,12 +334,6 @@ public struct AddSiteView: View {
         #else
             HStack {
                 Spacer()
-                if let onCancel {
-                    Button("Cancel", action: onCancel)
-                        .keyboardShortcut(.cancelAction)
-                        .pillStyle()
-                        .controlSize(.large)
-                }
                 Button {
                     Task { await add() }
                 } label: {
@@ -406,7 +422,7 @@ public struct AddSiteView: View {
             ) { p in
                 Task { @MainActor in progress = p }
             }
-            onAdded?()
+            if !isClosed { onAdded?() }
         } catch {
             problem = AppModel.describe(error)
         }

@@ -336,9 +336,7 @@ public struct SitesHome: View {
     private func withSheets<V: View>(_ content: V) -> some View {
         content
             .sheet(isPresented: $adding) {
-                NavigationStack {
-                    AddSiteView(model: model, onAdded: { adding = false }, onCancel: { adding = false })
-                }
+                AddSiteView(model: model, onAdded: { adding = false }, isSheet: true)
             }
 
     }

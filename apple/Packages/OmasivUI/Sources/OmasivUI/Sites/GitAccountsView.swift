@@ -8,8 +8,8 @@ struct GitAccountsView: View {
     let model: AppModel
     @Environment(\.layoutTarget) private var layoutTarget
     @State private var status = GitAccountStatus()
-    /// The page a button opens. Rows on the phone are links of their own.
-    @State private var route: SettingsRoute?
+    /// The form a button opened.
+    @State private var form: SettingsForm?
 
     private var rows: [GitAccounts.Row] { status.rows(model) }
     private var hasRowActions: Bool { layoutTarget == .mac || layoutTarget == .iPad }
@@ -17,12 +17,16 @@ struct GitAccountsView: View {
     var body: some View {
         page
             .navigationTitle("Git accounts")
-            .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
+            .settingsFormSheet(model: model, form: $form)
             .signOutConfirmation(model: model, status: status) {}
             .task(id: KeyInputs(records: model.accounts, iCloudSync: model.iCloudSync)) {
                 await status.follow(model)
             }
             .onDisappear { model.dismissAccountNote() }
+            .onChange(of: form) { _, opened in
+                // The note is about the last sign-in, and a new form starts another.
+                if opened != nil { model.dismissAccountNote() }
+            }
     }
 
     @ViewBuilder
@@ -39,9 +43,9 @@ struct GitAccountsView: View {
                         ToolbarItem(placement: .primaryAction) {
                             Menu {
                                 ForEach(SignInHost.allCases) { host in
-                                    Button("Add \(host.label) account") { route = .signIn(host, again: nil) }
+                                    Button("Add \(host.label) account") { form = .signIn(host, again: nil) }
                                 }
-                                Button("Add host with a token") { route = .token(replacing: nil) }
+                                Button("Add host with a token") { form = .token(replacing: nil) }
                             } label: {
                                 Label("Add an account", systemImage: "plus")
                             }
@@ -66,7 +70,7 @@ struct GitAccountsView: View {
                         RowWithActions {
                             AccountSummary(row: row)
                         } actions: {
-                            SignInActions(row: row, open: { route = $0 }, signOut: { status.leaving = row })
+                            SignInActions(row: row, open: { form = $0 }, signOut: { status.leaving = row })
                         }
                     } else {
                         NavigationLink(value: SettingsRoute.account(row.id)) { AccountSummary(row: row) }
@@ -83,9 +87,9 @@ struct GitAccountsView: View {
             Section {
                 WrappingButtons {
                     ForEach(SignInHost.allCases) { host in
-                        Button("Add \(host.label) account") { route = .signIn(host, again: nil) }
+                        Button("Add \(host.label) account") { form = .signIn(host, again: nil) }
                     }
-                    Button("Add host with a token") { route = .token(replacing: nil) }
+                    Button("Add host with a token") { form = .token(replacing: nil) }
                 }
                 .pillStyle()
                 .listRowInsets(EdgeInsets())
@@ -101,7 +105,7 @@ struct GitAccountsView: View {
                 RowWithActions {
                     IdentitySummary(row: row)
                 } actions: {
-                    Button("Edit") { route = .identity(row.id) }
+                    Button("Edit") { form = .identity(row.id) }
                         .accessibilityLabel("Edit \(row.account.label)")
                 }
                 .listRowBackground(Palette.sunk)
@@ -120,18 +124,22 @@ struct GitAccountPage: View {
     let id: UUID
     @Environment(\.dismiss) private var dismiss
     @State private var status = GitAccountStatus()
-    @State private var route: SettingsRoute?
+    @State private var form: SettingsForm?
 
     private var row: GitAccounts.Row? { status.rows(model).first { $0.id == id } }
 
     var body: some View {
         page
-            .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
+            .settingsFormSheet(model: model, form: $form)
             .signOutConfirmation(model: model, status: status) { dismiss() }
             .task(id: KeyInputs(records: model.accounts, iCloudSync: model.iCloudSync)) {
                 await status.follow(model, only: id)
             }
             .onDisappear { model.dismissAccountNote() }
+            .onChange(of: form) { _, opened in
+                // The note is about the last sign-in, and a new form starts another.
+                if opened != nil { model.dismissAccountNote() }
+            }
     }
 
     @ViewBuilder
@@ -144,10 +152,10 @@ struct GitAccountPage: View {
                         .listRowBackground(Palette.sunk)
                 }
                 Section {
-                    SignInActions(row: row, open: { route = $0 }, signOut: { status.leaving = row })
+                    SignInActions(row: row, open: { form = $0 }, signOut: { status.leaving = row })
                         .listRowBackground(Palette.sunk)
                 }
-                IdentityFields(model: model, account: row.account, uses: row.identityUses) {}
+                identity(row)
             }
             .settingsForm()
             .navigationTitle(row.account.label)
@@ -160,27 +168,26 @@ struct GitAccountPage: View {
                 .background(Palette.page.ignoresSafeArea())
         }
     }
-}
 
-/// The page that edits one identity on the Mac and the iPad.
-struct IdentityPage: View {
-    let model: AppModel
-    let id: UUID
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        Form {
-            if let account = model.accounts.first(where: { $0.id == id }) {
-                IdentityFields(model: model, account: account, uses: nil) { dismiss() }
-            } else {
-                Text("This account is signed out.")
-                    .foregroundStyle(Palette.muted)
-                    .listRowBackground(Palette.sunk)
+    private func identity(_ row: GitAccounts.Row) -> some View {
+        Section {
+            Group {
+                LabeledContent("Label", value: row.account.label)
+                LabeledContent("Commit author name", value: orDefault(row.account.authorName))
+                LabeledContent("Commit author email", value: orDefault(row.account.authorEmail))
+                LabeledContent("Used for", value: row.identityUses)
+                Button("Edit") { form = .identity(row.id) }
+                    .accessibilityLabel("Edit the git identity")
             }
+            .listRowBackground(Palette.sunk)
+        } header: {
+            Text("Git identity")
+        } footer: {
+            Text("The name and email on commits the app makes.")
         }
-        .settingsForm()
-        .navigationTitle("Edit identity")
     }
+
+    private func orDefault(_ text: String) -> String { text.isEmpty ? "Host default" : text }
 }
 
 /// What this device and the hosts say about the accounts, and the sign-out the user has been asked to confirm.
@@ -346,7 +353,7 @@ private struct AccountPicture: View {
 /// Renew or replace the sign-in, and sign out. They are buttons side by side on a row, and rows on the phone's page.
 private struct SignInActions: View {
     let row: GitAccounts.Row
-    let open: (SettingsRoute) -> Void
+    let open: (SettingsForm) -> Void
     let signOut: () -> Void
 
     var body: some View {
@@ -372,12 +379,10 @@ extension GitAccounts.Row {
     }
 }
 
-/// The fields for an account's label and the author of its commits.
-private struct IdentityFields: View {
+/// Edits an account's label and the author of its commits.
+struct IdentityForm: View {
     let model: AppModel
     let account: SyncedAccount
-    /// The sites the identity covers, where the page does not say it elsewhere.
-    let uses: String?
     let onSaved: () -> Void
 
     @State private var label: String
@@ -386,10 +391,9 @@ private struct IdentityFields: View {
     @State private var problem: String?
     @State private var busy = false
 
-    init(model: AppModel, account: SyncedAccount, uses: String?, onSaved: @escaping () -> Void) {
+    init(model: AppModel, account: SyncedAccount, onSaved: @escaping () -> Void) {
         self.model = model
         self.account = account
-        self.uses = uses
         self.onSaved = onSaved
         _label = State(initialValue: account.label)
         _authorName = State(initialValue: account.authorName)
@@ -401,8 +405,8 @@ private struct IdentityFields: View {
     }
 
     var body: some View {
-        Section {
-            Group {
+        Form {
+            Section {
                 LabeledContent("Label") {
                     TextField("Label", text: $label, prompt: Text("Required").foregroundStyle(.secondary))
                         .labelsHidden()
@@ -425,19 +429,18 @@ private struct IdentityFields: View {
                         .keyboardType(.emailAddress)
                     #endif
                 }
-                if let uses { LabeledContent("Used for", value: uses) }
                 if let problem { Text(problem).foregroundStyle(Palette.red) }
+            } footer: {
+                Text("The name and email on commits the app makes.")
             }
             .listRowBackground(Palette.sunk)
-        } header: {
-            Text("Git identity")
-        } footer: {
-            Text("The name and email on commits the app makes.")
         }
-        FormMainAction(
-            title: busy ? "Saving…" : "Save",
-            isEnabled: !busy && isChanged && !label.trimmingCharacters(in: .whitespaces).isEmpty
-        ) { Task { await save() } }
+        .settingsForm()
+        .formSheet(
+            title: "Edit identity", state: FormSheetState(hasInput: isChanged, isSaving: busy), height: .half,
+            action: FormSheetAction(
+                title: "Save", isEnabled: isChanged && !label.trimmed.isEmpty, isRunning: busy
+            ) { Task { await save() } })
     }
 
     private func save() async {

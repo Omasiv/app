@@ -36,15 +36,15 @@ struct ServicePage: View {
     let service: Service
     @Environment(\.layoutTarget) private var layoutTarget
     @State private var status = ServiceStatus()
-    /// The page a button opens. Rows on the phone are links of their own.
-    @State private var route: SettingsRoute?
+    /// The form a button opened.
+    @State private var form: SettingsForm?
 
     private var hasRowActions: Bool { layoutTarget == .mac || layoutTarget == .iPad }
 
     var body: some View {
         page
             .navigationTitle(service.title)
-            .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
+            .settingsFormSheet(model: model, form: $form)
             .removeServiceConfirmation(model: model, status: status) {}
             .task(id: ServiceStatus.Inputs(model)) { await status.follow(model) }
     }
@@ -75,13 +75,13 @@ struct ServicePage: View {
                     RowWithActions {
                         ServiceAccountSummary(row: row)
                     } actions: {
-                        ServiceAccountActions(row: row, open: { route = $0 }, remove: { status.leaving = row })
+                        ServiceAccountActions(row: row, open: { form = $0 }, remove: { status.leaving = row })
                     }
                 } else {
                     NavigationLink(value: SettingsRoute.serviceAccount(row.id)) { ServiceAccountSummary(row: row) }
                 }
             }
-            Button(service.addTitle) { route = .addService(service) }
+            Button(service.addTitle) { form = .addService(service) }
         } footer: {
             Text(service.about)
         }
@@ -95,7 +95,7 @@ struct ServiceAccountPage: View {
     let id: UUID
     @Environment(\.dismiss) private var dismiss
     @State private var status = ServiceStatus()
-    @State private var route: SettingsRoute?
+    @State private var form: SettingsForm?
 
     private var row: ServiceAccounts.Row? {
         guard let account = model.services.first(where: { $0.id == id }),
@@ -106,7 +106,7 @@ struct ServiceAccountPage: View {
 
     var body: some View {
         page
-            .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
+            .settingsFormSheet(model: model, form: $form)
             .removeServiceConfirmation(model: model, status: status) { dismiss() }
             .task(id: ServiceStatus.Inputs(model)) { await status.follow(model) }
     }
@@ -129,7 +129,7 @@ struct ServiceAccountPage: View {
                 }
                 .listRowBackground(Palette.sunk)
                 Section {
-                    ServiceAccountActions(row: row, open: { route = $0 }, remove: { status.leaving = row })
+                    ServiceAccountActions(row: row, open: { form = $0 }, remove: { status.leaving = row })
                 }
                 .listRowBackground(Palette.sunk)
             }
@@ -258,7 +258,7 @@ private struct ServiceAccountSummary: View {
 
 private struct ServiceAccountActions: View {
     let row: ServiceAccounts.Row
-    let open: (SettingsRoute) -> Void
+    let open: (SettingsForm) -> Void
     let remove: () -> Void
 
     var body: some View {

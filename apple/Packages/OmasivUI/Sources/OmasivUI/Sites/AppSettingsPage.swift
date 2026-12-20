@@ -50,28 +50,19 @@ public struct AppSettingsPage: View {
 }
 
 /// Where a settings row leads. Sign-in is a page too, so it comes back to the page it was opened from.
+/// The settings pages. A form that adds or edits is a `SettingsForm`, which opens over its page (ADR 0130).
 enum SettingsRoute: Hashable {
     case accounts
     /// One account's page, on the phone.
     case account(UUID)
-    /// One account's identity, on the Mac and the iPad.
-    case identity(UUID)
     case sync
-    /// `again` is the account the sign-in is meant to renew.
-    case signIn(SignInHost, again: UUID?)
-    case token(replacing: UUID?)
     case deployHosts
     /// One deploy token's page, on the phone.
     case deployToken(UUID)
-    case addDeployToken(DeployHost)
-    case replaceDeployToken(UUID)
     /// The accounts on one service (ADR 0128).
     case service(Service)
     /// One service account's page, on the phone.
     case serviceAccount(UUID)
-    case addService(Service)
-    case editService(UUID)
-    case testStorage(UUID)
     case appearance
     case about
 }
@@ -79,7 +70,6 @@ enum SettingsRoute: Hashable {
 struct SettingsRouteView: View {
     let model: AppModel
     let route: SettingsRoute
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         switch route {
@@ -87,22 +77,8 @@ struct SettingsRouteView: View {
             GitAccountsView(model: model)
         case .account(let id):
             GitAccountPage(model: model, id: id)
-        case .identity(let id):
-            IdentityPage(model: model, id: id)
         case .sync:
             SyncPage(model: model)
-        case .signIn(let host, let again):
-            DeviceSignInView(
-                model: model, host: host,
-                onSignedIn: { got in
-                    if let wanted = account(again) { model.noteSignIn(wanted: wanted, got: got) }
-                    dismiss()
-                }, onCancel: { dismiss() }
-            )
-            .navigationTitle("Sign In")
-        case .token(let replacing):
-            TokenSignInView(model: model, replacing: account(replacing), onCancel: { dismiss() }) { _ in dismiss() }
-                .navigationTitle("Access token")
         case .deployHosts:
             DeployHostsView(model: model)
         case .appearance:
@@ -111,45 +87,13 @@ struct SettingsRouteView: View {
             AboutPage()
         case .deployToken(let id):
             DeployTokenPage(model: model, id: id)
-        case .addDeployToken(let host):
-            DeployTokenForm(model: model, host: host) { _ in dismiss() }
-        case .replaceDeployToken(let id):
-            if let token = model.deployTokens.first(where: { $0.id == id }),
-                let host = DeployHost(rawValue: token.host)
-            {
-                DeployTokenForm(model: model, host: host, replacing: token) { _ in dismiss() }
-            } else {
-                ContentUnavailableView("This token was removed", systemImage: "paperplane")
-            }
         case .service(let service):
             ServicePage(model: model, service: service)
                 // Each service's page reads its own accounts, also when the sidebar goes from one to the next.
                 .id(service)
         case .serviceAccount(let id):
             ServiceAccountPage(model: model, id: id)
-        case .addService(let service):
-            ServiceForm(model: model, service: service) { dismiss() }
-        case .editService(let id):
-            if let account = serviceAccount(id), let service = Service(rawValue: account.service) {
-                ServiceForm(model: model, service: service, changing: account) { dismiss() }
-            } else {
-                RemovedAccountView()
-            }
-        case .testStorage(let id):
-            if let storage = serviceAccount(id) {
-                StorageTestView(model: model, storage: storage)
-            } else {
-                RemovedAccountView()
-            }
         }
-    }
-
-    private func serviceAccount(_ id: UUID) -> SyncedServiceAccount? {
-        model.services.first { $0.id == id }
-    }
-
-    private func account(_ id: UUID?) -> SyncedAccount? {
-        model.accounts.first { $0.id == id }
     }
 }
 

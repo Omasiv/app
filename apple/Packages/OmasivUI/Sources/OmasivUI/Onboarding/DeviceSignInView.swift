@@ -9,7 +9,9 @@ struct DeviceSignInView: View {
     let model: AppModel
     let host: SignInHost
     let onSignedIn: (SyncedAccount) -> Void
-    let onCancel: () -> Void
+    var onCancel: () -> Void = {}
+    /// Shown as a form sheet, whose bar has Cancel (ADR 0130).
+    var isSheet = false
     /// The layout the registry gives this screen for the target and orientation (ADR 0105).
     var shape: LayoutShape = .single
 
@@ -21,6 +23,20 @@ struct DeviceSignInView: View {
     @State private var copied = false
 
     var body: some View {
+        if isSheet {
+            screen
+                #if os(macOS)
+                    .frame(height: 420)
+                #endif
+                // Swiping the sheet away would throw out the code while the user is in the browser.
+                .formSheet(
+                    title: "Sign in to \(host.label)", state: FormSheetState(hasInput: device != nil && problem == nil))
+        } else {
+            screen
+        }
+    }
+
+    private var screen: some View {
         Group {
             if let problem {
                 failure(problem)
@@ -128,11 +144,18 @@ struct DeviceSignInView: View {
                     .foregroundStyle(.secondary)
             }
 
+            cancelButton
+        }
+        .controlSize(sizeClass == .compact ? .regular : .large)
+    }
+
+    @ViewBuilder
+    private var cancelButton: some View {
+        if !isSheet {
             Button("Cancel", action: onCancel)
                 .buttonStyle(.borderless)
                 .keyboardShortcut(.cancelAction)
         }
-        .controlSize(sizeClass == .compact ? .regular : .large)
     }
 
     /// The code is the one thing to read and type, so it is the strongest element. Copy sits under it.
@@ -182,9 +205,7 @@ struct DeviceSignInView: View {
                 }
                 .prominentPillStyle()
                 .keyboardShortcut(.defaultAction)
-                Button("Cancel", action: onCancel)
-                    .buttonStyle(.borderless)
-                    .keyboardShortcut(.cancelAction)
+                cancelButton
             }
             .controlSize(sizeClass == .compact ? .regular : .large)
             .frame(maxWidth: sizeClass == .compact ? .infinity : 440)

@@ -58,17 +58,15 @@ struct DeployTokenForm: View {
             .listRowBackground(Palette.sunk)
 
             if replacing == nil { optional }
-
-            FormMainAction(
-                title: busy ? "Checking the token…" : replacing == nil ? "Connect" : "Replace token",
-                isEnabled: !busy && !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ) { Task { await save() } }
         }
         .settingsForm()
-        .navigationTitle(replacing.map { "Replace \($0.label)" } ?? "Connect \(host.title)")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .formSheet(
+            title: replacing.map { "Replace \($0.label)" } ?? "Connect \(host.title)",
+            state: FormSheetState(hasInput: ![token, label, accountID].allSatisfy(\.isEmpty), isSaving: busy),
+            height: replacing == nil ? .full : .half,
+            action: FormSheetAction(
+                title: replacing == nil ? "Connect" : "Replace", isEnabled: !token.trimmed.isEmpty, isRunning: busy
+            ) { Task { await save() } })
     }
 
     private var optional: some View {

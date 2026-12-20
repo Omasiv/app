@@ -42,17 +42,15 @@ struct ServiceSignInView: View {
                     }
                 }
                 .listRowBackground(Palette.sunk)
-            } else if takesCode {
-                FormMainAction(title: "Finish", isEnabled: !code.trimmed.isEmpty) { signIn.submit(code: code) }
-            } else {
-                FormMainAction(title: "Sign in", isEnabled: !text.trimmed.isEmpty) { signIn.start(text) }
             }
         }
         .settingsForm()
-        .navigationTitle(signIn.again == nil ? "Add \(service.title)" : "Sign in again")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .formSheet(
+            title: signIn.again == nil ? "Add \(service.title)" : "Sign in again",
+            state: FormSheetState(
+                hasInput: isWaiting || takesCode || text != signIn.startText, isSaving: isSaving),
+            height: .half, action: action
+        )
         .onChange(of: signIn.phase) { _, phase in
             switch phase {
             case .done: onSaved()
@@ -61,6 +59,15 @@ struct ServiceSignInView: View {
             }
         }
         .onDisappear { signIn.cancel() }
+    }
+
+    private var action: FormSheetAction {
+        if takesCode {
+            return FormSheetAction(title: "Finish", isEnabled: !isWaiting && !code.trimmed.isEmpty) {
+                signIn.submit(code: code)
+            }
+        }
+        return FormSheetAction(title: "Sign in", isEnabled: !isWaiting && !text.trimmed.isEmpty) { signIn.start(text) }
     }
 
     private var accountEntry: some View {
@@ -98,7 +105,9 @@ struct ServiceSignInView: View {
             }
             failure
         } footer: {
-            Text("This server shows a code after you approve. Copy it and paste it here. In the browser, sign in to the account you want first.")
+            Text(
+                "This server shows a code after you approve. Copy it and paste it here. In the browser, sign in to the account you want first."
+            )
         }
         .listRowBackground(Palette.sunk)
     }

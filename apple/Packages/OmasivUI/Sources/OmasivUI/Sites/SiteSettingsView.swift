@@ -66,18 +66,10 @@ struct SiteSettingsView: View {
         }
         .task(id: ListRequest(token: chosenToken?.id, attempt: attempt)) { await listProjects() }
         .sheet(item: $connecting) { host in
-            NavigationStack {
-                DeployTokenForm(model: model, host: host) { saved in
-                    token = saved.id
-                    connecting = nil
-                }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { connecting = nil } }
-                }
+            DeployTokenForm(model: model, host: host) { saved in
+                token = saved.id
+                connecting = nil
             }
-            #if os(macOS)
-                .frame(minWidth: 460, minHeight: 420)
-            #endif
         }
     }
 
