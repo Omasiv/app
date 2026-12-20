@@ -1,0 +1,501 @@
+import OmasivKit
+import SwiftUI
+
+/// The posts of the feeds the user follows (ADR 0147, 0148). The list is beside the open post where there is room, and the post
+/// opens over the list elsewhere.
+struct ReaderView: View {
+    let model: AppModel
+    /// Whose posts are shown. The sidebar of the Mac and the iPad chooses it too.
+    @Binding var place: ReaderPlace
+
+    @State private var open: PostID?
+    @State private var isAdding = false
+    @State private var isMarkingAll = false
+    @State private var settingsForm: SettingsForm?
+    @State private var size = CGSize.zero
+    @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+
+    private var reader: ReaderModel { model.reader }
+    private var status: RepositoryStatus? { model.repositories[.reader] }
+    private var shape: LayoutShape { LibraryLayouts.shape(target: layoutTarget, size: size) }
+    private var isSplit: Bool {
+        if case .split = shape { return true }
+        return false
+    }
+    private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
+
+    var body: some View {
+        page
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.page.ignoresSafeArea())
+            .background {
+                GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
+            }
+            .navigationTitle(hasFeeds ? reader.title : "Reader")
+            .toolbar { tools }
+            .twoPaneBar(target: layoutTarget, isSplit: isSplit) { titleMenu }
+            #if os(iOS)
+                .modifier(TitleMenu(isOn: !isSplit && hasFeeds) { places })
+            #endif
+            .navigationDestination(
+                item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
+            ) { post in
+                detail(post)
+                    .background(Palette.page.ignoresSafeArea())
+                    #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                    #endif
+            }
+            .sheet(isPresented: $isAdding) { AddFeedForm(reader: reader) { added() } }
+            .settingsFormSheet(model: model, form: $settingsForm)
+            .confirmationDialog(
+                "Mark everything in \u{201C}\(reader.title)\u{201D} read?", isPresented: $isMarkingAll,
+                titleVisibility: .visible
+            ) {
+                Button("Mark all read") { Task { await reader.markAllRead() } }
+                Button("Cancel", role: .cancel) {}
+            }
+            .task { await model.readRepository(.reader) }
+            .task(id: Shown(place: place, isSet: status?.isSet == true)) {
+                guard status?.isSet == true else { return }
+                await reader.show(place)
+                await reader.refreshIfOld()
+            }
+            .onChange(of: place) { open = nil }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active, status?.isSet == true { Task { await reader.refreshIfOld() } }
+            }
+            // A sync from another device can take the shown feed away.
+            .onChange(of: reader.feeds) { _, feeds in
+                if case .feed(let id) = place, let feeds, !feeds.contains(where: { $0.id == id }) {
+                    place = .everything
+                }
+                if case .folder(let name) = place, feeds != nil, !reader.folders.contains(name) { place = .everything }
+            }
+    }
+
+    private struct Shown: Equatable {
+        let place: ReaderPlace
+        let isSet: Bool
+    }
+
+    private var hasFeeds: Bool { reader.feeds?.isEmpty == false }
+
+    @ViewBuilder
+    private var page: some View {
+        if let status {
+            if !status.isSet {
+                RepositorySetupView(
+                    model: model, kind: .reader, status: status, symbol: "newspaper",
+                    text: "Follow blogs and news sites, and read their posts here."
+                ) { settingsForm = $0 }
+            } else if reader.feeds?.isEmpty == true {
+                noFeeds
+            } else {
+                panes.twoPaneEdges(target: layoutTarget, isSplit: isSplit)
+            }
+        } else if let problem = model.repositoryProblems[.reader] {
+            ContentUnavailableView(
+                "The Reader can't be read", systemImage: "exclamationmark.triangle", description: Text(problem))
+        } else {
+            ProgressView()
+        }
+    }
+
+    private var noFeeds: some View {
+        ContentUnavailableView {
+            Label("Follow your first feed", systemImage: "newspaper")
+        } description: {
+            Text("Enter the address of a blog or a news site. Its feed is found for you.")
+            if let problem = reader.problem { Text(problem).foregroundStyle(Palette.red) }
+        } actions: {
+            Button("Add a feed") { isAdding = true }.pillStyle()
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { syncLine }
+    }
+
+    private var panes: some View {
+        AdaptiveScreen(shape: shape) {
+            if isSplit {
+                ListPanel(isAtScreenEdge: isOpenDuo) {
+                    if isOpenDuo {
+                        HStack(spacing: 10) {
+                            titleMenu
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(Palette.text)
+                                .lineLimit(1)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 0)
+                            PageButtons {
+                                addButton
+                                moreMenu
+                            }
+                        }
+                    }
+                } content: {
+                    list
+                }
+            } else {
+                list
+            }
+        } secondary: {
+            if let open {
+                detail(open)
+            } else {
+                ContentUnavailableView(
+                    "Choose a post", systemImage: "newspaper", description: Text("The one you open shows here."))
+            }
+        }
+    }
+
+    private func detail(_ post: PostID) -> some View {
+        PostView(model: model, post: post).id(post)
+    }
+
+    // MARK: The list
+
+    private var list: some View {
+        List {
+            notices
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            if let posts = reader.posts {
+                ForEach(PostRow.days(posts) { reader.feed($0).map(ReaderModel.name) ?? "" }) { day in
+                    Section {
+                        ForEach(day.rows) { row($0) }
+                    } header: {
+                        Text(day.title)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.muted)
+                    }
+                }
+                if posts.isEmpty {
+                    nothing
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                } else if reader.total > posts.count {
+                    Text("These are the newest \(posts.count) of \(reader.total) posts.")
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.muted)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            } else if reader.problem == nil {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+        }
+        #if os(iOS)
+            .listStyle(.plain)
+            .refreshable { await reader.refresh() }
+        #else
+            .listStyle(.inset)
+        #endif
+        .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .bottom, spacing: 0) { syncLine }
+    }
+
+    @ViewBuilder
+    private var syncLine: some View {
+        if let line = LibrarySync(status, work: model.repositoryWork[.reader]) {
+            LibrarySyncLine(sync: line, name: "Reader") { Task { await sync() } }
+                .background(isSplit && hasFeeds ? Palette.sunk : Palette.page)
+                .overlay(alignment: .top) { Palette.line.frame(height: 1) }
+        }
+    }
+
+    @ViewBuilder
+    private var notices: some View {
+        if let problem = reader.problem { Text(problem).foregroundStyle(Palette.red) }
+        if let problem = model.repositoryProblems[.reader] { Text(problem).foregroundStyle(Palette.red) }
+        if model.repositoryConflicts[.reader] != nil {
+            Button("Some files changed on two devices. Choose versions") {
+                settingsForm = .repositoryConflicts(.reader)
+            }
+            .rowActionStyle()
+        }
+        if reader.isRefreshing {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Looking for new posts").foregroundStyle(Palette.muted)
+            }
+            .font(.subheadline)
+            .accessibilityElement(children: .combine)
+        } else if let note = failure {
+            Text(note).font(.subheadline).foregroundStyle(Palette.muted)
+        }
+    }
+
+    private var failure: String? {
+        let failing = reader.failing
+        guard let first = failing.first else { return nil }
+        if failing.count > 1 { return "\(failing.count) feeds could not be read the last time." }
+        return "\(ReaderModel.name(first)) could not be read: \(first.lastError)"
+    }
+
+    @ViewBuilder
+    private var nothing: some View {
+        if case .feed(let id) = place, reader.feed(id)?.supported == false {
+            ContentUnavailableView(
+                "Not read yet", systemImage: "newspaper",
+                description: Text("The Reader keeps this feed, but can't read this kind yet."))
+        } else if reader.showsRead {
+            ContentUnavailableView("No posts yet", systemImage: "newspaper")
+        } else {
+            ContentUnavailableView {
+                Label("All caught up", systemImage: "checkmark.circle")
+            } actions: {
+                Button("Show read posts") { show(place, showsRead: true) }.pillStyle()
+            }
+        }
+    }
+
+    private func row(_ row: PostRow) -> some View {
+        OpeningRow(isOpen: open == row.post, isSplit: isSplit, onOpen: { open = row.post }) {
+            HStack(alignment: .top, spacing: 10) {
+                Circle()
+                    .fill(row.isRead ? Color.clear : Palette.accent)
+                    .frame(width: 8, height: 8)
+                    .padding(.top, 6)
+                    .accessibilityLabel("Unread")
+                    .accessibilityHidden(row.isRead)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(row.title)
+                        .fontWeight(row.isRead ? .regular : .semibold)
+                        .foregroundStyle(row.isRead ? Palette.muted : Palette.text)
+                        .lineLimit(3)
+                    Text(row.details).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                    if !row.excerpt.isEmpty {
+                        Text(row.excerpt).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 0)
+                if let picture = row.picture { PostThumbnail(url: picture).opacity(row.isRead ? 0.6 : 1) }
+            }
+        }
+        .contextMenu {
+            markButton(row)
+            if let post = reader.posts?.first(where: { $0.id == row.id }), let url = SavedRow.webURL(post.url) {
+                Button("Open the page", systemImage: "safari") { openURL(url) }
+                Button("Copy link", systemImage: "link") { copyToPasteboard(post.url) }
+            }
+        }
+        .swipeActions(edge: .leading) { markButton(row).tint(Palette.neutralFill) }
+    }
+
+    private func markButton(_ row: PostRow) -> some View {
+        Button(
+            row.isRead ? "Mark as unread" : "Mark as read", systemImage: row.isRead ? "circle.fill" : "checkmark"
+        ) {
+            Task { await reader.setRead(row.post, !row.isRead) }
+        }
+    }
+
+    // MARK: Choosing
+
+    private func show(_ place: ReaderPlace, showsRead: Bool) {
+        open = nil
+        // The change of place reads the list by itself, with what is set here.
+        Task { await reader.show(place, showsRead: showsRead) }
+        self.place = place
+    }
+
+    private var titleMenu: some View {
+        Menu {
+            places
+        } label: {
+            HStack(spacing: 5) {
+                Text(hasFeeds ? reader.title : "Reader")
+                if hasFeeds {
+                    Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Palette.muted)
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .disabled(!hasFeeds)
+        .accessibilityHint("Chooses whose posts are shown")
+    }
+
+    @ViewBuilder
+    private var places: some View {
+        Section {
+            choice("Unread", symbol: "circle.fill", isOn: place == .everything && !reader.showsRead) {
+                show(.everything, showsRead: false)
+            }
+            choice("All posts", symbol: "tray.full", isOn: place == .everything && reader.showsRead) {
+                show(.everything, showsRead: true)
+            }
+        }
+        ForEach(reader.folders, id: \.self) { folder in
+            Menu {
+                choice("Everything in \(folder)", symbol: "folder", isOn: place == .folder(folder)) {
+                    place = .folder(folder)
+                }
+                ForEach(reader.feeds(in: folder), id: \.id) { feedChoice($0) }
+            } label: {
+                Label(counted(folder, .folder(folder)), systemImage: "folder")
+            }
+        }
+        Section {
+            ForEach(reader.feeds(in: ""), id: \.id) { feedChoice($0) }
+        }
+    }
+
+    private func feedChoice(_ feed: ReaderSource) -> some View {
+        choice(counted(ReaderModel.name(feed), .feed(feed.id)), symbol: nil, isOn: place == .feed(feed.id)) {
+            place = .feed(feed.id)
+        }
+    }
+
+    private func counted(_ name: String, _ place: ReaderPlace) -> String {
+        let unread = reader.unread(place)
+        return unread == 0 ? name : "\(name) (\(unread))"
+    }
+
+    private func choice(
+        _ title: String, symbol: String?, isOn: Bool, choose: @escaping () -> Void
+    ) -> some View {
+        Button(action: choose) {
+            if isOn {
+                Label(title, systemImage: "checkmark")
+            } else if let symbol {
+                Label(title, systemImage: symbol)
+            } else {
+                Text(title)
+            }
+        }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    // MARK: Buttons
+
+    @ToolbarContentBuilder
+    private var tools: some ToolbarContent {
+        if status?.isSet == true, !isOpenDuo || !hasFeeds {
+            ToolbarItemGroup(placement: .primaryAction) {
+                addButton
+                if hasFeeds { moreMenu }
+            }
+        }
+    }
+
+    private var addButton: some View {
+        Button {
+            isAdding = true
+        } label: {
+            Label("Add a feed", systemImage: "plus")
+        }
+        .help("Add a feed")
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
+                .keyboardShortcut("r")
+                .disabled(reader.isRefreshing)
+            Toggle(
+                "Show read posts", systemImage: "eye",
+                isOn: Binding(get: { reader.showsRead }, set: { show(place, showsRead: $0) }))
+            Divider()
+            Button("Mark all read", systemImage: "checkmark.circle") { isMarkingAll = true }
+                .disabled(reader.unread(place) == 0)
+        } label: {
+            Label("More actions", systemImage: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+    }
+
+    /// A new feed shows its posts with the others.
+    private func added() { if place != .everything { place = .everything } }
+
+    private func sync() async {
+        // A failure shows above the posts.
+        try? await model.syncRepository(.reader)
+        if model.repositoryConflicts[.reader] != nil { settingsForm = .repositoryConflicts(.reader) }
+    }
+}
+
+#if os(iOS)
+    /// The system's menu on the title in the bar, where the page has one column.
+    private struct TitleMenu<Items: View>: ViewModifier {
+        let isOn: Bool
+        @ViewBuilder let items: Items
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if isOn {
+                content.toolbarTitleDisplayMode(.inline).toolbarTitleMenu { items }
+            } else {
+                content
+            }
+        }
+    }
+#endif
+
+/// The first picture of a post. Nothing takes its place when it cannot be loaded.
+private struct PostThumbnail: View {
+    let url: URL
+    @State private var image: CGImage?
+    @State private var isGone = false
+
+    var body: some View {
+        if !isGone {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Palette.line)
+                .overlay {
+                    if let image { Image(decorative: image, scale: 1).resizable().scaledToFill() }
+                }
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .accessibilityHidden(true)
+                .task(id: url) {
+                    let found = try? await CopyPictures.shared.thumbnail(url)
+                    guard !Task.isCancelled else { return }
+                    image = found
+                    // One that is a pixel or two counts visits.
+                    isGone = found.map { min($0.width, $0.height) <= 2 } ?? true
+                }
+        }
+    }
+}
+
+/// The folders and feeds in the sidebar of the Mac and the iPad, while the Reader is open.
+struct ReaderSidebar<Tag: Hashable>: View {
+    let reader: ReaderModel
+    let tag: (ReaderPlace) -> Tag
+
+    var body: some View {
+        ForEach(reader.folders, id: \.self) { folder in
+            Section {
+                Label("All of \(folder)", systemImage: "folder")
+                    .badge(reader.unread(.folder(folder)))
+                    .tag(tag(.folder(folder)))
+                feeds(in: folder)
+            } header: {
+                Text(folder)
+            }
+        }
+        if !reader.feeds(in: "").isEmpty {
+            Section("Feeds") { feeds(in: "") }
+        }
+    }
+
+    private func feeds(in folder: String) -> some View {
+        ForEach(reader.feeds(in: folder), id: \.id) { feed in
+            Label {
+                Text(ReaderModel.name(feed)).lineLimit(1)
+            } icon: {
+                SiteBadge(name: ReaderModel.name(feed), size: 20)
+            }
+            .badge(Int(feed.unread))
+            .tag(tag(.feed(feed.id)))
+        }
+    }
+}

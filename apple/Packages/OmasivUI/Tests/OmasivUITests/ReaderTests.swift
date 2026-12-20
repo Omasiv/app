@@ -1,0 +1,242 @@
+import Foundation
+import OmasivKit
+import Testing
+
+@testable import OmasivUI
+
+func feed(
+    _ id: String, _ title: String = "", folder: String = "", unread: Int64 = 0, error: String = "",
+    supported: Bool = true, paused: Bool = false, readable: Bool = false
+) -> ReaderSource {
+    ReaderSource(
+        id: id, kind: "feed", url: "https://\(id).example/feed", title: title, siteUrl: "", folder: folder,
+        paused: paused,
+        readable: readable, supported: supported, unread: unread, lastFetch: "", lastError: error, errorStatus: 0,
+        movedTo: "")
+}
+
+func post(
+    _ id: String, _ feed: String = "a", title: String = "Title", at published: String = "2026-12-20T08:00:00Z",
+    url: String = "https://a.example/post", summary: String = "", content: String = "", comments: String = "",
+    image: String = "", read: Bool = false
+) -> ReaderItem {
+    ReaderItem(
+        id: id, sourceId: feed, title: title, url: url, author: "", published: published, summary: summary,
+        content: content, comments: comments, tags: [], image: image, read: read)
+}
+
+actor FakeReader: ReaderKeeper {
+    var sources: [ReaderSource] = []
+    var kept: [ReaderItem] = []
+    /// What the next refresh brings.
+    var arriving: [ReaderItem] = []
+    var found: [ReaderCandidate] = []
+    var refusal: OmasivError?
+    var thread: HNThread?
+    let gate = Gate()
+    private(set) var asked: [String] = []
+
+    func set(_ change: @Sendable (isolated FakeReader) -> Void) { change(self) }
+    private func ask(_ what: String) throws {
+        asked.append(what)
+        if let refusal { throw refusal }
+    }
+
+    func feeds() async throws -> [ReaderSource] {
+        sources.map { source in
+            let unread = kept.filter { $0.sourceId == source.id && !$0.read }.count
+            return feed(
+                source.id, source.title, folder: source.folder, unread: Int64(unread), error: source.lastError,
+                supported: source.supported, paused: source.paused, readable: source.readable)
+        }
+    }
+    func posts(_ query: ReaderPostQuery) async throws -> ReaderPostList {
+        if let refusal { throw refusal }
+        let chosen = sources.filter {
+            query.sourceId.isEmpty ? query.folder.isEmpty || $0.folder == query.folder : $0.id == query.sourceId
+        }.map(\.id)
+        let list = kept.filter { chosen.contains($0.sourceId) && !(query.unread && $0.read) }
+            .sorted { $0.published > $1.published }
+        return ReaderPostList(posts: list, total: Int64(list.count))
+    }
+    func post(_ id: String, feed: String) async throws -> ReaderItem {
+        guard let item = kept.first(where: { $0.id == id }) else {
+            throw OmasivError(code: "notFound", message: "gone")
+        }
+        return item
+    }
+    func setRead(_ ids: [String], feed: String, read: Bool) async throws {
+        try ask("\(read ? "read" : "unread") \(ids.joined(separator: " "))")
+        kept = kept.map { ids.contains($0.id) ? $0.marked(read) : $0 }
+    }
+    func markRead(_ query: ReaderPostQuery) async throws {
+        try ask("all read \(query.folder)\(query.sourceId)")
+        kept = kept.map { $0.marked(true) }
+    }
+    func refreshFeeds(_ ids: [String]) async throws {
+        try ask("refresh \(ids.joined(separator: " "))")
+        _ = await gate.pass()
+        kept += arriving
+        arriving = []
+    }
+    func article(_ url: String) async throws -> ReaderArticle {
+        try ask("article")
+        return ReaderArticle(url: url, title: "", byline: "", site: "", markdown: "The whole page")
+    }
+    func discussion(_ url: String) async throws -> HNThread {
+        guard let thread else { throw OmasivError(code: "network", message: "offline") }
+        return thread
+    }
+    func findFeeds(_ text: String) async throws -> [ReaderCandidate] {
+        try ask("find \(text)")
+        return found
+    }
+    func addFeed(_ found: ReaderCandidate) async throws -> ReaderSource {
+        try ask("add \(found.url)")
+        let added = feed("new", found.title)
+        sources.append(added)
+        return added
+    }
+}
+
+@Suite("The Reader")
+@MainActor
+struct ReaderTests {
+    private let fake = FakeReader()
+
+    private func reader(_ feeds: [ReaderSource], _ posts: [ReaderItem]) async -> ReaderModel {
+        await fake.set { ($0.sources, $0.kept) = (feeds, posts) }
+        let reader = ReaderModel(keeper: fake)
+        await reader.show(.everything)
+        return reader
+    }
+    private func ids(_ reader: ReaderModel) -> [String] { (reader.posts ?? []).map(\.id) }
+
+    @Test func itOpensOnUnreadPostsOfEveryFeed() async {
+        let reader = await reader(
+            [feed("a", "A"), feed("b", "B", folder: "Code"), feed("c", folder: "Code")],
+            [
+                post("1", at: "2026-12-19T08:00:00Z"), post("2", "b", at: "2026-12-20T08:00:00Z"),
+                post("3", "b", read: true),
+            ])
+        #expect(ids(reader) == ["2", "1"] && reader.title == "Unread" && reader.unread(.everything) == 2)
+        #expect(reader.folders == ["Code"] && reader.feeds(in: "Code").map(\.id) == ["b", "c"])
+        #expect(ReaderModel.name(feed("c")) == "c.example", "a feed without a title has its address")
+
+        await reader.show(.folder("Code"))
+        #expect(ids(reader) == ["2"] && reader.title == "Code" && reader.unread(.folder("Code")) == 1)
+        await reader.show(.feed("b"), showsRead: true)
+        #expect(Set(ids(reader)) == ["2", "3"] && reader.title == "B")
+        await reader.show(.everything)
+        #expect(reader.title == "All posts" && ids(reader).count == 3)
+    }
+
+    @Test func aPostThatWasReadStaysUntilTheListIsShownAgain() async {
+        let reader = await reader([feed("a")], [post("1"), post("2", at: "2026-12-19T08:00:00Z")])
+        await reader.setRead(PostID(post("2")), true)
+        #expect(ids(reader) == ["1", "2"] && reader.posts?[1].read == true && reader.unread(.everything) == 1)
+
+        // New posts come while the user reads, and nothing leaves.
+        await fake.set { $0.arriving = [post("3", at: "2026-12-20T09:00:00Z")] }
+        await reader.refreshIfOld()
+        #expect(ids(reader) == ["3", "1", "2"])
+        // Again at once: the feeds are not asked.
+        await reader.refreshIfOld()
+        #expect(await fake.asked.filter { $0.hasPrefix("refresh") }.count == 1)
+        // The user's own refresh asks, and takes what was read away.
+        await reader.refresh()
+        #expect(ids(reader) == ["3", "1"])
+        #expect(await fake.asked.filter { $0.hasPrefix("refresh") }.count == 2)
+    }
+
+    @Test func aMarkThatIsRefusedGoesBack() async {
+        let reader = await reader([feed("a")], [post("1")])
+        await fake.set { $0.refusal = OmasivError(code: "unknown", message: "The disk is full") }
+        await reader.setRead(PostID(post("1")), true)
+        #expect(reader.posts?.first?.read == false && reader.problem == "The disk is full")
+    }
+
+    @Test func aRefreshOfAFolderAsksItsFeedsOnly() async {
+        let feeds = [
+            feed("a"), feed("b", folder: "Code"), feed("c", folder: "Code", paused: true),
+            feed("d", folder: "Quiet", paused: true),
+        ]
+        let reader = await reader(feeds, [])
+        await reader.show(.folder("Code"))
+        await reader.refresh()
+        await reader.show(.feed("c"))
+        await reader.refresh()
+        // Every feed is asked when none is named, so this must not ask.
+        await reader.show(.folder("Quiet"))
+        await reader.refresh()
+        #expect(await fake.asked == ["refresh b", "refresh c"])
+    }
+
+    @Test func everythingInTheListIsMarkedRead() async {
+        let reader = await reader([feed("a")], [post("1"), post("2")])
+        await reader.markAllRead()
+        #expect(ids(reader).isEmpty && reader.unread(.everything) == 0)
+    }
+
+    @Test func aFeedThatFailsIsNamedAndOneThatCannotBeReadIsNot() async {
+        let reader = await reader([feed("a", error: "404"), feed("b", error: "later", supported: false)], [])
+        #expect(reader.failing.map(\.id) == ["a"])
+    }
+
+    @Test func aNewFeedShowsItsPosts() async throws {
+        let reader = await reader([], [])
+        await fake.set { $0.arriving = [post("1", "new")] }
+        try await reader.follow(ReaderCandidate(kind: "feed", url: "https://new.example/feed", title: "New"))
+        #expect(ids(reader) == ["1"] && reader.feeds?.map(\.title) == ["New"])
+        #expect(await fake.asked == ["add https://new.example/feed", "refresh new"])
+        #expect(AddFeedForm.describe(OmasivError(code: "notFound", message: "x")).hasPrefix("No feed"))
+    }
+
+    @Test func aSyncReadsTheReaderAgain() async throws {
+        let keeper = FakeKeeper()
+        await keeper.set { $0.kept[.reader] = RepositoryStatus(isSet: true, url: "https://github.com/u/r.git") }
+        let model = await Device(repositories: keeper, reader: fake).launch()
+        await model.readRepositories()
+        await fake.set { ($0.sources, $0.kept) = ([feed("a")], [post("1")]) }
+        try await model.syncRepository(.reader)
+        #expect(ids(model.reader) == ["1"])
+    }
+
+    @Test func theRowsSayWhatAPostIs() throws {
+        let now = try Date("2026-12-20T10:00:00Z", strategy: .iso8601)
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        func row(_ item: ReaderItem) -> PostRow {
+            PostRow(item, feed: "Blog", now: now, locale: Locale(identifier: "en_GB"), timeZone: utc)
+        }
+        let full = row(post("1", summary: "The start", image: "https://a.example/p.png"))
+        #expect(full.title == "Title" && full.excerpt == "The start" && full.picture != nil)
+        #expect(full.details.hasPrefix("Blog · 2"))
+        #expect(row(post("1", title: "", summary: "Short")).title == "Short")
+        #expect(row(post("1", title: "", summary: "Short")).excerpt.isEmpty, "it is the title already")
+        #expect(row(post("1", image: "file:///etc/passwd")).picture == nil)
+        #expect(row(post("1", at: "2026-12-18T09:05:00Z")).details == "Blog · 9:05")
+        #expect(row(post("1", at: "")).details == "Blog")
+
+        let days = PostRow.days(
+            [
+                post("5", at: "2027-03-01T00:00:00Z"), post("1"), post("2", at: "2026-12-19T09:00:00Z"),
+                post("3", at: "2026-12-01T09:00:00Z"), post("4", at: ""),
+            ], now: now, locale: Locale(identifier: "en_GB"), timeZone: utc
+        ) { _ in "Blog" }
+        #expect(days.map(\.title) == ["Today", "Yesterday", "1 Dec", "No date"])
+        #expect(days[0].rows.map(\.id) == ["5", "1"])
+    }
+
+    @Test func aPostKnowsItsPageAndItsDiscussion() {
+        let hn = "https://news.ycombinator.com/item?id=5"
+        let link = post("1", content: "Article URL: https://a.example", comments: hn)
+        #expect(PostText.body(link).isEmpty && PostText.page(link) != nil)
+        #expect(PostText.discussion(link)?.absoluteString == hn)
+        let ask = post("1", url: hn, content: "A question")
+        #expect(PostText.page(ask) == nil && PostText.discussion(ask) != nil && PostText.body(ask) == "A question")
+        #expect(PostText.discussion(post("1", comments: "https://lobste.rs/s/1")) == nil)
+        #expect(PostText.body(post("1", summary: "Only this")) == "Only this")
+        #expect(PostText.minutes("word").isEmpty)
+        #expect(PostText.minutes(String(repeating: "word ", count: 700)) == "3 min")
+    }
+}

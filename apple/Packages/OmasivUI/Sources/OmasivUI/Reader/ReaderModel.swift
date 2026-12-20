@@ -1,0 +1,216 @@
+import Foundation
+import Observation
+import OmasivKit
+
+/// Whose posts the Reader shows.
+enum ReaderPlace: Hashable {
+    case everything
+    case folder(String)
+    /// A feed, by its id.
+    case feed(String)
+}
+
+/// A post that is open. The core finds a post in its feed.
+struct PostID: Hashable {
+    let id: String
+    let feed: String
+
+    init(_ post: ReaderItem) { (id, feed) = (post.id, post.sourceId) }
+}
+
+/// The Reader's feeds and the list of posts (ADR 0147, 0148).
+@MainActor
+@Observable
+final class ReaderModel {
+    /// Nil until they have been read.
+    private(set) var feeds: [ReaderSource]?
+    private(set) var posts: [ReaderItem]?
+    /// How many posts the list has, with those that are too old to be in it.
+    private(set) var total = 0
+    private(set) var place = ReaderPlace.everything
+    /// The list has the read posts too.
+    private(set) var showsRead = false
+    private(set) var isRefreshing = false
+    var problem: String?
+
+    let keeper: any ReaderKeeper
+    private var lastRefresh: Date?
+    /// Goes up with each reading of the list, so that a slow one does not take the place of a newer one.
+    private var reading = 0
+
+    /// How old the posts may be when the Reader opens, before the feeds are asked again.
+    static let freshFor: TimeInterval = 15 * 60
+
+    init(keeper: any ReaderKeeper) { self.keeper = keeper }
+
+    // MARK: Names
+
+    var folders: [String] {
+        Array(Set((feeds ?? []).map(\.folder))).filter { !$0.isEmpty }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    func feeds(in folder: String) -> [ReaderSource] {
+        (feeds ?? []).filter { $0.folder == folder }
+            .sorted { Self.name($0).localizedStandardCompare(Self.name($1)) == .orderedAscending }
+    }
+
+    func feed(_ id: String) -> ReaderSource? { feeds?.first { $0.id == id } }
+
+    static func name(_ feed: ReaderSource) -> String {
+        feed.title.isEmpty ? URL(string: feed.url)?.host() ?? feed.url : feed.title
+    }
+
+    var title: String {
+        switch place {
+        case .everything: showsRead ? "All posts" : "Unread"
+        case .folder(let name): name
+        case .feed(let id): feed(id).map(Self.name) ?? "Reader"
+        }
+    }
+
+    func unread(_ place: ReaderPlace) -> Int {
+        Int(feeds(of: place).reduce(0) { $0 + $1.unread })
+    }
+
+    /// The feeds of the list that could not be read the last time. One that this build cannot read is not among them.
+    var failing: [ReaderSource] { feeds(of: place).filter { $0.supported && !$0.lastError.isEmpty } }
+
+    private func feeds(of place: ReaderPlace) -> [ReaderSource] {
+        switch place {
+        case .everything: feeds ?? []
+        case .folder(let name): (feeds ?? []).filter { $0.folder == name }
+        case .feed(let id): (feeds ?? []).filter { $0.id == id }
+        }
+    }
+
+    // MARK: The list
+
+    /// Shows another list, or the same one read again. Posts that were read leave a list of unread ones.
+    func show(_ place: ReaderPlace, showsRead: Bool? = nil) async {
+        let showsRead = showsRead ?? self.showsRead
+        if place != self.place || showsRead != self.showsRead { posts = nil }
+        self.place = place
+        self.showsRead = showsRead
+        await read(keepingRead: false)
+    }
+
+    /// - Parameter keepingRead: what was read since the list was shown stays in it, so that it does not jump under the user.
+    func read(keepingRead: Bool) async {
+        reading += 1
+        let mine = reading
+        let query = query
+        do {
+            async let found = keeper.posts(query)
+            async let feeds = keeper.feeds()
+            let (list, sources) = try await (found, feeds)
+            guard mine == reading else { return }
+            self.feeds = sources
+            let kept = keepingRead ? readPosts(missingFrom: list.posts, sources: sources) : []
+            posts = kept.isEmpty ? list.posts : (list.posts + kept).sorted { $0.published > $1.published }
+            total = Int(list.total) + kept.count
+            problem = nil
+        } catch {
+            guard mine == reading else { return }
+            problem = AppModel.describe(error)
+        }
+    }
+
+    private func readPosts(missingFrom list: [ReaderItem], sources: [ReaderSource]) -> [ReaderItem] {
+        let (here, followed) = (Set(list.map(\.id)), Set(sources.map(\.id)))
+        return (posts ?? []).filter { $0.read && !here.contains($0.id) && followed.contains($0.sourceId) }
+    }
+
+    private var query: ReaderPostQuery {
+        let (feed, folder) =
+            switch place {
+            case .everything: ("", "")
+            case .folder(let name): ("", name)
+            case .feed(let id): (id, "")
+            }
+        return ReaderPostQuery(sourceId: feed, folder: folder, unread: !showsRead, limit: 0)
+    }
+
+    // MARK: Read marks
+
+    /// Marks a post at once in the list, where it stays.
+    func setRead(_ post: PostID, _ read: Bool) async {
+        guard mark(post, read) != false else { return }
+        do {
+            try await keeper.setRead([post.id], feed: post.feed, read: read)
+            feeds = try await keeper.feeds()
+        } catch {
+            _ = mark(post, !read)
+            problem = AppModel.describe(error)
+        }
+    }
+
+    /// - Returns: whether it changed, or nil when the post is not in the list.
+    private func mark(_ post: PostID, _ read: Bool) -> Bool? {
+        guard let index = posts?.firstIndex(where: { $0.id == post.id }), let old = posts?[index] else { return nil }
+        guard old.read != read else { return false }
+        posts?[index] = old.marked(read)
+        return true
+    }
+
+    /// Marks everything in the list read, also what is too old to be shown.
+    func markAllRead() async {
+        do {
+            try await keeper.markRead(query)
+            await read(keepingRead: false)
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+
+    // MARK: New posts
+
+    /// Asks the feeds of the list for new posts.
+    func refresh() async {
+        let ids: [String]
+        switch place {
+        case .everything: ids = []
+        // The core asks every feed when none is named.
+        case .folder, .feed:
+            ids = feeds(of: place).filter { !$0.paused || place == .feed($0.id) }.map(\.id)
+            if ids.isEmpty { return await read(keepingRead: false) }
+        }
+        await refresh(ids, keepingRead: false)
+    }
+
+    /// Asks every feed that is due, unless that was done a short while ago.
+    func refreshIfOld(now: Date = Date()) async {
+        if let lastRefresh, now.timeIntervalSince(lastRefresh) < Self.freshFor { return }
+        lastRefresh = now
+        await refresh([], keepingRead: true)
+    }
+
+    private func refresh(_ ids: [String], keepingRead: Bool) async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        do {
+            try await keeper.refreshFeeds(ids)
+            if ids.isEmpty { lastRefresh = Date() }
+            await read(keepingRead: keepingRead)
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+
+    /// Follows a feed and gets its posts.
+    func follow(_ found: ReaderCandidate) async throws {
+        let added = try await keeper.addFeed(found)
+        // A feed that does not answer is followed all the same, and says so in the list.
+        if added.supported { try? await keeper.refreshFeeds([added.id]) }
+        await read(keepingRead: true)
+    }
+}
+
+extension ReaderItem {
+    func marked(_ read: Bool) -> ReaderItem {
+        ReaderItem(
+            id: id, sourceId: sourceId, title: title, url: url, author: author, published: published, summary: summary,
+            content: content, comments: comments, tags: tags, image: image, read: read)
+    }
+}

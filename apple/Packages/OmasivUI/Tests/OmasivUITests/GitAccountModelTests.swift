@@ -75,6 +75,7 @@ struct Device {
     var saved: (any SavedItemKeeper)?
     var notes: (any NoteKeeper)?
     var maps: any MapKeeper = FakeMaps()
+    var reader: any ReaderKeeper = FakeReader()
     var inbox: ShareInbox?
     var isOnline = true
 
@@ -93,7 +94,8 @@ struct Device {
         let model = AppModel(
             dataDir: dir, credentials: store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
             cloud: cloud, namespace: "test", deployHosts: deployHosts, services: services,
-            repositories: repositories, saved: saved, notes: notes, maps: maps, shareInbox: inbox,
+            repositories: repositories, saved: saved, notes: notes, maps: maps, reader: reader,
+            shareInbox: inbox,
             isOnline: { isOnline })
         await model.load()
         return model

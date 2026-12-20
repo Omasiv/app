@@ -152,3 +152,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0145](0145-a-map-is-edited-from-its-card.md) | A map is edited from its card | accepted | 2026-12-20 |
 | [0146](0146-a-map-is-exported-as-a-file.md) | A map is exported as a file | accepted | 2026-12-20 |
 | [0147](0147-the-reader-opens-on-posts-from-every-feed.md) | The Reader opens on the posts of every feed | accepted | 2026-12-20 |
+| [0148](0148-the-reader-screens.md) | The Reader's list and open post | accepted | 2026-12-20 |

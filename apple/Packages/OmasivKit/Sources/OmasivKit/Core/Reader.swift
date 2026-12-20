@@ -1,0 +1,93 @@
+import Foundation
+import OmasivCore
+
+/// Keeps the Reader's feeds and posts on this device (ADR 0066, 0147). The feeds are in the Reader's repository. The posts and
+/// what was read are only on this device.
+public protocol ReaderKeeper: Sendable {
+    /// The feeds, with how many unread posts each has.
+    func feeds() async throws -> [ReaderSource]
+    /// The posts of a list, newest first, without their text.
+    func posts(_ query: ReaderPostQuery) async throws -> ReaderPostList
+    /// A post with its text. "notFound" when it is no longer on this device.
+    func post(_ id: String, feed: String) async throws -> ReaderItem
+    func setRead(_ ids: [String], feed: String, read: Bool) async throws
+    /// Marks every post of a list's feeds read.
+    func markRead(_ query: ReaderPostQuery) async throws
+    /// Asks the feeds for new posts.
+    /// - Parameter ids: the feeds to ask. None asks every feed that is due.
+    func refreshFeeds(_ ids: [String]) async throws
+    /// The text of a web page, for a post that has only a summary.
+    func article(_ url: String) async throws -> ReaderArticle
+    /// The Hacker News discussion at an address.
+    func discussion(_ url: String) async throws -> HNThread
+    /// The feeds at what the user typed: a site, a feed or a handle.
+    func findFeeds(_ text: String) async throws -> [ReaderCandidate]
+    func addFeed(_ found: ReaderCandidate) async throws -> ReaderSource
+}
+
+extension SiteClient: ReaderKeeper {
+    public nonisolated func feeds() async throws -> [ReaderSource] {
+        let dir = repositoriesDir
+        return try await Self.readerCall { try CoreReply.value([ReaderSource].self, from: BridgeReaderSources(dir)) }
+    }
+
+    public nonisolated func posts(_ query: ReaderPostQuery) async throws -> ReaderPostList {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(query))
+        return try await Self.readerCall {
+            try CoreReply.value(ReaderPostList.self, from: BridgeReaderPosts(dir, json))
+        }
+    }
+
+    public nonisolated func post(_ id: String, feed: String) async throws -> ReaderItem {
+        let dir = repositoriesDir
+        return try await Self.readerCall { try CoreReply.value(ReaderItem.self, from: BridgeReaderPost(dir, feed, id)) }
+    }
+
+    public nonisolated func setRead(_ ids: [String], feed: String, read: Bool) async throws {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(ids))
+        try await Self.readerCall { try CoreReply.empty(BridgeReaderSetRead(dir, feed, json, read)) }
+    }
+
+    public nonisolated func markRead(_ query: ReaderPostQuery) async throws {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(query))
+        try await Self.readerCall { try CoreReply.empty(BridgeReaderMarkPostsRead(dir, json)) }
+    }
+
+    public nonisolated func refreshFeeds(_ ids: [String]) async throws {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(ids))
+        // What went wrong with a feed is kept with it.
+        _ = try await Self.readerCall {
+            try CoreReply.value([ReaderOutcome].self, from: BridgeReaderRefresh(dir, json))
+        }
+    }
+
+    public nonisolated func article(_ url: String) async throws -> ReaderArticle {
+        try await Self.readerCall { try CoreReply.value(ReaderArticle.self, from: BridgeReaderReadArticle(url)) }
+    }
+
+    public nonisolated func discussion(_ url: String) async throws -> HNThread {
+        try await Self.readerCall { try CoreReply.value(HNThread.self, from: BridgeReaderHNThread(url)) }
+    }
+
+    public nonisolated func findFeeds(_ text: String) async throws -> [ReaderCandidate] {
+        try await Self.readerCall { try CoreReply.value([ReaderCandidate].self, from: BridgeReaderDiscover(text)) }
+    }
+
+    public nonisolated func addFeed(_ found: ReaderCandidate) async throws -> ReaderSource {
+        let dir = repositoriesDir
+        return try await Self.readerCall {
+            try CoreReply.value(
+                ReaderSource.self, from: BridgeReaderAddSource(dir, found.kind, found.url, found.title, ""))
+        }
+    }
+
+    private nonisolated static func readerJSON(_ value: some Encodable) throws -> String {
+        String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+    }
+
+    private nonisolated static func readerCall<T: Sendable>(
+        _ call: @escaping @Sendable () throws -> T
+    ) async throws -> T {
+        try await Task.detached { try call() }.value
+    }
+}

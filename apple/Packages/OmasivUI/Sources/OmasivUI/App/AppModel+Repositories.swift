@@ -120,6 +120,8 @@ extension AppModel {
             await readSavedItems()
             await readNotes()
             await readMaps()
+        } else if repositories[kind]?.isSet == true {
+            await reader.read(keepingRead: true)
         }
     }
 

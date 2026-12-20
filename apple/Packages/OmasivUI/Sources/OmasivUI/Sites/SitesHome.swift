@@ -10,6 +10,7 @@ public struct SitesHome: View {
         case sites
         case activity
         case library
+        case reader(ReaderPlace)
         case site(UUID, SiteSection)
         /// A settings page. With the settings open, the sidebar becomes the settings' nav (ADR 0114).
         case appSettings(SettingsRoute)
@@ -30,6 +31,8 @@ public struct SitesHome: View {
     /// The site open on the iPhone. While one is open the tab bar shows that site's tabs instead of the app's.
     @State private var openSiteID: UUID?
     @State private var adding = false
+    /// Whose posts the Reader's tab shows. The split view has it in its selection.
+    @State private var readerPlace = ReaderPlace.everything
     /// The site's collections, for its sidebar sections.
     @State private var collections: [OmasivKit.Collection] = []
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
@@ -128,15 +131,22 @@ public struct SitesHome: View {
                                     .tag(Destination.activity)
                                 Label("Library", systemImage: "books.vertical")
                                     .tag(Destination.library)
+                                Label("Reader", systemImage: "newspaper")
+                                    .badge(model.reader.unread(.everything))
+                                    .tag(Destination.reader(.everything))
                             }
-                            Section("Sites") {
-                                ForEach(model.sites) { site in
-                                    Label {
-                                        Text(site.name)
-                                    } icon: {
-                                        SiteBadge(name: site.name, size: 20)
+                            if case .reader? = selection {
+                                ReaderSidebar(reader: model.reader) { Destination.reader($0) }
+                            } else {
+                                Section("Sites") {
+                                    ForEach(model.sites) { site in
+                                        Label {
+                                            Text(site.name)
+                                        } icon: {
+                                            SiteBadge(name: site.name, size: 20)
+                                        }
+                                        .tag(Destination.site(site.id, .overview))
                                     }
-                                    .tag(Destination.site(site.id, .overview))
                                 }
                             }
                         }
@@ -179,7 +189,8 @@ public struct SitesHome: View {
         )
     }
 
-    /// The iPhone's bottom tabs are contextual. With no site open they are the app's: Sites, Activity, Library and Settings.
+    /// The iPhone's bottom tabs are contextual. With no site open they are the app's: Sites, Activity, Library, Reader and
+    /// Settings.
     /// Opening a site replaces them with that site's: Overview, Collections and Settings.
     private var phoneBody: some View {
         withSheets(
@@ -287,6 +298,14 @@ public struct SitesHome: View {
             #endif
             .tabItem { Label("Library", systemImage: "books.vertical") }
 
+            NavigationStack {
+                ReaderView(model: model, place: $readerPlace)
+            }
+            #if os(iOS)
+                .toolbarBackground(Palette.page, for: .navigationBar)
+            #endif
+            .tabItem { Label("Reader", systemImage: "newspaper") }
+
             AppSettingsPage(model: model)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
@@ -385,6 +404,10 @@ public struct SitesHome: View {
             }
         case .library:
             NavigationStack { LibraryView(model: model) }
+        case .reader(let place):
+            NavigationStack {
+                ReaderView(model: model, place: Binding(get: { place }, set: { selection = .reader($0) }))
+            }
         case .appSettings(let route):
             NavigationStack {
                 SettingsRouteView(model: model, route: route)

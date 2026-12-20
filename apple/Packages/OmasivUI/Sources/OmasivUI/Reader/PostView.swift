@@ -1,0 +1,301 @@
+import OmasivKit
+import SwiftUI
+
+/// An open post: its text, the whole page when the feed has only a start, and its Hacker News discussion (ADR 0148). Opening it
+/// marks it read.
+struct PostView: View {
+    let model: AppModel
+    let post: PostID
+
+    @State private var item: ReaderItem?
+    @State private var text = ""
+    @State private var segments: [CopySegment] = []
+    /// The text of the page, in place of the feed's.
+    @State private var isWholePage = false
+    @State private var isFetching = false
+    @State private var isSaving = false
+    @State private var problem: String?
+    /// Why the page's text or the save did not work. The post is still shown.
+    @State private var actionProblem: String?
+    @Environment(\.openURL) private var openURL
+
+    private var reading: ReadingStyle { model.appearance.reading }
+    private var feed: ReaderSource? { model.reader.feed(post.feed) }
+    private var feedName: String { feed.map(ReaderModel.name) ?? "" }
+    /// The list knows of a mark that was made after this was opened.
+    private var isRead: Bool { model.reader.posts?.first { $0.id == post.id }?.read ?? true }
+
+    var body: some View {
+        Group {
+            if let item {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        header(item)
+                        content(item)
+                        if let address = PostText.discussion(item) {
+                            DiscussionView(address: address, reading: reading, keeper: model.reader.keeper)
+                        }
+                    }
+                    .padding(20)
+                    .frame(maxWidth: reading.width.points, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                }
+            } else if let problem {
+                ContentUnavailableView(
+                    "This post can't be shown", systemImage: "newspaper", description: Text(problem))
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .task { await load() }
+        .toolbar {
+            if item != nil {
+                ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
+            }
+        }
+    }
+
+    private func load() async {
+        guard item == nil else { return }
+        do {
+            let found = try await model.reader.keeper.post(post.id, feed: post.feed)
+            await show(PostText.body(found), page: SavedRow.webURL(found.url))
+            guard !Task.isCancelled else { return }
+            item = found
+            problem = nil
+            if !found.read { Task { await model.reader.setRead(post, true) } }
+            if model.savedItems == nil { await model.readLibrary() }
+            if feed?.readable == true, PostText.page(found) != nil { await fetchPage(found) }
+        } catch {
+            guard !Task.isCancelled else { return }
+            problem =
+                (error as? OmasivError)?.code == "notFound"
+                ? "It is too old to be kept on this device." : AppModel.describe(error)
+        }
+    }
+
+    private func show(_ markdown: String, page: URL?) async {
+        let parsed = await Task.detached { SavedCopy.segments(markdown, page: page) }.value
+        guard !Task.isCancelled else { return }
+        (text, segments) = (markdown, parsed)
+    }
+
+    private func fetchPage(_ item: ReaderItem) async {
+        guard !isFetching, let page = PostText.page(item) else { return }
+        isFetching = true
+        actionProblem = nil
+        defer { isFetching = false }
+        do {
+            let article = try await model.reader.keeper.article(page.absoluteString)
+            await show(article.markdown, page: SavedRow.webURL(article.url) ?? page)
+            isWholePage = true
+        } catch {
+            actionProblem = "The page's text could not be read: \(AppModel.describe(error))"
+        }
+    }
+
+    private func header(_ item: ReaderItem) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.title.isEmpty ? feedName : item.title)
+                    .font(.title.weight(.bold))
+                    .foregroundStyle(Palette.text)
+                    .accessibilityAddTraits(.isHeader)
+                Text(details(item)).font(.subheadline).foregroundStyle(Palette.muted)
+            }
+            .textSelection(.enabled)
+            WrappingButtons {
+                if let url = SavedRow.webURL(item.url) {
+                    Button("Open the page") { openURL(url) }
+                    saveButton(url)
+                }
+                Menu {
+                    Button(
+                        isRead ? "Mark as unread" : "Mark as read", systemImage: isRead ? "circle.fill" : "checkmark"
+                    ) {
+                        Task { await model.reader.setRead(post, !isRead) }
+                    }
+                    if PostText.page(item) != nil, !isWholePage {
+                        Button("Read the whole page here", systemImage: "doc.plaintext") {
+                            Task { await fetchPage(item) }
+                        }
+                        .disabled(isFetching)
+                    }
+                    if SavedRow.webURL(item.url) != nil {
+                        Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
+                    }
+                    if let url = SavedRow.webURL(item.comments) {
+                        Button("Open the discussion", systemImage: "bubble.left.and.bubble.right") { openURL(url) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis").frame(minWidth: 20, minHeight: 20)
+                }
+                .menuIndicator(.hidden)
+                .accessibilityLabel("More actions")
+            }
+            .pillStyle()
+            if let actionProblem { Text(actionProblem).foregroundStyle(Palette.red) }
+        }
+    }
+
+    private func details(_ item: ReaderItem) -> String {
+        let name = item.title.isEmpty || item.author == feedName ? "" : feedName
+        return [name, item.author, SavedRow.day(item.published, now: Date()), PostText.minutes(text)]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private func saveButton(_ url: URL) -> some View {
+        let isSaved = model.savedItems?.contains { $0.url == url.absoluteString } ?? false
+        if isSaving {
+            Button("Saving") {}.disabled(true)
+        } else if isSaved {
+            Button("In your Library") {}.disabled(true)
+        } else if model.repositories[.library]?.isSet == true {
+            Button("Save to Library") { save(url) }
+        }
+    }
+
+    private func save(_ url: URL) {
+        isSaving = true
+        actionProblem = nil
+        Task {
+            defer { isSaving = false }
+            do {
+                try await model.saveLink(url.absoluteString, note: "")
+            } catch {
+                actionProblem = "It was not saved: \(AppModel.describe(error))"
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ item: ReaderItem) -> some View {
+        ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+            switch segment {
+            case .text(let text): CopyTextView(text: text, marks: [], reading: reading, actions: actions(item))
+            case .picture(let picture): CopyPictureView(picture: picture)
+            case .table(let table): CopyTableView(table: table, reading: reading)
+            }
+        }
+        if isFetching {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Reading the page").foregroundStyle(Palette.muted)
+            }
+            .accessibilityElement(children: .combine)
+        } else if !isWholePage, PostText.page(item) != nil, PostText.words(text) <= PostText.shortText {
+            Button("Read the whole page here") { Task { await fetchPage(item) } }.pillStyle()
+        }
+    }
+
+    private func actions(_ item: ReaderItem) -> CopyActions {
+        CopyActions(
+            quote: {
+                copyToPasteboard(SavedCopy.quote($0, title: PostRow.title(item, feed: feedName), url: item.url))
+            },
+            openLink: { openURL($0) })
+    }
+}
+
+/// A Hacker News discussion under its post. It is read each time the post is opened, and not kept.
+private struct DiscussionView: View {
+    let address: URL
+    let reading: ReadingStyle
+    let keeper: any ReaderKeeper
+
+    private struct Reply: Identifiable {
+        let id: Int64
+        let about: String
+        let text: AttributedString
+        let depth: Int
+    }
+
+    @State private var thread: HNThread?
+    @State private var story: AttributedString?
+    @State private var replies: [Reply] = []
+    @State private var problem: String?
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Group {
+            Divider().overlay(Palette.line).padding(.vertical, 6)
+            if let thread {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Discussion").font(.title2.weight(.bold)).foregroundStyle(Palette.text)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("\(thread.points) points · \(thread.commentCount) comments on Hacker News")
+                        .font(.subheadline).foregroundStyle(Palette.muted)
+                }
+                if let story { words(story) }
+                ForEach(replies) { reply in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(reply.about).font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                        words(reply.text)
+                    }
+                    .padding(.leading, reply.depth > 0 ? 12 : 0)
+                    .overlay(alignment: .leading) {
+                        if reply.depth > 0 { Palette.line.frame(width: 2) }
+                    }
+                    .padding(.leading, CGFloat(max(reply.depth - 1, 0)) * 12)
+                }
+                if thread.trimmed {
+                    Text("This discussion is longer than what is shown.").foregroundStyle(Palette.muted)
+                }
+                Button("Open on Hacker News") { openURL(address) }.pillStyle()
+            } else if let problem {
+                Text("The discussion could not be read: \(problem)").foregroundStyle(Palette.muted)
+                WrappingButtons {
+                    Button("Try again") { Task { await load() } }
+                    Button("Open on Hacker News") { openURL(address) }
+                }
+                .pillStyle()
+            } else {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Reading the discussion").foregroundStyle(Palette.muted)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .task { if thread == nil { await load() } }
+    }
+
+    private func words(_ text: AttributedString) -> some View {
+        Text(text)
+            .readingText(reading)
+            .foregroundStyle(Palette.text)
+            .tint(Palette.accent)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func load() async {
+        problem = nil
+        do {
+            let found = try await keeper.discussion(address.absoluteString)
+            let (story, replies) = await Task.detached {
+                let now = Date()
+                return (
+                    found.text.isEmpty ? nil : SavedCopy.note(found.text),
+                    found.replies.map { reply in
+                        Reply(
+                            id: reply.id,
+                            about: reply.removed
+                                ? "Removed"
+                                : "\(reply.author) · \(SavedRow.day(reply.at, now: now))",
+                            text: reply.removed
+                                ? AttributedString("This comment was removed.") : SavedCopy.note(reply.text),
+                            // Deeper ones would leave no room for words on a phone.
+                            depth: min(Int(reply.depth) - 1, 6))
+                    }
+                )
+            }.value
+            guard !Task.isCancelled else { return }
+            (self.story, self.replies, thread) = (story, replies, found)
+        } catch {
+            guard !Task.isCancelled else { return }
+            problem = AppModel.describe(error)
+        }
+    }
+}

@@ -28,6 +28,7 @@ struct LibrarySync: Equatable {
 
 struct LibrarySyncLine: View {
     let sync: LibrarySync
+    var name = "Library"
     let onSync: () -> Void
 
     var body: some View {
@@ -37,7 +38,7 @@ struct LibrarySyncLine: View {
                     Label(sync.title, systemImage: "arrow.triangle.2.circlepath")
                 }
                 .pillStyle()
-                .help("Sync the Library")
+                .help("Sync the \(name)")
             } else {
                 HStack(spacing: 8) {
                     if sync.isWorking { ProgressView().controlSize(.small) }

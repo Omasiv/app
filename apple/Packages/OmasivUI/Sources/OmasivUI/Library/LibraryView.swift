@@ -77,18 +77,7 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .toolbar { tools }
-            #if os(iOS)
-                .modifier(
-                    LibrarySplitHeader(
-                        isEnabled: layoutTarget == .iPad && isSplit, isOpenDuo: isOpenDuo, isSplit: isSplit))
-            #else
-                .barBesidePanel(isOpenDuo, isTitleLarge: isSplit)
-            #endif
-            #if os(macOS)
-                // The list scrolls in its panel and does not reach the bar, and then the system's bar is grey. A colour
-                // for the bar would cover the sidebar's part of it too, so it has none, and the page shows.
-                .toolbarBackground(isSplit ? .hidden : .automatic, for: .windowToolbar)
-            #endif
+            .twoPaneBar(target: layoutTarget, isSplit: isSplit) { Text("Library") }
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { place in
@@ -114,22 +103,16 @@ struct LibraryView: View {
     private var page: some View {
         if let status {
             if !status.isSet {
-                LibrarySetupView(model: model, status: status) { settingsForm = $0 }
+                RepositorySetupView(
+                    model: model, kind: .library, status: status, symbol: "books.vertical",
+                    text: "Save links with a copy of their text, and write notes."
+                ) { settingsForm = $0 }
             } else {
                 ZStack {
                     if let mapBeside { detail(mapBeside, in: $open) }
                     panes
                 }
-                #if os(macOS)
-                    // Nothing hides what would scroll behind the title.
-                    .clipShape(Rectangle().inset(by: isSplit ? 0 : -1000))
-                #elseif os(iOS)
-                    // The bar has no background on the iPad, so a page stops at its foot. The other sides are free, and a
-                    // map goes on behind the bar.
-                    .clipShape(
-                        Rectangle().inset(by: -1000)
-                            .offset(y: layoutTarget == .iPad && isSplit && mapBeside == nil ? 1000 : 0))
-                #endif
+                .twoPaneEdges(target: layoutTarget, isSplit: isSplit, isBehindBar: mapBeside != nil)
             }
         } else if let problem = model.repositoryProblems[.library] {
             ContentUnavailableView(
@@ -408,28 +391,10 @@ struct LibraryView: View {
         }
     }
 
-    /// - Parameter isCard: it stands out from the rows under it.
     private func placeRow(
         _ place: LibraryPlace, isCard: Bool = false, @ViewBuilder content: () -> some View
     ) -> some View {
-        let isOpen = isSplit && isShown(place)
-        let card = isSplit ? Palette.page : Palette.sunk
-        return Button {
-            if !isShown(place) { open = place }
-        } label: {
-            VStack(alignment: .leading, spacing: 3) { content() }
-                .padding(.vertical, isCard ? 8 : 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOpen ? .isSelected : [])
-        // The lines start at the same place, also under a row that starts with a symbol.
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-        .listRowSeparator(isSplit || isCard ? .hidden : .automatic)
-        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-        .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : isCard ? card : Color.clear)
+        OpeningRow(isOpen: isShown(place), isSplit: isSplit, isCard: isCard, onOpen: { open = place }, content: content)
     }
 
     /// A note that was made while it is open has two names: the key it was opened with, and its id.
@@ -548,83 +513,5 @@ struct LibraryView: View {
         // A failure shows above the links.
         try? await model.syncRepository(.library)
         if model.repositoryConflicts[.library] != nil { settingsForm = .repositoryConflicts(.library) }
-    }
-}
-
-#if os(iOS)
-    /// Both panes share one toolbar, so its title must have a fixed position independent of either scroll edge.
-    private struct LibrarySplitHeader: ViewModifier {
-        let isEnabled: Bool
-        let isOpenDuo: Bool
-        let isSplit: Bool
-
-        @ViewBuilder
-        func body(content: Content) -> some View {
-            if #available(anyAppleOS 26, *), isEnabled {
-                content
-                    .toolbarTitleDisplayMode(.inline)
-                    .toolbar(removing: .title)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Text("Library")
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(Palette.text)
-                                .accessibilityAddTraits(.isHeader)
-                                // The bar makes a text narrower than its words.
-                                .fixedSize()
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    }
-                    .toolbarBackground(.hidden, for: .navigationBar)
-                    .scrollEdgeEffectHidden(true, for: .top)
-            } else {
-                content.barBesidePanel(isOpenDuo, isTitleLarge: isSplit)
-            }
-        }
-    }
-#endif
-
-/// Asks where to keep the Library before anything is saved in it. A copy started here could not take the place of a
-/// repository the user has already (ADR 0131).
-private struct LibrarySetupView: View {
-    let model: AppModel
-    let status: RepositoryStatus
-    let open: (SettingsForm) -> Void
-
-    var body: some View {
-        let row = RepositoryRow(kind: .library, status: status, offer: model.offeredRepository(.library))
-        ContentUnavailableView {
-            Label("Set up your Library", systemImage: "books.vertical")
-        } description: {
-            Text("Save links with a copy of their text, and write notes.")
-            Text(row.offer ?? row.note)
-            if !model.waitingItems.isEmpty {
-                Text(
-                    model.waitingItems.count == 1
-                        ? "1 shared item waits until then."
-                        : "\(model.waitingItems.count) shared items wait until then.")
-            }
-            if let problem = model.repositoryProblems[.library] { Text(problem).foregroundStyle(Palette.red) }
-        } actions: {
-            if let work = model.repositoryWork[.library] {
-                ProgressView(work)
-            } else {
-                VStack(spacing: 10) {
-                    ForEach(row.actions, id: \.self) { action in
-                        Button(action.title) { press(action) }.pillStyle()
-                    }
-                }
-            }
-        }
-    }
-
-    private func press(_ action: RepositoryRow.Action) {
-        switch action {
-        case .start: Task { try? await model.startRepository(.library) }
-        case .useOffer:
-            guard let offer = model.offeredRepository(.library) else { return }
-            Task { try? await model.useRepository(.library, url: offer.url, account: offer.accountID) }
-        default: open(.repository(.library, .use))
-        }
     }
 }

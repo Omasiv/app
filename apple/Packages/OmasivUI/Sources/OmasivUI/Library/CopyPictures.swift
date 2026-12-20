@@ -28,6 +28,7 @@ actor CopyPictures {
     static let largestFile = 30_000_000
     /// Wider than any column, and small enough to hold many.
     static let largestSide = 2048
+    static let thumbnailSide = 240
 
     init(folder: URL, limit: Int = 300_000_000, download: @escaping Download = CopyPictures.fromTheWeb) {
         self.folder = folder
@@ -56,6 +57,14 @@ actor CopyPictures {
         try FileManager.default.copyItem(at: temporary, to: file)
         trim(keeping: file)
         return found(image, file, url)
+    }
+
+    /// A picture for a row of a list.
+    func thumbnail(_ url: URL) async throws -> CGImage {
+        let file = folder.appending(path: Self.name(url))
+        if let image = Self.read(file, side: Self.thumbnailSide) { return image }
+        let found = try await picture(url)
+        return Self.read(found.file, side: Self.thumbnailSide) ?? found.image
     }
 
     /// A copy of a picture's file with the ending its kind has, for the system's viewer.
@@ -126,13 +135,13 @@ actor CopyPictures {
     }
 
     /// Reads a picture at the size it is shown, so that a huge one does not fill the memory.
-    private static func read(_ file: URL) -> CGImage? {
+    private static func read(_ file: URL, side: Int = largestSide) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
         return CGImageSourceCreateThumbnailAtIndex(
             source, 0,
             [
                 kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: largestSide, kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true,
             ] as CFDictionary)
     }
 }
