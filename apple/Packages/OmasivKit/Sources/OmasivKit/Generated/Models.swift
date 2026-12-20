@@ -1681,8 +1681,9 @@ public struct ReaderSource: Codable, Equatable, Sendable {
     public let lastError: String
     public let errorStatus: Int64
     public let movedTo: String
+    public let icon: String
 
-    public init(id: String, kind: String, url: String, title: String, siteUrl: String, folder: String, paused: Bool, readable: Bool, everyMinutes: Int64, supported: Bool, unread: Int64, lastFetch: String, lastError: String, errorStatus: Int64, movedTo: String) {
+    public init(id: String, kind: String, url: String, title: String, siteUrl: String, folder: String, paused: Bool, readable: Bool, everyMinutes: Int64, supported: Bool, unread: Int64, lastFetch: String, lastError: String, errorStatus: Int64, movedTo: String, icon: String) {
         self.id = id
         self.kind = kind
         self.url = url
@@ -1698,6 +1699,7 @@ public struct ReaderSource: Codable, Equatable, Sendable {
         self.lastError = lastError
         self.errorStatus = errorStatus
         self.movedTo = movedTo
+        self.icon = icon
     }
 }
 
@@ -1735,12 +1737,14 @@ public struct ReaderPostQuery: Codable, Equatable, Sendable {
     public let sourceId: String
     public let folder: String
     public let unread: Bool
+    public let words: String
     public let limit: Int64
 
-    public init(sourceId: String, folder: String, unread: Bool, limit: Int64) {
+    public init(sourceId: String, folder: String, unread: Bool, words: String, limit: Int64) {
         self.sourceId = sourceId
         self.folder = folder
         self.unread = unread
+        self.words = words
         self.limit = limit
     }
 }

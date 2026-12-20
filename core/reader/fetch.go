@@ -22,6 +22,8 @@ const (
 // Fetcher fetches feed sources. A zero Client takes a plain one.
 type Fetcher struct {
 	Client *http.Client
+	// Icons: a refresh also looks for the icon of each source's site (ADR 0152).
+	Icons bool
 }
 
 // Validators are what the server told us last time, so an unchanged feed costs one small request.
@@ -35,7 +37,7 @@ type Validators struct {
 }
 
 // ParserVersion goes up whenever ParseFeed gains something that changes the posts it returns.
-const ParserVersion = 8
+const ParserVersion = 9
 
 // Result is one fetch.
 type Result struct {

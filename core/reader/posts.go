@@ -24,6 +24,8 @@ type PostQuery struct {
 	Folder   string
 	// Unread leaves out what was read.
 	Unread bool
+	// Words must all be in a post, its title, its author or its source's title. Their case does not matter.
+	Words string
 	// Limit is the most posts returned; 0 or less means DefaultPosts.
 	Limit int
 }
@@ -47,16 +49,23 @@ func (q PostQuery) Pick(sources []Source) []Source {
 // Posts returns the posts of the query from all of its sources, newest first and without their content, and how many there
 // are without the limit.
 func Posts(st *Store, sources []Source, q PostQuery) ([]ItemView, int, error) {
-	lists, err := views(st, q.Pick(sources))
+	picked := q.Pick(sources)
+	words := strings.Fields(strings.ToLower(q.Words))
+	read := st.heads
+	if len(words) > 0 {
+		read = st.Items
+	}
+	lists, err := views(st, picked, read)
 	if err != nil {
 		return nil, 0, err
 	}
 	var all []ItemView
-	for _, list := range lists {
+	for i, list := range lists {
 		for _, v := range list {
-			if q.Unread && v.Read {
+			if q.Unread && v.Read || !hasWords(v.Item, picked[i].Title, words) {
 				continue
 			}
+			v.Item.Content = ""
 			// The summary in a Hacker News feed is only links.
 			if strings.HasPrefix(v.Item.Summary, "Article URL:") {
 				v.Item.Summary = ""
@@ -78,6 +87,20 @@ func Posts(st *Store, sources []Source, q PostQuery) ([]ItemView, int, error) {
 	return all[:min(limit, len(all))], len(all), nil
 }
 
+// hasWords says whether an item has every one of words, which are in lower case.
+func hasWords(it Item, source string, words []string) bool {
+	if len(words) == 0 {
+		return true
+	}
+	text := strings.ToLower(strings.Join([]string{it.Title, it.Author, source, it.Summary, it.Content}, "\n"))
+	for _, w := range words {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+	return true
+}
+
 // Post returns one item with its content and read mark, or ErrNoItem.
 func Post(st *Store, sourceID, id string) (ItemView, error) {
 	views, err := ItemsOf(st, sourceID)
@@ -94,7 +117,7 @@ func Post(st *Store, sourceID, id string) (ItemView, error) {
 
 // UnreadCounts returns how many unread posts each source has, by its id.
 func UnreadCounts(st *Store, sources []Source) (map[string]int, error) {
-	lists, err := views(st, sources)
+	lists, err := views(st, sources, st.heads)
 	if err != nil {
 		return nil, err
 	}
@@ -109,8 +132,8 @@ func UnreadCounts(st *Store, sources []Source) (map[string]int, error) {
 	return out, nil
 }
 
-// views reads the items of each source without their content.
-func views(st *Store, sources []Source) ([][]ItemView, error) {
+// views reads the items of each source, with their read marks.
+func views(st *Store, sources []Source, read func(id string) ([]Item, error)) ([][]ItemView, error) {
 	marks, err := st.reads()
 	if err != nil {
 		return nil, err
@@ -123,7 +146,7 @@ func views(st *Store, sources []Source) ([][]ItemView, error) {
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-slots }()
-			items, err := st.heads(s.ID)
+			items, err := read(s.ID)
 			if err != nil {
 				errs[i] = err
 				return

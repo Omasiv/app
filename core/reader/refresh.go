@@ -99,6 +99,15 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 	}
 	prev.Validators, prev.LastFetch, prev.LastError, prev.ErrorStatus = res.Validators, now, "", 0
 	prev.FailingSince, prev.Failures, prev.MovedTo = time.Time{}, 0, res.MovedTo
+	if res.SiteURL != "" {
+		prev.Site = res.SiteURL
+	}
+	if f.Icons && now.Sub(prev.IconAt) >= iconAge {
+		if icon := f.icon(ctx, firstNonEmpty(prev.Site, s.SiteURL, resolve(s.URL, "/"))); icon != "" {
+			prev.Icon = icon
+		}
+		prev.IconAt = now
+	}
 	if err := st.SetState(s.ID, prev); err != nil {
 		o.Err = err
 	}

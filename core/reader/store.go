@@ -26,6 +26,11 @@ type SourceState struct {
 	Failures     int       `json:"failures,omitempty"`
 	// MovedTo is the address a permanent (301/308) redirect led to; "" = not moved.
 	MovedTo string `json:"movedTo,omitempty"`
+	// Site is the page the feed says it belongs to.
+	Site string `json:"site,omitempty"`
+	// Icon is the address of the site's icon, and IconAt is when it was looked for (ADR 0152).
+	Icon   string    `json:"icon,omitempty"`
+	IconAt time.Time `json:"iconAt,omitzero"`
 }
 
 // ReadState is a source's read marks (ADR 0042): published at or before UpTo = read unless in Unread;

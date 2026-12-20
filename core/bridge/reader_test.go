@@ -4,13 +4,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Omasiv/app/core/wire"
 )
 
 const readerFeed = `<?xml version="1.0"?>
-<rss version="2.0"><channel><title>Bridge Blog</title><link>https://blog.example/</link>
+<rss version="2.0"><channel><title>Bridge Blog</title><link>SERVER/</link>
 <item><title>First</title><link>https://blog.example/first</link><guid>first</guid><description>Hello</description></item>
 <item><title>Second</title><link>https://blog.example/second</link><guid>second</guid><description>Again</description></item>
 </channel></rss>`
@@ -19,7 +20,7 @@ func readerServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/rss+xml")
-		_, _ = fmt.Fprint(w, readerFeed)
+		_, _ = fmt.Fprint(w, strings.ReplaceAll(readerFeed, "SERVER", "http://"+r.Host))
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -170,6 +171,17 @@ func TestReaderPostsOfSeveralFeeds(t *testing.T) {
 	}
 	if r := ReaderPost(dataDir, ids[0], "gone"); r.Code != "notFound" {
 		t.Fatalf("a post that is gone: code = %q, want notFound", r.Code)
+	}
+	if found := list(wire.ReaderPostQuery{Words: "SECOND again", SourceID: ids[0]}); found.Total != 1 || found.Posts[0].Title != "Second" {
+		t.Fatalf("search: %+v", found)
+	}
+	if r := ReaderMarkPostsRead(dataDir, encode(wire.ReaderPostQuery{Words: "second"})); r.Code != "invalid" {
+		t.Fatalf("mark a search read: code = %q, want invalid", r.Code)
+	}
+	var sources []wire.ReaderSource
+	mustValue(t, ReaderSources(dataDir), &sources)
+	if !strings.HasSuffix(sources[0].Icon, "/favicon.ico") {
+		t.Fatalf("icon = %q", sources[0].Icon)
 	}
 	if r := ReaderPosts(dataDir, "["); r.Code != "invalid" {
 		t.Fatalf("a bad query: code = %q, want invalid", r.Code)

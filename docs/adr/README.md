@@ -156,3 +156,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0149](0149-flat-panes-with-their-buttons-above-them.md) | The panes are flat, and each has its buttons above it | accepted | 2026-12-20 |
 | [0150](0150-feeds-are-managed-in-one-list.md) | Feeds are managed in one list | accepted | 2026-12-20 |
 | [0151](0151-every-way-to-add-a-feed-is-in-one-dialog.md) | Every way to add a feed is in one dialog | accepted | 2026-12-20 |
+| [0152](0152-searching-posts-and-the-icons-of-feeds.md) | Searching posts, and the icons of feeds | accepted | 2026-12-20 |

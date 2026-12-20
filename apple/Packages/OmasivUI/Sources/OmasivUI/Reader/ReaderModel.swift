@@ -30,6 +30,8 @@ final class ReaderModel {
     private(set) var place = ReaderPlace.everything
     /// The list has the read posts too.
     private(set) var showsRead = false
+    /// What the list is searched for. A search finds read posts too.
+    private(set) var words = ""
     private(set) var isRefreshing = false
     var problem: String?
 
@@ -97,11 +99,21 @@ final class ReaderModel {
         await read(keepingRead: false)
     }
 
+    /// Searches the list. No words end the search.
+    func search(_ text: String) async {
+        guard text.trimmed != words else { return }
+        words = text.trimmed
+        await read(keepingRead: false)
+    }
+
     /// - Parameter keepingRead: what was read since the list was shown stays in it, so that it does not jump under the user.
     func read(keepingRead: Bool) async {
         reading += 1
         let mine = reading
-        let query = query
+        var query = query
+        if !words.isEmpty { query = query.searching(words) }
+        // A search has the read posts that it found, and no others.
+        let keepingRead = keepingRead && words.isEmpty
         do {
             async let found = keeper.posts(query)
             async let feeds = keeper.feeds()
@@ -134,7 +146,7 @@ final class ReaderModel {
             case .folder(let name): ("", name)
             case .feed(let id): (id, "")
             }
-        return ReaderPostQuery(sourceId: feed, folder: folder, unread: !showsRead, limit: 0)
+        return ReaderPostQuery(sourceId: feed, folder: folder, unread: !showsRead, words: "", limit: 0)
     }
 
     // MARK: Read marks
@@ -265,6 +277,12 @@ final class ReaderModel {
         guard !ids.isEmpty else { return }
         try await keeper.removeFeeds(ids)
         await read(keepingRead: true)
+    }
+}
+
+extension ReaderPostQuery {
+    func searching(_ words: String) -> ReaderPostQuery {
+        ReaderPostQuery(sourceId: sourceId, folder: folder, unread: false, words: words, limit: limit)
     }
 }
 

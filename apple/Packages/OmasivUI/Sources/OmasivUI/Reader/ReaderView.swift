@@ -12,6 +12,8 @@ struct ReaderView: View {
     private static let mark: CGFloat = 16
 
     @State private var open: PostID?
+    @State private var words = ""
+    @FocusState private var isSearching: Bool
     @State private var isAdding = false
     @State private var isManaging = false
     @State private var isMarkingAll = false
@@ -86,6 +88,11 @@ struct ReaderView: View {
                 await reader.show(place)
                 await reader.refreshIfOld()
             }
+            .task(id: words) {
+                // Waits for the next letter.
+                if !words.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
+                if !Task.isCancelled { await reader.search(words) }
+            }
             .onChange(of: place) { open = nil }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active, status?.isSet == true { Task { await reader.refreshIfOld() } }
@@ -145,7 +152,7 @@ struct ReaderView: View {
     private var panes: some View {
         AdaptiveScreen(shape: shape, gap: 0) {
             if isSplit {
-                ListPanel(isAtScreenEdge: isOpenDuo, hasHeader: isOpenDuo) {
+                ListPanel(isAtScreenEdge: isOpenDuo, isSearching: isSearching) {
                     if isOpenDuo {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 0) {
@@ -165,11 +172,12 @@ struct ReaderView: View {
                             }
                         }
                     }
+                    PanelSearchField(prompt: searchPrompt, text: $words, isFocused: $isSearching)
                 } content: {
                     list
                 }
             } else {
-                list
+                list.searchable(text: $words, prompt: searchPrompt)
             }
         } secondary: {
             Group {
@@ -182,6 +190,11 @@ struct ReaderView: View {
             }
             .openPaneEdges(target: layoutTarget, isOpen: open != nil)
         }
+    }
+
+    /// A search of unread posts finds the read ones too.
+    private var searchPrompt: String {
+        place == .everything ? "Search all posts" : "Search \(reader.title)"
     }
 
     private func detail(_ post: PostID) -> some View {
@@ -198,7 +211,8 @@ struct ReaderView: View {
                 .listRowSeparator(.hidden)
             if let posts = reader.posts {
                 ForEach(posts, id: \.id) { post in
-                    row(PostRow(post, feed: reader.feed(post.sourceId).map(ReaderModel.name) ?? ""))
+                    let feed = reader.feed(post.sourceId)
+                    row(PostRow(post, feed: feed.map(ReaderModel.name) ?? ""), feed: feed)
                 }
                 if posts.isEmpty {
                     nothing
@@ -268,7 +282,9 @@ struct ReaderView: View {
 
     @ViewBuilder
     private var nothing: some View {
-        if case .feed(let id) = place, reader.feed(id)?.supported == false {
+        if !reader.words.isEmpty {
+            ContentUnavailableView.search(text: reader.words)
+        } else if case .feed(let id) = place, reader.feed(id)?.supported == false {
             ContentUnavailableView(
                 "Not read yet", systemImage: "newspaper",
                 description: Text("The Reader keeps this feed, but can't read this kind yet."))
@@ -283,7 +299,7 @@ struct ReaderView: View {
         }
     }
 
-    private func row(_ row: PostRow) -> some View {
+    private func row(_ row: PostRow, feed: ReaderSource?) -> some View {
         OpeningRow(isOpen: open == row.post, isSplit: isSplit, mark: Self.mark, onOpen: { open = row.post }) {
             HStack(alignment: .top, spacing: 8) {
                 Circle()
@@ -293,9 +309,10 @@ struct ReaderView: View {
                     .accessibilityLabel("Unread")
                     .accessibilityHidden(row.isRead)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(spacing: 6) {
+                        if let feed { FeedBadge(feed: feed, size: 16) }
                         Text(row.feed).lineLimit(1)
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 2)
                         Text(row.date).fixedSize()
                     }
                     .font(.footnote)
@@ -528,7 +545,7 @@ struct ReaderSidebar<Tag: Hashable>: View {
             Label {
                 Text(ReaderModel.name(feed)).lineLimit(1)
             } icon: {
-                SiteBadge(name: ReaderModel.name(feed), size: 20)
+                FeedBadge(feed: feed, size: 20)
             }
             .badge(Int(feed.unread))
             .tag(tag(.feed(feed.id)))

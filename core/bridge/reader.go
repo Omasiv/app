@@ -24,7 +24,7 @@ func readerSourceWire(s reader.Source, st *reader.Store, unread int) (wire.Reade
 	out := wire.ReaderSource{
 		ID: s.ID, Kind: string(s.Kind), URL: s.URL, Title: s.Title, SiteURL: s.SiteURL, Folder: s.Folder,
 		Paused: s.Paused, Readable: s.Readable, EveryMinutes: int(s.Every / time.Minute), Supported: s.Kind == reader.KindFeed,
-		Unread: unread, LastError: state.LastError, ErrorStatus: state.ErrorStatus, MovedTo: state.MovedTo,
+		Unread: unread, LastError: state.LastError, ErrorStatus: state.ErrorStatus, MovedTo: state.MovedTo, Icon: state.Icon,
 	}
 	if !state.LastFetch.IsZero() {
 		out.LastFetch = state.LastFetch.UTC().Format(time.RFC3339)
@@ -150,7 +150,7 @@ func ReaderRefresh(dataDir, idsJSON string) *Reply {
 			}
 		}
 	}
-	outcomes, err := reader.RefreshSources(context.Background(), st, &reader.Fetcher{}, chosen, now)
+	outcomes, err := reader.RefreshSources(context.Background(), st, &reader.Fetcher{Icons: true}, chosen, now)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -204,7 +204,7 @@ func readerQuery(dataDir, queryJSON string) (reader.PostQuery, []reader.Source, 
 		return reader.PostQuery{}, nil, err
 	}
 	sources, err := subscriptions.Load(context.Background(), r)
-	return reader.PostQuery{SourceID: q.SourceID, Folder: q.Folder, Unread: q.Unread, Limit: q.Limit}, sources, err
+	return reader.PostQuery{SourceID: q.SourceID, Folder: q.Folder, Unread: q.Unread, Words: q.Words, Limit: q.Limit}, sources, err
 }
 
 // ReaderPosts lists the posts of a wire.ReaderPostQuery from all of its sources, newest first, without their content.
@@ -237,10 +237,14 @@ func ReaderPost(dataDir, sourceID, itemID string) *Reply {
 }
 
 // ReaderMarkPostsRead marks every post of the sources of a wire.ReaderPostQuery read, also those beyond its limit.
+// A query with words is "invalid".
 func ReaderMarkPostsRead(dataDir, queryJSON string) *Reply {
 	q, sources, err := readerQuery(dataDir, queryJSON)
 	if err != nil {
 		return failureReply(err)
+	}
+	if q.Words != "" {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("a search can't be marked read")})
 	}
 	var ids []string
 	for _, s := range q.Pick(sources) {

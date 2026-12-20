@@ -134,11 +134,21 @@ actor CopyPictures {
         (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
     }
 
+    /// An icon file has the same picture in several sizes, and the first can be the smallest.
+    private static func largest(_ source: CGImageSource) -> Int {
+        guard CGImageSourceGetType(source) as String? == UTType.ico.identifier else { return 0 }
+        func width(_ index: Int) -> Int {
+            let values = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+            return values?[kCGImagePropertyPixelWidth] as? Int ?? 0
+        }
+        return (0..<CGImageSourceGetCount(source)).max { width($0) < width($1) } ?? 0
+    }
+
     /// Reads a picture at the size it is shown, so that a huge one does not fill the memory.
     private static func read(_ file: URL, side: Int = largestSide) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
         return CGImageSourceCreateThumbnailAtIndex(
-            source, 0,
+            source, largest(source),
             [
                 kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true,

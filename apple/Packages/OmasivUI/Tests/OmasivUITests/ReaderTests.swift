@@ -1,21 +1,23 @@
 import Foundation
+import ImageIO
 import OmasivKit
 import SwiftUI
 import Testing
+import UniformTypeIdentifiers
 
 @testable import OmasivUI
 
 func feed(
     _ id: String, _ title: String = "", folder: String = "", unread: Int64 = 0, error: String = "",
     supported: Bool = true, paused: Bool = false, readable: Bool = false,
-    every: Int64 = 0
+    every: Int64 = 0, icon: String = ""
 ) -> ReaderSource {
     ReaderSource(
         id: id, kind: "feed", url: "https://\(id).example/feed", title: title, siteUrl: "", folder: folder,
         paused: paused,
         readable: readable, everyMinutes: every, supported: supported, unread: unread, lastFetch: "", lastError: error,
         errorStatus: 0,
-        movedTo: "")
+        movedTo: "", icon: icon)
 }
 
 func post(
@@ -57,7 +59,7 @@ actor FakeReader: ReaderKeeper {
             return feed(
                 source.id, source.title, folder: source.folder, unread: Int64(unread), error: source.lastError,
                 supported: source.supported, paused: source.paused, readable: source.readable,
-                every: source.everyMinutes)
+                every: source.everyMinutes, icon: source.icon)
         }
     }
     func posts(_ query: ReaderPostQuery) async throws -> ReaderPostList {
@@ -66,6 +68,7 @@ actor FakeReader: ReaderKeeper {
             query.sourceId.isEmpty ? query.folder.isEmpty || $0.folder == query.folder : $0.id == query.sourceId
         }.map(\.id)
         let list = kept.filter { chosen.contains($0.sourceId) && !(query.unread && $0.read) }
+            .filter { query.words.isEmpty || $0.title.contains(query.words) }
             .sorted { $0.published > $1.published }
         _ = await listGate.pass()
         return ReaderPostList(posts: list, total: Int64(list.count))
@@ -236,6 +239,86 @@ struct ReaderTests {
         #expect(AddFeedForm.lists(lists, about: "photo").map(\.title) == ["Photography"])
         #expect(["jane.example", " https://x.example/feed ", "localhost:80"].allSatisfy(AddFeedForm.isAddress))
         #expect(!["", "photography", "Dr. No", "science fiction"].contains(where: AddFeedForm.isAddress))
+    }
+
+    @Test func aSearchFindsReadPostsAndEndsWithItsWords() async {
+        let reader = await reader(
+            [feed("a"), feed("b", folder: "Code")],
+            [post("1", title: "Bread"), post("2", title: "Bread two", read: true), post("3", "b", title: "Rain")])
+        await reader.search(" Bread ")
+        #expect(Set(ids(reader)) == ["1", "2"] && reader.words == "Bread" && reader.title == "Unread")
+        // New posts and read marks keep what was found, and nothing else comes in.
+        await reader.setRead(PostID(post("1")), true)
+        await fake.set { $0.arriving = [post("4", title: "Bread four"), post("5", title: "Sun")] }
+        await reader.refreshIfOld()
+        #expect(Set(ids(reader)) == ["1", "2", "4"])
+        await reader.search("nothing")
+        #expect(reader.posts?.isEmpty == true)
+        await reader.show(.folder("Code"))
+        await reader.search("")
+        #expect(ids(reader) == ["3"])
+    }
+
+    @Test func anIconIsAskedForOnce() async throws {
+        let calls = Calls()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let icons = FeedIcons(
+            pictures: CopyPictures(folder: folder) { _ in
+                await calls.add()
+                throw CopyPictures.Failure.refused
+            })
+        let url = try #require(URL(string: "https://a.example/favicon.ico"))
+        await icons.load(url)
+        await icons.load(url)
+        #expect(icons[url]?.image == nil)
+        #expect(await calls.count == 1)
+    }
+
+    @Test func anIconHasATileOnlyWhereItWouldBeLost() throws {
+        func tone(_ color: Double, inset: CGFloat) throws -> IconTone {
+            let canvas = try #require(
+                CGContext(
+                    data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            canvas.setFillColor(red: color, green: color, blue: color, alpha: 1)
+            canvas.fill(CGRect(x: 0, y: 0, width: 64, height: 64).insetBy(dx: inset, dy: inset))
+            return IconTone(try #require(canvas.makeImage()))
+        }
+        #expect(try tone(1, inset: 20) == .light && tone(0, inset: 20) == .dark && tone(0.5, inset: 20) == .any)
+        #expect(try tone(0, inset: 0) == .any && tone(1, inset: 0) == .any, "a full square has its own ground")
+        #expect(IconTone.light.tile(in: .dark) == .clear && IconTone.dark.tile(in: .light) == .clear)
+        #expect(IconTone.dark.tile(in: .dark) == .white && IconTone.light.tile(in: .light) != .clear)
+    }
+
+    @Test func anIconFileGivesItsLargestPicture() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let ico = folder.appendingPathComponent("favicon.ico")
+        let file = try #require(
+            CGImageDestinationCreateWithURL(ico as CFURL, UTType.ico.identifier as CFString, 2, nil))
+        for side in [16, 64] {
+            let canvas = CGContext(
+                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            CGImageDestinationAddImage(file, try #require(canvas?.makeImage()), nil)
+        }
+        #expect(CGImageDestinationFinalize(file))
+        let pictures = CopyPictures(folder: folder.appendingPathComponent("cache")) { request in
+            let copy = folder.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.copyItem(at: ico, to: copy)
+            return (
+                copy, URLResponse(url: request.url!, mimeType: nil, expectedContentLength: 0, textEncodingName: nil)
+            )
+        }
+        let icon = try await pictures.thumbnail(#require(URL(string: "https://a.example/favicon.ico")))
+        #expect(icon.width == 64)
+    }
+
+    private actor Calls {
+        private(set) var count = 0
+        func add() { count += 1 }
     }
 
     @Test func aFeedsSettingsSaveOnlyWhatChanged() {

@@ -18,7 +18,7 @@ struct ReaderTests {
         let added = try await client.addFeed(found)
         #expect(added.title == "Blog" && added.supported && added.unread == 0)
         #expect(try await client.feeds().map(\.id) == [added.id])
-        let all = ReaderPostQuery(sourceId: "", folder: "", unread: true, limit: 0)
+        let all = ReaderPostQuery(sourceId: "", folder: "", unread: true, words: "", limit: 0)
         #expect(try await client.posts(all) == ReaderPostList(posts: [], total: 0))
         try await client.markRead(all)
         try await client.setRead(["x"], feed: added.id, read: true)

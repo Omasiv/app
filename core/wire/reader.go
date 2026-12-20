@@ -19,6 +19,8 @@ type ReaderSource struct {
 	LastError    string `json:"lastError"`
 	ErrorStatus  int    `json:"errorStatus"`
 	MovedTo      string `json:"movedTo"`
+	// Icon is the address of the site\'s icon; "" until a refresh found one.
+	Icon string `json:"icon"`
 }
 
 // ReaderItem is one post as the device keeps it. Content is Markdown; Summary is plain text.
@@ -43,7 +45,9 @@ type ReaderPostQuery struct {
 	SourceID string `json:"sourceId"`
 	Folder   string `json:"folder"`
 	Unread   bool   `json:"unread"`
-	Limit    int    `json:"limit"`
+	// Words searches the posts. "" is every post.
+	Words string `json:"words"`
+	Limit int    `json:"limit"`
 }
 
 // ReaderPostList is the posts of a list, newest first. Their Content is "". Total is how many there are without the limit.

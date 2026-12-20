@@ -118,7 +118,7 @@ struct ManageFeedsView: View {
                         .font(.title3)
                         .foregroundStyle(isChosen ? Palette.accent : Palette.muted)
                         .accessibilityHidden(true)
-                    SiteBadge(name: name, size: 28).opacity(feed.paused ? 0.5 : 1)
+                    FeedBadge(feed: feed, size: 28).opacity(feed.paused ? 0.5 : 1)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).foregroundStyle(Palette.text).lineLimit(1)
                         Text(FeedText.address(feed)).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
