@@ -256,3 +256,42 @@ struct ServiceSignInTests {
         #expect(signIn(.bluesky, model, FakeBrowser([])).startText == "")
     }
 }
+
+#if DEBUG
+    @Suite("Bluesky's development sign-in")
+    @MainActor
+    struct LocalCallbackTests {
+        @Test func onlyTheSignInsAddressIsTaken() {
+            func address(_ line: String) -> String? {
+                LocalCallback.address(Data("\(line)\r\nHost: x\r\n\r\n".utf8))?.absoluteString
+            }
+            #expect(
+                address("GET /oauth/callback?code=c&state=s HTTP/1.1")
+                    == "http://127.0.0.1/oauth/callback?code=c&state=s")
+            for other in [
+                "GET /favicon.ico HTTP/1.1", "POST /oauth/callback?code=c HTTP/1.1", "GET /oauth/callback HTTP/1.1", "",
+            ] {
+                #expect(address(other) == nil)
+            }
+        }
+
+        /// On this device only, without a browser.
+        @Test func theAnswerArrives() async throws {
+            let local = LocalCallback()
+            var got: [URL] = []
+            local.onAnswer = { got.append($0) }
+            let address = try await local.start()
+            #expect(address.hasPrefix("http://127.0.0.1:") && address.hasSuffix("/oauth/callback"))
+            let (_, wrong) = try await URLSession.shared.data(from: #require(URL(string: address)))
+            #expect((wrong as? HTTPURLResponse)?.statusCode == 404 && got.isEmpty)
+            let url = try #require(URL(string: "\(address)?code=c1&state=st&iss=https%3A%2F%2Fpds.example"))
+            let (_, right) = try await URLSession.shared.data(from: url)
+            #expect((right as? HTTPURLResponse)?.statusCode == 200)
+            for _ in 0..<100 where got.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            let callback = try #require(got.first.flatMap(SignInCallback.init))
+            #expect(callback.code == "c1" && callback.state == "st" && callback.issuer == "https://pds.example")
+            local.stop()
+            await #expect(throws: (any Error).self) { _ = try await URLSession.shared.data(from: url) }
+        }
+    }
+#endif

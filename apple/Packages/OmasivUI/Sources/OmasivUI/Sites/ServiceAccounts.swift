@@ -8,7 +8,16 @@ extension Service {
     static let blueskyIsReady = false
 
     /// The services the settings show.
-    static var shown: [Service] { allCases.filter { $0 != .bluesky || blueskyIsReady } }
+    static var shown: [Service] { allCases.filter { $0 != .bluesky || blueskyIsReady || hasDevelopmentSignIn } }
+
+    /// A debug build signs in to Bluesky without the file (ADR 0156).
+    static var hasDevelopmentSignIn: Bool {
+        #if DEBUG
+            true
+        #else
+            false
+        #endif
+    }
 }
 
 /// One service's accounts as the settings show them: what each is used for, and what can be done with it (ADR 0128).

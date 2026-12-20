@@ -15,6 +15,8 @@ const (
 	CapabilityBlobs                   Capability = "blobs"
 	// CapabilityBlueskyReactions: likes (a reply is a post, covered by CapabilityBlueskyPosting).
 	CapabilityBlueskyReactions Capability = "bluesky-reactions"
+	// CapabilityBlueskyTimeline: reading the posts of the accounts that the user follows.
+	CapabilityBlueskyTimeline Capability = "bluesky-timeline"
 )
 
 const (
@@ -23,6 +25,8 @@ const (
 	scopeBlobs       = "blob:*/*"
 	scopePost        = "repo:app.bsky.feed.post?action=create&action=update"
 	scopeLike        = "repo:app.bsky.feed.like?action=create&action=update&action=delete"
+	// The service that may be asked through the account's server is named, with its "#" encoded.
+	scopeTimeline = "rpc:app.bsky.feed.getTimeline?aud=did:web:api.bsky.app%23bsky_appview"
 )
 
 // ScopesFor returns the OAuth scope string for the capabilities, base scope first, sorted after it.
@@ -38,6 +42,8 @@ func ScopesFor(capabilities ...Capability) string {
 			seen[scopePost] = true
 		case CapabilityBlueskyReactions:
 			seen[scopeLike] = true
+		case CapabilityBlueskyTimeline:
+			seen[scopeTimeline] = true
 		case CapabilityBlobs:
 			seen[scopeBlobs] = true
 		}

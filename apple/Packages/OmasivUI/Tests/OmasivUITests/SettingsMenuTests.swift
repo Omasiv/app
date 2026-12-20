@@ -10,21 +10,23 @@ struct SettingsMenuTests {
         #expect(
             SettingsMenu.groups.map { $0.items.map(\.title) } == [
                 ["Git accounts", "Library & Reader"],
-                ["Fediverse", "Object storage", "Micropub", "dev.to", "Deploy hosts"],
+                ["Bluesky & Standard.site", "Fediverse", "Object storage", "Micropub", "dev.to", "Deploy hosts"],
                 ["Appearance", "Sync & offline", "About"],
             ])
         #expect(
             SettingsMenu.groups.flatMap { $0.items.map(\.route) } == [
-                .accounts, .repositories, .service(.fediverse), .service(.storage), .service(.micropub),
+                .accounts, .repositories, .service(.bluesky), .service(.fediverse), .service(.storage),
+                .service(.micropub),
                 .service(.devto),
                 .deployHosts, .appearance, .sync, .about,
             ])
     }
 
-    /// Bluesky's servers read the app's file from omasiv.com. Until it is there, no sign-in can work (ADR 0129).
+    /// Bluesky's servers read the app's file from omasiv.com. Until it is there, only a debug build can sign in, which these
+    /// tests are (ADR 0129, 0156).
     @Test func blueskyIsHiddenUntilItsFileIsLive() {
         #expect(!Service.blueskyIsReady)
-        #expect(!Service.shown.contains(.bluesky))
+        #expect(Service.shown.contains(.bluesky) == Service.hasDevelopmentSignIn)
     }
 
     @Test func theVersionNamesTheBuild() {

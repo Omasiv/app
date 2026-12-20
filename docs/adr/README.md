@@ -160,3 +160,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0153](0153-a-feed-goes-to-its-new-address.md) | A feed goes to its new address with its posts | accepted | 2026-12-20 |
 | [0154](0154-one-player-in-a-floating-pill.md) | One player for podcasts, in a floating pill | accepted | 2026-12-20 |
 | [0155](0155-bluesky-and-standard-site-feeds.md) | Bluesky accounts and Standard.site publications are feeds | accepted | 2026-12-21 |
+| [0156](0156-a-debug-build-signs-in-to-bluesky-without-the-file.md) | A debug build signs in to Bluesky without the file | accepted | 2026-12-21 |

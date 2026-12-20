@@ -6,7 +6,7 @@
   "grant_types": ["authorization_code", "refresh_token"],
   "response_types": ["code"],
   "redirect_uris": ["com.omasiv:/oauth/callback"],
-  "scope": "atproto blob:*/* repo:app.bsky.feed.like?action=create&action=update&action=delete repo:app.bsky.feed.post?action=create&action=update repo:site.standard.document?action=create&action=update&action=delete repo:site.standard.publication?action=create&action=update&action=delete",
+  "scope": "atproto blob:*/* repo:app.bsky.feed.like?action=create&action=update&action=delete repo:app.bsky.feed.post?action=create&action=update repo:site.standard.document?action=create&action=update&action=delete repo:site.standard.publication?action=create&action=update&action=delete rpc:app.bsky.feed.getTimeline?aud=did:web:api.bsky.app%23bsky_appview",
   "token_endpoint_auth_method": "none",
   "dpop_bound_access_tokens": true
 }

@@ -58,7 +58,7 @@ func TestClientFileMatchesTheCore(t *testing.T) {
 		t.Errorf("grants %v, responses %v", f.GrantTypes, f.ResponseTypes)
 	}
 	want := ScopesFor(CapabilityStandardSitePublication, CapabilityStandardSiteDocuments, CapabilityBlueskyPosting,
-		CapabilityBlobs, CapabilityBlueskyReactions)
+		CapabilityBlobs, CapabilityBlueskyReactions, CapabilityBlueskyTimeline)
 	if f.Scope != want {
 		t.Errorf("scope = %q\nwant    %q", f.Scope, want)
 	}

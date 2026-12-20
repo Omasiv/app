@@ -1,6 +1,7 @@
 import Foundation
 import OmasivKit
 import OmasivSync
+import os
 
 /// One sign-in to Bluesky or to a fediverse server, through the browser (ADR 0129). The codes and the secrets of the
 /// exchange stay in memory, and nothing is saved until the account is known.
@@ -110,13 +111,18 @@ final class ServiceSignIn {
     // MARK: - The services
 
     private func bluesky(_ handle: String) async throws -> Phase {
-        let start = try await model.serviceReader.blueskyBegin(handle: handle, redirect: SignInCallback.address)
+        defer { browser.stopWaiting() }
+        let start = try await model.serviceReader.blueskyBegin(
+            handle: handle, redirect: try await browser.blueskyAddress())
         if let again, again.identity != start.did { throw AppModel.differentAccount }
         // Accounts are often on the same server, so any other one counts.
         let callback = try await answer(from: start.authorizeURL) { $0.identity != start.did }
         let got = try await model.serviceReader.blueskyFinish(start, callback: callback)
         try Task.checkCancellation()
         if let again, again.identity != got.did { throw otherAccount() }
+        #if DEBUG
+            Self.logScope(got.metadata)
+        #endif
         phase = .saving
         return .done(
             try await model.keepService(
@@ -125,6 +131,16 @@ final class ServiceSignIn {
                     provider: service.rawValue, username: got.metadata, token: got.credentials,
                     expiresAt: Date().addingTimeInterval(Service.blueskySessionLength))))
     }
+
+    #if DEBUG
+        /// What Bluesky allowed, which can be less than what was asked for. The metadata has no secret.
+        private static func logScope(_ metadata: String) {
+            let fields = try? JSONSerialization.jsonObject(with: Data(metadata.utf8)) as? [String: Any]
+            let scope = fields?["Scope"] as? String ?? "unknown"
+            Logger(subsystem: "com.omasiv.app", category: "sign-in").notice(
+                "Bluesky allowed: \(scope, privacy: .public)")
+        }
+    #endif
 
     private func fediverse(_ server: String) async throws -> Phase {
         let start: FediverseSignInStart

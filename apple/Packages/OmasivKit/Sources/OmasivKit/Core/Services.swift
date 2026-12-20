@@ -62,6 +62,8 @@ public struct SignInCallback: Equatable, Sendable {
     public static let address = "com.omasiv:/oauth/callback"
     public static let scheme = "com.omasiv"
 
+    public static let path = "/oauth/callback"
+
     public let code: String
     public let state: String
     public let issuer: String
@@ -71,13 +73,23 @@ public struct SignInCallback: Equatable, Sendable {
     /// Nil when the address is not the app's.
     public init?(_ url: URL) {
         guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-            parts.scheme?.lowercased() == Self.scheme, (parts.host ?? "").isEmpty, parts.path == "/oauth/callback"
+            Self.isOurs(parts), parts.path == Self.path
         else { return nil }
         func value(_ name: String) -> String { parts.queryItems?.first { $0.name == name }?.value ?? "" }
         code = value("code")
         state = value("state")
         issuer = value("iss")
         error = value("error")
+    }
+
+    private static func isOurs(_ parts: URLComponents) -> Bool {
+        if parts.scheme?.lowercased() == scheme, (parts.host ?? "").isEmpty { return true }
+        #if DEBUG
+            // Bluesky's development sign-in comes back to this device (ADR 0156).
+            return parts.scheme == "http" && parts.host == "127.0.0.1"
+        #else
+            return false
+        #endif
     }
 }
 

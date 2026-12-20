@@ -10,12 +10,37 @@ protocol BrowserSignIn {
     /// - Parameter privately: whether the page starts without the browser's cookies, so that it does not give back the
     ///   account that is signed in there.
     func open(_ url: URL, privately: Bool) async throws -> URL
+
+    /// The address that Bluesky's page comes back to. The page must be opened after this, and `stopWaiting` called at the end.
+    func blueskyAddress() async throws -> String
+    func stopWaiting()
 }
 
-/// Apple's sign-in sheet. It comes back to the app itself, so nothing listens on the device.
+extension BrowserSignIn {
+    func blueskyAddress() async throws -> String { SignInCallback.address }
+    func stopWaiting() {}
+}
+
+/// Apple's sign-in sheet. It comes back to the app itself, so nothing listens on the device. A debug build's Bluesky sign-in
+/// does (ADR 0156).
 @MainActor
 final class SystemBrowserSignIn: NSObject, BrowserSignIn, ASWebAuthenticationPresentationContextProviding {
     private var session: ASWebAuthenticationSession?
+    #if DEBUG
+        private var local: LocalCallback?
+
+        func blueskyAddress() async throws -> String {
+            stopWaiting()
+            let local = LocalCallback()
+            self.local = local
+            return try await local.start()
+        }
+
+        func stopWaiting() {
+            local?.stop()
+            local = nil
+        }
+    #endif
 
     func open(_ url: URL, privately: Bool) async throws -> URL {
         try Task.checkCancellation()
@@ -40,6 +65,12 @@ final class SystemBrowserSignIn: NSObject, BrowserSignIn, ASWebAuthenticationPre
                 session.presentationContextProvider = self
                 session.prefersEphemeralWebBrowserSession = privately
                 self.session = session
+                #if DEBUG
+                    local?.onAnswer = { [weak self] address in
+                        finish(.success(address))
+                        self?.session?.cancel()
+                    }
+                #endif
                 if !session.start() { finish(.failure(Self.problem(nil))) }
             }
         } onCancel: {

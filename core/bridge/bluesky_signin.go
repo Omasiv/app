@@ -11,12 +11,14 @@ import (
 // Bluesky sign-in (ADR 0051): the atproto OAuth flow with a proof key (ADR 0017), in two calls with the browser between
 // them. The shell keeps the sign-in's pending state from the first call until the second, and the core keeps nothing.
 
-// blueskyScopes is what the app asks for: the publication and its documents, posts, and images (the blob scope).
+// blueskyScopes is what the app asks for: the publication and its documents, posts, images (the blob
+// scope), and the timeline of who the user follows.
 var blueskyScopes = atproto.ScopesFor(
 	atproto.CapabilityStandardSitePublication,
 	atproto.CapabilityStandardSiteDocuments,
 	atproto.CapabilityBlueskyPosting,
 	atproto.CapabilityBlobs,
+	atproto.CapabilityBlueskyTimeline,
 )
 
 // BlueskyBeginSignIn resolves the handle, pushes the sign-in request to the account's server, and returns the page the
