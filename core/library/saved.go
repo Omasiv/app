@@ -105,8 +105,8 @@ type grabbed struct {
 	ok                           bool
 }
 
-// grab resolves a Hacker News item and fetches the article's copy. A failed fetch is recorded, never returned: the link
-// is saved anyway.
+// grab resolves a Hacker News item and fetches the article's copy. A post with no article is copied as its own text. A
+// failed fetch is recorded, never returned: the link is saved anyway.
 func grab(ctx context.Context, c *http.Client, raw string) (grabbed, error) {
 	raw = strings.TrimSpace(raw)
 	u, err := url.Parse(raw)
@@ -116,14 +116,26 @@ func grab(ctx context.Context, c *http.Client, raw string) (grabbed, error) {
 	g := grabbed{url: u.String(), site: strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")}
 	if id, ok := clip.HNItemID(g.url); ok {
 		hn, err := clip.ResolveHN(ctx, c, "", id)
-		if err == nil {
-			g.url, g.title, g.discussion = hn.URL, hn.Title, hn.Discussion
-			if pu, err := url.Parse(hn.URL); err == nil {
-				g.site = strings.TrimPrefix(strings.ToLower(pu.Hostname()), "www.")
+		if err != nil {
+			// The page itself is the discussion. A copy of it would pass a comment off as the article.
+			g.copyErr = err.Error()
+			return g, nil
+		}
+		g.url, g.title, g.discussion = hn.URL, hn.Title, hn.Discussion
+		if pu, err := url.Parse(hn.URL); err == nil {
+			g.site = strings.TrimPrefix(strings.ToLower(pu.Hostname()), "www.")
+		}
+		if g.discussion == "" {
+			md, err := clip.HTMLToMarkdown(hn.Text)
+			switch {
+			case err != nil:
+				g.copyErr = err.Error()
+			case md == "":
+				g.copyErr = "this post has no text of its own"
+			default:
+				g.copy, g.ok = md, true
 			}
-			if g.discussion == "" {
-				return g, nil // Ask HN: the discussion is the item, and there is no article to copy
-			}
+			return g, nil
 		}
 	}
 	md, err := FetchCopy(ctx, c, g.url)
@@ -418,7 +430,10 @@ func RefetchCopy(ctx context.Context, c *http.Client, r *repo.Repo, id string, n
 	if err != nil {
 		return Saved{}, err
 	}
-	md, fetchErr := FetchCopy(ctx, c, cur.URL)
+	g, err := grab(ctx, c, cur.URL)
+	if err != nil {
+		return Saved{}, err
+	}
 	writeMu.Lock()
 	defer writeMu.Unlock()
 	it, err := readItem(ctx, r, id)
@@ -427,11 +442,20 @@ func RefetchCopy(ctx context.Context, c *http.Client, r *repo.Repo, id string, n
 	}
 	var changes []repo.Change
 	copyText := readCopy(ctx, r, id)
-	if fetchErr != nil {
-		it.CopyError = fetchErr.Error()
+	if g.discussion != "" {
+		// The item was saved as a discussion because Hacker News did not answer. Now its article is known.
+		if it.Title == it.URL {
+			it.Title = g.title
+		}
+		it.URL, it.Site, it.Discussion = g.url, g.site, g.discussion
+	} else if it.Title == it.URL && g.title != "" {
+		it.Title = g.title
+	}
+	if !g.ok {
+		it.CopyError = g.copyErr
 	} else {
-		copyText = md
-		setCopy(&it, id, md, CopyFetched, &changes)
+		copyText = g.copy
+		setCopy(&it, id, g.copy, CopyFetched, &changes)
 	}
 	b, err := encodeItem(it)
 	if err != nil {

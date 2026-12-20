@@ -9,7 +9,7 @@ extension AppModel {
         for kind in AccountRepository.allCases { await readRepository(kind) }
     }
 
-    private func readRepository(_ kind: AccountRepository) async {
+    func readRepository(_ kind: AccountRepository) async {
         do {
             repositories[kind] = try await repositoryKeeper.status(kind)
         } catch {
@@ -111,6 +111,8 @@ extension AppModel {
             throw error
         }
         await readRepository(kind)
+        // The change may have brought other files, or taken them all away.
+        if kind == .library { await readSavedItems() }
     }
 
     /// Tells the user's other devices which repository was chosen. They ask before they download it.

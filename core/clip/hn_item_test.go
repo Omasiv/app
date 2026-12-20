@@ -33,7 +33,7 @@ func TestResolveHN(t *testing.T) {
 		_, _ = w.Write([]byte(`{"id":42,"type":"story","title":"T","url":"https://a.example/p"}`))
 	})
 	mux.HandleFunc("/item/43.json", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"id":43,"type":"story","title":"Ask HN: X"}`))
+		_, _ = w.Write([]byte(`{"id":43,"type":"story","title":"Ask HN: X","text":"Why?"}`))
 	})
 	mux.HandleFunc("/item/44.json", func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`null`)) })
 	srv := httptest.NewServer(mux)
@@ -51,7 +51,7 @@ func TestResolveHN(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (HNItem{Title: "Ask HN: X", URL: "https://news.ycombinator.com/item?id=43"}); got != want {
+	if want := (HNItem{Title: "Ask HN: X", URL: "https://news.ycombinator.com/item?id=43", Text: "Why?"}); got != want {
 		t.Errorf("ask = %+v, want %+v", got, want)
 	}
 	for _, id := range []int{44, 45} {

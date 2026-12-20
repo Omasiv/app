@@ -1,0 +1,54 @@
+import Foundation
+import OmasivKit
+
+/// A saved link as the Library's list shows it.
+struct SavedRow: Equatable {
+    let title: String
+    /// The site, when it was saved, its highlights and whether a copy is missing.
+    let details: String
+    let note: String
+
+    init(_ item: SavedItemSummary, now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current) {
+        title = item.title.isEmpty ? item.url : item.title
+        note = item.note
+        var parts = [item.site, Self.day(item.saved, now: now, locale: locale, timeZone: timeZone)]
+        if item.highlights > 0 { parts.append(Self.count(item.highlights)) }
+        if item.copy == "none" { parts.append("No copy") }
+        details = parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    static func count(_ highlights: Int64) -> String {
+        highlights == 1 ? "1 highlight" : "\(highlights) highlights"
+    }
+
+    /// "Today", "Yesterday", then the date.
+    static func day(_ saved: String, now: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        guard let date = try? Date(saved, strategy: .iso8601) else { return "" }
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if let before = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: before) {
+            return "Yesterday"
+        }
+        var style = Date.FormatStyle(locale: locale, timeZone: timeZone).day().month(.abbreviated)
+        if !calendar.isDate(date, equalTo: now, toGranularity: .year) { style = style.year() }
+        return date.formatted(style)
+    }
+
+    /// The items whose title, site or note has the words. No words find everything.
+    static func matching(_ items: [SavedItemSummary], _ words: String) -> [SavedItemSummary] {
+        let words = words.trimmed
+        guard !words.isEmpty else { return items }
+        return items.filter { item in
+            [item.title, item.site, item.note].contains { $0.localizedStandardContains(words) }
+        }
+    }
+
+    /// An address that a browser opens. A saved page is someone else's text, so nothing else is followed.
+    static func webURL(_ text: String) -> URL? {
+        guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+            url.host?.isEmpty == false
+        else { return nil }
+        return url
+    }
+}

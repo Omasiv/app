@@ -11,7 +11,7 @@ private let clash = SyncConflict(
     path: "a.md", local: "mine", remote: "theirs", localDeleted: false, remoteDeleted: false)
 
 /// Keeps the Library and the Reader in memory.
-private actor FakeKeeper: RepositoryKeeper {
+actor FakeKeeper: RepositoryKeeper {
     var kept: [AccountRepository: RepositoryStatus] = [:]
     var refusal: OmasivError?
     /// What the next syncs and resolves answer, in order. With none left a sync succeeds.

@@ -79,7 +79,7 @@ public protocol RepositoryKeeper: Sendable {
 
 extension SiteClient: RepositoryKeeper {
     /// The app's own folder. Pressroom keeps a library and a reader in the folder above it (ADR 0131).
-    private nonisolated var repositoriesDir: String {
+    nonisolated var repositoriesDir: String {
         dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).path
     }
 

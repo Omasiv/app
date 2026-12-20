@@ -136,3 +136,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0129](0129-browser-sign-in-returns-to-the-app.md) | A browser sign-in returns to the app's own address, and Bluesky knows the app by a file on omasiv.com; amends ADR 0017, 0050 and 0051 | accepted | 2026-12-19 |
 | [0130](0130-forms-open-as-dialogs-and-sheets.md) | Forms that add or edit open over the page, as a dialog or a bottom sheet; amends ADR 0112 | accepted | 2026-12-20 |
 | [0131](0131-library-and-reader-repositories-in-the-app.md) | The app keeps the Library and the Reader in its own folder, and the choice of repository follows the user; amends ADR 0071 | accepted | 2026-12-20 |
+| [0132](0132-the-library-screen-shows-saved-links-first.md) | The Library screen starts with saved links, and shows a copy as native text; amends ADR 0074 | accepted | 2026-12-20 |

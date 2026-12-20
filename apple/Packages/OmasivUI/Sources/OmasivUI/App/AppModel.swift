@@ -26,6 +26,14 @@ public final class AppModel {
     var repositoryProblems: [AccountRepository: String] = [:]
     /// The files changed on two devices, for the user to choose from. Nothing is sent until they have.
     var repositoryConflicts: [AccountRepository: SyncState] = [:]
+    /// The links saved in the Library, newest first (ADR 0132). Nil until they have been read.
+    var savedItems: [SavedItemSummary]?
+    /// Why the saved links could not be read, or why one that was being saved was not.
+    var savedProblem: String?
+    /// The links whose pages are being read now.
+    var savingLinks = 0
+    /// Goes up whenever the saved links were read, so that an open one is read again.
+    var savedRevision = 0
     /// Said on the accounts page after signing in to another account than the one meant (ADR 0125).
     private(set) var accountNote: String?
     /// Each site's counts, from its overview on this device. Filled by refreshHealth().
@@ -75,6 +83,7 @@ public final class AppModel {
     private let deployHosts: any DeployHostReader
     let serviceReader: any ServiceReader
     let repositoryKeeper: any RepositoryKeeper
+    let savedKeeper: any SavedItemKeeper
     /// The service accounts whose secret is being saved, so that an old removal does not delete it (ADR 0128).
     var savingServices: Set<UUID> = []
     /// Whether this device's sign-ins have moved to iCloud Keychain since the app started or sync was turned on.
@@ -93,11 +102,13 @@ public final class AppModel {
     ///   - deployHosts: who is asked about a deploy token. Nil asks the hosts themselves.
     ///   - services: who is asked about a service account, in the same way.
     ///   - repositories: who keeps the Library and the Reader. Nil keeps them with the core.
+    ///   - saved: who keeps the links saved in the Library, in the same way.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
         legacyKeyValues: KeyValueBacking? = nil, namespace: String, githubAppSlug: String = "",
         deployHosts: (any DeployHostReader)? = nil, services: (any ServiceReader)? = nil,
         repositories: (any RepositoryKeeper)? = nil,
+        saved: (any SavedItemKeeper)? = nil,
         appearance: Appearance = .shared
     ) {
         self.appearance = appearance
@@ -110,6 +121,7 @@ public final class AppModel {
         self.deployHosts = deployHosts ?? client
         self.serviceReader = services ?? client
         self.repositoryKeeper = repositories ?? client
+        self.savedKeeper = saved ?? client
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace

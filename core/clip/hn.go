@@ -16,9 +16,9 @@ import (
 const HNAPI = "https://hacker-news.firebaseio.com/v0"
 
 // HNItem is a Hacker News story: its article and its discussion. For a story with no link (Ask HN), URL is the
-// discussion and Discussion is "".
+// discussion and Discussion is "". Text is the story's own text, as the HTML Hacker News writes.
 type HNItem struct {
-	Title, URL, Discussion string
+	Title, URL, Discussion, Text string
 }
 
 // HNDiscussion is the discussion page of item id.
@@ -65,6 +65,7 @@ func ResolveHN(ctx context.Context, c *http.Client, base string, id int) (HNItem
 	var it *struct {
 		Title string `json:"title"`
 		URL   string `json:"url"`
+		Text  string `json:"text"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&it); err != nil {
 		return HNItem{}, fmt.Errorf("clip: hacker news item %d: %w", id, err)
@@ -74,7 +75,7 @@ func ResolveHN(ctx context.Context, c *http.Client, base string, id int) (HNItem
 	}
 	disc := HNDiscussion(id)
 	if it.URL == "" {
-		return HNItem{Title: it.Title, URL: disc}, nil
+		return HNItem{Title: it.Title, URL: disc, Text: it.Text}, nil
 	}
-	return HNItem{Title: it.Title, URL: it.URL, Discussion: disc}, nil
+	return HNItem{Title: it.Title, URL: it.URL, Discussion: disc, Text: it.Text}, nil
 }

@@ -9,6 +9,7 @@ public struct SitesHome: View {
     enum Destination: Hashable {
         case sites
         case activity
+        case library
         case site(UUID, SiteSection)
         /// A settings page. With the settings open, the sidebar becomes the settings' nav (ADR 0114).
         case appSettings(SettingsRoute)
@@ -125,6 +126,8 @@ public struct SitesHome: View {
                                     .tag(Destination.sites)
                                 Label("Activity", systemImage: "clock.arrow.circlepath")
                                     .tag(Destination.activity)
+                                Label("Library", systemImage: "books.vertical")
+                                    .tag(Destination.library)
                             }
                             Section("Sites") {
                                 ForEach(model.sites) { site in
@@ -174,7 +177,7 @@ public struct SitesHome: View {
         )
     }
 
-    /// The iPhone's bottom tabs are contextual. With no site open they are the app's: Sites, Activity and Account.
+    /// The iPhone's bottom tabs are contextual. With no site open they are the app's: Sites, Activity, Library and Settings.
     /// Opening a site replaces them with that site's: Overview, Collections and Settings.
     private var phoneBody: some View {
         withSheets(
@@ -266,6 +269,14 @@ public struct SitesHome: View {
                 ActivityView(model: model, onOpen: { openSiteID = $0 })
             }
             .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
+
+            NavigationStack {
+                LibraryView(model: model)
+            }
+            #if os(iOS)
+                .toolbarBackground(Palette.page, for: .navigationBar)
+            #endif
+            .tabItem { Label("Library", systemImage: "books.vertical") }
 
             AppSettingsPage(model: model)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
@@ -363,6 +374,8 @@ public struct SitesHome: View {
             NavigationStack {
                 ActivityView(model: model, onOpen: { id in selection = .site(id, .overview) })
             }
+        case .library:
+            NavigationStack { LibraryView(model: model) }
         case .appSettings(let route):
             NavigationStack {
                 SettingsRouteView(model: model, route: route)
@@ -410,7 +423,7 @@ public struct SitesHome: View {
         }
     }
 
-    /// All sites and Activity: the pages that belong to the app rather than to a site or to the settings.
+    /// All sites, Activity and the Library: the pages that belong to the app rather than to a site or to the settings.
     private var showsSettingsFoot: Bool {
         !isSettingsOpen && selectedSite == nil
     }
