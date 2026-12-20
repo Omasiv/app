@@ -85,8 +85,8 @@ public struct SiteListView: View {
             )
         }
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if panel == nil {
+            if panel == nil {
+                ToolbarItemGroup(placement: .primaryAction) {
                     refreshButton
                     Button {
                         onAdd()

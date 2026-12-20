@@ -42,12 +42,7 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .toolbar { tools }
-            #if os(iOS)
-                // The panel has the title, and reaches the top of the screen.
-                .modifier(HiddenBarTitle(isHidden: isOpenDuo))
-                .navigationBarTitleDisplayMode(isOpenDuo ? .inline : .automatic)
-                .toolbarBackground(isOpenDuo ? .hidden : .automatic, for: .navigationBar)
-            #endif
+            .barBesidePanel(isOpenDuo)
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { place in
@@ -371,8 +366,8 @@ struct LibraryView: View {
 
     @ToolbarContentBuilder
     private var tools: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            if status?.isSet == true, !isOpenDuo { addButton }
+        if status?.isSet == true, !isOpenDuo {
+            ToolbarItem(placement: .primaryAction) { addButton }
         }
     }
 
@@ -421,18 +416,3 @@ private struct LibrarySetupView: View {
         }
     }
 }
-
-#if os(iOS)
-    /// Takes the title out of the bar. An older system never has a panel with its own title, since it does not run on the Duo.
-    private struct HiddenBarTitle: ViewModifier {
-        let isHidden: Bool
-
-        func body(content: Content) -> some View {
-            if #available(iOS 18, *) {
-                content.toolbar(removing: isHidden ? .title : nil)
-            } else {
-                content
-            }
-        }
-    }
-#endif

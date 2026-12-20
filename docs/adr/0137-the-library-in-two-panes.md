@@ -38,7 +38,7 @@ so the list's and the note's buttons were mixed there, and the search field was 
 
 ## Amendment: the open item's buttons are in the toolbar (2026-12-20)
 
-In use, the buttons at the top of a note took the room of its title. On the open Duo the buttons of an open note or link are in the
-toolbar again, which the Duo shows in its side rail. The list's **+** stays on the panel, so the rail has only what belongs to the open
-item. The bar shows no title and no background, because the panel has the title. This replaces point 2 for the Library. The site pages
-keep their button in the page.
+In use, the buttons at the top of a note took the room of its title. On the open Duo the buttons of what is open, a note, a link or a
+site's page, are in the toolbar again, which the Duo shows in its side rail. The list's buttons stay on the panel, so the rail has only
+what belongs to the open item. The bar shows no title and no background (`barBesidePanel`), because the panel has the title. This
+replaces point 2, and what point 5 says about the site pages' button. `pageAction` is gone.

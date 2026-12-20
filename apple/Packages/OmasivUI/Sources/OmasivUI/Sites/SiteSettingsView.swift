@@ -50,7 +50,14 @@ struct SiteSettingsView: View {
         }
         .formStyle(.grouped)
         .pageTitle("Settings")
-        .pageAction(PageAction(title: busy ? "Saving…" : "Save", isEnabled: !busy) { Task { await save() } })
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(busy ? "Saving…" : "Save", systemImage: "checkmark") { Task { await save() } }
+                    .help("Save the site's settings")
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(busy)
+            }
+        }
         .task(id: site.id) {
             account = site.accountID
             host = savedHost

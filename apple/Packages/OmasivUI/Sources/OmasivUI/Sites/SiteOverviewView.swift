@@ -7,7 +7,6 @@ public struct SiteOverviewView: View {
     let model: AppModel
     let site: Site
     @Environment(\.layoutTarget) private var layoutTarget
-    @Environment(\.hasButtonsInPage) private var hasButtonsInPage
     /// The iPad's sidebar layout (ADR 0107, 0108): the sidebar holds Health and Deploys, so the page switch is not
     /// shown and the title is large and left-aligned.
     private var inSidebarLayout: Bool { layoutTarget == .iPad }
@@ -84,13 +83,15 @@ public struct SiteOverviewView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(inSidebarLayout ? .large : .inline)
         #endif
-        // Health and Deploys have their own refresh, so Fetch is offered only on the overview page.
-        .pageAction(
-            page == .overview
-                ? PageAction(title: busy ? "Fetching…" : "Fetch", symbol: "arrow.clockwise", isEnabled: !busy) {
-                    Task { await fetch() }
-                } : nil
-        )
+        .toolbar {
+            // Deploys has its own refresh, so Fetch is offered only on the overview page.
+            if page == .overview {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(busy ? "Fetching…" : "Fetch", systemImage: "arrow.clockwise") { Task { await fetch() } }
+                        .disabled(busy)
+                }
+            }
+        }
         .task { await load() }
         .refreshable { await load() }
     }
@@ -121,9 +122,8 @@ public struct SiteOverviewView: View {
             }
             .padding(4)
             .modifier(GlassCapsule())
-            .padding(.leading, 16)
-            .padding(.trailing, hasButtonsInPage ? PageRow.buttonSpace : 16)
-            .padding(.vertical, PageRow.padding)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
     #endif
 
