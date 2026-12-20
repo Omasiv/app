@@ -109,6 +109,13 @@ extension AppModel {
         if await session.keepMine() { await readLibrary() }
     }
 
+    /// Makes a note from a passage of the open scratchpad.
+    func makeNote(from range: NSRange, of session: NoteSession) async {
+        await Self.finishingInBackground {
+            if await session.makeNote(from: range) { await self.readLibrary() }
+        }
+    }
+
     /// Deletes a note with what is being written in it.
     func deleteNote(_ key: String) async throws {
         let session = noteSession(key)

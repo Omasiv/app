@@ -30,12 +30,11 @@ struct LibraryView: View {
         if case .split = shape { return true }
         return false
     }
-    /// The open Duo puts a window's buttons in its side rail, for the list and the open item alike.
-    private var hasButtonsInPage: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
+    /// The open Duo shows the toolbar in its side rail. It has the open item's buttons, and the panel has the list's (ADR 0137).
+    private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
     var body: some View {
         page
-            .environment(\.hasButtonsInPage, hasButtonsInPage)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.page.ignoresSafeArea())
             .background {
@@ -44,7 +43,10 @@ struct LibraryView: View {
             .navigationTitle("Library")
             .toolbar { tools }
             #if os(iOS)
-                .toolbar(hasButtonsInPage ? .hidden : .automatic, for: .navigationBar)
+                // The panel has the title, and reaches the top of the screen.
+                .modifier(HiddenBarTitle(isHidden: isOpenDuo))
+                .navigationBarTitleDisplayMode(isOpenDuo ? .inline : .automatic)
+                .toolbarBackground(isOpenDuo ? .hidden : .automatic, for: .navigationBar)
             #endif
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
@@ -70,8 +72,8 @@ struct LibraryView: View {
             } else {
                 AdaptiveScreen(shape: shape) {
                     if isSplit {
-                        ListPanel(isAtScreenEdge: hasButtonsInPage) {
-                            if hasButtonsInPage { PanelTitle(title: "Library") { addButton } }
+                        ListPanel(isAtScreenEdge: isOpenDuo) {
+                            if isOpenDuo { PanelTitle(title: "Library") { addButton } }
                             sections
                             PanelSearchField(prompt: searchPrompt, text: $words)
                         } content: {
@@ -370,7 +372,7 @@ struct LibraryView: View {
     @ToolbarContentBuilder
     private var tools: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            if status?.isSet == true, !hasButtonsInPage { addButton }
+            if status?.isSet == true, !isOpenDuo { addButton }
         }
     }
 
@@ -419,3 +421,18 @@ private struct LibrarySetupView: View {
         }
     }
 }
+
+#if os(iOS)
+    /// Takes the title out of the bar. An older system never has a panel with its own title, since it does not run on the Duo.
+    private struct HiddenBarTitle: ViewModifier {
+        let isHidden: Bool
+
+        func body(content: Content) -> some View {
+            if #available(iOS 18, *) {
+                content.toolbar(removing: isHidden ? .title : nil)
+            } else {
+                content
+            }
+        }
+    }
+#endif

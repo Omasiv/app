@@ -22,6 +22,11 @@ public final class MarkdownEditorController {
     #endif
     @ObservationIgnored private var wantsFocus = false
 
+    /// Some text is selected.
+    public private(set) var hasSelection = false
+    /// Where the cursor or the selection is, in UTF-16. Nil without a text, and while a word is being composed.
+    public var selection: NSRange? { state?.1 }
+
     public init() {}
 
     public func run(_ command: MarkdownCommand) {
@@ -60,6 +65,7 @@ public final class MarkdownEditorController {
 
     func readSelection() {
         guard let (text, selection) = state, NSMaxRange(selection) <= (text as NSString).length else { return }
+        if hasSelection != (selection.length > 0) { hasSelection = selection.length > 0 }
         let found = MarkdownEditing.active(in: text, selection: selection)
         if found != active { active = found }
     }

@@ -62,7 +62,6 @@ private struct NotePage: View {
     @FocusState private var isTitleFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutTarget) private var layoutTarget
-    @Environment(\.hasButtonsInPage) private var hasButtonsInPage
 
     private var reading: ReadingStyle { model.appearance.reading }
 
@@ -70,16 +69,13 @@ private struct NotePage: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 notices
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        title
-                        if !details.isEmpty {
-                            Text(details).font(.subheadline).foregroundStyle(Palette.muted)
-                        }
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    if !details.isEmpty {
+                        Text(details).font(.subheadline).foregroundStyle(Palette.muted)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if hasButtonsInPage { PageButtons { tools } }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, MarkdownEditor.sideMargin)
             .padding(.top, 12)
@@ -93,10 +89,20 @@ private struct NotePage: View {
             }
         }
         .toolbar {
-            if !hasButtonsInPage { ToolbarItemGroup(placement: .primaryAction) { tools } }
+            ToolbarItemGroup(placement: .primaryAction) { tools }
         }
         .libraryFormSheet(model: model, form: $form)
         .confirmsDeletingNote($deleting, model: model) { _ in onClose() }
+        .alert(
+            "No note was made",
+            isPresented: Binding(
+                get: { session.passageProblem != nil }, set: { if !$0 { session.passageProblem = nil } }),
+            presenting: session.passageProblem
+        ) { _ in
+            Button("OK") {}
+        } message: { problem in
+            Text(problem)
+        }
         .onAppear {
             if !session.isMade, session.content.isBlank { isTitleFocused = true }
         }
@@ -161,7 +167,15 @@ private struct NotePage: View {
             text: Binding(get: { session.content.body }, set: { new in session.edit { $0.body = new } }),
             prompt: session.isScratchpad ? "Think out loud…" : "Start writing…",
             theme: .app(model.appearance, size: typeSize), controller: editor,
-            bar: [.mac, .iPad].contains(layoutTarget) ? .top : .keyboard)
+            bar: [.mac, .iPad].contains(layoutTarget) ? .top : .keyboard,
+            actions: session.isScratchpad ? [makeNote] : [])
+    }
+
+    private var makeNote: EditorAction {
+        EditorAction("Make a note", symbol: "note.text.badge.plus") {
+            guard let range = editor.selection else { return }
+            Task { await model.makeNote(from: range, of: session) }
+        }
     }
 
     @ViewBuilder

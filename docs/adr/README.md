@@ -142,3 +142,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0135](0135-notes-are-written-in-the-app-and-saved-when-the-user-leaves.md) | Notes are written in a native editor, and saved when the user leaves them | accepted | 2026-12-20 |
 | [0136](0136-one-markdown-editor-of-our-own.md) | One Markdown editor of our own, for every device | accepted | 2026-12-20 |
 | [0137](0137-the-library-in-two-panes.md) | A list beside its open item is a panel, and each pane has its own buttons | accepted | 2026-12-20 |
+| [0138](0138-a-note-made-from-the-scratchpad-takes-the-passage-out.md) | A note made from the scratchpad takes the passage out, and its link takes the passage's place | accepted | 2026-12-20 |

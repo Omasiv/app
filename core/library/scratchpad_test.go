@@ -55,8 +55,8 @@ func TestExtractionMakesTheNoteAndTheLinkInOneCommit(t *testing.T) {
 	if ext.Note.Title != "Saved" || ext.Note.Body != "Intro" {
 		t.Fatalf("note = %+v", ext.Note)
 	}
-	if !strings.Contains(ext.Scratchpad.Body, "(notes/"+ext.Note.ID+".md)") ||
-		!strings.Contains(ext.Scratchpad.Body, "<!-- extraction:"+opID('a')+":") {
+	if !strings.HasPrefix(ext.Scratchpad.Body, "- [Saved](notes/"+ext.Note.ID+".md) <!-- extraction:"+opID('a')+":") ||
+		!strings.HasSuffix(ext.Scratchpad.Body, " -->\n") {
 		t.Fatalf("scratchpad body = %q", ext.Scratchpad.Body)
 	}
 	got, err := GetNote(context.Background(), r, ext.Note.ID)

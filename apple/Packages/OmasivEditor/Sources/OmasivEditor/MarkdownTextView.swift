@@ -39,6 +39,7 @@ struct MarkdownTextView {
     @Binding var text: String
     let theme: EditorTheme
     let controller: MarkdownEditorController
+    var actions: [EditorAction] = []
 
     private struct Look: Equatable {
         let theme: EditorTheme
@@ -162,6 +163,23 @@ struct MarkdownTextView {
 
         func textViewDidChangeSelection(_ notification: Notification) { view.controller.readSelection() }
 
+        func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+            guard textView.selectedRange().length > 0, !view.actions.isEmpty else { return menu }
+            menu.insertItem(.separator(), at: 0)
+            for (index, action) in view.actions.enumerated() {
+                let item = NSMenuItem(title: action.title, action: #selector(runAction), keyEquivalent: "")
+                item.target = self
+                item.representedObject = action.title
+                item.image = NSImage(systemSymbolName: action.symbol, accessibilityDescription: nil)
+                menu.insertItem(item, at: index)
+            }
+            return menu
+        }
+
+        @objc private func runAction(_ item: NSMenuItem) {
+            view.actions.first { $0.title == item.representedObject as? String }?.run()
+        }
+
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
             guard commandSelector == #selector(NSResponder.insertNewline(_:)), !textView.hasMarkedText() else {
                 return false
@@ -274,6 +292,15 @@ struct MarkdownTextView {
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) { view.controller.readSelection() }
+
+        func textView(
+            _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
+        ) -> UIMenu? {
+            guard range.length > 0, !view.actions.isEmpty else { return nil }
+            // First, because a phone shows only the start of the menu. With no symbol, so that the name shows.
+            let mine = view.actions.map { action in UIAction(title: action.title) { _ in action.run() } }
+            return UIMenu(children: mine + suggestedActions)
+        }
         func textViewDidBeginEditing(_ textView: UITextView) { view.controller.isFocused = true }
         func textViewDidEndEditing(_ textView: UITextView) { view.controller.isFocused = false }
 

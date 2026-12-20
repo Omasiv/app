@@ -12,6 +12,42 @@ public struct NotesRead: Equatable, Sendable {
     }
 }
 
+/// A passage of the scratchpad that becomes a note (ADR 0073, 0138).
+public struct ScratchpadPassage: Encodable, Equatable, Sendable {
+    /// The revision the text was read at. "" for a scratchpad that has not been saved.
+    public let expectedRevision: String
+    /// The scratchpad's whole text, also what is not saved yet.
+    public let body: String
+    public let selectedText: String
+    public let title: String
+    /// Names this request. The same request with the same id never makes a second note.
+    public let operationID: String
+    /// Where the passage is, in UTF-16.
+    public let start: Int
+    public let end: Int
+
+    /// - Returns: nil when the range is not in the text, or cuts a character in two.
+    public init?(_ range: NSRange, of body: String, revision: String, title: String) {
+        guard let found = Range(range, in: body),
+            found.lowerBound.samePosition(in: body.unicodeScalars) != nil,
+            found.upperBound.samePosition(in: body.unicodeScalars) != nil
+        else { return nil }
+        expectedRevision = revision
+        self.body = body
+        selectedText = String(body[found])
+        self.title = title
+        operationID = UUID().uuidString.replacing("-", with: "").lowercased()
+        start = range.location
+        end = range.location + range.length
+    }
+
+    /// Whether only the id differs.
+    public func asksTheSame(as other: ScratchpadPassage) -> Bool {
+        (expectedRevision, body, title, start, end)
+            == (other.expectedRevision, other.body, other.title, other.start, other.end)
+    }
+}
+
 /// Keeps the Library's notes and its scratchpad on this device (ADR 0072, 0073, 0135). Every write names the revision it was
 /// made from, and is refused with "stale" when the note has changed since.
 public protocol NoteKeeper: Sendable {
@@ -26,6 +62,9 @@ public protocol NoteKeeper: Sendable {
     /// The scratchpad. Its revision is "" until something has been saved in it.
     func scratchpad() async throws -> Note
     func saveScratchpad(revision: String, body: String) async throws -> Note
+    /// Makes a note from a passage and puts its link in the passage's place, in one commit. After an error the commit may have
+    /// been made, so the next try must be the same request.
+    func makeNote(from passage: ScratchpadPassage) async throws -> ScratchpadAttempt
 }
 
 extension SiteClient: NoteKeeper {
@@ -80,6 +119,14 @@ extension SiteClient: NoteKeeper {
         let dir = repositoriesDir
         return try await Self.noteCall {
             try CoreReply.value(Note.self, from: BridgeScratchpadSave(dir, revision, body))
+        }
+    }
+
+    public nonisolated func makeNote(from passage: ScratchpadPassage) async throws -> ScratchpadAttempt {
+        let dir = repositoriesDir
+        let json = String(decoding: try JSONEncoder().encode(passage), as: UTF8.self)
+        return try await Self.noteCall {
+            try CoreReply.value(ScratchpadAttempt.self, from: BridgeScratchpadTryExtract(dir, json))
         }
     }
 

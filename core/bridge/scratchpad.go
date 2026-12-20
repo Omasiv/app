@@ -54,7 +54,7 @@ func ScratchpadSave(dataDir, expectedRevision, body string) *Reply {
 	return &Reply{Value: encode(noteWire(s))}
 }
 
-// ScratchpadExtract makes a note from the selection in inputJSON and appends its link, in one commit. A retry with the same
+// ScratchpadExtract makes a note from the selection in inputJSON and puts its link in its place, in one commit. A retry with the same
 // operation id returns the first note.
 func ScratchpadExtract(dataDir, inputJSON string) *Reply {
 	var in scratchpadExtractJSON

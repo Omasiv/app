@@ -197,7 +197,7 @@ func findExtraction(ctx context.Context, r *repo.Repo, in Extract, digest string
 	return Note{}, false, nil
 }
 
-// ExtractScratchpad makes a note from the selected text and appends its link to the scratchpad, in one local commit.
+// ExtractScratchpad makes a note from the selected text and puts its link in the text's place, in one local commit.
 // A retry with the same operation id returns the note the first call made.
 func ExtractScratchpad(ctx context.Context, r *repo.Repo, in Extract, now time.Time) (Extraction, error) {
 	if !validOperationID(in.OperationID) {
@@ -245,13 +245,11 @@ func ExtractScratchpad(ctx context.Context, r *repo.Repo, in Extract, now time.T
 	if strings.TrimSpace(title) == "" {
 		title = untitled
 	}
-	selected, updated, err := notes.Extract(in.Body, in.Start, in.End, in.SelectedText, noteID, title)
+	// The mark keeps the operation on the scratchpad, so a retry after the note is deleted cannot make it again.
+	mark := fmt.Sprintf("<!-- extraction:%s:%s -->", in.OperationID, digest)
+	selected, updated, err := notes.Extract(in.Body, in.Start, in.End, in.SelectedText, noteID, title, mark)
 	if err != nil {
 		return Extraction{}, err
-	}
-	// The marker keeps the operation on the scratchpad, so a retry after the note is deleted cannot make it again.
-	if strings.HasSuffix(updated, "\n") {
-		updated = strings.TrimSuffix(updated, "\n") + fmt.Sprintf(" <!-- extraction:%s:%s -->\n", in.OperationID, digest)
 	}
 	var scratchBytes []byte
 	if missing {

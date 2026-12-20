@@ -75,6 +75,8 @@ final class NoteSession {
     private(set) var conflict: Conflict?
     /// Why the text is not in the Library.
     private(set) var problem: String?
+    /// Why a passage did not become a note. The view that shows it clears it.
+    var passageProblem: String?
     /// The note was deleted, and there was nothing to keep.
     private(set) var isGone = false
     /// How many views show it now.
@@ -85,6 +87,8 @@ final class NoteSession {
     @ObservationIgnored private let drafts: NoteDraftStore
     @ObservationIgnored private var draftTimer: Task<Void, Never>?
     @ObservationIgnored private var commitTask: Task<Bool, Never>?
+    /// A request that ended without a clear answer. Asking it again cannot make a second note.
+    @ObservationIgnored private var unanswered: ScratchpadPassage?
 
     var isScratchpad: Bool { key == Self.scratchpad }
     var isMade: Bool { noteID != nil || isScratchpad }
@@ -182,6 +186,64 @@ final class NoteSession {
             return true
         } catch {
             await explain(error)
+            return false
+        }
+    }
+
+    /// Makes a note from a passage of the scratchpad, whose link takes the passage's place (ADR 0138). Text that is not saved yet
+    /// goes in the same commit.
+    /// - Returns: whether the Library changed.
+    func makeNote(from range: NSRange) async -> Bool {
+        let body = content.body
+        while let commitTask { _ = await commitTask.value }
+        guard isScratchpad, !isGone, range.length > 0 else { return false }
+        passageProblem = nil
+        guard conflict == nil else {
+            passageProblem = "Choose a version of the scratchpad first."
+            return false
+        }
+        guard content.body == body, let found = Range(range, in: body),
+            var passage = ScratchpadPassage(
+                range, of: body, revision: revision, title: NoteRow.title(of: String(body[found])))
+        else {
+            passageProblem = "The text changed. Select the passage again."
+            return false
+        }
+        guard !passage.selectedText.trimmed.isEmpty else { return false }
+        if let unanswered, unanswered.asksTheSame(as: passage) { passage = unanswered }
+        keepDraft()
+        let task = Task { [passage] in
+            defer { commitTask = nil }
+            return await take(passage)
+        }
+        commitTask = task
+        return await task.value
+    }
+
+    private func take(_ passage: ScratchpadPassage) async -> Bool {
+        do {
+            let answer = try await keeper.makeNote(from: passage)
+            unanswered = nil
+            guard !answer.rejected else {
+                if answer.scratchpad.revision != revision {
+                    show(answer.scratchpad)
+                    passageProblem = "The scratchpad was changed somewhere else. Select the passage again."
+                } else {
+                    passageProblem =
+                        "If the scratchpad has a block of code that is not closed, close it with ``` first."
+                }
+                return false
+            }
+            revision = answer.scratchpad.revision
+            saved = NoteContent(answer.scratchpad)
+            // What was typed in the meantime is kept, and then the passage stays too.
+            if content.body == passage.body { content = saved }
+            problem = nil
+            keepDraft()
+            return true
+        } catch {
+            unanswered = passage
+            passageProblem = AppModel.describe(error)
             return false
         }
     }

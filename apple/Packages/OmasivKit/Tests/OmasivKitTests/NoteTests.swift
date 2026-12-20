@@ -51,4 +51,23 @@ struct NoteTests {
         #expect(await code { _ = try await client.saveScratchpad(revision: "", body: "Second") } == "stale")
         #expect(try await client.notes(known: []).notes.isEmpty, "it is not one of the notes")
     }
+
+    @Test func aPassageBecomesANote() async throws {
+        try await client.create(.library)
+        let body = "😀 one\ntwo\nthree"
+        let range = (body as NSString).range(of: "two")
+        #expect(ScratchpadPassage(NSRange(location: 1, length: 3), of: body, revision: "", title: "") == nil)
+        let passage = try #require(ScratchpadPassage(range, of: body, revision: "", title: "Two"))
+        let made = try await client.makeNote(from: passage)
+        #expect(!made.rejected && made.note.title == "Two" && made.note.body == "two")
+        #expect(made.scratchpad.body.hasPrefix("😀 one\n- [Two](notes/\(made.note.id).md) <!-- "))
+        #expect(made.scratchpad.body.hasSuffix(" -->\nthree"))
+        #expect(try await client.makeNote(from: passage) == made, "the same request makes no second note")
+        #expect(try await client.notes(known: []).notes == [made.note])
+
+        let late = try #require(ScratchpadPassage(range, of: body, revision: "", title: "Two"))
+        #expect(late.asksTheSame(as: passage))
+        let refused = try await client.makeNote(from: late)
+        #expect(refused.rejected && refused.scratchpad == made.scratchpad)
+    }
 }

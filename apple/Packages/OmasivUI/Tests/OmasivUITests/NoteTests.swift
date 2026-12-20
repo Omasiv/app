@@ -71,6 +71,20 @@ actor FakeNotes: NoteKeeper {
         pad = sample("scratchpad", next, body: body)
         return pad
     }
+    private(set) var operations: [String] = []
+    func makeNote(from passage: ScratchpadPassage) async throws -> ScratchpadAttempt {
+        operations.append(passage.operationID)
+        let next = try await write("note \(passage.title)|\(passage.selectedText)")
+        guard passage.expectedRevision == pad.revision, !passage.body.contains("```") else {
+            return ScratchpadAttempt(rejected: true, error: "no", note: sample("", ""), scratchpad: pad)
+        }
+        let made = sample(first, next, title: passage.title, body: passage.selectedText)
+        kept.insert(made, at: 0)
+        let body = (passage.body as NSString).replacingCharacters(
+            in: NSRange(location: passage.start, length: passage.end - passage.start), with: "[link]")
+        pad = sample("scratchpad", next, body: body)
+        return ScratchpadAttempt(rejected: false, error: "", note: made, scratchpad: pad)
+    }
 }
 
 @Suite("Writing notes")
@@ -229,6 +243,65 @@ struct NoteSessionTests {
         #expect(model.scratchpad?.body == "A thought" && model.notes?.isEmpty == true)
     }
 
+    private func scratchpad(_ body: String) async throws -> (AppModel, NoteSession) {
+        let model = await launch([])
+        let session = try await model.openNote(NoteSession.scratchpad)
+        session.edit { $0.body = body }
+        return (model, session)
+    }
+
+    @Test func aPassageBecomesANoteWithTheTextThatIsNotSavedYet() async throws {
+        let (model, session) = try await scratchpad("a\n# An idea\nmore\nb")
+        await model.makeNote(from: NSRange(location: 2, length: 14), of: session)
+        #expect(await fake.asked == ["note An idea|# An idea\nmore"])
+        #expect(session.content.body == "a\n[link]\nb" && session.isSettled && session.passageProblem == nil)
+        #expect(model.notes?.map(\.title) == ["An idea"] && drafts.isEmpty)
+        await model.makeNote(from: NSRange(location: 1, length: 1), of: session)
+        await model.closeNote(session)
+        #expect(await fake.asked.count == 1, "a line end is not a passage, and there is nothing left to save")
+    }
+
+    @Test func textTypedWhileANoteIsMadeIsKept() async throws {
+        let (model, session) = try await scratchpad("one two")
+        await fake.gate.arm()
+        let making = Task { await model.makeNote(from: NSRange(location: 0, length: 3), of: session) }
+        await fake.gate.untilHeld()
+        session.edit { $0.body = "one two three" }
+        await fake.gate.open()
+        await making.value
+        #expect(session.content.body == "one two three" && session.isChanged && session.conflict == nil)
+        await model.closeNote(session)
+        #expect(await fake.pad.body == "one two three")
+        #expect(await fake.kept.map(\.body) == ["one"])
+    }
+
+    @Test func aPassageWithNoAnswerIsAskedAgainWithTheSameID() async throws {
+        let (model, session) = try await scratchpad("one two")
+        let range = NSRange(location: 0, length: 3)
+        await fake.set { $0.refusal = OmasivError(code: "io", message: "disk full") }
+        await model.makeNote(from: range, of: session)
+        #expect(session.passageProblem != nil && session.content.body == "one two")
+        #expect(drafts.map(\.content.body) == ["one two"])
+        await fake.set { $0.refusal = nil }
+        await model.makeNote(from: range, of: session)
+        let ids = await fake.operations
+        #expect(ids.count == 2 && Set(ids).count == 1 && session.passageProblem == nil)
+        await model.makeNote(from: range, of: session)
+        #expect(Set(await fake.operations).count == 2)
+    }
+
+    @Test func aRefusedPassageChangesNothing() async throws {
+        let (model, session) = try await scratchpad("one\n```")
+        await model.makeNote(from: NSRange(location: 0, length: 3), of: session)
+        #expect(session.passageProblem?.contains("```") == true && session.content.body == "one\n```")
+        #expect(session.conflict == nil)
+        let theirs = sample("scratchpad", "other", body: "Theirs")
+        await fake.set { $0.pad = theirs }
+        await model.makeNote(from: NSRange(location: 0, length: 3), of: session)
+        #expect(session.conflict == .changed(theirs) && session.content.body == "one\n```")
+        #expect(await fake.kept.isEmpty)
+    }
+
     @Test func aDeletedNoteIsNotSavedAgain() async throws {
         let model = await launch()
         let session = try await model.openNote(first)
@@ -247,6 +320,13 @@ struct NoteTextTests {
         #expect(NoteRow.excerpt(body) == "Head buy milk see the page one")
         #expect(NoteRow.excerpt("\n\n").isEmpty)
         #expect(NoteRow.excerpt("- [a](notes/b.md) <!-- extraction:1 -->\n<!-- two\nlines -->") == "a")
+    }
+
+    @Test func aPassageGivesItsTitle() {
+        #expect(NoteRow.title(of: "\n\n- [ ] buy **milk**\nmore") == "buy milk")
+        #expect(NoteRow.title(of: "```\n---") == "---" && NoteRow.title(of: " \n").isEmpty)
+        let long = NoteRow.title(of: String(repeating: "word ", count: 40))
+        #expect(long.hasSuffix("word…") && long.count <= 81)
     }
 
     @MainActor

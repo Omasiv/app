@@ -9,12 +9,13 @@ import (
 
 var ErrUnclosedFence = errors.New("notes: close the code fence before extracting")
 
-// Extract validates a JavaScript UTF-16 selection and appends a stable relative
-// link without editing or reformatting the selected Markdown.
+// Extract validates a JavaScript UTF-16 selection and puts a stable relative
+// link, with mark after it, in the place of the passage (ADR 0138). It returns
+// the selected Markdown as it was written, and the new body.
 func Extract(
 	body string,
 	start, end int,
-	selectedText, noteID, title string,
+	selectedText, noteID, title, mark string,
 ) (string, string, error) {
 	if !validID(noteID) || noteID == ScratchpadID {
 		return "", "", fmt.Errorf("%w: invalid extracted note id", ErrInvalidID)
@@ -32,6 +33,10 @@ func Extract(
 			ErrInvalidSelection,
 		)
 	}
+	passage := strings.TrimSpace(selected)
+	if passage == "" {
+		return "", "", fmt.Errorf("%w: no text is selected", ErrInvalidSelection)
+	}
 	if hasUnclosedFence(body) {
 		return "", "", ErrUnclosedFence
 	}
@@ -40,9 +45,35 @@ func Extract(
 	}
 	label := strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "\r", " ", "\n", " ").
 		Replace(title)
-	link := fmt.Sprintf("- [%s](notes/%s.md)", label, noteID)
-	updated := appendExtractedLink(body, link)
+	link := fmt.Sprintf("[%s](notes/%s.md)", label, noteID)
+	if mark != "" {
+		link += " " + mark
+	}
+	before, err := SliceUTF16(body, 0, start)
+	if err != nil {
+		return "", "", err
+	}
+	after := body[len(before)+len(selected):]
+	at := strings.Index(selected, passage)
+	before += selected[:at]
+	after = selected[at+len(passage):] + after
+	// A link does not work in a block of code, so there the passage stays.
+	inCode := hasUnclosedFence(before)
+	if fillsLines(before, after) {
+		before += "- "
+	}
+	updated := before + link + after
+	if inCode || hasUnclosedFence(updated) {
+		updated = appendExtractedLink(body, "- "+link)
+	}
 	return selected, updated, nil
+}
+
+// fillsLines says whether nothing else is on the lines between the two texts.
+func fillsLines(before, after string) bool {
+	line := before[strings.LastIndexByte(before, '\n')+1:]
+	rest, _, _ := strings.Cut(after, "\n")
+	return strings.TrimSpace(line) == "" && strings.TrimSpace(rest) == ""
 }
 
 func appendExtractedLink(body, link string) string {

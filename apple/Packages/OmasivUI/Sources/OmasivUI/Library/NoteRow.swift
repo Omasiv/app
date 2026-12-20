@@ -68,6 +68,15 @@ struct NoteRow: Equatable, Identifiable {
         return String(found.prefix(160))
     }
 
+    /// A title for a note made from a passage: its first line with words, without Markdown's signs (ADR 0138).
+    static func title(of passage: String) -> String {
+        let line =
+            passage.split(whereSeparator: \.isNewline).lazy.map { excerpt(String($0)) }.first { !$0.isEmpty } ?? ""
+        guard line.count > 80 else { return line }
+        let start = line.prefix(80)
+        return String(start[..<(start.lastIndex(of: " ") ?? start.endIndex)]) + "…"
+    }
+
     /// Tags as the user types them, between commas.
     static func tags(_ text: String) -> [String] {
         var seen: Set<String> = []

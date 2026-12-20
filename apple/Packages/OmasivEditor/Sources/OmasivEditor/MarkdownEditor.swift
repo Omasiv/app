@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A button of the screen's own, after the editor's.
+/// Something the screen does with selected text. It is first in the menu of the selection, and after the commands in a bar at the
+/// top.
 public struct EditorAction: Identifiable {
     public let title: String
     let symbol: String
@@ -56,10 +57,10 @@ public struct MarkdownEditor: View {
                     .frame(maxWidth: theme.column + 2 * Self.sideMargin, alignment: .leading)
                     .frame(maxWidth: .infinity)
             }
-            MarkdownTextView(text: $text, theme: theme, controller: controller)
+            MarkdownTextView(text: $text, theme: theme, controller: controller, actions: actions)
                 .overlay(alignment: .top) { if text.isEmpty { placeholder } }
             if bar == .keyboard, controller.isFocused {
-                KeyboardBar(theme: theme, controller: controller, actions: actions)
+                KeyboardBar(theme: theme, controller: controller)
             }
         }
     }
@@ -103,6 +104,7 @@ private struct TopBar: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(theme.text)
+                        .modifier(Usable(controller: controller))
                     }
                 }
             }
@@ -117,10 +119,18 @@ private struct TopBar: View {
     }
 }
 
+/// Fades an action while no text is selected.
+private struct Usable: ViewModifier {
+    let controller: MarkdownEditorController
+
+    func body(content: Content) -> some View {
+        content.disabled(!controller.hasSelection).opacity(controller.hasSelection ? 1 : 0.4)
+    }
+}
+
 private struct KeyboardBar: View {
     let theme: EditorTheme
     let controller: MarkdownEditorController
-    let actions: [EditorAction]
 
     private let shown: [MarkdownCommand] = [.bold, .italic, .link, .bulletList, .taskList, .quote]
     private let more: [MarkdownCommand] = [.numberedList, .strikethrough, .code, .codeBlock]
@@ -133,8 +143,6 @@ private struct KeyboardBar: View {
             }
             Menu {
                 ForEach(more, id: \.self) { CommandToggle(command: $0, controller: controller) }
-                if !actions.isEmpty { Divider() }
-                ForEach(actions) { Button($0.title, systemImage: $0.symbol, action: $0.run) }
             } label: {
                 CommandLabel(isOn: !controller.active.isDisjoint(with: more), theme: theme) {
                     Image(systemName: "ellipsis")

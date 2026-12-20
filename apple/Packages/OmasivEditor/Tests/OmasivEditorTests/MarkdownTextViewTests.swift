@@ -52,6 +52,38 @@
             return view.textStorage?.attribute(.font, at: place, effectiveRange: nil) as? NSFont
         }
 
+        @Test func theSelectionIsKnown() {
+            type("one two")
+            #expect(!controller.hasSelection && controller.selection == NSRange(location: 7, length: 0))
+            view.setSelectedRange(NSRange(location: 4, length: 3))
+            #expect(controller.hasSelection && controller.selection == NSRange(location: 4, length: 3))
+            type("", at: 0)
+            view.setSelectedRange(NSRange(location: 0, length: 0))
+            #expect(!controller.hasSelection)
+        }
+
+        @Test func theMenuOfSelectedTextStartsWithTheScreensAction() throws {
+            final class Count { var runs = 0 }
+            let count = Count()
+            coordinator.view.actions = [EditorAction("Make a note", symbol: "note.text") { count.runs += 1 }]
+            type("one two")
+            let event = try #require(
+                NSEvent.mouseEvent(
+                    with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                    context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            func titles() -> [String]? {
+                let menu = NSMenu()
+                menu.addItem(withTitle: "Cut", action: nil, keyEquivalent: "")
+                return coordinator.textView(view, menu: menu, for: event, at: 0)?.items.map(\.title)
+            }
+            #expect(titles() == ["Cut"])
+            view.setSelectedRange(NSRange(location: 0, length: 3))
+            #expect(titles() == ["Make a note", "", "Cut"])
+            let menu = try #require(coordinator.textView(view, menu: NSMenu(), for: event, at: 0))
+            menu.performActionForItem(at: 0)
+            #expect(count.runs == 1)
+        }
+
         @Test func typingIsStyledAndReported() throws {
             type("plain\n")
             type("# Big\n")
