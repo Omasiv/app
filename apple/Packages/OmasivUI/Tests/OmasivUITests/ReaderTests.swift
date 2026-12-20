@@ -35,6 +35,8 @@ actor FakeReader: ReaderKeeper {
     var refusal: OmasivError?
     var thread: HNThread?
     let gate = Gate()
+    /// Holds a list that was read already, as a slow device does.
+    let listGate = Gate()
     private(set) var asked: [String] = []
 
     func set(_ change: @Sendable (isolated FakeReader) -> Void) { change(self) }
@@ -58,6 +60,7 @@ actor FakeReader: ReaderKeeper {
         }.map(\.id)
         let list = kept.filter { chosen.contains($0.sourceId) && !(query.unread && $0.read) }
             .sorted { $0.published > $1.published }
+        _ = await listGate.pass()
         return ReaderPostList(posts: list, total: Int64(list.count))
     }
     func post(_ id: String, feed: String) async throws -> ReaderItem {
@@ -130,6 +133,21 @@ struct ReaderTests {
         #expect(Set(ids(reader)) == ["2", "3"] && reader.title == "B")
         await reader.show(.everything)
         #expect(reader.title == "All posts" && ids(reader).count == 3)
+    }
+
+    @Test func aMarkMadeWhileTheListIsReadStays() async {
+        let reader = await reader([feed("a")], [post("1"), post("2")])
+        await fake.listGate.arm()
+        let slow = Task { await reader.read(keepingRead: true) }
+        await fake.listGate.untilHeld()
+        await reader.setRead(PostID(post("1")), true)
+        await fake.listGate.open()
+        await slow.value
+        #expect(reader.posts?.first { $0.id == "1" }?.read == true && reader.unread(.everything) == 1)
+
+        await reader.setRead(PostID(post("1")), false)
+        await reader.read(keepingRead: true)
+        #expect(reader.posts?.first { $0.id == "1" }?.read == false && reader.unread(.everything) == 2)
     }
 
     @Test func aPostThatWasReadStaysUntilTheListIsShownAgain() async {

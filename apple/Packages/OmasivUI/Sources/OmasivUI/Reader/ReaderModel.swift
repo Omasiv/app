@@ -37,6 +37,8 @@ final class ReaderModel {
     private var lastRefresh: Date?
     /// Goes up with each reading of the list, so that a slow one does not take the place of a newer one.
     private var reading = 0
+    /// What the user marked, by post, until a reading of the list that began after it was saved. An older one does not have it.
+    private var marks: [String: (read: Bool, savedDuring: Int?)] = [:]
 
     /// How old the posts may be when the Reader opens, before the feeds are asked again.
     static let freshFor: TimeInterval = 15 * 60
@@ -105,11 +107,15 @@ final class ReaderModel {
             async let feeds = keeper.feeds()
             let (list, sources) = try await (found, feeds)
             guard mine == reading else { return }
+            marks = marks.filter { ($0.value.savedDuring ?? mine) >= mine }
+            let read = list.posts.map { post in marks[post.id].map { post.marked($0.read) } ?? post }
             self.feeds = sources
             let kept = keepingRead ? readPosts(missingFrom: list.posts, sources: sources) : []
-            posts = kept.isEmpty ? list.posts : (list.posts + kept).sorted { $0.published > $1.published }
+            posts = kept.isEmpty ? read : (read + kept).sorted { $0.published > $1.published }
             total = Int(list.total) + kept.count
             problem = nil
+            // The counts can be as old as the list.
+            if !marks.isEmpty { self.feeds = try await keeper.feeds() }
         } catch {
             guard mine == reading else { return }
             problem = AppModel.describe(error)
@@ -136,10 +142,13 @@ final class ReaderModel {
     /// Marks a post at once in the list, where it stays.
     func setRead(_ post: PostID, _ read: Bool) async {
         guard mark(post, read) != false else { return }
+        marks[post.id] = (read, nil)
         do {
             try await keeper.setRead([post.id], feed: post.feed, read: read)
+            if marks[post.id]?.read == read { marks[post.id]?.savedDuring = reading }
             feeds = try await keeper.feeds()
         } catch {
+            marks[post.id] = nil
             _ = mark(post, !read)
             problem = AppModel.describe(error)
         }
