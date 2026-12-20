@@ -127,8 +127,8 @@ func TestRefreshItemsAndReadMarks(t *testing.T) {
 
 func TestUnsupportedSourceRecordsItsError(t *testing.T) {
 	st := NewStore(t.TempDir())
-	bsky := NewSource(KindBluesky, "at://jo.example", "Jo")
-	outcomes, err := RefreshSources(context.Background(), st, &Fetcher{}, []Source{bsky}, time.Now())
+	later := NewSource(Kind("later"), "x://jo.example", "Jo")
+	outcomes, err := RefreshSources(context.Background(), st, &Fetcher{}, []Source{later}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

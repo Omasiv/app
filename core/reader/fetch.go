@@ -2,6 +2,7 @@ package reader
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,6 +23,10 @@ const (
 // Fetcher fetches feed sources. A zero Client takes a plain one.
 type Fetcher struct {
 	Client *http.Client
+	// AppView is the Bluesky service that is asked for posts; "" = DefaultAppView.
+	AppView string
+	// Resolver finds the server of an atproto account. Without one, Standard.site sources can't be fetched.
+	Resolver Resolver
 	// Icons: a refresh also looks for the icon of each source's site (ADR 0152).
 	Icons bool
 }
@@ -47,6 +52,8 @@ type Result struct {
 	// Title and SiteURL are what the feed calls itself; used when the subscription has none.
 	Title, SiteURL string
 	Validators     Validators
+	// Icon is the source's own picture, when its server names one; "" otherwise.
+	Icon string
 	// MovedTo is where a permanent redirect chain (every hop 301 or 308) led; "" otherwise.
 	MovedTo string
 }
@@ -74,6 +81,10 @@ func (f *Fetcher) Fetch(ctx context.Context, s Source, v Validators) (Result, er
 	switch s.Kind {
 	case KindFeed:
 		res, err = f.feed(ctx, s, v)
+	case KindBluesky:
+		res, err = f.bluesky(ctx, s)
+	case KindStandard:
+		res, err = f.standard(ctx, s)
 	default:
 		return Result{}, fmt.Errorf("%w: %s", ErrUnsupportedKind, s.Kind)
 	}
@@ -184,6 +195,26 @@ func permanentMove(resp *http.Response, sourceURL string) string {
 		return ""
 	}
 	return final
+}
+
+// getJSON reads the JSON answer of an API into out.
+func (f *Fetcher) getJSON(ctx context.Context, rawURL string, out any) error {
+	resp, err := f.get(ctx, rawURL, "application/json", Validators{})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return &StatusError{Code: resp.StatusCode}
+	}
+	b, err := readBody(resp)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, out); err != nil {
+		return fmt.Errorf("the answer is not the expected JSON: %w", err)
+	}
+	return nil
 }
 
 func capItems(items []Item) []Item {

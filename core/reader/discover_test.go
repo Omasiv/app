@@ -26,12 +26,4 @@ func TestDiscover(t *testing.T) {
 	if _, err := f.Discover(ctx, ""); !errors.Is(err, ErrNoFeed) {
 		t.Errorf("empty input: %v", err)
 	}
-	got, _ = f.Discover(ctx, "@jo.example")
-	if len(got) != 1 || got[0].Kind != KindBluesky || got[0].URL != "at://jo.example" {
-		t.Errorf("a handle = %+v", got)
-	}
-	got, _ = f.Discover(ctx, "at://did:plc:jo/site.standard.publication/pub1")
-	if len(got) != 1 || got[0].Kind != KindStandard {
-		t.Errorf("a publication = %+v", got)
-	}
 }

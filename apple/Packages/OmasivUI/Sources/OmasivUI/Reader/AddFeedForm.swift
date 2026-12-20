@@ -76,7 +76,7 @@ struct AddFeedForm: View {
                 if let problem {
                     Text(problem).foregroundStyle(Palette.red)
                 } else {
-                    Text("The address of a blog or a news site, or a topic to find lists about it.")
+                    Text("The address of a blog or a news site, a Bluesky name such as @name.bsky.social, or a topic.")
                 }
             }
             .listRowBackground(Palette.sunk)
@@ -194,12 +194,13 @@ struct AddFeedForm: View {
             }
             finish()
         } catch {
-            problem = Self.describe(error)
+            problem = Self.describe(error, address: address)
         }
     }
 
-    static func describe(_ error: any Error) -> String {
+    static func describe(_ error: any Error, address: String = "") -> String {
         switch (error as? OmasivError)?.code {
+        case "notFound" where address.trimmed.hasPrefix("@"): "No Bluesky account has that name."
         case "notFound": "No feed was found there. Try the address of the feed itself."
         case "alreadyExists": "You follow this feed already."
         default: AppModel.describe(error)

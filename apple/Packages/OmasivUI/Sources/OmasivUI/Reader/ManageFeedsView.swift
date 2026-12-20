@@ -281,8 +281,10 @@ struct ManageFeedsView: View {
 
 /// A feed's own words in the list and in its settings.
 enum FeedText {
-    /// The address without what every address has.
-    static func address(_ feed: ReaderSource) -> String { short(feed.url) }
+    /// The address without what every address has. An account's own address is only a code, so its page is said.
+    static func address(_ feed: ReaderSource) -> String {
+        short(feed.url.hasPrefix("at://") && !feed.siteUrl.isEmpty ? feed.siteUrl : feed.url)
+    }
 
     static func short(_ address: String) -> String {
         for scheme in ["https://", "http://"] where address.hasPrefix(scheme) {

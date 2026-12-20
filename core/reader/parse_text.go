@@ -20,7 +20,11 @@ var tagRE = regexp.MustCompile(`<[^>]*>`)
 
 // snippet is plain text from s (which may be HTML), cut at n runes.
 func snippet(s string, n int) string {
-	s = html.UnescapeString(tagRE.ReplaceAllString(s, " "))
+	return shorten(html.UnescapeString(tagRE.ReplaceAllString(s, " ")), n)
+}
+
+// shorten is plain text on one line, cut at n runes.
+func shorten(s string, n int) string {
 	s = strings.Join(strings.Fields(s), " ")
 	if utf8.RuneCountInString(s) <= n {
 		return s

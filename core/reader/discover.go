@@ -33,31 +33,31 @@ var commonPaths = []string{
 }
 
 // Discover turns what someone typed into subscribable sources: a feed address (itself), a page
-// (the feeds it names, or the usual paths), a Bluesky handle ("@x.bsky.social", "at://x.bsky.social")
-// or a Standard.site publication ("at://did:plc:…/site.standard.publication/…"). Nothing is
+// (the feeds it names, its Standard.site publication, or the usual paths), a Bluesky account ("@x.example",
+// "x.bsky.social", or the address of its page on bsky.app) or a Standard.site publication
+// ("at://did:plc:…/site.standard.publication/…"). Nothing is
 // subscribed; ErrNoFeed means there was nothing to offer.
 func (f *Fetcher) Discover(ctx context.Context, input string) ([]Candidate, error) {
 	input = strings.TrimSpace(input)
 	if input == "" {
 		return nil, ErrNoFeed
 	}
-	if strings.HasPrefix(input, "@") || strings.HasPrefix(input, "at://") {
-		actor, rest := atAddress(input)
-		if actor == "" {
-			return nil, ErrNoFeed
+	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
+	defer cancel()
+	if actor, rest, ok := atInput(input); ok {
+		find := f.findBluesky
+		if strings.HasPrefix(rest, pubCollection+"/") {
+			find = f.findPublication
 		}
-		if strings.HasPrefix(rest, "site.standard.publication/") {
-			return []Candidate{
-				{Kind: KindStandard, URL: "at://" + actor + "/" + rest, Title: actor},
-			}, nil
+		c, err := find(ctx, strings.TrimSuffix("at://"+actor+"/"+rest, "/"))
+		if err != nil {
+			return nil, err
 		}
-		return []Candidate{{Kind: KindBluesky, URL: "at://" + actor, Title: actor}}, nil
+		return []Candidate{c}, nil
 	}
 	if !strings.Contains(input, "://") {
 		input = "https://" + input
 	}
-	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
-	defer cancel()
 	resp, err := f.get(
 		ctx,
 		input,
@@ -90,6 +90,11 @@ func (f *Fetcher) Discover(ctx context.Context, input string) ([]Candidate, erro
 	if len(out) > 0 {
 		return out, nil
 	}
+	if address := publicationLink(body); address != "" {
+		if c, err := f.findPublication(ctx, address); err == nil {
+			return []Candidate{c}, nil
+		}
+	}
 	base, err := url.Parse(final)
 	if err != nil {
 		return nil, ErrNoFeed
@@ -101,6 +106,51 @@ func (f *Fetcher) Discover(ctx context.Context, input string) ([]Candidate, erro
 		}
 	}
 	return nil, ErrNoFeed
+}
+
+// atInput reads what someone typed as an atproto address: the account, and the record if it names one.
+func atInput(input string) (actor, rest string, ok bool) {
+	if strings.HasPrefix(input, "@") || strings.HasPrefix(input, "at://") {
+		actor, rest = atAddress(input)
+		return actor, rest, true
+	}
+	bare := strings.TrimPrefix(strings.TrimPrefix(input, "https://"), "http://")
+	if profile, found := strings.CutPrefix(bare, "bsky.app/profile/"); found {
+		actor, _, _ = strings.Cut(strings.TrimPrefix(profile, "@"), "/")
+		actor, _, _ = strings.Cut(actor, "?")
+		return actor, "", actor != ""
+	}
+	host := strings.ToLower(strings.TrimSuffix(bare, "/"))
+	if strings.HasSuffix(host, ".bsky.social") && !strings.Contains(host, "/") {
+		return host, "", true
+	}
+	return "", "", false
+}
+
+// publicationLink is the Standard.site publication that a page says it belongs to; "" when it names none.
+func publicationLink(page []byte) string {
+	doc, err := html.Parse(bytes.NewReader(page))
+	if err != nil {
+		return ""
+	}
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "link" {
+			continue
+		}
+		var rel, href string
+		for _, a := range n.Attr {
+			switch a.Key {
+			case "rel":
+				rel = strings.ToLower(strings.TrimSpace(a.Val))
+			case "href":
+				href = strings.TrimSpace(a.Val)
+			}
+		}
+		if rel == pubCollection && strings.HasPrefix(href, "at://") {
+			return href
+		}
+	}
+	return ""
 }
 
 func (f *Fetcher) tryFeed(ctx context.Context, u string) (Feed, bool) {

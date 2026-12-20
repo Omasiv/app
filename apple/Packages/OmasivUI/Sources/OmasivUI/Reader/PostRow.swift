@@ -85,9 +85,11 @@ enum PostText {
         }
     }
 
-    /// The page that the post is about, when it is not the discussion itself.
+    /// The page that the post is about, when it is not the discussion itself. Bluesky's has nothing more than the post.
     static func page(_ post: ReaderItem) -> URL? {
-        guard let url = SavedRow.webURL(post.url), url.host() != "news.ycombinator.com" else { return nil }
+        guard let url = SavedRow.webURL(post.url), !["news.ycombinator.com", "bsky.app"].contains(url.host()) else {
+            return nil
+        }
         return url
     }
 }

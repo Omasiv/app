@@ -82,6 +82,16 @@ func TestReaderDiscoverThenAdd(t *testing.T) {
 	if !src.Supported {
 		t.Fatalf("source = %+v", src)
 	}
+	bsky := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "getProfile") {
+			_, _ = fmt.Fprint(w, `{"did":"did:plc:jo","handle":"jo.example","displayName":"Jo"}`)
+			return
+		}
+		_, _ = fmt.Fprint(w, `{"feed":[{"post":{"uri":"at://did:plc:jo/app.bsky.feed.post/1","author":{"did":"did:plc:jo","handle":"jo.example","avatar":"https://cdn.example/jo.jpg"},"record":{"text":"Hello"}}}]}`)
+	}))
+	prev := readerAppView
+	readerAppView = bsky.URL
+	t.Cleanup(func() { readerAppView = prev; bsky.Close() })
 	var handle []wire.ReaderCandidate
 	mustValue(t, ReaderDiscover("@jo.example"), &handle)
 	if len(handle) != 1 || handle[0].Kind != "bluesky" {
@@ -89,8 +99,14 @@ func TestReaderDiscoverThenAdd(t *testing.T) {
 	}
 	var kept wire.ReaderSource
 	mustValue(t, ReaderAddSource(dataDir, handle[0].Kind, handle[0].URL, handle[0].Title, ""), &kept)
-	if kept.Supported {
-		t.Fatal("an atproto source must be kept but not marked supported")
+	if !kept.Supported || kept.Title != "Jo" {
+		t.Fatalf("a Bluesky source = %+v", kept)
+	}
+	mustValue(t, ReaderRefresh(dataDir, encode([]string{kept.ID})), &[]wire.ReaderOutcome{})
+	var sources []wire.ReaderSource
+	mustValue(t, ReaderSources(dataDir), &sources)
+	if got := sources[1]; got.Unread != 1 || got.SiteURL != "https://bsky.app/profile/jo.example" || got.Icon != "https://cdn.example/jo.jpg" {
+		t.Fatalf("after a refresh = %+v", got)
 	}
 	bare := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")

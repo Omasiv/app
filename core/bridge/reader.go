@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,16 @@ import (
 	"github.com/Omasiv/app/core/wire"
 )
 
+// Tests point these at local servers.
+var (
+	readerAppView  = reader.DefaultAppView
+	readerResolver = func() reader.Resolver { return newATProto() }
+)
+
+func readerFetcher(icons bool) *reader.Fetcher {
+	return &reader.Fetcher{Icons: icons, AppView: readerAppView, Resolver: readerResolver()}
+}
+
 // readerSourceWire is a subscription with its device state: the unread count and the last fetch.
 func readerSourceWire(s reader.Source, st *reader.Store, unread int) (wire.ReaderSource, error) {
 	state, err := st.State(s.ID)
@@ -23,8 +34,8 @@ func readerSourceWire(s reader.Source, st *reader.Store, unread int) (wire.Reade
 		return wire.ReaderSource{}, err
 	}
 	out := wire.ReaderSource{
-		ID: s.ID, Kind: string(s.Kind), URL: s.URL, Title: s.Title, SiteURL: s.SiteURL, Folder: s.Folder,
-		Paused: s.Paused, Readable: s.Readable, EveryMinutes: int(s.Every / time.Minute), Supported: s.Kind == reader.KindFeed,
+		ID: s.ID, Kind: string(s.Kind), URL: s.URL, Title: s.Title, SiteURL: cmp.Or(s.SiteURL, state.Site), Folder: s.Folder,
+		Paused: s.Paused, Readable: s.Readable, EveryMinutes: int(s.Every / time.Minute), Supported: s.Kind.Supported(),
 		Unread: unread, LastError: state.LastError, ErrorStatus: state.ErrorStatus, MovedTo: state.MovedTo, Icon: state.Icon,
 	}
 	if !state.LastFetch.IsZero() {
@@ -141,7 +152,7 @@ func ReaderFollowMoves(dataDir, idsJSON string) *Reply {
 		if !slices.Contains(ids, s.ID) {
 			continue
 		}
-		m, err := reader.PrepareMove(ctx, st, &reader.Fetcher{}, s, sources)
+		m, err := reader.PrepareMove(ctx, st, readerFetcher(false), s, sources)
 		if err != nil {
 			out.Failed = append(out.Failed, s.ID)
 			continue
@@ -197,7 +208,7 @@ func ReaderRefresh(dataDir, idsJSON string) *Reply {
 			}
 		}
 	}
-	outcomes, err := reader.RefreshSources(context.Background(), st, &reader.Fetcher{Icons: true}, chosen, now)
+	outcomes, err := reader.RefreshSources(context.Background(), st, readerFetcher(true), chosen, now)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -345,7 +356,7 @@ func nonNilStrings(list []string) []string {
 // ReaderDiscover finds the sources an author's input names: a feed address, a web page that names feeds or has one at a
 // usual path, a Bluesky handle, or a Standard.site publication. It subscribes to nothing. No feed found is "notFound".
 func ReaderDiscover(input string) *Reply {
-	found, err := (&reader.Fetcher{}).Discover(context.Background(), input)
+	found, err := readerFetcher(false).Discover(context.Background(), input)
 	if err != nil {
 		return failureReply(err)
 	}

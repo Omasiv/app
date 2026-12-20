@@ -195,7 +195,7 @@ func productCode(err error) string {
 		return wire.CodeAlreadyExists
 	case errors.Is(err, reader.ErrDuplicate):
 		return wire.CodeAlreadyExists
-	case errors.Is(err, reader.ErrAddress):
+	case errors.Is(err, reader.ErrAddress), errors.Is(err, reader.ErrSignedInOnly):
 		return wire.CodeInvalid
 	case errors.Is(err, reader.ErrOPML):
 		return wire.CodeInvalid

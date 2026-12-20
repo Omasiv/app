@@ -12,8 +12,7 @@ import (
 	"time"
 )
 
-// ErrUnsupportedKind is a source this build reads and writes but does not fetch yet: an atproto source, whose fetch
-// needs the identity resolver. Its subscription is kept, so nothing is lost on a shared file.
+// ErrUnsupportedKind is a source this build does not know how to fetch.
 var ErrUnsupportedKind = errors.New("reader: this build cannot fetch that kind of source yet")
 
 // Kind is how a source is fetched.
@@ -24,6 +23,9 @@ const (
 	KindBluesky  Kind = "bluesky"       // an account's posts
 	KindStandard Kind = "standard-site" // a Standard.site publication's documents
 )
+
+// Supported reports whether this build fetches sources of this kind.
+func (k Kind) Supported() bool { return k == KindFeed || k == KindBluesky || k == KindStandard }
 
 // Source is one subscription.
 type Source struct {

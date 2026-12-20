@@ -102,7 +102,9 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 	if res.SiteURL != "" {
 		prev.Site = res.SiteURL
 	}
-	if f.Icons && now.Sub(prev.IconAt) >= iconAge {
+	if f.Icons && res.Icon != "" {
+		prev.Icon, prev.IconAt = res.Icon, now
+	} else if f.Icons && now.Sub(prev.IconAt) >= iconAge {
 		if icon := f.icon(ctx, firstNonEmpty(prev.Site, s.SiteURL, resolve(s.URL, "/"))); icon != "" {
 			prev.Icon = icon
 		}

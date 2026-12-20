@@ -470,6 +470,7 @@ struct ReaderTests {
         #expect(PostText.body(link).isEmpty && PostText.page(link) != nil)
         #expect(PostText.discussion(link)?.absoluteString == hn)
         let ask = post("1", url: hn, content: "A question")
+        #expect(PostText.page(post("3", url: "https://bsky.app/profile/a.example/post/1")) == nil)
         #expect(PostText.page(ask) == nil && PostText.discussion(ask) != nil && PostText.body(ask) == "A question")
         #expect(PostText.discussion(post("1", comments: "https://lobste.rs/s/1")) == nil)
         #expect(PostText.body(post("1", summary: "Only this")) == "Only this")
