@@ -20,9 +20,9 @@ extension AppModel {
     }
 
     /// - Returns: the new map's id.
-    func createMap(title: String, notes: Bool, links: Bool, tags: [String]) async throws -> String {
-        let scope = MapScope(notes: notes, saved: links, tags: tags, seeds: [])
-        let made = try await mapKeeper.createMap(MapNew(title: title.trimmed, purpose: "", scope: scope))
+    func createMap(title: String, scope: MapScope) async throws -> String {
+        let made = try await mapKeeper.createMap(
+            MapNew(title: title.trimmed, purpose: "", scope: scope), sites: MapSession.sites(sites, in: scope))
         await mapsChanged()
         return made.id
     }
@@ -41,7 +41,12 @@ extension AppModel {
     }
 
     func refresh(_ session: MapSession) async {
-        if await session.refresh() { await mapsChanged() }
+        if await session.refresh(sites: sites) { await mapsChanged() }
+    }
+
+    func setScope(_ scope: MapScope, of session: MapSession) async throws {
+        try await session.setScope(scope, sites: sites)
+        await mapsChanged()
     }
 
     func saveMoves(_ session: MapSession) async {

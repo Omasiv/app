@@ -147,3 +147,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0140](0140-shared-text-becomes-a-quote-a-note-or-scratchpad-text.md) | Text shared from another app becomes a quote, a note or scratchpad text | accepted | 2026-12-20 |
 | [0141](0141-maps-live-in-the-library.md) | Maps live in the Library | accepted | 2026-12-20 |
 | [0142](0142-maps-are-a-native-canvas-arranged-by-the-core.md) | Maps are a native canvas, arranged by the core | accepted | 2026-12-20 |
+| [0143](0143-a-map-can-show-the-posts-of-sites.md) | A map can show the posts of sites | accepted | 2026-12-20 |

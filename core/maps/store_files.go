@@ -100,10 +100,8 @@ func parseFiles(id string, f mapFiles) (parsed, error) {
 	return out, nil
 }
 
-// errSites refuses a change that would need a site's entries, which are not read yet (ADR 0141).
-var errSites = fmt.Errorf("%w: this map draws from sites, which this version cannot read", ErrInvalid)
-
-// titles is the live title of every note and saved item. An entry keeps its stored title, because no site is read.
+// titles is the live title of every note and saved item. An entry keeps its
+// stored title, because a site is read only when the map is refreshed.
 func (p parsed) titles(in Inputs) Titles {
 	titles := make(Titles, len(in.Notes)+len(in.Saved))
 	for _, n := range in.Notes {

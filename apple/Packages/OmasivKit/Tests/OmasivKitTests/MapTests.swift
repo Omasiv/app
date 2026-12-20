@@ -14,8 +14,8 @@ struct MapTests {
         try await client.create(.library)
         let one = try await client.createNote(title: "One", body: "Text", tags: ["trip"])
         _ = try await client.createNote(title: "Two", body: "[One](\(one.id).md)", tags: [])
-        let scope = MapScope(notes: true, saved: false, tags: [], seeds: [])
-        let made = try await client.createMap(MapNew(title: "Plan", purpose: "", scope: scope))
+        let scope = MapScope(notes: true, saved: false, sites: [], tags: [], seeds: [])
+        let made = try await client.createMap(MapNew(title: "Plan", purpose: "", scope: scope), sites: [])
         #expect(made.graph.nodes.count == 3 && made.graph.edges.count == 2, "two notes and a tag")
         #expect(made.graph.nodes.allSatisfy { !$0.hasPosition })
         #expect(Set(made.graph.nodes.map { "\($0.x) \($0.y)" }).count == 3, "each item has its own place")
@@ -28,9 +28,18 @@ struct MapTests {
         #expect(node.hasPosition && node.x == 12.5 && node.y == -4)
 
         _ = try await client.createNote(title: "Three", body: "", tags: ["trip"])
-        let fresh = try await client.refreshMap(made.id)
+        let fresh = try await client.refreshMap(made.id, sites: [])
         #expect(fresh.graph.nodes.count == 4)
-        #expect(try await client.refreshMap(made.id).revision == fresh.revision, "nothing new writes nothing")
+        #expect(
+            try await client.refreshMap(made.id, sites: []).revision == fresh.revision, "nothing new writes nothing")
+
+        let lost = Site(name: "Blog", url: "https://example.com/blog.git")
+        let withSite = MapScope(
+            notes: true, saved: false, sites: [MapSiteScope(site: lost.id.uuidString, collections: [])], tags: [],
+            seeds: [])
+        await #expect(throws: OmasivError.self, "the site has no clone here") {
+            _ = try await client.updateMapScope(made.id, revision: fresh.revision, scope: withSite, sites: [lost])
+        }
 
         await #expect(throws: OmasivError.self) { try await client.deleteMap(made.id, revision: made.revision) }
         try await client.deleteMap(made.id, revision: fresh.revision)

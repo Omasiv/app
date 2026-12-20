@@ -3,6 +3,7 @@ package bridge
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"sort"
 	"time"
 
@@ -16,7 +17,49 @@ import (
 
 // mapScopeFromWire is the core's scope for a wire scope.
 func mapScopeFromWire(w wire.MapScope) maps.Scope {
-	return maps.Scope{Library: maps.LibraryScope{Notes: w.Notes, Saved: w.Saved}, Tags: w.Tags, Seeds: w.Seeds}
+	s := maps.Scope{Library: maps.LibraryScope{Notes: w.Notes, Saved: w.Saved}, Tags: w.Tags, Seeds: w.Seeds}
+	for _, site := range w.Sites {
+		s.Sites = append(s.Sites, maps.SiteScope{SiteID: site.Site, Collections: append([]string{}, site.Collections...)})
+	}
+	return s
+}
+
+func mapScopeWire(s maps.Scope) wire.MapScope {
+	w := wire.MapScope{
+		Notes: s.Library.Notes, Saved: s.Library.Saved, Sites: []wire.MapSiteScope{}, Tags: s.Tags, Seeds: s.Seeds,
+	}
+	for _, site := range s.Sites {
+		w.Sites = append(w.Sites, wire.MapSiteScope{Site: site.SiteID, Collections: append([]string{}, site.Collections...)})
+	}
+	return w
+}
+
+// mapSites reads the clones of the sites in sitesJSON (a JSON array of wire.MapSite) for a map.
+func mapSites(sitesJSON string) (library.SiteReader, error) {
+	var known []wire.MapSite
+	if err := json.Unmarshal([]byte(sitesJSON), &known); err != nil {
+		return nil, &repo.Error{Code: repo.CodeInvalid, Err: err}
+	}
+	return func(_ context.Context, ids []string) maps.SiteEntries {
+		out := maps.SiteEntries{Entries: map[string][]maps.EntryInput{}, Skipped: map[string]string{}}
+		for _, id := range ids {
+			i := slices.IndexFunc(known, func(s wire.MapSite) bool { return s.ID == id })
+			if i < 0 {
+				out.Skipped[id] = "One of its sites is not in the app"
+				continue
+			}
+			s := known[i]
+			st, err := loadState(s.Dir, s.Branch, s.Prefix, s.Username, s.Token)
+			if err == nil {
+				out.Entries[id], err = maps.ReadSite(st.snap, id)
+			}
+			if err != nil {
+				delete(out.Entries, id)
+				out.Skipped[id] = "“" + s.Name + "” can't be read now"
+			}
+		}
+		return out
+	}, nil
 }
 
 func mapEdgeWire(e maps.Edge) wire.MapEdge {
@@ -32,7 +75,7 @@ func mapViewWire(v maps.View) wire.MapView {
 		Revision:    v.Revision,
 		Created:     v.Created.UTC().Format(time.RFC3339),
 		Updated:     v.Updated.UTC().Format(time.RFC3339),
-		Scope:       wire.MapScope{Notes: v.Scope.Library.Notes, Saved: v.Scope.Library.Saved, Tags: v.Scope.Tags, Seeds: v.Scope.Seeds},
+		Scope:       mapScopeWire(v.Scope),
 		Exclusions:  v.Exclusions,
 		Dismissed:   v.Dismissed,
 		Diagnostics: append([]string{}, v.Diagnostics...),
@@ -105,8 +148,9 @@ func MapGet(dataDir, id string) *Reply {
 	return &Reply{Value: encode(mapViewWire(v))}
 }
 
-// MapCreate creates a map from newJSON (a wire.MapNew) and returns it as drawn.
-func MapCreate(dataDir, newJSON string) *Reply {
+// MapCreate creates a map from newJSON (a wire.MapNew) and returns it as drawn. sitesJSON (a JSON array of wire.MapSite) has
+// the sites of its scope.
+func MapCreate(dataDir, newJSON, sitesJSON string) *Reply {
 	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
@@ -115,8 +159,12 @@ func MapCreate(dataDir, newJSON string) *Reply {
 	if err := json.Unmarshal([]byte(newJSON), &w); err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
+	read, err := mapSites(sitesJSON)
+	if err != nil {
+		return failureReply(err)
+	}
 	in := maps.NewMap{Title: w.Title, Purpose: w.Purpose, Scope: mapScopeFromWire(w.Scope)}
-	v, err := library.CreateMap(context.Background(), r, in, time.Now())
+	v, err := library.CreateMap(context.Background(), r, in, read, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -159,13 +207,18 @@ func MapSaveLayout(dataDir, id, revision, layoutJSON string) *Reply {
 	return &Reply{Value: encode(mapViewWire(v))}
 }
 
-// MapRefresh rebuilds a map's discovery from the Library as it is now, and returns the map as drawn.
-func MapRefresh(dataDir, id string) *Reply {
+// MapRefresh rebuilds a map's discovery from the Library and its sites as they are now, and returns the map as drawn.
+// sitesJSON is as for MapCreate. A site that is not in it, or cannot be read, leaves the map as it is, with a diagnostic.
+func MapRefresh(dataDir, id, sitesJSON string) *Reply {
 	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	v, err := library.RefreshMap(context.Background(), r, id, time.Now())
+	read, err := mapSites(sitesJSON)
+	if err != nil {
+		return failureReply(err)
+	}
+	v, err := library.RefreshMap(context.Background(), r, id, read, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}
@@ -174,7 +227,8 @@ func MapRefresh(dataDir, id string) *Reply {
 
 // MapUpdateScope replaces a map's scope, rebuilds its discovery, and returns the map as drawn. scopeJSON is a
 // wire.MapScope; revision is the Revision the caller read.
-func MapUpdateScope(dataDir, id, revision, scopeJSON string) *Reply {
+// sitesJSON is as for MapCreate.
+func MapUpdateScope(dataDir, id, revision, scopeJSON, sitesJSON string) *Reply {
 	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
@@ -183,7 +237,11 @@ func MapUpdateScope(dataDir, id, revision, scopeJSON string) *Reply {
 	if err := json.Unmarshal([]byte(scopeJSON), &w); err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
-	v, err := library.UpdateMapScope(context.Background(), r, id, revision, mapScopeFromWire(w), time.Now())
+	read, err := mapSites(sitesJSON)
+	if err != nil {
+		return failureReply(err)
+	}
+	v, err := library.UpdateMapScope(context.Background(), r, id, revision, mapScopeFromWire(w), read, time.Now())
 	if err != nil {
 		return failureReply(err)
 	}

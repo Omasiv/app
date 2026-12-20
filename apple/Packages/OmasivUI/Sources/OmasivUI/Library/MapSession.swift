@@ -27,18 +27,22 @@ final class MapSession {
         self.keeper = keeper
     }
 
+    /// What the map is drawn from. Nil until it has been read.
+    var scope: MapScope? { view?.scope }
+
     func place(_ key: String) -> CGPoint? { moved[key] ?? picture?.nodes[key]?.place }
 
     /// Shows the map as it is, then finds its items and lines again.
+    /// - Parameter sites: every site in the app. The map reads the ones in its scope.
     /// - Returns: whether the map changed.
-    func refresh() async -> Bool {
+    func refresh(sites: [Site] = []) async -> Bool {
         await inTurn {
             self.isRefreshing = true
             defer { self.isRefreshing = false }
             do {
                 if self.view == nil { self.show(try await self.keeper.map(self.id)) }
                 let before = self.view?.revision
-                self.show(try await self.keeper.refreshMap(self.id))
+                self.show(try await self.keeper.refreshMap(self.id, sites: Self.sites(sites, in: self.view?.scope)))
                 self.problem = nil
                 return self.view?.revision != before
             } catch {
@@ -93,6 +97,30 @@ final class MapSession {
         show(
             try await keeper.saveMapLayout(
                 id, revision: view.revision, layout: MapLayout(positions: positions, view: view.graph.view)))
+    }
+
+    /// Changes what the map is drawn from, in turn with the other calls. A failure is for the form that asked.
+    func setScope(_ scope: MapScope, sites: [Site]) async throws {
+        var failure: (any Error)?
+        _ = await inTurn {
+            guard let view = self.view else { return false }
+            do {
+                self.show(
+                    try await self.keeper.updateMapScope(
+                        self.id, revision: view.revision, scope: scope, sites: Self.sites(sites, in: scope)))
+                self.problem = nil
+                return true
+            } catch {
+                failure = error
+                return false
+            }
+        }
+        if let failure { throw failure }
+    }
+
+    static func sites(_ sites: [Site], in scope: MapScope?) -> [Site] {
+        let wanted = Set(scope?.sites.map(\.site) ?? [])
+        return sites.filter { wanted.contains($0.id.uuidString) }
     }
 
     private func show(_ new: MapView) {

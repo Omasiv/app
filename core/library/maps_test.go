@@ -38,7 +38,7 @@ func TestAMapIsDrawnFromNotesAndSavedLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := CreateMap(ctx, r, maps.NewMap{Title: "All", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true, Saved: true}}}, t0)
+	v, err := CreateMap(ctx, r, maps.NewMap{Title: "All", Scope: maps.Scope{Library: maps.LibraryScope{Notes: true, Saved: true}}}, nil, t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestAMapIsDrawnFromNotesAndSavedLinks(t *testing.T) {
 			t.Errorf("%s missing = %v, want %v", n.Key, n.Missing, want)
 		}
 	}
-	if v, err = RefreshMap(ctx, r, v.ID, t0); err != nil || len(v.Graph.Nodes) != 4 {
+	if v, err = RefreshMap(ctx, r, v.ID, nil, t0); err != nil || len(v.Graph.Nodes) != 4 {
 		t.Fatalf("after a refresh: %d nodes, %v", len(v.Graph.Nodes), err)
 	}
 	before, err := Status(r)
@@ -91,7 +91,7 @@ func TestAMapIsDrawnFromNotesAndSavedLinks(t *testing.T) {
 func TestTheSameMapEditedTwiceIsStale(t *testing.T) {
 	_, r := newLibrary(t)
 	ctx := context.Background()
-	v, err := CreateMap(ctx, r, maps.NewMap{Title: "Ideas"}, t0)
+	v, err := CreateMap(ctx, r, maps.NewMap{Title: "Ideas"}, nil, t0)
 	if err != nil {
 		t.Fatal(err)
 	}

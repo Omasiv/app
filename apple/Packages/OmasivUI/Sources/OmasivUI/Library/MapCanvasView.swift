@@ -246,7 +246,10 @@ struct MapCanvasView: View {
         let box = CGRect(
             x: mark.at.x - mark.radius, y: mark.at.y - mark.radius, width: 2 * mark.radius, height: 2 * mark.radius)
         let isAddress = [.saved, .url].contains(mark.item.kind)
-        let shape = isAddress ? Path(roundedRect: box, cornerRadius: mark.radius * 0.5) : Path(ellipseIn: box)
+        let shape =
+            isAddress
+            ? Path(roundedRect: box, cornerRadius: mark.radius * 0.5)
+            : mark.item.kind == .entry ? Self.diamond(box.insetBy(dx: -1.5, dy: -1.5)) : Path(ellipseIn: box)
         let color = isAddress ? Palette.muted : Palette.accent
         let isOutline = mark.item.isMissing || [.url, .tag, .plan].contains(mark.item.kind)
         if mark.item.id == selected || mark.item.id == movingKey {
@@ -258,6 +261,16 @@ struct MapCanvasView: View {
         context.stroke(
             shape, with: .color(isOutline ? color : Palette.page),
             style: StrokeStyle(lineWidth: isOutline ? 2 : 1, dash: mark.item.isMissing ? [3, 3] : []))
+    }
+
+    private static func diamond(_ box: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: box.midX, y: box.minY))
+            path.addLine(to: CGPoint(x: box.maxX, y: box.midY))
+            path.addLine(to: CGPoint(x: box.midX, y: box.maxY))
+            path.addLine(to: CGPoint(x: box.minX, y: box.midY))
+            path.closeSubpath()
+        }
     }
 
     private func drawNames(_ marks: [Mark], in context: GraphicsContext) {

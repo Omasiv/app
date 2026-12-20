@@ -22,6 +22,7 @@ var postScope = Scope{Library: LibraryScope{Notes: true}}
 
 // fakeStore keeps a Library in memory and counts its commits.
 type fakeStore struct {
+	sites   SiteEntries
 	files   fstest.MapFS
 	lib     Inputs
 	commits int
@@ -36,6 +37,7 @@ func (s *fakeStore) Read(_ context.Context, p string) ([]byte, error) {
 	return data, err
 }
 func (s *fakeStore) Library(context.Context) (Inputs, error) { return s.lib, nil }
+func (s *fakeStore) Sites() SiteEntries                      { return s.sites }
 func (s *fakeStore) Commit(changes []repo.Change, _ string) error {
 	s.commits++
 	for _, c := range changes {
@@ -209,18 +211,33 @@ func TestIDsWithTraversalAreNotFound(t *testing.T) {
 	}
 }
 
-// A map from pressroom can draw from sites. What it found there is kept, because no site is read here.
-func TestAMapThatDrawsFromSitesIsKept(t *testing.T) {
+// A map keeps what was found on a site that cannot be read, and is refreshed when all of them can.
+func TestAMapKeepsASiteThatCannotBeRead(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(fixtureFiles(t))
+	scope, err := ScopeOf(ctx, s, fixtureID)
+	if err != nil || len(scope.Sites) == 0 {
+		t.Fatalf("scope = %+v, %v", scope, err)
+	}
+	if _, err := Refresh(ctx, s, fixtureID); !errors.Is(err, ErrStale) {
+		t.Fatalf("a site nobody tried to read: err = %v, want ErrStale", err)
+	}
+	s.sites.Skipped = map[string]string{}
+	for _, site := range scope.Sites {
+		s.sites.Skipped[site.SiteID] = "It can't be read now"
+	}
 	view, err := Refresh(ctx, s, fixtureID)
 	if err != nil || s.commits != 0 {
 		t.Fatalf("refresh: %v, %d commits", err, s.commits)
 	}
-	if len(view.Diagnostics) != 1 || !strings.Contains(view.Diagnostics[0], "sites") {
+	if len(view.Diagnostics) != len(scope.Sites) || !strings.Contains(view.Diagnostics[0], "found before") {
 		t.Fatalf("diagnostics = %v", view.Diagnostics)
 	}
-	if _, err := UpdateScope(ctx, s, fixtureID, view.Revision, postScope, storeAt); !errors.Is(err, ErrInvalid) || s.commits != 0 {
+	if _, err := UpdateScope(ctx, s, fixtureID, view.Revision, scope, storeAt); !errors.Is(err, ErrInvalid) || s.commits != 0 {
 		t.Fatalf("scope update: err = %v, %d commits", err, s.commits)
+	}
+	// The site can be taken off without being read.
+	if _, err := UpdateScope(ctx, s, fixtureID, view.Revision, postScope, storeAt); err != nil || s.commits != 1 {
+		t.Fatalf("without its sites: err = %v, %d commits", err, s.commits)
 	}
 }

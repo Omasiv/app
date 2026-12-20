@@ -17,9 +17,27 @@ var noteLinkRef = regexp.MustCompile(`(?:^|/)([0-9a-f]{32})\.md$`)
 
 // mapStore is the Library as package maps reads and writes it (ADR 0141).
 type mapStore struct {
-	r   *repo.Repo
-	now time.Time
+	r     *repo.Repo
+	now   time.Time
+	sites maps.SiteEntries
 }
+
+// SiteReader reads the entries of the sites with these ids. A site that it cannot read is in Skipped.
+type SiteReader func(ctx context.Context, ids []string) maps.SiteEntries
+
+// readSites reads the sites of scope. It can use the network, so the caller does not hold writeMu.
+func readSites(ctx context.Context, read SiteReader, scope maps.Scope) maps.SiteEntries {
+	if len(scope.Sites) == 0 {
+		return maps.SiteEntries{}
+	}
+	ids := make([]string, 0, len(scope.Sites))
+	for _, s := range scope.Sites {
+		ids = append(ids, s.SiteID)
+	}
+	return read(ctx, ids)
+}
+
+func (s mapStore) Sites() maps.SiteEntries { return s.sites }
 
 func (s mapStore) Root() (fs.FS, error) { return s.r.FS(ref) }
 
@@ -93,45 +111,52 @@ func GetMap(ctx context.Context, r *repo.Repo, id string) (maps.View, error) {
 }
 
 // CreateMap makes a map and finds its first lines.
-func CreateMap(ctx context.Context, r *repo.Repo, in maps.NewMap, now time.Time) (maps.View, error) {
+func CreateMap(ctx context.Context, r *repo.Repo, in maps.NewMap, read SiteReader, now time.Time) (maps.View, error) {
+	sites := readSites(ctx, read, in.Scope)
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	return maps.Create(ctx, mapStore{r, now}, in, now)
+	return maps.Create(ctx, mapStore{r, now, sites}, in, now)
 }
 
 // DeleteMap removes a map, when its revision still matches. Notes and saved items are not touched.
 func DeleteMap(ctx context.Context, r *repo.Repo, id, revision string, now time.Time) error {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	return maps.Delete(ctx, mapStore{r, now}, id, revision)
+	return maps.Delete(ctx, mapStore{r: r, now: now}, id, revision)
 }
 
 // SaveMapLayout saves where things are on a map.
 func SaveMapLayout(ctx context.Context, r *repo.Repo, id, revision string, l maps.CanvasLayout, now time.Time) (maps.View, error) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	return maps.SaveLayout(ctx, mapStore{r, now}, id, revision, l)
+	return maps.SaveLayout(ctx, mapStore{r: r, now: now}, id, revision, l)
 }
 
 // RefreshMap finds a map's lines again.
-func RefreshMap(ctx context.Context, r *repo.Repo, id string, now time.Time) (maps.View, error) {
+func RefreshMap(ctx context.Context, r *repo.Repo, id string, read SiteReader, now time.Time) (maps.View, error) {
+	scope, err := maps.ScopeOf(ctx, mapStore{r: r}, id)
+	if err != nil {
+		return maps.View{}, err
+	}
+	sites := readSites(ctx, read, scope)
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	return maps.Refresh(ctx, mapStore{r, now}, id)
+	return maps.Refresh(ctx, mapStore{r, now, sites}, id)
 }
 
 // UpdateMapScope changes what a map is drawn from.
-func UpdateMapScope(ctx context.Context, r *repo.Repo, id, revision string, scope maps.Scope, now time.Time) (maps.View, error) {
+func UpdateMapScope(ctx context.Context, r *repo.Repo, id, revision string, scope maps.Scope, read SiteReader, now time.Time) (maps.View, error) {
+	sites := readSites(ctx, read, scope)
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	return maps.UpdateScope(ctx, mapStore{r, now}, id, revision, scope, now)
+	return maps.UpdateScope(ctx, mapStore{r, now, sites}, id, revision, scope, now)
 }
 
 // EditMap applies the author's changes to a map, all or none.
 func EditMap(ctx context.Context, r *repo.Repo, id, revision string, ops []maps.Op, now time.Time) (maps.View, error) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	return maps.Edit(ctx, mapStore{r, now}, id, revision, ops, now)
+	return maps.Edit(ctx, mapStore{r: r, now: now}, id, revision, ops, now)
 }
 
 // RenderMap draws a map for a copy outside the Library. It writes nothing.
@@ -143,5 +168,5 @@ func RenderMap(ctx context.Context, r *repo.Repo, id string) (maps.Renders, erro
 func ExportMap(ctx context.Context, r *repo.Repo, id string, now time.Time) (maps.Export, error) {
 	writeMu.Lock()
 	defer writeMu.Unlock()
-	return maps.ExportMap(ctx, mapStore{r, now}, id)
+	return maps.ExportMap(ctx, mapStore{r: r, now: now}, id)
 }

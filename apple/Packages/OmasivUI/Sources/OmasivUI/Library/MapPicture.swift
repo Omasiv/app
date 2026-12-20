@@ -27,6 +27,8 @@ struct MapItem: Equatable, Identifiable {
     let place: CGPoint
     /// The note or link behind it was deleted.
     let isMissing: Bool
+    /// The site that a post is in.
+    let siteID: String?
     /// What Open opens. Nil for a tag and for something that is gone.
     let target: Target?
 
@@ -135,6 +137,7 @@ extension MapItem {
         place = CGPoint(x: node.x, y: node.y)
         isMissing = node.missing
         let key = node.key.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
+        siteID = kind == .entry ? key.split(separator: ":").first.map(String.init) : nil
         switch kind {
         case _ where node.missing: target = nil
         case .note: target = .place(.note(key))

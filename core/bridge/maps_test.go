@@ -1,6 +1,8 @@
 package bridge
 
 import (
+	"github.com/Omasiv/app/core/internal/testgit"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,7 +16,7 @@ func mapLibrary(t *testing.T) (dir, id string) {
 	mustValue(t, LibraryCreate(dir), &wire.LibraryStatus{})
 	mustValue(t, NoteCreate(dir, "A", "Text.", `["go"]`), &wire.Note{})
 	var v wire.MapView
-	mustValue(t, MapCreate(dir, `{"title":"Spring","purpose":"","scope":{"notes":true,"saved":false,"tags":[],"seeds":[]}}`), &v)
+	mustValue(t, MapCreate(dir, `{"title":"Spring","purpose":"","scope":{"notes":true,"saved":false,"tags":[],"seeds":[]}}`, "[]"), &v)
 	if len(v.Graph.Nodes) != 2 || len(v.Graph.Edges) != 1 {
 		t.Fatalf("a map of one note with a tag = %+v", v.Graph)
 	}
@@ -34,7 +36,7 @@ func TestMapsListGetAndCreate(t *testing.T) {
 		t.Fatalf("view = %+v", view)
 	}
 	var created wire.MapView
-	mustValue(t, MapCreate(dir, `{"title":"Ideas","purpose":"Loose","scope":{"notes":false,"saved":true,"tags":["go"],"seeds":[]}}`), &created)
+	mustValue(t, MapCreate(dir, `{"title":"Ideas","purpose":"Loose","scope":{"notes":false,"saved":true,"tags":["go"],"seeds":[]}}`, "[]"), &created)
 	if created.Title != "Ideas" || created.Scope.Tags[0] != "go" || len(created.Graph.Nodes) != 0 {
 		t.Fatalf("created = %+v", created)
 	}
@@ -67,7 +69,7 @@ func TestMapErrorsHaveCodes(t *testing.T) {
 	if r := MapGet(dir, "ffffffffffffffffffffffffffffffff"); r.Code != "notFound" {
 		t.Fatalf("missing map: code = %q, want notFound", r.Code)
 	}
-	if r := MapCreate(dir, `{"title":`); r.Code != "invalid" {
+	if r := MapCreate(dir, `{"title":`, "[]"); r.Code != "invalid" {
 		t.Fatalf("bad JSON: code = %q, want invalid", r.Code)
 	}
 }
@@ -90,15 +92,15 @@ func TestMapSaveLayoutAndStaleRefusal(t *testing.T) {
 func TestMapRefreshAndUpdateScope(t *testing.T) {
 	dir, bridgeMapID := mapLibrary(t)
 	var view wire.MapView
-	mustValue(t, MapRefresh(dir, bridgeMapID), &view)
+	mustValue(t, MapRefresh(dir, bridgeMapID, "[]"), &view)
 	if view.Title != "Spring" {
 		t.Fatalf("refreshed view = %+v", view)
 	}
-	if r := MapUpdateScope(dir, bridgeMapID, "old-revision", `{"notes":true,"saved":false,"tags":[],"seeds":[]}`); r.Code != "stale" {
+	if r := MapUpdateScope(dir, bridgeMapID, "old-revision", `{"notes":true,"saved":false,"tags":[],"seeds":[]}`, "[]"); r.Code != "stale" {
 		t.Fatalf("stale scope update: code = %q, want stale", r.Code)
 	}
 	var updated wire.MapView
-	mustValue(t, MapUpdateScope(dir, bridgeMapID, view.Revision, `{"notes":false,"saved":true,"tags":[],"seeds":[]}`), &updated)
+	mustValue(t, MapUpdateScope(dir, bridgeMapID, view.Revision, `{"notes":false,"saved":true,"tags":[],"seeds":[]}`, "[]"), &updated)
 	if !updated.Scope.Saved || updated.Scope.Notes || len(updated.Graph.Nodes) != 0 {
 		t.Fatalf("scope = %+v", updated.Scope)
 	}
@@ -140,5 +142,49 @@ func TestMapRenderAndExport(t *testing.T) {
 	mustValue(t, MapExport(dir, bridgeMapID), &second)
 	if second.Changed {
 		t.Fatal("an export with nothing changed committed again")
+	}
+}
+
+func TestAMapShowsTheEntriesOfASite(t *testing.T) {
+	url := readSite(t, testgit.New(t), readFiles())
+	clone := cloneFor(t, url)
+	dir := t.TempDir()
+	mustValue(t, LibraryCreate(dir), &wire.LibraryStatus{})
+	site := func(dir string) string {
+		return encode([]wire.MapSite{{ID: "S1", Name: "Blog", Dir: dir, Branch: "main", Prefix: "omasiv"}})
+	}
+	scope := `{"notes":false,"saved":false,"sites":[{"site":"S1","collections":["posts"]}],"tags":[],"seeds":[]}`
+	var v wire.MapView
+	mustValue(t, MapCreate(dir, `{"title":"Blog","purpose":"","scope":`+scope+`}`, site(clone)), &v)
+	if len(v.Scope.Sites) != 1 || v.Scope.Sites[0].Site != "S1" || len(v.Scope.Sites[0].Collections) != 1 {
+		t.Fatalf("scope = %+v", v.Scope)
+	}
+	hello := "entry:S1:" + helloPath
+	has := func(v wire.MapView) bool {
+		return slices.ContainsFunc(v.Graph.Nodes, func(n wire.MapGraphNode) bool {
+			return n.Key == hello && n.Type == "entry" && n.Title != "" && !n.Missing
+		})
+	}
+	if !has(v) {
+		t.Fatalf("no entry %s in %+v", hello, v.Graph.Nodes)
+	}
+	// A device without the clone, and an app without the site, keep what was found.
+	for _, sites := range []string{site(t.TempDir()), "[]"} {
+		var kept wire.MapView
+		mustValue(t, MapRefresh(dir, v.ID, sites), &kept)
+		if !has(kept) || len(kept.Graph.Nodes) != len(v.Graph.Nodes) || len(kept.Diagnostics) != 1 {
+			t.Fatalf("with %s: %d nodes, diagnostics %v", sites, len(kept.Graph.Nodes), kept.Diagnostics)
+		}
+		if r := MapUpdateScope(dir, v.ID, kept.Revision, scope, sites); r.Code != "invalid" {
+			t.Fatalf("a scope with a site that cannot be read: code = %q", r.Code)
+		}
+	}
+	mustValue(t, MapRefresh(dir, v.ID, site(clone)), &v)
+	if len(v.Diagnostics) != 0 {
+		t.Fatalf("diagnostics = %v", v.Diagnostics)
+	}
+	mustValue(t, MapUpdateScope(dir, v.ID, v.Revision, `{"notes":true,"saved":false,"sites":[],"tags":[],"seeds":[]}`, "[]"), &v)
+	if len(v.Graph.Nodes) != 0 {
+		t.Fatalf("after the site was taken off: %+v", v.Graph.Nodes)
 	}
 }

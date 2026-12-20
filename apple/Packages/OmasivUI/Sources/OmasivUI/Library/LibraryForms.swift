@@ -35,7 +35,7 @@ extension View {
                 if let session = model.noteSession(key) { NoteTagsForm(session: session) }
             case .noteConflict(let key):
                 if let session = model.noteSession(key) { NoteConflictForm(model: model, session: session) }
-            case .newMap: NewMapForm(model: model, onMade: onMapMade)
+            case .newMap: MapForm(model: model, onMade: onMapMade)
             }
         }
     }

@@ -697,15 +697,47 @@ public struct LibraryStatus: Codable, Equatable, Sendable {
     }
 }
 
+public struct MapSiteScope: Codable, Equatable, Sendable {
+    public let site: String
+    public let collections: [String]
+
+    public init(site: String, collections: [String]) {
+        self.site = site
+        self.collections = collections
+    }
+}
+
+public struct MapSite: Codable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let dir: String
+    public let branch: String
+    public let prefix: String
+    public let username: String
+    public let token: String
+
+    public init(id: String, name: String, dir: String, branch: String, prefix: String, username: String, token: String) {
+        self.id = id
+        self.name = name
+        self.dir = dir
+        self.branch = branch
+        self.prefix = prefix
+        self.username = username
+        self.token = token
+    }
+}
+
 public struct MapScope: Codable, Equatable, Sendable {
     public let notes: Bool
     public let saved: Bool
+    public let sites: [MapSiteScope]
     public let tags: [String]
     public let seeds: [String]
 
-    public init(notes: Bool, saved: Bool, tags: [String], seeds: [String]) {
+    public init(notes: Bool, saved: Bool, sites: [MapSiteScope], tags: [String], seeds: [String]) {
         self.notes = notes
         self.saved = saved
+        self.sites = sites
         self.tags = tags
         self.seeds = seeds
     }

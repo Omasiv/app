@@ -13,6 +13,7 @@ struct MapPage: View {
     @State private var fits = 0
     @State private var cardHeight: CGFloat = 0
     @State private var deleting: MapToDelete?
+    @State private var isChoosing = false
     @Environment(\.openURL) private var openURL
 
     init(model: AppModel, id: String, onOpen: @escaping (LibraryPlace) -> Void, onClose: @escaping () -> Void) {
@@ -42,6 +43,7 @@ struct MapPage: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) { tools }
         }
+        .sheet(isPresented: $isChoosing) { MapForm(model: model, session: session) }
         .confirmsDeletingMap($deleting, model: model) { _ in onClose() }
         // Again when the Library changes, such as after a sync.
         .task(id: model.savedRevision) { await model.refresh(session) }
@@ -66,7 +68,7 @@ struct MapPage: View {
             if picture.nodes.isEmpty {
                 ContentUnavailableView(
                     "Nothing on this map yet", systemImage: LibrarySection.maps.symbol,
-                    description: Text("Notes and links show here when your Library has some that fit this map."))
+                    description: Text("Choose what it shows to add notes, links or sites."))
             } else {
                 MapCanvasView(
                     session: session, picture: picture,
@@ -78,7 +80,8 @@ struct MapPage: View {
                 .overlay(alignment: .bottomLeading) {
                     if let chosen {
                         MapItemCard(
-                            item: chosen, connections: picture.connections[chosen.id] ?? [],
+                            item: chosen, site: model.sites.first { $0.id.uuidString == chosen.siteID }?.name,
+                            connections: picture.connections[chosen.id] ?? [],
                             onSelect: { selected = $0 },
                             onOpen: open, onClose: { selected = nil }
                         )
@@ -111,6 +114,13 @@ struct MapPage: View {
         .help("Find new notes, links and connections")
         .disabled(session.isRefreshing || session.isGone)
         Button {
+            isChoosing = true
+        } label: {
+            Label("What it shows", systemImage: "slider.horizontal.3")
+        }
+        .help("Choose the notes, links and sites on this map")
+        .disabled(session.picture == nil || session.isGone)
+        Button {
             deleting = MapToDelete(id: id, title: session.title)
         } label: {
             Label("Delete", systemImage: "trash")
@@ -130,6 +140,8 @@ struct MapPage: View {
 /// The chosen item: what it is, what it is connected to and why.
 private struct MapItemCard: View {
     let item: MapItem
+    /// The name of the site a post is in.
+    let site: String?
     let connections: [MapConnection]
     let onSelect: (String) -> Void
     let onOpen: (MapItem.Target) -> Void
@@ -142,7 +154,7 @@ private struct MapItemCard: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.headline).foregroundStyle(Palette.text).lineLimit(3)
-                    Text(item.isMissing ? "\(item.kind.title) · Deleted from your Library" : item.kind.title)
+                    Text(details)
                         .font(.subheadline).foregroundStyle(Palette.muted)
                 }
                 .accessibilityElement(children: .combine)
@@ -178,6 +190,11 @@ private struct MapItemCard: View {
         .padding(12)
         .onAppear { isFocused = true }
         .onChange(of: item.id) { isFocused = true }
+    }
+
+    private var details: String {
+        let parts = [item.kind.title, site ?? "", item.isMissing ? "Deleted from your Library" : ""]
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private var rows: some View {
@@ -258,76 +275,6 @@ extension View {
                 model.repositories[.library]?.isLinked == true
                     ? "The notes and links on it stay. The next sync deletes the map on your other devices."
                     : "The notes and links on it stay.")
-        }
-    }
-}
-
-/// Asks for a new map's name and what it shows.
-struct NewMapForm: View {
-    let model: AppModel
-    let onMade: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var title = ""
-    @State private var notes = true
-    @State private var links = true
-    @State private var tags = ""
-    @State private var problem: String?
-    @State private var busy = false
-
-    private var chosenTags: [String] { notes ? NoteRow.tags(tags) : [] }
-
-    var body: some View {
-        Form {
-            Section {
-                LabeledContent("Name") {
-                    TextField("Name", text: $title, prompt: Text("Trip to Lapland").foregroundStyle(.secondary))
-                        .labelsHidden()
-                }
-                Toggle("Notes", isOn: $notes).toggleStyle(.switch)
-                Toggle("Links", isOn: $links).toggleStyle(.switch)
-                if notes {
-                    LabeledContent("Tags") {
-                        TextField(
-                            "Tags", text: $tags, prompt: Text("travel, food (optional)").foregroundStyle(.secondary)
-                        )
-                        .labelsHidden()
-                    }
-                }
-            } footer: {
-                if let problem {
-                    Text(problem).foregroundStyle(Palette.red)
-                } else if !notes, !links {
-                    Text("Choose notes, links or both.")
-                } else if !chosenTags.isEmpty {
-                    Text("Only notes with one of these tags show, and the addresses in them. Saved links have no tags.")
-                } else {
-                    Text("The map shows how they are connected. New ones are added when you open it.")
-                }
-            }
-            .listRowBackground(Palette.sunk)
-            .disabled(busy)
-        }
-        .settingsForm()
-        .formSheet(
-            title: "New map",
-            state: FormSheetState(hasInput: !title.trimmed.isEmpty || !tags.trimmed.isEmpty, isSaving: busy),
-            action: FormSheetAction(
-                title: "Create", isEnabled: !title.trimmed.isEmpty && (notes || links), isRunning: busy
-            ) {
-                Task { await create() }
-            })
-    }
-
-    private func create() async {
-        busy = true
-        problem = nil
-        defer { busy = false }
-        do {
-            let id = try await model.createMap(title: title, notes: notes, links: links, tags: chosenTags)
-            dismiss()
-            onMade(id)
-        } catch {
-            problem = AppModel.describe(error)
         }
     }
 }

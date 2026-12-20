@@ -85,8 +85,9 @@ func SaveLayout(ctx context.Context, s Store, id, expectedRevision string, l Can
 	return viewOfFiles(id, f, in)
 }
 
-// Refresh rebuilds the discovered layer of map id from the Library as it is now, and commits it only when it changed. A
-// refresh that finds nothing new makes no commit.
+// Refresh rebuilds the discovered layer of map id from the Library and the map's sites as they are now, and commits it only
+// when it changed. A refresh that finds nothing new makes no commit. While one of the sites cannot be read, the map stays as it
+// is and a diagnostic says why (ADR 0143).
 func Refresh(ctx context.Context, s Store, id string) (View, error) {
 	dir, err := mapDir(id)
 	if err != nil {
@@ -100,12 +101,14 @@ func Refresh(ctx context.Context, s Store, id string) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	in, err := s.Library(ctx)
+	in, skipped, err := inputs(ctx, s, p.m.Scope)
 	if err != nil {
 		return View{}, err
 	}
-	if len(p.m.Scope.Sites) > 0 {
-		p.diagnostics = append(p.diagnostics, "this map draws from sites, which this version cannot read; it was not refreshed")
+	if len(skipped) > 0 {
+		for _, why := range skipped {
+			p.diagnostics = append(p.diagnostics, why+", so this map shows what was found before.")
+		}
 		return p.view(in), nil
 	}
 	data, err := EncodeDiscovered(Discover(p.m.Scope, in))
@@ -152,21 +155,20 @@ func UpdateScope(ctx context.Context, s Store, id, expectedRevision string, scop
 	if revisionOf(f.mapYML, f.layoutYML) != expectedRevision {
 		return View{}, ErrStale
 	}
-	p, err := parseFiles(id, f)
-	if err != nil {
+	if _, err := parseFiles(id, f); err != nil {
 		return View{}, err
 	}
 	scope = normalizeScope(scope)
-	if len(p.m.Scope.Sites) > 0 || len(scope.Sites) > 0 {
-		return View{}, errSites
-	}
 	mapYML, err := PatchMap(f.mapYML, MapEdit{Scope: &scope}, now)
 	if err != nil {
 		return View{}, err
 	}
-	in, err := s.Library(ctx)
+	in, skipped, err := inputs(ctx, s, scope)
 	if err != nil {
 		return View{}, err
+	}
+	if len(skipped) > 0 {
+		return View{}, skippedError{skipped}
 	}
 	data, err := EncodeDiscovered(Discover(scope, in))
 	if err != nil {

@@ -196,7 +196,7 @@ public actor SiteClient {
     }
 
     /// The username and token to pass for a site. A site with no sign-in gets empty strings (public repositories).
-    private func auth(for site: Site) async throws -> (String, String) {
+    func auth(for site: Site) async throws -> (String, String) {
         guard let account = site.accountID, let credential = try await tokens.credential(for: account) else {
             return ("", "")
         }

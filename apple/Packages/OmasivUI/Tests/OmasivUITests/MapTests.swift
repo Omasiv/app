@@ -30,7 +30,8 @@ private func view(
 ) -> MapView {
     MapView(
         id: "m1", title: title, purpose: "", revision: revision, created: "", updated: "2026-12-20T10:00:00Z",
-        scope: MapScope(notes: true, saved: true, tags: [], seeds: []), exclusions: [], dismissed: [], annotations: [],
+        scope: MapScope(notes: true, saved: true, sites: [], tags: [], seeds: []), exclusions: [], dismissed: [],
+        annotations: [],
         graph: MapGraph(
             nodes: nodes, edges: edges, excluded: [], view: MapCanvas(x: 1, y: 2, zoom: 3), truncated: truncated,
             warnings: []), diagnostics: [])
@@ -43,6 +44,8 @@ actor FakeMaps: MapKeeper {
     var refusal: OmasivError?
     private(set) var saves: [MapLayout] = []
     private(set) var made: [MapNew] = []
+    private(set) var scopes: [MapScope] = []
+    private(set) var askedSites: [[String]] = []
     private var count = 0
 
     func set(_ change: @Sendable (isolated FakeMaps) -> Void) { change(self) }
@@ -57,7 +60,7 @@ actor FakeMaps: MapKeeper {
         guard let kept, kept.id == id else { throw OmasivError(code: "notFound", message: "gone") }
         return kept
     }
-    func createMap(_ new: MapNew) async throws -> MapView {
+    func createMap(_ new: MapNew, sites: [Site]) async throws -> MapView {
         if let refusal { throw refusal }
         made.append(new)
         let made = view([], title: new.title)
@@ -82,7 +85,14 @@ actor FakeMaps: MapKeeper {
         kept = next
         return next
     }
-    func refreshMap(_ id: String) async throws -> MapView {
+    func updateMapScope(_ id: String, revision: String, scope: MapScope, sites: [Site]) async throws -> MapView {
+        if let refusal { throw refusal }
+        guard try await map(id).revision == revision else { throw OmasivError(code: "stale", message: "changed") }
+        scopes.append(scope)
+        askedSites.append(sites.map(\.name))
+        return try await map(id)
+    }
+    func refreshMap(_ id: String, sites: [Site]) async throws -> MapView {
         if let refreshed { kept = refreshed }
         return try await map(id)
     }
@@ -129,6 +139,30 @@ struct MapPictureTests {
         #expect(picture.nodes["url:u"]?.target == .web(URL(string: "https://example.com")!))
         for key in ["url:bad", "tag:x", "note:gone"] { #expect(picture.nodes[key]?.target == nil) }
         #expect(MapPicture(view([], truncated: true)).notices.count == 1)
+    }
+
+    @Test func aPostSaysWhichSiteItIsIn() {
+        let picture = MapPicture(view([node("entry:S1:posts/a.md", "A post", type: "entry"), node("note:a", "A")]))
+        #expect(picture.nodes["entry:S1:posts/a.md"]?.siteID == "S1")
+        #expect(picture.nodes["entry:S1:posts/a.md"]?.target == nil && picture.nodes["note:a"]?.siteID == nil)
+    }
+
+    @Test func theFormKeepsWhatItDoesNotShow() {
+        let old = MapScope(
+            notes: false, saved: true, sites: [MapSiteScope(site: "gone", collections: ["b", "a"])], tags: ["x"],
+            seeds: ["note:1"])
+        var draft = MapDraft(old)
+        #expect(draft.scope == old && !draft.isEmpty)
+        draft.toggleSite("S1")
+        draft.toggle("posts", in: "S1")
+        draft.toggle("pages", in: "S1")
+        draft.toggle("posts", in: "S1")
+        #expect(draft.scope.sites.last == MapSiteScope(site: "S1", collections: ["pages"]))
+        draft.toggleSite("gone")
+        draft.toggleSite("S1")
+        draft.links = false
+        #expect(draft.scope.sites.isEmpty && draft.isEmpty)
+        #expect(draft.scope.seeds == ["note:1"])
     }
 
     @Test func theCameraKeepsWhatIsUnderTheFingers() {
@@ -271,14 +305,33 @@ struct MapSessionTests {
         #expect(session.isGone)
     }
 
+    @Test func aMapReadsOnlyItsOwnSites() async throws {
+        _ = await launch(view([node("note:a")]))
+        let session = MapSession("m1", keeper: fake)
+        _ = await session.refresh()
+        let blog = Site(name: "Blog", url: "https://example.com/b")
+        let shop = Site(name: "Shop", url: "https://example.com/s")
+        let scope = MapScope(
+            notes: true, saved: true, sites: [MapSiteScope(site: blog.id.uuidString, collections: [])], tags: [],
+            seeds: [])
+        try await session.setScope(scope, sites: [blog, shop])
+        #expect(await fake.scopes == [scope])
+        #expect(await fake.askedSites == [["Blog"]])
+        await fake.set { $0.refusal = OmasivError(code: "invalid", message: "Blog can't be read now.") }
+        await #expect(throws: OmasivError.self) { try await session.setScope(scope, sites: []) }
+        #expect(session.problem == nil, "the form says it")
+    }
+
     @Test func aMapIsMadeAndDeleted() async throws {
         let model = await launch(nil)
         #expect(model.maps == [])
-        let id = try await model.createMap(title: " Trip ", notes: true, links: false, tags: ["food"])
+        let id = try await model.createMap(
+            title: " Trip ", scope: MapScope(notes: true, saved: false, sites: [], tags: ["food"], seeds: []))
         #expect(
             await fake.made == [
                 MapNew(
-                    title: "Trip", purpose: "", scope: MapScope(notes: true, saved: false, tags: ["food"], seeds: []))
+                    title: "Trip", purpose: "",
+                    scope: MapScope(notes: true, saved: false, sites: [], tags: ["food"], seeds: []))
             ])
         #expect(model.maps?.map(\.id) == [id])
         try await model.deleteMap(id)

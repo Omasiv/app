@@ -27,6 +27,8 @@ type Store interface {
 	Read(ctx context.Context, path string) ([]byte, error)
 	// Library is every note and saved item that can be read.
 	Library(ctx context.Context) (Inputs, error)
+	// Sites is what was read from the sites of the map that is written.
+	Sites() SiteEntries
 	// Commit applies changes in one local commit.
 	Commit(changes []repo.Change, message string) error
 }

@@ -3,13 +3,32 @@ package wire
 // CodeAlreadyExists is a create refused because a map with the id already exists (ADR 0059).
 const CodeAlreadyExists = "alreadyExists"
 
-// MapScope says what a map is drawn from (ADR 0141): the notes, the saved links, or both. With Tags, only what has one of
+// MapSiteScope is a site that a map is drawn from (ADR 0143). No collections means all of them.
+type MapSiteScope struct {
+	Site        string   `json:"site"`
+	Collections []string `json:"collections"`
+}
+
+// MapSite is a site as the shell knows it, so that the core can read its clone. Username and Token are for files that the
+// clone has not fetched yet. They are used for the call and not kept.
+type MapSite struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Dir      string `json:"dir"`
+	Branch   string `json:"branch"`
+	Prefix   string `json:"prefix"`
+	Username string `json:"username"`
+	Token    string `json:"token"`
+}
+
+// MapScope says what a map is drawn from (ADR 0141, 0143): posts, notes and saved links. With Tags, only what has one of
 // them. Seeds are node keys that are always drawn.
 type MapScope struct {
-	Notes bool     `json:"notes"`
-	Saved bool     `json:"saved"`
-	Tags  []string `json:"tags"`
-	Seeds []string `json:"seeds"`
+	Notes bool           `json:"notes"`
+	Saved bool           `json:"saved"`
+	Sites []MapSiteScope `json:"sites"`
+	Tags  []string       `json:"tags"`
+	Seeds []string       `json:"seeds"`
 }
 
 // MapSummary is a map in the list. Nodes is the number of nodes it draws. Updated is RFC 3339, UTC.

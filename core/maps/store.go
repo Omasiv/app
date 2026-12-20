@@ -101,9 +101,6 @@ func Create(ctx context.Context, s Store, next NewMap, now time.Time) (View, err
 		next.Title = "Untitled map"
 	}
 	scope := normalizeScope(next.Scope)
-	if len(scope.Sites) > 0 {
-		return View{}, errSites
-	}
 	var idBytes [16]byte
 	if _, err := rand.Read(idBytes[:]); err != nil {
 		return View{}, fmt.Errorf("maps: id: %w", err)
@@ -118,9 +115,12 @@ func Create(ctx context.Context, s Store, next NewMap, now time.Time) (View, err
 	} else if old != nil {
 		return View{}, ErrExists
 	}
-	in, err := s.Library(ctx)
+	in, skipped, err := inputs(ctx, s, scope)
 	if err != nil {
 		return View{}, err
+	}
+	if len(skipped) > 0 {
+		return View{}, skippedError{skipped}
 	}
 	at := now.UTC()
 	m := MapFile{
