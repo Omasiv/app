@@ -19,7 +19,9 @@ struct GitAccountsView: View {
             .navigationTitle("Git accounts")
             .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
             .signOutConfirmation(model: model, status: status) {}
-            .task(id: model.accounts) { await status.read(model) }
+            .task(id: KeyInputs(records: model.accounts, iCloudSync: model.iCloudSync)) {
+                await status.follow(model)
+            }
             .onDisappear { model.dismissAccountNote() }
     }
 
@@ -126,7 +128,9 @@ struct GitAccountPage: View {
         page
             .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
             .signOutConfirmation(model: model, status: status) { dismiss() }
-            .task(id: model.accounts) { await status.read(model, only: id) }
+            .task(id: KeyInputs(records: model.accounts, iCloudSync: model.iCloudSync)) {
+                await status.follow(model, only: id)
+            }
             .onDisappear { model.dismissAccountNote() }
     }
 
@@ -199,22 +203,39 @@ final class GitAccountStatus {
         ).rows
     }
 
-    /// Reads which accounts have a sign-in, then asks their hosts about them at the same time. Rows show at once and the
-    /// answers fill in.
-    func read(_ model: AppModel, only id: UUID? = nil) async {
+    /// Reads which accounts have a sign-in and asks their hosts about them, and then looks for the missing sign-ins until
+    /// they are here or the page closes. While it looks, a host is asked only about a sign-in that has just arrived.
+    func follow(_ model: AppModel, only id: UUID? = nil, every interval: Duration = .seconds(5)) async {
         let accounts = model.accounts.filter { id == nil || $0.id == id }
+        await check(await readSignIns(of: accounts, model), model)
+        await model.lookForKeys(every: interval) {
+            present.map { here in accounts.contains { !here.contains($0.id) } } ?? false
+        } read: {
+            let before = present ?? []
+            let found = await readSignIns(of: accounts, model)
+            await check(found.filter { !before.contains($0.id) }, model)
+        }
+    }
+
+    /// Reads which of the accounts have a sign-in here, and returns those.
+    private func readSignIns(of accounts: [SyncedAccount], _ model: AppModel) async -> [SyncedAccount] {
         var found: Set<UUID> = []
         var foundShared: Set<UUID> = []
         for account in accounts {
             if await model.hasSignIn(account) { found.insert(account.id) }
             if await model.isSignInShared(account) { foundShared.insert(account.id) }
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return [] }
         present = found
         shared = foundShared
+        return accounts.filter { found.contains($0.id) }
+    }
+
+    /// Asks the hosts about the accounts at the same time. Rows show at once and the answers fill in.
+    private func check(_ accounts: [SyncedAccount], _ model: AppModel) async {
         let client = model.client
         await withTaskGroup(of: (UUID, AccountCheck).self) { group in
-            for account in accounts where found.contains(account.id) {
+            for account in accounts {
                 group.addTask { (account.id, await client.check(account.id, provider: account.provider)) }
             }
             for await (id, check) in group where !Task.isCancelled { checks[id] = check }

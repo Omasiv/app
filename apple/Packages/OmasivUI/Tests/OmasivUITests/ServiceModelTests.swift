@@ -367,3 +367,51 @@ struct ServiceUsesTests {
         #expect(await model.serviceUses() == [account.id: ["blog"]])
     }
 }
+
+@Suite("An open service page")
+@MainActor
+struct OpenServicePageTests {
+    private func badge(_ status: ServiceStatus, _ model: AppModel, _ service: Service) -> String? {
+        status.accounts(model, service: service).rows.first?.badge
+    }
+
+    /// iCloud Keychain says nothing when a key arrives, so the page looks for the one it misses.
+    @Test(.timeLimit(.minutes(1))) func aKeyThatArrivesLaterIsFound() async throws {
+        let account = record(.devto, "sid")
+        let device = Device()
+        try device.seed(DeviceState(services: [account]))
+        let model = await device.launch()
+        let status = ServiceStatus()
+        let open = Task { await status.follow(model, every: .milliseconds(10)) }
+        while badge(status, model, .devto) == nil { await Task.yield() }
+        try await device.store.save(
+            GitCredential(provider: "devto", username: "sid", token: "k"), key: GitCredential.key(service: account.id))
+        // It ends by itself once nothing is missing.
+        await open.value
+        #expect(badge(status, model, .devto) == nil)
+    }
+
+    /// A key cannot arrive with sync off, and a Bluesky sign-in never leaves its device.
+    @Test(.timeLimit(.minutes(1)), arguments: [(Service.devto, false), (.bluesky, true)])
+    func aKeyThatCannotArriveIsNotWaitedFor(service: Service, syncs: Bool) async throws {
+        let device = Device()
+        try device.seed(DeviceState(services: [record(service, "sid")]), syncs: syncs)
+        let model = await device.launch()
+        let status = ServiceStatus()
+        await status.follow(model, every: .milliseconds(10))
+        #expect(badge(status, model, service) != nil)
+    }
+
+    @Test func theSitesAreReadAgainWhenTheyChange() async throws {
+        let url = "https://github.com/a/blog.git"
+        let site = SyncedSite(
+            id: SiteIdentity.id(url: url, branch: "main", prefix: "omasiv"), name: "blog", url: url, updatedAt: past)
+        let device = Device()
+        try device.seed(DeviceState(sites: [site], services: [record(.devto, "sid")]))
+        let model = await device.launch()
+        let before = ServiceStatus.Inputs(model)
+        #expect(ServiceStatus.Inputs(model) == before)
+        try await model.removeSite(#require(model.sites.first))
+        #expect(ServiceStatus.Inputs(model) != before)
+    }
+}

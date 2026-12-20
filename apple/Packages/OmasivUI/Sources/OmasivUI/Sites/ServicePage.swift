@@ -46,7 +46,7 @@ struct ServicePage: View {
             .navigationTitle(service.title)
             .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
             .removeServiceConfirmation(model: model, status: status) {}
-            .task(id: model.services) { await status.read(model) }
+            .task(id: ServiceStatus.Inputs(model)) { await status.follow(model) }
     }
 
     @ViewBuilder
@@ -108,7 +108,7 @@ struct ServiceAccountPage: View {
         page
             .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
             .removeServiceConfirmation(model: model, status: status) { dismiss() }
-            .task(id: model.services) { await status.read(model) }
+            .task(id: ServiceStatus.Inputs(model)) { await status.follow(model) }
     }
 
     @ViewBuilder
@@ -172,7 +172,46 @@ final class ServiceStatus {
             shared: model.iCloudSync ? every : shared ?? every, sessionEnds: sessionEnds)
     }
 
-    func read(_ model: AppModel) async {
+    /// What the page shows depends on these. A change in any of them reads it again.
+    struct Inputs: Equatable {
+        let services: [SyncedServiceAccount]
+        let sites: [Site]
+        /// A fetch may bring new settings, so its end reads the sites again.
+        let fetching: Set<UUID>
+        let iCloudSync: Bool
+
+        @MainActor
+        init(_ model: AppModel) {
+            services = model.services
+            sites = model.sites
+            fetching = model.fetching
+            iCloudSync = model.iCloudSync
+        }
+    }
+
+    /// Reads everything, and then looks for the missing keys until they are here or the page closes.
+    func follow(_ model: AppModel, every interval: Duration = .seconds(5)) async {
+        await readSecrets(model)
+        let sites = await model.serviceUses()
+        guard !Task.isCancelled else { return }
+        uses = sites
+        await model.lookForKeys(every: interval) {
+            waitsForKey(model)
+        } read: {
+            await readSecrets(model)
+        }
+    }
+
+    /// Whether iCloud Keychain may still bring a key. A Bluesky sign-in never leaves its device.
+    private func waitsForKey(_ model: AppModel) -> Bool {
+        guard let present else { return false }
+        return model.services.contains { account in
+            guard let service = Service(rawValue: account.service), service != .bluesky else { return false }
+            return !present.contains(account.id)
+        }
+    }
+
+    private func readSecrets(_ model: AppModel) async {
         var found: Set<UUID> = []
         var foundShared: Set<UUID> = []
         var ends: [UUID: Date] = [:]
@@ -185,9 +224,6 @@ final class ServiceStatus {
         present = found
         shared = foundShared
         sessionEnds = ends
-        let sites = await model.serviceUses()
-        guard !Task.isCancelled else { return }
-        uses = sites
     }
 
     func remove(_ row: ServiceAccounts.Row, model: AppModel) async -> Bool {

@@ -18,7 +18,9 @@ struct DeployHostsView: View {
             .navigationTitle("Deploy hosts")
             .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
             .removeTokenConfirmation(model: model, status: status) {}
-            .task(id: model.deployTokens) { await status.read(model) }
+            .task(id: KeyInputs(records: model.deployTokens, iCloudSync: model.iCloudSync)) {
+                await status.follow(model)
+            }
     }
 
     @ViewBuilder
@@ -90,7 +92,9 @@ struct DeployTokenPage: View {
         page
             .navigationDestination(item: $route) { SettingsRouteView(model: model, route: $0) }
             .removeTokenConfirmation(model: model, status: status) { dismiss() }
-            .task(id: model.deployTokens) { await status.read(model) }
+            .task(id: KeyInputs(records: model.deployTokens, iCloudSync: model.iCloudSync)) {
+                await status.follow(model)
+            }
     }
 
     @ViewBuilder
@@ -143,7 +147,17 @@ final class DeployTokenStatus {
             shared: model.iCloudSync ? every : shared ?? every)
     }
 
-    func read(_ model: AppModel) async {
+    /// Reads which tokens are here, and then looks for the missing ones until they are here or the page closes.
+    func follow(_ model: AppModel, every interval: Duration = .seconds(5)) async {
+        await read(model)
+        await model.lookForKeys(every: interval) {
+            present.map { here in model.deployTokens.contains { !here.contains($0.id) } } ?? false
+        } read: {
+            await read(model)
+        }
+    }
+
+    private func read(_ model: AppModel) async {
         var found: Set<UUID> = []
         var foundShared: Set<UUID> = []
         for token in model.deployTokens {
