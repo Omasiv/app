@@ -1,0 +1,119 @@
+import QuickLook
+import SwiftUI
+
+/// A picture of a copy, in the column. Until it is here, and when it cannot be, its link is shown.
+struct CopyPictureView: View {
+    let picture: CopyPicture
+    var store = CopyPictures.shared
+
+    private enum Stage {
+        case loading(CGSize?)
+        case shown(CopyPictures.Picture)
+        case failed
+    }
+
+    @State private var stage = Stage.loading(nil)
+    @State private var preview: URL?
+    @Environment(\.openURL) private var openURL
+
+    private var name: String { picture.name.isEmpty ? "Picture" : picture.name }
+
+    var body: some View {
+        content
+            .task(id: picture.url) { await load() }
+            .quickLookPreview($preview)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch stage {
+        case .loading(let shape):
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Palette.sunk)
+                .aspectRatio(shape.map { $0.width / max($0.height, 1) } ?? 16 / 9, contentMode: .fit)
+                .frame(maxWidth: shape?.width ?? 480)
+                .overlay { ProgressView().controlSize(.small) }
+                .accessibilityLabel("\(name), loading")
+        case .shown(let found) where found.image.width <= 2 || found.image.height <= 2:
+            // A counter of visits, and not a picture.
+            EmptyView()
+        case .shown(let found):
+            Button {
+                if let link = picture.link { openURL(link) } else { open(found) }
+            } label: {
+                Image(decorative: found.image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxWidth: CGFloat(found.image.width))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(name)
+            .accessibilityHint(picture.link == nil ? "Opens the picture" : "Opens its link")
+            .accessibilityAddTraits(.isImage)
+            .contextMenu {
+                Button("Open the picture", systemImage: "photo") { open(found) }
+                if let link = picture.link {
+                    Button("Open its link", systemImage: "safari") { openURL(link) }
+                }
+                Button("Copy the picture's address", systemImage: "link") {
+                    copyToPasteboard(picture.url.absoluteString)
+                }
+            }
+        case .failed:
+            Button {
+                openURL(picture.url)
+            } label: {
+                Label(name, systemImage: "photo").foregroundStyle(Palette.accent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("The picture could not be loaded. Opens it in the browser")
+        }
+    }
+
+    private func load() async {
+        if case .shown = stage { return }
+        stage = .loading(await store.shape(picture.url))
+        do {
+            let found = try await store.picture(picture.url)
+            guard !Task.isCancelled else { return }
+            stage = .shown(found)
+        } catch {
+            guard !Task.isCancelled else { return }
+            stage = .failed
+        }
+    }
+
+    private func open(_ found: CopyPictures.Picture) {
+        Task { preview = try? await store.preview(found, name: picture.name) }
+    }
+}
+
+/// A table of a copy. One that is wider than the column scrolls sideways.
+struct CopyTableView: View {
+    let table: CopyTable
+    let reading: ReadingStyle
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 8) {
+                ForEach(Array(table.rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Divider().overlay(Palette.line) }
+                    GridRow {
+                        ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
+                            Text(cell)
+                                .readingText(reading)
+                                .fontWeight(index == 0 && table.hasHeader ? .semibold : nil)
+                                .foregroundStyle(Palette.text)
+                                .tint(Palette.accent)
+                                .frame(maxWidth: 280, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            .textSelection(.enabled)
+            .padding(.vertical, 4)
+        }
+    }
+}

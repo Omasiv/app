@@ -37,13 +37,40 @@ extension AppModel {
         try await changingLibrary { _ = try await self.savedKeeper.setSavedNote(id, note: note.trimmed) }
     }
 
-    /// Takes one highlight away. The others are read first, because a sync may have brought more since they were shown.
+    /// Keeps a passage of the copy. One that is kept already is not kept twice.
+    func addHighlight(_ text: String, to id: String, now: Date = Date()) async throws {
+        let text = text.trimmed
+        guard !text.isEmpty else { return }
+        try await changeHighlights(of: id) { list in
+            guard !list.contains(where: { $0.text == text }) else { return }
+            list.append(SavedHighlight(text: text, added: now.formatted(.iso8601), note: ""))
+        }
+    }
+
+    func setHighlightNote(_ highlight: SavedHighlight, note: String, in id: String) async throws {
+        try await changeHighlights(of: id) { list in
+            guard let index = list.firstIndex(of: highlight) else {
+                throw OmasivError(code: "notFound", message: "This highlight was removed.")
+            }
+            list[index] = SavedHighlight(text: highlight.text, added: highlight.added, note: note.trimmed)
+        }
+    }
+
     func removeHighlight(_ highlight: SavedHighlight, from id: String) async throws {
+        try await changeHighlights(of: id) { list in
+            if let index = list.firstIndex(of: highlight) { list.remove(at: index) }
+        }
+    }
+
+    /// Changes the highlights as they are now, because a sync may have brought more since they were shown.
+    private func changeHighlights(
+        of id: String, _ change: @MainActor (inout [SavedHighlight]) throws -> Void
+    ) async throws {
         try await changingLibrary {
-            var list = try await self.savedKeeper.savedItem(id).highlightList
-            guard let index = list.firstIndex(of: highlight) else { return }
-            list.remove(at: index)
-            _ = try await self.savedKeeper.setSavedHighlights(id, list)
+            let old = try await self.savedKeeper.savedItem(id).highlightList
+            var list = old
+            try change(&list)
+            if list != old { _ = try await self.savedKeeper.setSavedHighlights(id, list) }
         }
     }
 

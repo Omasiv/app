@@ -9,11 +9,23 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     /// a choice this build does not know stays in the file.
     public var theme: String?
     public var palette: String?
+    /// How the text the user reads is set (ADR 0134), kept in the same way. The size is in steps from the system's.
+    public var readingSize: Int?
+    public var readingFont: String?
+    public var readingSpacing: String?
+    public var readingWidth: String?
 
-    public init(iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil) {
+    public init(
+        iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
+        readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil
+    ) {
         self.iCloudSync = iCloudSync
         self.theme = theme
         self.palette = palette
+        self.readingSize = readingSize
+        self.readingFont = readingFont
+        self.readingSpacing = readingSpacing
+        self.readingWidth = readingWidth
     }
 }
 

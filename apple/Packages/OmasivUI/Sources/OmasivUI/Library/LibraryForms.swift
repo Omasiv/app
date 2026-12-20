@@ -5,8 +5,14 @@ import SwiftUI
 enum LibraryForm: Hashable, Identifiable {
     case save
     case note(id: String, text: String)
+    /// The fields are a highlight's own. Its text and time say which one it is.
+    case highlight(id: String, text: String, added: String, note: String)
 
     var id: Self { self }
+
+    static func highlight(_ highlight: SavedHighlight, of id: String) -> LibraryForm {
+        .highlight(id: id, text: highlight.text, added: highlight.added, note: highlight.note)
+    }
 }
 
 extension View {
@@ -16,6 +22,9 @@ extension View {
             switch form {
             case .save: SaveLinkForm(model: model)
             case .note(let id, let text): SavedNoteForm(model: model, id: id, text: text)
+            case .highlight(let id, let text, let added, let note):
+                HighlightForm(
+                    model: model, id: id, highlight: SavedHighlight(text: text, added: added, note: note))
             }
         }
     }
@@ -165,6 +174,84 @@ private struct SavedNoteForm: View {
             dismiss()
         } catch {
             problem = AppModel.describe(error)
+        }
+    }
+}
+
+/// A highlight, with the user's note on it.
+private struct HighlightForm: View {
+    let model: AppModel
+    let id: String
+    let highlight: SavedHighlight
+    @Environment(\.dismiss) private var dismiss
+    @State private var note: String
+    @State private var problem: String?
+    @State private var busy = false
+
+    init(model: AppModel, id: String, highlight: SavedHighlight) {
+        self.model = model
+        self.id = id
+        self.highlight = highlight
+        _note = State(initialValue: highlight.note)
+    }
+
+    private var isChanged: Bool { note.trimmed != highlight.note.trimmed }
+
+    var body: some View {
+        Form {
+            Section {
+                Text(highlight.text)
+                    .readingText(model.appearance.reading)
+                    .foregroundStyle(Palette.text)
+                    .textSelection(.enabled)
+                TextField(
+                    "Note", text: $note, prompt: Text("A note on this passage").foregroundStyle(.secondary),
+                    axis: .vertical
+                )
+                .labelsHidden()
+                .lineLimit(2...8)
+            } footer: {
+                if let problem { Text(problem).foregroundStyle(Palette.red) }
+            }
+            .listRowBackground(Palette.sunk)
+            Section {
+                WrappingButtons {
+                    if let item = model.savedItems?.first(where: { $0.id == id }) {
+                        Button("Copy as quote") {
+                            copyToPasteboard(SavedCopy.quote(highlight.text, title: item.title, url: item.url))
+                            dismiss()
+                        }
+                        .disabled(isChanged)
+                    }
+                    Button("Remove", role: .destructive) {
+                        run { try await model.removeHighlight(highlight, from: id) }
+                    }
+                }
+                .pillStyle()
+            }
+            .listRowBackground(Palette.sunk)
+        }
+        .disabled(busy)
+        .settingsForm()
+        .formSheet(
+            title: "Highlight", state: FormSheetState(hasInput: isChanged, isSaving: busy), height: .half,
+            closeTitle: isChanged ? "Cancel" : "Close",
+            action: FormSheetAction(title: "Save", isEnabled: isChanged, isRunning: busy) {
+                run { try await model.setHighlightNote(highlight, note: note, in: id) }
+            })
+    }
+
+    private func run(_ change: @escaping @MainActor () async throws -> Void) {
+        busy = true
+        problem = nil
+        Task {
+            defer { busy = false }
+            do {
+                try await change()
+                dismiss()
+            } catch {
+                problem = AppModel.describe(error)
+            }
         }
     }
 }

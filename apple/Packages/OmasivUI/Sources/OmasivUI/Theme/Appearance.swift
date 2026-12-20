@@ -55,6 +55,7 @@ public final class Appearance {
 
     public private(set) var theme: ThemeMode = .system
     public private(set) var palette: PaletteName = .standard
+    public private(set) var reading = ReadingStyle()
 
     init() {}
 
@@ -62,5 +63,6 @@ public final class Appearance {
     func show(_ settings: DeviceSettings) {
         theme = settings.theme.flatMap(ThemeMode.init(rawValue:)) ?? .system
         palette = settings.palette.flatMap(PaletteName.init(rawValue:)) ?? .standard
+        reading = ReadingStyle(settings)
     }
 }

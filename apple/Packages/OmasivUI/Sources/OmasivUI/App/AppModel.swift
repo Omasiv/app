@@ -140,6 +140,16 @@ public final class AppModel {
         try changeAppearance { $0.palette = palette.rawValue }
     }
 
+    /// Changes how text is set on this device (ADR 0134), in the same way.
+    public func setReading(_ reading: ReadingStyle) throws {
+        try changeAppearance { $0.setReading(reading, from: appearance.reading) }
+    }
+
+    /// Puts the reading options back. The theme and the palette stay.
+    public func resetReading() throws {
+        try changeAppearance { $0.resetReading() }
+    }
+
     private func changeAppearance(_ edit: (inout DeviceSettings) -> Void) throws {
         let store = DeviceSettingsStore(file: settingsFile)
         try store.change(edit)

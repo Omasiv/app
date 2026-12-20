@@ -35,6 +35,18 @@ struct AppearancePage: View {
                 Text("These settings apply to this device only.")
             }
             .listRowBackground(Palette.sunk)
+            Section {
+                ReadingOptions(model: model)
+                Text("The old lighthouse keeper read by the window, one page for every turn of the lamp.")
+                    .readingText(model.appearance.reading)
+                    .foregroundStyle(Palette.text)
+                    .padding(.vertical, 4)
+            } header: {
+                Text("Reading")
+            } footer: {
+                Text("For what you read, such as saved copies. Menus and lists keep the system's text.")
+            }
+            .listRowBackground(Palette.sunk)
         }
         .settingsForm()
         .navigationTitle("Appearance")
@@ -43,11 +55,7 @@ struct AppearancePage: View {
         #endif
     }
 
-    private var themes: some View {
-        PillSegments(
-            title: "Theme", options: ThemeMode.allCases, label: \.title,
-            selection: Binding(get: { model.appearance.theme }, set: choose))
-    }
+    private var themes: some View { ThemeSegments(model: model) { problem = $0 } }
 
     private func card(_ palette: PaletteName) -> some View {
         let isSelected = model.appearance.palette == palette
@@ -102,7 +110,6 @@ struct AppearancePage: View {
         }
     }
 
-    private func choose(_ theme: ThemeMode) { save { try model.setTheme(theme) } }
     private func choose(_ palette: PaletteName) { save { try model.setPalette(palette) } }
 
     private func save(_ change: () throws -> Void) {

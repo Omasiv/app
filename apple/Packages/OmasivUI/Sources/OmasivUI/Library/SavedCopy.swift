@@ -1,110 +1,195 @@
 import Foundation
 
-/// A block of a saved copy, to show as native text (ADR 0132).
-struct CopyBlock: Equatable, Sendable {
-    enum Kind: Equatable, Sendable {
-        case paragraph
-        case heading(Int)
-        case code
-        case rule
-        case tableRow(isHeader: Bool)
-    }
-
-    let kind: Kind
-    var text: AttributedString
-    /// "•" or "2." on the first block of a list item.
-    let marker: String?
-    let listDepth: Int
-    let isQuote: Bool
+/// A part of a saved copy (ADR 0133). Text can be selected across paragraphs, up to the next picture or table.
+enum CopySegment: Equatable, Sendable {
+    case text(CopyText)
+    case picture(CopyPicture)
+    case table(CopyTable)
 }
 
-/// Turns a copy's Markdown into blocks, with the system's own parser.
+struct CopyPicture: Equatable, Sendable {
+    let url: URL
+    /// What the page says is in it, or "".
+    let name: String
+    /// Where the picture led on its page.
+    let link: URL?
+}
+
+struct CopyTable: Equatable, Sendable {
+    var rows: [[AttributedString]]
+    let hasHeader: Bool
+}
+
+/// Turns a copy's Markdown into segments, with the system's own parser.
 enum SavedCopy {
+    /// Text longer than this is cut at the next paragraph, so that the part off the screen need not be laid out.
+    static let longText = 20_000
+
     /// - Parameter page: the saved page, which the copy's short links start from.
-    static func blocks(_ markdown: String, page: URL?) -> [CopyBlock] {
+    static func segments(_ markdown: String, page: URL?) -> [CopySegment] {
+        let (source, pictureLinks) = liftingPictureLinks(markdown, page: page)
         let options = AttributedString.MarkdownParsingOptions(
             interpretedSyntax: .full, failurePolicy: .returnPartiallyParsedIfPossible)
-        guard let text = try? AttributedString(markdown: markdown, options: options, baseURL: page) else {
-            return [plain(markdown)]
+        guard let text = try? AttributedString(markdown: source, options: options, baseURL: page) else {
+            var plain = CopyText()
+            plain.append(AttributedString(markdown), as: CopyParagraph())
+            return plain.string.isEmpty ? [] : [.text(plain)]
         }
-        var blocks: [CopyBlock] = []
-        var current: PresentationIntent?
-        var currentCell: Int?
-        var seenItems: Set<Int> = []
+        var builder = Builder()
         for run in text.runs {
-            let intent = run.presentationIntent
-            let parts = intent?.components ?? []
-            let piece = cleaned(AttributedString(text[run.range]), link: run.link, image: run.imageURL)
-            let row = parts.first { if case .tableRow = $0.kind { true } else { $0.kind == .tableHeaderRow } }
-            if let last = blocks.indices.last, isSame(intent, current, row: row) {
-                // The cells of a row stay on one line.
-                if let cell = parts.first?.identity, row != nil, cell != currentCell {
-                    blocks[last].text += AttributedString("  |  ")
-                    currentCell = cell
+            builder.add(text[run.range], run: run, pictureLinks: pictureLinks)
+        }
+        return builder.finish()
+    }
+
+    /// A note's Markdown: bold, italics, code and links, with its lines kept.
+    static func note(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
+        guard var found = try? AttributedString(markdown: text, options: options) else { return AttributedString(text) }
+        for run in found.runs { found[run.range].link = safe(run.link) }
+        return found
+    }
+
+    /// A passage as a Markdown quote that names where it is from.
+    static func quote(_ text: String, title: String, url: String) -> String {
+        let lines = text.trimmed.split(whereSeparator: \.isNewline).map { "> \($0)" }
+        let name = title.isEmpty ? url : title
+        return lines.joined(separator: "\n>\n") + "\n>\n> — [\(name)](\(url))\n"
+    }
+
+    /// Only what a browser or a mail app opens.
+    fileprivate static func safe(_ link: URL?) -> URL? {
+        guard let link else { return nil }
+        return link.scheme?.lowercased() == "mailto" ? link : SavedRow.webURL(link.absoluteString)
+    }
+
+    /// The parser loses a picture that is inside a link. This takes the link off, and says which picture it was on.
+    private static func liftingPictureLinks(_ markdown: String, page: URL?) -> (String, [URL: URL]) {
+        guard markdown.contains("[![") else { return (markdown, [:]) }
+        let linked = /\[(!\[[^\]]*\]\(([^)\s]+)[^)]*\))\]\(([^)\s]+)[^)]*\)/
+        var links: [URL: URL] = [:]
+        var isCode = false
+        let lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+            if line.trimmingPrefix(while: \.isWhitespace).hasPrefix("```") { isCode.toggle() }
+            guard !isCode else { return String(line) }
+            return String(line).replacing(linked) { match in
+                if let picture = URL(string: String(match.2), relativeTo: page)?.absoluteURL,
+                    let link = safe(URL(string: String(match.3), relativeTo: page)?.absoluteURL),
+                    links[picture] == nil
+                {
+                    links[picture] = link
                 }
-                blocks[last].text += piece
-                continue
-            }
-            current = intent
-            currentCell = parts.first?.identity
-            blocks.append(block(piece, parts: parts, row: row, seenItems: &seenItems))
-        }
-        return blocks.map { block in
-            var block = block
-            while block.text.characters.last?.isNewline == true { block.text.characters.removeLast() }
-            return block
-        }.filter { $0.kind == .rule || !$0.text.characters.allSatisfy(\.isWhitespace) }
-    }
-
-    private static func plain(_ text: String) -> CopyBlock {
-        CopyBlock(kind: .paragraph, text: AttributedString(text), marker: nil, listDepth: 0, isQuote: false)
-    }
-
-    private static func isSame(
-        _ intent: PresentationIntent?, _ current: PresentationIntent?, row: PresentationIntent.IntentType?
-    ) -> Bool {
-        if let row { return current?.components.contains { $0.identity == row.identity } ?? false }
-        return intent == current
-    }
-
-    private static func block(
-        _ text: AttributedString, parts: [PresentationIntent.IntentType], row: PresentationIntent.IntentType?,
-        seenItems: inout Set<Int>
-    ) -> CopyBlock {
-        var kind = CopyBlock.Kind.paragraph
-        var marker: String?
-        var depth = 0
-        var isQuote = false
-        if let row { kind = .tableRow(isHeader: row.kind == .tableHeaderRow) }
-        // From the inside out: the first list item is the one this block is in.
-        for (index, part) in parts.enumerated() {
-            switch part.kind {
-            case .header(let level): kind = .heading(level)
-            case .codeBlock: kind = .code
-            case .thematicBreak: kind = .rule
-            case .blockQuote: isQuote = true
-            case .listItem(let ordinal):
-                depth += 1
-                guard depth == 1, seenItems.insert(part.identity).inserted else { continue }
-                let isOrdered = parts.dropFirst(index + 1).first?.kind == .orderedList
-                marker = isOrdered ? "\(ordinal)." : "•"
-            default: break
+                return String(match.1)
             }
         }
-        return CopyBlock(kind: kind, text: text, marker: marker, listDepth: depth, isQuote: isQuote)
+        return (lines.joined(separator: "\n"), links)
     }
 
-    /// Keeps only links that a browser or a mail app opens, and puts a link where a picture was.
-    private static func cleaned(_ text: AttributedString, link: URL?, image: URL?) -> AttributedString {
-        var text = text
-        if let image {
-            let name = String(text.characters).replacingOccurrences(of: "\u{FFFC}", with: "").trimmed
-            text = AttributedString(name.isEmpty ? "Picture" : "Picture: \(name)")
-            text.link = SavedRow.webURL(image.absoluteString)
-        } else if let link {
-            let isMail = link.scheme?.lowercased() == "mailto"
-            text.link = isMail ? link : SavedRow.webURL(link.absoluteString)
+    private struct Builder {
+        private var segments: [CopySegment] = []
+        private var text = CopyText()
+        private var paragraph: (text: AttributedString, shape: CopyParagraph)?
+        private var intent: PresentationIntent?
+        private var seenItems: Set<Int> = []
+        private var table: (id: Int, value: CopyTable, row: Int, cell: Int)?
+
+        mutating func add(
+            _ piece: AttributedSubstring, run: AttributedString.Runs.Run, pictureLinks: [URL: URL]
+        ) {
+            let parts = run.presentationIntent?.components ?? []
+            var words = AttributedString(piece)
+            words.link = SavedCopy.safe(run.link)
+            if let image = run.imageURL {
+                let name = String(piece.characters).replacingOccurrences(of: "\u{FFFC}", with: "").trimmed
+                let isInTable = parts.contains { if case .table = $0.kind { true } else { false } }
+                if let url = SavedRow.webURL(image.absoluteString), !isInTable {
+                    endText()
+                    segments.append(.picture(CopyPicture(url: url, name: name, link: pictureLinks[url])))
+                    return
+                }
+                words = AttributedString(name.isEmpty ? "Picture" : name)
+                words.link = SavedRow.webURL(image.absoluteString)
+            }
+            if addCell(words, parts) { return }
+            // The table ends where other text starts.
+            if table != nil { endText() }
+            if paragraph == nil || run.presentationIntent != intent {
+                endParagraph()
+                paragraph = (words, shape(of: parts))
+                intent = run.presentationIntent
+            } else {
+                paragraph?.text += words
+            }
         }
-        return text
+
+        mutating func finish() -> [CopySegment] {
+            endText()
+            return segments
+        }
+
+        /// Adds to a table when the piece is in one.
+        private mutating func addCell(_ words: AttributedString, _ parts: [PresentationIntent.IntentType]) -> Bool {
+            guard let outer = parts.first(where: { if case .table = $0.kind { true } else { false } }),
+                parts.count >= 2
+            else { return false }
+            let (cell, row) = (parts[0].identity, parts[1])
+            if table?.id != outer.identity {
+                endText()
+                table = (outer.identity, CopyTable(rows: [], hasHeader: row.kind == .tableHeaderRow), -1, -1)
+            }
+            guard var current = table else { return false }
+            if current.row != row.identity {
+                current.value.rows.append([])
+                current.row = row.identity
+            }
+            let last = current.value.rows.count - 1
+            // An empty cell has no run, so a cell goes in the column it names.
+            if case .tableCell(let column) = parts[0].kind {
+                while current.value.rows[last].count <= column { current.value.rows[last].append(AttributedString()) }
+                current.value.rows[last][column] += words
+            }
+            current.cell = cell
+            table = current
+            return true
+        }
+
+        private mutating func shape(of parts: [PresentationIntent.IntentType]) -> CopyParagraph {
+            var shape = CopyParagraph()
+            // From the inside out: the first list item is the one this paragraph is in.
+            for (index, part) in parts.enumerated() {
+                switch part.kind {
+                case .header(let level): shape.kind = .heading(level)
+                case .codeBlock: shape.kind = .code
+                case .thematicBreak: shape.kind = .rule
+                case .blockQuote: shape.isQuote = true
+                case .listItem(let ordinal):
+                    shape.listDepth += 1
+                    guard shape.listDepth == 1, seenItems.insert(part.identity).inserted else { continue }
+                    let isOrdered = parts.dropFirst(index + 1).first?.kind == .orderedList
+                    shape.marker = isOrdered ? "\(ordinal)." : "•"
+                default: break
+                }
+            }
+            return shape
+        }
+
+        private mutating func endParagraph() {
+            if let paragraph { text.append(paragraph.text, as: paragraph.shape) }
+            paragraph = nil
+            if (text.string as NSString).length > SavedCopy.longText { flush() }
+        }
+
+        private mutating func endText() {
+            endParagraph()
+            flush()
+            if let table { segments.append(.table(table.value)) }
+            table = nil
+        }
+
+        private mutating func flush() {
+            if !text.string.isEmpty { segments.append(.text(text)) }
+            text = CopyText()
+        }
     }
 }

@@ -101,7 +101,9 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
-                        .padding(.horizontal, 14)
+                        // Four choices are tight on a small phone.
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, options.count > 3 ? 8 : 14)
                         .padding(.vertical, Self.verticalPadding)
                         .frame(maxWidth: .infinity)
                         .background {

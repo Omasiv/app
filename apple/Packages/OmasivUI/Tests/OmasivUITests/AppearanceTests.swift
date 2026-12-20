@@ -63,6 +63,48 @@ struct AppearanceTests {
         #expect(try settings.load() == DeviceSettings(iCloudSync: false, theme: "system", palette: "contrast"))
     }
 
+    @Test func theReadingOptionsAreKeptAndResetAlone() throws {
+        let appearance = Appearance()
+        let model = makeModel(appearance)
+        try model.setPalette(.paper)
+        var style = ReadingStyle()
+        style.resize(by: 2)
+        style.typeface = .serif
+        style.spacing = .relaxed
+        style.width = .wide
+        try model.setReading(style)
+        let again = Appearance()
+        _ = makeModel(again)
+        #expect(again.reading == style && again.palette == .paper)
+        try model.resetReading()
+        #expect(appearance.reading == ReadingStyle() && appearance.palette == .paper)
+        #expect(try settings.load() == DeviceSettings(palette: "paper"))
+    }
+
+    @Test func anUnknownReadingOptionStaysInTheFile() throws {
+        try settings.change {
+            $0.readingFont = "slab"
+            $0.readingSize = 99
+        }
+        let appearance = Appearance()
+        let model = makeModel(appearance)
+        #expect(appearance.reading.typeface == .system)
+        #expect(appearance.reading.size == ReadingStyle.sizes.upperBound && !appearance.reading.canGrow)
+        var style = appearance.reading
+        style.spacing = .compact
+        try model.setReading(style)
+        #expect(try settings.load().readingFont == "slab")
+    }
+
+    @Test func theSizeStaysInItsRange() {
+        var style = ReadingStyle()
+        style.resize(by: 100)
+        #expect(style.percent == "140%")
+        #expect(style.scale == 1.4 && !style.canGrow && style.canShrink)
+        style.resize(by: -100)
+        #expect(style.scale == 0.8 && style.canGrow && !style.canShrink)
+    }
+
     @Test func anUnknownPaletteShowsAsDefaultAndStaysInTheFile() throws {
         try settings.change { $0.palette = "sepia" }
         let appearance = Appearance()

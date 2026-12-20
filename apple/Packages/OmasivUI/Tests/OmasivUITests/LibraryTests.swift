@@ -119,6 +119,21 @@ struct LibraryModelTests {
         #expect(model.savedProblem == nil && model.savedItems?.isEmpty == true)
     }
 
+    @Test func aPassageIsKeptOnceAndGetsANote() async throws {
+        await saved.set {
+            $0.items = [summary("a")]
+            $0.marks = [mark("one")]
+        }
+        let model = await launch()
+        let now = try Date("2026-12-20T10:00:00Z", strategy: .iso8601)
+        for text in [" two\n", "two", "one", "  "] { try await model.addHighlight(text, to: "a", now: now) }
+        #expect(await saved.marks == [mark("one"), mark("two")])
+        #expect(await saved.asked == ["highlights"], "nothing is written when nothing changes")
+        try await model.setHighlightNote(mark("two"), note: " why ", in: "a")
+        #expect(await saved.marks.last?.note == "why")
+        await #expect(throws: OmasivError.self) { try await model.setHighlightNote(mark("two"), note: "x", in: "a") }
+    }
+
     @Test func onlyTheChosenHighlightIsRemoved() async throws {
         await saved.set {
             $0.items = [summary("a")]
@@ -167,6 +182,14 @@ struct SavedRowTests {
         #expect(LibrarySync.waiting(RepositoryStatus(isSet: true, url: url, pending: 1)) == "1 change to sync")
     }
 
+    @Test func aPageShowsTheNewestHighlights() {
+        let all = ["1", "2", "3", "4"].map(mark)
+        #expect(HighlightList.recent(all).map(\.text) == ["4", "3", "2"])
+        #expect(HighlightList.moreTitle(all) == "View all 4 highlights")
+        #expect(HighlightList.moreTitle(Array(all.prefix(3))) == nil)
+        #expect(HighlightList.recent([]).isEmpty)
+    }
+
     @Test func twoColumnsNeedRoom() {
         #expect(LibraryLayouts.registry.missing().isEmpty)
         func isSingle(_ target: LayoutTarget, _ width: CGFloat, _ height: CGFloat) -> Bool {
@@ -176,49 +199,5 @@ struct SavedRowTests {
         #expect(!isSingle(.iPad, 900, 700) && isSingle(.iPad, 700, 1000))
         #expect(isSingle(.iPhone, 850, 390))
         #expect(LibraryLayouts.shape(target: .duoBook, size: CGSize(width: 900, height: 600)) == .split(.hinge))
-    }
-}
-
-@Suite("A saved copy as native text")
-struct SavedCopyTests {
-    private func blocks(_ markdown: String) -> [CopyBlock] {
-        SavedCopy.blocks(markdown, page: URL(string: "https://example.com/a/b"))
-    }
-    private func text(_ block: CopyBlock) -> String { String(block.text.characters) }
-    private func links(_ markdown: String) -> [String?] {
-        blocks(markdown).flatMap { $0.text.runs.map { $0.link?.absoluteString } }
-    }
-
-    @Test func headingsParagraphsCodeAndRules() {
-        let found = blocks("# One *two*\n\nSoft\nbreak\n\n```go\na\n\nb\n```\n\n---\n\n> said")
-        #expect(found.map(\.kind) == [.heading(1), .paragraph, .code, .rule, .paragraph])
-        #expect(found.map(text).prefix(3) == ["One two", "Soft break", "a\n\nb"])
-        #expect(found.map(\.isQuote) == [false, false, false, false, true])
-    }
-
-    @Test func listsKeepTheirMarkersAndDepth() {
-        let found = blocks("- one\n\n  more\n- two\n  1. in\n  2. side")
-        #expect(found.map(text) == ["one", "more", "two", "in", "side"])
-        #expect(found.map(\.marker) == ["•", nil, "•", "1.", "2."])
-        #expect(found.map(\.listDepth) == [1, 1, 1, 2, 2])
-    }
-
-    @Test func aTableRowIsOneLine() {
-        let found = blocks("| A | *B* c |\n|---|---|\n| 1 | 2 |")
-        #expect(found.map(text) == ["A  |  B c", "1  |  2"])
-        #expect(found.map(\.kind) == [.tableRow(isHeader: true), .tableRow(isHeader: false)])
-    }
-
-    @Test func picturesAreLinksAndOnlySafeLinksOpen() {
-        #expect(blocks("![A cat](c.png)").map(text) == ["Picture: A cat"])
-        #expect(blocks("![](c.png)").map(text) == ["Picture"])
-        #expect(links("![A cat](c.png)") == ["https://example.com/a/c.png"])
-        #expect(links("[x](/y)") == ["https://example.com/y"])
-        #expect(links("[x](mailto:a@example.com)") == ["mailto:a@example.com"])
-        #expect(links("[x](omasiv://do) [y](file:///etc/hosts) [z](javascript:1)").allSatisfy { $0 == nil })
-    }
-
-    @Test func anEmptyCopyHasNoBlocks() {
-        #expect(blocks("").isEmpty && blocks("\n\n").isEmpty)
     }
 }

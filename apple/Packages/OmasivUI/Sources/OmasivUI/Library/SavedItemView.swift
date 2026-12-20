@@ -1,21 +1,26 @@
 import OmasivKit
 import SwiftUI
 
-/// A saved link: its note, highlights and the copy of its text (ADR 0132). Its actions are in the page and not in a toolbar,
-/// because it also shows beside the list.
+/// A saved link: its note, highlights and the copy of its text (ADR 0132). Its own actions are in the page, because it also
+/// shows beside the list. The reading options are in the toolbar, which the Duo's cover shows at the side (ADR 0134).
 struct SavedItemView: View {
     let model: AppModel
     let id: String
     let onClose: () -> Void
 
     @State private var item: SavedItem?
-    @State private var blocks: [CopyBlock] = []
+    @State private var segments: [CopySegment] = []
+    /// Where the highlights are, by segment.
+    @State private var marks: [Int: [CopyMark]] = [:]
     @State private var problem: String?
+    @State private var highlightProblem: String?
     @State private var isFetching = false
+    @State private var showsHighlights = false
     @State private var form: LibraryForm?
     @State private var deleting: SavedItemSummary?
     @Environment(\.openURL) private var openURL
 
+    private var reading: ReadingStyle { model.appearance.reading }
     private var summary: SavedItemSummary? { model.savedItems?.first { $0.id == id } }
 
     var body: some View {
@@ -29,7 +34,7 @@ struct SavedItemView: View {
                         copy(item)
                     }
                     .padding(20)
-                    .frame(maxWidth: 720, alignment: .leading)
+                    .frame(maxWidth: reading.width.points, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
             } else if let problem {
@@ -41,21 +46,29 @@ struct SavedItemView: View {
         }
         // A sync or an edit changes what is open here.
         .task(id: model.savedRevision) { await load() }
+        .toolbar {
+            if item != nil {
+                ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
+            }
+        }
         .libraryFormSheet(model: model, form: $form)
+        .sheet(isPresented: $showsHighlights) {
+            if let item { AllHighlightsView(model: model, item: item) }
+        }
         .confirmsDeleting($deleting, model: model) { _ in onClose() }
     }
 
     private func load() async {
         do {
             let found = try await model.savedItem(id)
-            if found.copyText != item?.copyText {
-                let parsed = await Task.detached {
-                    SavedCopy.blocks(found.copyText, page: SavedRow.webURL(found.url))
-                }.value
-                guard !Task.isCancelled else { return }
-                blocks = parsed
-            }
+            let old = found.copyText == item?.copyText ? segments : nil
+            let (parsed, places) = await Task.detached {
+                let segments = old ?? SavedCopy.segments(found.copyText, page: SavedRow.webURL(found.url))
+                return (segments, CopyMarks.find(found.highlightList.map(\.text), in: segments))
+            }.value
             guard !Task.isCancelled else { return }
+            segments = parsed
+            marks = places
             item = found
             problem = nil
         } catch {
@@ -104,42 +117,45 @@ struct SavedItemView: View {
         VStack(alignment: .leading, spacing: 8) {
             title("Note")
             if !item.note.isEmpty {
-                Text(item.note).foregroundStyle(Palette.text).textSelection(.enabled)
+                Text(SavedCopy.note(item.note))
+                    .readingText(reading)
+                    .foregroundStyle(Palette.text)
+                    .tint(Palette.accent)
+                    .textSelection(.enabled)
             }
             Button(item.note.isEmpty ? "Add a note" : "Edit the note") { form = .note(id: id, text: item.note) }
                 .pillStyle()
         }
     }
 
+    /// The newest few, short, so that the copy is not far down. The rest are in a sheet.
     @ViewBuilder
     private func highlights(_ item: SavedItem) -> some View {
-        if !item.highlightList.isEmpty {
+        let recent = HighlightList.recent(item.highlightList)
+        if !recent.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 title("Highlights")
-                ForEach(Array(item.highlightList.enumerated()), id: \.offset) { _, highlight in
-                    HStack(alignment: .top, spacing: 10) {
-                        QuoteBar()
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(highlight.text).foregroundStyle(Palette.text)
-                            if !highlight.note.isEmpty {
-                                Text(highlight.note).font(.subheadline).foregroundStyle(Palette.muted)
-                            }
-                        }
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Menu {
-                            Button("Copy", systemImage: "doc.on.doc") { copyToPasteboard(highlight.text) }
-                            Button("Remove", systemImage: "trash", role: .destructive) {
-                                Task { try? await model.removeHighlight(highlight, from: id) }
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .menuIndicator(.hidden)
-                        .accessibilityLabel("Highlight actions")
+                ForEach(Array(recent.enumerated()), id: \.offset) { _, highlight in
+                    HighlightRow(model: model, item: item, highlight: highlight, isShort: true) {
+                        form = .highlight(highlight, of: id)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                }
+                if let more = HighlightList.moreTitle(item.highlightList) {
+                    Button {
+                        showsHighlights = true
+                    } label: {
+                        HStack {
+                            Text(more).fontWeight(.semibold)
+                            Spacer()
+                            Image(systemName: "chevron.forward").foregroundStyle(Palette.muted).accessibilityHidden(
+                                true)
+                        }
+                        .foregroundStyle(Palette.text)
+                        .padding(14)
+                        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 10))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -164,7 +180,35 @@ struct SavedItemView: View {
         } else if item.copy == "none" {
             Text("There is no copy of this link.").foregroundStyle(Palette.muted)
         }
-        ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in CopyBlockView(block: block) }
+        if let highlightProblem { Text(highlightProblem).foregroundStyle(Palette.red) }
+        ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+            switch segment {
+            case .text(let text):
+                CopyTextView(text: text, marks: marks[index] ?? [], reading: reading, actions: actions(item))
+            case .picture(let picture): CopyPictureView(picture: picture)
+            case .table(let table): CopyTableView(table: table, reading: reading)
+            }
+        }
+    }
+
+    private func actions(_ item: SavedItem) -> CopyActions {
+        CopyActions(
+            highlight: { text in
+                Task {
+                    do {
+                        highlightProblem = nil
+                        try await model.addHighlight(text, to: id)
+                    } catch {
+                        highlightProblem = "The highlight was not kept: \(AppModel.describe(error))"
+                    }
+                }
+            },
+            quote: { copyToPasteboard(SavedCopy.quote($0, title: item.title, url: item.url)) },
+            openHighlight: { number in
+                guard item.highlightList.indices.contains(number) else { return }
+                form = .highlight(item.highlightList[number], of: id)
+            },
+            openLink: { openURL($0) })
     }
 
     private func title(_ text: String) -> some View {
@@ -185,45 +229,8 @@ struct SavedItemView: View {
     }
 }
 
-private struct QuoteBar: View {
+struct QuoteBar: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 2).fill(Palette.accent).frame(width: 3).accessibilityHidden(true)
-    }
-}
-
-private struct CopyBlockView: View {
-    let block: CopyBlock
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            if block.isQuote { QuoteBar() }
-            if let marker = block.marker { Text(marker).foregroundStyle(Palette.muted) }
-            content.frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        // A list item's second paragraph lines up with its first, which has the marker.
-        .padding(
-            .leading, CGFloat(max(0, block.listDepth - 1)) * 20 + (block.listDepth > 0 && block.marker == nil ? 18 : 0))
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch block.kind {
-        case .paragraph: words
-        case .heading(let level):
-            words
-                .font(level == 1 ? .title2.bold() : level == 2 ? .title3.bold() : .headline)
-                .padding(.top, 6)
-                .accessibilityAddTraits(.isHeader)
-        case .code:
-            ScrollView(.horizontal) { words.font(.callout.monospaced()).padding(12) }
-                .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 8))
-        case .rule: Divider().overlay(Palette.line)
-        case .tableRow(let isHeader): words.fontWeight(isHeader ? .semibold : nil)
-        }
-    }
-
-    private var words: some View {
-        Text(block.text).foregroundStyle(Palette.text).tint(Palette.accent).textSelection(.enabled)
     }
 }
