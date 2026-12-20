@@ -142,7 +142,7 @@ extension AppModel {
     }
 
     /// Asks the system for the time to finish when the app goes to the background.
-    private static func finishingInBackground(_ work: @MainActor () async -> Void) async {
+    static func finishingInBackground(_ work: @MainActor () async -> Void) async {
         #if os(iOS)
             let task = UIApplication.shared.beginBackgroundTask()
             await work()

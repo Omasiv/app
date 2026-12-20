@@ -3,19 +3,45 @@ import OmasivKit
 import SwiftUI
 
 enum LibrarySection: String, CaseIterable, Identifiable {
-    case links, notes
+    case links, notes, maps
 
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
+
+    var symbol: String {
+        switch self {
+        case .links: "books.vertical"
+        case .notes: "note.text"
+        case .maps: "point.3.connected.trianglepath.dotted"
+        }
+    }
+    var addTitle: String {
+        switch self {
+        case .links: "Save a link"
+        case .notes: "New note"
+        case .maps: "New map"
+        }
+    }
+    /// Beside the list when nothing is open.
+    var chooseTitle: String {
+        switch self {
+        case .links: "Choose a link"
+        case .notes: "Choose a note"
+        case .maps: "Choose a map"
+        }
+    }
 }
 
-/// The links and the notes in the Library (ADR 0132, 0135). The list is beside the open item where there is room, and the item
-/// opens over the list elsewhere.
+/// The links, the notes and the maps in the Library (ADR 0132, 0135, 0142). The list is beside the open item where there is
+/// room, and the item opens over the list elsewhere.
 struct LibraryView: View {
     let model: AppModel
 
     @State private var section = LibrarySection.links
     @State private var open: LibraryPlace?
+    /// What was opened from a map, over it. Beside a list it takes the map's place instead.
+    @State private var overMap: LibraryPlace?
+    @State private var deletingMap: MapToDelete?
     @State private var deletingNote: NoteToDelete?
     @State private var words = ""
     @State private var form: LibraryForm?
@@ -44,19 +70,23 @@ struct LibraryView: View {
             .navigationTitle("Library")
             .toolbar { tools }
             .barBesidePanel(isOpenDuo)
+            #if os(macOS)
+                // The list scrolls in its panel and does not reach the bar, and then the system's bar is grey. A colour
+                // for the bar would cover the sidebar's part of it too, so it has none, and the page shows.
+                .toolbarBackground(isSplit ? .hidden : .automatic, for: .windowToolbar)
+            #endif
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { place in
-                detail(place)
-                    .background(Palette.page.ignoresSafeArea())
-                    #if os(iOS)
-                        .navigationBarTitleDisplayMode(.inline)
-                    #endif
+                pushed(place, in: $open)
+                    .navigationDestination(item: $overMap) { pushed($0, in: $overMap) }
             }
-            .libraryFormSheet(model: model, form: $form)
+            .onChange(of: open) { overMap = nil }
+            .libraryFormSheet(model: model, form: $form) { open = .map($0) }
             .settingsFormSheet(model: model, form: $settingsForm)
             .confirmsDeleting($deleting, model: model) { if open == .link($0) { open = nil } }
             .confirmsDeletingNote($deletingNote, model: model) { if open == .note($0) { open = nil } }
+            .confirmsDeletingMap($deletingMap, model: model) { if open == .map($0) { open = nil } }
             .task {
                 await model.readLibrary()
                 await model.takeSharedItems()
@@ -86,14 +116,17 @@ struct LibraryView: View {
                     }
                 } secondary: {
                     if let open {
-                        detail(open)
+                        detail(open, in: $open)
                     } else {
                         ContentUnavailableView(
-                            section == .links ? "Choose a link" : "Choose a note",
-                            systemImage: section == .links ? "books.vertical" : "note.text",
+                            section.chooseTitle, systemImage: section.symbol,
                             description: Text("The one you open shows here."))
                     }
                 }
+                #if os(macOS)
+                    // Nothing hides what would scroll behind the title.
+                    .clipShape(Rectangle().inset(by: isSplit ? 0 : -1000))
+                #endif
             }
         } else if let problem = model.repositoryProblems[.library] {
             ContentUnavailableView(
@@ -103,17 +136,32 @@ struct LibraryView: View {
         }
     }
 
+    private func pushed(_ place: LibraryPlace, in shown: Binding<LibraryPlace?>) -> some View {
+        detail(place, in: shown)
+            .background(Palette.page.ignoresSafeArea())
+            #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+            #endif
+    }
+
     /// A new identity for each, so that a note is saved when another one takes its place.
     @ViewBuilder
-    private func detail(_ place: LibraryPlace) -> some View {
+    private func detail(_ place: LibraryPlace, in shown: Binding<LibraryPlace?>) -> some View {
         switch place {
-        case .link(let id): SavedItemView(model: model, id: id) { open = nil }.id(place)
+        case .link(let id): SavedItemView(model: model, id: id) { shown.wrappedValue = nil }.id(place)
         case .note(let key):
-            NoteView(model: model, key: key, onOpen: { open = $0 }, onClose: { open = nil }).id(place)
+            NoteView(
+                model: model, key: key, onOpen: { shown.wrappedValue = $0 }, onClose: { shown.wrappedValue = nil }
+            ).id(place)
+        case .map(let id):
+            MapPage(
+                model: model, id: id, onOpen: { if isSplit { open = $0 } else { overMap = $0 } },
+                onClose: { shown.wrappedValue = nil }
+            ).id(place)
         }
     }
 
-    private var searchPrompt: String { section == .links ? "Search links" : "Search notes" }
+    private var searchPrompt: String { "Search \(section.rawValue)" }
 
     private var sections: some View {
         PillSegments(
@@ -130,11 +178,15 @@ struct LibraryView: View {
 
     private var addButton: some View {
         Button {
-            if section == .links { form = .save } else { newNote() }
+            switch section {
+            case .links: form = .save
+            case .notes: newNote()
+            case .maps: form = .newMap
+            }
         } label: {
-            Label(section == .links ? "Save a link" : "New note", systemImage: "plus")
+            Label(section.addTitle, systemImage: "plus")
         }
-        .help(section == .links ? "Save a link" : "New note")
+        .help(section.addTitle)
     }
 
     private var list: some View {
@@ -150,6 +202,7 @@ struct LibraryView: View {
             switch section {
             case .links: links
             case .notes: notes
+            case .maps: maps
             }
         }
         #if os(iOS)
@@ -218,6 +271,56 @@ struct LibraryView: View {
                     .foregroundStyle(Palette.muted)
                     .listRowBackground(Color.clear)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var maps: some View {
+        if let all = model.maps {
+            let found = MapRow.all(all, words: words)
+            ForEach(found) { mapRow($0) }
+            if found.isEmpty {
+                if words.trimmed.isEmpty {
+                    ContentUnavailableView {
+                        Label("No maps yet", systemImage: LibrarySection.maps.symbol)
+                    } description: {
+                        Text("A map shows how your notes and links are connected.")
+                    } actions: {
+                        Button("New map") { form = .newMap }.pillStyle()
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } else {
+                    ContentUnavailableView.search(text: words).listRowBackground(Color.clear)
+                }
+            }
+            ForEach(model.mapProblems, id: \.path) { problem in
+                Text("\(problem.path) can't be read: \(problem.message)")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.muted)
+                    .listRowBackground(Color.clear)
+            }
+        }
+    }
+
+    private func mapRow(_ row: MapRow) -> some View {
+        placeRow(.map(row.id)) {
+            Text(row.title).fontWeight(.semibold).foregroundStyle(Palette.text).lineLimit(2)
+            Text(row.details).font(.subheadline).foregroundStyle(Palette.muted)
+        }
+        .contextMenu {
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                deletingMap = MapToDelete(id: row.id, title: row.title)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            // It asks first, so it has no destructive role: the list would take the row away at once.
+            Button {
+                deletingMap = MapToDelete(id: row.id, title: row.title)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .tint(Palette.dangerFill)
         }
     }
 

@@ -1,0 +1,337 @@
+import CoreGraphics
+import Foundation
+import OmasivKit
+import SwiftUI
+import Testing
+
+@testable import OmasivUI
+
+private func node(
+    _ key: String, _ title: String = "", type: String = "note", at: CGPoint = .zero, saved: Bool = false,
+    missing: Bool = false, url: String = ""
+) -> MapGraphNode {
+    MapGraphNode(
+        key: key, type: type, title: title, note: "", color: "", url: url, missing: missing, manual: false,
+        hasPosition: saved, x: at.x, y: at.y)
+}
+
+private func edge(
+    _ from: String, _ to: String, kind: String = "note-link", reason: String = "r", label: String = "",
+    vanished: Bool = false
+) -> MapGraphEdge {
+    MapGraphEdge(
+        from: from, to: to, kind: kind, reason: reason, label: label, manual: kind == "manual", annotated: false,
+        vanished: vanished)
+}
+
+private func view(
+    _ nodes: [MapGraphNode], _ edges: [MapGraphEdge] = [], revision: String = "r0", title: String = "Trip",
+    truncated: Bool = false
+) -> MapView {
+    MapView(
+        id: "m1", title: title, purpose: "", revision: revision, created: "", updated: "2026-12-20T10:00:00Z",
+        scope: MapScope(notes: true, saved: true, tags: [], seeds: []), exclusions: [], dismissed: [], annotations: [],
+        graph: MapGraph(
+            nodes: nodes, edges: edges, excluded: [], view: MapCanvas(x: 1, y: 2, zoom: 3), truncated: truncated,
+            warnings: []), diagnostics: [])
+}
+
+/// One map, as the core keeps it: a write needs the newest revision.
+actor FakeMaps: MapKeeper {
+    var kept: MapView?
+    var refreshed: MapView?
+    var refusal: OmasivError?
+    private(set) var saves: [MapLayout] = []
+    private(set) var made: [MapNew] = []
+    private var count = 0
+
+    func set(_ change: @Sendable (isolated FakeMaps) -> Void) { change(self) }
+
+    func maps() async throws -> MapList {
+        MapList(
+            maps: (kept.map { [$0] } ?? []).map {
+                MapSummary(id: $0.id, title: $0.title, nodes: Int64($0.graph.nodes.count), updated: $0.updated)
+            }, diagnostics: [])
+    }
+    func map(_ id: String) async throws -> MapView {
+        guard let kept, kept.id == id else { throw OmasivError(code: "notFound", message: "gone") }
+        return kept
+    }
+    func createMap(_ new: MapNew) async throws -> MapView {
+        if let refusal { throw refusal }
+        made.append(new)
+        let made = view([], title: new.title)
+        kept = made
+        return made
+    }
+    func deleteMap(_ id: String, revision: String) async throws {
+        guard try await map(id).revision == revision else { throw OmasivError(code: "stale", message: "changed") }
+        kept = nil
+    }
+    func saveMapLayout(_ id: String, revision: String, layout: MapLayout) async throws -> MapView {
+        let now = try await map(id)
+        if let refusal { throw refusal }
+        guard now.revision == revision else { throw OmasivError(code: "stale", message: "changed") }
+        saves.append(layout)
+        count += 1
+        let places = Dictionary(uniqueKeysWithValues: layout.positions.map { ($0.key, CGPoint(x: $0.x, y: $0.y)) })
+        let nodes = now.graph.nodes.map { old in
+            places[old.key].map { node(old.key, old.title, type: old.type, at: $0, saved: true) } ?? old
+        }
+        let next = view(nodes, now.graph.edges, revision: "s\(count)")
+        kept = next
+        return next
+    }
+    func refreshMap(_ id: String) async throws -> MapView {
+        if let refreshed { kept = refreshed }
+        return try await map(id)
+    }
+}
+
+@Suite("What a map shows")
+struct MapPictureTests {
+    @Test func anItemSaysWhatItIsConnectedToAndWhy() throws {
+        let picture = MapPicture(
+            view(
+                [
+                    node("note:a", "Alpha"), node("note:b", "  "), node("tag:x", "trip", type: "tag"),
+                    node("url:u", "https://www.example.com/a/", type: "url", url: "https://www.example.com/a/"),
+                ],
+                [
+                    edge("note:a", "note:b"), edge("note:b", "note:a"), edge("note:a", "tag:x", kind: "tag"),
+                    edge("note:a", "url:u", kind: "link", label: "The hotel", vanished: true),
+                    edge("note:a", "note:gone"),
+                ]))
+        let alpha = try #require(picture.connections["note:a"])
+        #expect(alpha.map(\.title) == ["#trip", "example.com/a", NoteRow.untitled])
+        #expect(alpha[0].reasons == ["Has this tag"])
+        #expect(alpha[1].reasons == ["The hotel (no longer in the text)"])
+        #expect(alpha[2].reasons == ["Links to it", "Links here"], "both lines are told")
+        #expect(picture.connections["tag:x"]?.first?.reasons == ["Tagged with this"])
+        #expect(picture.lines.count == 4, "a line to something that is not on the map is not drawn")
+        #expect(picture.order.first == "note:a")
+        #expect(
+            picture.spoken(try #require(picture.nodes["note:a"]))
+                == "Alpha, note, connected to #trip, example.com/a, \(NoteRow.untitled)")
+        #expect(picture.isConnected("tag:x", to: "note:a") && !picture.isConnected("tag:x", to: "note:b"))
+    }
+
+    @Test func onlyWhatIsThereOpens() {
+        let picture = MapPicture(
+            view([
+                node("note:a", "A"), node("saved:s-1", "S", type: "saved", url: "https://example.com"),
+                node("url:u", "https://example.com", type: "url", url: "https://example.com"),
+                node("url:bad", "x", type: "url", url: "javascript:alert(1)"), node("tag:x", "x", type: "tag"),
+                node("note:gone", "Gone", missing: true),
+            ]))
+        #expect(picture.nodes["note:a"]?.target == .place(.note("a")))
+        #expect(picture.nodes["saved:s-1"]?.target == .place(.link("s-1")))
+        #expect(picture.nodes["url:u"]?.target == .web(URL(string: "https://example.com")!))
+        for key in ["url:bad", "tag:x", "note:gone"] { #expect(picture.nodes[key]?.target == nil) }
+        #expect(MapPicture(view([], truncated: true)).notices.count == 1)
+    }
+
+    @Test func theCameraKeepsWhatIsUnderTheFingers() {
+        var camera = MapCamera(scale: 0.5, origin: CGPoint(x: 30, y: -10))
+        let finger = CGPoint(x: 120, y: 80)
+        let under = camera.map(finger)
+        camera.zoom(1.7, around: finger)
+        #expect(abs(camera.screen(under).x - finger.x) < 0.001 && abs(camera.screen(under).y - finger.y) < 0.001)
+        camera.zoom(1000, around: finger)
+        #expect(camera.scale == MapCamera.scales.upperBound)
+        let before = camera
+        camera.zoom(0, around: finger)
+        camera.zoom(.nan, around: finger)
+        #expect(camera == before)
+    }
+
+    @Test func theWholeMapFits() {
+        let size = CGSize(width: 390, height: 600)
+        let points = [CGPoint(x: -900, y: 50), CGPoint(x: 1400, y: 700), CGPoint(x: 0, y: -800)]
+        let camera = MapCamera.fitting(points, in: size)
+        for point in points { #expect(CGRect(origin: .zero, size: size).contains(camera.screen(point))) }
+        let one = MapCamera.fitting([CGPoint(x: 500, y: 500)], in: size)
+        #expect(one.scale == 1 && one.screen(CGPoint(x: 500, y: 500)) == CGPoint(x: 195, y: 300))
+        #expect(MapCamera.fitting([], in: size) == MapCamera())
+
+        var moved = one
+        moved.reveal(CGPoint(x: 500, y: 700), in: CGRect(x: 40, y: 40, width: 310, height: 300))
+        #expect(moved.screen(CGPoint(x: 500, y: 700)) == CGPoint(x: 195, y: 340), "no further than it must")
+    }
+
+    @Test func aPressMeansTheNearestItem() {
+        let items = [
+            (key: "a", at: CGPoint(x: 0, y: 0), radius: CGFloat(10)),
+            (key: "b", at: CGPoint(x: 30, y: 0), radius: CGFloat(10)),
+        ]
+        #expect(MapDrawing.item(at: CGPoint(x: 18, y: 0), in: items, reach: 16) == "b")
+        #expect(MapDrawing.item(at: CGPoint(x: 0, y: 60), in: items, reach: 16) == nil)
+    }
+
+    @Test func namesDoNotCoverEachOther() {
+        var labels = MapLabels()
+        labels.block(CGRect(x: 0, y: 0, width: 10, height: 10))
+        var taken = false
+        taken = labels.take(CGRect(x: 5, y: 5, width: 10, height: 10))
+        #expect(!taken)
+        taken = labels.take(CGRect(x: 20, y: 0, width: 10, height: 10))
+        #expect(taken)
+        taken = labels.take(CGRect(x: 25, y: 0, width: 10, height: 10))
+        #expect(!taken)
+    }
+
+    @Test func aRowCountsItsItems() {
+        let now = Date(timeIntervalSince1970: 1_797_760_800)
+        let map = MapSummary(id: "m", title: " ", nodes: 1, updated: now.formatted(.iso8601))
+        #expect(MapRow(map, now: now).title == MapRow.untitled && MapRow(map, now: now).details == "1 item · Today")
+    }
+}
+
+@Suite("An open map")
+@MainActor
+struct MapSessionTests {
+    private let keeper = FakeKeeper()
+    private let fake = FakeMaps()
+
+    private func launch(_ map: MapView?) async -> AppModel {
+        await fake.set { $0.kept = map }
+        await keeper.set { $0.kept[.library] = RepositoryStatus(isSet: true) }
+        let model = await Device(repositories: keeper, notes: FakeNotes(), maps: fake).launch()
+        await model.readLibrary()
+        return model
+    }
+
+    @Test func theFirstDragSavesWhereEverythingShows() async {
+        let model = await launch(
+            view([
+                node("note:a", at: CGPoint(x: 1, y: 1)), node("note:b", at: CGPoint(x: 9, y: 9), saved: true),
+                node("note:c", at: CGPoint(x: 5, y: 5)),
+            ]))
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        session.move("note:a", to: CGPoint(x: 40.4, y: 2))
+        #expect(session.place("note:a") == CGPoint(x: 40.4, y: 2), "it shows before it is saved")
+        await model.saveMoves(session)
+        let saves = await fake.saves
+        #expect(
+            saves.map(\.positions) == [
+                [MapPosition(key: "note:a", x: 40, y: 2), MapPosition(key: "note:c", x: 5, y: 5)]
+            ])
+        #expect(saves.first?.view == MapCanvas(x: 1, y: 2, zoom: 3), "the view in the file stays")
+        #expect(session.moved.isEmpty && session.place("note:a") == CGPoint(x: 40, y: 2))
+    }
+
+    @Test func aDragOfAnOldMapIsSavedOnTheNewOne() async {
+        let model = await launch(view([node("note:a")]))
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        await fake.set { $0.kept = view([node("note:a"), node("note:new", at: CGPoint(x: 7, y: 7))], revision: "r9") }
+        session.move("note:a", to: CGPoint(x: 3, y: 3))
+        await model.saveMoves(session)
+        #expect(session.problem == nil && session.picture?.nodes.count == 2)
+        #expect(session.place("note:a") == CGPoint(x: 3, y: 3))
+    }
+
+    @Test func aDragThatIsNotSavedGoesBackAndSaysWhy() async {
+        let model = await launch(view([node("note:a")]))
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        await fake.set { $0.refusal = OmasivError(code: "readOnly", message: "It can only be read.") }
+        session.move("note:a", to: CGPoint(x: 3, y: 3))
+        await model.saveMoves(session)
+        #expect(session.problem != nil && session.place("note:a") == .zero)
+    }
+
+    @Test func dragsAndARefreshTakeTurns() async {
+        let model = await launch(view([node("note:a"), node("note:b")]))
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        session.move("note:a", to: CGPoint(x: 1, y: 1))
+        async let one: Void = model.saveMoves(session)
+        session.move("note:b", to: CGPoint(x: 2, y: 2))
+        async let two: Void = model.saveMoves(session)
+        async let three: Void = model.refresh(session)
+        _ = await (one, two, three)
+        #expect(session.problem == nil)
+        #expect(session.place("note:a") == CGPoint(x: 1, y: 1) && session.place("note:b") == CGPoint(x: 2, y: 2))
+    }
+
+    @Test func openingFindsWhatIsNewAndADeletedMapSaysSo() async {
+        let model = await launch(view([node("note:a")]))
+        let session = MapSession("m1", keeper: fake)
+        await fake.set { $0.refreshed = view([node("note:a"), node("note:b")], revision: "r1") }
+        await model.refresh(session)
+        #expect(session.picture?.nodes.count == 2)
+        #expect(model.maps?.first?.nodes == 2, "the list counts them too")
+        await fake.set {
+            $0.kept = nil
+            $0.refreshed = nil
+        }
+        await model.refresh(session)
+        #expect(session.isGone)
+    }
+
+    @Test func aMapIsMadeAndDeleted() async throws {
+        let model = await launch(nil)
+        #expect(model.maps == [])
+        let id = try await model.createMap(title: " Trip ", notes: true, links: false, tags: ["food"])
+        #expect(
+            await fake.made == [
+                MapNew(
+                    title: "Trip", purpose: "", scope: MapScope(notes: true, saved: false, tags: ["food"], seeds: []))
+            ])
+        #expect(model.maps?.map(\.id) == [id])
+        try await model.deleteMap(id)
+        #expect(model.maps == [])
+        await #expect(throws: OmasivError.self) { try await model.deleteMap(id) }
+        #expect(model.savedProblem != nil)
+    }
+}
+
+#if os(macOS)
+    @Suite("A full map")
+    @MainActor
+    struct FullMapTests {
+        /// The most items the core puts on a map.
+        @Test func fiveHundredItemsAreDrawnFastEnoughToMove() async throws {
+            let nodes = (0..<500).map { index in
+                node(
+                    "note:\(index)", "A note about number \(index)",
+                    at: CGPoint(x: (index % 25) * 160, y: (index / 25) * 160), saved: true)
+            }
+            let keeper = FakeMaps()
+            await keeper.set { [edges = (1..<500).map { edge("note:\($0)", "note:\($0 / 10)") }] in
+                $0.kept = view(nodes, edges)
+            }
+            let session = MapSession("m1", keeper: keeper)
+            _ = await session.refresh()
+            let picture = try #require(session.picture)
+            func canvas(_ width: CGFloat) -> some View {
+                MapCanvasView(
+                    session: session, picture: picture, selected: .constant(nil), fits: 0, covered: 0,
+                    onMoved: {}
+                ).frame(width: width, height: 800)
+            }
+            let host = NSHostingView(rootView: canvas(1200))
+            host.frame = CGRect(x: 0, y: 0, width: 1200, height: 800)
+            let window = NSWindow(contentRect: host.frame, styleMask: [], backing: .buffered, defer: false)
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            // The camera is set after the first layout.
+            try await Task.sleep(for: .milliseconds(50))
+            let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: image)
+            let time = ContinuousClock().measure {
+                for index in 0..<10 {
+                    // Another width moves the map, so that nothing can be drawn from a cache.
+                    host.rootView = canvas(1190 - CGFloat(index))
+                    host.layoutSubtreeIfNeeded()
+                    host.cacheDisplay(in: host.bounds, to: image)
+                }
+            }
+            print("A full map is drawn in \(time / 10)")
+            // A debug build on a busy computer. This only finds a drawing that became many times slower.
+            #expect(time / 10 < .milliseconds(250))
+        }
+    }
+#endif

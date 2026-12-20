@@ -48,7 +48,8 @@ type MapCanvas struct {
 	Zoom float64 `json:"zoom"`
 }
 
-// MapGraphNode is a node as drawn. HasPosition says whether X and Y are the saved position; Missing is set for a
+// MapGraphNode is a node as drawn. HasPosition says whether X and Y are the saved position, or a place
+// the core chose for it (ADR 0142); Missing is set for a
 // note or saved link the Library no longer has; Manual is set for a node the author added.
 type MapGraphNode struct {
 	Key         string  `json:"key"`

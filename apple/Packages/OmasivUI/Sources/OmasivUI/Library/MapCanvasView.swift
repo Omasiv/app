@@ -1,0 +1,356 @@
+import OmasivKit
+import SwiftUI
+
+#if os(macOS)
+    import AppKit
+#endif
+
+/// A map that can be moved, zoomed and rearranged (ADR 0142). It is one drawing, not a view for each item, so that a map with 500
+/// items stays smooth.
+struct MapCanvasView: View {
+    let session: MapSession
+    let picture: MapPicture
+    @Binding var selected: String?
+    /// Each new number shows the whole map again.
+    let fits: Int
+    /// How much of the bottom is under the open item's card.
+    let covered: CGFloat
+    let onMoved: () -> Void
+
+    @State private var camera = MapCamera()
+    @State private var size = CGSize.zero
+    @State private var touch: Touch?
+    /// How far the fingers have zoomed, and where they started. A pinch that the system stopped has no end.
+    @State private var pinch = (start: CGPoint.zero, magnification: CGFloat(1))
+    @ScaledMetric(relativeTo: .footnote) private var labelSize: CGFloat = 12
+
+    /// A finger or the pointer, from when it goes down.
+    private struct Touch: Equatable {
+        let start: CGPoint
+        let item: String?
+        var kind = Kind.waiting
+        var last = CGSize.zero
+
+        enum Kind: Equatable {
+            case waiting, panning
+            /// The item is at this place of the map.
+            case moving(CGPoint)
+        }
+    }
+
+    private struct Mark {
+        let item: MapItem
+        let at: CGPoint
+        let radius: CGFloat
+    }
+
+    #if os(macOS)
+        private static let reach: CGFloat = 6
+        private static let slop: CGFloat = 3
+    #else
+        private static let reach: CGFloat = 16
+        private static let slop: CGFloat = 8
+    #endif
+
+    var body: some View {
+        let marks = marks
+        Canvas { context, size in draw(marks, in: &context, size: size) }
+            .contentShape(Rectangle())
+            .gesture(press.simultaneously(with: magnify))
+            #if os(macOS)
+                .background(ScrollReader(onScroll: scroll))
+            #endif
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.onChange(of: proxy.size, initial: true) { _, new in resize(new) }
+                }
+            }
+            .clipped()
+            .onChange(of: fits) { fit() }
+            .onChange(of: selected) { reveal() }
+            .onChange(of: covered) { reveal() }
+            .task(id: holding) {
+                guard holding != nil else { return }
+                try? await Task.sleep(for: .milliseconds(300))
+                if !Task.isCancelled { pickUp() }
+            }
+            .sensoryFeedback(.impact, trigger: movingKey) { _, new in new != nil }
+            .accessibilityLabel(session.title.isEmpty ? "Map" : "Map, \(session.title)")
+            .accessibilityChildren { MapOutline(picture: picture) { selected = $0 }.equatable() }
+    }
+
+    // MARK: The camera
+
+    private func resize(_ new: CGSize) {
+        guard new.width > 0, new.height > 0 else { return }
+        let old = size
+        size = new
+        if old == .zero {
+            fit()
+        } else {
+            camera.pan(CGSize(width: (new.width - old.width) / 2, height: (new.height - old.height) / 2))
+        }
+    }
+
+    private func fit() {
+        camera = .fitting(picture.order.compactMap { session.place($0) }, in: size)
+    }
+
+    private func reveal() {
+        guard let selected, let place = session.place(selected) else { return }
+        let side: CGFloat = 40
+        camera.reveal(
+            place,
+            in: CGRect(
+                x: side, y: side, width: size.width - 2 * side, height: size.height - covered - 2 * side))
+    }
+
+    private func scroll(_ by: CGSize, zooms: Bool, at point: CGPoint) {
+        if zooms { camera.zoom(exp(by.height * 0.01), around: point) } else { camera.pan(by) }
+    }
+
+    // MARK: Pressing
+
+    /// On a touch screen an item moves after it is held, because a finger that moves the map often starts on an item.
+    private var holding: CGPoint? {
+        #if os(macOS)
+            return nil
+        #else
+            guard let touch, touch.kind == .waiting, touch.item != nil else { return nil }
+            return touch.start
+        #endif
+    }
+
+    private var movingKey: String? {
+        guard let touch, case .moving = touch.kind else { return nil }
+        return touch.item
+    }
+
+    private func pickUp() {
+        guard let key = touch?.item, touch?.kind == .waiting, let place = session.place(key) else { return }
+        touch?.kind = .moving(place)
+    }
+
+    private var press: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                if touch?.start != value.startLocation {
+                    touch = Touch(start: value.startLocation, item: item(at: value.startLocation))
+                }
+                guard var now = touch else { return }
+                let by = CGSize(
+                    width: value.translation.width - now.last.width,
+                    height: value.translation.height - now.last.height)
+                if now.kind == .waiting {
+                    guard hypot(by.width, by.height) >= Self.slop else { return }
+                    now.kind = .panning
+                    #if os(macOS)
+                        if let key = now.item, let place = session.place(key) { now.kind = .moving(place) }
+                    #endif
+                }
+                now.last = value.translation
+                switch now.kind {
+                case .waiting: break
+                case .panning: camera.pan(by)
+                case .moving(let place):
+                    now.kind = .moving(
+                        CGPoint(x: place.x + by.width / camera.scale, y: place.y + by.height / camera.scale))
+                }
+                touch = now
+            }
+            .onEnded { _ in
+                defer { touch = nil }
+                guard let touch else { return }
+                switch touch.kind {
+                case .waiting: selected = touch.item
+                case .panning: break
+                case .moving(let place):
+                    // Held and let go without a move.
+                    guard let key = touch.item else { return }
+                    if touch.last == .zero {
+                        selected = key
+                    } else {
+                        session.move(key, to: place)
+                        onMoved()
+                    }
+                }
+            }
+    }
+
+    private var magnify: some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                // The fingers mean the map now, not the item under the first of them.
+                if touch?.kind != .panning { touch?.kind = .panning }
+                let before = pinch.start == value.startLocation ? pinch.magnification : 1
+                camera.zoom(value.magnification / before, around: value.startLocation)
+                pinch = (value.startLocation, value.magnification)
+            }
+            .onEnded { _ in pinch = (.zero, 1) }
+    }
+
+    private func item(at point: CGPoint) -> String? {
+        MapDrawing.item(
+            at: point, in: marks.lazy.map { (key: $0.item.id, at: $0.at, radius: $0.radius) }, reach: Self.reach)
+    }
+
+    // MARK: Drawing
+
+    private func at(_ key: String) -> CGPoint? {
+        if let touch, touch.item == key, case .moving(let place) = touch.kind { return camera.screen(place) }
+        return session.place(key).map(camera.screen)
+    }
+
+    /// Every item, the ones with the most connections first.
+    private var marks: [Mark] {
+        picture.order.compactMap { key in
+            guard let item = picture.nodes[key], let point = at(key) else { return nil }
+            let connections = picture.connections[key]?.count ?? 0
+            return Mark(
+                item: item, at: point, radius: MapDrawing.radius(connections: connections, scale: camera.scale))
+        }
+    }
+
+    private func isBright(_ key: String) -> Bool {
+        guard let selected else { return true }
+        return key == selected || picture.isConnected(selected, to: key)
+    }
+
+    private func draw(_ marks: [Mark], in context: inout GraphicsContext, size: CGSize) {
+        let points = Dictionary(marks.map { ($0.item.id, $0.at) }, uniquingKeysWith: { first, _ in first })
+        var (plain, bright) = (Path(), Path())
+        for line in picture.lines {
+            guard let from = points[line.from], let to = points[line.to] else { continue }
+            if let selected, line.from == selected || line.to == selected {
+                bright.move(to: from)
+                bright.addLine(to: to)
+            } else {
+                plain.move(to: from)
+                plain.addLine(to: to)
+            }
+        }
+        context.stroke(plain, with: .color(Palette.muted.opacity(selected == nil ? 0.45 : 0.15)), lineWidth: 1)
+        context.stroke(bright, with: .color(Palette.accent), lineWidth: 2)
+
+        let shown = CGRect(origin: .zero, size: size).insetBy(dx: -40, dy: -40)
+        let visible = marks.filter { shown.contains($0.at) }
+        // The dim ones are under the others.
+        for mark in visible where !isBright(mark.item.id) { draw(mark, in: context, opacity: 0.25) }
+        for mark in visible where isBright(mark.item.id) { draw(mark, in: context, opacity: 1) }
+        drawNames(visible, in: context)
+    }
+
+    private func draw(_ mark: Mark, in context: GraphicsContext, opacity: Double) {
+        var context = context
+        context.opacity = opacity
+        let box = CGRect(
+            x: mark.at.x - mark.radius, y: mark.at.y - mark.radius, width: 2 * mark.radius, height: 2 * mark.radius)
+        let isAddress = [.saved, .url].contains(mark.item.kind)
+        let shape = isAddress ? Path(roundedRect: box, cornerRadius: mark.radius * 0.5) : Path(ellipseIn: box)
+        let color = isAddress ? Palette.muted : Palette.accent
+        let isOutline = mark.item.isMissing || [.url, .tag, .plan].contains(mark.item.kind)
+        if mark.item.id == selected || mark.item.id == movingKey {
+            let halo = box.insetBy(dx: -5, dy: -5)
+            let path = isAddress ? Path(roundedRect: halo, cornerRadius: mark.radius * 0.5 + 5) : Path(ellipseIn: halo)
+            context.fill(path, with: .color(Palette.accent.opacity(0.3)))
+        }
+        context.fill(shape, with: .color(isOutline ? Palette.page : color))
+        context.stroke(
+            shape, with: .color(isOutline ? color : Palette.page),
+            style: StrokeStyle(lineWidth: isOutline ? 2 : 1, dash: mark.item.isMissing ? [3, 3] : []))
+    }
+
+    private func drawNames(_ marks: [Mark], in context: GraphicsContext) {
+        var labels = MapLabels()
+        // A name may cover a dim item.
+        for mark in marks where isBright(mark.item.id) {
+            labels.block(CGRect(origin: mark.at, size: .zero).insetBy(dx: -mark.radius, dy: -mark.radius))
+        }
+        func name(_ mark: Mark, always: Bool) {
+            let text = MapDrawing.label(mark.item.title)
+            let top = CGPoint(x: mark.at.x, y: mark.at.y + mark.radius + 3)
+            // A guess first: laying out a name that does not fit costs more than all the rest.
+            let guess = CGRect(
+                x: top.x - CGFloat(text.count) * labelSize * 0.2, y: top.y,
+                width: CGFloat(text.count) * labelSize * 0.4, height: labelSize)
+            guard always || labels.isFree(guess) else { return }
+            let drawn = context.resolve(
+                Text(text).font(.system(size: labelSize, weight: always ? .semibold : .regular))
+                    .foregroundStyle(Palette.text))
+            let size = drawn.measure(in: CGSize(width: 400, height: 100))
+            let box = CGRect(x: top.x - size.width / 2, y: top.y, width: size.width, height: size.height)
+            guard labels.take(box) || always else { return }
+            context.fill(
+                Path(roundedRect: box.insetBy(dx: -3, dy: 0), cornerRadius: 4),
+                with: .color(Palette.page.opacity(0.85)))
+            context.draw(drawn, in: box)
+        }
+        let first = movingKey ?? selected
+        if let mark = marks.first(where: { $0.item.id == first }) { name(mark, always: true) }
+        for mark in marks where mark.item.id != first && isBright(mark.item.id) { name(mark, always: false) }
+    }
+}
+
+/// The map as a list, for VoiceOver. It does not depend on the camera, so moving the map does not build it again.
+private struct MapOutline: View, Equatable {
+    let picture: MapPicture
+    let onSelect: (String) -> Void
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.picture == b.picture }
+
+    var body: some View {
+        VStack {
+            ForEach(picture.order.compactMap { picture.nodes[$0] }) { item in
+                Button(picture.spoken(item)) { onSelect(item.id) }
+            }
+        }
+    }
+}
+
+#if os(macOS)
+    /// Two fingers on a trackpad, or a wheel, move the map. With Command they zoom. SwiftUI gives a drawing no scroll events.
+    private struct ScrollReader: NSViewRepresentable {
+        let onScroll: (CGSize, Bool, CGPoint) -> Void
+
+        func makeNSView(context: Context) -> Reader { Reader() }
+        func updateNSView(_ view: Reader, context: Context) { view.onScroll = onScroll }
+        static func dismantleNSView(_ view: Reader, coordinator: ()) { view.stop() }
+
+        final class Reader: NSView {
+            var onScroll: (CGSize, Bool, CGPoint) -> Void = { _, _, _ in }
+            private var monitor: Any?
+            override var isFlipped: Bool { true }
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                stop()
+                guard window != nil else { return }
+                monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                    MainActor.assumeIsolated { self?.take(event) ?? false } ? nil : event
+                }
+            }
+
+            func stop() {
+                if let monitor { NSEvent.removeMonitor(monitor) }
+                monitor = nil
+            }
+
+            private func take(_ event: NSEvent) -> Bool {
+                // A dialog over the map has a window of its own.
+                guard let window, event.window === window, window.attachedSheet == nil, !isHiddenOrHasHiddenAncestor
+                else { return false }
+                let point = convert(event.locationInWindow, from: nil)
+                guard bounds.contains(point) else { return false }
+                // The card over the map scrolls itself.
+                if let hit = window.contentView?.hitTest(event.locationInWindow), hit.enclosingScrollView != nil {
+                    return false
+                }
+                let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
+                onScroll(
+                    CGSize(width: event.scrollingDeltaX * step, height: event.scrollingDeltaY * step),
+                    event.modifierFlags.contains(.command), point)
+                return true
+            }
+        }
+    }
+#endif

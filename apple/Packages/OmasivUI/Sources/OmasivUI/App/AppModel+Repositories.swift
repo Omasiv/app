@@ -119,6 +119,7 @@ extension AppModel {
         if kind == .library {
             await readSavedItems()
             await readNotes()
+            await readMaps()
         }
     }
 

@@ -10,6 +10,7 @@ enum LibraryForm: Hashable, Identifiable {
     /// The key of an open note.
     case tags(String)
     case noteConflict(String)
+    case newMap
 
     var id: Self { self }
 
@@ -20,7 +21,9 @@ enum LibraryForm: Hashable, Identifiable {
 
 extension View {
     @MainActor
-    func libraryFormSheet(model: AppModel, form: Binding<LibraryForm?>) -> some View {
+    func libraryFormSheet(
+        model: AppModel, form: Binding<LibraryForm?>, onMapMade: @escaping (String) -> Void = { _ in }
+    ) -> some View {
         sheet(item: form) { form in
             switch form {
             case .save: SaveLinkForm(model: model)
@@ -32,6 +35,7 @@ extension View {
                 if let session = model.noteSession(key) { NoteTagsForm(session: session) }
             case .noteConflict(let key):
                 if let session = model.noteSession(key) { NoteConflictForm(model: model, session: session) }
+            case .newMap: NewMapForm(model: model, onMade: onMapMade)
             }
         }
     }

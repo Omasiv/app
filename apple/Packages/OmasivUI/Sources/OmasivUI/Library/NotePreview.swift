@@ -7,6 +7,7 @@ enum LibraryPlace: Hashable {
     case link(String)
     /// A note's id, the scratchpad's, or the key of a note that has not been made.
     case note(String)
+    case map(String)
 
     /// The addresses that a note's links to other files in the Library get. Nothing outside the app opens them.
     static let root = URL(string: "omasiv-library:///")!

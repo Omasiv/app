@@ -1,0 +1,118 @@
+import CoreGraphics
+import Foundation
+import Observation
+import OmasivKit
+
+/// A map that is open. Its calls to the core run one after another, so that each one has the revision the last one made
+/// (ADR 0142).
+@MainActor
+@Observable
+final class MapSession {
+    let id: String
+    private(set) var title = ""
+    /// Nil until the map has been read.
+    private(set) var picture: MapPicture?
+    private(set) var problem: String?
+    private(set) var isGone = false
+    private(set) var isRefreshing = false
+    /// Items that were dragged and are not saved yet.
+    private(set) var moved: [String: CGPoint] = [:]
+
+    @ObservationIgnored private var view: MapView?
+    @ObservationIgnored private var last: Task<Void, Never>?
+    @ObservationIgnored private let keeper: any MapKeeper
+
+    init(_ id: String, keeper: any MapKeeper) {
+        self.id = id
+        self.keeper = keeper
+    }
+
+    func place(_ key: String) -> CGPoint? { moved[key] ?? picture?.nodes[key]?.place }
+
+    /// Shows the map as it is, then finds its items and lines again.
+    /// - Returns: whether the map changed.
+    func refresh() async -> Bool {
+        await inTurn {
+            self.isRefreshing = true
+            defer { self.isRefreshing = false }
+            do {
+                if self.view == nil { self.show(try await self.keeper.map(self.id)) }
+                let before = self.view?.revision
+                self.show(try await self.keeper.refreshMap(self.id))
+                self.problem = nil
+                return self.view?.revision != before
+            } catch {
+                self.fail(error)
+                return false
+            }
+        }
+    }
+
+    /// Shows an item somewhere else. `saveMoves` saves it.
+    func move(_ key: String, to point: CGPoint) {
+        if picture?.nodes[key] != nil { moved[key] = point }
+    }
+
+    /// - Returns: whether the map changed.
+    func saveMoves() async -> Bool {
+        await inTurn {
+            // The call before this one may have saved it already.
+            guard !self.moved.isEmpty else { return false }
+            let batch = self.moved
+            defer { for (key, point) in batch where self.moved[key] == point { self.moved[key] = nil } }
+            do {
+                do {
+                    try await self.save(batch)
+                } catch let error as OmasivError where error.code == "stale" {
+                    // A sync or another window changed the map. A position does not depend on what else is on it.
+                    self.show(try await self.keeper.map(self.id))
+                    try await self.save(batch)
+                }
+                self.problem = nil
+                return true
+            } catch {
+                self.fail(error)
+                return false
+            }
+        }
+    }
+
+    /// The items without a saved position are saved where they show. They are placed around the ones that have one, so
+    /// otherwise the whole map would be arranged again after the first drag.
+    private func save(_ batch: [String: CGPoint]) async throws {
+        guard let view else { return }
+        var positions: [MapPosition] = []
+        for node in view.graph.nodes {
+            if let point = batch[node.key] {
+                positions.append(MapPosition(key: node.key, x: point.x.rounded(), y: point.y.rounded()))
+            } else if !node.hasPosition {
+                positions.append(MapPosition(key: node.key, x: node.x, y: node.y))
+            }
+        }
+        guard !positions.isEmpty else { return }
+        show(
+            try await keeper.saveMapLayout(
+                id, revision: view.revision, layout: MapLayout(positions: positions, view: view.graph.view)))
+    }
+
+    private func show(_ new: MapView) {
+        guard new != view else { return }
+        view = new
+        title = new.title
+        picture = MapPicture(new)
+    }
+
+    private func fail(_ error: any Error) {
+        if (error as? OmasivError)?.code == "notFound" { isGone = true } else { problem = AppModel.describe(error) }
+    }
+
+    private func inTurn(_ work: @escaping @MainActor () async -> Bool) async -> Bool {
+        let before = last
+        let task = Task {
+            await before?.value
+            return await work()
+        }
+        last = Task { _ = await task.value }
+        return await task.value
+    }
+}

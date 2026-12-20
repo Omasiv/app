@@ -46,6 +46,10 @@ public final class AppModel {
     /// The notes that are open, and the ones whose text could not be saved.
     var noteSessions: [NoteSession] = []
     @ObservationIgnored var hasReadDrafts = false
+    /// The maps in the Library, newest first (ADR 0141). Nil until they have been read.
+    var maps: [MapSummary]?
+    /// The folders among the maps that are not maps.
+    var mapProblems: [MapDiagnostic] = []
     /// Goes up whenever the saved links were read, so that an open one is read again.
     var savedRevision = 0
     /// Said on the accounts page after signing in to another account than the one meant (ADR 0125).
@@ -99,6 +103,7 @@ public final class AppModel {
     let repositoryKeeper: any RepositoryKeeper
     let savedKeeper: any SavedItemKeeper
     let noteKeeper: any NoteKeeper
+    let mapKeeper: any MapKeeper
     /// The service accounts whose secret is being saved, so that an old removal does not delete it (ADR 0128).
     var savingServices: Set<UUID> = []
     /// Whether this device's sign-ins have moved to iCloud Keychain since the app started or sync was turned on.
@@ -119,6 +124,7 @@ public final class AppModel {
     ///   - repositories: who keeps the Library and the Reader. Nil keeps them with the core.
     ///   - saved: who keeps the links saved in the Library, in the same way.
     ///   - notes: who keeps its notes, in the same way.
+    ///   - maps: who keeps its maps, in the same way.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - isOnline: whether a page can be read now.
     public init(
@@ -128,6 +134,7 @@ public final class AppModel {
         repositories: (any RepositoryKeeper)? = nil,
         saved: (any SavedItemKeeper)? = nil,
         notes: (any NoteKeeper)? = nil,
+        maps: (any MapKeeper)? = nil,
         shareInbox: ShareInbox? = nil, isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
@@ -145,6 +152,7 @@ public final class AppModel {
         self.repositoryKeeper = repositories ?? client
         self.savedKeeper = saved ?? client
         self.noteKeeper = notes ?? client
+        self.mapKeeper = maps ?? client
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace

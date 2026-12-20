@@ -45,16 +45,12 @@ func mapViewWire(v maps.View) wire.MapView {
 		Truncated: v.Graph.Truncated,
 		Warnings:  append([]string{}, v.Graph.Warnings...),
 	}
+	places := maps.Arrange(v.Graph)
 	for _, n := range v.Graph.Nodes {
 		row := wire.MapGraphNode{
 			Key: n.Key, Type: string(n.Type), Title: n.Title, Note: n.Note, Color: n.Color, URL: n.URL,
 			Missing: n.Missing, Manual: n.Manual, HasPosition: n.X != nil,
-		}
-		if n.X != nil {
-			row.X = *n.X
-		}
-		if n.Y != nil {
-			row.Y = *n.Y
+			X: places[n.Key].X, Y: places[n.Key].Y,
 		}
 		g.Nodes = append(g.Nodes, row)
 	}
