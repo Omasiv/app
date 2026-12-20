@@ -206,7 +206,7 @@ struct PostView: View {
         ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
             switch segment {
             case .text(let text): CopyTextView(text: text, marks: [], reading: reading, actions: actions(item))
-            case .picture(let picture): CopyPictureView(picture: picture)
+            case .picture(let picture): figure(picture)
             case .table(let table): CopyTableView(table: table, reading: reading)
             }
         }
@@ -216,9 +216,29 @@ struct PostView: View {
                 Text("Reading the page").foregroundStyle(Palette.muted)
             }
             .accessibilityElement(children: .combine)
-        } else if !isWholePage, PostText.page(item) != nil, PostText.words(text) <= PostText.shortText {
+        } else if !isWholePage, PostText.page(item) != nil, !PostText.isPicture(segments),
+            PostText.words(text) <= PostText.shortText
+        {
             Button("Read the whole page here") { Task { await fetchPage(item) } }.pillStyle()
         }
+    }
+
+    /// A picture, with its words under it: a comic's hover text is half of the joke.
+    private func figure(_ picture: CopyPicture) -> some View {
+        VStack(spacing: 10) {
+            CopyPictureView(picture: picture)
+            if !picture.caption.isEmpty {
+                Text(picture.caption)
+                    .readingText(reading)
+                    .italic()
+                    .foregroundStyle(Palette.muted)
+                    .multilineTextAlignment(.center)
+                    .textSelection(.enabled)
+                    // VoiceOver has read it as the picture's name.
+                    .accessibilityHidden(picture.caption == picture.name)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func actions(_ item: ReaderItem) -> CopyActions {

@@ -13,6 +13,8 @@ struct CopyPicture: Equatable, Sendable {
     let name: String
     /// Where the picture led on its page.
     let link: URL?
+    /// The words the page shows with it, such as a comic's hover text, or "".
+    var caption = ""
 }
 
 struct CopyTable: Equatable, Sendable {
@@ -56,6 +58,12 @@ enum SavedCopy {
         let lines = text.trimmed.split(whereSeparator: \.isNewline).map { "> \($0)" }
         let name = title.isEmpty ? url : title
         return lines.joined(separator: "\n>\n") + "\n>\n> — [\(name)](\(url))\n"
+    }
+
+    /// A picture's title is often only the name of its file, which says nothing.
+    private static func caption(_ title: String) -> String {
+        let title = title.trimmed
+        return title.contains(" ") || !title.contains(/[0-9_.\-]/) ? title : ""
     }
 
     /// Only what a browser or a mail app opens.
@@ -112,7 +120,9 @@ enum SavedCopy {
                 let isInTable = parts.contains { if case .table = $0.kind { true } else { false } }
                 if let url = SavedRow.webURL(image.absoluteString), !isInTable {
                     endText()
-                    segments.append(.picture(CopyPicture(url: url, name: name, link: pictureLinks[url])))
+                    let caption = SavedCopy.caption(run.alternateDescription ?? "")
+                    segments.append(
+                        .picture(CopyPicture(url: url, name: name, link: pictureLinks[url], caption: caption)))
                     return
                 }
                 words = AttributedString(name.isEmpty ? "Picture" : name)

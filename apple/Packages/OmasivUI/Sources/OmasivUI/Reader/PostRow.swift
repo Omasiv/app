@@ -57,6 +57,19 @@ enum PostText {
         return text.hasPrefix("Article URL:") ? "" : text
     }
 
+    /// A post that is a picture with next to no text, such as a comic. Its page has nothing more to read.
+    static func isPicture(_ segments: [CopySegment]) -> Bool {
+        var (hasPicture, words) = (false, 0)
+        for segment in segments {
+            switch segment {
+            case .picture: hasPicture = true
+            case .text(let text): words += Self.words(text.string)
+            case .table: return false
+            }
+        }
+        return hasPicture && words < 12
+    }
+
     static func words(_ text: String) -> Int { text.split(whereSeparator: \.isWhitespace).count }
 
     static func minutes(_ text: String) -> String {

@@ -72,7 +72,7 @@ struct SavedCopyTests {
                 CopyPicture(
                     url: URL(string: "https://x.dev/a_,200_.jpg")!, name: "Me.",
                     link: URL(string: "https://example.com/me")),
-                CopyPicture(url: URL(string: "https://example.com/a/b.png")!, name: "", link: nil),
+                CopyPicture(url: URL(string: "https://example.com/a/b.png")!, name: "", link: nil, caption: "t"),
             ])
         #expect(texts("```\n[![x](a.png)](b)\n```").map(\.string) == ["[![x](a.png)](b)"])
     }

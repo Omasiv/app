@@ -29,6 +29,9 @@ actor CopyPictures {
     /// Wider than any column, and small enough to hold many.
     static let largestSide = 2048
     static let thumbnailSide = 240
+    /// What a tall picture may take, and the longest side that the screen can draw.
+    static let mostPixels = 12_000_000
+    static let longestSide = 16_000
 
     init(folder: URL, limit: Int = 300_000_000, download: @escaping Download = CopyPictures.fromTheWeb) {
         self.folder = folder
@@ -144,14 +147,36 @@ actor CopyPictures {
         return (0..<CGImageSourceGetCount(source)).max { width($0) < width($1) } ?? 0
     }
 
+    /// The longest side to read a picture at. A tall one, such as a long comic, keeps its width, or it could not be read.
+    static func side(width: Int, height: Int, limit: Int) -> Int {
+        guard width > 0, height > width else { return limit }
+        let (width, height) = (Double(width), Double(height))
+        let scale = min(
+            1, Double(limit) / width, Double(longestSide) / height, (Double(mostPixels) / (width * height)).squareRoot()
+        )
+        return max(limit, Int(height * scale))
+    }
+
+    private static func side(_ source: CGImageSource, _ index: Int, limit: Int) -> Int {
+        let values = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+        let size = (
+            values?[kCGImagePropertyPixelWidth] as? Int ?? 0, values?[kCGImagePropertyPixelHeight] as? Int ?? 0
+        )
+        // From 5 on, the picture lies on its side in the file.
+        let isTurned = (values?[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        return side(width: isTurned ? size.1 : size.0, height: isTurned ? size.0 : size.1, limit: limit)
+    }
+
     /// Reads a picture at the size it is shown, so that a huge one does not fill the memory.
     private static func read(_ file: URL, side: Int = largestSide) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        let index = largest(source)
         return CGImageSourceCreateThumbnailAtIndex(
-            source, largest(source),
+            source, index,
             [
                 kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: Self.side(source, index, limit: side),
+                kCGImageSourceShouldCacheImmediately: true,
             ] as CFDictionary)
     }
 }

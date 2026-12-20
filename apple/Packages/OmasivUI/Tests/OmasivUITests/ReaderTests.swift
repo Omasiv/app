@@ -477,3 +477,44 @@ struct ReaderTests {
         #expect(PostText.minutes(String(repeating: "word ", count: 700)) == "3 min")
     }
 }
+
+@Suite("Picture posts")
+struct PicturePostTests {
+    @Test func aComicHasItsHoverText() throws {
+        let segments = SavedCopy.segments(
+            "![The joke is here](https://a.example/c.png \"The joke is here\")", page: nil)
+        guard case .picture(let picture)? = segments.first else { return #expect(Bool(false)) }
+        #expect(picture.caption == "The joke is here" && picture.name == "The joke is here" && segments.count == 1)
+        #expect(PostText.isPicture(segments))
+    }
+
+    @Test func aFileNameIsNoCaption() {
+        func caption(_ title: String) -> String? {
+            guard
+                case .picture(let picture)? = SavedCopy.segments("![](https://a.example/c.png \"\(title)\")", page: nil)
+                    .first
+            else { return nil }
+            return picture.caption
+        }
+        #expect(caption("IMG_1234") == "" && caption("my-cat.png") == "")
+        #expect(caption("Sunset") == "Sunset" && caption("Part 2") == "Part 2")
+    }
+
+    @Test func aPostWithTextIsNoPicturePost() {
+        let words = Array(repeating: "word", count: 12).joined(separator: " ")
+        #expect(!PostText.isPicture(SavedCopy.segments("![](https://a.example/c.png)\n\n\(words)", page: nil)))
+        #expect(!PostText.isPicture(SavedCopy.segments("Only words", page: nil)))
+    }
+
+    @Test func aTallPictureKeepsItsWidth() {
+        func side(_ width: Int, _ height: Int, _ limit: Int = 2048) -> Int {
+            CopyPictures.side(width: width, height: height, limit: limit)
+        }
+        #expect(side(740, 12433) == 12433, "a long comic")
+        #expect(side(4000, 1000) == 2048 && side(352, 335) == 2048 && side(0, 0) == 2048)
+        #expect(side(740, 60000) == CopyPictures.longestSide)
+        let long = side(3000, 40000)
+        #expect(long * long * 3000 / 40000 <= CopyPictures.mostPixels)
+        #expect(side(740, 12433, 240) == 4032, "and in a row's square")
+    }
+}
