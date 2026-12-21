@@ -112,6 +112,8 @@ final class SystemPlayback: PlaybackEngine {
         player.playImmediately(atRate: Float(speed))
     }
 
+    func setVolume(_ volume: Float) { player.volume = volume }
+
     func pause() {
         wasInterrupted = false
         player.pause()

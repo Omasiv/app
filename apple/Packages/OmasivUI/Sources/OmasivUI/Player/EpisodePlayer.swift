@@ -24,6 +24,16 @@ protocol PlaybackEngine: AnyObject {
     func pause()
     func seek(_ seconds: Double)
     func unload()
+    /// 0 is silent and 1 is as loud as the system plays it.
+    func setVolume(_ volume: Float)
+}
+
+/// When the player is to stop by itself (ADR 0160).
+enum SleepTimer: Equatable {
+    /// After this many seconds of playing.
+    case after(Double)
+    /// At the end of the episode, instead of going on to what is up next.
+    case endOfEpisode
 }
 
 /// The app's one player (ADR 0154). It belongs to the app, so it goes on while the user moves between pages.
@@ -35,6 +45,10 @@ final class EpisodePlayer {
     static let forward = 30.0
     /// An episode counts as read from here, because few play the music at the end.
     static let playedShare = 0.9
+    /// The sleep timer's choices, in minutes.
+    static let sleepMinutes = [5, 15, 30, 45, 60]
+    /// The sound fades for this many seconds before the sleep timer pauses it.
+    static let sleepFade = 10.0
 
     private(set) var episode: Episode?
     private(set) var state = PlaybackState.paused
@@ -42,6 +56,7 @@ final class EpisodePlayer {
     private(set) var length = 0.0
     private(set) var queue: [Episode] = []
     private(set) var problem: String?
+    private(set) var sleep: SleepTimer?
     var speed: Double { memory.speed }
 
     private(set) var memory: PlayerMemory
@@ -54,6 +69,9 @@ final class EpisodePlayer {
     /// The episode that was marked read, so that it is done once.
     @ObservationIgnored private var played: String?
     @ObservationIgnored private var keptAt = 0.0
+    /// Counts the sleep timer down each second. Tests have none, and call `tick` themselves.
+    @ObservationIgnored private let hasClock: Bool
+    @ObservationIgnored private var clock: Task<Void, Never>?
 
     /// - Parameters:
     ///   - file: where the speed and the places are kept.
@@ -63,6 +81,7 @@ final class EpisodePlayer {
         self.file = file
         self.onPlayed = onPlayed
         usesSystemControls = engine == nil
+        hasClock = engine == nil
         makeEngine = { engine ?? SystemPlayback() }
         memory = PlayerMemory.read(file)
     }
@@ -119,10 +138,42 @@ final class EpisodePlayer {
 
     /// Closes the player. The place is kept.
     func close() {
+        setSleep(nil)
         keepPlace()
         engine?.unload()
         (episode, state, time, length, queue, problem) = (nil, .paused, 0, 0, [], nil)
         controls?.clear()
+    }
+
+    // MARK: Sleep timer
+
+    /// Sets the sleep timer, or turns it off with nil. Its time counts only while the sound plays.
+    func setSleep(_ timer: SleepTimer?) {
+        sleep = timer
+        engine?.setVolume(1)
+        clock?.cancel()
+        clock = nil
+        guard hasClock, case .after = timer else { return }
+        clock = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                self?.tick(1)
+            }
+        }
+    }
+
+    /// Counts seconds of playing off the sleep timer. The sound fades at the end, and then it pauses.
+    func tick(_ seconds: Double) {
+        guard case .after(let left) = sleep, state == .playing else { return }
+        let now = max(0, left - seconds)
+        if now == 0 {
+            pause()
+            setSleep(nil)
+        } else {
+            sleep = .after(now)
+            if now <= Self.sleepFade { engine?.setVolume(Float(now / Self.sleepFade)) }
+        }
     }
 
     // MARK: Up next
@@ -179,7 +230,9 @@ final class EpisodePlayer {
         markPlayed(episode)
         (time, state) = (length, .paused)
         keepPlace()
-        if queue.isEmpty {
+        let stops = sleep == .endOfEpisode
+        if stops { setSleep(nil) }
+        if queue.isEmpty || stops {
             // Play starts it again.
             time = 0
             engine?.seek(0)

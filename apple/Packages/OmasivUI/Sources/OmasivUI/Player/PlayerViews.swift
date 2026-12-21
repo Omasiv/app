@@ -126,7 +126,7 @@ extension View {
     }
 }
 
-/// The filled round button that plays, in the whole player and on an episode's card.
+/// The big flat button that plays, in the whole player and on an episode's card: the symbol alone, as the other controls.
 private struct RoundPlayButton: View {
     let words: String
     let isPlaying: Bool
@@ -138,16 +138,16 @@ private struct RoundPlayButton: View {
         Button(action: action) {
             Group {
                 if isWaiting {
-                    ProgressView().controlSize(.small).tint(Palette.accentInk)
+                    ProgressView().controlSize(.small)
                 } else {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(size > 56 ? .title : .title3)
+                        // Large in the whole player; on a card, the size of the button beside it.
+                        .font(size > 56 ? .system(size: 36) : .title3)
                         .contentTransition(.symbolEffect(.replace))
                 }
             }
-            .foregroundStyle(Palette.accentInk)
+            .foregroundStyle(Palette.text)
             .frame(width: size, height: size)
-            .background(Palette.accent, in: Circle())
             .contentShape(Circle())
             .roundFocus()
         }
@@ -157,13 +157,12 @@ private struct RoundPlayButton: View {
     }
 }
 
-/// A round glass button's face.
-private struct RoundGlass: ViewModifier {
+/// A control without a face, as the speed and the sleep timer: the size of a finger, and the focus ring of a round button.
+private struct PlainControl: ViewModifier {
     func body(content: Content) -> some View {
         content
             .foregroundStyle(Palette.text)
             .frame(width: 44, height: 44)
-            .modifier(GlassCapsule())
             .contentShape(Circle())
             .roundFocus()
     }
@@ -234,14 +233,17 @@ struct PlayerPanel: View {
             ScrollView {
                 VStack(spacing: 16) {
                     CoverView(url: episode.cover, size: 280)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(episode.title).font(.title3.weight(.bold)).foregroundStyle(Palette.text).lineLimit(2)
-                        Text(episode.show).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
-                        if let problem = player.problem {
-                            Text(problem).font(.footnote).foregroundStyle(Palette.red)
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(episode.title).font(.title3.weight(.bold)).foregroundStyle(Palette.text).lineLimit(2)
+                            Text(episode.show).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                            if let problem = player.problem {
+                                Text(problem).font(.footnote).foregroundStyle(Palette.red)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        more
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     Scrubber(player: player)
                     controls
                     if !player.queue.isEmpty { upNext.padding(.top, 8) }
@@ -258,6 +260,7 @@ struct PlayerPanel: View {
     }
 
     private var controls: some View {
+        // As in Apple's Podcasts: speed and the sleep timer at the ends, the skips beside Play (ADR 0160).
         HStack(spacing: 0) {
             speed
             Spacer(minLength: 0)
@@ -271,17 +274,56 @@ struct PlayerPanel: View {
             Spacer(minLength: 0)
             SkipButton(player: player, seconds: EpisodePlayer.forward, font: .title2)
             Spacer(minLength: 0)
-            Button {
-                dismiss()
-                player.close()
-            } label: {
-                Image(systemName: "stop.fill").modifier(RoundGlass())
-            }
-            .accessibilityLabel("Stop and close the player")
-            .help("Stop and close the player")
+            sleep
         }
         .buttonStyle(.plain)
         .foregroundStyle(Palette.text)
+    }
+
+    /// The sleep timer (ADR 0160): the minutes left while it counts, else a moon.
+    private var sleep: some View {
+        Menu {
+            Button("Off") { player.setSleep(nil) }
+            ForEach(EpisodePlayer.sleepMinutes, id: \.self) { minutes in
+                Button("\(minutes) minutes") { player.setSleep(.after(Double(minutes) * 60)) }
+            }
+            Button("End of episode") { player.setSleep(.endOfEpisode) }
+        } label: {
+            Group {
+                if let left = PlayTime.sleep(player.sleep) {
+                    Text(left).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.accent)
+                } else if player.sleep == .endOfEpisode {
+                    Image(systemName: "moon.zzz.fill").foregroundStyle(Palette.accent)
+                } else {
+                    Image(systemName: "moon.zzz")
+                }
+            }
+            .font(.title3)
+            .modifier(PlainControl())
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(PlayTime.sleepWords(player.sleep))
+        .help("Sleep timer")
+    }
+
+    /// What is done less often, beside the title. Stopping closes the player, so it is not beside Play.
+    private var more: some View {
+        Menu {
+            Button("Stop and close player", systemImage: "xmark", role: .destructive) {
+                dismiss()
+                player.close()
+            }
+        } label: {
+            Image(systemName: "ellipsis").font(.title3).modifier(PlainControl())
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .buttonStyle(.plain)
+        .accessibilityLabel("More")
+        .help("More")
     }
 
     private var speed: some View {
@@ -292,8 +334,8 @@ struct PlayerPanel: View {
             .pickerStyle(.inline)
         } label: {
             Text(PlayTime.speed(player.speed))
-                .font(.footnote.weight(.semibold)).monospacedDigit()
-                .modifier(RoundGlass())
+                .font(.headline).monospacedDigit()
+                .modifier(PlainControl())
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
@@ -395,7 +437,6 @@ struct EpisodeCard: View {
                 .foregroundStyle(isQueued ? Palette.accent : Palette.text)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 44, height: 44)
-                .modifier(GlassCapsule())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -406,7 +447,7 @@ struct EpisodeCard: View {
     private var playButton: some View {
         let words = isPlaying ? "Pause" : time > 0 ? "Continue" : "Play"
         return RoundPlayButton(
-            words: words, isPlaying: isPlaying, isWaiting: isCurrent && player.state == .waiting, size: 52
+            words: words, isPlaying: isPlaying, isWaiting: isCurrent && player.state == .waiting, size: 44
         ) {
             if isCurrent { player.toggle() } else { player.play(episode) }
         }

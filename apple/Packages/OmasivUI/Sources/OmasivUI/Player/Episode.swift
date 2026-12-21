@@ -53,6 +53,21 @@ enum PlayTime {
         seconds > 0 ? "\(max(1, Int((seconds / 60).rounded()))) min" : ""
     }
 
+    /// The sleep timer's button: the minutes left, rounded up. Nil shows the moon alone.
+    static func sleep(_ timer: SleepTimer?) -> String? {
+        guard case .after(let left) = timer else { return nil }
+        return "\(Int((left / 60).rounded(.up)))m"
+    }
+
+    /// What the sleep timer's button says to VoiceOver.
+    static func sleepWords(_ timer: SleepTimer?) -> String {
+        switch timer {
+        case nil: "Sleep timer: off"
+        case .endOfEpisode: "Sleep timer: end of episode"
+        case .after(let left): "Sleep timer: \(Int((left / 60).rounded(.up))) minutes left"
+        }
+    }
+
     static func speed(_ speed: Double) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2))))×" }
 }
 

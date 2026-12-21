@@ -31,6 +31,7 @@ final class FakePlayback: PlaybackEngine {
     }
     func seek(_ seconds: Double) { asked.append("seek \(Int(seconds))") }
     func unload() { asked.append("unload") }
+    func setVolume(_ volume: Float) { asked.append("volume \(volume)") }
 }
 
 @Suite("The player")
@@ -106,6 +107,49 @@ struct PlayerTests {
         #expect(player.isCurrent(two) && player.isPlaying && player.queue.isEmpty)
         player.next()
         #expect(player.isCurrent(two))
+    }
+
+    @Test func theSleepTimerCountsWhilePlayingFadesAndPauses() throws {
+        let player = player()
+        player.play(try make("1"))
+        player.setSleep(.after(60))
+        player.tick(30)
+        #expect(player.sleep == .after(30) && !engine.asked.contains { $0.hasPrefix("volume 0") })
+        player.pause()
+        player.tick(25)
+        #expect(player.sleep == .after(30), "a pause stops the count")
+        player.play()
+        player.tick(25)
+        #expect(player.sleep == .after(5) && engine.asked.last == "volume 0.5", "the last seconds fade")
+        player.tick(10)
+        #expect(player.sleep == nil && !player.isPlaying && player.episode != nil, "it pauses and keeps the episode")
+        #expect(engine.asked.suffix(2) == ["pause", "volume 1.0"], "the sound is as loud as before for the next play")
+    }
+
+    @Test func theSleepTimerCanStopAtTheEndOfTheEpisode() throws {
+        let (one, two) = (try make("1"), try make("2"))
+        let player = player()
+        player.play(one)
+        player.addToQueue(two)
+        player.setSleep(.endOfEpisode)
+        player.tick(3600)
+        #expect(player.isPlaying, "time does not count")
+        engine.onEnd()
+        #expect(player.isCurrent(one) && !player.isPlaying && player.queue.map(\.id) == ["2"] && player.sleep == nil)
+        player.setSleep(.after(600))
+        player.setSleep(nil)
+        #expect(player.sleep == nil && engine.asked.last == "volume 1.0")
+        player.setSleep(.after(600))
+        player.close()
+        #expect(player.sleep == nil)
+    }
+
+    @Test func theSleepTimerSaysItsMinutes() {
+        #expect(PlayTime.sleep(nil) == nil && PlayTime.sleep(.endOfEpisode) == nil)
+        #expect(PlayTime.sleep(.after(900)) == "15m" && PlayTime.sleep(.after(61)) == "2m" && PlayTime.sleep(.after(1)) == "1m")
+        #expect(PlayTime.sleepWords(nil) == "Sleep timer: off")
+        #expect(PlayTime.sleepWords(.endOfEpisode) == "Sleep timer: end of episode")
+        #expect(PlayTime.sleepWords(.after(599)) == "Sleep timer: 10 minutes left")
     }
 
     @Test func aFailureSaysSoAndCanBeTriedAgain() throws {
