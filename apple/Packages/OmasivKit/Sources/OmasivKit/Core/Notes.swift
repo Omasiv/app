@@ -65,6 +65,11 @@ public protocol NoteKeeper: Sendable {
     /// Makes a note from a passage and puts its link in the passage's place, in one commit. After an error the commit may have
     /// been made, so the next try must be the same request.
     func makeNote(from passage: ScratchpadPassage) async throws -> ScratchpadAttempt
+    /// Keeps a picture in the Library and gives the link a note writes for it, relative to the note: "pictures/<name>"
+    /// (ADR 0166). Not a picture is "invalid".
+    func addPicture(_ data: Data) async throws -> String
+    /// The picture a note links to, as a file on this device. A link that is not to one is "notFound".
+    func pictureFile(_ link: String) async throws -> URL
 }
 
 extension SiteClient: NoteKeeper {
@@ -127,6 +132,29 @@ extension SiteClient: NoteKeeper {
         let json = String(decoding: try JSONEncoder().encode(passage), as: UTF8.self)
         return try await Self.noteCall {
             try CoreReply.value(ScratchpadAttempt.self, from: BridgeScratchpadTryExtract(dir, json))
+        }
+    }
+
+    public nonisolated func addPicture(_ data: Data) async throws -> String {
+        let dir = repositoriesDir
+        // Bytes do not cross the bridge: the picture goes through a file in a folder of the app's own.
+        let uploads = FileManager.default.temporaryDirectory.appendingPathComponent("NotePictures", isDirectory: true)
+        return try await Self.noteCall {
+            try FileManager.default.createDirectory(at: uploads, withIntermediateDirectories: true)
+            let file = uploads.appendingPathComponent(UUID().uuidString)
+            try data.write(to: file)
+            defer { try? FileManager.default.removeItem(at: file) }
+            return try CoreReply.check(BridgeNotePictureAdd(dir, uploads.path, file.path)).value
+        }
+    }
+
+    public nonisolated func pictureFile(_ link: String) async throws -> URL {
+        let dir = repositoriesDir
+        let cache = try FileManager.default.url(
+            for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        ).appendingPathComponent("LibraryPictures", isDirectory: true)
+        return try await Self.noteCall {
+            URL(fileURLWithPath: try CoreReply.check(BridgeNotePictureFile(dir, link, cache.path)).path)
         }
     }
 

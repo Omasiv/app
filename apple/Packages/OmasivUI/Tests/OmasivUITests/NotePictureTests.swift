@@ -1,0 +1,58 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+
+@testable import OmasivUI
+
+@Suite("Pictures in notes")
+struct NotePictureTests {
+    private let name = "0123456789abcdef0123456789abcdef.png"
+
+    @Test func aNotesPictureIsInTheLibrary() {
+        let note = URL(string: "pictures/\(name)", relativeTo: LibraryPlace.base(isScratchpad: false))!
+        let pad = URL(string: "notes/pictures/\(name)", relativeTo: LibraryPlace.base(isScratchpad: true))!
+        #expect(NotePictures.link(note) == "pictures/\(name)" && NotePictures.link(pad) == "pictures/\(name)")
+        #expect(NotePictures.markdown(link: "pictures/\(name)", isScratchpad: false) == "![](pictures/\(name))")
+        #expect(NotePictures.markdown(link: "pictures/\(name)", isScratchpad: true) == "![](notes/pictures/\(name))")
+    }
+
+    @Test(arguments: [
+        "omasiv-library:///notes/pictures/x.png", "omasiv-library:///README.md", "https://a.example/notes/pictures/0123456789abcdef0123456789abcdef.png",
+        "omasiv-library:///notes/pictures/../saved/0123456789abcdef0123456789abcdef.png",
+    ])
+    func otherAddressesAreNot(_ address: String) {
+        #expect(NotePictures.link(URL(string: address)!) == nil)
+    }
+
+    @Test func thePreviewShowsIt() {
+        let segments = SavedCopy.segments("Look:\n\n![](pictures/\(name))\n", page: LibraryPlace.base(isScratchpad: false))
+        let pictures = segments.compactMap { if case .picture(let p) = $0 { p } else { nil } }
+        #expect(pictures.map(\.url.absoluteString) == ["omasiv-library:///notes/pictures/\(name)"])
+    }
+
+    @Test func aPhotoThatIsNotKeptAsItIsBecomesAJPEG() throws {
+        let tiff = try picture(.tiff)
+        let png = try picture(.png)
+        let made = try #require(NotePictures.prepared(tiff))
+        #expect(made.starts(with: [0xFF, 0xD8, 0xFF]))
+        #expect(NotePictures.prepared(png) == png, "a PNG is kept as it is")
+        #expect(NotePictures.prepared(Data("hello".utf8)) == nil)
+    }
+
+    private func picture(_ type: UTType) throws -> Data {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        let image = try #require(context.makeImage())
+        let out = NSMutableData()
+        let target = try #require(CGImageDestinationCreateWithData(out, type.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(target, image, nil)
+        #expect(CGImageDestinationFinalize(target))
+        return out as Data
+    }
+}

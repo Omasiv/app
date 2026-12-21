@@ -176,3 +176,18 @@ struct MarkdownCommandTests {
         }
     }
 }
+
+@Suite struct BlockTests {
+    private func put(_ marked: String) -> String? {
+        let (text, selection) = read(marked)
+        return apply(MarkdownEditing.block("![](p.png)", in: text, selection: selection), to: text)
+    }
+
+    @Test func aBlockIsAParagraphOfItsOwn() {
+        #expect(put("|") == "![](p.png)\n|")
+        #expect(put("One|") == "One\n\n![](p.png)\n|")
+        #expect(put("One\n|Two") == "One\n\n![](p.png)\n|Two")
+        #expect(put("One\n\n|\nTwo") == "One\n\n![](p.png)|\nTwo")
+        #expect(put("A ‹word› here") == "A \n\n![](p.png)\n| here")
+    }
+}

@@ -56,6 +56,8 @@ private struct NotePage: View {
     let onClose: () -> Void
 
     @State private var isPreview = false
+    @State private var isPicking = false
+    @State private var pictureProblem: String?
     @State private var form: LibraryForm?
     @State private var deleting: NoteToDelete?
     @State private var editor = MarkdownEditorController()
@@ -83,7 +85,8 @@ private struct NotePage: View {
             .frame(maxWidth: .infinity)
             if isPreview {
                 NotePreview(
-                    note: session.content, isScratchpad: session.isScratchpad, reading: reading, onOpen: onOpen)
+                    note: session.content, isScratchpad: session.isScratchpad, reading: reading, onOpen: onOpen,
+                    pictures: model.notePictures)
             } else {
                 writing
             }
@@ -168,7 +171,36 @@ private struct NotePage: View {
             prompt: session.isScratchpad ? "Think out loud…" : "Start writing…",
             theme: .app(model.appearance, size: typeSize), controller: editor,
             bar: [.mac, .iPad].contains(layoutTarget) ? .top : .keyboard,
-            actions: session.isScratchpad ? [makeNote] : [])
+            actions: session.isScratchpad ? [makeNote, addPicture] : [addPicture])
+        .notePicturePicker(isPresented: $isPicking) { data in Task { await add(data) } }
+        .alert(
+            "The picture wasn't added", isPresented: Binding(get: { pictureProblem != nil }, set: { if !$0 { pictureProblem = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(pictureProblem ?? "")
+        }
+    }
+
+    private var addPicture: EditorAction {
+        EditorAction("Add a picture", symbol: "photo") { isPicking = true }
+    }
+
+    /// Keeps the picture in the Library and puts its line at the cursor (ADR 0166).
+    private func add(_ data: Data) async {
+        guard let prepared = await Task.detached(operation: { NotePictures.prepared(data) }).value else {
+            pictureProblem = "That file is not a picture."
+            return
+        }
+        do {
+            let link = try await model.noteKeeper.addPicture(prepared)
+            let line = NotePictures.markdown(link: link, isScratchpad: session.isScratchpad)
+            if !editor.insertBlock(line) {
+                session.edit { $0.body += ($0.body.isEmpty || $0.body.hasSuffix("\n") ? "" : "\n") + "\n" + line + "\n" }
+            }
+        } catch {
+            pictureProblem = (error as? OmasivError)?.message ?? error.localizedDescription
+        }
     }
 
     private var makeNote: EditorAction {

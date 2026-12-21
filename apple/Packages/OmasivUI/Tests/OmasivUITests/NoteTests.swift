@@ -23,6 +23,21 @@ actor FakeNotes: NoteKeeper {
 
     func set(_ change: @Sendable (isolated FakeNotes) -> Void) { change(self) }
 
+    var pictures: [String: Data] = [:]
+
+    func addPicture(_ data: Data) async throws -> String {
+        let link = "pictures/\(String(repeating: "a", count: 31))\(pictures.count).png"
+        pictures[link] = data
+        return link
+    }
+
+    func pictureFile(_ link: String) async throws -> URL {
+        guard let data = pictures[link] else { throw OmasivError(code: "notFound", message: "no picture") }
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".png")
+        try data.write(to: file)
+        return file
+    }
+
     private func write(_ what: String) async throws -> String {
         asked.append(what)
         _ = await gate.pass()

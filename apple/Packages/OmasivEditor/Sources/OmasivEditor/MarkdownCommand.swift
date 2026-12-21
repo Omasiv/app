@@ -61,6 +61,22 @@ struct TextEdit: Equatable {
 
 /// What each command does to a text. All positions are UTF-16, as in the system's text views.
 enum MarkdownEditing {
+    /// Puts a block, such as a picture's line, in the selection's place as a paragraph of its own: a blank line before it
+    /// unless it starts the text or follows one, and a line break after it unless one follows. The cursor goes after it.
+    static func block(_ block: String, in text: String, selection: NSRange) -> TextEdit {
+        let all = text as NSString
+        let start = min(max(selection.location, 0), all.length)
+        let end = min(start + max(selection.length, 0), all.length)
+        let before = all.substring(to: start)
+        let lead = before.isEmpty || before.hasSuffix("\n\n") ? "" : before.hasSuffix("\n") ? "\n" : "\n\n"
+        let trail = all.substring(from: end).hasPrefix("\n") ? "" : "\n"
+        let inserted = lead + block + trail
+        let cursor = start + (inserted as NSString).length
+        return TextEdit(
+            range: NSRange(location: start, length: end - start), text: inserted,
+            selection: NSRange(location: cursor, length: 0))
+    }
+
     /// - Returns: nil when the command does not apply, such as bold in a block of code.
     static func edit(_ command: MarkdownCommand, in string: String, selection: NSRange) -> TextEdit? {
         let page = Page(string, selection)

@@ -35,6 +35,15 @@ public final class MarkdownEditorController {
         focus()
     }
 
+    /// Puts a block, such as a picture, at the cursor as a paragraph of its own.
+    /// - Returns: false when there is no text view to put it in.
+    @discardableResult
+    public func insertBlock(_ block: String) -> Bool {
+        guard let (text, selection) = state else { return false }
+        view?.make(MarkdownEditing.block(block, in: text, selection: selection))
+        return true
+    }
+
     /// Puts the cursor in the text, also when the text is not on the screen yet.
     public func focus() {
         guard let view else {

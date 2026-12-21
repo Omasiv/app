@@ -103,6 +103,8 @@ public final class AppModel {
     let repositoryKeeper: any RepositoryKeeper
     let savedKeeper: any SavedItemKeeper
     let noteKeeper: any NoteKeeper
+    /// The pictures of notes, from the Library (ADR 0166).
+    @ObservationIgnored private(set) lazy var notePictures = NotePictures.store(noteKeeper)
     let mapKeeper: any MapKeeper
     /// The Reader's feeds and posts (ADR 0148).
     let reader: ReaderModel

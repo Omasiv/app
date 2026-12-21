@@ -170,3 +170,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0163](0163-the-phone-reader-starts-with-its-feeds.md) | The phone's Reader starts with its feeds | accepted | 2026-12-21 |
 | [0164](0164-a-hinge-split-ends-on-the-crease.md) | A hinge split ends on the crease of the window | accepted | 2026-12-21 |
 | [0165](0165-video-episodes-and-youtube-videos.md) | Video episodes play in the player; YouTube videos play in the post when tapped | accepted | 2026-12-21 |
+| [0166](0166-pictures-in-notes.md) | Pictures in notes are files beside the notes, named by their bytes | accepted | 2026-12-21 |

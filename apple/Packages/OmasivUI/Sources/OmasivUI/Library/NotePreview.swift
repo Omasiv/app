@@ -37,6 +37,7 @@ struct NotePreview: View {
     let isScratchpad: Bool
     let reading: ReadingStyle
     let onOpen: (LibraryPlace) -> Void
+    var pictures = CopyPictures.shared
     @State private var segments: [CopySegment] = []
     @Environment(\.openURL) private var openURL
 
@@ -50,7 +51,7 @@ struct NotePreview: View {
                     switch segment {
                     case .text(let text):
                         CopyTextView(text: text, marks: [], reading: reading, actions: CopyActions(openLink: open))
-                    case .picture(let picture): CopyPictureView(picture: picture)
+                    case .picture(let picture): CopyPictureView(picture: picture, store: pictures)
                     case .table(let table): CopyTableView(table: table, reading: reading)
                     }
                 }

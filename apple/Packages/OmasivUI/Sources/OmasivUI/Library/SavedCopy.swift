@@ -118,7 +118,9 @@ enum SavedCopy {
             if let image = run.imageURL {
                 let name = String(piece.characters).replacingOccurrences(of: "\u{FFFC}", with: "").trimmed
                 let isInTable = parts.contains { if case .table = $0.kind { true } else { false } }
-                if let url = SavedRow.webURL(image.absoluteString), !isInTable {
+                // A note's own picture is in the Library (ADR 0166).
+                let library = NotePictures.link(image.absoluteURL) != nil ? image.absoluteURL : nil
+                if let url = library ?? SavedRow.webURL(image.absoluteString), !isInTable {
                     endText()
                     let caption = SavedCopy.caption(run.alternateDescription ?? "")
                     segments.append(

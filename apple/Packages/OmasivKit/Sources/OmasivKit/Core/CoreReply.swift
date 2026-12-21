@@ -29,7 +29,7 @@ enum CoreReply {
         _ = try check(reply)
     }
 
-    private static func check(_ reply: BridgeReply?) throws -> BridgeReply {
+    static func check(_ reply: BridgeReply?) throws -> BridgeReply {
         guard let reply else {
             throw OmasivError(code: "unknown", message: "the core returned no reply")
         }
