@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -95,20 +96,74 @@ func TestListAndDeletePictures(t *testing.T) {
 		t.Fatalf("usage = %+v", list[1].UsedBy)
 	}
 
-	if err := DeletePicture(ctx, r, used, false, t0); !errors.Is(err, ErrPictureInUse) {
+	if err := DeletePictures(ctx, r, []string{unused, used}, false, t0); !errors.Is(err, ErrPictureInUse) {
 		t.Fatalf("delete in use: %v", err)
 	}
-	if err := DeletePicture(ctx, r, unused, false, t0); err != nil {
+	if list, _ := ListPictures(ctx, r); len(list) != 2 {
+		t.Fatalf("a refused delete removed something: %+v", list)
+	}
+	if err := DeletePictures(ctx, r, []string{unused}, false, t0); err != nil {
 		t.Fatal(err)
 	}
-	if err := DeletePicture(ctx, r, used, true, t0); err != nil {
+	if err := DeletePictures(ctx, r, []string{used}, true, t0); err != nil {
 		t.Fatal(err)
 	}
 	if list, _ := ListPictures(ctx, r); len(list) != 0 {
 		t.Fatalf("after delete = %+v", list)
 	}
-	if err := DeletePicture(ctx, r, used, true, t0); repo.CodeOf(err) != repo.CodeNotFound {
+	note, err := GetNote(ctx, r, n.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if note.Body != "" {
+		t.Fatalf("note body after unlink = %q", note.Body)
+	}
+	if pad, _ := r.FetchFile(ctx, ref, scratchpadPath); !bytes.Contains(pad, []byte("See \n")) {
+		t.Fatalf("scratchpad after unlink = %q", pad)
+	}
+	if err := DeletePictures(ctx, r, []string{used}, true, t0); repo.CodeOf(err) != repo.CodeNotFound {
 		t.Fatalf("delete again: %v", err)
+	}
+	if err := DeletePictures(ctx, r, nil, true, t0); repo.CodeOf(err) != repo.CodeNotFound {
+		t.Fatalf("delete nothing: %v", err)
+	}
+}
+
+func TestUnlinkingAPictureChangesOnlyItsLines(t *testing.T) {
+	a := "0123456789abcdef0123456789abcdef.png"
+	b := "fedcba9876543210fedcba9876543210.jpg"
+	names := map[string]bool{a: true}
+	for _, tc := range []struct{ name, in, want string }{
+		{"a paragraph of its own", "One\n\n![](pictures/" + a + ")\n\nTwo\n", "One\n\nTwo\n"},
+		{"inline, with alt and title", "See ![cat](pictures/" + a + " \"t\") here\n", "See  here\n"},
+		{"the scratchpad's link", "![](notes/pictures/" + a + ")\nrest\n", "rest\n"},
+		{"another picture stays", "![](pictures/" + a + ")![](pictures/" + b + ")\n", "![](pictures/" + b + ")\n"},
+		{"Windows line ends kept", "x\r\n![](pictures/" + a + ")\r\ny\r\n", "x\r\ny\r\n"},
+		{"the last paragraph", "x\n\n![](pictures/" + a + ")", "x\n"},
+		{"the last paragraph with a break", "x\n\n![](pictures/" + a + ")\n", "x\n"},
+		{"a plain link is not a picture", "[file](pictures/" + a + ")\n", "[file](pictures/" + a + ")\n"},
+	} {
+		got, changed := unlinkPictures([]byte(tc.in), names)
+		if string(got) != tc.want || changed != (tc.in != tc.want) {
+			t.Errorf("%s: got %q (changed %v), want %q", tc.name, got, changed, tc.want)
+		}
+	}
+}
+
+func TestDeletingSeveralPicturesIsOneCommit(t *testing.T) {
+	_, r := newLibrary(t)
+	ctx := context.Background()
+	a, _ := AddPicture(r, pngBytes, t0)
+	b, _ := AddPicture(r, []byte("GIF89a-b"), t0)
+	if err := DeletePictures(ctx, r, []string{a, b, a}, false, t0); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := r.Message(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := ListPictures(ctx, r); strings.TrimSpace(msg) != "Delete 2 pictures" || len(list) != 0 {
+		t.Fatalf("last commit = %q, left = %+v", msg, list)
 	}
 }
 
@@ -120,7 +175,7 @@ func TestAPictureIsDatedByTheCommitThatAddedIt(t *testing.T) {
 	if _, err := CreateNote(r, NoteCreate{Title: "Other work"}, t0.Add(2*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	if err := DeletePicture(ctx, r, a, true, t0.Add(3*time.Minute)); err != nil {
+	if err := DeletePictures(ctx, r, []string{a}, true, t0.Add(3*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := AddPicture(r, pngBytes, t0.Add(4*time.Minute)); err != nil {

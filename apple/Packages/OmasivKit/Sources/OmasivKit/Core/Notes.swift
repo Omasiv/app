@@ -73,7 +73,9 @@ public protocol NoteKeeper: Sendable {
     /// The Library's pictures, newest first, each with the notes that link to it (ADR 0167).
     func libraryPictures() async throws -> [LibraryPicture]
     /// Removes a picture. One that a note links to is "inUse" unless `force`.
-    func deletePicture(_ link: String, force: Bool) async throws
+    /// Deletes pictures in one commit (ADR 0171). A picture a note uses is "inUse" unless `unlink`, which takes its lines
+    /// out of the notes too.
+    func deletePictures(_ links: [String], unlink: Bool) async throws
 }
 
 extension SiteClient: NoteKeeper {
@@ -167,9 +169,10 @@ extension SiteClient: NoteKeeper {
         return try await Self.noteCall { try CoreReply.value([LibraryPicture].self, from: BridgeLibraryPictures(dir)) }
     }
 
-    public nonisolated func deletePicture(_ link: String, force: Bool) async throws {
+    public nonisolated func deletePictures(_ links: [String], unlink: Bool) async throws {
         let dir = repositoriesDir
-        try await Self.noteCall { try CoreReply.empty(BridgeNotePictureDelete(dir, link, force)) }
+        let json = String(decoding: try JSONEncoder().encode(links), as: UTF8.self)
+        try await Self.noteCall { try CoreReply.empty(BridgeNotePicturesDelete(dir, json, unlink)) }
     }
 
     private nonisolated static func noteCall<T: Sendable>(_ call: @escaping @Sendable () throws -> T) async throws -> T

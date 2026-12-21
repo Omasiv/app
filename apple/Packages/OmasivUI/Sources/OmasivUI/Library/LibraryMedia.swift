@@ -22,8 +22,9 @@ extension AppModel {
         return link
     }
 
-    func deleteLibraryPicture(_ link: String, force: Bool) async throws {
-        try await noteKeeper.deletePicture(link, force: force)
+    /// Deletes pictures in one commit. With `unlink`, the notes that use them lose their lines too (ADR 0171).
+    func deleteLibraryPictures(_ links: [String], unlink: Bool) async throws {
+        try await noteKeeper.deletePictures(links, unlink: unlink)
         await readLibraryPictures()
     }
 
@@ -82,7 +83,7 @@ struct LibraryPictureView: View {
     let link: String
     let onOpen: (LibraryPlace) -> Void
     let onClose: () -> Void
-    @State private var isDeleting = false
+    @State private var deleting: PicturesToDelete?
     @State private var problem: String?
 
     private var picture: LibraryPicture? { model.libraryPictures?.first { $0.link == link } }
@@ -112,24 +113,14 @@ struct LibraryPictureView: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Delete", systemImage: "trash", role: .destructive) { isDeleting = true }
-                    .disabled(picture == nil)
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    deleting = PicturesToDelete([link], in: model.libraryPictures)
+                }
+                .disabled(picture == nil)
             }
         }
-        .confirmationDialog(
-            isUsed ? "Delete a picture that notes use?" : "Delete this picture?", isPresented: $isDeleting,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) { Task { await delete() } }
-        } message: {
-            Text(
-                isUsed
-                    ? "The notes that use it will show nothing in its place. The picture stays in the Library's history."
-                    : "It stays in the Library's history.")
-        }
+        .confirmsDeletingPictures($deleting, model: model) { _ in onClose() } onFailed: { problem = $0 }
     }
-
-    private var isUsed: Bool { picture?.usedBy.isEmpty == false }
 
     @ViewBuilder
     private func uses(_ picture: LibraryPicture) -> some View {
@@ -144,15 +135,6 @@ struct LibraryPictureView: View {
                 }
                 .pillStyle()
             }
-        }
-    }
-
-    private func delete() async {
-        do {
-            try await model.deleteLibraryPicture(link, force: isUsed)
-            onClose()
-        } catch {
-            problem = (error as? OmasivError)?.message ?? error.localizedDescription
         }
     }
 
@@ -229,5 +211,95 @@ struct LibraryPictureChooser: View {
             }
         }
         .frame(maxHeight: .infinity)
+    }
+}
+
+/// Pictures about to be deleted, and how many of them notes use (ADR 0171).
+struct PicturesToDelete: Equatable {
+    let links: [String]
+    let usedCount: Int
+
+    init(_ links: [String], in pictures: [LibraryPicture]?) {
+        self.links = links
+        let used = Set((pictures ?? []).filter { !$0.usedBy.isEmpty }.map(\.link))
+        usedCount = links.filter(used.contains).count
+    }
+
+    var title: String {
+        switch (links.count, usedCount) {
+        case (1, 0): "Delete this picture?"
+        case (1, _): "Delete a picture that notes use?"
+        case (let n, 0): "Delete \(n) pictures?"
+        case (let n, let used): "Delete \(n) pictures? Notes use \(used) of them."
+        }
+    }
+
+    var message: String {
+        let kept = links.count == 1 ? "It stays" : "They stay"
+        return usedCount == 0
+            ? "\(kept) in the Library's history."
+            : "Their lines are taken out of the notes that use them. \(kept) in the Library's history."
+    }
+}
+
+extension View {
+    /// Asks before pictures are deleted, then deletes them in one commit, taking them out of the notes that use them.
+    func confirmsDeletingPictures(
+        _ pictures: Binding<PicturesToDelete?>, model: AppModel, onDeleted: @escaping ([String]) -> Void,
+        onFailed: @escaping (String) -> Void
+    ) -> some View {
+        confirmationDialog(
+            pictures.wrappedValue?.title ?? "",
+            isPresented: Binding(get: { pictures.wrappedValue != nil }, set: { if !$0 { pictures.wrappedValue = nil } }),
+            titleVisibility: .visible, presenting: pictures.wrappedValue
+        ) { found in
+            Button("Delete", role: .destructive) {
+                Task {
+                    do {
+                        try await model.deleteLibraryPictures(found.links, unlink: found.usedCount > 0)
+                        onDeleted(found.links)
+                    } catch {
+                        onFailed((error as? OmasivError)?.message ?? error.localizedDescription)
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { found in
+            Text(found.message)
+        }
+    }
+}
+
+/// Several picked pictures, shown as a stack as Finder does, with what deleting them would do (ADR 0171).
+struct PictureStack: View {
+    let model: AppModel
+    let links: [String]
+    let onDelete: () -> Void
+
+    private var usedCount: Int { PicturesToDelete(links, in: model.libraryPictures).usedCount }
+
+    var body: some View {
+        VStack(spacing: 20) {
+            ZStack {
+                ForEach(Array(links.prefix(3).enumerated().reversed()), id: \.element) { index, link in
+                    PictureThumb(store: model.notePictures, link: link)
+                        .frame(width: 180)
+                        .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+                        .rotationEffect(.degrees(Double(index) * 6 - 6))
+                        .offset(x: CGFloat(index) * 10 - 10)
+                }
+            }
+            .frame(height: 220)
+            .accessibilityHidden(true)
+            VStack(spacing: 4) {
+                Text("\(links.count) Pictures").font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
+                Text(usedCount == 0 ? "Not in any note" : "Notes use \(usedCount) of them")
+                    .font(.subheadline).foregroundStyle(Palette.muted)
+            }
+            Button("Delete \(links.count) Pictures", systemImage: "trash", role: .destructive, action: onDelete)
+                .pillStyle()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
     }
 }

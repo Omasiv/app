@@ -35,7 +35,12 @@ actor FakeNotes: NoteKeeper {
         pictures.keys.sorted().map { LibraryPicture(link: $0, added: "", usedBy: []) }
     }
 
-    func deletePicture(_ link: String, force: Bool) async throws { pictures[link] = nil }
+    private(set) var deleted: [([String], Bool)] = []
+
+    func deletePictures(_ links: [String], unlink: Bool) async throws {
+        deleted.append((links, unlink))
+        for link in links { pictures[link] = nil }
+    }
 
     func pictureFile(_ link: String) async throws -> URL {
         guard let data = pictures[link] else { throw OmasivError(code: "notFound", message: "no picture") }

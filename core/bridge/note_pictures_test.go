@@ -62,13 +62,22 @@ func TestLibraryPicturesOverTheBridge(t *testing.T) {
 	if len(list) != 1 || list[0].Link != link || list[0].Added == "" || len(list[0].UsedBy) != 1 || list[0].UsedBy[0].ID != n.ID {
 		t.Fatalf("list = %+v", list)
 	}
-	if r := NotePictureDelete(dir, link, false); r.Code != wire.CodeInUse {
+	links := `["` + link + `"]`
+	if r := NotePicturesDelete(dir, links, false); r.Code != wire.CodeInUse {
 		t.Fatalf("in use: %+v", r)
 	}
-	if r := NotePictureDelete(dir, link, true); r.Code != "" {
-		t.Fatalf("forced: %+v", r)
+	if r := NotePicturesDelete(dir, links, true); r.Code != "" {
+		t.Fatalf("unlinked: %+v", r)
 	}
-	if r := NotePictureDelete(dir, link, true); r.Code != "notFound" {
+	var after wire.Note
+	mustValue(t, NoteGet(dir, n.ID), &after)
+	if after.Body != "" {
+		t.Fatalf("body after unlink = %q", after.Body)
+	}
+	if r := NotePicturesDelete(dir, links, true); r.Code != "notFound" {
 		t.Fatalf("gone: %+v", r)
+	}
+	if r := NotePicturesDelete(dir, `not json`, false); r.Code != "invalid" {
+		t.Fatalf("bad links: %+v", r)
 	}
 }

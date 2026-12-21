@@ -81,9 +81,26 @@ struct LibraryMediaTests {
         let png = try picture(.png)
         let link = try #require(try await model.addLibraryPicture(png))
         #expect(model.libraryPictures?.map(\.link) == [link])
-        try await model.deleteLibraryPicture(link, force: false)
+        try await model.deleteLibraryPictures([link], unlink: false)
         #expect(model.libraryPictures?.isEmpty == true)
+        #expect(await notes.deleted.map(\.0) == [[link]])
         await #expect(throws: OmasivError.self) { _ = try await model.addLibraryPicture(Data("hello".utf8)) }
         #expect(AppModel.pictureURL(link).absoluteString == "omasiv-library:///notes/\(link)")
+    }
+}
+
+@Suite("Deleting pictures")
+struct PicturesToDeleteTests {
+    private let used = LibraryPicture(link: "pictures/a.png", added: "", usedBy: [LibraryPictureUse(id: "n", title: "Trip")])
+    private let spare = LibraryPicture(link: "pictures/b.png", added: "", usedBy: [])
+
+    @Test func theQuestionSaysWhenNotesLoseTheirLines() {
+        let one = PicturesToDelete([spare.link], in: [used, spare])
+        #expect(one.usedCount == 0 && one.title == "Delete this picture?")
+        #expect(one.message == "It stays in the Library's history.")
+        let both = PicturesToDelete([used.link, spare.link], in: [used, spare])
+        #expect(both.usedCount == 1 && both.title == "Delete 2 pictures? Notes use 1 of them.")
+        #expect(both.message.hasPrefix("Their lines are taken out of the notes"))
+        #expect(PicturesToDelete([used.link], in: [used]).title == "Delete a picture that notes use?")
     }
 }

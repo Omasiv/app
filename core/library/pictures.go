@@ -1,6 +1,7 @@
 package library
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -140,11 +141,19 @@ func ListPictures(ctx context.Context, r *repo.Repo) ([]Picture, error) {
 	return out, nil
 }
 
-// DeletePicture removes a picture from the Library. One that a note links to is ErrPictureInUse unless force is set; the
-// notes then keep a link to nothing.
-func DeletePicture(ctx context.Context, r *repo.Repo, link string, force bool, now time.Time) error {
-	if !pictureLink.MatchString(link) {
+// DeletePictures removes pictures from the Library in one commit (ADR 0171). Without unlink, a picture that a note links
+// to is ErrPictureInUse and nothing is deleted. With unlink, the notes' picture lines for them are taken out in the same
+// commit, and every other byte of those notes stays as it was.
+func DeletePictures(ctx context.Context, r *repo.Repo, links []string, unlink bool, now time.Time) error {
+	if len(links) == 0 {
 		return ErrPictureNotFound
+	}
+	names := map[string]bool{}
+	for _, link := range links {
+		if !pictureLink.MatchString(link) {
+			return ErrPictureNotFound
+		}
+		names[path.Base(link)] = true
 	}
 	writeMu.Lock()
 	defer writeMu.Unlock()
@@ -152,38 +161,117 @@ func DeletePicture(ctx context.Context, r *repo.Repo, link string, force bool, n
 	if err != nil {
 		return err
 	}
-	p := path.Join("notes", link)
-	if _, err := fs.Stat(root, p); err != nil {
-		return ErrPictureNotFound
-	}
-	if !force {
-		uses, err := pictureUses(ctx, r)
-		if err != nil {
-			return err
+	changes := []repo.Change{}
+	for name := range names {
+		p := path.Join(picturesDir, name)
+		if _, err := fs.Stat(root, p); err != nil {
+			return ErrPictureNotFound
 		}
-		if len(uses[path.Base(link)]) > 0 {
+		changes = append(changes, repo.Change{Path: p, Delete: true})
+	}
+	files, err := pictureFiles(ctx, r)
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		used := false
+		for _, m := range pictureUse.FindAllSubmatch(f.data, -1) {
+			used = used || names[string(m[1])]
+		}
+		if !used {
+			continue
+		}
+		if !unlink {
 			return ErrPictureInUse
 		}
-	}
-	return commit(r, []repo.Change{{Path: p, Delete: true}}, "Delete picture", now)
-}
-
-// pictureUses maps each picture's name to the notes, and the scratchpad, that link to it. A note that cannot be read
-// is an error, so a picture is never called unused when it may not be.
-func pictureUses(ctx context.Context, r *repo.Repo) (map[string][]PictureUse, error) {
-	out := map[string][]PictureUse{}
-	add := func(body []byte, use PictureUse) {
-		seen := map[string]bool{}
-		for _, m := range pictureUse.FindAllSubmatch(body, -1) {
-			name := string(m[1])
-			if !seen[name] {
-				seen[name] = true
-				out[name] = append(out[name], use)
-			}
+		if edited, ok := unlinkPictures(f.data, names); ok {
+			changes = append(changes, repo.Change{Path: f.path, Content: edited})
 		}
 	}
+	sort.Slice(changes, func(i, j int) bool { return changes[i].Path < changes[j].Path })
+	message := "Delete picture"
+	if len(names) > 1 {
+		message = fmt.Sprintf("Delete %d pictures", len(names))
+	}
+	return commit(r, changes, message, now)
+}
+
+// pictureLine is a picture written as Markdown, as a note or the scratchpad links to one: ![alt](pictures/<name>), with
+// notes/ before it in the scratchpad, and an optional title.
+var pictureLine = regexp.MustCompile(
+	`!\[[^\]\n]*\]\(<?(?:notes/)?pictures/([0-9a-f]{32}\.(?:jpg|png|gif|webp|avif))>?(?:[ \t]+"[^"\n]*")?\)`)
+
+// unlinkPictures takes the named pictures out of a note's text. A line left with nothing but spaces goes, and so does one
+// of the blank lines around it when both sides are blank, or the blank line before it at the end of the text, so that a
+// paragraph of its own leaves no gap. Every other line is kept byte for byte.
+func unlinkPictures(data []byte, names map[string]bool) ([]byte, bool) {
+	lines := bytes.SplitAfter(data, []byte("\n"))
+	blank := func(line []byte) bool { return len(bytes.TrimSpace(line)) == 0 }
+	out := make([]byte, 0, len(data))
+	lastBlank, lastBlankAt := true, -1
+	changed, skipBlank := false, false
+	isLast := func(i int) bool {
+		for _, rest := range lines[i+1:] {
+			if len(rest) > 0 {
+				return false
+			}
+		}
+		return true
+	}
+	for i, line := range lines {
+		if len(line) == 0 {
+			continue
+		}
+		if skipBlank && blank(line) {
+			skipBlank = false
+			continue
+		}
+		skipBlank = false
+		text := bytes.TrimRight(line, "\r\n")
+		ending := line[len(text):]
+		edited := pictureLine.ReplaceAllFunc(text, func(m []byte) []byte {
+			if names[string(pictureLine.FindSubmatch(m)[1])] {
+				return nil
+			}
+			return m
+		})
+		if bytes.Equal(edited, text) {
+			if blank(line) {
+				lastBlankAt = len(out)
+			}
+			out = append(out, line...)
+			lastBlank = blank(line)
+			continue
+		}
+		changed = true
+		if blank(edited) {
+			if lastBlank && lastBlankAt >= 0 && isLast(i) {
+				out = out[:lastBlankAt]
+			}
+			skipBlank = lastBlank
+			continue
+		}
+		out = append(append(out, edited...), ending...)
+		lastBlank = false
+	}
+	return out, changed
+}
+
+// noteFile is a note, or the scratchpad, as it is in the Library, with how a picture's list names it.
+type noteFile struct {
+	path string
+	data []byte
+	use  PictureUse
+}
+
+// pictureFiles reads every note and the scratchpad. A note that cannot be read is an error, so a picture is never called
+// unused when it may not be.
+func pictureFiles(ctx context.Context, r *repo.Repo) ([]noteFile, error) {
+	out := []noteFile{}
 	// Each note is read once, by the listing.
-	list, err := scanNotes(ctx, r, func(n NoteSummary, data []byte) { add(data, PictureUse{ID: n.ID, Title: n.Title}) })
+	list, err := scanNotes(ctx, r, func(n NoteSummary, data []byte) {
+		out = append(out, noteFile{path: path.Join("notes", n.ID+".md"), data: data, use: PictureUse{ID: n.ID, Title: n.Title}})
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -193,9 +281,29 @@ func pictureUses(ctx context.Context, r *repo.Repo) (map[string][]PictureUse, er
 	pad, err := r.FetchFile(ctx, ref, scratchpadPath)
 	switch {
 	case err == nil:
-		add(pad, PictureUse{Title: "Scratchpad"})
+		out = append(out, noteFile{path: scratchpadPath, data: pad, use: PictureUse{Title: "Scratchpad"}})
 	case repo.CodeOf(err) != repo.CodeNotFound:
 		return nil, err
+	}
+	return out, nil
+}
+
+// pictureUses maps each picture's name to the notes, and the scratchpad, that link to it.
+func pictureUses(ctx context.Context, r *repo.Repo) (map[string][]PictureUse, error) {
+	files, err := pictureFiles(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]PictureUse{}
+	for _, f := range files {
+		seen := map[string]bool{}
+		for _, m := range pictureUse.FindAllSubmatch(f.data, -1) {
+			name := string(m[1])
+			if !seen[name] {
+				seen[name] = true
+				out[name] = append(out[name], f.use)
+			}
+		}
 	}
 	return out, nil
 }

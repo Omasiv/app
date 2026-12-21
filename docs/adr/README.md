@@ -175,3 +175,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0168](0168-the-librarys-lists-are-in-the-sidebar.md) | The Library's lists are in the sidebar, and the phone starts with them | accepted | 2026-12-21 |
 | [0169](0169-sync-is-in-the-bar.md) | Syncing the Library and the Reader is a button in the bar | accepted | 2026-12-21 |
 | [0170](0170-pictures-can-be-pasted-and-dropped.md) | Pictures can be pasted and dropped into a note | accepted | 2026-12-21 |
+| [0171](0171-deleting-pictures-from-the-media-grid.md) | Pictures are deleted from the grid, several at once, and leave no broken links | accepted | 2026-12-21 |

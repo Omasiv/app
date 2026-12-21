@@ -54,6 +54,15 @@ struct LibraryView: View {
     @State private var deleting: SavedItemSummary?
     @State private var pictureSource: PictureSource?
     @State private var pictureProblem: String?
+    /// Pictures picked to be deleted together (ADR 0171). The Mac selects as Finder does, with Command and Shift; the
+    /// iPhone and the iPad have a Select button, as Photos does.
+    @State private var isSelectingPictures = false
+    /// Where a Shift-click range starts on the Mac.
+    @State private var pictureAnchor: String?
+    /// The grid takes the keys after a click, so that Escape, Delete and Command-A act on it.
+    @FocusState private var isGridFocused: Bool
+    @State private var selectedPictures: Set<String> = []
+    @State private var deletingPictures: PicturesToDelete?
     @State private var size = CGSize.zero
     /// Where the page starts in the window, for a split on the crease.
     @State private var minX: CGFloat = 0
@@ -90,16 +99,32 @@ struct LibraryView: View {
                 }
             }
             .onChange(of: listWidth, initial: true) { _, width in openPane?.lead = width ?? 0 }
-            .navigationTitle(section.title)
+            .navigationTitle(pageTitle)
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true ? listWidth : nil,
                 textEdge: PaneRow.textEdge(), showsButtons: status?.isSet == true
             ) {
-                Text(section.title)
+                Text(pageTitle)
             } buttons: {
-                RepositorySyncButton(model: model, kind: .library)
-                addButton
+                if isSelectingPictures {
+                    Button("Done", systemImage: "checkmark") { endSelecting() }
+                        .help("Done")
+                } else {
+                    RepositorySyncButton(model: model, kind: .library)
+                    if section == .media { mediaButtons }
+                    addButton
+                }
             }
+            #if os(iOS)
+                .toolbar {
+                    if isSelectingPictures {
+                        ToolbarItem(placement: .bottomBar) {
+                            Button("Delete", systemImage: "trash", role: .destructive) { deleteSelectedPictures() }
+                                .disabled(selectedPictures.isEmpty)
+                        }
+                    }
+                }
+            #endif
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { place in
@@ -112,6 +137,10 @@ struct LibraryView: View {
             .confirmsDeleting($deleting, model: model) { if open == .link($0) { open = nil } }
             .confirmsDeletingNote($deletingNote, model: model) { if open == .note($0) { open = nil } }
             .confirmsDeletingMap($deletingMap, model: model) { if open == .map($0) { open = nil } }
+            .confirmsDeletingPictures($deletingPictures, model: model) { links in
+                if case .picture(let link) = open, links.contains(link) { open = nil }
+                endSelecting()
+            } onFailed: { pictureProblem = $0 }
             .notePicturePicker(source: $pictureSource) { data in
                 Task {
                     do {
@@ -122,7 +151,7 @@ struct LibraryView: View {
                 }
             }
             .alert(
-                "The picture wasn't added",
+                "Something went wrong with the pictures",
                 isPresented: Binding(get: { pictureProblem != nil }, set: { if !$0 { pictureProblem = nil } })
             ) {
                 Button("OK", role: .cancel) {}
@@ -130,7 +159,21 @@ struct LibraryView: View {
                 Text(pictureProblem ?? "")
             }
             .task(id: section) { if section == .media { await model.readLibraryPictures() } }
+            #if os(macOS)
+                // The Mac's selection and the open picture are one: opening something else, or closing it, clears it.
+                .onChange(of: open) { _, now in
+                    if case .picture(let link) = now {
+                        if !selectedPictures.contains(link) { selectedPictures = [link] }
+                    } else if now != nil || selectedPictures.count == 1 {
+                        selectedPictures = []
+                    }
+                }
+            #endif
+            .onChange(of: model.libraryPictures?.map(\.link)) { _, links in
+                selectedPictures.formIntersection(links ?? [])
+            }
             .onChange(of: section) {
+                endSelecting()
                 words = ""
                 open = nil
             }
@@ -176,7 +219,10 @@ struct LibraryView: View {
             }
         } secondary: {
             Group {
-                if let open {
+                if section == .media, selectedPictures.count > 1 {
+                    PictureStack(
+                        model: model, links: Array(selectedPictures).sorted(), onDelete: deleteSelectedPictures)
+                } else if let open {
                     detail(open, in: $open)
                 } else {
                     ContentUnavailableView(
@@ -239,20 +285,55 @@ struct LibraryView: View {
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
                     ForEach(all, id: \.link) { picture in
+                        let isPicked = selectedPictures.contains(picture.link)
                         Button {
-                            open = .picture(picture.link)
+                            tapPicture(picture.link, in: all)
                         } label: {
                             PictureThumb(store: model.notePictures, link: picture.link, isUnused: picture.usedBy.isEmpty)
                                 .overlay {
-                                    if open == .picture(picture.link) {
-                                        RoundedRectangle(cornerRadius: 10).stroke(Palette.text, lineWidth: 2)
+                                    if isPicked || (selectedPictures.isEmpty && open == .picture(picture.link)) {
+                                        RoundedRectangle(cornerRadius: 10).stroke(Palette.accent, lineWidth: 3)
+                                    }
+                                }
+                                .overlay(alignment: .bottomTrailing) {
+                                    if isSelectingPictures {
+                                        Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
+                                            .font(.title3)
+                                            .symbolRenderingMode(.palette)
+                                            .foregroundStyle(.white, isPicked ? Palette.accent : .black.opacity(0.35))
+                                            .padding(6)
                                     }
                                 }
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            if !isSelectingPictures {
+                                // On a picked picture it acts on all the picked ones, as Finder does.
+                                let links = isPicked && selectedPictures.count > 1 ? Array(selectedPictures).sorted() : [picture.link]
+                                Button(
+                                    links.count > 1 ? "Delete \(links.count) Pictures" : "Delete", systemImage: "trash",
+                                    role: .destructive
+                                ) {
+                                    deletingPictures = PicturesToDelete(links, in: all)
+                                }
+                            }
+                        }
                         .accessibilityLabel(LibraryPictureView.describe(picture))
+                        .accessibilityAddTraits(isPicked ? .isSelected : [])
                     }
                 }
+                #if os(macOS)
+                    // A click on the space around the pictures clears the selection, as in Finder.
+                    .frame(maxWidth: .infinity, minHeight: max(0, size.height - 160), alignment: .top)
+                    .contentShape(Rectangle())
+                    .onTapGesture { selectPictures([]) }
+                    .focusable()
+                    .focused($isGridFocused)
+                    .focusEffectDisabled()
+                    .onDeleteCommand { deleteSelectedPictures() }
+                    .onCommand(#selector(NSResponder.selectAll(_:))) { selectPictures(Set(all.map(\.link))) }
+                    .onExitCommand { selectPictures([]) }
+                #endif
                 .listRowInsets(PaneRow.insets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -260,6 +341,84 @@ struct LibraryView: View {
         } else {
             ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
         }
+    }
+
+    private var unusedPictures: [String] {
+        (model.libraryPictures ?? []).filter(\.usedBy.isEmpty).map(\.link)
+    }
+
+    private var pageTitle: String {
+        isSelectingPictures
+            ? (selectedPictures.isEmpty ? "Select Pictures" : "\(selectedPictures.count) Selected") : section.title
+    }
+
+    /// The Mac selects with clicks; the iPhone and the iPad have Select. Both have a menu to delete unused pictures.
+    @ViewBuilder
+    private var mediaButtons: some View {
+        Menu {
+            Button("Delete Unused Pictures", systemImage: "trash", role: .destructive) {
+                deletingPictures = PicturesToDelete(unusedPictures, in: model.libraryPictures)
+            }
+            .disabled(unusedPictures.isEmpty)
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .help("More")
+        #if os(iOS)
+            Button("Select") {
+                selectedPictures = []
+                isSelectingPictures = true
+            }
+            .disabled(model.libraryPictures?.isEmpty != false)
+        #endif
+    }
+
+    /// A tap picks a picture while selecting. On the Mac, Command adds or takes one away and Shift picks a run, as in
+    /// Finder; a plain click picks one and opens it.
+    private func tapPicture(_ link: String, in all: [LibraryPicture]) {
+        if isSelectingPictures {
+            if selectedPictures.contains(link) { selectedPictures.remove(link) } else { selectedPictures.insert(link) }
+            return
+        }
+        #if os(macOS)
+            isGridFocused = true
+            let keys = NSEvent.modifierFlags
+            var picked = selectedPictures
+            if keys.contains(.command) {
+                if picked.contains(link) { picked.remove(link) } else { picked.insert(link) }
+                pictureAnchor = link
+            } else if keys.contains(.shift), let anchor = pictureAnchor,
+                let from = all.firstIndex(where: { $0.link == anchor }), let to = all.firstIndex(where: { $0.link == link })
+            {
+                picked = Set(all[min(from, to)...max(from, to)].map(\.link))
+            } else {
+                picked = [link]
+                pictureAnchor = link
+            }
+            selectPictures(picked)
+        #else
+            open = .picture(link)
+        #endif
+    }
+
+    /// One picked picture is open; several show as a stack; none shows nothing.
+    private func selectPictures(_ picked: Set<String>) {
+        selectedPictures = picked
+        if picked.isEmpty { pictureAnchor = nil }
+        open = picked.count == 1 ? .picture(picked.first!) : nil
+    }
+
+    private func deleteSelectedPictures() {
+        let links = selectedPictures
+        guard !links.isEmpty else { return }
+        deletingPictures = PicturesToDelete(Array(links).sorted(), in: model.libraryPictures)
+    }
+
+    private func endSelecting() {
+        isSelectingPictures = false
+        selectedPictures = []
+        pictureAnchor = nil
     }
 
     private var searchPrompt: String { "Search \(section.rawValue)" }

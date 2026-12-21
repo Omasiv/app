@@ -2,7 +2,9 @@ package bridge
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path"
 	"path/filepath"
@@ -99,13 +101,18 @@ func LibraryPictures(dataDir string) *Reply {
 	return &Reply{Value: encode(out)}
 }
 
-// NotePictureDelete removes a picture from the Library. One that a note links to is "inUse" unless force is set.
-func NotePictureDelete(dataDir, link string, force bool) *Reply {
+// NotePicturesDelete removes pictures from the Library in one commit (ADR 0171). linksJSON is a JSON array of links. A
+// picture that a note links to is "inUse" unless unlink is set, which takes its lines out of the notes in the same commit.
+func NotePicturesDelete(dataDir, linksJSON string, unlink bool) *Reply {
+	var links []string
+	if err := json.Unmarshal([]byte(linksJSON), &links); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("bridge: the pictures to delete: %w", err)})
+	}
 	r, err := library.Open(dataDir, repo.Options{})
 	if err != nil {
 		return failureReply(err)
 	}
-	if err := library.DeletePicture(context.Background(), r, link, force, time.Now()); err != nil {
+	if err := library.DeletePictures(context.Background(), r, links, unlink, time.Now()); err != nil {
 		return failureReply(err)
 	}
 	return &Reply{}
