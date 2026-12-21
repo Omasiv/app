@@ -32,7 +32,7 @@ Start with `docs/README.md`. Read `docs/philosophy.md` ("File over App"): every 
 | `core/maps/`, `core/overview/`, `core/search/`, `core/sitecopy/` | Maps, site overview, search and site copy |
 | `core/internal/testgit` | In-process smart-HTTP git server for tests; `core/internal/fakepds` is an in-process atproto PDS |
 | `core/cmd/gen-swift` | Generates Swift from `core/wire`; `pnpm core:gen` regenerates `apple/Packages/OmasivKit/Sources/OmasivKit/Generated/Models.swift` |
-| `apple/` | Native Swift shell. The Xcode project and most of `apple/MyApp/` are not yet tracked; see section 5 |
+| `apple/` | Native Swift shell: the Xcode project, the app target in `apple/MyApp/`, and the packages in `apple/Packages/`; see section 6 |
 | `docs/` | Philosophy, ADRs, design notes, guides and milestone plans |
 | `spec/`, `site/`, `brand/` | The schema and fixture sites, the Astro site, and the brand pack |
 
@@ -75,7 +75,7 @@ Toolchain: Go 1.26.1 (see `go.work`), pnpm, golangci-lint, Xcode for the Swift s
 
 - Work on `dev`. Never touch `main`. Never force-push.
 - Commit only when the user says "commit this" or "commit". Stage by explicit path, never `git add -A`.
-- Never stage or commit the user's untracked files: `apple/apple.xcodeproj/`. Leave them as they are. `apple/MyApp/`, `apple/Omasiv-Info.plist` and `go.work.sum` are not secrets and belong with the code: commit them with the change that needs them.
+- `apple/apple.xcodeproj/`, `apple/MyApp/`, `apple/Omasiv-Info.plist` and `go.work.sum` are not secrets and belong with the code: commit them with the change that needs them, staged by path like any other file.
 - Push only when asked.
 - Subjects are Conventional Commits, scoped, imperative: `feat(reader): subscriptions live in the Reader repository (ADR 0077)`. Name the ADR in the subject when there is one.
 - "Build X" or "start on X" means: build it, run the checks, write the ADR and its index row, and leave the work uncommitted for the user to review.
