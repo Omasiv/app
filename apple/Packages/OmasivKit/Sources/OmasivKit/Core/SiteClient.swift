@@ -182,6 +182,34 @@ public actor SiteClient {
         }.value
     }
 
+    /// The collections with their fields, as the schema declares them (ADR 0179).
+    public func definitions(_ site: Site) async throws -> [CollectionDefinition] {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                [CollectionDefinition].self,
+                from: BridgeCollectionDefinitions(dir, site.branch, site.prefix, user, token))
+        }.value
+    }
+
+    /// Saves an edit to an entry in its draft: a local commit, nothing pushed (ADR 0044, 0179). `base` is the entry's
+    /// base as opened, or the last save's `rev`. `fieldsJSON` is an object of changed fields; a nil body is unchanged.
+    public func saveEntry(
+        _ site: Site, collection: String, path: String, base: String, fieldsJSON: String, body: String?,
+        author: (name: String, email: String)
+    ) async throws -> Saved {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeSaveEntry(
+                    dir, site.branch, site.prefix, user, token, collection, path, base, fieldsJSON, "", body ?? "",
+                    body != nil, author.name, author.email))
+        }.value
+    }
+
     /// Finds entries whose title, text or tags have the words, with drafts applied (ADR 0178).
     public func search(_ site: Site, text: String, limit: Int = 0) async throws -> SearchPage {
         let (user, token) = try await auth(for: site)

@@ -1,0 +1,76 @@
+import Foundation
+import OmasivKit
+import Testing
+
+@testable import OmasivUI
+
+@Suite("A post's fields")
+struct PostFieldTests {
+    @Test func datesAndWordsRoundTrip() {
+        let day = PostField.date("2026-03-04")!
+        #expect(PostField.dateValue(day, type: "date") == "2026-03-04")
+        #expect(PostField.dateValue(PostField.date("2026-03-04T10:20:00Z")!, type: "datetime") == "2026-03-04T10:20:00Z")
+        #expect(PostField.words(["a", "b"]) == "a, b")
+        #expect(PostField.wordsValue(" a, ,b ,") == ["a", "b"])
+    }
+
+    @Test func theInspectorListsTheFieldsItShould() {
+        let fields = [
+            FieldDefinition(name: "title", type: "string"), FieldDefinition(name: "body", type: "markdown"),
+            FieldDefinition(name: "tags", type: "list", of: "string"), FieldDefinition(name: "cover", type: "image"),
+        ]
+        #expect(PostField.listed(fields).map(\.name) == ["tags", "cover"])
+        #expect(PostField.isEditable(fields[2]) && !PostField.isEditable(fields[3]))
+    }
+}
+
+@Suite("A post's draft")
+@MainActor
+struct PostDraftTests {
+    private final class Calls: @unchecked Sendable {
+        var all: [(base: String, fields: String, body: String?)] = []
+        var refuse = false
+    }
+
+    private func draft(_ calls: Calls) -> PostDraft {
+        let entry = Entry(
+            ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", fieldsJSON: #"{"title":"Owning"}"#,
+            keys: ["title"], body: "Hello.", format: "md", source: "published", base: "b0", readOnly: false,
+            readOnlyReason: "", pending: "")
+        return PostDraft(entry: entry, fields: [FieldDefinition(name: "title", type: "string")]) { base, fields, body in
+            if calls.refuse { throw OmasivError(code: "entryConflict", message: "changed") }
+            calls.all.append((base, fields, body))
+            return Saved(draft: "d", rev: "b\(calls.all.count)", changed: true)
+        }
+    }
+
+    @Test func aNewTitleGoesToTheFieldAndTheBodyIsSentOnlyWhenItChanged() async {
+        let calls = Calls()
+        let post = draft(calls)
+        #expect(post.title == "Owning" && post.text == "Hello." && post.state == .saved)
+        post.title = "Owning again"
+        #expect(post.state == .unsaved)
+        await post.flush()
+        #expect(post.state == .saved && post.savedAt != nil)
+        post.text = "Hello, world."
+        await post.flush()
+        #expect(calls.all.count == 2)
+        #expect(calls.all[0].base == "b0" && calls.all[0].fields == #"{"title":"Owning again"}"# && calls.all[0].body == nil)
+        #expect(calls.all[1].base == "b1" && calls.all[1].fields == "" && calls.all[1].body == "Hello, world.")
+        await post.flush()
+        #expect(calls.all.count == 2)
+    }
+
+    @Test func aRefusedSaveStopsSaving() async {
+        let calls = Calls()
+        calls.refuse = true
+        let post = draft(calls)
+        post.set("title", "X")
+        await post.flush()
+        guard case .refused = post.state else { Issue.record("not refused"); return }
+        calls.refuse = false
+        post.text = "More."
+        await post.flush()
+        #expect(calls.all.isEmpty)
+    }
+}

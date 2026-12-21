@@ -183,3 +183,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0176](0176-the-site-lists-buttons-are-in-the-open-duos-rail.md) | The site list's buttons are in the open Duo's rail too | accepted | 2026-12-21 |
 | [0177](0177-a-site-shows-fetch-only-when-there-is-something-to-fetch.md) | A site shows Fetch only when there is something to fetch | accepted | 2026-12-21 |
 | [0178](0178-a-collection-is-a-list-to-search-sort-and-open.md) | A site's collection is a list to search, sort, filter and open | accepted | 2026-12-21 |
+| [0179](0179-a-post-is-edited-in-place-and-saved-to-its-draft.md) | A post is edited in place, saved to its draft as it is typed, with its fields in an inspector | accepted | 2026-12-21 |

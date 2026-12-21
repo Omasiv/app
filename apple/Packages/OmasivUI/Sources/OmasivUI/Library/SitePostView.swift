@@ -2,7 +2,8 @@ import OmasivEditor
 import OmasivKit
 import SwiftUI
 
-/// A post of one of the user's sites, opened from a map: its title, date and text, to read (ADR 0172).
+/// A post of one of the user's sites: its text in the editor, its title as the first heading and its fields in an
+/// inspector, saved to its draft as they change (ADR 0172, 0179). A post the core keeps read-only is only read.
 struct SitePostView: View {
     let model: AppModel
     let siteID: String
@@ -10,16 +11,40 @@ struct SitePostView: View {
     let address: String
 
     @State private var entry: Entry?
+    @State private var draft: PostDraft?
     @State private var problem: String?
+    @State private var showsFields = false
+    @State private var editor = MarkdownEditorController()
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     private var site: Site? { model.sites.first { $0.id.uuidString == siteID } }
     private var web: URL? { SavedRow.webURL(address) }
 
     var body: some View {
         Group {
-            if let entry {
-                // The title is the text's first heading, where editing will change it in place (ADR 0178).
+            if let draft {
+                VStack(alignment: .leading, spacing: 0) {
+                    if draft.title != nil { titleField(draft) }
+                    MarkdownEditor(
+                        text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
+                        theme: .app(model.appearance, size: typeSize), controller: editor,
+                        bar: [.mac, .iPad].contains(layoutTarget) ? .top : .keyboard)
+                    .modifier(SoftEdges())
+                }
+                .inspector(isPresented: $showsFields) {
+                    PostFieldsView(draft: draft).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) { status(draft) }
+                .onDisappear { Task { await draft.flush() } }
+                // Leaving the app saves what is waiting, so nothing typed is lost if it is closed.
+                .onChange(of: scenePhase) { _, phase in
+                    if phase != .active { Task { await draft.flush() } }
+                }
+            } else if let entry {
+                // A read-only post: the title is the text's first heading (ADR 0178).
                 NotePreview(
                     note: NoteContent(body: Self.withTitle(entry)), isScratchpad: false,
                     reading: model.appearance.reading, onOpen: { _ in })
@@ -39,6 +64,13 @@ struct SitePostView: View {
             .toolbarBackground(.automatic, for: .navigationBar)
         #endif
         .toolbar {
+            if let draft {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
+                        .help("Fields")
+                        .disabled(draft.fields.isEmpty)
+                }
+            }
             if let web {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Open on the Web", systemImage: "safari") { openURL(web) }.help("Open on the Web")
@@ -61,10 +93,67 @@ struct SitePostView: View {
             return
         }
         do {
-            entry = try await model.client.entry(site, path: path)
+            let entry = try await model.client.entry(site, path: path)
+            self.entry = entry
+            guard !entry.readOnly, entry.pending != "delete" else { return }
+            let fields = (try? await model.client.definitions(site))?.first { $0.name == entry.ref.collection }?.fields ?? []
+            let author = author(of: site)
+            let client = model.client
+            draft = PostDraft(entry: entry, fields: fields) { base, fieldsJSON, body in
+                try await client.saveEntry(
+                    site, collection: entry.ref.collection, path: entry.ref.path, base: base, fieldsJSON: fieldsJSON,
+                    body: body, author: author)
+            }
         } catch {
             problem = AppModel.describe(error)
         }
+    }
+
+    /// The title field, above the text as a note's is (ADR 0179).
+    private func titleField(_ draft: PostDraft) -> some View {
+        TextField(
+            "Title", text: Binding(get: { draft.title ?? "" }, set: { draft.title = $0 }),
+            prompt: Text("Untitled").foregroundStyle(.secondary)
+        )
+        .labelsHidden()
+        .textFieldStyle(.plain)
+        .font(.title.weight(.bold))
+        .foregroundStyle(Palette.text)
+        .submitLabel(.next)
+        .onSubmit { editor.focus() }
+        .padding(.horizontal, MarkdownEditor.sideMargin)
+        .padding(.top, 12)
+        .frame(maxWidth: model.appearance.reading.width.points + 2 * MarkdownEditor.sideMargin, alignment: .leading)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Whether the edits are in the draft yet, at the foot of the page.
+    private func status(_ draft: PostDraft) -> some View {
+        Group {
+            switch draft.state {
+            case .unsaved: Text("Not saved yet")
+            case .saving: Text("Saving…")
+            case .saved:
+                if let at = draft.savedAt {
+                    Text("Saved to the draft at \(at.formatted(date: .omitted, time: .shortened))")
+                } else {
+                    Text(draft.entry.source == "draft" ? "Draft" : "Published")
+                }
+            case .refused(let why): Text(why).foregroundStyle(Palette.red)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(Palette.muted)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 6)
+    }
+
+    /// Who a change is by: the site's account's author, else its username (ADR 0179).
+    private func author(of site: Site) -> (name: String, email: String) {
+        let account = model.accounts.first { $0.id == site.accountID }
+        let name = account?.authorName.trimmed ?? ""
+        return (name.isEmpty ? (account?.username ?? "") : name, account?.authorEmail.trimmed ?? "")
     }
 
     /// The post's title field, or its slug.

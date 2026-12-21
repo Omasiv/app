@@ -1,0 +1,156 @@
+import Foundation
+import OmasivKit
+import Observation
+
+/// A field's value as the inspector edits it, and as JSON for the core.
+enum PostField {
+    private static let day: Date.ISO8601FormatStyle = .init(timeZone: .gmt).year().month().day()
+
+    /// A date or date-time field's value, from either form a site writes.
+    static func date(_ value: Any?) -> Date? {
+        guard let text = value as? String else { return nil }
+        return EntryRow.date(text)
+    }
+
+    /// A date written back as the field's type writes it: the day alone, or the whole time.
+    static func dateValue(_ date: Date, type: String) -> String {
+        type == "date" ? date.formatted(day) : date.formatted(.iso8601)
+    }
+
+    /// A list of words as one line, and back.
+    static func words(_ value: Any?) -> String {
+        ((value as? [Any]) ?? []).map { "\($0)" }.joined(separator: ", ")
+    }
+
+    static func wordsValue(_ line: String) -> [String] {
+        line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// Whether the inspector edits a field of this kind. The title is edited as the text's heading instead.
+    static func isEditable(_ field: FieldDefinition) -> Bool {
+        switch field.type {
+        case "string", "text", "number", "boolean", "date", "datetime", "select": return true
+        case "list": return field.of.isEmpty || field.of == "string"
+        default: return false
+        }
+    }
+
+    /// The fields the inspector lists: not the body, and not the title, which has its own field above the text.
+    static func listed(_ fields: [FieldDefinition]) -> [FieldDefinition] {
+        fields.filter { !($0.name == "body" && $0.type == "markdown") && $0.name != "title" }
+    }
+}
+
+/// A post open for editing: its text and fields, saved to its draft a moment after each change (ADR 0179).
+@MainActor @Observable
+final class PostDraft {
+    enum State: Equatable {
+        case saved
+        /// A change is waiting for the pause before it is saved.
+        case unsaved
+        case saving
+        /// The core refused a save; nothing more is saved until the post is opened again.
+        case refused(String)
+    }
+
+    let entry: Entry
+    let fields: [FieldDefinition]
+    private(set) var state = State.saved
+    /// When the last save went in, for the status line.
+    private(set) var savedAt: Date?
+    /// The title field's value; nil when the collection has no title field.
+    var title: String? {
+        didSet { if title != oldValue { schedule() } }
+    }
+    /// The body as the editor shows it.
+    var text: String {
+        didSet { if text != oldValue { schedule() } }
+    }
+    /// The field values, changed ones included.
+    private(set) var values: [String: Any]
+
+    private var base: String
+    private var savedTitle: String?
+    private var savedBody: String
+    private var changed: [String: Any] = [:]
+    private var pending: Task<Void, Never>?
+    private let save: (_ base: String, _ fieldsJSON: String, _ body: String?) async throws -> Saved
+
+    init(
+        entry: Entry, fields: [FieldDefinition],
+        save: @escaping (_ base: String, _ fieldsJSON: String, _ body: String?) async throws -> Saved
+    ) {
+        self.entry = entry
+        self.fields = fields
+        self.save = save
+        let values =
+            (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
+        self.values = values
+        let title = fields.contains { $0.name == "title" } ? (values["title"] as? String ?? "") : nil
+        self.title = title
+        text = entry.body
+        savedTitle = title
+        savedBody = entry.body
+        base = entry.base
+    }
+
+    func set(_ name: String, _ value: Any?) {
+        values[name] = value
+        changed[name] = value ?? NSNull()
+        schedule()
+    }
+
+    /// Saves what is waiting now, as when the post is closed.
+    func flush() async {
+        pending?.cancel()
+        await saveNow()
+    }
+
+    /// Saves a moment after the last change. A refused draft saves nothing more.
+    private func schedule() {
+        if case .refused = state { return }
+        if state == .saved { state = .unsaved }
+        pending?.cancel()
+        pending = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled else { return }
+            await self?.saveNow()
+        }
+    }
+
+    private var isSaving = false
+
+    /// Sends what changed since the last save. Changes made while it runs wait for the next one.
+    private func saveNow() async {
+        if case .refused = state { return }
+        if isSaving { return schedule() }
+        var fields = changed
+        if let title, title != savedTitle { fields["title"] = title }
+        let newBody = text != savedBody ? text : nil
+        guard !fields.isEmpty || newBody != nil else {
+            if state == .unsaved { state = .saved }
+            return
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]),
+            let json = String(data: data, encoding: .utf8)
+        else { return }
+        changed = [:]
+        isSaving = true
+        state = .saving
+        defer { isSaving = false }
+        do {
+            let saved = try await save(base, fields.isEmpty ? "" : json, newBody)
+            if !saved.rev.isEmpty { base = saved.rev }
+            if let title = fields["title"] as? String { savedTitle = title }
+            if let newBody { savedBody = newBody }
+            savedAt = Date()
+            state = .saved
+        } catch {
+            state = .refused(
+                (error as? OmasivError)?.code == "entryConflict"
+                    ? "This post changed elsewhere since it was opened. Open it again to keep editing."
+                    : AppModel.describe(error))
+        }
+    }
+
+}
