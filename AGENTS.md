@@ -61,7 +61,7 @@ Toolchain: Go 1.26.1 (see `go.work`), pnpm, golangci-lint, Xcode for the Swift s
 ## 5. Hard rules
 
 1. **Keep `core/` cgo-free and OS-free.** Anything that needs the OS becomes an interface in core, implemented by the shell (ADR 0011).
-2. **Git is the sync layer** (ADR 0003). Work is written as local commits, and the network is touched only by an explicit sync or push. Always fetch and compare before pushing; don't rely on push errors.
+2. **Git is the sync layer** (ADR 0003). Work is written as local commits, and the network is touched only by an explicit sync or push, or by the incoming check, which lists the remote's refs to see whether another device sent changes and fetches nothing (ADR 0169). Always fetch and compare before pushing; don't rely on push errors.
 3. **Worktree-less git.** Read from the object database and write commits by building trees. Don't add code paths that need a checked-out worktree.
 4. **Never mangle user files.** Edits to user content change only what they must. Unchanged files stay byte-identical, with a golden test for each format change.
 5. **Secrets stay in the shell.** The core never stores tokens, keys, app secrets or sessions; the shell keeps them in its own secret store (ADR 0011). Each call receives what it needs from the shell (the bridge takes username and token per call). Never write them to git config, logs, fixtures or test output. Never commit `.p8`, `.env` or `Brand/`.
