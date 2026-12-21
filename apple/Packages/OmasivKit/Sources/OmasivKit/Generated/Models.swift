@@ -335,11 +335,13 @@ public struct ExploreFeed: Codable, Equatable, Sendable {
     public let url: String
     public let title: String
     public let folder: String
+    public let kind: String
 
-    public init(url: String, title: String, folder: String) {
+    public init(url: String, title: String, folder: String, kind: String) {
         self.url = url
         self.title = title
         self.folder = folder
+        self.kind = kind
     }
 }
 

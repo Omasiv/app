@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"time"
@@ -55,7 +56,7 @@ func ExploreList(dataDir, sourceID string, refresh bool) *Reply {
 	out := wire.ExploreList{Source: exploreSourceWire(src), Feeds: []wire.ExploreFeed{},
 		FetchedAt: l.FetchedAt.UTC().Format(time.RFC3339), Stale: l.Stale}
 	for _, f := range l.Feeds {
-		out.Feeds = append(out.Feeds, wire.ExploreFeed{URL: f.URL, Title: f.Title, Folder: f.Folder})
+		out.Feeds = append(out.Feeds, wire.ExploreFeed{URL: f.URL, Title: f.Title, Folder: f.Folder, Kind: string(reader.KindFeed)})
 	}
 	return &Reply{Value: encode(out)}
 }
@@ -76,8 +77,8 @@ func ExploreDirectory(cursor string) *Reply {
 	return &Reply{Value: encode(out)}
 }
 
-// ExploreFollow subscribes to the feeds in feedsJSON (a JSON array of {url, title, folder}) in the Reader repository,
-// without fetching them. folder groups them when it is not "". Feeds already followed are skipped; the reply says how many
+// ExploreFollow subscribes to the feeds in feedsJSON (a JSON array of {url, title, folder, kind}) in the Reader repository,
+// without fetching them. kind is "feed" ("" too) or "standard-site" (ADR 0159); any other kind is "invalid". folder groups them when it is not "". Feeds already followed are skipped; the reply says how many
 // were added. An address the Reader rejects is "invalid" and nothing is changed.
 func ExploreFollow(dataDir, feedsJSON, folder string) *Reply {
 	var in []wire.ExploreFeed
@@ -86,7 +87,11 @@ func ExploreFollow(dataDir, feedsJSON, folder string) *Reply {
 	}
 	feeds := make([]reader.Source, 0, len(in))
 	for _, f := range in {
-		s := reader.NewSource(reader.KindFeed, f.URL, f.Title)
+		kind, err := exploreKind(f.Kind)
+		if err != nil {
+			return failureReply(err)
+		}
+		s := reader.NewSource(kind, f.URL, f.Title)
 		s.Folder = f.Folder
 		feeds = append(feeds, s)
 	}
@@ -104,6 +109,17 @@ func ExploreFollow(dataDir, feedsJSON, folder string) *Reply {
 		return failureReply(err)
 	}
 	return &Reply{Value: encode(wire.ExploreFollowed{Added: added})}
+}
+
+// exploreKind is the kind of source a followed item is. A list holds web feeds and the directory publications.
+func exploreKind(kind string) (reader.Kind, error) {
+	switch reader.Kind(kind) {
+	case "", reader.KindFeed:
+		return reader.KindFeed, nil
+	case reader.KindStandard:
+		return reader.KindStandard, nil
+	}
+	return "", &repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("explore: a list can't follow a %q", kind)}
 }
 
 var errExploreUnknown = errors.New("explore: no list has that id")

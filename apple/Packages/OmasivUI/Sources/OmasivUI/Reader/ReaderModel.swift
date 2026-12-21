@@ -283,9 +283,10 @@ final class ReaderModel {
         return added.id
     }
 
-    /// Follows feeds from a curated list, and gets their posts.
+    /// Follows feeds from a curated list or the directory, and gets their posts.
     func follow(_ feeds: [ExploreFeed], folder: String) async throws {
-        try await keeper.followFeeds(feeds.map { ExploreFeed(url: $0.url, title: $0.title, folder: folder) })
+        try await keeper.followFeeds(
+            feeds.map { ExploreFeed(url: $0.url, title: $0.title, folder: folder, kind: $0.kind) })
         await read(keepingRead: true)
         Task { await refresh([], keepingRead: true) }
     }

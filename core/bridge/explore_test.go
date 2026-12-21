@@ -147,3 +147,39 @@ func TestExploreFollowAddsThroughTheReaderRepository(t *testing.T) {
 		t.Fatalf("a refused follow changed subscriptions: %d", len(srcs))
 	}
 }
+
+func TestExploreFollowTakesADirectoryPublication(t *testing.T) {
+	dataDir := t.TempDir()
+	mustValue(t, ReaderRepoCreate(dataDir), &wire.ReaderRepo{})
+
+	const pub = "at://did:plc:abc/site.standard.publication/self"
+	items, _ := json.Marshal([]wire.ExploreFeed{
+		{URL: pub, Title: "Listed", Kind: "standard-site"},
+		{URL: "https://a.example/feed", Title: "A"},
+	})
+	var f wire.ExploreFollowed
+	mustValue(t, ExploreFollow(dataDir, string(items), "Standard.site"), &f)
+	if f.Added != 2 {
+		t.Fatalf("added = %d", f.Added)
+	}
+	var srcs []wire.ReaderSource
+	mustValue(t, ReaderSources(dataDir), &srcs)
+	kinds := map[string]string{}
+	for _, s := range srcs {
+		kinds[s.URL] = s.Kind
+	}
+	if kinds[pub] != "standard-site" || kinds["https://a.example/feed"] != "feed" {
+		t.Fatalf("kinds = %v", kinds)
+	}
+
+	for _, kind := range []string{"bluesky", "bluesky-following", "nonsense"} {
+		bad, _ := json.Marshal([]wire.ExploreFeed{{URL: "at://did:plc:xyz", Title: "X", Kind: kind}})
+		if r := ExploreFollow(dataDir, string(bad), ""); r.Code != "invalid" {
+			t.Fatalf("kind %q: code = %q", kind, r.Code)
+		}
+	}
+	mustValue(t, ReaderSources(dataDir), &srcs)
+	if len(srcs) != 2 {
+		t.Fatalf("a refused follow changed subscriptions: %d", len(srcs))
+	}
+}

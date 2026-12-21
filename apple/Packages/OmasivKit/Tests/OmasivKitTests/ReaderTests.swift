@@ -48,7 +48,7 @@ struct ReaderTests {
         #expect(try await client.followMoves([added.id]) == [added.id], "it has not moved")
         await #expect { try await client.importFeeds("hello") } throws: { ($0 as? OmasivError)?.code == "invalid" }
         let news = try await client.feedList("hacker-news").feeds.map {
-            ExploreFeed(url: $0.url, title: $0.title, folder: "News")
+            ExploreFeed(url: $0.url, title: $0.title, folder: "News", kind: $0.kind)
         }
         try await client.followFeeds(news)
         #expect(try await client.feeds().filter { $0.folder == "News" }.map(\.url) == news.map(\.url))

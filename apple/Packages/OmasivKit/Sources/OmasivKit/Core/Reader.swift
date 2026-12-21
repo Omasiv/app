@@ -32,6 +32,8 @@ public protocol ReaderKeeper: Sendable {
     func feedLists() async throws -> [ExploreSource]
     /// A curated list's feeds, from the network or a copy of the last day.
     func feedList(_ id: String) async throws -> ExploreList
+    /// One page of the Standard.site directory (ADR 0159). cursor "" is the first; the page's cursor is "" at the end.
+    func directoryPage(_ cursor: String) async throws -> ExplorePage
     /// Follows several feeds, each in its folder. Those that are followed already stay as they are.
     func followFeeds(_ feeds: [ExploreFeed]) async throws
     /// Follows the feeds in the text of an OPML file. Those that are followed already stay as they are.
@@ -138,6 +140,10 @@ extension SiteClient: ReaderKeeper {
 
     public nonisolated func feedList(_ id: String) async throws -> ExploreList {
         try await Explore.list(dataDir: URL(fileURLWithPath: repositoriesDir), sourceID: id, refresh: false)
+    }
+
+    public nonisolated func directoryPage(_ cursor: String) async throws -> ExplorePage {
+        try await Task.detached { try CoreReply.value(ExplorePage.self, from: BridgeExploreDirectory(cursor)) }.value
     }
 
     public nonisolated func followFeeds(_ feeds: [ExploreFeed]) async throws {

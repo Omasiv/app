@@ -6,6 +6,14 @@ struct FeedListChoice: Hashable, Identifiable {
     let list: ExploreSource
     var id: String { list.id }
 
+    /// The Standard.site directory, shown as one more list (ADR 0159). It is read page by page from the relay.
+    static let directory = ExploreSource(
+        id: "standard-site-directory", title: "Standard.site publications",
+        description: "Publications that asked to be listed.", group: "", url: "https://standard.site", license: "",
+        builtIn: true)
+
+    static func isDirectory(_ list: ExploreSource) -> Bool { list.id == directory.id }
+
     static func == (old: Self, new: Self) -> Bool { old.id == new.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
@@ -23,8 +31,9 @@ struct FeedPick {
         var id: String { feed.url }
     }
 
-    let rows: [Row]
+    private(set) var rows: [Row]
     var chosen: Set<String> = []
+    private var search = ""
     private(set) var shown: [Row] = []
     /// How many the search found, also those that are not shown.
     private(set) var count = 0
@@ -40,7 +49,21 @@ struct FeedPick {
         find("")
     }
 
+    /// Adds a page of the directory. A publication already here is left out.
+    mutating func add(_ publications: [ExplorePublication]) {
+        var seen = Set(rows.map(\.id))
+        for p in publications where seen.insert(p.address).inserted {
+            let name = p.name.trimmed
+            let address = SavedRow.webURL(p.siteURL)?.host() ?? p.siteURL
+            let feed = ExploreFeed(url: p.address, title: name, folder: "", kind: "standard-site")
+            rows.append(
+                Row(feed: feed, name: name, address: address, words: "\(name) \(address) \(p.description)".lowercased()))
+        }
+        find(search)
+    }
+
     mutating func find(_ text: String) {
+        search = text
         let text = text.trimmed.lowercased()
         let found = text.isEmpty ? rows : rows.filter { $0.words.contains(text) }
         (shown, count) = (Array(found.prefix(Self.limit)), found.count)
@@ -69,6 +92,9 @@ struct FeedListForm: View {
     @State private var folderName = ""
     @State private var problem: String?
     @State private var busy = false
+    /// The directory's next page; "" when there is none. Lists have none.
+    @State private var cursor = ""
+    @State private var isLoadingMore = false
 
     init(
         reader: ReaderModel, list: ExploreSource, onBack: @escaping () -> Void, onFollowed: @escaping () -> Void
@@ -176,6 +202,19 @@ struct FeedListForm: View {
                         .foregroundStyle(Palette.muted)
                 }
                 ForEach(pick.shown) { row($0, isFollowed: followed.contains($0.id)) }
+                if !cursor.isEmpty {
+                    Button {
+                        Task { await loadMore() }
+                    } label: {
+                        if isLoadingMore {
+                            ProgressView().controlSize(.small).accessibilityLabel("Loading")
+                        } else {
+                            Text("Load more").foregroundStyle(Palette.accent)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isLoadingMore)
+                }
                 if pick.count > pick.shown.count {
                     Text("These are \(pick.shown.count) of \(pick.count) feeds. Search to find others.")
                         .font(.footnote).foregroundStyle(Palette.muted)
@@ -252,6 +291,12 @@ struct FeedListForm: View {
     private func load() async {
         problem = nil
         do {
+            if FeedListChoice.isDirectory(list) {
+                var first = FeedPick([])
+                cursor = try await Self.pages(reader.keeper, from: "", into: &first)
+                pick = first
+                return
+            }
             let got = try await reader.keeper.feedList(list.id)
             isStale = got.stale
             pick = await Task.detached { FeedPick(got.feeds) }.value
@@ -259,6 +304,38 @@ struct FeedListForm: View {
             problem = AppModel.describe(error)
         }
     }
+
+    private func loadMore() async {
+        guard var more = pick, !cursor.isEmpty else { return }
+        isLoadingMore = true
+        problem = nil
+        defer { isLoadingMore = false }
+        do {
+            cursor = try await Self.pages(reader.keeper, from: cursor, into: &more)
+            // What was selected meanwhile stays selected.
+            more.chosen = pick?.chosen ?? more.chosen
+            pick = more
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+
+    /// Reads directory pages from cursor until some publications are found, as many relay accounts list none, or until the
+    /// end. Returns the next cursor.
+    static func pages(_ keeper: any ReaderKeeper, from cursor: String, into pick: inout FeedPick) async throws -> String {
+        var cursor = cursor
+        let before = pick.rows.count
+        for _ in 0..<pagesAtOnce {
+            let page = try await keeper.directoryPage(cursor)
+            pick.add(page.publications)
+            cursor = page.cursor
+            if cursor.isEmpty || pick.rows.count - before >= enoughAtOnce { break }
+        }
+        return cursor
+    }
+
+    static let pagesAtOnce = 5
+    static let enoughAtOnce = 20
 
     private func follow() async {
         guard let feeds = pick?.feeds, !feeds.isEmpty, !busy else { return }

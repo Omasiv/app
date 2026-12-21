@@ -163,3 +163,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0156](0156-a-debug-build-signs-in-to-bluesky-without-the-file.md) | A debug build signs in to Bluesky without the file | accepted | 2026-12-21 |
 | [0157](0157-a-feed-of-everyone-an-account-follows.md) | A feed of everyone an account follows | accepted | 2026-12-21 |
 | [0158](0158-the-code-is-mpl-2-0.md) | The code is licensed MPL-2.0 | accepted | 2026-12-21 |
+| [0159](0159-the-standard-site-directory-is-a-list.md) | The Standard.site directory is a list in Add a feed | accepted | 2026-12-21 |

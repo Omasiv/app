@@ -43,6 +43,8 @@ actor FakeReader: ReaderKeeper {
         ExploreSource(id: $0, title: $0, description: "", group: "", url: "", license: "", builtIn: false)
     }
     var listed: [ExploreFeed] = []
+    /// The directory's pages by cursor; each says the cursor of the next.
+    var directory: [String: ExplorePage] = [:]
     var refusal: OmasivError?
     var thread: HNThread?
     let gate = Gate()
@@ -133,8 +135,12 @@ actor FakeReader: ReaderKeeper {
         }
         return ExploreList(source: list, feeds: listed, fetchedAt: "", stale: false)
     }
+    func directoryPage(_ cursor: String) async throws -> ExplorePage {
+        try ask("directory \(cursor)")
+        return directory[cursor] ?? ExplorePage(publications: [], cursor: "")
+    }
     func followFeeds(_ feeds: [ExploreFeed]) async throws {
-        try ask("follow \(feeds.map { "\($0.url) \($0.folder)" }.joined(separator: ", "))")
+        try ask("follow \(feeds.map { "\($0.url) \($0.folder) \($0.kind)" }.joined(separator: ", "))")
         sources += feeds.map { feed($0.title, $0.title, folder: $0.folder) }
     }
     func importFeeds(_ opml: String) async throws -> ReaderImport {
@@ -232,10 +238,12 @@ struct ReaderTests {
     }
 
     @Test func feedsAreFoundAndFollowedFromAList() async throws {
-        let many = (0..<300).map { ExploreFeed(url: "https://s\($0).example/feed", title: "Site \($0)", folder: "x") }
+        let many = (0..<300).map {
+            ExploreFeed(url: "https://s\($0).example/feed", title: "Site \($0)", folder: "x", kind: "feed")
+        }
         let odd = [
-            many[0], ExploreFeed(url: "nope", title: "Bad", folder: ""),
-            ExploreFeed(url: "https://b.example/f", title: " ", folder: ""),
+            many[0], ExploreFeed(url: "nope", title: "Bad", folder: "", kind: "feed"),
+            ExploreFeed(url: "https://b.example/f", title: " ", folder: "", kind: "feed"),
         ]
         var pick = FeedPick(many + odd)
         #expect(pick.rows.count == 301 && pick.shown.count == FeedPick.limit && pick.count == 301)
@@ -251,7 +259,39 @@ struct ReaderTests {
         let reader = await reader([feed("a")], [])
         try await reader.follow(pick.feeds, folder: "Photos")
         #expect(reader.folders == ["Photos"])
-        #expect(await fake.asked.first == "follow https://s29.example/feed Photos")
+        #expect(await fake.asked.first == "follow https://s29.example/feed Photos feed")
+    }
+
+    @Test func theDirectoryIsReadPageByPageAndFollowedAsPublications() async throws {
+        func pub(_ n: Int) -> ExplorePublication {
+            ExplorePublication(
+                name: "Pub \(n)", description: "About \(n)", siteURL: "https://p\(n).example",
+                address: "at://did:plc:p\(n)/site.standard.publication/self")
+        }
+        // An empty page, as many relay accounts list nothing, then enough to stop, then the last page.
+        let pages = [
+            "": ExplorePage(publications: [], cursor: "a"),
+            "a": ExplorePage(publications: (0..<25).map(pub), cursor: "b"),
+            "b": ExplorePage(publications: [pub(0), pub(25)], cursor: ""),
+        ]
+        await fake.set { $0.directory = pages }
+        let reader = await reader([feed("a")], [])
+        var pick = FeedPick([])
+        var cursor = try await FeedListForm.pages(reader.keeper, from: "", into: &pick)
+        #expect(cursor == "b" && pick.rows.count == 25)
+        #expect(pick.rows[0].address == "p0.example", "a row shows the publication's site")
+        pick.find("about 7")
+        #expect(pick.shown.map(\.name) == ["Pub 7"], "the description is searched")
+        pick.toggle(pick.shown[0])
+        cursor = try await FeedListForm.pages(reader.keeper, from: cursor, into: &pick)
+        #expect(cursor.isEmpty && pick.rows.count == 26, "a publication seen before is not added twice")
+        #expect(pick.shown.map(\.name) == ["Pub 7"], "a new page keeps the search")
+
+        try await reader.follow(pick.feeds, folder: FeedListChoice.directory.title)
+        #expect(
+            await fake.asked.last
+                == "follow at://did:plc:p7/site.standard.publication/self Standard.site publications standard-site")
+        #expect(FeedListChoice.isDirectory(FeedListChoice.directory))
     }
 
     @Test func aFieldTakesAnAddressOrATopic() async throws {

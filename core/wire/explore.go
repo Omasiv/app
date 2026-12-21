@@ -13,11 +13,13 @@ type ExploreSource struct {
 	BuiltIn     bool   `json:"builtIn"`
 }
 
-// ExploreFeed is one feed in a list. Folder is the list's category, or the group for a built-in list.
+// ExploreFeed is one feed in a list. Folder is the list's category, or the group for a built-in list. Kind is "feed" for a
+// web feed or "standard-site" for a publication of the directory (ADR 0159); "" on the way in means "feed".
 type ExploreFeed struct {
 	URL    string `json:"url"`
 	Title  string `json:"title"`
 	Folder string `json:"folder"`
+	Kind   string `json:"kind"`
 }
 
 // ExploreList is a list's feeds. FetchedAt is RFC 3339 UTC; Stale means the network failed and this is an older copy.

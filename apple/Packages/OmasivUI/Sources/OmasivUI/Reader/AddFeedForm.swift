@@ -2,7 +2,8 @@ import OmasivKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Follows feeds: by the address of a site, from a file, or from a curated list (ADR 0151). A site's feed is found from its
+/// Follows feeds: by the address of a site, from a file, or from a curated list or the Standard.site directory (ADR 0151,
+/// 0159). A site's feed is found from its
 /// address, and the user chooses when it has more than one.
 struct AddFeedForm: View {
     let reader: ReaderModel
@@ -25,7 +26,7 @@ struct AddFeedForm: View {
 
     var body: some View {
         content
-            .task { lists = (try? await reader.keeper.feedLists()) ?? [] }
+            .task { lists = ((try? await reader.keeper.feedLists()) ?? []) + [FeedListChoice.directory] }
             // Other readers save the file as either kind.
             .fileImporter(
                 isPresented: $isImporting,

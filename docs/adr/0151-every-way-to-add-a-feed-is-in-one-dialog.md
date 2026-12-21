@@ -17,7 +17,7 @@ The core has curated lists of feeds (0091) and can import an OPML file (0079). N
    say so and can't be selected.
 4. **They go to a folder named after the list**, unless the user chooses another or none.
 5. **At most 200 feeds of a list show at once.** A longer list says so and is searched.
-6. **The Standard.site directory is left out** until the Reader can read those feeds.
+6. **The Standard.site directory is left out** until the Reader can read those feeds. (Superseded by ADR 0159.)
 
 ## Consequences
 
