@@ -37,6 +37,10 @@ public struct SitesHome: View {
     @SceneStorage("library.section") private var librarySection = LibrarySection.links
     /// The site's collections, for its sidebar sections.
     @State private var collections: [OmasivKit.Collection] = []
+    /// The open Duo's way into a site's posts (ADR 0178): the collection whose posts are open, which slides the
+    /// collections to the left, and the post open in their place. One back button undoes the last of these.
+    @State private var openCollection: String?
+    @State private var openPost: String?
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.creaseX) private var creaseX
@@ -256,10 +260,21 @@ public struct SitesHome: View {
     /// with a line between them. The list's buttons and the open site's are in the bar
     /// (ADR 0137, 0176). Each side is clipped, so a wide row cannot push the other across the hinge.
     private func wideSplit<Detail: View>(@ViewBuilder _ detail: () -> Detail) -> some View {
-        AdaptiveScreen(shape: siteListShape, gap: 0) {
+        paneSplit {
             SiteListView(
                 model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 },
                 panel: SiteListView.Panel(openID: openSiteID))
+        } detail: {
+            detail()
+        }
+    }
+
+    /// A panel and the page beside it, split as the registry says, with a line between them.
+    private func paneSplit<Primary: View, Detail: View>(
+        @ViewBuilder primary: () -> Primary, @ViewBuilder detail: () -> Detail
+    ) -> some View {
+        AdaptiveScreen(shape: siteListShape, gap: 0) {
+            primary()
         } secondary: {
             detail().clipped()
         }
@@ -366,11 +381,30 @@ public struct SitesHome: View {
             .tabItem { Label("Overview", systemImage: "square.grid.2x2") }
 
             NavigationStack {
-                sitePage {
-                    collectionsList(site)
-                        .pageTitle("Collections")
+                Group {
+                    if isSplit, openCollection != nil {
+                        collectionsSplit(site)
+                            .transition(.move(edge: .trailing))
+                            .navigationDestination(item: $openPost) { path in
+                                SitePostView(model: model, siteID: site.id.uuidString, path: path, address: "")
+                                    .background(Palette.page.ignoresSafeArea())
+                            }
+                    } else {
+                        sitePage {
+                            collectionsList(site)
+                                .pageTitle("Collections")
+                        }
+                        .transition(.move(edge: .leading))
+                    }
                 }
-                .toolbar { backToSites }
+                .animation(.smooth, value: openCollection)
+                .toolbar {
+                    if isSplit, openCollection != nil {
+                        oneBack
+                    } else {
+                        backToSites
+                    }
+                }
             }
             .tabItem { Label("Collections", systemImage: "doc.text") }
 
@@ -392,6 +426,64 @@ public struct SitesHome: View {
         }
     }
 
+    /// The one back button once a collection is open: it slides the collections back beside the sites. An open post is
+    /// a page of its own with the system's back.
+    @ToolbarContentBuilder
+    private var oneBack: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button {
+                openCollection = nil
+            } label: {
+                Label("Collections", systemImage: "chevron.backward")
+            }
+        }
+    }
+
+    /// The open Duo once a collection is open: the collections slide to the left, on a panel as the sites are, and the
+    /// open one's posts are beside them (ADR 0178).
+    private func collectionsSplit(_ site: Site) -> some View {
+        let open = openCollection
+        return paneSplit {
+            ListPanel(isAtScreenEdge: true) {
+                PanelTitle(title: "Collections") { EmptyView() }
+            } content: {
+                List(collections, id: \.name) { c in
+                    let isOpen = c.name == open
+                    Button {
+                        openPost = nil
+                        openCollection = c.name
+                    } label: {
+                        HStack {
+                            Text(Self.name(c)).foregroundStyle(Palette.text)
+                            Spacer(minLength: 8)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    // The open row is a rounded highlight, as the open site's is (ADR 0137).
+                    .listRowInsets(EdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18))
+                    .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : Color.clear)
+                    .accessibilityAddTraits(isOpen ? .isSelected : [])
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                // The list fills the panel; its rows, lines and highlight keep the same space from both sides.
+                .contentMargins(.trailing, 10, for: .scrollContent)
+            }
+        } detail: {
+            if let open, let c = collections.first(where: { $0.name == open }) {
+                // A post opens as a page of its own over both panes; its back returns here.
+                EntriesView(model: model, site: site, collection: c.name, title: Self.name(c), openPost: $openPost)
+                    .id(c.name)
+            } else {
+                ContentUnavailableView(
+                    "No collections", systemImage: "doc.text", description: Text("This site has no collections yet."))
+            }
+        }
+    }
+
+    private static func name(_ c: OmasivKit.Collection) -> String { c.label.isEmpty ? c.name : c.label }
+
     @ViewBuilder
     private func collectionsList(_ site: Site) -> some View {
         if collections.isEmpty {
@@ -400,14 +492,36 @@ public struct SitesHome: View {
                 description: Text("This site has no collections yet."))
         } else {
             List(collections, id: \.name) { c in
-                NavigationLink {
-                    EntriesView(
-                        model: model, site: site, collection: c.name,
-                        title: c.label.isEmpty ? c.name : c.label)
-                } label: {
-                    Text(c.label.isEmpty ? c.name : c.label)
+                Group {
+                    if isSplit {
+                        // Beside the sites, a collection slides the collections to the left.
+                        Button {
+                            openPost = nil
+                            openCollection = c.name
+                        } label: {
+                            HStack {
+                                Text(Self.name(c)).foregroundStyle(Palette.text)
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Palette.muted)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        NavigationLink {
+                            EntriesView(model: model, site: site, collection: c.name, title: Self.name(c))
+                        } label: {
+                            Text(Self.name(c)).foregroundStyle(Palette.text)
+                        }
+                    }
                 }
+                .listRowInsets(PaneRow.insets())
+                .listRowBackground(Color.clear)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Palette.page.ignoresSafeArea())
         }
     }
 
@@ -422,6 +536,8 @@ public struct SitesHome: View {
 
     /// Reads the selected site's collections for its sidebar sections. Nothing is read when no site is selected.
     private func loadCollections() async {
+        openCollection = nil
+        openPost = nil
         guard let site = selectedSite else {
             collections = []
             return

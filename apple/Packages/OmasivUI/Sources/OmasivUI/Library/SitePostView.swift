@@ -19,12 +19,11 @@ struct SitePostView: View {
     var body: some View {
         Group {
             if let entry {
-                VStack(alignment: .leading, spacing: 0) {
-                    header(entry)
-                    NotePreview(
-                        note: NoteContent(body: entry.body), isScratchpad: false, reading: model.appearance.reading,
-                        onOpen: { _ in })
-                }
+                // The title is the text's first heading, where editing will change it in place (ADR 0178).
+                NotePreview(
+                    note: NoteContent(body: Self.withTitle(entry)), isScratchpad: false,
+                    reading: model.appearance.reading, onOpen: { _ in })
+                .modifier(SoftEdges())
             } else if let problem {
                 ContentUnavailableView(
                     "The post can't be opened", systemImage: "exclamationmark.triangle", description: Text(problem))
@@ -32,7 +31,13 @@ struct SitePostView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(entry.map(Self.title) ?? "")
+        // The post's own heading is the title; the bar shows none, so it is not said twice.
+        .navigationTitle("")
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            // The system's glass bar over the text, not the page's flat colour from the screens above.
+            .toolbarBackground(.automatic, for: .navigationBar)
+        #endif
         .toolbar {
             if let web {
                 ToolbarItem(placement: .primaryAction) {
@@ -43,23 +48,11 @@ struct SitePostView: View {
         .task(id: path) { await load() }
     }
 
-    private func header(_ entry: Entry) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(Self.title(entry)).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
-                if entry.source == "draft" {
-                    Text("Draft")
-                        .font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(.blue.opacity(0.2), in: Capsule())
-                }
-            }
-            Text([site?.name, Self.date(entry)].compactMap { $0 }.joined(separator: " · "))
-                .font(.subheadline).foregroundStyle(Palette.muted)
-        }
-        .padding(.horizontal, MarkdownEditor.sideMargin)
-        .padding(.top, 12)
+    /// The text with the title as its first `#` heading, unless the text already starts with one.
+    static func withTitle(_ entry: Entry) -> String {
+        let body = entry.body.drop { $0.isNewline || $0 == " " }
+        if body.hasPrefix("# ") { return String(body) }
+        return "# " + title(entry) + "\n\n" + body
     }
 
     private func load() async {
@@ -80,14 +73,24 @@ struct SitePostView: View {
         return title.isEmpty ? entry.slug : title
     }
 
-    /// Its date field as the site wrote it, the day only.
-    static func date(_ entry: Entry) -> String? {
-        let all = fields(entry)
-        guard let text = ["date", "pubDate", "published"].lazy.compactMap({ all[$0] as? String }).first else { return nil }
-        return String(text.prefix(10))
-    }
-
     private static func fields(_ entry: Entry) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
+    }
+}
+
+/// The text fades away at its top and bottom edges as it scrolls past them. The system's soft edge draws only under a
+/// bar, and this page has none.
+private struct SoftEdges: ViewModifier {
+    private let fade: CGFloat = 36
+
+    func body(content: Content) -> some View {
+        content.mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: fade)
+            }
+            .ignoresSafeArea()
+        }
     }
 }

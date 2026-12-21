@@ -182,6 +182,17 @@ public actor SiteClient {
         }.value
     }
 
+    /// Finds entries whose title, text or tags have the words, with drafts applied (ADR 0178).
+    public func search(_ site: Site, text: String, limit: Int = 0) async throws -> SearchPage {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                SearchPage.self,
+                from: BridgeSearch(dir, site.branch, site.prefix, user, token, text, #"["entry"]"#, limit))
+        }.value
+    }
+
     /// Keeps an account's sign-in. Use this and not the store, so that a refresh in progress does not undo it.
     public func saveCredential(_ credential: GitCredential, for account: UUID) async throws {
         try await tokens.save(credential, for: account)
