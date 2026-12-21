@@ -72,7 +72,7 @@ struct ServiceSignInView: View {
 
     private var accountEntry: some View {
         Section {
-            LabeledContent(isBluesky ? "Handle" : "Server") {
+            LabeledContent {
                 TextField(
                     isBluesky ? "Handle" : "Server", text: $text,
                     prompt: Text(isBluesky ? "alice.bsky.social" : "mastodon.social").foregroundStyle(.secondary)
@@ -81,6 +81,13 @@ struct ServiceSignInView: View {
                 .plainEntry(url: true)
                 .disabled(isWaiting)
                 .onSubmit { if !text.trimmed.isEmpty { signIn.start(text) } }
+            } label: {
+                // A handle is written after an "@", which reads apart from what is typed.
+                if isBluesky {
+                    Text(verbatim: "@").foregroundStyle(Palette.muted).accessibilityLabel("Handle")
+                } else {
+                    Text("Server")
+                }
             }
             failure
         } footer: {
