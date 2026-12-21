@@ -198,12 +198,8 @@ private struct NotePage: View {
     }
 
     private func add(_ data: Data) async {
-        guard let prepared = await Task.detached(operation: { NotePictures.prepared(data) }).value else {
-            pictureProblem = "That file is not a picture."
-            return
-        }
         do {
-            insert(try await model.noteKeeper.addPicture(prepared))
+            if let link = try await model.addLibraryPicture(data) { insert(link) }
         } catch {
             pictureProblem = (error as? OmasivError)?.message ?? error.localizedDescription
         }
