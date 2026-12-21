@@ -31,6 +31,12 @@ actor FakeNotes: NoteKeeper {
         return link
     }
 
+    func libraryPictures() async throws -> [LibraryPicture] {
+        pictures.keys.sorted().map { LibraryPicture(link: $0, added: "", usedBy: []) }
+    }
+
+    func deletePicture(_ link: String, force: Bool) async throws { pictures[link] = nil }
+
     func pictureFile(_ link: String) async throws -> URL {
         guard let data = pictures[link] else { throw OmasivError(code: "notFound", message: "no picture") }
         let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".png")

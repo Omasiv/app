@@ -172,7 +172,9 @@ private struct NotePage: View {
             theme: .app(model.appearance, size: typeSize), controller: editor,
             bar: [.mac, .iPad].contains(layoutTarget) ? .top : .keyboard,
             actions: session.isScratchpad ? [makeNote, addPicture] : [addPicture])
-        .notePicturePicker(isPresented: $isPicking) { data in Task { await add(data) } }
+        .sheet(isPresented: $isPicking) {
+            LibraryPictureChooser(model: model, onChoose: insert) { await add($0) }
+        }
         .alert(
             "The picture wasn't added", isPresented: Binding(get: { pictureProblem != nil }, set: { if !$0 { pictureProblem = nil } })
         ) {
@@ -183,21 +185,25 @@ private struct NotePage: View {
     }
 
     private var addPicture: EditorAction {
-        EditorAction("Add a picture", symbol: "photo") { isPicking = true }
+        EditorAction("Add a picture", symbol: "photo", needsSelection: false) { isPicking = true }
     }
 
     /// Keeps the picture in the Library and puts its line at the cursor (ADR 0166).
+    /// Puts a picture of the Library at the cursor.
+    private func insert(_ link: String) {
+        let line = NotePictures.markdown(link: link, isScratchpad: session.isScratchpad)
+        if !editor.insertBlock(line) {
+            session.edit { $0.body += ($0.body.isEmpty || $0.body.hasSuffix("\n") ? "" : "\n") + "\n" + line + "\n" }
+        }
+    }
+
     private func add(_ data: Data) async {
         guard let prepared = await Task.detached(operation: { NotePictures.prepared(data) }).value else {
             pictureProblem = "That file is not a picture."
             return
         }
         do {
-            let link = try await model.noteKeeper.addPicture(prepared)
-            let line = NotePictures.markdown(link: link, isScratchpad: session.isScratchpad)
-            if !editor.insertBlock(line) {
-                session.edit { $0.body += ($0.body.isEmpty || $0.body.hasSuffix("\n") ? "" : "\n") + "\n" + line + "\n" }
-            }
+            insert(try await model.noteKeeper.addPicture(prepared))
         } catch {
             pictureProblem = (error as? OmasivError)?.message ?? error.localizedDescription
         }

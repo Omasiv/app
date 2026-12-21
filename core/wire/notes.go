@@ -33,3 +33,17 @@ type NoteList struct {
 	Notes       []NoteSummary    `json:"notes"`
 	Diagnostics []NoteDiagnostic `json:"diagnostics"`
 }
+
+// LibraryPicture is a picture in the Library with the notes that link to it (ADR 0166, 0167). Link is what a note writes,
+// "pictures/<name>"; Added is RFC3339 in UTC, "" when not known.
+type LibraryPicture struct {
+	Link   string              `json:"link"`
+	Added  string              `json:"added"`
+	UsedBy []LibraryPictureUse `json:"usedBy"`
+}
+
+// LibraryPictureUse is a note that links to a picture. The scratchpad's ID is "".
+type LibraryPictureUse struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}

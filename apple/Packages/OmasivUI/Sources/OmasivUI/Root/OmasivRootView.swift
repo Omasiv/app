@@ -44,6 +44,7 @@ public struct OmasivRootView: View {
                     Task {
                         await model.refresh()
                         await model.takeSharedItems()
+                        await model.checkIncoming()
                     }
                 }
             }

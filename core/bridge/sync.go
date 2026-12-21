@@ -81,3 +81,17 @@ func LibrarySyncResolve(dataDir, expectedRevision, choicesJSON, username, token 
 	res, err := library.Resolve(context.Background(), r, expectedRevision, choices, time.Now())
 	return syncReply(librarySlot(dataDir), res, err)
 }
+
+// LibrarySyncIncoming asks the library's remote whether another device has sent changes since the last sync. It fetches
+// nothing.
+func LibrarySyncIncoming(dataDir, username, token string) *Reply {
+	r, err := library.Open(dataDir, options(username, token, nil))
+	if err != nil {
+		return failureReply(err)
+	}
+	in, err := library.Incoming(context.Background(), r)
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.SyncIncoming{Incoming: in})}
+}

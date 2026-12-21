@@ -8,6 +8,7 @@ import (
 	"github.com/Omasiv/app/core/filesync"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/subscriptions"
+	"github.com/Omasiv/app/core/wire"
 )
 
 // ReaderSyncStatus returns how many files of the Reader repository changed here since the last sync. It makes no network call.
@@ -51,4 +52,18 @@ func ReaderSyncResolve(dataDir, expectedRevision, choicesJSON, username, token s
 	}
 	res, err := subscriptions.Resolve(context.Background(), r, expectedRevision, choices, time.Now())
 	return syncReply(readerSlot(dataDir), res, err)
+}
+
+// ReaderSyncIncoming asks the Reader repository's remote whether another device has sent changes since the last sync. It
+// fetches nothing.
+func ReaderSyncIncoming(dataDir, username, token string) *Reply {
+	r, err := subscriptions.Open(dataDir, options(username, token, nil))
+	if err != nil {
+		return failureReply(err)
+	}
+	in, err := subscriptions.Incoming(context.Background(), r)
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.SyncIncoming{Incoming: in})}
 }

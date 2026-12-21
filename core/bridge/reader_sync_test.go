@@ -28,7 +28,14 @@ func TestReaderSyncOverTheBridge(t *testing.T) {
 	if !st.Synced {
 		t.Fatalf("a sync = %+v", st)
 	}
+	var in wire.SyncIncoming
+	if mustValue(t, ReaderSyncIncoming(b, "", ""), &in); !in.Incoming {
+		t.Fatal("b does not see a's sync as incoming")
+	}
 	mustValue(t, ReaderSync(b, "", "", nil), &st)
+	if mustValue(t, ReaderSyncIncoming(b, "", ""), &in); in.Incoming {
+		t.Fatal("still incoming after b synced")
+	}
 
 	// Both devices change the list; the second one to sync is shown the conflict.
 	if r := ReaderAddFeed(a, "https://local.example/feed.xml", "L", ""); r.Code != "" {

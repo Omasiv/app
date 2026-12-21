@@ -1475,6 +1475,28 @@ public struct NoteList: Codable, Equatable, Sendable {
     }
 }
 
+public struct LibraryPicture: Codable, Equatable, Sendable {
+    public let link: String
+    public let added: String
+    public let usedBy: [LibraryPictureUse]
+
+    public init(link: String, added: String, usedBy: [LibraryPictureUse]) {
+        self.link = link
+        self.added = added
+        self.usedBy = usedBy
+    }
+}
+
+public struct LibraryPictureUse: Codable, Equatable, Sendable {
+    public let id: String
+    public let title: String
+
+    public init(id: String, title: String) {
+        self.id = id
+        self.title = title
+    }
+}
+
 public struct OverviewIssue: Codable, Equatable, Sendable {
     public let check: String
     public let hasRef: Bool
@@ -2402,6 +2424,14 @@ public struct SyncState: Codable, Equatable, Sendable {
         self.pending = pending
         self.revision = revision
         self.conflicts = conflicts
+    }
+}
+
+public struct SyncIncoming: Codable, Equatable, Sendable {
+    public let incoming: Bool
+
+    public init(incoming: Bool) {
+        self.incoming = incoming
     }
 }
 

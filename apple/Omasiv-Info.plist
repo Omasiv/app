@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Omasiv takes a photo when you add one to a note or to the Library's media.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Omasiv saves the pictures you export, such as a map, to your photos.</string>
 	<key>OmasivAppGroup</key>

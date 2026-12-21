@@ -1,10 +1,27 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import OmasivKit
 import Testing
 import UniformTypeIdentifiers
 
 @testable import OmasivUI
+
+/// A small picture of a kind.
+func picture(_ type: UTType) throws -> Data {
+    let context = try #require(
+        CGContext(
+            data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+    context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+    let image = try #require(context.makeImage())
+    let out = NSMutableData()
+    let target = try #require(CGImageDestinationCreateWithData(out, type.identifier as CFString, 1, nil))
+    CGImageDestinationAddImage(target, image, nil)
+    #expect(CGImageDestinationFinalize(target))
+    return out as Data
+}
 
 @Suite("Pictures in notes")
 struct NotePictureTests {
@@ -40,19 +57,22 @@ struct NotePictureTests {
         #expect(NotePictures.prepared(png) == png, "a PNG is kept as it is")
         #expect(NotePictures.prepared(Data("hello".utf8)) == nil)
     }
+}
 
-    private func picture(_ type: UTType) throws -> Data {
-        let context = try #require(
-            CGContext(
-                data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
-        let image = try #require(context.makeImage())
-        let out = NSMutableData()
-        let target = try #require(CGImageDestinationCreateWithData(out, type.identifier as CFString, 1, nil))
-        CGImageDestinationAddImage(target, image, nil)
-        #expect(CGImageDestinationFinalize(target))
-        return out as Data
+@Suite("The Library's media")
+@MainActor
+struct LibraryMediaTests {
+    @Test func addingAndDeletingAPictureKeepsTheListCurrent() async throws {
+        let notes = FakeNotes()
+        var device = Device()
+        device.notes = notes
+        let model = await device.launch()
+        let png = try picture(.png)
+        let link = try #require(try await model.addLibraryPicture(png))
+        #expect(model.libraryPictures?.map(\.link) == [link])
+        try await model.deleteLibraryPicture(link, force: false)
+        #expect(model.libraryPictures?.isEmpty == true)
+        await #expect(throws: OmasivError.self) { _ = try await model.addLibraryPicture(Data("hello".utf8)) }
+        #expect(AppModel.pictureURL(link).absoluteString == "omasiv-library:///notes/\(link)")
     }
 }

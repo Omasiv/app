@@ -70,6 +70,10 @@ public protocol NoteKeeper: Sendable {
     func addPicture(_ data: Data) async throws -> String
     /// The picture a note links to, as a file on this device. A link that is not to one is "notFound".
     func pictureFile(_ link: String) async throws -> URL
+    /// The Library's pictures, newest first, each with the notes that link to it (ADR 0167).
+    func libraryPictures() async throws -> [LibraryPicture]
+    /// Removes a picture. One that a note links to is "inUse" unless `force`.
+    func deletePicture(_ link: String, force: Bool) async throws
 }
 
 extension SiteClient: NoteKeeper {
@@ -156,6 +160,16 @@ extension SiteClient: NoteKeeper {
         return try await Self.noteCall {
             URL(fileURLWithPath: try CoreReply.check(BridgeNotePictureFile(dir, link, cache.path)).path)
         }
+    }
+
+    public nonisolated func libraryPictures() async throws -> [LibraryPicture] {
+        let dir = repositoriesDir
+        return try await Self.noteCall { try CoreReply.value([LibraryPicture].self, from: BridgeLibraryPictures(dir)) }
+    }
+
+    public nonisolated func deletePicture(_ link: String, force: Bool) async throws {
+        let dir = repositoriesDir
+        try await Self.noteCall { try CoreReply.empty(BridgeNotePictureDelete(dir, link, force)) }
     }
 
     private nonisolated static func noteCall<T: Sendable>(_ call: @escaping @Sendable () throws -> T) async throws -> T

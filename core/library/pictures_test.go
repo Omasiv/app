@@ -3,7 +3,9 @@ package library
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/Omasiv/app/core/repo"
 )
@@ -58,6 +60,107 @@ func TestPicturesThatAreRefused(t *testing.T) {
 	} {
 		if _, err := ReadPicture(context.Background(), r, link); repo.CodeOf(err) != repo.CodeNotFound {
 			t.Errorf("%s: %v", link, err)
+		}
+	}
+}
+
+func TestListAndDeletePictures(t *testing.T) {
+	_, r := newLibrary(t)
+	ctx := context.Background()
+	used, err := AddPicture(r, pngBytes, t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unused, err := AddPicture(r, []byte("GIF89a-another"), t0.Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := CreateNote(r, NoteCreate{Title: "Trip", Body: "![](" + used + ")\n\n![](" + used + ")\n"}, t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SaveScratchpad(ctx, r, "", "See ![](notes/"+used+")\n", t0); err != nil {
+		t.Fatal(err)
+	}
+
+	list, err := ListPictures(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Link != unused || list[1].Link != used {
+		t.Fatalf("list = %+v", list)
+	}
+	if len(list[0].UsedBy) != 0 || len(list[1].UsedBy) != 2 || list[1].UsedBy[0] != (PictureUse{ID: n.ID, Title: "Trip"}) ||
+		list[1].UsedBy[1].ID != "" {
+		t.Fatalf("usage = %+v", list[1].UsedBy)
+	}
+
+	if err := DeletePicture(ctx, r, used, false, t0); !errors.Is(err, ErrPictureInUse) {
+		t.Fatalf("delete in use: %v", err)
+	}
+	if err := DeletePicture(ctx, r, unused, false, t0); err != nil {
+		t.Fatal(err)
+	}
+	if err := DeletePicture(ctx, r, used, true, t0); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := ListPictures(ctx, r); len(list) != 0 {
+		t.Fatalf("after delete = %+v", list)
+	}
+	if err := DeletePicture(ctx, r, used, true, t0); repo.CodeOf(err) != repo.CodeNotFound {
+		t.Fatalf("delete again: %v", err)
+	}
+}
+
+func TestAPictureIsDatedByTheCommitThatAddedIt(t *testing.T) {
+	_, r := newLibrary(t)
+	ctx := context.Background()
+	a, _ := AddPicture(r, pngBytes, t0)
+	b, _ := AddPicture(r, []byte("GIF89a-b"), t0.Add(time.Minute))
+	if _, err := CreateNote(r, NoteCreate{Title: "Other work"}, t0.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := DeletePicture(ctx, r, a, true, t0.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AddPicture(r, pngBytes, t0.Add(4*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	list, err := ListPictures(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]time.Time{}
+	for _, p := range list {
+		got[p.Link] = p.Added
+	}
+	if !got[a].Equal(t0) || !got[b].Equal(t0.Add(time.Minute)) {
+		t.Fatalf("added = %v", got)
+	}
+}
+
+// BenchmarkListPictures lists 100 pictures, each added in its own commit, used by 300 notes.
+func BenchmarkListPictures(b *testing.B) {
+	_, r := newLibrary(b)
+	links := make([]string, 100)
+	for i := range links {
+		link, err := AddPicture(r, append([]byte("GIF89a-"), byte(i), byte(i>>8)), t0.Add(time.Duration(i)*time.Minute))
+		if err != nil {
+			b.Fatal(err)
+		}
+		links[i] = link
+	}
+	for i := 0; i < 300; i++ {
+		body := "Text.\n\n![](" + links[i%len(links)] + ")\n"
+		if _, err := CreateNote(r, NoteCreate{Title: "Note", Body: body}, t0.Add(time.Duration(200+i)*time.Minute)); err != nil {
+			b.Fatal(err)
+		}
+	}
+	ctx := context.Background()
+	b.ResetTimer()
+	for b.Loop() {
+		if list, err := ListPictures(ctx, r); err != nil || len(list) != 100 {
+			b.Fatal(len(list), err)
 		}
 	}
 }

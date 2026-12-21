@@ -171,3 +171,6 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0164](0164-a-hinge-split-ends-on-the-crease.md) | A hinge split ends on the crease of the window | accepted | 2026-12-21 |
 | [0165](0165-video-episodes-and-youtube-videos.md) | Video episodes play in the player; YouTube videos play in the post when tapped | accepted | 2026-12-21 |
 | [0166](0166-pictures-in-notes.md) | Pictures in notes are files beside the notes, named by their bytes | accepted | 2026-12-21 |
+| [0167](0167-the-librarys-media.md) | The Library's media lists its pictures with the notes that use them | accepted | 2026-12-21 |
+| [0168](0168-the-librarys-lists-are-in-the-sidebar.md) | The Library's lists are in the sidebar, and the phone starts with them | accepted | 2026-12-21 |
+| [0169](0169-sync-is-in-the-bar.md) | Syncing the Library and the Reader is a button in the bar | accepted | 2026-12-21 |

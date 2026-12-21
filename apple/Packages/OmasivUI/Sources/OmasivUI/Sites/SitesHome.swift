@@ -9,7 +9,7 @@ public struct SitesHome: View {
     enum Destination: Hashable {
         case sites
         case activity
-        case library
+        case library(LibrarySection)
         case reader(ReaderPlace)
         case site(UUID, SiteSection)
         /// A settings page. With the settings open, the sidebar becomes the settings' nav (ADR 0114).
@@ -33,6 +33,8 @@ public struct SitesHome: View {
     @State private var adding = false
     /// Whose posts the Reader's tab shows. The split view has it in its selection.
     @State private var readerPlace = ReaderPlace.everything
+    /// The Library's list that was open last: the sidebar's Library row and the phone's tab open it (ADR 0168).
+    @SceneStorage("library.section") private var librarySection = LibrarySection.links
     /// The site's collections, for its sidebar sections.
     @State private var collections: [OmasivKit.Collection] = []
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
@@ -141,14 +143,28 @@ public struct SitesHome: View {
                                     .tag(Destination.sites)
                                 Label("Activity", systemImage: "clock.arrow.circlepath")
                                     .tag(Destination.activity)
-                                Label("Library", systemImage: "books.vertical")
-                                    .tag(Destination.library)
+                                // Its lists are below while it is open; this opens the one that was open last.
+                                Button {
+                                    selection = .library(librarySection)
+                                } label: {
+                                    Label("Library", systemImage: "books.vertical")
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
                                 Label("Reader", systemImage: "newspaper")
                                     .badge(model.reader.unread(.everything))
                                     .tag(Destination.reader(.everything))
                             }
                             if case .reader? = selection {
                                 ReaderSidebar(reader: model.reader) { Destination.reader($0) }
+                            } else if case .library? = selection {
+                                Section("Library") {
+                                    ForEach(LibrarySection.allCases) { section in
+                                        Label(section.title, systemImage: section.symbol)
+                                            .tag(Destination.library(section))
+                                    }
+                                }
                             } else {
                                 Section("Sites") {
                                     ForEach(model.sites) { site in
@@ -315,9 +331,7 @@ public struct SitesHome: View {
             .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
             .tag(AppTab.activity)
 
-            NavigationStack {
-                LibraryView(model: model)
-            }
+            PhoneLibrary(model: model, section: $librarySection)
             #if os(iOS)
                 .toolbarBackground(Palette.page, for: .navigationBar)
             #endif
@@ -430,8 +444,11 @@ public struct SitesHome: View {
             NavigationStack {
                 ActivityView(model: model, onOpen: { id in selection = .site(id, .overview) })
             }
-        case .library:
-            NavigationStack { LibraryView(model: model) }
+        case .library(let section):
+            NavigationStack {
+                LibraryView(model: model, section: Binding(get: { section }, set: { selection = .library($0) }))
+            }
+            .onChange(of: section, initial: true) { _, new in librarySection = new }
         case .reader(let place):
             NavigationStack {
                 ReaderView(model: model, place: Binding(get: { place }, set: { selection = .reader($0) }))

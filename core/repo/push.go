@@ -184,3 +184,20 @@ func refFromMessage(msg string, updates []Update) string {
 	}
 	return ""
 }
+
+// RemoteTip asks the server for one ref's tip, without fetching anything. It is the zero hash when the remote has no
+// such ref, and an error when there is no remote.
+func (r *Repo) RemoteTip(ctx context.Context, ref string) (plumbing.Hash, error) {
+	if !r.HasRemote() {
+		return plumbing.ZeroHash, newErr(CodeInvalid, errors.New("no remote"))
+	}
+	a, err := r.opts.access(ctx)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	refs, err := r.listRemote(ctx, a)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return refs[ref], nil
+}

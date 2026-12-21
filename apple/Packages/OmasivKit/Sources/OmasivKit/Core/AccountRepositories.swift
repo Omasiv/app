@@ -69,6 +69,8 @@ public protocol RepositoryKeeper: Sendable {
     func unlink(_ kind: AccountRepository) async throws
     /// - Parameter onlyCopy: the user agreed to lose a copy that is nowhere else.
     func remove(_ kind: AccountRepository, onlyCopy: Bool) async throws
+    /// Asks the remote whether another device sent changes since the last sync. It fetches nothing (ADR 0169).
+    func incoming(_ kind: AccountRepository, account: UUID?) async throws -> Bool
     /// Sends and receives changes. With conflicts in the answer nothing was sent.
     func sync(_ kind: AccountRepository, account: UUID?) async throws -> SyncState
     /// - Parameter keepingLocal: for each file in conflict, whether to keep this device's version.
@@ -162,6 +164,17 @@ extension SiteClient: RepositoryKeeper {
             try CoreReply.empty(
                 kind == .library ? BridgeLibraryRemove(dir, onlyCopy) : BridgeReaderRepoRemove(dir, onlyCopy))
         }
+    }
+
+    public nonisolated func incoming(_ kind: AccountRepository, account: UUID?) async throws -> Bool {
+        let dir = repositoriesDir
+        let (user, token) = try await signIn(account)
+        return try await Self.asking(kind) {
+            try CoreReply.value(
+                SyncIncoming.self,
+                from: kind == .library
+                    ? BridgeLibrarySyncIncoming(dir, user, token) : BridgeReaderSyncIncoming(dir, user, token))
+        }.incoming
     }
 
     public nonisolated func sync(_ kind: AccountRepository, account: UUID?) async throws -> SyncState {

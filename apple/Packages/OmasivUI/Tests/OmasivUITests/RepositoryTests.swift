@@ -28,6 +28,13 @@ actor FakeKeeper: RepositoryKeeper {
     }
 
     func status(_ kind: AccountRepository) async throws -> RepositoryStatus { kept[kind] ?? RepositoryStatus() }
+    /// What the remote answers when asked for changes from another device.
+    var remoteChanged: [AccountRepository: Bool] = [:]
+    func incoming(_ kind: AccountRepository, account: UUID?) async throws -> Bool {
+        asked.append("incoming")
+        if let refusal { throw refusal }
+        return remoteChanged[kind] ?? false
+    }
     func create(_ kind: AccountRepository) async throws {
         try await ask("create")
         kept[kind] = RepositoryStatus(isSet: true)
@@ -236,5 +243,28 @@ struct RepositoryRowTests {
         #expect(ConflictExcerpt.text("", isDeleted: true, other: "a") == "Deleted")
         let long = (1...9).map(String.init).joined(separator: "\n")
         #expect(ConflictExcerpt.text(long, isDeleted: false, other: "") == "1\n2\n3\n4\n5\n6\n…")
+    }
+}
+
+extension RepositoryModelTests {
+    @Test func theRemoteIsAskedAtMostEveryTwoMinutesAndASyncClearsIt() async throws {
+        let model = try await launch(keeper)
+        try await model.useRepository(.library, url: one, account: account.id)
+        await keeper.set { $0.remoteChanged[.library] = true }
+        await model.checkIncoming(.library)
+        #expect(model.repositoryIncoming[.library] == true)
+        await model.checkIncoming(.library)
+        #expect(await keeper.asked.filter { $0 == "incoming" }.count == 1)
+        await model.checkIncoming(.library, now: true)
+        #expect(await keeper.asked.filter { $0 == "incoming" }.count == 2)
+        try await model.syncRepository(.library)
+        #expect(model.repositoryIncoming[.library] == false)
+    }
+
+    @Test func aRepositoryOnThisDeviceOnlyIsNeverAsked() async throws {
+        let model = try await launch(keeper)
+        try await model.startRepository(.reader)
+        await model.checkIncoming(.reader)
+        #expect(await !keeper.asked.contains("incoming"))
     }
 }

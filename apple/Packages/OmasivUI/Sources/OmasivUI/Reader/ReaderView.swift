@@ -71,6 +71,7 @@ struct ReaderView: View {
                 // The Mac chooses in the sidebar.
                 if layoutTarget == .mac { Text(reader.title) } else { titleMenu }
             } buttons: {
+                RepositorySyncButton(model: model, kind: .reader)
                 addButton
                 if hasFeeds { moreMenu }
             }
@@ -169,7 +170,6 @@ struct ReaderView: View {
         } actions: {
             Button("Add a feed") { isAdding = true }.pillStyle()
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { syncLine }
     }
 
     private var panes: some View {
@@ -265,16 +265,7 @@ struct ReaderView: View {
             .listStyle(.inset)
         #endif
         .scrollContentBackground(.hidden)
-        .safeAreaInset(edge: .bottom, spacing: 0) { syncLine }
-    }
-
-    @ViewBuilder
-    private var syncLine: some View {
-        if let line = LibrarySync(status, work: model.repositoryWork[.reader]) {
-            LibrarySyncLine(sync: line, name: "Reader") { Task { await sync() } }
-                .background(Palette.page)
-                .overlay(alignment: .top) { Palette.line.frame(height: 1) }
-        }
+        .syncBubble(model: model, kind: .reader)
     }
 
     @ViewBuilder
@@ -541,12 +532,6 @@ struct ReaderView: View {
 
     /// A new feed shows its posts with the others, and one of people the user follows in its own list.
     private func added(_ shown: ReaderPlace) { if place != shown { place = shown } }
-
-    private func sync() async {
-        // A failure shows above the posts.
-        try? await model.syncRepository(.reader)
-        if model.repositoryConflicts[.reader] != nil { settingsForm = .repositoryConflicts(.reader) }
-    }
 }
 
 #if os(iOS)

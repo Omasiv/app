@@ -27,7 +27,17 @@ func TestLibrarySyncOverTheBridge(t *testing.T) {
 	if !st.Synced {
 		t.Fatalf("a sync = %+v", st)
 	}
+	var in wire.SyncIncoming
+	if mustValue(t, LibrarySyncIncoming(b, "", ""), &in); !in.Incoming {
+		t.Fatal("b does not see a's sync as incoming")
+	}
+	if mustValue(t, LibrarySyncIncoming(a, "", ""), &in); in.Incoming {
+		t.Fatal("a sees its own sync as incoming")
+	}
 	mustValue(t, LibrarySync(b, "", "", nil), &st)
+	if mustValue(t, LibrarySyncIncoming(b, "", ""), &in); in.Incoming {
+		t.Fatal("still incoming after b synced")
+	}
 	var list wire.NoteList
 	mustValue(t, NotesList(b), &list)
 	if len(list.Notes) != 1 {

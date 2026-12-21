@@ -90,3 +90,81 @@ func blobAt(c *object.Commit, path string) (plumbing.Hash, error) {
 	}
 	return e.Hash, nil
 }
+
+// FilesAdded gives, for each file directly in dir at rev, when the commit that added it was made: one walk of the history,
+// newest first, comparing the folder's listing in each commit with its first parent's. A file added, removed and added
+// again has the earliest time. Trees are local in a blob-free clone, so no file content is fetched.
+func (r *Repo) FilesAdded(rev, dir string) (map[string]time.Time, error) {
+	dir, err := cleanPath(dir)
+	if err != nil {
+		return nil, err
+	}
+	start, err := r.resolve(rev)
+	if err != nil {
+		return nil, err
+	}
+	now, err := folderAt(start, dir)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]time.Time, len(now))
+	if len(now) == 0 {
+		return out, nil
+	}
+	iter, err := r.git.Log(&git.LogOptions{From: start.Hash})
+	if err != nil {
+		return nil, &Error{Code: CodeNetwork, Err: err}
+	}
+	defer iter.Close()
+	err = iter.ForEach(func(c *object.Commit) error {
+		files, err := folderAt(c, dir)
+		if err != nil {
+			return err
+		}
+		var before map[string]plumbing.Hash
+		if c.NumParents() > 0 {
+			parent, err := c.Parent(0)
+			if err != nil {
+				return err
+			}
+			if before, err = folderAt(parent, dir); err != nil {
+				return err
+			}
+		}
+		for name := range files {
+			if _, kept := now[name]; !kept {
+				continue
+			}
+			if _, had := before[name]; !had {
+				out[name] = c.Author.When
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, &Error{Code: CodeNetwork, Path: dir, Err: err}
+	}
+	return out, nil
+}
+
+// folderAt lists the files directly in dir in commit c, by name; nil when there is no such folder.
+func folderAt(c *object.Commit, dir string) (map[string]plumbing.Hash, error) {
+	t, err := c.Tree()
+	if err != nil {
+		return nil, &Error{Code: CodeNotFound, Path: dir, Err: err}
+	}
+	sub, err := t.Tree(dir)
+	if errors.Is(err, object.ErrDirectoryNotFound) || errors.Is(err, object.ErrEntryNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, &Error{Code: CodeNotFound, Path: dir, Err: err}
+	}
+	out := make(map[string]plumbing.Hash, len(sub.Entries))
+	for _, e := range sub.Entries {
+		if e.Mode != filemode.Dir {
+			out[e.Name] = e.Hash
+		}
+	}
+	return out, nil
+}

@@ -318,19 +318,19 @@ struct SavedRowTests {
         #expect(SavedRow.matching(items, " ").count == 3)
     }
 
-    @Test func theSyncLineCountsWhatWaits() {
-        let url = "https://github.com/a/b"
-        func line(_ status: RepositoryStatus?, work: String? = nil) -> LibrarySync? { LibrarySync(status, work: work) }
-        #expect(line(nil) == nil && line(RepositoryStatus()) == nil)
-        let alone = line(RepositoryStatus(isSet: true))
-        #expect(alone?.title == "On this device only" && alone?.canSync == false)
-        // Other devices may have sent something, so it can sync with nothing waiting here.
-        let linked = line(RepositoryStatus(isSet: true, url: url))
-        #expect(linked?.title == "Sync" && linked?.canSync == true)
-        #expect(line(RepositoryStatus(isSet: true, url: url, pending: 1))?.title == "1 change to sync")
-        #expect(line(RepositoryStatus(isSet: true, url: url, pending: 2))?.title == "2 changes to sync")
-        let busy = line(RepositoryStatus(isSet: true, url: url, pending: 2), work: "Syncing")
-        #expect(busy?.title == "Syncing" && busy?.canSync == false && busy?.isWorking == true)
+    @Test func theSyncButtonSaysWhatWaits() {
+        #expect(SyncGlance().symbol == "arrow.triangle.2.circlepath" && SyncGlance().title == "Up to date")
+        #expect(SyncGlance(pending: 1).symbol == "arrow.up" && SyncGlance(pending: 1).title == "1 change to send")
+        #expect(SyncGlance(pending: 2).title == "2 changes to send")
+        #expect(SyncGlance(incoming: true).symbol == "arrow.down")
+        #expect(SyncGlance(incoming: true).title == "Changes from another device")
+        let both = SyncGlance(pending: 2, incoming: true)
+        #expect(both.symbol == "arrow.up.arrow.down" && both.title == "2 changes to send, and changes from another device")
+        // While it runs, and after, the result wins over what waits.
+        #expect(SyncGlance(pending: 2, isWorking: true).title == "Syncing")
+        #expect(SyncGlance(pending: 2, justSynced: true).symbol == "checkmark")
+        #expect(SyncGlance(failed: true).symbol == "exclamationmark.arrow.triangle.2.circlepath")
+        #expect(SyncGlance(hasConflicts: true).title == "Choose versions to finish syncing")
     }
 
     @Test func aPageShowsTheNewestHighlights() {

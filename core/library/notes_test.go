@@ -14,7 +14,7 @@ import (
 
 var t0 = time.Date(2026, 12, 17, 9, 0, 0, 0, time.UTC)
 
-func newLibrary(t *testing.T) (string, *repo.Repo) {
+func newLibrary(t testing.TB) (string, *repo.Repo) {
 	t.Helper()
 	dir := t.TempDir()
 	seed := map[string][]byte{"README.md": []byte("# Library\n")}

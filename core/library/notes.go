@@ -109,6 +109,12 @@ func read(ctx context.Context, r *repo.Repo, id string) ([]byte, error) {
 
 // ListNotes returns the valid notes, newest first, with a diagnostic for each file that is not one.
 func ListNotes(ctx context.Context, r *repo.Repo) (NoteList, error) {
+	return scanNotes(ctx, r, nil)
+}
+
+// scanNotes lists the notes as ListNotes does, and gives each valid note's bytes to visit, so a caller that needs the
+// text reads each note once.
+func scanNotes(ctx context.Context, r *repo.Repo, visit func(NoteSummary, []byte)) (NoteList, error) {
 	out := NoteList{Notes: []NoteSummary{}, Diagnostics: []NoteDiagnostic{}}
 	root, err := r.FS(ref)
 	if err != nil {
@@ -140,7 +146,11 @@ func ListNotes(ctx context.Context, r *repo.Repo) (NoteList, error) {
 			out.Diagnostics = append(out.Diagnostics, NoteDiagnostic{Path: p, Message: "note id does not match its stable filename"})
 			continue
 		}
-		out.Notes = append(out.Notes, summaryOf(doc, revisionOf(data)))
+		summary := summaryOf(doc, revisionOf(data))
+		out.Notes = append(out.Notes, summary)
+		if visit != nil {
+			visit(summary, data)
+		}
 	}
 	sort.Slice(out.Notes, func(i, j int) bool {
 		if out.Notes[i].Updated.Equal(out.Notes[j].Updated) {

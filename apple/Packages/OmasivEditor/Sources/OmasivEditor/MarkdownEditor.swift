@@ -6,11 +6,17 @@ public struct EditorAction: Identifiable {
     public let title: String
     let symbol: String
     let run: @MainActor () -> Void
+    /// It acts on the selected text, so it is faded without one and is in the selection's menu. One that does not, such as
+    /// adding a picture, can always be used.
+    let needsSelection: Bool
     public var id: String { title }
 
-    public init(_ title: String, symbol: String, run: @escaping @MainActor () -> Void) {
+    public init(
+        _ title: String, symbol: String, needsSelection: Bool = true, run: @escaping @MainActor () -> Void
+    ) {
         self.title = title
         self.symbol = symbol
+        self.needsSelection = needsSelection
         self.run = run
     }
 }
@@ -60,7 +66,7 @@ public struct MarkdownEditor: View {
             MarkdownTextView(text: $text, theme: theme, controller: controller, actions: actions)
                 .overlay(alignment: .top) { if text.isEmpty { placeholder } }
             if bar == .keyboard, controller.isFocused {
-                KeyboardBar(theme: theme, controller: controller)
+                KeyboardBar(theme: theme, controller: controller, actions: actions.filter { !$0.needsSelection })
             }
         }
     }
@@ -104,7 +110,7 @@ private struct TopBar: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(theme.text)
-                        .modifier(Usable(controller: controller))
+                        .modifier(Usable(controller: controller, isOn: action.needsSelection))
                     }
                 }
             }
@@ -122,15 +128,19 @@ private struct TopBar: View {
 /// Fades an action while no text is selected.
 private struct Usable: ViewModifier {
     let controller: MarkdownEditorController
+    var isOn = true
 
     func body(content: Content) -> some View {
-        content.disabled(!controller.hasSelection).opacity(controller.hasSelection ? 1 : 0.4)
+        let usable = !isOn || controller.hasSelection
+        content.disabled(!usable).opacity(usable ? 1 : 0.4)
     }
 }
 
 private struct KeyboardBar: View {
     let theme: EditorTheme
     let controller: MarkdownEditorController
+    /// Actions that need no selection, such as adding a picture, as Notes has its camera above the keyboard.
+    var actions: [EditorAction] = []
 
     private let shown: [MarkdownCommand] = [.bold, .italic, .link, .bulletList, .taskList, .quote]
     private let more: [MarkdownCommand] = [.numberedList, .strikethrough, .code, .codeBlock]
@@ -150,6 +160,14 @@ private struct KeyboardBar: View {
             }
             .accessibilityLabel("More formatting")
             .frame(maxWidth: .infinity)
+            ForEach(actions) { action in
+                Button(action: action.run) {
+                    CommandLabel(isOn: false, theme: theme) { Image(systemName: action.symbol) }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(action.title)
+                .frame(maxWidth: .infinity)
+            }
             Button {
                 controller.endEditing()
             } label: {

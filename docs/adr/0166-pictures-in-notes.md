@@ -31,7 +31,7 @@ a file in the Library that any Markdown editor shows, not something only the app
 
 ## Consequences
 
-- A picture that no note links to any more stays in the Library. Removing them is left for later.
+- A picture that no note links to any more stays in the Library until it is deleted from the Media list (ADR 0167).
 - The editor shows the picture's line, not the picture; the finished page shows it.
 - Pasting or dropping a picture into the editor is not in this slice.
 - Revisit trigger: the Library grows large with pictures, or a way to remove unlinked ones is wanted.

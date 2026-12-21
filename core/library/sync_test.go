@@ -198,3 +198,31 @@ func TestSyncNeedsARemote(t *testing.T) {
 		t.Fatalf("device-only pending = %d, %v; want the one README", pending, err)
 	}
 }
+
+func TestIncomingSeesTheOtherDevicesChangesWithoutFetching(t *testing.T) {
+	a, b := twoDevices(t)
+	ctx := context.Background()
+	if in, err := Incoming(ctx, b); err != nil || in {
+		t.Fatalf("before any change: incoming = %v, %v", in, err)
+	}
+	if _, err := CreateNote(a, NoteCreate{Title: "from a"}, t0); err != nil {
+		t.Fatal(err)
+	}
+	if in, _ := Incoming(ctx, b); in {
+		t.Fatal("a change not yet sent is incoming")
+	}
+	mustSync(t, a)
+	if in, _ := Incoming(ctx, a); in {
+		t.Fatal("the sender sees its own push as incoming")
+	}
+	if in, err := Incoming(ctx, b); err != nil || !in {
+		t.Fatalf("after a's sync: incoming = %v, %v", in, err)
+	}
+	if list, _ := ListNotes(ctx, b); len(list.Notes) != 0 {
+		t.Fatal("checking fetched the note")
+	}
+	mustSync(t, b)
+	if in, _ := Incoming(ctx, b); in {
+		t.Fatal("still incoming after b synced")
+	}
+}

@@ -164,9 +164,9 @@ struct MarkdownTextView {
         func textViewDidChangeSelection(_ notification: Notification) { view.controller.readSelection() }
 
         func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
-            guard textView.selectedRange().length > 0, !view.actions.isEmpty else { return menu }
+            guard textView.selectedRange().length > 0, !view.actions.filter(\.needsSelection).isEmpty else { return menu }
             menu.insertItem(.separator(), at: 0)
-            for (index, action) in view.actions.enumerated() {
+            for (index, action) in view.actions.filter(\.needsSelection).enumerated() {
                 let item = NSMenuItem(title: action.title, action: #selector(runAction), keyEquivalent: "")
                 item.target = self
                 item.representedObject = action.title
@@ -177,7 +177,7 @@ struct MarkdownTextView {
         }
 
         @objc private func runAction(_ item: NSMenuItem) {
-            view.actions.first { $0.title == item.representedObject as? String }?.run()
+            view.actions.filter(\.needsSelection).first { $0.title == item.representedObject as? String }?.run()
         }
 
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
@@ -296,9 +296,9 @@ struct MarkdownTextView {
         func textView(
             _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
         ) -> UIMenu? {
-            guard range.length > 0, !view.actions.isEmpty else { return nil }
+            guard range.length > 0, !view.actions.filter(\.needsSelection).isEmpty else { return nil }
             // First, because a phone shows only the start of the menu. With no symbol, so that the name shows.
-            let mine = view.actions.map { action in UIAction(title: action.title) { _ in action.run() } }
+            let mine = view.actions.filter(\.needsSelection).map { action in UIAction(title: action.title) { _ in action.run() } }
             return UIMenu(children: mine + suggestedActions)
         }
         func textViewDidBeginEditing(_ textView: UITextView) { view.controller.isFocused = true }

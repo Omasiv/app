@@ -45,3 +45,30 @@ func TestNotePicturesOverTheBridge(t *testing.T) {
 		t.Errorf("not a picture link: %q", r.Code)
 	}
 }
+
+func TestLibraryPicturesOverTheBridge(t *testing.T) {
+	dir, uploads := t.TempDir(), t.TempDir()
+	mustValue(t, LibraryCreate(dir), &wire.LibraryStatus{})
+	file := filepath.Join(uploads, "a.png")
+	if err := os.WriteFile(file, []byte("\x89PNG\r\n\x1a\n-picture"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := NotePictureAdd(dir, uploads, file).Value
+	var n wire.Note
+	mustValue(t, NoteCreate(dir, "Trip", "![]("+link+")\n", `[]`), &n)
+
+	var list []wire.LibraryPicture
+	mustValue(t, LibraryPictures(dir), &list)
+	if len(list) != 1 || list[0].Link != link || list[0].Added == "" || len(list[0].UsedBy) != 1 || list[0].UsedBy[0].ID != n.ID {
+		t.Fatalf("list = %+v", list)
+	}
+	if r := NotePictureDelete(dir, link, false); r.Code != wire.CodeInUse {
+		t.Fatalf("in use: %+v", r)
+	}
+	if r := NotePictureDelete(dir, link, true); r.Code != "" {
+		t.Fatalf("forced: %+v", r)
+	}
+	if r := NotePictureDelete(dir, link, true); r.Code != "notFound" {
+		t.Fatalf("gone: %+v", r)
+	}
+}

@@ -27,6 +27,10 @@ public final class AppModel {
     var repositoryProblems: [AccountRepository: String] = [:]
     /// The files changed on two devices, for the user to choose from. Nothing is sent until they have.
     var repositoryConflicts: [AccountRepository: SyncState] = [:]
+    /// Another device sent changes since this one last synced, as the remote said when last asked (ADR 0169).
+    var repositoryIncoming: [AccountRepository: Bool] = [:]
+    /// When the remote was last asked, so that it is asked at most every few minutes.
+    var repositoryChecked: [AccountRepository: Date] = [:]
     /// The links saved in the Library, newest first (ADR 0132). Nil until they have been read.
     var savedItems: [SavedItemSummary]?
     /// Why the saved links could not be read, or why one that was being saved was not.
@@ -40,6 +44,8 @@ public final class AppModel {
     let isOnline: @Sendable () async -> Bool
     /// The notes in the Library with their text, newest first (ADR 0135). Nil until they have been read.
     var notes: [Note]?
+    /// The Library's pictures, newest first (ADR 0167). Nil until read.
+    var libraryPictures: [LibraryPicture]?
     var scratchpad: Note?
     /// The files among the notes that are not notes.
     var noteProblems: [NoteDiagnostic] = []

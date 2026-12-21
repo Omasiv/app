@@ -19,3 +19,9 @@ type SyncState struct {
 	Revision  string         `json:"revision"`
 	Conflicts []SyncConflict `json:"conflicts"`
 }
+
+// SyncIncoming says whether another device has sent changes since this one last synced (ADR 0169). Checking asks the
+// remote for the branch's tip and fetches nothing.
+type SyncIncoming struct {
+	Incoming bool `json:"incoming"`
+}

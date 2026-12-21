@@ -106,11 +106,13 @@ struct ReaderFeedsPage: View {
         }
         .listRowBackground(Palette.sunk)
         .scrollContentBackground(.hidden)
+        .syncBubble(model: model, kind: .reader)
         .background(Palette.page.ignoresSafeArea())
         .navigationTitle("Reader")
         .refreshable { await reader.refresh() }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                RepositorySyncButton(model: model, kind: .reader)
                 Button {
                     isAdding = true
                 } label: {
@@ -179,17 +181,7 @@ struct ReaderFeedsPage: View {
     }
 
     private func row(_ title: String, symbol: String, count: Int?, open: @escaping () -> Void) -> some View {
-        Button(action: open) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).foregroundStyle(Palette.accent).frame(width: 22)
-                Text(title).foregroundStyle(Palette.text).lineLimit(1)
-                Spacer(minLength: 8)
-                if let count { self.count(count) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .listRowBackground(Palette.sunk)
+        ListHomeRow(title: title, symbol: symbol, count: count, open: open)
     }
 
     @ViewBuilder

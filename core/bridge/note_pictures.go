@@ -10,6 +10,7 @@ import (
 
 	"github.com/Omasiv/app/core/library"
 	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/wire"
 )
 
 // Pictures in notes (ADR 0166). As with media, bytes do not cross the bridge: the shell names a file in its upload folder
@@ -71,4 +72,41 @@ func NotePictureFile(dataDir, link, cacheDir string) *Reply {
 		return failureReply(err)
 	}
 	return &Reply{Path: out}
+}
+
+// LibraryPictures lists the Library's pictures, newest first, as []wire.LibraryPicture with the notes that link to each
+// (ADR 0167).
+func LibraryPictures(dataDir string) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	list, err := library.ListPictures(context.Background(), r)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := make([]wire.LibraryPicture, 0, len(list))
+	for _, p := range list {
+		w := wire.LibraryPicture{Link: p.Link, UsedBy: make([]wire.LibraryPictureUse, 0, len(p.UsedBy))}
+		if !p.Added.IsZero() {
+			w.Added = rfc(p.Added)
+		}
+		for _, u := range p.UsedBy {
+			w.UsedBy = append(w.UsedBy, wire.LibraryPictureUse{ID: u.ID, Title: u.Title})
+		}
+		out = append(out, w)
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// NotePictureDelete removes a picture from the Library. One that a note links to is "inUse" unless force is set.
+func NotePictureDelete(dataDir, link string, force bool) *Reply {
+	r, err := library.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	if err := library.DeletePicture(context.Background(), r, link, force, time.Now()); err != nil {
+		return failureReply(err)
+	}
+	return &Reply{}
 }

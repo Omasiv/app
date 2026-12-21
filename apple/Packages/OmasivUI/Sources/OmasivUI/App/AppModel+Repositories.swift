@@ -68,6 +68,22 @@ extension AppModel {
         }
     }
 
+    /// Asks the remote whether another device sent changes (ADR 0169), at most every two minutes unless `now` is set. It
+    /// fetches nothing, and a failure is kept quiet: the next sync says what is wrong.
+    func checkIncoming(_ kind: AccountRepository, now: Bool = false) async {
+        guard let status = repositories[kind], status.isLinked, repositoryWork[kind] == nil else { return }
+        if !now, let last = repositoryChecked[kind], Date().timeIntervalSince(last) < 120 { return }
+        repositoryChecked[kind] = Date()
+        if let incoming = try? await repositoryKeeper.incoming(kind, account: status.accountID) {
+            repositoryIncoming[kind] = incoming
+        }
+    }
+
+    /// Asks for both, as the app comes to the front.
+    func checkIncoming() async {
+        for kind in AccountRepository.allCases { await checkIncoming(kind) }
+    }
+
     func syncRepository(_ kind: AccountRepository) async throws {
         // What is being written goes with this sync.
         if kind == .library { await saveNotes() }
@@ -75,6 +91,7 @@ extension AppModel {
         try await change(kind, "Syncing") {
             self.show(try await self.repositoryKeeper.sync(kind, account: account), for: kind)
         }
+        if repositoryConflicts[kind] == nil { repositoryIncoming[kind] = false }
     }
 
     /// Finishes a sync with the version the user chose for each file. When something moved since the files were shown, they

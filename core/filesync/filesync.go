@@ -125,6 +125,20 @@ func fileText(ctx context.Context, r *repo.Repo, rev plumbing.Hash, p string) (s
 	return string(b), nil
 }
 
+// Incoming asks the remote whether its branch moved since this device last synced, without fetching it (ADR 0169). An
+// empty remote has nothing incoming.
+func Incoming(ctx context.Context, r *repo.Repo, t Target) (bool, error) {
+	remote, err := r.RemoteTip(ctx, t.ref())
+	if err != nil || remote.IsZero() {
+		return false, err
+	}
+	base, err := tipOf(r, t.baseRef())
+	if err != nil {
+		return false, err
+	}
+	return remote != base, nil
+}
+
 // Status is the number of files changed on this device since the last sync. It makes no network call.
 func Status(r *repo.Repo, t Target) (int, error) {
 	local, err := tipOf(r, t.ref())

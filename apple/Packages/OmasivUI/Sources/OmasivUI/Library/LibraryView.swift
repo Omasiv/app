@@ -3,7 +3,7 @@ import OmasivKit
 import SwiftUI
 
 enum LibrarySection: String, CaseIterable, Identifiable {
-    case links, notes, maps
+    case links, notes, maps, media
 
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
@@ -13,6 +13,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         case .links: "books.vertical"
         case .notes: "note.text"
         case .maps: "point.3.connected.trianglepath.dotted"
+        case .media: "photo.on.rectangle"
         }
     }
     var addTitle: String {
@@ -20,6 +21,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         case .links: "Save a link"
         case .notes: "New note"
         case .maps: "New map"
+        case .media: "Add a picture"
         }
     }
     /// Beside the list when nothing is open.
@@ -28,6 +30,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         case .links: "Choose a link"
         case .notes: "Choose a note"
         case .maps: "Choose a map"
+        case .media: "Choose a picture"
         }
     }
 }
@@ -37,7 +40,8 @@ enum LibrarySection: String, CaseIterable, Identifiable {
 struct LibraryView: View {
     let model: AppModel
 
-    @State private var section = LibrarySection.links
+    /// Links, notes, maps or media. The sidebar or the phone's list of them chooses it (ADR 0168).
+    @Binding var section: LibrarySection
     @State private var open: LibraryPlace?
     /// What was opened from a map, over it. Beside a list it takes the map's place instead.
     @State private var overMap: LibraryPlace?
@@ -48,6 +52,8 @@ struct LibraryView: View {
     @State private var form: LibraryForm?
     @State private var settingsForm: SettingsForm?
     @State private var deleting: SavedItemSummary?
+    @State private var pictureSource: PictureSource?
+    @State private var pictureProblem: String?
     @State private var size = CGSize.zero
     /// Where the page starts in the window, for a split on the crease.
     @State private var minX: CGFloat = 0
@@ -84,13 +90,14 @@ struct LibraryView: View {
                 }
             }
             .onChange(of: listWidth, initial: true) { _, width in openPane?.lead = width ?? 0 }
-            .navigationTitle("Library")
+            .navigationTitle(section.title)
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true ? listWidth : nil,
                 textEdge: PaneRow.textEdge(), showsButtons: status?.isSet == true
             ) {
-                Text("Library")
+                Text(section.title)
             } buttons: {
+                RepositorySyncButton(model: model, kind: .library)
                 addButton
             }
             .navigationDestination(
@@ -105,6 +112,28 @@ struct LibraryView: View {
             .confirmsDeleting($deleting, model: model) { if open == .link($0) { open = nil } }
             .confirmsDeletingNote($deletingNote, model: model) { if open == .note($0) { open = nil } }
             .confirmsDeletingMap($deletingMap, model: model) { if open == .map($0) { open = nil } }
+            .notePicturePicker(source: $pictureSource) { data in
+                Task {
+                    do {
+                        if let link = try await model.addLibraryPicture(data) { open = .picture(link) }
+                    } catch {
+                        pictureProblem = (error as? OmasivError)?.message ?? error.localizedDescription
+                    }
+                }
+            }
+            .alert(
+                "The picture wasn't added",
+                isPresented: Binding(get: { pictureProblem != nil }, set: { if !$0 { pictureProblem = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(pictureProblem ?? "")
+            }
+            .task(id: section) { if section == .media { await model.readLibraryPictures() } }
+            .onChange(of: section) {
+                words = ""
+                open = nil
+            }
             .task {
                 await model.readLibrary()
                 await model.takeSharedItems()
@@ -137,8 +166,7 @@ struct LibraryView: View {
         AdaptiveScreen(shape: shape, gap: 0) {
             if isSplit {
                 ListPanel(isAtScreenEdge: isOpenDuo, isSearching: isSearching) {
-                    if isOpenDuo { PanelTitle(title: "Library") { addButton } }
-                    sections
+                    if isOpenDuo { PanelTitle(title: section.title) { addButton } }
                     PanelSearchField(prompt: searchPrompt, text: $words, isFocused: $isSearching)
                 } content: {
                     list
@@ -184,30 +212,78 @@ struct LibraryView: View {
                 onOpen: { if isSplit { open = $0 } else { overMap = $0 } },
                 onClose: { shown.wrappedValue = nil }
             ).id(place)
+        case .picture(let link):
+            LibraryPictureView(
+                model: model, link: link, onOpen: { shown.wrappedValue = $0 }, onClose: { shown.wrappedValue = nil }
+            ).id(place)
+        }
+    }
+
+    /// The Library's pictures, as a grid (ADR 0167).
+    @ViewBuilder
+    private var media: some View {
+        if let all = model.libraryPictures {
+            if all.isEmpty {
+                ContentUnavailableView {
+                    Label("No pictures yet", systemImage: LibrarySection.media.symbol)
+                } description: {
+                    Text("Pictures you add to notes are kept here, in the Library.")
+                } actions: {
+                    PictureSourceMenu(source: $pictureSource) { Text("Add a picture") }
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .pillStyle()
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
+                    ForEach(all, id: \.link) { picture in
+                        Button {
+                            open = .picture(picture.link)
+                        } label: {
+                            PictureThumb(store: model.notePictures, link: picture.link, isUnused: picture.usedBy.isEmpty)
+                                .overlay {
+                                    if open == .picture(picture.link) {
+                                        RoundedRectangle(cornerRadius: 10).stroke(Palette.text, lineWidth: 2)
+                                    }
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(LibraryPictureView.describe(picture))
+                    }
+                }
+                .listRowInsets(PaneRow.insets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
         }
     }
 
     private var searchPrompt: String { "Search \(section.rawValue)" }
 
-    private var sections: some View {
-        PillSegments(
-            title: "Show", options: LibrarySection.allCases, label: \.title,
-            selection: Binding(
-                get: { section },
-                set: { new in
-                    guard new != section else { return }
-                    section = new
-                    words = ""
-                    open = nil
-                }))
+    @ViewBuilder
+    private var addButton: some View {
+        if section == .media {
+            // Where a picture comes from is the first choice, as in Apple's apps.
+            PictureSourceMenu(source: $pictureSource) {
+                Label(section.addTitle, systemImage: "plus")
+            }
+            .help(section.addTitle)
+        } else {
+            addAction
+        }
     }
 
-    private var addButton: some View {
+    private var addAction: some View {
         Button {
             switch section {
             case .links: form = .save
             case .notes: newNote()
             case .maps: form = .newMap
+            case .media: break
             }
         } label: {
             Label(section.addTitle, systemImage: "plus")
@@ -217,11 +293,6 @@ struct LibraryView: View {
 
     private var list: some View {
         List {
-            if !isSplit {
-                sections
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
             notices
                 .listRowInsets(PaneRow.insets())
                 .listRowBackground(Color.clear)
@@ -230,6 +301,7 @@ struct LibraryView: View {
             case .links: links
             case .notes: notes
             case .maps: maps
+            case .media: media
             }
         }
         #if os(iOS)
@@ -238,14 +310,7 @@ struct LibraryView: View {
             .listStyle(.inset)
         #endif
         .scrollContentBackground(.hidden)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let line = LibrarySync(status, work: model.repositoryWork[.library]) {
-                LibrarySyncLine(sync: line) { Task { await sync() } }
-                    // The rows end above it, and do not show through.
-                    .background(Palette.page)
-                    .overlay(alignment: .top) { Palette.line.frame(height: 1) }
-            }
-        }
+        .syncBubble(model: model, kind: .library)
     }
 
     @ViewBuilder
@@ -511,11 +576,5 @@ struct LibraryView: View {
         }
         Divider()
         Button("Delete", systemImage: "trash", role: .destructive) { deleting = item }
-    }
-
-    private func sync() async {
-        // A failure shows above the links.
-        try? await model.syncRepository(.library)
-        if model.repositoryConflicts[.library] != nil { settingsForm = .repositoryConflicts(.library) }
     }
 }
