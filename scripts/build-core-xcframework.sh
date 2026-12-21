@@ -21,6 +21,8 @@ cp -R "$root/core" "$work/core"
 cd "$work/core"
 go get -tool golang.org/x/mobile/cmd/gobind
 go mod tidy
+# The notices in About list what this copy builds (ADR 0158).
+python3 "$root/scripts/gen-acknowledgements.py" --core "$work/core"
 
 rm -rf "$out"
 mkdir -p "$(dirname "$out")"

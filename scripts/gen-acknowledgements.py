@@ -2,7 +2,8 @@
 """Writes the third-party notices shown in About > Acknowledgements (ADR 0158).
 
 It lists the Go modules built into the app (with the release tags), the Go runtime and gomobile's bridge, and the C
-libraries compiled into the image modules. Run it after a dependency changes; --check fails when the file is stale.
+libraries compiled into the image modules. build-core-xcframework.sh runs it with --core on the copy of core/ that it
+binds, where gomobile can raise versions, so the notices match what ships. --check fails when the file is stale.
 """
 import json
 import os
@@ -11,6 +12,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORE = os.path.join(ROOT, "core")
+if "--core" in sys.argv:
+    CORE = os.path.abspath(sys.argv[sys.argv.index("--core") + 1])
 OUT = os.path.join(ROOT, "apple/Packages/OmasivUI/Sources/OmasivUI/Resources/Acknowledgements.json")
 PREFIXES = ("licen", "copying")
 
@@ -47,7 +50,9 @@ def entries():
     go_licence = read(os.path.join(ROOT, "scripts/licences/go.txt"))
     found.append({"name": "Go runtime and standard library", "version": go("env", "GOVERSION").strip(),
                   "text": go_licence})
-    found.append({"name": "golang.org/x/mobile (gomobile bridge)", "version": "", "text": go_licence})
+    mobile = subprocess.run(["go", "list", "-m", "-f", "{{.Version}}", "golang.org/x/mobile"], cwd=CORE,
+                            capture_output=True, text=True).stdout.strip()
+    found.append({"name": "golang.org/x/mobile (gomobile bridge)", "version": mobile, "text": go_licence})
     found.append({"name": "dav1d (in github.com/gen2brain/avif)", "version": "",
                   "text": read(os.path.join(ROOT, "scripts/licences/dav1d.txt"))})
     return found
