@@ -253,13 +253,13 @@ public struct SitesHome: View {
     }
 
     /// The sites list beside the detail in a split. The list takes the registry's primary width and the detail the rest,
-    /// with a line between them. The list has its own buttons, and the open site's are in the bar
-    /// (ADR 0137). Each side is clipped, so a wide row cannot push the other across the hinge.
+    /// with a line between them. The list's buttons and the open site's are in the bar
+    /// (ADR 0137, 0176). Each side is clipped, so a wide row cannot push the other across the hinge.
     private func wideSplit<Detail: View>(@ViewBuilder _ detail: () -> Detail) -> some View {
         AdaptiveScreen(shape: siteListShape, gap: 0) {
             SiteListView(
                 model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 },
-                panel: SiteListView.Panel(openID: openSiteID) { openSiteID = nil })
+                panel: SiteListView.Panel(openID: openSiteID))
         } secondary: {
             detail().clipped()
         }
@@ -276,17 +276,15 @@ public struct SitesHome: View {
         .barBesidePanel()
     }
 
-    /// Closes the open site, which brings back the app's tabs. In the landscape split the list's panel has this button, and
-    /// closing leaves the sites list with its placeholder, so the other destinations stay reachable.
+    /// Closes the open site, which brings back the app's tabs. In the landscape split it is at the top of the rail, as the
+    /// Library's back is (ADR 0176), and closing leaves the sites list with its placeholder.
     @ToolbarContentBuilder
     private var backToSites: some ToolbarContent {
-        if !isSplit {
-            ToolbarItem(placement: .navigation) {
-                Button {
-                    openSiteID = nil
-                } label: {
-                    Label("Sites", systemImage: "chevron.backward")
-                }
+        ToolbarItem(placement: .navigation) {
+            Button {
+                openSiteID = nil
+            } label: {
+                Label(isSplit ? "Close the site" : "Sites", systemImage: "chevron.backward")
             }
         }
     }

@@ -180,3 +180,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0173](0173-a-deleted-picture-leaves-no-link-behind.md) | A deleted picture leaves no link behind, and placeholders are told apart by a tag | accepted | 2026-12-21 |
 | [0174](0174-the-open-duo-keeps-the-lists-buttons-in-its-rail.md) | The open Duo keeps the list's buttons in its rail, as the closed Duo does | accepted | 2026-12-21 |
 | [0175](0175-settings-on-the-open-duo-is-a-panel-like-the-readers.md) | Settings on the open Duo is a panel like the Reader's | accepted | 2026-12-21 |
+| [0176](0176-the-site-lists-buttons-are-in-the-open-duos-rail.md) | The site list's buttons are in the open Duo's rail too | accepted | 2026-12-21 |
+| [0177](0177-a-site-shows-fetch-only-when-there-is-something-to-fetch.md) | A site shows Fetch only when there is something to fetch | accepted | 2026-12-21 |

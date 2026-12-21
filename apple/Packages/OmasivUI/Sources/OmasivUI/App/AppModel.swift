@@ -70,7 +70,11 @@ public final class AppModel {
     /// Reads each site's overview from this device, and with includeDeploy also each deploy host's last build (ADR 0103).
     public func refreshHealth(includeDeploy: Bool = false) async {
         await healthReader.refresh(sites: sites, includeDeploy: includeDeploy)
+        healthRefreshes += 1
     }
+
+    /// Counts the sites list's refreshes, so an open Health or Deploys page reads again with it (ADR 0176).
+    public private(set) var healthRefreshes = 0
 
     /// This device's saves, publishes and syncs, oldest first (ADR 0104), each under its site's current id.
     public private(set) var activity: [ActivityEvent] = []

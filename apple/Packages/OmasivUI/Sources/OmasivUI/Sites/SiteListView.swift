@@ -9,11 +9,9 @@ public struct SiteListView: View {
     /// Opens a site: the sidebar selects its overview.
     let onOpen: (UUID) -> Void
 
-    /// The list beside an open site, on a panel with the list's own buttons (ADR 0137).
+    /// The list beside an open site, on a panel. Its buttons are in the rail, as the Library's are (ADR 0176).
     struct Panel {
         let openID: UUID?
-        /// Closes the open site, which brings back the app's tabs.
-        let onClose: () -> Void
     }
 
     private let panel: Panel?
@@ -53,12 +51,7 @@ public struct SiteListView: View {
         Group {
             if let panel {
                 ListPanel(isAtScreenEdge: true) {
-                    PanelTitle(
-                        title: "Sites", back: panel.openID == nil ? nil : ("Close the site", panel.onClose)
-                    ) {
-                        refreshButton
-                        Button(action: onAdd) { Label("Add site", systemImage: "plus") }
-                    }
+                    PanelTitle(title: "Sites") { EmptyView() }
                     signInNote
                 } content: {
                     List { content(groups) }
@@ -85,9 +78,9 @@ public struct SiteListView: View {
             )
         }
         .toolbar {
-            if panel == nil {
-                ToolbarItemGroup(placement: .primaryAction) {
-                    refreshButton
+            ToolbarItemGroup(placement: .primaryAction) {
+                refreshButton
+                if panel == nil {
                     Button {
                         onAdd()
                     } label: {
@@ -96,6 +89,9 @@ public struct SiteListView: View {
                             .padding(.horizontal, 8)
                     }
                     .prominentActionStyle()
+                } else {
+                    // In the open Duo's rail, as the Library's add is.
+                    Button(action: onAdd) { Label("Add site", systemImage: "plus") }
                 }
             }
         }

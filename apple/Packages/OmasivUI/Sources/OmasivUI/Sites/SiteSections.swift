@@ -62,6 +62,8 @@ struct EntriesView: View {
 /// The last build on the publish branch, from the site's deploy host (ADR 0103).
 struct DeploysView: View {
     @Environment(\.layoutTarget) private var layoutTarget
+    /// Beside the sites list on the open Duo, whose Refresh checks this page too (ADR 0176).
+    @Environment(\.isBesidePanel) private var isBesidePanel
     /// The iPad's sidebar layout (ADR 0107, 0108): the split view gives the page its column.
     private var inSidebarLayout: Bool { layoutTarget == .iPad }
 
@@ -119,12 +121,16 @@ struct DeploysView: View {
             .modifier(SidebarPageTitle(title: "Deploys"))
         #endif
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(busy ? "Checking…" : "Check", systemImage: "arrow.clockwise") { Task { await check() } }
-                    .disabled(busy || site.deployHost == nil)
+            if !isBesidePanel {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(busy ? "Checking…" : "Check", systemImage: "arrow.clockwise") { Task { await check() } }
+                        .disabled(busy || site.deployHost == nil)
+                }
             }
         }
+        .refreshable { await check() }
         .task { await check() }
+        .onChange(of: model.healthRefreshes) { Task { await check() } }
     }
 
     private func check() async {

@@ -185,6 +185,40 @@ func refFromMessage(msg string, updates []Update) string {
 	return ""
 }
 
+// Behind asks the server for its branches, without fetching, and says whether any differs from what the last fetch
+// copied into refs/remotes/origin: a new commit, a new branch or one deleted (ADR 0177). A push from this device moves
+// its tracking ref, so it is not reported.
+func (r *Repo) Behind(ctx context.Context) (bool, error) {
+	if !r.HasRemote() {
+		return false, newErr(CodeInvalid, errors.New("no remote"))
+	}
+	a, err := r.opts.access(ctx)
+	if err != nil {
+		return false, err
+	}
+	remote, err := r.listRemote(ctx, a)
+	if err != nil {
+		return false, err
+	}
+	const tracking = "refs/remotes/" + remoteName + "/"
+	local, err := r.Refs(tracking)
+	if err != nil {
+		return false, err
+	}
+	heads := 0
+	for name, h := range remote {
+		branch, ok := strings.CutPrefix(name, "refs/heads/")
+		if !ok {
+			continue
+		}
+		heads++
+		if local[tracking+branch] != h {
+			return true, nil
+		}
+	}
+	return len(local) != heads, nil
+}
+
 // RemoteTip asks the server for one ref's tip, without fetching anything. It is the zero hash when the remote has no
 // such ref, and an error when there is no remote.
 func (r *Repo) RemoteTip(ctx context.Context, ref string) (plumbing.Hash, error) {

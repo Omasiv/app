@@ -15,6 +15,8 @@ public struct SiteOverviewView: View {
     @State private var progress: SyncProgress?
     @State private var problem: String?
     @State private var busy = false
+    /// The remote has something a fetch would bring (ADR 0177). Only then is Fetch in the bar.
+    @State private var hasIncoming = false
     /// Whether the site's clone is on this device. Until it is, the pages cannot be read.
     @State private var cloned = true
     @State private var showingActivity = false
@@ -84,16 +86,20 @@ public struct SiteOverviewView: View {
             .navigationBarTitleDisplayMode(inSidebarLayout ? .large : .inline)
         #endif
         .toolbar {
-            // Deploys has its own refresh, so Fetch is offered only on the overview page.
-            if page == .overview {
+            // Deploys has its own refresh, so Fetch is offered only on the overview page, and only when the remote has
+            // something new. Pulling the page down fetches at any time.
+            if page == .overview, hasIncoming || busy {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(busy ? "Fetching…" : "Fetch", systemImage: "arrow.clockwise") { Task { await fetch() } }
+                    Button(busy ? "Fetching…" : "Fetch", systemImage: "arrow.down.to.line") { Task { await fetch() } }
                         .disabled(busy)
                 }
             }
         }
-        .task { await load() }
-        .refreshable { await load() }
+        .task {
+            await load()
+            await checkIncoming()
+        }
+        .refreshable { await fetch() }
     }
 
     #if os(iOS)
@@ -381,6 +387,12 @@ public struct SiteOverviewView: View {
         }
     }
 
+    /// Asks the remote, without fetching. Offline or signed out, Fetch stays hidden and pulling down still fetches.
+    private func checkIncoming() async {
+        guard cloned else { return }
+        hasIncoming = (try? await model.client.incoming(site)) ?? false
+    }
+
     private func fetch() async {
         busy = true
         problem = nil
@@ -390,6 +402,7 @@ public struct SiteOverviewView: View {
                 Task { @MainActor in progress = p }
             }
             progress = nil
+            hasIncoming = false
             await load()
         } catch {
             problem = AppModel.describe(error)

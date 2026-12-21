@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/Omasiv/app/core/repo"
+	"github.com/Omasiv/app/core/wire"
 )
 
 // options builds the repo options for one call. An empty username and token mean no credential,
@@ -25,6 +26,20 @@ func Clone(url, dir, username, token string, events EventCallback) *Reply {
 		return failureReply(err)
 	}
 	return &Reply{Value: dir}
+}
+
+// SiteIncoming asks the site's remote whether it has anything a fetch would bring: a new commit, or a branch made or
+// deleted, since this device last fetched (ADR 0177). It lists the remote's branches and fetches nothing.
+func SiteIncoming(dir, username, token string) *Reply {
+	r, err := repo.Open(dir, options(username, token, nil))
+	if err != nil {
+		return failureReply(err)
+	}
+	in, err := r.Behind(context.Background())
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.SyncIncoming{Incoming: in})}
 }
 
 // Fetch brings the clone at dir up to date with origin (ADR 0004).

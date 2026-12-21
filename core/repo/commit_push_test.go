@@ -356,3 +356,37 @@ func TestPushDeleteRemovesTrackingRef(t *testing.T) {
 		t.Fatalf("remote draft still at %s after delete", got)
 	}
 }
+
+func TestBehindSaysWhenTheRemoteHasSomethingToFetch(t *testing.T) {
+	srv := testgit.New(t)
+	r, url := cloneSite(t, srv, "site")
+	ctx := context.Background()
+	behind := func(want bool, when string) {
+		t.Helper()
+		got, err := r.Behind(ctx)
+		if err != nil || got != want {
+			t.Fatalf("%s: behind = %v (%v), want %v", when, got, err, want)
+		}
+	}
+	behind(false, "just cloned")
+
+	other := t.TempDir()
+	gitCLI(t, other, "clone", "-q", url, ".")
+	gitCLI(t, other, "switch", "-q", "omasiv/drafts/posts/hello")
+	writeSeed(t, other, "posts/hello.md", "changed elsewhere")
+	gitCLI(t, other, "commit", "-q", "-am", "changed elsewhere")
+	gitCLI(t, other, "push", "-q", url, "omasiv/drafts/posts/hello")
+	behind(true, "a new commit")
+
+	if err := r.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
+	behind(false, "after fetch")
+
+	gitCLI(t, other, "push", "-q", url, "--delete", "omasiv/drafts/posts/hello")
+	behind(true, "a deleted branch")
+	if err := r.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
+	behind(false, "after fetching the deletion")
+}

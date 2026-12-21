@@ -80,6 +80,16 @@ public actor SiteClient {
         }.value
     }
 
+    /// Whether a fetch would bring anything: a new commit, or a branch made or deleted elsewhere (ADR 0177). It lists the
+    /// remote's branches and fetches nothing.
+    public func incoming(_ site: Site) async throws -> Bool {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(SyncIncoming.self, from: BridgeSiteIncoming(dir, user, token)).incoming
+        }.value
+    }
+
     /// The site's status as this device sees it. Makes no network calls.
     public func overview(_ site: Site) async throws -> SiteOverview {
         let (user, token) = try await auth(for: site)

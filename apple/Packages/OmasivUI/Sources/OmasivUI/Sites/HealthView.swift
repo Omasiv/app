@@ -8,6 +8,8 @@ struct HealthView: View {
     let model: AppModel
     let site: Site
     @Environment(\.layoutTarget) private var layoutTarget
+    /// Beside the sites list on the open Duo, whose Refresh checks this page too (ADR 0176).
+    @Environment(\.isBesidePanel) private var isBesidePanel
 
     @State private var report: HealthReport?
     @State private var problem: String?
@@ -34,7 +36,7 @@ struct HealthView: View {
             .modifier(SidebarPageTitle(title: "Health"))
         #endif
         .toolbar {
-            if cloned {
+            if cloned, !isBesidePanel {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         Task { await check() }
@@ -47,6 +49,7 @@ struct HealthView: View {
             }
         }
         .task(id: site.id) { await check() }
+        .onChange(of: model.healthRefreshes) { Task { await check() } }
         .onChange(of: model.fetching.contains(site.id)) { _, isFetching in
             if !isFetching { Task { await check() } }
         }
@@ -167,6 +170,8 @@ struct HealthView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // Beside the list the rows start at the pane's edge; the overview's margin keeps them off it.
+        .contentMargins(.horizontal, isBesidePanel ? SitePageMetrics.margin(for: layoutTarget) : 0, for: .scrollContent)
     }
 
     /// Reads the site's health from this device's copy. A failure keeps the last report and says what went wrong.
