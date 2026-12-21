@@ -27,6 +27,9 @@ public final class MarkdownEditorController {
     /// Where the cursor or the selection is, in UTF-16. Nil without a text, and while a word is being composed.
     public var selection: NSRange? { state?.1 }
 
+    /// Takes a picture that is pasted or dropped into the text. Without it, the text view does what it does by itself.
+    @ObservationIgnored public var onPicture: (@MainActor (Data) -> Void)?
+
     public init() {}
 
     public func run(_ command: MarkdownCommand) {
@@ -41,6 +44,16 @@ public final class MarkdownEditorController {
     public func insertBlock(_ block: String) -> Bool {
         guard let (text, selection) = state else { return false }
         view?.make(MarkdownEditing.block(block, in: text, selection: selection))
+        return true
+    }
+
+    /// Puts `new` in the place of `old`, such as a picture's line for its placeholder; an empty `new` removes `old`'s line.
+    /// - Returns: false when there is no text view, or `old` is not in its text.
+    @discardableResult
+    public func replace(_ old: String, with new: String) -> Bool {
+        guard let (text, selection) = state, let edit = MarkdownEditing.swap(old, with: new, in: text, selection: selection)
+        else { return false }
+        view?.make(edit)
         return true
     }
 

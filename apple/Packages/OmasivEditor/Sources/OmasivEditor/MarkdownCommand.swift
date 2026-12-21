@@ -77,6 +77,23 @@ enum MarkdownEditing {
             selection: NSRange(location: cursor, length: 0))
     }
 
+    /// Puts `new` in the place of the first `old`, such as a picture's line for its placeholder. An empty `new` takes the
+    /// line break after `old` too. The cursor stays where the user left it, moved by the change when it is after it.
+    /// - Returns: nil when the text has no `old`.
+    static func swap(_ old: String, with new: String, in text: String, selection: NSRange) -> TextEdit? {
+        let all = text as NSString
+        var range = all.range(of: old)
+        guard range.location != NSNotFound, !old.isEmpty else { return nil }
+        if new.isEmpty, NSMaxRange(range) < all.length, all.character(at: NSMaxRange(range)) == 0x0A { range.length += 1 }
+        let shift = (new as NSString).length - range.length
+        func moved(_ place: Int) -> Int {
+            place >= NSMaxRange(range) ? place + shift : place > range.location ? range.location : place
+        }
+        let start = moved(selection.location)
+        let end = moved(NSMaxRange(selection))
+        return TextEdit(range: range, text: new, selection: NSRange(location: start, length: max(0, end - start)))
+    }
+
     /// - Returns: nil when the command does not apply, such as bold in a block of code.
     static func edit(_ command: MarkdownCommand, in string: String, selection: NSRange) -> TextEdit? {
         let page = Page(string, selection)

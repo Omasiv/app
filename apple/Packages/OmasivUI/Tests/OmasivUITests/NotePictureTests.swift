@@ -59,6 +59,17 @@ struct NotePictureTests {
     }
 }
 
+@Suite("A picture's placeholder")
+struct NotePicturePlaceholderTests {
+    @Test func theNoteKeepsThePictureOrLosesThePlaceholder() {
+        let mark = NotePictures.placeholder(2)
+        #expect(mark == "![Adding picture 2…]()")
+        #expect(NotePictures.swap(mark, with: "![](pictures/x.png)", in: "a\n\n\(mark)\n") == "a\n\n![](pictures/x.png)\n")
+        #expect(NotePictures.swap(mark, with: "", in: "a\n\n\(mark)\nb") == "a\n\nb")
+        #expect(NotePictures.swap(mark, with: "x", in: "a") == "a")
+    }
+}
+
 @Suite("The Library's media")
 @MainActor
 struct LibraryMediaTests {

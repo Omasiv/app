@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 #if os(macOS)
     import AppKit
@@ -232,6 +233,38 @@ struct MarkdownTextView {
             return super.performKeyEquivalent(with: event)
         }
 
+        // Pictures are readable, so that they can be pasted and dropped. A drop puts the cursor where it lands first.
+        override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
+            super.readablePasteboardTypes + [.png, .tiff]
+        }
+
+        override func readSelection(from pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+            guard let onPicture = controller?.onPicture, isEditable else {
+                return super.readSelection(from: pboard, type: type)
+            }
+            let pictures = Self.pictures(in: pboard)
+            guard !pictures.isEmpty else { return super.readSelection(from: pboard, type: type) }
+            pictures.forEach(onPicture)
+            return true
+        }
+
+        /// Files that are all pictures, or a picture with no text beside it. Anything else is left to the text view.
+        static func pictures(in pboard: NSPasteboard) -> [Data] {
+            let files =
+                pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+            if !files.isEmpty {
+                let isPicture = { (url: URL) in
+                    (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)??.conforms(to: .image) == true
+                }
+                guard files.allSatisfy(isPicture) else { return [] }
+                return files.compactMap { try? Data(contentsOf: $0) }
+            }
+            guard pboard.string(forType: .string) == nil,
+                let data = pboard.data(forType: .png) ?? pboard.data(forType: .tiff)
+            else { return [] }
+            return [data]
+        }
+
         var column: CGFloat = 0 { didSet { if column != oldValue { fit() } } }
 
         override func setFrameSize(_ newSize: NSSize) {
@@ -257,6 +290,10 @@ struct MarkdownTextView {
             view.smartDashesType = .no
             view.accessibilityLabel = "Text"
             view.delegate = context.coordinator
+            view.pasteDelegate = context.coordinator
+            let paste = view.pasteConfiguration ?? UIPasteConfiguration()
+            paste.addAcceptableTypeIdentifiers([UTType.image.identifier])
+            view.pasteConfiguration = paste
             view.controller = controller
             view.textStorage.delegate = context.coordinator.edited
             return view
@@ -309,6 +346,28 @@ struct MarkdownTextView {
         ) -> Bool {
             guard text == "\n", range == textView.selectedRange, textView.markedTextRange == nil else { return true }
             return !view.controller.newLine()
+        }
+    }
+
+    /// A pasted or dropped picture goes to the controller. One that comes with text is pasted as text.
+    extension MarkdownTextView.Coordinator: UITextPasteDelegate {
+        func textPasteConfigurationSupporting(
+            _ textPasteConfigurationSupporting: any UITextPasteConfigurationSupporting, transform item: UITextPasteItem
+        ) {
+            let provider = item.itemProvider
+            let controller = view.controller
+            guard controller.onPicture != nil,
+                !provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+                let type = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true })
+            else {
+                item.setDefaultResult()
+                return
+            }
+            item.setNoResult()
+            _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in
+                guard let data else { return }
+                Task { @MainActor in controller.onPicture?(data) }
+            }
         }
     }
 

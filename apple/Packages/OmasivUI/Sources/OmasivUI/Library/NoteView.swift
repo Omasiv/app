@@ -58,6 +58,8 @@ private struct NotePage: View {
     @State private var isPreview = false
     @State private var isPicking = false
     @State private var pictureProblem: String?
+    /// Numbers each picture's placeholder, so that pictures added together each find their own.
+    @State private var placeholders = 0
     @State private var form: LibraryForm?
     @State private var deleting: NoteToDelete?
     @State private var editor = MarkdownEditorController()
@@ -107,6 +109,7 @@ private struct NotePage: View {
             Text(problem)
         }
         .onAppear {
+            editor.onPicture = { data in Task { await add(data) } }
             if !session.isMade, session.content.isBlank { isTitleFocused = true }
         }
     }
@@ -188,20 +191,33 @@ private struct NotePage: View {
         EditorAction("Add a picture", symbol: "photo", needsSelection: false) { isPicking = true }
     }
 
-    /// Keeps the picture in the Library and puts its line at the cursor (ADR 0166).
     /// Puts a picture of the Library at the cursor.
     private func insert(_ link: String) {
-        let line = NotePictures.markdown(link: link, isScratchpad: session.isScratchpad)
+        insertLine(NotePictures.markdown(link: link, isScratchpad: session.isScratchpad))
+    }
+
+    private func insertLine(_ line: String) {
         if !editor.insertBlock(line) {
             session.edit { $0.body += ($0.body.isEmpty || $0.body.hasSuffix("\n") ? "" : "\n") + "\n" + line + "\n" }
         }
     }
 
+    /// Keeps the picture in the Library (ADR 0166). A placeholder line is at the cursor while it is kept, as GitHub does,
+    /// and is then swapped for the picture's line, or taken away when the picture could not be kept (ADR 0170).
     private func add(_ data: Data) async {
+        placeholders += 1
+        let placeholder = NotePictures.placeholder(placeholders)
+        insertLine(placeholder)
+        var line = ""
         do {
-            if let link = try await model.addLibraryPicture(data) { insert(link) }
+            if let link = try await model.addLibraryPicture(data) {
+                line = NotePictures.markdown(link: link, isScratchpad: session.isScratchpad)
+            }
         } catch {
             pictureProblem = (error as? OmasivError)?.message ?? error.localizedDescription
+        }
+        if !editor.replace(placeholder, with: line) {
+            session.edit { $0.body = NotePictures.swap(placeholder, with: line, in: $0.body) }
         }
     }
 
