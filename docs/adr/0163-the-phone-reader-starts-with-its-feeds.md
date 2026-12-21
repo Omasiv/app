@@ -25,6 +25,10 @@ stayed under the list of posts.
 5. Two panes, as on the open Duo, the iPad and the Mac, stay as they were. So do the pages for setting the Reader up and
    for the first feed.
 
+Later (same day): the open Duo follows the folded one. The Reader is the same stack of feeds and posts on both, so folding
+or opening keeps the place; open, the pushed list of posts has the post beside it. The app's open tab is kept in the
+scene, so the tabs drawn again after a fold stay on the Reader rather than going back to Sites.
+
 ## Consequences
 
 - Search stays on the list of posts, where its results are shown.

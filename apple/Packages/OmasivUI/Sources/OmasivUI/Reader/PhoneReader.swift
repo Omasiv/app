@@ -1,7 +1,7 @@
 import OmasivKit
 import SwiftUI
 
-/// The Reader on a screen of one column: the phone and the folded Duo (ADR 0163). It starts with the list of feeds, as Mail
+/// The Reader of the phone and the Duo, folded or open (ADR 0163). It starts with the list of feeds, as Mail
 /// starts with its mailboxes, and a feed's posts slide in over it, without the tabs. It opens on the list of posts that was
 /// open last.
 struct PhoneReader: View {
@@ -11,31 +11,12 @@ struct PhoneReader: View {
     /// The list that was open last, kept between launches.
     @SceneStorage("reader.lastPlace") private var lastPlace = ""
     @State private var hasStarted = false
-    @State private var size = CGSize.zero
-    @Environment(\.layoutTarget) private var layoutTarget
 
     private var reader: ReaderModel { model.reader }
     private var hasFeeds: Bool { model.repositories[.reader]?.isSet == true && reader.feeds?.isEmpty == false }
-    /// Two panes, as on the open Duo, keep the list of posts beside the post, as before.
-    private var isSplit: Bool {
-        if case .split = LibraryLayouts.shape(target: layoutTarget, size: size) { return true }
-        return false
-    }
-
+    /// The same on the folded and the open Duo, so folding or opening it keeps the place. Open, the pushed list of posts
+    /// has the post beside it.
     var body: some View {
-        Group {
-            if isSplit {
-                NavigationStack { ReaderView(model: model, place: $place) }
-            } else {
-                stack
-            }
-        }
-        .background {
-            GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
-        }
-    }
-
-    private var stack: some View {
         NavigationStack(path: $path) {
             Group {
                 if hasFeeds {

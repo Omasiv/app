@@ -38,6 +38,8 @@ public struct SitesHome: View {
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.creaseX) private var creaseX
+    /// The app's tab that is open, kept when the Duo folds or opens and the tabs are drawn again.
+    @SceneStorage("app.tab") private var appTab = AppTab.sites
     @State private var isLandscape = false
     @State private var openPane = OpenPane()
 
@@ -289,7 +291,7 @@ public struct SitesHome: View {
     }
 
     private var appTabs: some View {
-        TabView {
+        TabView(selection: $appTab) {
             NavigationStack {
                 if isSplit {
                     wideSplit {
@@ -305,11 +307,13 @@ public struct SitesHome: View {
                 .toolbarBackground(Palette.page, for: .navigationBar)
             #endif
             .tabItem { Label("Sites", systemImage: "square.stack") }
+            .tag(AppTab.sites)
 
             NavigationStack {
                 ActivityView(model: model, onOpen: { openSiteID = $0 })
             }
             .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
+            .tag(AppTab.activity)
 
             NavigationStack {
                 LibraryView(model: model)
@@ -318,15 +322,18 @@ public struct SitesHome: View {
                 .toolbarBackground(Palette.page, for: .navigationBar)
             #endif
             .tabItem { Label("Library", systemImage: "books.vertical") }
+            .tag(AppTab.library)
 
             PhoneReader(model: model, place: $readerPlace)
             #if os(iOS)
                 .toolbarBackground(Palette.page, for: .navigationBar)
             #endif
             .tabItem { Label("Reader", systemImage: "newspaper") }
+            .tag(AppTab.reader)
 
             AppSettingsPage(model: model)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(AppTab.settings)
         }
         #if os(iOS)
             .toolbarBackground(Palette.page, for: .tabBar)
@@ -567,4 +574,9 @@ struct SiteCard: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+/// The app's tabs on the phone and the Duo.
+enum AppTab: String {
+    case sites, activity, library, reader, settings
 }

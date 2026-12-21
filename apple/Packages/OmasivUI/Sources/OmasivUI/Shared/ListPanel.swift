@@ -26,8 +26,10 @@ struct ListPanel<Header: View, Content: View>: View {
     }
 
     var body: some View {
+        // The panel reaches the screen's edge, so the glass of its bar does too. What is in it keeps away from the corner by
+        // its margins, not by padding the panel.
         bars
-            .padding(.leading, edge)
+            .contentMargins(.leading, edge, for: .scrollContent)
             .padding(.bottom, Self.foot)
             .background(Palette.page)
             .clipShape(OpenAtTop())
@@ -54,6 +56,7 @@ struct ListPanel<Header: View, Content: View>: View {
     private var top: some View {
         VStack(spacing: 12) { header }
             .padding(.horizontal, isAtScreenEdge ? 18 : 14)
+            .padding(.leading, edge)
             .padding(.top, edge + (isAtScreenEdge ? 18 : 10))
             .padding(.bottom, 8)
     }
