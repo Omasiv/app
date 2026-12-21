@@ -67,7 +67,7 @@ Toolchain: Go 1.26.1 (see `go.work`), pnpm, golangci-lint, Xcode for the Swift s
 5. **Secrets stay in the shell.** The core never stores tokens, keys, app secrets or sessions; the shell keeps them in its own secret store (ADR 0011). Each call receives what it needs from the shell (the bridge takes username and token per call). Never write them to git config, logs, fixtures or test output. Never commit `.p8`, `.env` or `Brand/`.
 6. **No network in unit tests.** Use `core/internal/testgit` and `core/internal/fakepds`, or an `httptest` server. Real-host tests are opt-in behind environment variables.
 7. **Bridge changes** touch `core/bridge`, `core/wire`, the regenerated Swift (`pnpm core:gen`) and the reply codes in `reply.go` together. A new wire type needs `gen-swift` to accept it.
-8. **Dependencies are pinned** and must be licence-compatible with AGPL-3.0-or-later. Ask before adding anything large.
+8. **Dependencies are pinned** and must be licence-compatible with MPL-2.0 (ADR 0158); no GPL or AGPL dependencies. Ask before adding anything large.
 9. **Decisions go in ADRs.** A change to architecture, data format, a public interface or a sync rule gets an ADR in `docs/adr/` before the code lands. Use `docs/adr/TEMPLATE.md`, take the next number, and add a row to `docs/adr/README.md`. A later ADR supersedes an earlier one; don't rewrite an accepted decision.
 10. **UI is last.** The core comes first: a feature is finished in core, with tests, before any shell screen is built for it.
 

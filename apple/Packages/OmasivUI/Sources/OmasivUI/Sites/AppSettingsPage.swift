@@ -67,6 +67,8 @@ enum SettingsRoute: Hashable {
     case serviceAccount(UUID)
     case appearance
     case about
+    /// The licences of the code built into the app (ADR 0158).
+    case acknowledgements
 }
 
 struct SettingsRouteView: View {
@@ -89,6 +91,8 @@ struct SettingsRouteView: View {
             AppearancePage(model: model)
         case .about:
             AboutPage()
+        case .acknowledgements:
+            AcknowledgementsPage()
         case .deployToken(let id):
             DeployTokenPage(model: model, id: id)
         case .service(let service):

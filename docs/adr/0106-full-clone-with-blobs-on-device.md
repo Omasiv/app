@@ -63,7 +63,7 @@ Rules for code that depends on this:
   `TestReadsAreLocalAfterACloneOfAPrivateSite` (`core/bridge`).
 - The shells need no change. The wire format is unchanged.
 - Dependency change: `github.com/go-git/go-git/v6` (beta.2) is replaced by
-  `github.com/go-git/go-git/v5` v5.19.4. Licence Apache-2.0, compatible with AGPL-3.0-or-later.
+  `github.com/go-git/go-git/v5` v5.19.4. Licence Apache-2.0, compatible with AGPL-3.0-or-later. (The licence is now MPL-2.0, ADR 0158; Apache-2.0 is compatible with it.)
 
 ### Optimisations kept under this decision
 

@@ -35,3 +35,14 @@ struct SettingsMenuTests {
         #expect(AppVersion.text(version: nil, build: "1") == "Unknown")
     }
 }
+
+@Suite("Acknowledgements")
+struct AcknowledgementsTests {
+    @Test func theNoticesShipWithTheApp() {
+        let names = Acknowledgement.bundled.map(\.name)
+        #expect(names.contains("github.com/go-git/go-git/v5"))
+        #expect(names.contains("Go runtime and standard library"))
+        #expect(Set(names).count == names.count)
+        #expect(Acknowledgement.bundled.allSatisfy { !$0.text.isEmpty })
+    }
+}

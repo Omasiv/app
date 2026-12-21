@@ -13,7 +13,9 @@ let package = Package(
     targets: [
         .target(
             name: "OmasivUI",
-            dependencies: ["OmasivEditor", "OmasivInbox", .product(name: "OmasivKit", package: "omasivkit")]
+            dependencies: ["OmasivEditor", "OmasivInbox", .product(name: "OmasivKit", package: "omasivkit")],
+            // The third-party notices, written by scripts/gen-acknowledgements.py (ADR 0158).
+            resources: [.copy("Resources/Acknowledgements.json")]
         ),
         .testTarget(name: "OmasivUITests", dependencies: ["OmasivUI"]),
     ]

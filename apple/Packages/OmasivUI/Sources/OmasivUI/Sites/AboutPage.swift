@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The version, and where the project is.
+/// The version, the licence, and where the project is.
 struct AboutPage: View {
     var body: some View {
         Form {
@@ -11,6 +11,8 @@ struct AboutPage: View {
             .listRowBackground(Palette.sunk)
             Section {
                 link("Source", to: "https://github.com/omasiv/app")
+                link("Licence: Mozilla Public License 2.0", to: "https://github.com/omasiv/app/blob/main/LICENSE")
+                NavigationLink("Acknowledgements", value: SettingsRoute.acknowledgements)
                 link("Release notes", to: "https://github.com/omasiv/app/releases")
             } header: {
                 Text("Project")
