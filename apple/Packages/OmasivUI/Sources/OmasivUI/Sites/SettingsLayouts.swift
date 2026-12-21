@@ -10,9 +10,9 @@ enum SettingsLayouts {
             .mac: FamilyLayout(landscape: .single, portrait: .single),
             .phone: FamilyLayout(landscape: .single, portrait: .single),
             .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
-            // The Duo's full open and the iPad share this family. In landscape the root takes a third, as Apple's
-            // Settings does (ADR 0113). A page inside the iPad's sidebar detail column is not split again (ADR 0111).
-            .tablet: FamilyLayout(landscape: .split(.fraction(1.0 / 3.0)), portrait: .single),
+            // The Duo's full open and the iPad share this family. In landscape the root takes 40 per cent, as the Library's and
+            // the Reader's lists do (ADR 0175). A page inside the iPad's sidebar detail column is not split again (ADR 0111).
+            .tablet: FamilyLayout(landscape: .split(.fraction(0.4)), portrait: .single),
         ]
     ])
 }

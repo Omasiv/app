@@ -13,10 +13,10 @@ struct SettingsLayoutsTests {
         #expect(SettingsLayouts.registry.shape(for: .root, target: .duoBook, isLandscape: false) == .single)
     }
 
-    @Test func theDuoFullOpenSplitsTheRootWithTheListAsAThird() {
+    @Test func theDuoFullOpenSplitsTheRootWithTheListAt40PerCent() {
         #expect(
             SettingsLayouts.registry.shape(for: .root, target: .duoFull, isLandscape: true)
-                == .split(.fraction(1.0 / 3.0)))
+                == .split(.fraction(0.4)))
         #expect(SettingsLayouts.registry.shape(for: .root, target: .duoFull, isLandscape: false) == .single)
     }
 

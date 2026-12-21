@@ -23,7 +23,14 @@ public struct AppSettingsPage: View {
             ? .single
             : SettingsLayouts.registry.shape(for: .root, target: layoutTarget, isLandscape: isLandscape) ?? .single
         AdaptiveScreen(shape: shape) {
-            if case .split = shape {
+            if case .split = shape, [.duoBook, .duoFull].contains(layoutTarget) {
+                // The open Duo's list is the panel the Library, the Reader and the sites have (ADR 0137, 0174).
+                ListPanel(isAtScreenEdge: true) {
+                    PanelTitle(title: "Settings") { EmptyView() }
+                } content: {
+                    SettingsRootList(model: model, showsTitle: false, isPlain: true, selected: selected) { selected = $0 }
+                }
+            } else if case .split = shape {
                 SettingsRootList(model: model, showsTitle: true, selected: selected) { selected = $0 }
             } else {
                 NavigationStack(path: $path) {
@@ -109,6 +116,8 @@ struct SettingsRouteView: View {
 struct SettingsRootList: View {
     let model: AppModel
     let showsTitle: Bool
+    /// Rows flush in a plain list, as the Reader's are, for the open Duo's panel (ADR 0175).
+    var isPlain = false
     /// The page open beside the list, marked as selected (Apple's Settings marks it the same way).
     let selected: SettingsRoute?
     let open: (SettingsRoute) -> Void
@@ -128,7 +137,21 @@ struct SettingsRootList: View {
                 }
             }
         }
+        .modifier(PlainRows(isOn: isPlain))
         .settingsList()
+    }
+
+    /// The Reader's side margins, with the height a settings row has.
+    private static var plainInsets: EdgeInsets {
+        let pane = PaneRow.insets()
+        return EdgeInsets(top: 10, leading: pane.leading, bottom: 10, trailing: pane.trailing)
+    }
+
+    private struct PlainRows: ViewModifier {
+        let isOn: Bool
+        func body(content: Content) -> some View {
+            if isOn { content.listStyle(.plain) } else { content }
+        }
     }
 
     private func detail(of route: SettingsRoute) -> String {
@@ -162,7 +185,9 @@ struct SettingsRootList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowBackground(isSelected ? Palette.accent.opacity(0.22) : Palette.sunk)
+        .listRowBackground(isSelected ? Palette.accent.opacity(0.22) : isPlain ? Color.clear : Palette.sunk)
+        // In the panel the rows keep the Reader's margins, so the end of a row is clear of the panel's edge.
+        .listRowInsets(isPlain ? Self.plainInsets : nil)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
