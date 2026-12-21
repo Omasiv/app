@@ -161,6 +161,17 @@ public actor SiteClient {
         }.value
     }
 
+    /// One entry: its draft when it has one, else the published one. An empty collection is the one whose folder holds
+    /// `path`, for a post known by its path alone, as on a map (ADR 0172).
+    public func entry(_ site: Site, collection: String = "", path: String) async throws -> Entry {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                Entry.self, from: BridgeEntry(dir, site.branch, site.prefix, user, token, collection, path))
+        }.value
+    }
+
     /// Keeps an account's sign-in. Use this and not the store, so that a refresh in progress does not undo it.
     public func saveCredential(_ credential: GitCredential, for account: UUID) async throws {
         try await tokens.save(credential, for: account)

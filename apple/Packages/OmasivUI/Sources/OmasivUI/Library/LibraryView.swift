@@ -262,6 +262,8 @@ struct LibraryView: View {
             LibraryPictureView(
                 model: model, link: link, onOpen: { shown.wrappedValue = $0 }, onClose: { shown.wrappedValue = nil }
             ).id(place)
+        case .post(let site, let path, let address):
+            SitePostView(model: model, siteID: site, path: path, address: address).id(place)
         }
     }
 

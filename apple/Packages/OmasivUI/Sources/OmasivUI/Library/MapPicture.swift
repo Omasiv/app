@@ -179,6 +179,10 @@ extension MapItem {
         case _ where node.missing: target = nil
         case .note: target = .place(.note(key))
         case .saved: target = .place(.link(key))
+        case .entry:
+            // The key is "entry:<site>:<path>"; the path may hold colons.
+            let parts = node.key.split(separator: ":", maxSplits: 2).map(String.init)
+            target = parts.count == 3 ? .place(.post(site: parts[1], path: parts[2], address: node.url)) : nil
         default: target = SavedRow.webURL(node.url).map { .web($0) }
         }
     }

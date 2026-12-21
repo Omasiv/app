@@ -51,3 +51,21 @@ func TestCheckPath(t *testing.T) { // Review Focus 2
 		t.Errorf("root collection accepted ../about.md")
 	}
 }
+
+func TestCollectionOfFindsTheFolderThatHoldsAPath(t *testing.T) {
+	cs := []schema.Collection{{Name: "posts", Path: "content/posts"}, {Name: "notes", Path: "content/posts/notes"}, {Name: "pages", Path: "content"}}
+	for p, want := range map[string]string{
+		"content/posts/a.md":       "posts",
+		"content/posts/notes/b.md": "notes",
+		"content/about.md":         "pages",
+		"content/postsx/c.md":      "pages",
+	} {
+		c, err := CollectionOf(cs, p)
+		if err != nil || c.Name != want {
+			t.Errorf("%s: got %q (%v), want %q", p, c.Name, err, want)
+		}
+	}
+	if _, err := CollectionOf(cs, "other/d.md"); !errors.Is(err, repo.ErrNotFound) {
+		t.Errorf("a path in no collection: %v", err)
+	}
+}

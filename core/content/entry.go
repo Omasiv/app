@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 
 	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/Omasiv/app/core/repo"
@@ -140,6 +141,21 @@ func CollectionNamed(cs []schema.Collection, name string) (schema.Collection, er
 		}
 	}
 	return schema.Collection{}, fmt.Errorf("content: no collection %q: %w", name, repo.ErrNotFound)
+}
+
+// CollectionOf returns the collection whose folder holds the file at p, the deepest when folders nest, or notFound. A map
+// knows a post by its path alone (ADR 0172).
+func CollectionOf(cs []schema.Collection, p string) (schema.Collection, error) {
+	found, depth := -1, -1
+	for i, c := range cs {
+		if (c.Path == "" || strings.HasPrefix(p, c.Path+"/")) && len(c.Path) > depth {
+			found, depth = i, len(c.Path)
+		}
+	}
+	if found < 0 {
+		return schema.Collection{}, fmt.Errorf("content: no collection holds %q: %w", p, repo.ErrNotFound)
+	}
+	return cs[found], nil
 }
 
 // LinkField reads one value of a link the app keeps in an entry's front matter: the map at key, its field name. ""

@@ -10,6 +10,8 @@ enum LibraryPlace: Hashable {
     case map(String)
     /// A picture in the Library, by the link a note writes for it: "pictures/<name>" (ADR 0167).
     case picture(String)
+    /// A post of one of the user's sites, by the site's id and the post's path, as a map knows it (ADR 0172).
+    case post(site: String, path: String, address: String)
 
     /// The addresses that a note's links to other files in the Library get. Nothing outside the app opens them.
     static let root = URL(string: "omasiv-library:///")!

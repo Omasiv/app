@@ -173,7 +173,16 @@ struct MapPictureTests {
     @Test func aPostSaysWhichSiteItIsIn() {
         let picture = MapPicture(view([node("entry:S1:posts/a.md", "A post", type: "entry"), node("note:a", "A")]))
         #expect(picture.nodes["entry:S1:posts/a.md"]?.siteID == "S1")
-        #expect(picture.nodes["entry:S1:posts/a.md"]?.target == nil && picture.nodes["note:a"]?.siteID == nil)
+        #expect(picture.nodes["note:a"]?.siteID == nil)
+    }
+
+    @Test func aPostOpensInTheApp() {
+        let picture = MapPicture(view([node("entry:S1:posts/a:b.md", "A post", type: "entry")]))
+        guard case .place(.post(let site, let path, _)) = picture.nodes["entry:S1:posts/a:b.md"]?.target else {
+            Issue.record("a post opens nothing")
+            return
+        }
+        #expect(site == "S1" && path == "posts/a:b.md")
     }
 
     @Test func eachLineCanBeChangedByItself() throws {

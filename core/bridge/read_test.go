@@ -125,6 +125,14 @@ func TestEntryReadsTheBodyAndFieldsAsJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(e.FieldsJSON), &fields); err != nil || fields["title"] != "Hello" {
 		t.Fatalf("fields = %q (%v)", e.FieldsJSON, err)
 	}
+	var byPath wire.Entry
+	mustValue(t, Entry(dir, "main", "omasiv", "", "", "", "content/posts/hello.md"), &byPath)
+	if byPath.Ref.Collection != "posts" || byPath.Body != e.Body {
+		t.Fatalf("entry by its path = %+v", byPath)
+	}
+	if r := Entry(dir, "main", "omasiv", "", "", "", "elsewhere/x.md"); r.Code != "notFound" {
+		t.Fatalf("a path in no collection = %q (%s)", r.Code, r.Message)
+	}
 	if r := Entry(dir, "main", "omasiv", "", "", "posts", "content/posts/gone.md"); r.Code != "notFound" {
 		t.Fatalf("missing entry code = %q (%s)", r.Code, r.Message)
 	}

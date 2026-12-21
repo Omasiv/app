@@ -110,13 +110,17 @@ func Entries(dir, branch, prefix, username, token, collection string, limit int)
 	return &Reply{Value: encode(out)}
 }
 
-// Entry reads one entry: its draft version when a draft has one, else the publish branch's.
+// Entry reads one entry: its draft version when a draft has one, else the publish branch's. An empty collection is the
+// one whose folder holds path, for a post known by its path alone, as on a map (ADR 0172).
 func Entry(dir, branch, prefix, username, token, collection, path string) *Reply {
 	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
 	c, err := content.CollectionNamed(st.sch.Collections, collection)
+	if collection == "" {
+		c, err = content.CollectionOf(st.sch.Collections, path)
+	}
 	if err != nil {
 		return failureReply(err)
 	}
