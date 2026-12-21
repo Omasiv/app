@@ -194,10 +194,11 @@ public actor SiteClient {
     }
 
     /// Saves an edit to an entry in its draft: a local commit, nothing pushed (ADR 0044, 0179). `base` is the entry's
-    /// base as opened, or the last save's `rev`. `fieldsJSON` is an object of changed fields; a nil body is unchanged.
+    /// base as opened, or the last save's `rev`. `fieldsJSON` is an object of changed fields, `deleteJSON` an array of
+    /// fields to remove; a nil body is unchanged.
     public func saveEntry(
-        _ site: Site, collection: String, path: String, base: String, fieldsJSON: String, body: String?,
-        author: (name: String, email: String)
+        _ site: Site, collection: String, path: String, base: String, fieldsJSON: String, deleteJSON: String = "",
+        body: String?, author: (name: String, email: String)
     ) async throws -> Saved {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
@@ -205,7 +206,7 @@ public actor SiteClient {
             try CoreReply.value(
                 Saved.self,
                 from: BridgeSaveEntry(
-                    dir, site.branch, site.prefix, user, token, collection, path, base, fieldsJSON, "", body ?? "",
+                    dir, site.branch, site.prefix, user, token, collection, path, base, fieldsJSON, deleteJSON, body ?? "",
                     body != nil, author.name, author.email))
         }.value
     }

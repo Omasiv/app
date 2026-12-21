@@ -26,18 +26,69 @@ enum PostField {
         line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
-    /// Whether the inspector edits a field of this kind. The title is edited as the text's heading instead.
+    /// A typed number: whole numbers stay whole. Nothing typed, or not a number, removes the field.
+    static func number(_ text: String) -> Any? {
+        guard let value = Double(text.trimmed) else { return nil }
+        return value == value.rounded() && abs(value) < 1e15 ? Int(value) as Any : value as Any
+    }
+
+    /// Keys the app writes itself, never listed to edit: the title has its own field, the body is the text.
+    static let owned: Set<String> = ["title", "body", "crosspost", "atproto", "bluesky"]
+
+    static func isWords(_ field: FieldDefinition) -> Bool {
+        field.type == "list" && (field.of.isEmpty || field.of == "string")
+    }
+
+    static func isObject(_ field: FieldDefinition) -> Bool { field.type == "object" && !field.fields.isEmpty }
+
+    /// Whether the inspector edits a field of this kind.
     static func isEditable(_ field: FieldDefinition) -> Bool {
         switch field.type {
-        case "string", "text", "number", "boolean", "date", "datetime", "select": return true
-        case "list": return field.of.isEmpty || field.of == "string"
-        default: return false
+        case "string", "text", "markdown", "number", "boolean", "date", "datetime", "select": return true
+        default: return isWords(field) || isObject(field)
         }
     }
 
-    /// The fields the inspector lists: not the body, and not the title, which has its own field above the text.
+    /// The fields the inspector lists at the top: not the ones the app writes itself.
     static func listed(_ fields: [FieldDefinition]) -> [FieldDefinition] {
-        fields.filter { !($0.name == "body" && $0.type == "markdown") && $0.name != "title" }
+        fields.filter { !owned.contains($0.name) }
+    }
+
+    /// The post's keys the schema does not describe, shown as they are.
+    static func others(_ values: [String: Any], fields: [FieldDefinition]) -> [String] {
+        let named = Set(fields.map(\.name))
+        return values.keys.filter { !named.contains($0) && !owned.contains($0) }.sorted()
+    }
+
+    /// A value as one line of text, for a field shown but not edited.
+    static func text(_ value: Any?) -> String {
+        switch value {
+        case nil, is NSNull: return ""
+        case let text as String: return text
+        case let list as [Any]: return list.map { text($0) }.joined(separator: ", ")
+        case let number as NSNumber: return number.stringValue
+        default:
+            guard let value, JSONSerialization.isValidJSONObject(value),
+                let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+            else { return "" }
+            return String(decoding: data, as: UTF8.self)
+        }
+    }
+
+    /// The object at a path of names; empty where there is none.
+    static func object(_ values: [String: Any], at path: [String]) -> [String: Any] {
+        path.reduce(values) { current, name in current[name] as? [String: Any] ?? [:] }
+    }
+
+    /// An object with a value set (nil removes it) at a path inside it, each object on the way copied.
+    static func setting(_ object: [String: Any], path: [String], key: String, to value: Any?) -> [String: Any] {
+        var next = object
+        guard let head = path.first else {
+            next[key] = value
+            return next
+        }
+        next[head] = setting(self.object(object, at: [head]), path: Array(path.dropFirst()), key: key, to: value)
+        return next
     }
 }
 
@@ -73,12 +124,13 @@ final class PostDraft {
     private var savedTitle: String?
     private var savedBody: String
     private var changed: [String: Any] = [:]
+    private var removed: Set<String> = []
     private var pending: Task<Void, Never>?
-    private let save: (_ base: String, _ fieldsJSON: String, _ body: String?) async throws -> Saved
+    private let save: (_ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
 
     init(
         entry: Entry, fields: [FieldDefinition],
-        save: @escaping (_ base: String, _ fieldsJSON: String, _ body: String?) async throws -> Saved
+        save: @escaping (_ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
     ) {
         self.entry = entry
         self.fields = fields
@@ -94,10 +146,23 @@ final class PostDraft {
         base = entry.base
     }
 
+    /// Sets a field; nil removes it from the post.
     func set(_ name: String, _ value: Any?) {
         values[name] = value
-        changed[name] = value ?? NSNull()
+        if let value {
+            changed[name] = value
+            removed.remove(name)
+        } else {
+            changed[name] = nil
+            removed.insert(name)
+        }
         schedule()
+    }
+
+    /// Sets a value inside an object field, at a path of names below it.
+    func set(in path: [String], _ key: String, _ value: Any?) {
+        guard let top = path.first else { return set(key, value) }
+        set(top, PostField.setting(PostField.object(values, at: [top]), path: Array(path.dropFirst()), key: key, to: value))
     }
 
     /// Saves what is waiting now, as when the post is closed.
@@ -127,19 +192,23 @@ final class PostDraft {
         var fields = changed
         if let title, title != savedTitle { fields["title"] = title }
         let newBody = text != savedBody ? text : nil
-        guard !fields.isEmpty || newBody != nil else {
+        let gone = removed.sorted()
+        guard !fields.isEmpty || !gone.isEmpty || newBody != nil else {
             if state == .unsaved { state = .saved }
             return
         }
         guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]),
             let json = String(data: data, encoding: .utf8)
         else { return }
+        let deleteJSON =
+            gone.isEmpty ? "" : String(decoding: (try? JSONSerialization.data(withJSONObject: gone)) ?? Data(), as: UTF8.self)
         changed = [:]
+        removed = []
         isSaving = true
         state = .saving
         defer { isSaving = false }
         do {
-            let saved = try await save(base, fields.isEmpty ? "" : json, newBody)
+            let saved = try await save(base, fields.isEmpty ? "" : json, deleteJSON, newBody)
             if !saved.rev.isEmpty { base = saved.rev }
             if let title = fields["title"] as? String { savedTitle = title }
             if let newBody { savedBody = newBody }

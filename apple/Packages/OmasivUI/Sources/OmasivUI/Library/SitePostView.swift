@@ -38,6 +38,7 @@ struct SitePostView: View {
                     PostFieldsView(draft: draft).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { status(draft) }
+                .background(Palette.page.ignoresSafeArea())
                 .onDisappear { Task { await draft.flush() } }
                 // Leaving the app saves what is waiting, so nothing typed is lost if it is closed.
                 .onChange(of: scenePhase) { _, phase in
@@ -99,10 +100,10 @@ struct SitePostView: View {
             let fields = (try? await model.client.definitions(site))?.first { $0.name == entry.ref.collection }?.fields ?? []
             let author = author(of: site)
             let client = model.client
-            draft = PostDraft(entry: entry, fields: fields) { base, fieldsJSON, body in
+            draft = PostDraft(entry: entry, fields: fields) { base, fieldsJSON, deleteJSON, body in
                 try await client.saveEntry(
                     site, collection: entry.ref.collection, path: entry.ref.path, base: base, fieldsJSON: fieldsJSON,
-                    body: body, author: author)
+                    deleteJSON: deleteJSON, body: body, author: author)
             }
         } catch {
             problem = AppModel.describe(error)

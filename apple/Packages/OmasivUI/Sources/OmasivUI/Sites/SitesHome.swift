@@ -41,6 +41,8 @@ public struct SitesHome: View {
     /// collections to the left, and the post open in their place. One back button undoes the last of these.
     @State private var openCollection: String?
     @State private var openPost: String?
+    /// The site whose collections are loaded, so a load for the same site keeps what is open.
+    @State private var collectionsSiteID: UUID?
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.creaseX) private var creaseX
@@ -385,10 +387,6 @@ public struct SitesHome: View {
                     if isSplit, openCollection != nil {
                         collectionsSplit(site)
                             .transition(.move(edge: .trailing))
-                            .navigationDestination(item: $openPost) { path in
-                                SitePostView(model: model, siteID: site.id.uuidString, path: path, address: "")
-                                    .background(Palette.page.ignoresSafeArea())
-                            }
                     } else {
                         sitePage {
                             collectionsList(site)
@@ -398,6 +396,12 @@ public struct SitesHome: View {
                     }
                 }
                 .animation(.smooth, value: openCollection)
+                // On the stack's root, not inside the branch above: a destination declared in a branch that is put in
+                // after the stack exists pops back on its first push.
+                .navigationDestination(item: Binding(get: { isSplit ? openPost : nil }, set: { openPost = $0 })) { path in
+                    SitePostView(model: model, siteID: site.id.uuidString, path: path, address: "")
+                        .background(Palette.page.ignoresSafeArea())
+                }
                 .toolbar {
                     if isSplit, openCollection != nil {
                         oneBack
@@ -535,9 +539,15 @@ public struct SitesHome: View {
     }
 
     /// Reads the selected site's collections for its sidebar sections. Nothing is read when no site is selected.
+    /// Loads the open site's collections. The open collection and post are closed only when another site opens: the
+    /// load also runs when the site's tabs appear again, as they can when a post first opens, and that must not take
+    /// the person back to the list.
     private func loadCollections() async {
-        openCollection = nil
-        openPost = nil
+        if selectedSite?.id != collectionsSiteID {
+            openCollection = nil
+            openPost = nil
+            collectionsSiteID = selectedSite?.id
+        }
         guard let site = selectedSite else {
             collections = []
             return

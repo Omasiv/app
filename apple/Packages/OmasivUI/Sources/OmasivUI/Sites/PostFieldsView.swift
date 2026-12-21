@@ -1,102 +1,303 @@
 import OmasivKit
 import SwiftUI
 
-/// A post's fields, as its schema lists them, in the inspector (ADR 0179). Each change is saved with the text.
+/// A post's fields in the inspector, as Pressroom's field pane had them (ADR 0179). Text has its label above it, a
+/// list of words and an object open on their own page, and a field the app can't edit yet shows its value. Each change
+/// is saved with the text.
 struct PostFieldsView: View {
     let draft: PostDraft
+    /// The pages open inside the inspector, outermost first; empty is the post's own fields. They are shown in place,
+    /// with a back row, as Pressroom's pane did: a navigation stack in here takes over the post's own and pops it.
+    @State private var trail: [FieldRoute] = []
 
     var body: some View {
         Form {
-            let listed = PostField.listed(draft.fields)
-            if listed.isEmpty {
-                Text("This collection has no other fields.").foregroundStyle(Palette.muted)
-            }
-            ForEach(listed, id: \.name) { field in
-                if PostField.isEditable(field) {
-                    control(field)
-                } else {
-                    LabeledContent(Self.label(field)) {
-                        Text("Edited in a later version").foregroundStyle(Palette.muted)
+            if let route = trail.last, let field = route.field(in: draft.fields) {
+                Section {
+                    Button {
+                        trail.removeLast()
+                    } label: {
+                        Label(trail.count > 1 ? FieldRows.name(trail[trail.count - 2].field(in: draft.fields)) : "Fields",
+                              systemImage: "chevron.backward")
                     }
+                }
+                .listRowBackground(Palette.sunk)
+                if route.isWords {
+                    WordsSection(draft: draft, field: field, path: route.path)
+                } else {
+                    Section(FieldRows.name(field)) {
+                        FieldRows(
+                            draft: draft, fields: field.fields, path: route.path + [field.name],
+                            onOpen: { trail.append($0) })
+                    }
+                    .listRowBackground(Palette.sunk)
+                }
+            } else {
+                let listed = PostField.listed(draft.fields)
+                let others = PostField.others(draft.values, fields: draft.fields)
+                Section("Fields") {
+                    if listed.isEmpty && others.isEmpty {
+                        Text("This collection has no fields to edit.").foregroundStyle(Palette.muted)
+                    }
+                    FieldRows(draft: draft, fields: listed, path: [], onOpen: { trail.append($0) })
+                }
+                .listRowBackground(Palette.sunk)
+                if !others.isEmpty {
+                    Section("Other Fields") {
+                        ForEach(others, id: \.self) { key in
+                            Caption(key) { Text(PostField.text(draft.values[key])).foregroundStyle(Palette.text) }
+                        }
+                    }
+                    .listRowBackground(Palette.sunk)
                 }
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(Palette.page.ignoresSafeArea())
+        .fieldsForm()
+    }
+}
+
+/// A field opened on its own page: an object, or a list of words, at a path of object names.
+struct FieldRoute: Hashable {
+    let path: [String]
+    let name: String
+    let isWords: Bool
+
+    /// The field, found by walking down the objects of the path.
+    func field(in fields: [FieldDefinition]) -> FieldDefinition? {
+        var current = fields
+        for name in path {
+            guard let next = current.first(where: { $0.name == name }) else { return nil }
+            current = next.fields
+        }
+        return current.first { $0.name == name }
+    }
+}
+
+/// One row for each field, with the control for its type.
+private struct FieldRows: View {
+    let draft: PostDraft
+    let fields: [FieldDefinition]
+    /// The object names above these fields; empty for the post's own.
+    let path: [String]
+    /// Opens an object or a list of words on its own page.
+    let onOpen: (FieldRoute) -> Void
+
+    static func name(_ field: FieldDefinition?) -> String {
+        guard let field else { return "Back" }
+        return field.label.isEmpty ? field.name.prefix(1).uppercased() + field.name.dropFirst() : field.label
     }
 
-    static func label(_ field: FieldDefinition) -> String {
-        let name = field.label.isEmpty ? field.name.prefix(1).uppercased() + field.name.dropFirst() : field.label
-        return field.required ? name + " (required)" : name
+    private var values: [String: Any] { PostField.object(draft.values, at: path) }
+
+    private func set(_ name: String, _ value: Any?) { draft.set(in: path, name, value) }
+
+    var body: some View {
+        ForEach(fields, id: \.name) { row($0) }
     }
 
     @ViewBuilder
-    private func control(_ field: FieldDefinition) -> some View {
-        let label = Self.label(field)
-        switch field.type {
-        case "boolean":
-            Toggle(label, isOn: Binding(get: { draft.values[field.name] as? Bool ?? false }, set: { draft.set(field.name, $0) }))
-        case "number":
-            TextField(
-                label,
-                value: Binding(
-                    get: { (draft.values[field.name] as? NSNumber)?.doubleValue },
-                    set: { draft.set(field.name, $0) }),
-                format: .number)
-        case "date", "datetime":
-            if let date = PostField.date(draft.values[field.name]) {
-                DatePicker(
-                    label,
-                    selection: Binding(get: { date }, set: { draft.set(field.name, PostField.dateValue($0, type: field.type)) }),
-                    displayedComponents: field.type == "date" ? [.date] : [.date, .hourAndMinute])
-            } else {
-                LabeledContent(label) {
-                    Button("Add") { draft.set(field.name, PostField.dateValue(Date(), type: field.type)) }
+    private func row(_ field: FieldDefinition) -> some View {
+        let name = Self.name(field) + (field.required ? " *" : "")
+        let value = values[field.name]
+        if PostField.isObject(field) {
+            let count = (value as? [String: Any])?.count ?? 0
+            OpenRow(label: name, value: count == 0 ? "Not set" : count == 1 ? "1 field" : "\(count) fields") {
+                onOpen(FieldRoute(path: path, name: field.name, isWords: false))
+            }
+        } else if PostField.isWords(field) {
+            let words = PostField.text(value)
+            OpenRow(label: name, value: words.isEmpty ? "Not set" : words) {
+                onOpen(FieldRoute(path: path, name: field.name, isWords: true))
+            }
+        } else if !PostField.isEditable(field) {
+            Caption(name) {
+                let text = PostField.text(value)
+                Text(text.isEmpty ? "Not set" : text).foregroundStyle(text.isEmpty ? Palette.muted : Palette.text)
+                Text("Not editable in the app yet.").font(.footnote).foregroundStyle(Palette.muted)
+            }
+        } else {
+            switch field.type {
+            case "boolean":
+                Toggle(Self.name(field), isOn: Binding(get: { value as? Bool ?? false }, set: { set(field.name, $0) }))
+            case "select":
+                let current = value as? String ?? ""
+                let options = field.options + (current.isEmpty || field.options.contains(current) ? [] : [current])
+                Picker(name, selection: Binding(get: { current }, set: { set(field.name, $0.isEmpty ? nil : $0) })) {
+                    Text("None").tag("")
+                    // A value the schema doesn't list stays shown, and can be replaced.
+                    ForEach(options, id: \.self) { Text($0).tag($0) }
                 }
+            case "date", "datetime":
+                if let text = value as? String, !text.isEmpty, PostField.date(text) == nil {
+                    // Not a date the picker can hold: kept as written, in a text field.
+                    TextRow(label: name, initial: text) { set(field.name, $0.isEmpty ? nil : $0) }
+                } else {
+                    DateRow(label: name, type: field.type, value: PostField.date(value)) { set(field.name, $0) }
+                }
+            case "number":
+                TextRow(label: name, initial: (value as? NSNumber)?.stringValue ?? "", isNumber: true) { text in
+                    set(field.name, PostField.number(text))
+                }
+            default:
+                TextRow(
+                    label: name, initial: value as? String ?? "",
+                    isLong: field.type == "text" || field.type == "markdown"
+                ) { set(field.name, $0.isEmpty ? nil : $0) }
             }
-        case "select":
-            Picker(
-                label,
-                selection: Binding(
-                    get: { draft.values[field.name] as? String ?? "" },
-                    set: { draft.set(field.name, $0.isEmpty ? nil : $0) })
-            ) {
-                Text("None").tag("")
-                ForEach(field.options, id: \.self) { Text($0).tag($0) }
-            }
-        case "list":
-            WordsField(label: label, initial: PostField.words(draft.values[field.name])) {
-                draft.set(field.name, PostField.wordsValue($0))
-            }
-        case "text":
-            TextField(
-                label,
-                text: Binding(get: { draft.values[field.name] as? String ?? "" }, set: { draft.set(field.name, $0) }),
-                axis: .vertical)
-            .lineLimit(2...8)
-        default:
-            TextField(
-                label,
-                text: Binding(get: { draft.values[field.name] as? String ?? "" }, set: { draft.set(field.name, $0) }))
         }
     }
 }
 
-/// A list of words typed as one line. It keeps what is typed, a trailing comma included, and saves the words.
-private struct WordsField: View {
+/// A label above what it names, as Pressroom's field rows were.
+private struct Caption<Content: View>: View {
     let label: String
+    let content: Content
+
+    init(_ label: String, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.footnote).foregroundStyle(Palette.muted)
+            content
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Text under its label. It keeps what is typed, as it is typed, and saves it.
+private struct TextRow: View {
+    let label: String
+    let isLong: Bool
+    let isNumber: Bool
     let onChange: (String) -> Void
     @State private var text: String
 
-    init(label: String, initial: String, onChange: @escaping (String) -> Void) {
+    init(
+        label: String, initial: String, isLong: Bool = false, isNumber: Bool = false,
+        onChange: @escaping (String) -> Void
+    ) {
         self.label = label
+        self.isLong = isLong
+        self.isNumber = isNumber
         self.onChange = onChange
         _text = State(initialValue: initial)
     }
 
     var body: some View {
-        TextField(label, text: $text, prompt: Text("Separate with commas"))
-            .onChange(of: text) { _, new in onChange(new) }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.footnote).foregroundStyle(Palette.muted)
+            Group {
+                if isLong {
+                    TextField(label, text: $text, axis: .vertical).lineLimit(2...10)
+                } else {
+                    TextField(label, text: $text)
+                }
+            }
+            .labelsHidden()
+            .foregroundStyle(Palette.text)
+            #if os(iOS)
+                .keyboardType(isNumber ? .decimalPad : .default)
+            #endif
+        }
+        .padding(.vertical, 2)
+        .onChange(of: text) { _, new in onChange(new) }
+    }
+}
+
+/// A date: the system's compact picker with Clear, or Set Date when there is none, so today is never shown as if it
+/// were the value.
+private struct DateRow: View {
+    let label: String
+    let type: String
+    let value: Date?
+    let onChange: (String?) -> Void
+
+    var body: some View {
+        LabeledContent(label) {
+            HStack(spacing: 12) {
+                if let value {
+                    Button("Clear") { onChange(nil) }.buttonStyle(.borderless)
+                    DatePicker(
+                        label,
+                        selection: Binding(get: { value }, set: { onChange(PostField.dateValue($0, type: type)) }),
+                        displayedComponents: type == "date" ? [.date] : [.date, .hourAndMinute]
+                    )
+                    .labelsHidden()
+                } else {
+                    Button("Set Date") { onChange(PostField.dateValue(Date(), type: type)) }.buttonStyle(.borderless)
+                }
+            }
+        }
+    }
+}
+
+/// A row that opens a page in the inspector: its name, what it holds, and a chevron.
+private struct OpenRow: View {
+    let label: String
+    let value: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 8) {
+                Text(label).foregroundStyle(Palette.text)
+                Spacer(minLength: 8)
+                Text(value).foregroundStyle(Palette.muted).lineLimit(1)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A list of words on its own page: each one can be removed, and new ones added at the foot.
+private struct WordsSection: View {
+    let draft: PostDraft
+    let field: FieldDefinition
+    let path: [String]
+    @State private var adding = ""
+
+    private var words: [String] {
+        (PostField.object(draft.values, at: path)[field.name] as? [Any] ?? []).map { "\($0)" }
+    }
+
+    private func save(_ words: [String]) { draft.set(in: path, field.name, words.isEmpty ? nil : words) }
+
+    var body: some View {
+        Section {
+            ForEach(Array(words.enumerated()), id: \.offset) { _, word in Text(word) }
+                .onDelete { offsets in
+                    var next = words
+                    next.remove(atOffsets: offsets)
+                    save(next)
+                }
+            TextField("Add", text: $adding)
+                .submitLabel(.done)
+                .onSubmit {
+                    let new = PostField.wordsValue(adding).filter { !words.contains($0) }
+                    guard !new.isEmpty else { return }
+                    save(words + new)
+                    adding = ""
+                }
+        } header: {
+            Text(FieldRows.name(field))
+        } footer: {
+            Text("Swipe a word to remove it.")
+        }
+        .listRowBackground(Palette.sunk)
+    }
+}
+
+extension View {
+    /// The inspector's forms: the app's settings forms, as every other form in the app is.
+    fileprivate func fieldsForm() -> some View {
+        settingsForm()
+            .foregroundStyle(Palette.text)
+            .tint(Palette.accent)
     }
 }

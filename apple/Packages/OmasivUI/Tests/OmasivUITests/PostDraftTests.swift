@@ -21,6 +21,15 @@ struct PostFieldTests {
         ]
         #expect(PostField.listed(fields).map(\.name) == ["tags", "cover"])
         #expect(PostField.isEditable(fields[2]) && !PostField.isEditable(fields[3]))
+        #expect(PostField.others(["title": "T", "x": 1, "tags": [], "a": 2], fields: fields) == ["a", "x"])
+    }
+
+    @Test func numbersNestedValuesAndText() {
+        #expect(PostField.number("3") as? Int == 3 && PostField.number("2.5") as? Double == 2.5)
+        #expect(PostField.number("") == nil && PostField.number("x") == nil)
+        let set = PostField.setting(["seo": ["a": 1]], path: ["seo"], key: "b", to: 2)
+        #expect(PostField.object(set, at: ["seo"]).count == 2)
+        #expect(PostField.text(["a", 2]) == "a, 2" && PostField.text(nil).isEmpty)
     }
 }
 
@@ -29,6 +38,7 @@ struct PostFieldTests {
 struct PostDraftTests {
     private final class Calls: @unchecked Sendable {
         var all: [(base: String, fields: String, body: String?)] = []
+        var removed: [String] = []
         var refuse = false
     }
 
@@ -37,8 +47,9 @@ struct PostDraftTests {
             ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", fieldsJSON: #"{"title":"Owning"}"#,
             keys: ["title"], body: "Hello.", format: "md", source: "published", base: "b0", readOnly: false,
             readOnlyReason: "", pending: "")
-        return PostDraft(entry: entry, fields: [FieldDefinition(name: "title", type: "string")]) { base, fields, body in
+        return PostDraft(entry: entry, fields: [FieldDefinition(name: "title", type: "string")]) { base, fields, gone, body in
             if calls.refuse { throw OmasivError(code: "entryConflict", message: "changed") }
+            calls.removed.append(gone)
             calls.all.append((base, fields, body))
             return Saved(draft: "d", rev: "b\(calls.all.count)", changed: true)
         }
@@ -59,6 +70,16 @@ struct PostDraftTests {
         #expect(calls.all[1].base == "b1" && calls.all[1].fields == "" && calls.all[1].body == "Hello, world.")
         await post.flush()
         #expect(calls.all.count == 2)
+    }
+
+    @Test func aClearedFieldIsRemovedAndAnObjectIsSetInside() async {
+        let calls = Calls()
+        let post = draft(calls)
+        post.set("summary", "Hi")
+        post.set("summary", nil)
+        post.set(in: ["seo"], "description", "About")
+        await post.flush()
+        #expect(calls.all[0].fields == #"{"seo":{"description":"About"}}"# && calls.removed == [#"["summary"]"#])
     }
 
     @Test func aRefusedSaveStopsSaving() async {

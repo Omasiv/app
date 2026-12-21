@@ -33,11 +33,14 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
     public let options: [String]
     /// A list's item type.
     public let of: String
+    /// An object's fields, or a list of objects' item fields.
+    public let fields: [FieldDefinition]
 
-    enum CodingKeys: String, CodingKey { case name, label, type, required, options, of }
+    enum CodingKeys: String, CodingKey { case name, label, type, required, options, of, fields }
 
     public init(
-        name: String, label: String = "", type: String, required: Bool = false, options: [String] = [], of: String = ""
+        name: String, label: String = "", type: String, required: Bool = false, options: [String] = [], of: String = "",
+        fields: [FieldDefinition] = []
     ) {
         self.name = name
         self.label = label
@@ -45,6 +48,7 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
         self.required = required
         self.options = options
         self.of = of
+        self.fields = fields
     }
 
     public init(from decoder: Decoder) throws {
@@ -55,5 +59,6 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
         required = try c.decodeIfPresent(Bool.self, forKey: .required) ?? false
         options = try c.decodeIfPresent([String].self, forKey: .options) ?? []
         of = try c.decodeIfPresent(String.self, forKey: .of) ?? ""
+        fields = try c.decodeIfPresent([FieldDefinition].self, forKey: .fields) ?? []
     }
 }
