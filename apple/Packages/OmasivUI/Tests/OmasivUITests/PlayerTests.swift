@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import OmasivKit
 import Testing
@@ -14,10 +15,12 @@ func episode(
 
 @MainActor
 final class FakePlayback: PlaybackEngine {
+    var picture: AVPlayer? { nil }
     var onState: (PlaybackState) -> Void = { _ in }
     var onTime: (Double, Double?) -> Void = { _, _ in }
     var onEnd: () -> Void = {}
     var onFailure: (String) -> Void = { _ in }
+    var onSpeed: (Double) -> Void = { _ in }
     private(set) var asked: [String] = []
 
     func load(_ file: URL, at seconds: Double) { asked.append("load \(file.absoluteString) \(Int(seconds))") }
@@ -48,13 +51,14 @@ struct PlayerTests {
     }
     private func make(_ id: String) throws -> Episode { try #require(Episode(episode(id), feed: "Show")) }
 
-    @Test func onlyAudioIsAnEpisode() throws {
+    @Test func audioAndVideoAreEpisodes() throws {
         let one = try make("1")
         #expect(one.file.absoluteString == "https://cdn.example/a.mp3" && one.show == "Show" && one.seconds == 1000)
         #expect(one.cover?.lastPathComponent == "post.png", "an episode without a cover has the post's picture")
         #expect(Episode(post("1"), feed: "") == nil && Episode(episode("1", url: "nope"), feed: "") == nil)
         let video = episode("1", url: "https://a.example/v.mp4", type: "video/mp4")
-        #expect(Episode(video, feed: "") == nil && Episode.video(video)?.lastPathComponent == "v.mp4")
+        let film = try #require(Episode(video, feed: ""))
+        #expect(film.isVideo && film.file.lastPathComponent == "v.mp4" && !one.isVideo)
         #expect(PostRow(episode("1"), feed: "").episode == "17 min" && PostRow(post("1"), feed: "").episode == nil)
     }
 
@@ -67,7 +71,10 @@ struct PlayerTests {
         #expect(first.length == 990, "the file knows its length better than the feed")
         first.skip(EpisodePlayer.forward)
         first.skip(-EpisodePlayer.back)
-        first.setSpeed(1.5)
+        first.setSpeed(1.25)
+        let asked = engine.asked.count
+        engine.onSpeed(1.5)
+        #expect(first.speed == 1.5 && engine.asked.count == asked, "a speed from Apple's player is kept, not sent back")
         first.play(two)
         first.pause()
         #expect(!first.isPlaying && first.isCurrent(two))
@@ -228,5 +235,29 @@ struct PlayerTests {
         let model = await Device(reader: fake).launch()
         await model.reader.show(.everything)
         #expect(model.player.episode == nil && model.reader.posts?.first?.enclosure.seconds == 1000)
+    }
+}
+
+@Suite struct YouTubeTests {
+    @Test(arguments: [
+        ("https://www.youtube.com/watch?v=abc123XYZ_-&t=4", "abc123XYZ_-"),
+        ("https://youtu.be/abc123XYZ_-", "abc123XYZ_-"),
+        ("https://m.youtube.com/shorts/abc123XYZ_-", "abc123XYZ_-"),
+        ("https://www.youtube-nocookie.com/embed/abc123XYZ_-", "abc123XYZ_-"),
+    ])
+    func aVideoLinkIsRead(_ link: String, _ id: String) {
+        #expect(YouTube.videoID(URL(string: link)) == id)
+    }
+
+    @Test(arguments: [
+        "https://www.youtube.com/channel/UC123", "https://www.youtube.com/watch?v=short", "https://vimeo.com/1",
+        "javascript://youtu.be/abc123XYZ_-", "https://youtu.be/abc123XYZ_-x",
+    ])
+    func otherLinksAreNot(_ link: String) {
+        #expect(YouTube.videoID(URL(string: link)) == nil)
+    }
+
+    @Test func thePlayerKeepsNoCookies() {
+        #expect(YouTube.player("abc123XYZ_-")?.host == "www.youtube-nocookie.com")
     }
 }

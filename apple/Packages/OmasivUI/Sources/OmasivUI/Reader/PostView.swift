@@ -35,8 +35,6 @@ struct PostView: View {
                         header(item)
                         if let episode = Episode(item, feed: feedName) {
                             EpisodeCard(player: model.player, episode: episode)
-                        } else if let video = Episode.video(item) {
-                            Button("Open the video") { openURL(video) }.pillStyle()
                         }
                         content(item)
                         if let address = PostText.discussion(item) {
@@ -233,7 +231,11 @@ struct PostView: View {
     /// A picture, with its words under it: a comic's hover text is half of the joke.
     private func figure(_ picture: CopyPicture) -> some View {
         VStack(spacing: 10) {
-            CopyPictureView(picture: picture)
+            if let video = YouTube.videoID(picture.link) {
+                YouTubeFigure(video: video, picture: picture)
+            } else {
+                CopyPictureView(picture: picture)
+            }
             if !picture.caption.isEmpty {
                 Text(picture.caption)
                     .readingText(reading)

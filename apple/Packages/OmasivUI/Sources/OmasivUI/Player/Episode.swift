@@ -1,7 +1,7 @@
 import Foundation
 import OmasivKit
 
-/// An episode of a podcast: the audio file of a post.
+/// An episode of a podcast: the audio or video file of a post. A video plays in the same player (ADR 0165).
 struct Episode: Equatable, Identifiable {
     let post: PostID
     let title: String
@@ -12,12 +12,17 @@ struct Episode: Equatable, Identifiable {
     let seconds: Double
     /// The chapters file that the feed names (ADR 0161). Nil when it names none.
     let chapters: URL?
+    /// The file has a picture, which the full player shows in the cover's place.
+    let isVideo: Bool
 
     var id: String { post.id }
 
-    /// Nil when the post has no audio.
+    /// Nil when the post has no audio or video.
     init?(_ item: ReaderItem, feed: String) {
-        guard item.enclosure.type.hasPrefix("audio/"), let file = Self.secure(item.enclosure.url) else { return nil }
+        let type = item.enclosure.type
+        guard type.hasPrefix("audio/") || type.hasPrefix("video/"), let file = Self.secure(item.enclosure.url)
+        else { return nil }
+        isVideo = type.hasPrefix("video/")
         post = PostID(item)
         title = PostRow.title(item, feed: feed)
         show = feed
@@ -33,11 +38,6 @@ struct Episode: Equatable, Identifiable {
         else { return nil }
         if parts.scheme?.lowercased() == "http" { parts.scheme = "https" }
         return parts.url
-    }
-
-    /// The address of a post's video, which opens in the browser.
-    static func video(_ item: ReaderItem) -> URL? {
-        item.enclosure.type.hasPrefix("video/") ? SavedRow.webURL(item.enclosure.url) : nil
     }
 }
 

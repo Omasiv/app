@@ -1,3 +1,5 @@
+import AVKit
+import AVFoundation
 import Foundation
 import OSLog
 import Observation
@@ -14,11 +16,15 @@ enum PlaybackState: Equatable {
 /// What plays the sound: the system's player in the app, and a stand-in in tests.
 @MainActor
 protocol PlaybackEngine: AnyObject {
+    /// The system's player, whose picture a video shows. Nil for an engine with no picture.
+    var picture: AVPlayer? { get }
     var onState: (PlaybackState) -> Void { get set }
     /// The time, and the length when it is known.
     var onTime: (Double, Double?) -> Void { get set }
     var onEnd: () -> Void { get set }
     var onFailure: (String) -> Void { get set }
+    /// The speed was changed outside the app's own control, as by the menu of Apple's video player.
+    var onSpeed: (Double) -> Void { get set }
 
     func load(_ file: URL, at seconds: Double)
     func play(speed: Double)
@@ -41,7 +47,10 @@ enum SleepTimer: Equatable {
 @MainActor
 @Observable
 final class EpisodePlayer {
-    static let speeds = [0.75, 1, 1.25, 1.5, 1.75, 2]
+    /// The speeds Apple's own players offer, so the menu here and the video player's agree.
+    static var speeds: [Double] {
+        AVPlaybackSpeed.systemDefaultSpeeds.map { Double($0.rate) }.sorted()
+    }
     static let back = 15.0
     static let forward = 30.0
     /// An episode counts as read from here, because few play the music at the end.
@@ -68,6 +77,8 @@ final class EpisodePlayer {
     @ObservationIgnored private let file: URL
     @ObservationIgnored private let makeEngine: () -> any PlaybackEngine
     @ObservationIgnored private var engine: (any PlaybackEngine)?
+    /// What a video shows, while one is loaded (ADR 0165).
+    var picture: AVPlayer? { episode?.isVideo == true ? engine?.picture : nil }
     @ObservationIgnored private var controls: SystemControls?
     @ObservationIgnored private let usesSystemControls: Bool
     @ObservationIgnored private let onPlayed: (PostID) -> Void
@@ -147,6 +158,14 @@ final class EpisodePlayer {
         memory.speed = speed
         write()
         if isPlaying { engine?.play(speed: speed) }
+        controls?.show(self)
+    }
+
+    /// Apple's player chose a speed: it is kept as if chosen here, and the engine already plays at it.
+    private func spedUp(_ speed: Double) {
+        guard speed > 0, abs(speed - memory.speed) > 0.01 else { return }
+        memory.speed = speed
+        write()
         controls?.show(self)
     }
 
@@ -246,6 +265,7 @@ final class EpisodePlayer {
         made.onTime = { [weak self] in self?.passed($0, of: $1) }
         made.onEnd = { [weak self] in self?.ended() }
         made.onFailure = { [weak self] in self?.failed($0) }
+        made.onSpeed = { [weak self] in self?.spedUp($0) }
         engine = made
         if usesSystemControls { controls = SystemControls(self) }
         return made

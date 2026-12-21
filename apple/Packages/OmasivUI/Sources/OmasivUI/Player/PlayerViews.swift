@@ -1,3 +1,4 @@
+import AVFoundation
 import OmasivKit
 import SwiftUI
 
@@ -178,6 +179,32 @@ private struct PlainControl: ViewModifier {
     }
 }
 
+/// Hides the full player's buttons three seconds after the last move, as a video player does, and shows them when that
+/// stops applying.
+private struct HidesWhenStill: ViewModifier {
+    let hides: Bool
+    @Binding var isHidden: Bool
+    let lastMove: Date
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: TaskKey(hides: hides, lastMove: lastMove)) {
+                guard hides else {
+                    if isHidden { withAnimation(.easeOut(duration: 0.2)) { isHidden = false } }
+                    return
+                }
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeIn(duration: 0.4)) { isHidden = true }
+            }
+    }
+
+    private struct TaskKey: Equatable {
+        let hides: Bool
+        let lastMove: Date
+    }
+}
+
 /// What the right side of the full player shows (ADR 0162).
 enum PlayerSide: String, Identifiable, CaseIterable {
     case chapters, upNext
@@ -286,6 +313,17 @@ struct PlayerPanel: View {
     var onClose: (() -> Void)?
     /// The chapters and up next beside the player, or under it on a narrow screen (ADR 0162).
     @State private var isListing = false
+    /// A video's buttons hide with Apple's controls; a move or a tap brings them back.
+    @State private var isBarHidden = false
+    @State private var lastMove = Date.now
+
+    /// Over a video that plays, the buttons hide after a while with nothing moved. Not while paused or listing.
+    private var hidesBar: Bool { player.picture != nil && player.isPlaying && !isListing }
+
+    private func moved() {
+        lastMove = .now
+        if isBarHidden { withAnimation(.easeOut(duration: 0.2)) { isBarHidden = false } }
+    }
     /// What the full player's right side shows.
     @State private var side = PlayerSide.chapters
     @FocusState private var isPlayFocused: Bool
@@ -313,21 +351,88 @@ struct PlayerPanel: View {
             NavigationStack {
                 stage(episode)
                     .toolbar { bar }
+                    .toolbar(isBarHidden ? .hidden : .visible, for: .navigationBar)
                     .modifier(ClearNavigationBar())
                     .navigationBarTitleDisplayMode(.inline)
+                    // Beside Apple's own tap, which shows and hides its controls.
+                    .simultaneousGesture(
+                        TapGesture().onEnded {
+                            if isBarHidden { moved() } else if hidesBar { withAnimation { isBarHidden = true } }
+                        })
             }
+            .modifier(HidesWhenStill(hides: hidesBar, isHidden: $isBarHidden, lastMove: lastMove))
             .environment(\.colorScheme, .dark)
             // Nothing in the player is in the accent colour, the system's buttons included.
             .tint(Palette.text)
         #else
             stage(episode)
-                .overlay(alignment: .top) { topBar }
+                .overlay(alignment: .top) {
+                    topBar
+                        .opacity(isBarHidden ? 0 : 1)
+                        .allowsHitTesting(!isBarHidden)
+                }
+                .onContinuousHover { _ in moved() }
+                .modifier(HidesWhenStill(hides: hidesBar, isHidden: $isBarHidden, lastMove: lastMove))
                 .environment(\.colorScheme, .dark)
                 .tint(Palette.text)
         #endif
     }
 
+    @ViewBuilder
     private func stage(_ episode: Episode) -> some View {
+        if let picture = player.picture {
+            videoStage(episode, picture: picture)
+        } else {
+            audioStage(episode)
+        }
+    }
+
+    /// A video fills the window in Apple's own player, letterboxed on black, and the list opens over it at the side
+    /// (ADR 0165). Upright on a phone the video is at the top, with the title and the list under it.
+    private func videoStage(_ episode: Episode, picture: AVPlayer) -> some View {
+        GeometryReader { proxy in
+            let isUpright = proxy.size.height > proxy.size.width
+            Group {
+                if isUpright {
+                    VStack(alignment: .leading, spacing: 16) {
+                        SystemVideoPlayer(player: picture)
+                            .aspectRatio(16 / 9, contentMode: .fit)
+                            .frame(maxWidth: .infinity)
+                        titleRow(episode).padding(.horizontal, 20)
+                        if isListing {
+                            sideSwitch.padding(.horizontal, 20)
+                            ScrollView { sideList.padding(.horizontal, 20) }
+                                .scrollBounceBehavior(.basedOnSize)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 8)
+                } else {
+                    SystemVideoPlayer(player: picture)
+                        .ignoresSafeArea()
+                        .overlay(alignment: .trailing) {
+                            if isListing {
+                                VStack(spacing: 12) {
+                                    sideSwitch
+                                    ScrollView { sideList }.scrollBounceBehavior(.basedOnSize)
+                                }
+                                .padding(16)
+                                .frame(width: 340)
+                                .frame(maxHeight: proxy.size.height * 0.75)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+                                .padding(.trailing, 20)
+                                .transition(.opacity.combined(with: .move(edge: .trailing)))
+                            }
+                        }
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .animation(.snappy(duration: 0.3), value: isListing)
+        }
+        .background(Color.black.ignoresSafeArea())
+    }
+
+    private func audioStage(_ episode: Episode) -> some View {
         GeometryReader { proxy in
             let isWide = proxy.size.width >= 760
             Group {
@@ -360,7 +465,7 @@ struct PlayerPanel: View {
         let cover = min(300, proxy.size.height * 0.42, crease - gap - 48)
         return HStack(spacing: 0) {
             VStack(spacing: 18) {
-                CoverView(url: episode.cover, size: cover).shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                artwork(episode, size: cover)
                 titleRow(episode)
                 Scrubber(player: player)
                 controls
@@ -388,7 +493,7 @@ struct PlayerPanel: View {
         let cover = min(340, size.height * 0.42)
         return HStack(alignment: .center, spacing: 56) {
             VStack(spacing: 18) {
-                CoverView(url: episode.cover, size: cover).shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                artwork(episode, size: cover)
                 titleRow(episode)
                 Scrubber(player: player)
                 controls
@@ -422,8 +527,7 @@ struct PlayerPanel: View {
                     .frame(maxHeight: .infinity)
             } else {
                 Spacer(minLength: 0)
-                CoverView(url: episode.cover, size: min(size.width - 48, size.height * 0.42, 360))
-                    .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                artwork(episode, size: min(size.width - 48, size.height * 0.42, 360))
                 Spacer(minLength: 0)
                 titleRow(episode)
             }
@@ -435,6 +539,10 @@ struct PlayerPanel: View {
         .padding(.top, 8)
         .padding(.bottom, 20)
         .frame(maxWidth: .infinity)
+    }
+
+    private func artwork(_ episode: Episode, size: CGFloat) -> some View {
+        CoverView(url: episode.cover, size: size).shadow(color: .black.opacity(0.35), radius: 24, y: 10)
     }
 
     private func titleRow(_ episode: Episode) -> some View {
@@ -458,6 +566,11 @@ struct PlayerPanel: View {
                 Button("Close the player", systemImage: "xmark", action: leave)
             }
             ToolbarItemGroup(placement: .primaryAction) {
+                if player.picture != nil {
+                    // Apple's controls have neither; the audio player has them under the position.
+                    speed
+                    sleep
+                }
                 AirPlayButton().frame(width: 30, height: 30)
                 listButton
             }
@@ -497,7 +610,7 @@ struct PlayerPanel: View {
         HStack {
             Button(action: leave) {
                 Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Palette.text)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .modifier(GlassCircle())
@@ -506,11 +619,16 @@ struct PlayerPanel: View {
             .help("Close the player")
             Spacer()
             HStack(spacing: 2) {
-                AirPlayButton().frame(width: 40, height: 40)
+                if player.picture != nil {
+                    // Plain, and as tall as the pill: a menu's own style draws a square that goes past it.
+                    speed.buttonStyle(.plain)
+                    sleep.buttonStyle(.plain)
+                }
+                AirPlayButton().frame(width: 44, height: 44)
                 listButton
                     .labelStyle(.iconOnly)
                     .font(.body.weight(.semibold))
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                     .buttonStyle(.plain)
             }

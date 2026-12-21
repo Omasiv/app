@@ -20,7 +20,7 @@ func fillBody(it *Item, body string, isHTML bool, base, summary string) {
 			if u, err := url.Parse(base); err == nil && u.Host != "" {
 				opts = append(opts, converter.WithDomain(u.Scheme+"://"+u.Host))
 			}
-			if md, err := htmltomarkdown.ConvertString(body, opts...); err == nil {
+			if md, err := htmltomarkdown.ConvertString(youtubeEmbeds(body), opts...); err == nil {
 				it.Content = strings.TrimSpace(md)
 			}
 		} else {

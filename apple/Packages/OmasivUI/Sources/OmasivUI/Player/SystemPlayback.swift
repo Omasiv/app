@@ -14,8 +14,10 @@ final class SystemPlayback: PlaybackEngine {
     var onTime: (Double, Double?) -> Void = { _, _ in }
     var onEnd: () -> Void = {}
     var onFailure: (String) -> Void = { _ in }
+    var onSpeed: (Double) -> Void = { _ in }
 
     private let player = AVPlayer()
+    var picture: AVPlayer? { player }
     private var watching: [NSKeyValueObservation] = []
     private var itemStatus: NSKeyValueObservation?
     private var notes: [any NSObjectProtocol] = []
@@ -27,6 +29,13 @@ final class SystemPlayback: PlaybackEngine {
 
     init() {
         player.allowsExternalPlayback = false
+        for path in [\AVPlayer.rate, \AVPlayer.defaultRate] {
+            watching.append(
+                player.observe(path) { [weak self] player, _ in
+                    let rate = path == \AVPlayer.rate ? player.rate : player.defaultRate
+                    Task { @MainActor in self?.rateChanged(rate) }
+                })
+        }
         watching.append(
             player.observe(\.timeControlStatus) { [weak self] player, _ in
                 let state: PlaybackState =
@@ -109,7 +118,16 @@ final class SystemPlayback: PlaybackEngine {
                 return onFailure(error.localizedDescription)
             }
         #endif
+        // Apple's video player shows this as its speed, and plays at it after a pause.
+        player.defaultRate = Float(speed)
         player.playImmediately(atRate: Float(speed))
+    }
+
+    /// A rate that is not the app's came from elsewhere: Apple's video player's own speed menu.
+    private func rateChanged(_ rate: Float) {
+        guard rate > 0, abs(Double(rate) - speed) > 0.01 else { return }
+        speed = Double(rate)
+        onSpeed(speed)
     }
 
     func setVolume(_ volume: Float) { player.volume = volume }
