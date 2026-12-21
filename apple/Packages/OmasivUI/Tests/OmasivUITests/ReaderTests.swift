@@ -25,7 +25,7 @@ func post(
     _ id: String, _ feed: String = "a", title: String = "Title", at published: String = "2026-12-20T08:00:00Z",
     url: String = "https://a.example/post", summary: String = "", content: String = "", comments: String = "",
     image: String = "", read: Bool = false, boostedBy: String = "",
-    enclosure: ReaderEnclosure = ReaderEnclosure(url: "", type: "", seconds: 0, image: "")
+    enclosure: ReaderEnclosure = ReaderEnclosure(url: "", type: "", seconds: 0, image: "", chapters: "")
 ) -> ReaderItem {
     ReaderItem(
         id: id, sourceId: feed, title: title, url: url, author: "", boostedBy: boostedBy, published: published,
@@ -43,6 +43,7 @@ actor FakeReader: ReaderKeeper {
         ExploreSource(id: $0, title: $0, description: "", group: "", url: "", license: "", builtIn: false)
     }
     var listed: [ExploreFeed] = []
+    var chapterList: [ReaderChapter] = []
     /// The directory's pages by cursor; each says the cursor of the next.
     var directory: [String: ExplorePage] = [:]
     var refusal: OmasivError?
@@ -109,6 +110,10 @@ actor FakeReader: ReaderKeeper {
         return ReaderFollowing(
             outcome: ReaderOutcome(sourceId: id, added: 0, notModified: false, title: "", siteUrl: "", error: ""),
             signIn: signIn, account: renewed?.account ?? "", secret: renewed?.secret ?? "")
+    }
+    func chapters(_ url: String) async throws -> [ReaderChapter] {
+        try ask("chapters \(url)")
+        return chapterList
     }
     func article(_ url: String) async throws -> ReaderArticle {
         try ask("article")
@@ -292,6 +297,13 @@ struct ReaderTests {
             await fake.asked.last
                 == "follow at://did:plc:p7/site.standard.publication/self Standard.site publications standard-site")
         #expect(FeedListChoice.isDirectory(FeedListChoice.directory))
+    }
+
+    @Test func thePhoneKeepsTheListThatWasOpen() {
+        for place in [ReaderPlace.everything, .folder("News: tech"), .feed("feed:abc")] {
+            #expect(PlaceText.place(PlaceText.text(place)) == place)
+        }
+        #expect(PlaceText.place("") == nil && PlaceText.place("other") == nil)
     }
 
     @Test func aFieldTakesAnAddressOrATopic() async throws {

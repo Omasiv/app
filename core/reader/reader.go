@@ -97,6 +97,8 @@ type Enclosure struct {
 	Seconds int `json:"seconds,omitempty"`
 	// Image is the episode's or show's cover art ("" = none).
 	Image string `json:"image,omitempty"`
+	// Chapters is the address of the episode's chapters file, from <podcast:chapters> ("" = none; ADR 0161).
+	Chapters string `json:"chapters,omitempty"`
 }
 
 // SourceID is the id of a subscription: a hash of its kind and address, so every device agrees.

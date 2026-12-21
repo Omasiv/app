@@ -37,6 +37,7 @@ public struct SitesHome: View {
     @State private var collections: [OmasivKit.Collection] = []
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(\.creaseX) private var creaseX
     @State private var isLandscape = false
     @State private var openPane = OpenPane()
 
@@ -197,6 +198,7 @@ public struct SitesHome: View {
                     Color.clear.task(id: proxy.size.width) { windowWidth = proxy.size.width }
                 }
             }
+            .fullPlayer(model.player)
         )
     }
 
@@ -245,7 +247,9 @@ public struct SitesHome: View {
         }
         .overlay {
             GeometryReader { proxy in
-                Color.clear.paneDivider(at: LibraryLayouts.listWidth(siteListShape, total: proxy.size.width))
+                Color.clear.paneDivider(
+                    at: LibraryLayouts.listWidth(
+                        siteListShape, total: proxy.size.width, minX: proxy.frame(in: .global).minX, crease: creaseX))
             }
             .allowsHitTesting(false)
         }
@@ -315,9 +319,7 @@ public struct SitesHome: View {
             #endif
             .tabItem { Label("Library", systemImage: "books.vertical") }
 
-            NavigationStack {
-                ReaderView(model: model, place: $readerPlace)
-            }
+            PhoneReader(model: model, place: $readerPlace)
             #if os(iOS)
                 .toolbarBackground(Palette.page, for: .navigationBar)
             #endif

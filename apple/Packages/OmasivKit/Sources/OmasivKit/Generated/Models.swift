@@ -1744,12 +1744,24 @@ public struct ReaderEnclosure: Codable, Equatable, Sendable {
     public let type: String
     public let seconds: Int64
     public let image: String
+    public let chapters: String
 
-    public init(url: String, type: String, seconds: Int64, image: String) {
+    public init(url: String, type: String, seconds: Int64, image: String, chapters: String) {
         self.url = url
         self.type = type
         self.seconds = seconds
         self.image = image
+        self.chapters = chapters
+    }
+}
+
+public struct ReaderChapter: Codable, Equatable, Sendable {
+    public let start: Double
+    public let title: String
+
+    public init(start: Double, title: String) {
+        self.start = start
+        self.title = title
     }
 }
 

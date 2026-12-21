@@ -5,6 +5,8 @@ public struct OmasivRootView: View {
     let model: AppModel
     /// UIKit's hinge status as a raw value, nil until it reports one. Only folding iPhones report it.
     @State private var hingeStatus: Int?
+    /// The middle of the window, in window coordinates: the crease of a half-open Duo.
+    @State private var creaseX: CGFloat?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
 
@@ -26,7 +28,14 @@ public struct OmasivRootView: View {
                     }
                 }
             #endif
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.task(id: proxy.frame(in: .global).midX) { creaseX = proxy.frame(in: .global).midX }
+                }
+                .ignoresSafeArea()
+            }
             .environment(\.layoutTarget, layoutTarget)
+            .environment(\.creaseX, creaseX)
             .onChange(of: scenePhase) { _, phase in
                 // Another device may have changed the sites while this one was in the background (ADR 0109).
                 if phase == .active {

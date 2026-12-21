@@ -165,3 +165,7 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0158](0158-the-code-is-mpl-2-0.md) | The code is licensed MPL-2.0 | accepted | 2026-12-21 |
 | [0159](0159-the-standard-site-directory-is-a-list.md) | The Standard.site directory is a list in Add a feed | accepted | 2026-12-21 |
 | [0160](0160-the-player-has-a-sleep-timer.md) | The player has a sleep timer | accepted | 2026-12-21 |
+| [0161](0161-chapters-airplay-and-a-list-in-the-player.md) | Chapters, AirPlay and a list in the player | accepted | 2026-12-21 |
+| [0162](0162-the-full-player-covers-the-window.md) | The full player covers the window | accepted | 2026-12-21 |
+| [0163](0163-the-phone-reader-starts-with-its-feeds.md) | The phone's Reader starts with its feeds | accepted | 2026-12-21 |
+| [0164](0164-a-hinge-split-ends-on-the-crease.md) | A hinge split ends on the crease of the window | accepted | 2026-12-21 |

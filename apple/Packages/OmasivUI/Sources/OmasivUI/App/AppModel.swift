@@ -161,9 +161,11 @@ public final class AppModel {
         self.mapKeeper = maps ?? client
         let readerModel = ReaderModel(keeper: reader ?? client)
         self.reader = readerModel
+        let keeper = readerModel.keeper
         self.player = EpisodePlayer(
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
-                .appendingPathComponent("player.json")
+                .appendingPathComponent("player.json"),
+            chapters: { await EpisodeChapters.read($0, keeper: keeper) }
         ) { post in Task { await readerModel.setRead(post, true) } }
         self.healthReader = SiteHealthReader(client: client)
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)

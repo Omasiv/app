@@ -1,6 +1,7 @@
 import Foundation
 import OSLog
 import Observation
+import OmasivKit
 
 /// What the sound does now.
 enum PlaybackState: Equatable {
@@ -57,6 +58,10 @@ final class EpisodePlayer {
     private(set) var queue: [Episode] = []
     private(set) var problem: String?
     private(set) var sleep: SleepTimer?
+    /// The episode's chapters, in order (ADR 0161). Empty while they load, and for an episode without.
+    private(set) var chapters: [ReaderChapter] = []
+    /// Whether the full player covers the window, on the Mac and the iPad (ADR 0162). The pill opens it.
+    var isFullScreen = false
     var speed: Double { memory.speed }
 
     private(set) var memory: PlayerMemory
@@ -72,13 +77,21 @@ final class EpisodePlayer {
     /// Counts the sleep timer down each second. Tests have none, and call `tick` themselves.
     @ObservationIgnored private let hasClock: Bool
     @ObservationIgnored private var clock: Task<Void, Never>?
+    @ObservationIgnored private let loadChapters: @MainActor (Episode) async -> [ReaderChapter]
+    @ObservationIgnored private var chapterTask: Task<Void, Never>?
 
     /// - Parameters:
     ///   - file: where the speed and the places are kept.
     ///   - engine: what plays. Nil is the system's player, which is made when something plays.
+    ///   - chapters: reads an episode's chapters. None by default.
     ///   - onPlayed: an episode was played nearly to its end.
-    init(file: URL, engine: (any PlaybackEngine)? = nil, onPlayed: @escaping (PostID) -> Void) {
+    init(
+        file: URL, engine: (any PlaybackEngine)? = nil,
+        chapters: @escaping @MainActor (Episode) async -> [ReaderChapter] = { _ in [] },
+        onPlayed: @escaping (PostID) -> Void
+    ) {
         self.file = file
+        loadChapters = chapters
         self.onPlayed = onPlayed
         usesSystemControls = engine == nil
         hasClock = engine == nil
@@ -105,6 +118,7 @@ final class EpisodePlayer {
         engine.load(episode.file, at: time)
         engine.play(speed: speed)
         controls?.show(self, isNew: true)
+        readChapters(of: episode)
     }
 
     func play() {
@@ -142,7 +156,39 @@ final class EpisodePlayer {
         keepPlace()
         engine?.unload()
         (episode, state, time, length, queue, problem) = (nil, .paused, 0, 0, [], nil)
+        isFullScreen = false
+        chapterTask?.cancel()
+        chapters = []
         controls?.clear()
+    }
+
+    // MARK: Chapters
+
+    /// The chapter that plays now: the last that starts at or before the time. Nil without chapters.
+    var chapter: Int? { chapters.lastIndex { $0.start <= time } ?? (chapters.isEmpty ? nil : 0) }
+
+    /// How long a chapter is: to the next one, or to the end when the length is known.
+    func chapterLength(_ index: Int) -> Double? {
+        guard chapters.indices.contains(index) else { return nil }
+        let end = index + 1 < chapters.count ? chapters[index + 1].start : length
+        return end > chapters[index].start ? end - chapters[index].start : nil
+    }
+
+    /// Plays from the start of a chapter.
+    func playChapter(_ index: Int) {
+        guard chapters.indices.contains(index) else { return }
+        seek(chapters[index].start)
+        if !isPlaying { play() }
+    }
+
+    private func readChapters(of episode: Episode) {
+        chapterTask?.cancel()
+        chapters = []
+        chapterTask = Task { [weak self, loadChapters] in
+            let found = await loadChapters(episode)
+            guard !Task.isCancelled, let self, self.isCurrent(episode) else { return }
+            self.chapters = found
+        }
     }
 
     // MARK: Sleep timer

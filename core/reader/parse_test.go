@@ -140,7 +140,7 @@ func TestParseAtomVideoFeed(t *testing.T) {
 }
 
 const podcastFixture = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
 <channel><title>The Show</title><link>https://show.example/</link>
 <image><url>https://show.example/cover.jpg</url><title>The Show</title></image>
 <itunes:image href="https://show.example/cover-3000.jpg"/>
@@ -148,6 +148,7 @@ const podcastFixture = `<?xml version="1.0" encoding="UTF-8"?>
 <description>Show notes for seven.</description>
 <enclosure url="https://cdn.example/ep7.mp3?x=1" length="48211200" type="audio/mpeg"/>
 <itunes:duration>01:02:03</itunes:duration>
+<podcast:chapters url="/chapters/7.json" type="application/json+chapters"/>
 <itunes:image href="https://show.example/ep7.jpg"/></item>
 <item><title>Episode 6</title><link>https://show.example/6</link><guid>ep6</guid>
 <description>Older.</description>
@@ -163,12 +164,13 @@ func TestParsePodcastEnclosures(t *testing.T) {
 	}
 	a := f.Items[0].Enclosure
 	if a == nil || a.URL != "https://cdn.example/ep7.mp3?x=1" || a.Type != "audio/mpeg" ||
-		a.Bytes != 48211200 || a.Seconds != 3723 || a.Image != "https://show.example/ep7.jpg" {
+		a.Bytes != 48211200 || a.Seconds != 3723 || a.Image != "https://show.example/ep7.jpg" ||
+		a.Chapters != "https://show.example/chapters/7.json" {
 		t.Errorf("episode 7 = %+v", a)
 	}
 	b := f.Items[1].Enclosure
 	if b == nil || b.URL != "https://show.example/ep6.m4a" || b.Type != "audio/mp4" ||
-		b.Seconds != 1830 || b.Image != "https://show.example/cover-3000.jpg" {
+		b.Seconds != 1830 || b.Image != "https://show.example/cover-3000.jpg" || b.Chapters != "" {
 		t.Errorf("episode 6 = %+v", b)
 	}
 	if f.Items[2].Enclosure != nil {

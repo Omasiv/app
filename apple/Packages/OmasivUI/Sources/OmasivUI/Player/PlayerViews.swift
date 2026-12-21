@@ -101,6 +101,16 @@ struct MiniPlayer: View {
                 if isWide { SkipButton(player: player, seconds: -EpisodePlayer.back) }
                 PlayButton(player: player)
                 SkipButton(player: player, seconds: EpisodePlayer.forward)
+                // The floating pill closes the player at its end. The place is kept.
+                if isWide {
+                    Button { player.close() } label: {
+                        Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Stop and close the player")
+                    .help("Stop and close the player")
+                }
             }
             .buttonStyle(.plain)
             .foregroundStyle(Palette.text)
@@ -168,8 +178,39 @@ private struct PlainControl: ViewModifier {
     }
 }
 
+/// What the right side of the full player shows (ADR 0162).
+enum PlayerSide: String, Identifiable, CaseIterable {
+    case chapters, upNext
+    var id: String { rawValue }
+    var title: String { self == .chapters ? "Chapters" : "Up next" }
+}
+
+#if os(iOS)
+    /// The bar over the full player shows the backdrop through it.
+    private struct ClearNavigationBar: ViewModifier {
+        func body(content: Content) -> some View {
+            if #available(iOS 18, *) {
+                content.toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            } else {
+                content.toolbarBackground(.hidden, for: .navigationBar)
+            }
+        }
+    }
+#endif
+
+/// A floating round control in glass, in the full player. Material before glass is there.
+private struct GlassCircle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(anyAppleOS 26, *) {
+            content.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            content.background(.regularMaterial, in: Circle())
+        }
+    }
+}
+
 /// The position in the episode: a slim bar that is dragged or pressed.
-private struct Scrubber: View {
+struct Scrubber: View {
     let player: EpisodePlayer
     /// Where the user drags to. The system empties it when they let go, and also when a scroll takes over.
     @GestureState private var dragged: Double?
@@ -183,9 +224,17 @@ private struct Scrubber: View {
                 let share = length > 0 ? min(1, max(0, time / length)) : 0
                 Capsule().fill(Palette.text.opacity(0.14))
                     .overlay(alignment: .leading) {
-                        Rectangle().fill(Palette.accent).frame(width: proxy.size.width * share)
+                        Rectangle().fill(Palette.text).frame(width: proxy.size.width * share)
                     }
                     .clipShape(Capsule())
+                    // A gap where each chapter starts (ADR 0161).
+                    .mask(alignment: .leading) {
+                        HStack(spacing: 2) {
+                            ForEach(Array(Self.parts(player.chapters, length, proxy.size.width).enumerated()), id: \.offset) {
+                                Rectangle().frame(width: $0.element)
+                            }
+                        }
+                    }
                     .frame(height: dragged == nil ? 6 : 10)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
@@ -217,6 +266,14 @@ private struct Scrubber: View {
         }
     }
 
+    /// The widths of the bar's parts, one a chapter, with 2 points between them. One part without chapters.
+    static func parts(_ chapters: [ReaderChapter], _ length: Double, _ width: CGFloat) -> [CGFloat] {
+        let starts = chapters.map(\.start).filter { $0 > 0 && $0 < length }
+        guard length > 0, !starts.isEmpty else { return [width] }
+        let edges = [0] + starts + [length]
+        return zip(edges, edges.dropFirst()).map { max(0, CGFloat(($1 - $0) / length) * width - 2) }
+    }
+
     private func place(_ x: CGFloat, _ width: CGFloat) -> Double {
         width > 0 ? min(1, max(0, x / width)) * length : 0
     }
@@ -225,37 +282,267 @@ private struct Scrubber: View {
 /// The whole player, in a popover or a sheet.
 struct PlayerPanel: View {
     let player: EpisodePlayer
+    /// Closes the full player.
+    var onClose: (() -> Void)?
+    /// The chapters and up next beside the player, or under it on a narrow screen (ADR 0162).
+    @State private var isListing = false
+    /// What the full player's right side shows.
+    @State private var side = PlayerSide.chapters
     @FocusState private var isPlayFocused: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(\.creaseX) private var creaseX
+
+    private func leave() {
+        if let onClose { onClose() } else { dismiss() }
+    }
 
     var body: some View {
         if let episode = player.episode {
-            ScrollView {
-                VStack(spacing: 16) {
-                    CoverView(url: episode.cover, size: 280)
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(episode.title).font(.title3.weight(.bold)).foregroundStyle(Palette.text).lineLimit(2)
-                            Text(episode.show).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
-                            if let problem = player.problem {
-                                Text(problem).font(.footnote).foregroundStyle(Palette.red)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        more
-                    }
-                    Scrubber(player: player)
-                    controls
-                    if !player.queue.isEmpty { upNext.padding(.top, 8) }
-                }
-                .frame(width: 280)
-                .padding(20)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .defaultFocus($isPlayFocused, true)
+            full(episode)
         } else {
-            Color.clear.onAppear { dismiss() }
+            Color.clear.onAppear { leave() }
+        }
+    }
+
+    // MARK: The full player (ADR 0162)
+
+    private func full(_ episode: Episode) -> some View {
+        #if os(iOS)
+            // The system places the bar's buttons: at the top of a phone, and in the side rail of the Duo.
+            NavigationStack {
+                stage(episode)
+                    .toolbar { bar }
+                    .modifier(ClearNavigationBar())
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+            .environment(\.colorScheme, .dark)
+            // Nothing in the player is in the accent colour, the system's buttons included.
+            .tint(Palette.text)
+        #else
+            stage(episode)
+                .overlay(alignment: .top) { topBar }
+                .environment(\.colorScheme, .dark)
+                .tint(Palette.text)
+        #endif
+    }
+
+    private func stage(_ episode: Episode) -> some View {
+        GeometryReader { proxy in
+            let isWide = proxy.size.width >= 760
+            Group {
+                if isWide, isListing, layoutTarget == .duoBook {
+                    creased(episode, proxy: proxy)
+                } else if isWide {
+                    wide(episode, size: proxy.size)
+                } else {
+                    narrow(episode, size: proxy.size)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .animation(.snappy(duration: 0.3), value: isListing)
+        }
+        // Measured over the whole screen, past the safe area, so it reaches every edge.
+        .background {
+            GeometryReader { backdrop(episode, size: $0.size) }.ignoresSafeArea()
+        }
+        .defaultFocus($isPlayFocused, true)
+    }
+
+    /// On a half-open Duo the list is split from the player on the crease: the player in the left half, the list in the right.
+    /// The crease is where the root view measured it, in the window, not the middle of the player, which the side rail makes
+    /// narrower.
+    private func creased(_ episode: Episode, proxy: GeometryProxy) -> some View {
+        let crease =
+            LayoutShape.split(.hinge).primaryWidth(
+                total: proxy.size.width, minX: proxy.frame(in: .global).minX, crease: creaseX) ?? proxy.size.width / 2
+        let gap: CGFloat = 32
+        let cover = min(300, proxy.size.height * 0.42, crease - gap - 48)
+        return HStack(spacing: 0) {
+            VStack(spacing: 18) {
+                CoverView(url: episode.cover, size: cover).shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                titleRow(episode)
+                Scrubber(player: player)
+                controls
+            }
+            .frame(maxWidth: 340)
+            .padding(.horizontal, 24)
+            .frame(width: max(0, crease - gap / 2))
+            Color.clear.frame(width: gap)
+            VStack(spacing: 12) {
+                sideSwitch
+                ScrollView { sideList.padding(.vertical, 8) }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxHeight: proxy.size.height * 0.8)
+            }
+            .frame(maxWidth: 420)
+            .padding(.horizontal, 24)
+            .frame(width: max(0, proxy.size.width - crease - gap / 2))
+            .transition(.opacity)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    /// The player at the left, and the list beside it when it is open.
+    private func wide(_ episode: Episode, size: CGSize) -> some View {
+        let cover = min(340, size.height * 0.42)
+        return HStack(alignment: .center, spacing: 56) {
+            VStack(spacing: 18) {
+                CoverView(url: episode.cover, size: cover).shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                titleRow(episode)
+                Scrubber(player: player)
+                controls
+            }
+            .frame(width: max(cover, 340))
+            if isListing {
+                ScrollView { sideList.padding(.vertical, 8) }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxWidth: 460, maxHeight: size.height * 0.7)
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
+            }
+        }
+        .padding(.horizontal, 56)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottomTrailing) { if isListing { sideSwitch.padding(20) } }
+    }
+
+    /// As in Apple's Podcasts: the list takes the cover's place, which becomes small beside the title. The position and the
+    /// controls stay at the foot.
+    private func narrow(_ episode: Episode, size: CGSize) -> some View {
+        VStack(spacing: 18) {
+            if isListing {
+                HStack(spacing: 12) {
+                    CoverView(url: episode.cover, size: 56)
+                    titleRow(episode)
+                }
+                sideSwitch
+                ScrollView { sideList.padding(16) }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+                    .frame(maxHeight: .infinity)
+            } else {
+                Spacer(minLength: 0)
+                CoverView(url: episode.cover, size: min(size.width - 48, size.height * 0.42, 360))
+                    .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+                Spacer(minLength: 0)
+                titleRow(episode)
+            }
+            Scrubber(player: player)
+            controls
+        }
+        .frame(maxWidth: 440)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func titleRow(_ episode: Episode) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(episode.title).font(.title3.weight(.bold)).foregroundStyle(Palette.text).lineLimit(2)
+                Text(episode.show).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                if let problem = player.problem {
+                    Text(problem).font(.footnote).foregroundStyle(Palette.red)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            more
+        }
+    }
+
+    #if os(iOS)
+        @ToolbarContentBuilder
+        private var bar: some ToolbarContent {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close the player", systemImage: "xmark", action: leave)
+            }
+            ToolbarItemGroup(placement: .primaryAction) {
+                AirPlayButton().frame(width: 30, height: 30)
+                listButton
+            }
+        }
+    #endif
+
+    private var listButton: some View {
+        Button {
+            isListing.toggle()
+        } label: {
+            Label("Chapters and up next", systemImage: "list.bullet")
+                .foregroundStyle(Palette.text)
+        }
+        .accessibilityAddTraits(isListing ? .isSelected : [])
+        .help(isListing ? "Hide chapters and up next" : "Chapters and up next")
+    }
+
+    /// The cover, large and blurred, darkened so the words on it can be read. It is content, not glass.
+    private func backdrop(_ episode: Episode, size: CGSize) -> some View {
+        ZStack {
+            Color.black
+            CoverView(url: episode.cover, size: 400)
+                .scaleEffect(max(size.width, size.height) / 400 * 1.3)
+                .blur(radius: 60)
+                .opacity(0.9)
+            Color.black.opacity(0.45)
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    /// On the Mac: Close at the leading side, and AirPlay with the list at the trailing side, in one pill. They float, in glass.
+    private var topBar: some View {
+        HStack {
+            Button(action: leave) {
+                Image(systemName: "xmark").font(.body.weight(.semibold)).foregroundStyle(Palette.text)
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+            .modifier(GlassCircle())
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("Close the player")
+            .help("Close the player")
+            Spacer()
+            HStack(spacing: 2) {
+                AirPlayButton().frame(width: 40, height: 40)
+                listButton
+                    .labelStyle(.iconOnly)
+                    .font(.body.weight(.semibold))
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 4)
+            .modifier(GlassCapsule())
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+    }
+
+    /// The sides that have something. Chapters first.
+    private var sides: [PlayerSide] {
+        (player.chapters.isEmpty ? [] : [.chapters]) + (player.queue.isEmpty ? [] : [.upNext])
+    }
+
+    @ViewBuilder
+    private var sideList: some View {
+        let shown = sides.contains(side) ? side : sides.first
+        switch shown {
+        case .chapters: chapterList
+        case .upNext: upNext
+        case nil:
+            Text("No chapters, and nothing up next.").font(.subheadline).foregroundStyle(Palette.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Chapters or up next, as Music's switch between lyrics and the queue. Only when there are both.
+    @ViewBuilder
+    private var sideSwitch: some View {
+        if sides.count > 1 {
+            PillSegments(title: "Show", options: sides, label: \.title, selection: $side).fixedSize()
         }
     }
 
@@ -291,9 +578,9 @@ struct PlayerPanel: View {
         } label: {
             Group {
                 if let left = PlayTime.sleep(player.sleep) {
-                    Text(left).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.accent)
+                    Text(left).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text)
                 } else if player.sleep == .endOfEpisode {
-                    Image(systemName: "moon.zzz.fill").foregroundStyle(Palette.accent)
+                    Image(systemName: "moon.zzz.fill").foregroundStyle(Palette.text)
                 } else {
                     Image(systemName: "moon.zzz")
                 }
@@ -312,7 +599,7 @@ struct PlayerPanel: View {
     private var more: some View {
         Menu {
             Button("Stop and close player", systemImage: "xmark", role: .destructive) {
-                dismiss()
+                leave()
                 player.close()
             }
         } label: {
@@ -342,6 +629,48 @@ struct PlayerPanel: View {
         .fixedSize()
         .accessibilityLabel("Speed: \(PlayTime.speed(player.speed))")
         .help("Speed")
+    }
+
+    private var chapterList: some View {
+        let current = player.chapter
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("Chapters").font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 6)
+            ForEach(Array(player.chapters.enumerated()), id: \.offset) { index, chapter in
+                let isCurrent = index == current
+                let length = player.chapterLength(index)
+                Button {
+                    player.playChapter(index)
+                } label: {
+                    HStack(spacing: 10) {
+                        Group {
+                            if isCurrent {
+                                Image(systemName: "waveform").foregroundStyle(Palette.text)
+                                    .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
+                            } else {
+                                Text("\(index + 1)").foregroundStyle(Palette.muted)
+                            }
+                        }
+                        .font(.subheadline).monospacedDigit().frame(width: 24, alignment: .leading)
+                        Text(chapter.title.isEmpty ? "Chapter \(index + 1)" : chapter.title)
+                            .font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
+                        Spacer(minLength: 8)
+                        if isCurrent, let length {
+                            Text("-" + PlayTime.clock(max(0, chapter.start + length - player.time)))
+                        } else if let length {
+                            Text(PlayTime.chapter(length))
+                        }
+                    }
+                    .font(.subheadline).monospacedDigit().foregroundStyle(Palette.muted)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    "Chapter \(index + 1), \(chapter.title)" + (length.map { ", \(PlayTime.length($0))" } ?? ""))
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+            }
+        }
     }
 
     private var upNext: some View {

@@ -31,6 +31,10 @@ extension EnvironmentValues {
         get { self[LayoutTargetKey.self] }
         set { self[LayoutTargetKey.self] = newValue }
     }
+
+    /// Where a half-open Duo's crease is, in window coordinates: the middle of the window. The root view measures it. A
+    /// split on the hinge ends there, whatever the side bars take from the screen.
+    @Entry public var creaseX: CGFloat?
 }
 
 /// Renders a screen's content in the shape the registry gave it. The view does no layout decisions of its own: the
@@ -54,6 +58,8 @@ public struct AdaptiveScreen<Primary: View, Secondary: View>: View {
         self.secondary = secondary()
     }
 
+    @Environment(\.creaseX) private var creaseX
+
     public var body: some View {
         GeometryReader { proxy in
             switch shape {
@@ -64,7 +70,9 @@ public struct AdaptiveScreen<Primary: View, Secondary: View>: View {
                 HStack(spacing: 0) {
                     primary
                         .padding(.trailing, gap / 2)
-                        .frame(width: shape.primaryWidth(total: proxy.size.width) ?? 0)
+                        .frame(
+                            width: shape.primaryWidth(
+                                total: proxy.size.width, minX: proxy.frame(in: .global).minX, crease: creaseX) ?? 0)
                     secondary
                         .padding(.leading, gap / 2)
                         .frame(maxWidth: .infinity)

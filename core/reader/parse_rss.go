@@ -59,8 +59,12 @@ type rssItem struct {
 		Type   string `xml:"type,attr"`
 		Length string `xml:"length,attr"`
 	} `xml:"enclosure"`
-	Duration string     `xml:"duration"`
-	Images   []rssImage `xml:"image"`
+	Duration string `xml:"duration"`
+	// <podcast:chapters url="…" type="application/json+chapters"/> (Podcasting 2.0).
+	Chapters struct {
+		URL string `xml:"url,attr"`
+	} `xml:"chapters"`
+	Images []rssImage `xml:"image"`
 	// A link post's discussion page and tags.
 	Comments   string   `xml:"comments"`
 	Categories []string `xml:"category"`
@@ -106,6 +110,9 @@ func parseRSS(body []byte, base string) (Feed, error) {
 			it.Duration,
 			firstNonEmpty(firstImage(it.Images), firstImage(d.Channel.Images)),
 		)
+		if item.Enclosure != nil {
+			item.Enclosure.Chapters = resolve(base, strings.TrimSpace(it.Chapters.URL))
+		}
 		addMedia(&item, base, it.Media)
 		item.Comments = resolve(base, strings.TrimSpace(it.Comments))
 		item.Tags = tagList(it.Categories)

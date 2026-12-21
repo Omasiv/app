@@ -23,6 +23,8 @@ public protocol ReaderKeeper: Sendable {
     func refreshFollowing(_ id: String, account: String, secret: String) async throws -> ReaderFollowing
     /// The text of a web page, for a post that has only a summary.
     func article(_ url: String) async throws -> ReaderArticle
+    /// An episode's chapters, from the chapters file that its feed names (ADR 0161). Nothing is stored.
+    func chapters(_ url: String) async throws -> [ReaderChapter]
     /// The Hacker News discussion at an address.
     func discussion(_ url: String) async throws -> HNThread
     /// The feeds at what the user typed: a site, a feed or a handle.
@@ -114,6 +116,10 @@ extension SiteClient: ReaderKeeper {
         return try await Self.readerCall {
             try CoreReply.value(ReaderFollowing.self, from: BridgeReaderRefreshFollowing(dir, id, account, secret))
         }
+    }
+
+    public nonisolated func chapters(_ url: String) async throws -> [ReaderChapter] {
+        try await Self.readerCall { try CoreReply.value([ReaderChapter].self, from: BridgeReaderChapters(url)) }
     }
 
     public nonisolated func article(_ url: String) async throws -> ReaderArticle {

@@ -19,9 +19,9 @@ enum LibraryLayouts {
     static let splitMinimum: CGFloat = 640
 
     /// The width of the list beside the open item. Nil with one column.
-    static func listWidth(_ shape: LayoutShape, total: CGFloat) -> CGFloat? {
+    static func listWidth(_ shape: LayoutShape, total: CGFloat, minX: CGFloat = 0, crease: CGFloat? = nil) -> CGFloat? {
         guard case .split = shape else { return nil }
-        return shape.primaryWidth(total: total)
+        return shape.primaryWidth(total: total, minX: minX, crease: crease)
     }
 
     static func shape(target: LayoutTarget, size: CGSize) -> LayoutShape {

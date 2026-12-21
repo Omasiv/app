@@ -11,6 +11,10 @@ struct LayoutShapeTests {
 
     @Test func hingeSplitsAtTheHalf() {
         #expect(LayoutShape.split(.hinge).primaryWidth(total: 890) == 445)
+        // A side rail of 90 at the trailing edge makes the screen 810 of a window of 900: the split stays on the crease.
+        #expect(LayoutShape.split(.hinge).primaryWidth(total: 810, minX: 0, crease: 450) == 450)
+        #expect(LayoutShape.split(.hinge).primaryWidth(total: 400, minX: 500, crease: 450) == 0)
+        #expect(LayoutShape.split(.hinge).primaryWidth(total: 300, minX: 0, crease: 450) == 300)
     }
 
     @Test func fractionIsClamped() {

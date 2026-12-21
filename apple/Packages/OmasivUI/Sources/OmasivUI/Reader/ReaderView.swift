@@ -7,6 +7,8 @@ struct ReaderView: View {
     let model: AppModel
     /// Whose posts are shown. The sidebar of the Mac and the iPad chooses it too.
     @Binding var place: ReaderPlace
+    /// Whether its title chooses the list. Not when the phone's list of feeds does (ADR 0163).
+    var choosesPlace = true
 
     /// The dot of an unread post, and the space after it.
     private static let mark: CGFloat = 16
@@ -19,6 +21,9 @@ struct ReaderView: View {
     @State private var isMarkingAll = false
     @State private var settingsForm: SettingsForm?
     @State private var size = CGSize.zero
+    /// Where the page starts in the window, for a split on the crease.
+    @State private var minX: CGFloat = 0
+    @Environment(\.creaseX) private var creaseX
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(OpenPane.self) private var openPane: OpenPane?
     @Environment(\.scenePhase) private var scenePhase
@@ -31,7 +36,7 @@ struct ReaderView: View {
         if case .split = shape { return true }
         return false
     }
-    private var listWidth: CGFloat? { LibraryLayouts.listWidth(shape, total: size.width) }
+    private var listWidth: CGFloat? { LibraryLayouts.listWidth(shape, total: size.width, minX: minX, crease: creaseX) }
     private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
     /// The page, which asks again when an account may have signed in. Apart from `body`, which is too long for the compiler with it.
@@ -51,7 +56,11 @@ struct ReaderView: View {
     var body: some View {
         signedInPage
             .background {
-                GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
+                GeometryReader { proxy in
+                    Color.clear.task(id: proxy.frame(in: .global)) {
+                        (size, minX) = (proxy.size, proxy.frame(in: .global).minX)
+                    }
+                }
             }
             .onChange(of: listWidth, initial: true) { _, width in openPane?.lead = width ?? 0 }
             .navigationTitle(hasFeeds ? reader.title : "Reader")
@@ -66,7 +75,7 @@ struct ReaderView: View {
                 if hasFeeds { moreMenu }
             }
             #if os(iOS)
-                .modifier(TitleMenu(isOn: !isSplit && hasFeeds) { places })
+                .modifier(TitleMenu(isOn: choosesPlace && !isSplit && hasFeeds) { places })
             #endif
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })

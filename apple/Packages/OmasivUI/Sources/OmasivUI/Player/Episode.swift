@@ -10,6 +10,8 @@ struct Episode: Equatable, Identifiable {
     let cover: URL?
     /// How long the feed says it is. 0 when it does not say.
     let seconds: Double
+    /// The chapters file that the feed names (ADR 0161). Nil when it names none.
+    let chapters: URL?
 
     var id: String { post.id }
 
@@ -22,6 +24,7 @@ struct Episode: Equatable, Identifiable {
         self.file = file
         cover = SavedRow.webURL(item.enclosure.image.isEmpty ? item.image : item.enclosure.image)
         seconds = Double(item.enclosure.seconds)
+        chapters = SavedRow.webURL(item.enclosure.chapters)
     }
 
     /// The system plays only over a secure connection, and many old feeds say "http" for a server that has both.
@@ -51,6 +54,11 @@ enum PlayTime {
     /// "64 min", or "" when it is not known.
     static func length(_ seconds: Double) -> String {
         seconds > 0 ? "\(max(1, Int((seconds / 60).rounded()))) min" : ""
+    }
+
+    /// A chapter's length in the list: "6m", or seconds below a minute.
+    static func chapter(_ seconds: Double) -> String {
+        seconds < 60 ? "\(max(0, Int(seconds.rounded())))s" : "\(Int((seconds / 60).rounded()))m"
     }
 
     /// The sleep timer's button: the minutes left, rounded up. Nil shows the moon alone.

@@ -19,12 +19,17 @@ public enum LayoutShape: Equatable, Sendable {
 
     /// The width of the primary column in a split, or nil when the shape has no split.
     /// A non-positive total gives 0, and a fraction is clamped to 0...1.
-    public func primaryWidth(total: CGFloat) -> CGFloat? {
+    /// - Parameters:
+    ///   - minX: where the screen's leading edge is in the window.
+    ///   - crease: where the hinge's crease is in the window. A hinge split then ends on it, also when bars at the side
+    ///     make the screen narrower than the window. Without it, the middle of the width.
+    public func primaryWidth(total: CGFloat, minX: CGFloat = 0, crease: CGFloat? = nil) -> CGFloat? {
         guard case .split(let point) = self else { return nil }
         guard total > 0 else { return 0 }
         switch point {
         case .hinge:
-            return total / 2
+            guard let crease else { return total / 2 }
+            return min(max(crease - minX, 0), total)
         case .fraction(let share):
             return total * min(max(share, 0), 1)
         }

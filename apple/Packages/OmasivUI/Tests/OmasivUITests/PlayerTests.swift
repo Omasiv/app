@@ -9,7 +9,7 @@ func episode(
 ) -> ReaderItem {
     post(
         id, title: "Episode \(id)", image: "https://a.example/post.png",
-        enclosure: ReaderEnclosure(url: url, type: type, seconds: seconds, image: ""))
+        enclosure: ReaderEnclosure(url: url, type: type, seconds: seconds, image: "", chapters: ""))
 }
 
 @MainActor
@@ -107,6 +107,43 @@ struct PlayerTests {
         #expect(player.isCurrent(two) && player.isPlaying && player.queue.isEmpty)
         player.next()
         #expect(player.isCurrent(two))
+    }
+
+    @Test func chaptersLoadForTheEpisodeThatPlays() async throws {
+        let marks = [ReaderChapter(start: 0, title: "Intro"), ReaderChapter(start: 300, title: "Maps")]
+        let player = EpisodePlayer(file: file, engine: engine, chapters: { $0.id == "1" ? marks : [] }) { _ in }
+        let one = try make("1")
+        #expect(one.chapters == nil, "this feed names no chapters file")
+        player.play(one)
+        #expect(player.chapters.isEmpty, "they load after it starts")
+        await Task.yield()
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(player.chapters == marks)
+        #expect(player.chapter == 0 && player.chapterLength(0) == 300 && player.chapterLength(1) == 700)
+        engine.onTime(301, 1000)
+        #expect(player.chapter == 1)
+        player.pause()
+        player.playChapter(0)
+        #expect(player.time == 0 && player.isPlaying && engine.asked.suffix(2) == ["seek 0", "play 1.0"])
+        player.play(try make("2"))
+        #expect(player.chapters.isEmpty, "another episode does not keep them")
+        player.close()
+        #expect(player.chapter == nil && player.chapterLength(0) == nil)
+    }
+
+    @Test func aSwipeOfAThirdClosesThePhonesPill() {
+        #expect(SwipeToClose.closes(-120, width: 300))
+        #expect(!SwipeToClose.closes(-90, width: 300) && !SwipeToClose.closes(200, width: 300))
+        #expect(!SwipeToClose.closes(-120, width: 0))
+    }
+
+    @Test func theBarHasAPartForEachChapter() {
+        let marks = [0.0, 250, 750].map { ReaderChapter(start: $0, title: "") }
+        #expect(Scrubber.parts([], 1000, 100) == [100])
+        #expect(Scrubber.parts(marks, 0, 100) == [100], "no length, no parts")
+        #expect(Scrubber.parts(marks, 1000, 100) == [23, 48, 23])
+        #expect(Scrubber.parts(marks + [ReaderChapter(start: 5000, title: "")], 1000, 100).count == 3, "past the end")
+        #expect(PlayTime.chapter(45) == "45s" && PlayTime.chapter(359) == "6m" && PlayTime.chapter(91) == "2m")
     }
 
     @Test func theSleepTimerCountsWhilePlayingFadesAndPauses() throws {

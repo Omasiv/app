@@ -250,7 +250,7 @@ func readerItemWire(v reader.ItemView) wire.ReaderItem {
 		Image: it.Image, Read: v.Read,
 	}
 	if e := it.Enclosure; e != nil {
-		row.Enclosure = wire.ReaderEnclosure{URL: e.URL, Type: e.Type, Seconds: e.Seconds, Image: e.Image}
+		row.Enclosure = wire.ReaderEnclosure{URL: e.URL, Type: e.Type, Seconds: e.Seconds, Image: e.Image, Chapters: e.Chapters}
 	}
 	if !it.Published.IsZero() {
 		row.Published = it.Published.UTC().Format(time.RFC3339)
@@ -449,6 +449,20 @@ func ReaderSchedule(dataDir string) *Reply {
 	}
 	if !sched.Next.IsZero() {
 		out.NextAt = sched.Next.UTC().Format(time.RFC3339)
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// ReaderChapters fetches an episode's chapters file and returns its chapters in order (ADR 0161). Nothing is stored. A
+// missing file is "notFound"; one that is not a chapters file is "invalid".
+func ReaderChapters(rawURL string) *Reply {
+	chapters, err := reader.FetchChapters(context.Background(), &http.Client{Timeout: 20 * time.Second}, rawURL)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := make([]wire.ReaderChapter, 0, len(chapters))
+	for _, c := range chapters {
+		out = append(out, wire.ReaderChapter{Start: c.Start, Title: c.Title})
 	}
 	return &Reply{Value: encode(out)}
 }

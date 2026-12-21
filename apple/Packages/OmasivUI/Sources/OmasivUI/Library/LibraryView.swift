@@ -49,6 +49,9 @@ struct LibraryView: View {
     @State private var settingsForm: SettingsForm?
     @State private var deleting: SavedItemSummary?
     @State private var size = CGSize.zero
+    /// Where the page starts in the window, for a split on the crease.
+    @State private var minX: CGFloat = 0
+    @Environment(\.creaseX) private var creaseX
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(OpenPane.self) private var openPane: OpenPane?
     @Environment(\.openURL) private var openURL
@@ -62,7 +65,7 @@ struct LibraryView: View {
     /// The open Duo shows the toolbar in its side rail. It has the open item's buttons, and the panel has the list's (ADR 0137).
     private var isOpenDuo: Bool { isSplit && [.duoBook, .duoFull].contains(layoutTarget) }
 
-    private var listWidth: CGFloat? { LibraryLayouts.listWidth(shape, total: size.width) }
+    private var listWidth: CGFloat? { LibraryLayouts.listWidth(shape, total: size.width, minX: minX, crease: creaseX) }
     /// On the iPad and the open Duo a map goes on behind the bar (ADR 0144).
     private var isMapBeside: Bool {
         guard isSplit, layoutTarget != .mac, case .map = open else { return false }
@@ -74,7 +77,11 @@ struct LibraryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.page.ignoresSafeArea())
             .background {
-                GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
+                GeometryReader { proxy in
+                    Color.clear.task(id: proxy.frame(in: .global)) {
+                        (size, minX) = (proxy.size, proxy.frame(in: .global).minX)
+                    }
+                }
             }
             .onChange(of: listWidth, initial: true) { _, width in openPane?.lead = width ?? 0 }
             .navigationTitle("Library")

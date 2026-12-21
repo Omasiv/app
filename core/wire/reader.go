@@ -44,11 +44,19 @@ type ReaderItem struct {
 }
 
 // ReaderEnclosure is an audio or video file of a post (ADR 0154). Seconds is 0 when the feed does not say. Image is its cover.
+// Chapters is the address of its chapters file, "" when the feed names none (ADR 0161).
 type ReaderEnclosure struct {
-	URL     string `json:"url"`
-	Type    string `json:"type"`
-	Seconds int    `json:"seconds"`
-	Image   string `json:"image"`
+	URL      string `json:"url"`
+	Type     string `json:"type"`
+	Seconds  int    `json:"seconds"`
+	Image    string `json:"image"`
+	Chapters string `json:"chapters"`
+}
+
+// ReaderChapter is a part of an episode that starts at Start seconds (ADR 0161).
+type ReaderChapter struct {
+	Start float64 `json:"start"`
+	Title string  `json:"title"`
 }
 
 // ReaderPostQuery chooses the posts of a list (ADR 0147). A SourceID goes before a Folder; neither means every source.
