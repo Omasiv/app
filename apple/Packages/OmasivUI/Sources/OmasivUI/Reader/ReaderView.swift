@@ -189,10 +189,6 @@ struct ReaderView: View {
                             }
                             .lineLimit(1)
                             Spacer(minLength: 0)
-                            PageButtons {
-                                addButton
-                                moreMenu
-                            }
                         }
                     }
                     PanelSearchField(prompt: searchPrompt, text: $words, isFocused: $isSearching)

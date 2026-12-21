@@ -141,7 +141,10 @@ func TestUnlinkingAPictureChangesOnlyItsLines(t *testing.T) {
 		{"Windows line ends kept", "x\r\n![](pictures/" + a + ")\r\ny\r\n", "x\r\ny\r\n"},
 		{"the last paragraph", "x\n\n![](pictures/" + a + ")", "x\n"},
 		{"the last paragraph with a break", "x\n\n![](pictures/" + a + ")\n", "x\n"},
-		{"a plain link is not a picture", "[file](pictures/" + a + ")\n", "[file](pictures/" + a + ")\n"},
+		{"a plain link keeps its words", "See [the plan](pictures/" + a + ") now\n", "See the plan now\n"},
+		{"a plain link to another stays", "[b](pictures/" + b + ")\n", "[b](pictures/" + b + ")\n"},
+		{"an HTML picture", "x <img src=\"pictures/" + a + "\" width=\"200\"> y\n", "x  y\n"},
+		{"an HTML picture alone", "x\n\n<img alt='' src='notes/pictures/" + a + "'/>\n\ny\n", "x\n\ny\n"},
 	} {
 		got, changed := unlinkPictures([]byte(tc.in), names)
 		if string(got) != tc.want || changed != (tc.in != tc.want) {

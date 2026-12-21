@@ -143,6 +143,8 @@ struct PanelTitle<Buttons: View>: View {
     let title: String
     /// Leaves what is open, where the panel is the only way back.
     var back: (title: String, run: () -> Void)?
+    /// A button that is a word, such as Select, in a capsule of its own before the others, as the system's bar shows one.
+    var word: (title: String, isEnabled: Bool, run: () -> Void)?
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
@@ -159,7 +161,24 @@ struct PanelTitle<Buttons: View>: View {
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            PageButtons { buttons }
+            if let word {
+                Button(action: word.run) {
+                    Text(word.title)
+                        .padding(.horizontal, 16)
+                        #if os(macOS)
+                            .frame(height: 36)
+                        #else
+                            .frame(height: 44)
+                        #endif
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(word.isEnabled ? Palette.accent : Palette.muted)
+                .disabled(!word.isEnabled)
+                .modifier(GlassCapsule())
+                .fixedSize()
+            }
+            if Buttons.self != EmptyView.self { PageButtons { buttons } }
         }
     }
 }

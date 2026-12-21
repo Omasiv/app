@@ -140,7 +140,8 @@ private struct TwoPaneBar<Title: View, Buttons: View>: ViewModifier {
             content
                 .barBesidePanel(isOpenDuo, isTitleLarge: listWidth != nil)
                 .toolbar {
-                    if showsButtons, !isOpenDuo {
+                    // The open Duo has them in its rail with the open item's, where the closed Duo has them (ADR 0174).
+                    if showsButtons {
                         ToolbarItemGroup(placement: .primaryAction) { buttons }
                     }
                 }

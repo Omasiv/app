@@ -58,8 +58,6 @@ private struct NotePage: View {
     @State private var isPreview = false
     @State private var isPicking = false
     @State private var pictureProblem: String?
-    /// Numbers each picture's placeholder, so that pictures added together each find their own.
-    @State private var placeholders = 0
     @State private var form: LibraryForm?
     @State private var deleting: NoteToDelete?
     @State private var editor = MarkdownEditorController()
@@ -205,8 +203,7 @@ private struct NotePage: View {
     /// Keeps the picture in the Library (ADR 0166). A placeholder line is at the cursor while it is kept, as GitHub does,
     /// and is then swapped for the picture's line, or taken away when the picture could not be kept (ADR 0170).
     private func add(_ data: Data) async {
-        placeholders += 1
-        let placeholder = NotePictures.placeholder(placeholders)
+        let placeholder = NotePictures.placeholder()
         insertLine(placeholder)
         var line = ""
         do {

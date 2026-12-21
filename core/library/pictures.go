@@ -201,7 +201,17 @@ func DeletePictures(ctx context.Context, r *repo.Repo, links []string, unlink bo
 var pictureLine = regexp.MustCompile(
 	`!\[[^\]\n]*\]\(<?(?:notes/)?pictures/([0-9a-f]{32}\.(?:jpg|png|gif|webp|avif))>?(?:[ \t]+"[^"\n]*")?\)`)
 
-// unlinkPictures takes the named pictures out of a note's text. A line left with nothing but spaces goes, and so does one
+// pictureTextLink is a plain link to a picture, [words](pictures/<name>), which keeps its words when the picture goes
+// (ADR 0173). Pictures are taken out first, so a "!" before it is not left.
+var pictureTextLink = regexp.MustCompile(
+	`\[([^\]\n]*)\]\(<?(?:notes/)?pictures/([0-9a-f]{32}\.(?:jpg|png|gif|webp|avif))>?(?:[ \t]+"[^"\n]*")?\)`)
+
+// pictureTag is an HTML picture, <img ... src="pictures/<name>" ...>, taken out whole (ADR 0173).
+var pictureTag = regexp.MustCompile(
+	`<img\b[^>\n]*\bsrc=["'](?:notes/)?pictures/([0-9a-f]{32}\.(?:jpg|png|gif|webp|avif))["'][^>\n]*>`)
+
+// unlinkPictures takes the named pictures out of a note's text: Markdown and HTML pictures go, and a plain link keeps
+// its words. A line left with nothing but spaces goes, and so does one
 // of the blank lines around it when both sides are blank, or the blank line before it at the end of the text, so that a
 // paragraph of its own leaves no gap. Every other line is kept byte for byte.
 func unlinkPictures(data []byte, names map[string]bool) ([]byte, bool) {
@@ -231,6 +241,18 @@ func unlinkPictures(data []byte, names map[string]bool) ([]byte, bool) {
 		ending := line[len(text):]
 		edited := pictureLine.ReplaceAllFunc(text, func(m []byte) []byte {
 			if names[string(pictureLine.FindSubmatch(m)[1])] {
+				return nil
+			}
+			return m
+		})
+		edited = pictureTextLink.ReplaceAllFunc(edited, func(m []byte) []byte {
+			if sub := pictureTextLink.FindSubmatch(m); names[string(sub[2])] {
+				return sub[1]
+			}
+			return m
+		})
+		edited = pictureTag.ReplaceAllFunc(edited, func(m []byte) []byte {
+			if names[string(pictureTag.FindSubmatch(m)[1])] {
 				return nil
 			}
 			return m

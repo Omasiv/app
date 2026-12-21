@@ -61,6 +61,10 @@ struct LibraryView: View {
     @State private var pictureAnchor: String?
     /// The grid takes the keys after a click, so that Escape, Delete and Command-A act on it.
     @FocusState private var isGridFocused: Bool
+    /// The list's frame and where the grid starts, so that the grid reaches the list's foot and a click below the
+    /// pictures clears the selection.
+    @State private var listFrame = CGRect.zero
+    @State private var gridTop: CGFloat = 0
     @State private var selectedPictures: Set<String> = []
     @State private var deletingPictures: PicturesToDelete?
     @State private var size = CGSize.zero
@@ -107,17 +111,23 @@ struct LibraryView: View {
                 Text(pageTitle)
             } buttons: {
                 if isSelectingPictures {
+                    // The open Duo has no bar at the foot, so the trash is here.
+                    if isOpenDuo {
+                        Button("Delete", systemImage: "trash", role: .destructive) { deleteSelectedPictures() }
+                            .disabled(selectedPictures.isEmpty)
+                    }
                     Button("Done", systemImage: "checkmark") { endSelecting() }
                         .help("Done")
                 } else {
                     RepositorySyncButton(model: model, kind: .library)
-                    if section == .media { mediaButtons }
+                    // On the open Duo, Select is at the top of the list.
+                    if section == .media { if isOpenDuo { moreMenu } else { mediaButtons } }
                     addButton
                 }
             }
             #if os(iOS)
                 .toolbar {
-                    if isSelectingPictures {
+                    if isSelectingPictures, !isOpenDuo {
                         ToolbarItem(placement: .bottomBar) {
                             Button("Delete", systemImage: "trash", role: .destructive) { deleteSelectedPictures() }
                                 .disabled(selectedPictures.isEmpty)
@@ -209,7 +219,10 @@ struct LibraryView: View {
         AdaptiveScreen(shape: shape, gap: 0) {
             if isSplit {
                 ListPanel(isAtScreenEdge: isOpenDuo, isSearching: isSearching) {
-                    if isOpenDuo { PanelTitle(title: section.title) { addButton } }
+                    if isOpenDuo {
+                        // The list's buttons are in the rail; Select is at the top of the list, as on the closed Duo.
+                        PanelTitle(title: pageTitle, word: selectWord) { EmptyView() }
+                    }
                     PanelSearchField(prompt: searchPrompt, text: $words, isFocused: $isSearching)
                 } content: {
                     list
@@ -326,7 +339,11 @@ struct LibraryView: View {
                 }
                 #if os(macOS)
                     // A click on the space around the pictures clears the selection, as in Finder.
-                    .frame(maxWidth: .infinity, minHeight: max(0, size.height - 160), alignment: .top)
+                    .frame(maxWidth: .infinity, minHeight: max(0, listFrame.maxY - gridTop - 12), alignment: .top)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
+                        // Only where the grid starts unscrolled: scrolling must not grow it.
+                        if top >= listFrame.minY { gridTop = top }
+                    }
                     .contentShape(Rectangle())
                     .onTapGesture { selectPictures([]) }
                     .focusable()
@@ -357,6 +374,29 @@ struct LibraryView: View {
     /// The Mac selects with clicks; the iPhone and the iPad have Select. Both have a menu to delete unused pictures.
     @ViewBuilder
     private var mediaButtons: some View {
+        moreMenu
+        #if os(iOS)
+            Button {
+                startSelecting()
+            } label: {
+                Text("Select").padding(.horizontal, 8)
+            }
+            .disabled(model.libraryPictures?.isEmpty != false)
+        #endif
+    }
+
+    /// Select as its own capsule in the open Duo's panel, where the list's buttons are.
+    private var selectWord: (title: String, isEnabled: Bool, run: () -> Void)? {
+        guard section == .media, !isSelectingPictures else { return nil }
+        return ("Select", model.libraryPictures?.isEmpty == false, startSelecting)
+    }
+
+    private func startSelecting() {
+        selectedPictures = []
+        isSelectingPictures = true
+    }
+
+    private var moreMenu: some View {
         Menu {
             Button("Delete Unused Pictures", systemImage: "trash", role: .destructive) {
                 deletingPictures = PicturesToDelete(unusedPictures, in: model.libraryPictures)
@@ -367,13 +407,6 @@ struct LibraryView: View {
         }
         .menuIndicator(.hidden)
         .help("More")
-        #if os(iOS)
-            Button("Select") {
-                selectedPictures = []
-                isSelectingPictures = true
-            }
-            .disabled(model.libraryPictures?.isEmpty != false)
-        #endif
     }
 
     /// A tap picks a picture while selecting. On the Mac, Command adds or takes one away and Shift picks a run, as in
@@ -471,6 +504,7 @@ struct LibraryView: View {
             .listStyle(.inset)
         #endif
         .scrollContentBackground(.hidden)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { listFrame = $0 }
         .syncBubble(model: model, kind: .library)
     }
 

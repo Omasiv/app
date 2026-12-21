@@ -29,8 +29,11 @@ enum NotePictures {
     }
 
     /// The line a note gets for a picture. The scratchpad is at the Library's root, and a note is in `notes/`.
-    /// The line that holds a picture's place while it is kept. Its link is empty, so no editor shows a broken picture.
-    static func placeholder(_ number: Int) -> String { "![Adding picture \(number)…]()" }
+    /// The line that holds a picture's place while it is kept. Its link is empty, so no editor shows a broken picture. The
+    /// tag tells it apart from any other, also one left in a note before.
+    static func placeholder(_ tag: String = String(UUID().uuidString.prefix(6)).lowercased()) -> String {
+        "![Adding picture \(tag)…]()"
+    }
 
     /// Puts `line` in the place of `placeholder`, or takes the placeholder's line away when `line` is empty.
     static func swap(_ placeholder: String, with line: String, in body: String) -> String {

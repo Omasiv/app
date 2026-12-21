@@ -177,3 +177,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0170](0170-pictures-can-be-pasted-and-dropped.md) | Pictures can be pasted and dropped into a note | accepted | 2026-12-21 |
 | [0171](0171-deleting-pictures-from-the-media-grid.md) | Pictures are deleted from the grid, several at once, and leave no broken links | accepted | 2026-12-21 |
 | [0172](0172-a-post-on-a-map-opens-in-the-app.md) | A post on a map opens in the app, to read | accepted | 2026-12-21 |
+| [0173](0173-a-deleted-picture-leaves-no-link-behind.md) | A deleted picture leaves no link behind, and placeholders are told apart by a tag | accepted | 2026-12-21 |
+| [0174](0174-the-open-duo-keeps-the-lists-buttons-in-its-rail.md) | The open Duo keeps the list's buttons in its rail, as the closed Duo does | accepted | 2026-12-21 |
