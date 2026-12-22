@@ -36,6 +36,7 @@ struct SiteSettingsView: View {
     var body: some View {
         Form {
             deploySection.listRowBackground(Palette.sunk)
+            DeployCheckSection(model: model, site: site)
 
             if let problem {
                 Section { Text(problem).foregroundStyle(Palette.red) }.listRowBackground(Palette.sunk)
@@ -97,7 +98,7 @@ struct SiteSettingsView: View {
                 }
             }
         } header: {
-            Text("Deploy")
+            Text("Hosting project")
         } footer: {
             Text("Shows whether the last deploy on the publish branch succeeded. Tokens are in Settings, Deploy hosts.")
         }

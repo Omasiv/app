@@ -291,6 +291,33 @@ public actor SiteClient {
         }.value
     }
 
+    /// The draft that turns the build marker on or off (ADR 0088).
+    public static let buildMarkerDraft = "site-files/build-marker"
+
+    /// Whether the build marker is on, and whether the live site serves the published one (ADR 0088, 0195).
+    public func buildMarkerStatus(_ site: Site) async throws -> BuildMarkerStatus {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        let live = site.liveURL ?? ""
+        return try await Task.detached {
+            try CoreReply.value(
+                BuildMarkerStatus.self, from: BridgeBuildMarkerStatus(dir, site.branch, site.prefix, user, token, live))
+        }.value
+    }
+
+    /// Saves the draft that turns the build marker on or off. Returns the draft's tip, or nil when it already was so.
+    public func setBuildMarker(_ site: Site, enabled: Bool, author: (name: String, email: String)) async throws
+        -> String?
+    {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            let reply = try CoreReply.check(
+                BridgeBuildMarkerSet(dir, site.branch, site.prefix, user, token, enabled, author.name, author.email))
+            return reply.draft.isEmpty ? nil : reply.value
+        }.value
+    }
+
     /// Drops a draft, here and on the origin when it has it (ADR 0186).
     public func discardDraft(_ site: Site, draft: String) async throws {
         let (user, token) = try await auth(for: site)
