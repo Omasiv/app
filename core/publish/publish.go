@@ -182,7 +182,8 @@ func Records(ctx context.Context, t Target, plan Plan) []Outcome {
 
 // Choose includes a published entry in the site's Standard.site publication, or leaves it out (ADR 0207): the
 // entry's link, with its choice, is committed straight to the publish branch, then its record is put. Leaving it out
-// records the choice only; a record already written stays. The entry must not have a draft, which would carry its
+// records the choice, then deletes the record (ADR 0210); the link keeps its URI, so including the entry again
+// writes the same record. The entry must not have a draft, which would carry its
 // old link back. Nothing is written when the entry already stands as asked; its outcome is then empty.
 func Choose(ctx context.Context, t Target, snap content.Snapshot, ref content.Ref, include bool, author repo.Signature, now time.Time, tids *atproto.TIDClock) (Outcome, error) {
 	settings, found, err := standardsite.LoadSettings(snap.Main)
@@ -221,10 +222,7 @@ func Choose(ctx context.Context, t Target, snap content.Snapshot, ref content.Re
 	if err != nil {
 		return Outcome{}, err
 	}
-	if lp == nil {
-		return Outcome{Entry: ref}, nil
-	}
-	if lp.Changed {
+	if lp != nil && lp.Changed {
 		msg := "Leave the entry out of the Standard.site publication"
 		if include {
 			msg = "Include the entry in the Standard.site publication"
@@ -232,6 +230,13 @@ func Choose(ctx context.Context, t Target, snap content.Snapshot, ref content.Re
 		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), []repo.Change{{Path: p, Content: lp.Data}}, msg, author); err != nil {
 			return Outcome{}, err
 		}
+	}
+	// Leaving out deletes even when the choice was already made, so a delete that failed can be tried again.
+	if !include {
+		if uri, ok := linkIn(data, settings); ok {
+			return remove(ctx, t, Delete{Entry: ref, URI: uri}), nil
+		}
+		return Outcome{Entry: ref}, nil
 	}
 	if !lp.WillPut() {
 		return Outcome{Entry: ref}, nil
@@ -398,6 +403,11 @@ func linkOnMain(main fs.FS, s standardsite.Settings, p string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
+	return linkIn(data, s)
+}
+
+// linkIn is the URI of the site's document record that an entry's file links to.
+func linkIn(data []byte, s standardsite.Settings) (string, bool) {
 	doc, err := frontmatter.Parse(data)
 	if err != nil {
 		return "", false

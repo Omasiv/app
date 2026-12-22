@@ -255,6 +255,12 @@ struct SitePostView: View {
                 }
             }
             if let error = out.error { throw error }
+            // Left out, but the record is still there (ADR 0210): say so, rather than look done.
+            if change == .exclude, let o = out.value?.outcome, o.state == "pending" {
+                throw OmasivError(
+                    code: "pending",
+                    message: "Left out, but its Standard.site record could not be deleted: \(o.detail)")
+            }
         }
         panel.mark = { preview, change in
             guard let entry else { return }

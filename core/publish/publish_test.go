@@ -517,7 +517,7 @@ func TestChooseIncludesAPublishedEntryAndLeavesItOut(t *testing.T) {
 	url := seedOrigin(t, srv, true)
 	setOrigin(t, srv, url, strings.Replace(settingsYAML, "publish: all", "publish: explicit", 1))
 	s := open(t, url)
-	_, client, sess := signedIn(t)
+	fake, client, sess := signedIn(t)
 	var tids atproto.TIDClock
 	target := Target{Site: s, Client: client, Session: &sess}
 	ref := content.Ref{Collection: "posts", Path: "content/posts/hello.md"}
@@ -529,11 +529,19 @@ func TestChooseIncludesAPublishedEntryAndLeavesItOut(t *testing.T) {
 	if f := mainFile(t, s, ref.Path); !strings.Contains(f, "uri: at://") || !strings.Contains(f, "publish: true") {
 		t.Fatalf("the publish branch after including:\n%s", f)
 	}
+	records := fake.Records()
 	out, err = Choose(context.Background(), target, current(t, s), ref, false, author, now, &tids)
-	if err != nil || out.State != "" {
+	if err != nil || out.State != Deleted {
 		t.Fatalf("leave out = %+v, %v", out, err)
 	}
-	if f := mainFile(t, s, ref.Path); !strings.Contains(f, "publish: false") {
+	if got := fake.Records(); got != records-1 {
+		t.Fatalf("records after leaving out = %d, want %d", got, records-1)
+	}
+	// Leaving it out again deletes again, so a delete that failed can be retried; a missing record is no error.
+	if out, err := Choose(context.Background(), target, current(t, s), ref, false, author, now, &tids); err != nil || out.State != Deleted {
+		t.Fatalf("leave out again = %+v, %v", out, err)
+	}
+	if f := mainFile(t, s, ref.Path); !strings.Contains(f, "publish: false") || !strings.Contains(f, "uri: at://") {
 		t.Fatalf("the publish branch after leaving out:\n%s", f)
 	}
 	editHello(t, s, "Changed")
