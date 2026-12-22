@@ -28,6 +28,8 @@ struct HealthView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The page's colour from the first frame, also while it loads, so the bar never shows the window's grey.
+        .background(Palette.page.ignoresSafeArea())
         .registryLayout(SiteLayoutScreen.health, in: SiteLayouts.registry)
         #if os(macOS)
             .navigationTitle("Health")
@@ -57,11 +59,14 @@ struct HealthView: View {
 
     @ViewBuilder
     private var page: some View {
-        if let report {
+        if layoutTarget == .mac || layoutTarget == .iPad {
+            // One form from the first frame, as Deploys: loading, a failure and nothing to fix are its sections (ADR 0190).
+            form(report)
+        } else if let report {
             if report.groups.isEmpty {
                 centred { nothingToFix(report) }
             } else if layoutTarget == .mac || layoutTarget == .iPad {
-                ScrollView { cards(report) }
+                form(report)
             } else {
                 list(report)
             }
@@ -116,37 +121,45 @@ struct HealthView: View {
         ForEach(report.notes, id: \.self) { Text($0) }
     }
 
-    /// A card per problem, in the site list's column so the pages' edges line up (ADR 0116, 0118).
-    private func cards(_ report: HealthReport) -> some View {
-        LazyVStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 4) { summary(report) }
-                .font(.callout)
-                .foregroundStyle(Palette.muted)
-                .padding(.horizontal, 18)
-            ForEach(report.groups) { group in
-                VStack(alignment: .leading, spacing: 6) {
-                    GroupHeader(group: group)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.muted)
-                        .padding(.horizontal, 18)
-                    LazyVStack(spacing: 0) {
-                        ForEach(group.rows) { row in
-                            if row.id != group.rows.first?.id {
-                                Divider().overlay(Palette.line)
-                            }
-                            HealthRow(row: row)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 8)
-                        }
+    /// A section per problem, in the site pages' grouped form (ADR 0190).
+    private func form(_ report: HealthReport?) -> some View {
+        Form {
+            if let report {
+                if report.groups.isEmpty {
+                    Section {
+                        Label("Nothing to fix", systemImage: "checkmark.circle")
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 4) { summary(report) }
                     }
-                    .padding(.vertical, 6)
-                    .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 12))
+                    .listRowBackground(Palette.sunk)
+                } else {
+                    Section {
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 4) { summary(report) }
+                    }
                 }
+            } else if let problem {
+                Section { Text(problem).foregroundStyle(Palette.red) }
+                    .listRowBackground(Palette.sunk)
+            } else {
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text("Checking the site…").foregroundStyle(.secondary)
+                    }
+                }
+                .listRowBackground(Palette.sunk)
+            }
+            ForEach(report?.groups ?? []) { group in
+                Section {
+                    ForEach(group.rows) { row in HealthRow(row: row) }
+                } header: {
+                    GroupHeader(group: group)
+                }
+                .listRowBackground(Palette.sunk)
             }
         }
-        .padding(SitePageMetrics.margin(for: layoutTarget))
-        .frame(maxWidth: 900, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: SitePageMetrics.alignment(for: layoutTarget))
+        .settingsForm()
     }
 
     private func list(_ report: HealthReport) -> some View {

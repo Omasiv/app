@@ -37,23 +37,30 @@ struct SiteSettingsView: View {
 
     var body: some View {
         Form {
-            if accounts.isShown { accountSection }
-            deploySection
+            if accounts.isShown { accountSection.listRowBackground(Palette.sunk) }
+            deploySection.listRowBackground(Palette.sunk)
             Section("Publishing") {
                 LabeledContent("Publish branch", value: site.branch)
                 LabeledContent("Drafts folder", value: site.prefix)
             }
+            .listRowBackground(Palette.sunk)
 
             if let problem {
-                Section { Text(problem).foregroundStyle(Palette.red) }
+                Section { Text(problem).foregroundStyle(Palette.red) }.listRowBackground(Palette.sunk)
             }
         }
-        .formStyle(.grouped)
+        // The site's pages share the settings' look, on the page's colour (ADR 0190).
+        .settingsForm()
         .pageTitle("Settings")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(busy ? "Saving…" : "Save", systemImage: "checkmark") { Task { await save() } }
-                    .help("Save the site's settings")
+                Button {
+                    Task { await save() }
+                } label: {
+                    Text(busy ? "Saving…" : "Save").padding(.horizontal, 8)
+                }
+                .prominentActionStyle()
+                .help("Save the site's settings")
                     .keyboardShortcut(.defaultAction)
                     .disabled(busy)
             }

@@ -147,15 +147,62 @@ public struct SiteOverviewView: View {
         #if os(iOS)
             switch page {
             case .overview:
-                overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
+                if layoutTarget == .iPad {
+                    overviewForm
+                } else {
+                    overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
+                }
             case .health:
                 HealthView(model: model, site: site)
             case .deploys:
                 DeploysView(model: model, site: site)
             }
         #else
-            overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
+            overviewForm
         #endif
+    }
+
+    /// The Mac and the iPad: the site pages' grouped form (ADR 0190). The site and its figures open it, then its status
+    /// and its recent activity.
+    private var overviewForm: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    if let progress {
+                        Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let overview { counts(overview) }
+                }
+                .padding(.bottom, 4)
+                .listRowBackground(Color.clear)
+            }
+            if let problem {
+                Section { Text(problem).foregroundStyle(Palette.red) }
+            }
+            Section("Status") {
+                LabeledContent("Last fetched", value: fetchedText)
+                LabeledContent("Last deploy", value: deployText)
+                if overview?.unmeasured ?? 0 > 0, let overview {
+                    LabeledContent("Images not on this device", value: "\(overview.unmeasured)")
+                }
+            }
+            .listRowBackground(Palette.sunk)
+            Section("Activity") {
+                if recent.isEmpty {
+                    Text("Fetching this site's changes appears here.").foregroundStyle(.secondary)
+                }
+                let retryable = ActivityGroups.retryable(model.activity, listed: [site.id])
+                ForEach(recent) { event in
+                    ActivityRow(
+                        row: .event(event), isFetching: model.fetching.contains(site.id),
+                        onFetchAgain: retryable.contains(event.id) ? { Task { await fetch() } } : nil)
+                }
+            }
+            .listRowBackground(Palette.sunk)
+        }
+        .settingsForm()
     }
 
     private var overviewScroll: some View {

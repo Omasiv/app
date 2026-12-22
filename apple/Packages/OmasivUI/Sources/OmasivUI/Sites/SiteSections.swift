@@ -36,6 +36,9 @@ struct EntriesView: View {
             besidePanel
         } else if [.mac, .iPad].contains(layoutTarget), #available(macOS 14.4, iOS 17.4, *) {
             EntriesTable(model: model, site: site, collection: collection, title: title)
+                // Its own table for each collection: going straight from one to another loads the new one's posts, and
+                // starts with no filters or selection of the last one's.
+                .id(collection)
         } else {
             alone
         }
@@ -194,7 +197,7 @@ struct DeploysView: View {
     @State private var busy = false
 
     var body: some View {
-        List {
+        Form {
             if site.deployHost == nil {
                 Section {
                     Text("This site has no deploy host. Set one in Settings.").foregroundStyle(.secondary)
@@ -230,9 +233,19 @@ struct DeploysView: View {
                     Section { Text(reason).foregroundStyle(Palette.red) }
                         .listRowBackground(Palette.sunk)
                 }
+            } else {
+                // The first check is still asking the host.
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text("Checking the last build…").foregroundStyle(.secondary)
+                    }
+                }
+                .listRowBackground(Palette.sunk)
             }
         }
-        .scrollContentBackground(.hidden)
+        // The site's pages share the settings' look (ADR 0190).
+        .settingsForm()
         .registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
         #if os(macOS)
             .navigationTitle("Deploys")
