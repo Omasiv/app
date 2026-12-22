@@ -204,6 +204,12 @@ struct SitePostView: View {
         panel.entry = entry
         panel.showFields = { showsFields = true }
         panel.openPost = { onOpenPost?($0) }
+        panel.postTo = { preview in
+            guard let entry else { return }
+            crossPublish = CrossPublishRequest(
+                draft: "", tip: "", collection: entry.ref.collection, path: entry.ref.path,
+                title: panel.title, previews: [preview], publishes: false)
+        }
         self.panel = panel
         postSidebar.show(panel)
         Task { await panel.refresh(client: model.client) }

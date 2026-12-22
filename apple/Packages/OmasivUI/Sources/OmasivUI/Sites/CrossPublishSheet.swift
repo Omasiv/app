@@ -10,7 +10,9 @@ struct CrossPublishRequest: Identifiable {
     let path: String
     let title: String
     let previews: [CrossPostPreview]
-    var id: String { draft }
+    /// False posts the published entry without publishing: Post in the sidebar (ADR 0200).
+    var publishes = true
+    var id: String { draft + previews.map(\.dest).joined() }
 }
 
 /// Publish, with a row per destination the entry's collection posts to. The entry publishes first, then the chosen
@@ -35,7 +37,9 @@ struct CrossPublishSheet: View {
         Form {
             Section {
                 Text(
-                    "“\(request.title)” goes on the site when the host builds it. Then the posts switched on below are sent."
+                    request.publishes
+                        ? "“\(request.title)” goes on the site when the host builds it. Then the posts switched on below are sent."
+                        : "Posts “\(request.title)” as it is on the site."
                 )
                 .foregroundStyle(Palette.muted)
                 if let problem {
@@ -55,12 +59,12 @@ struct CrossPublishSheet: View {
             .frame(height: 560)
         #endif
         .formSheet(
-            title: "Publish",
+            title: request.publishes ? "Publish" : "Post",
             state: FormSheetState(hasInput: phase != .loading, isSaving: phase == .publishing || phase == .sending),
             closeTitle: phase == .done ? "Close" : "Cancel",
             onClose: { onClose(published) },
             action: FormSheetAction(
-                title: phase == .done ? "Done" : "Publish",
+                title: phase == .done ? "Done" : request.publishes ? "Publish" : "Post",
                 isEnabled: phase == .done || (phase == .ready && plan.canPublish),
                 isRunning: phase == .publishing || phase == .sending
             ) {
@@ -184,6 +188,9 @@ struct CrossPublishSheet: View {
             problem = AppModel.describe(error)
         }
         plan = CrossPublishPlan(previews: request.previews) { d in account(d) != nil }
+        if !request.publishes {
+            for i in plan.rows.indices { plan.rows[i].on = plan.rows[i].canTurnOn }
+        }
         phase = .ready
     }
 
@@ -194,14 +201,16 @@ struct CrossPublishSheet: View {
 
     private func run() async {
         problem = nil
-        phase = .publishing
-        do {
-            try await model.client.publish(
-                site, draft: request.draft, message: "", expectTip: request.tip, author: author)
-        } catch {
-            problem = AppModel.describe(error)
-            phase = .ready
-            return
+        if request.publishes {
+            phase = .publishing
+            do {
+                try await model.client.publish(
+                    site, draft: request.draft, message: "", expectTip: request.tip, author: author)
+            } catch {
+                problem = AppModel.describe(error)
+                phase = .ready
+                return
+            }
         }
         published = true
         guard !plan.chosen.isEmpty else {
@@ -258,7 +267,7 @@ struct CrossPublishSheet: View {
     }
 
     /// A post's result: posted, or why not. A post made whose link to the entry did not save says so.
-    static func outcome(_ error: OmasivError?, made url: String?) -> CrossPublishRow.Outcome {
+    nonisolated static func outcome(_ error: OmasivError?, made url: String?) -> CrossPublishRow.Outcome {
         guard let error else { return .posted(url ?? "") }
         if let url, !url.isEmpty {
             return .failed("Posted at \(url), but the entry was not linked to it: \(AppModel.describe(error))")

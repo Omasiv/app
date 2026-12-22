@@ -13,7 +13,7 @@ struct PostSidebar: View {
                 .padding(.top, 8)
                 .padding(.bottom, 12)
             PillSegments(
-                title: "View", options: PostPanel.View.allCases, label: \.rawValue, selection: $panel.view,
+                title: "View", options: panel.views, label: \.rawValue, selection: $panel.view,
                 symbol: \.symbol)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 12)
@@ -22,6 +22,7 @@ struct PostSidebar: View {
             case .outline: outline
             case .checklist: checklist
             case .links: links
+            case .posted: posted
             }
         }
         .background(Palette.page.opacity(0.001))
@@ -184,6 +185,22 @@ struct PostSidebar: View {
         }
     }
 
+    // MARK: Posted (ADR 0200)
+
+    private var posted: some View {
+        List {
+            if panel.unpublished {
+                empty("Not on the site yet. Its posts are sent when it is published.")
+            } else if panel.hasChanges {
+                empty("Unpublished changes: posts send the published version, so publish first.")
+            }
+            ForEach(panel.crossPosts ?? [], id: \.dest) { p in
+                PostedCard(
+                    preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) })
+            }
+        }
+    }
+
     /// What is wrong with a link, as Pressroom said it; nothing for one that works.
     static func note(_ link: OmasivKit.Link) -> String {
         switch link.status {
@@ -258,5 +275,48 @@ struct LinkRow: View {
         }
         .padding(.vertical, 3)
         .contentShape(Rectangle())
+    }
+}
+
+/// One destination of a post: posted, with its link; or not yet, with Post (ADR 0200).
+struct PostedCard: View {
+    let preview: CrossPostPreview
+    let canPost: Bool
+    let post: () -> Void
+
+    private var destination: CrossPostDestination? { CrossPostDestination(rawValue: preview.dest) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(destination?.title ?? preview.dest).fontWeight(.semibold).foregroundStyle(Palette.text)
+                Spacer()
+                Text(preview.mode == CrossPostMode.auto.rawValue ? "Automatically" : "Ask")
+                    .font(.caption).foregroundStyle(Palette.muted)
+            }
+            if !preview.posted.isEmpty, let url = URL(string: preview.posted) {
+                Label("Posted", systemImage: "checkmark.circle.fill")
+                    .font(.footnote).foregroundStyle(Palette.accent)
+                Link(destination: url) {
+                    Text(Self.short(preview.posted)).font(.footnote).lineLimit(1).truncationMode(.middle)
+                }
+                .help(preview.posted)
+            } else {
+                Text("Not posted").font(.footnote).foregroundStyle(Palette.muted)
+                Button("Post…", action: post)
+                    .rowActionStyle()
+                    .controlSize(.small)
+                    .disabled(!canPost)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// A post's address, short: its host and last part.
+    nonisolated static func short(_ address: String) -> String {
+        guard let u = URL(string: address), let host = u.host() else { return address }
+        let parts = u.pathComponents.filter { $0 != "/" }
+        guard let last = parts.last else { return host }
+        return parts.count > 1 ? "\(host)/…/\(last)" : "\(host)/\(last)"
     }
 }

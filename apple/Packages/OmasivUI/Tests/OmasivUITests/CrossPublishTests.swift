@@ -63,3 +63,11 @@ struct CrossPublishTests {
         #expect(why.hasPrefix("Posted at https://m.example/1"))
     }
 }
+
+struct PostedCardTests {
+    @Test func aPostsAddressIsShortened() {
+        #expect(PostedCard.short("https://bsky.app/profile/did:plc:x/post/3kx") == "bsky.app/…/3kx")
+        #expect(PostedCard.short("https://m.example/123") == "m.example/123")
+        #expect(PostedCard.short("not a url") == "not a url")
+    }
+}

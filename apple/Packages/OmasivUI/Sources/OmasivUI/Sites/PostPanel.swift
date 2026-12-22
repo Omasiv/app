@@ -11,6 +11,7 @@ final class PostPanel {
         case outline = "Outline"
         case checklist = "Checklist"
         case links = "Links"
+        case posted = "Posted"
         var id: Self { self }
 
         var symbol: String {
@@ -18,6 +19,7 @@ final class PostPanel {
             case .outline: "list.bullet.indent"
             case .checklist: "checklist"
             case .links: "link"
+            case .posted: "paperplane"
             }
         }
     }
@@ -34,6 +36,23 @@ final class PostPanel {
     var showFields: () -> Void = {}
     /// Opens a post that links to this one.
     var openPost: (String) -> Void = { _ in }
+    /// Opens the sheet that posts the published entry to one destination (ADR 0200).
+    var postTo: (CrossPostPreview) -> Void = { _ in }
+    /// Where the post goes: each destination its collection posts to, and the post it has there (ADR 0200). Empty when
+    /// the collection posts nowhere; nil until read.
+    private(set) var crossPosts: [CrossPostPreview]?
+    /// The post is not on the site yet, so it can be posted nowhere.
+    private(set) var unpublished = false
+
+    /// The views the switch offers: Posted only when the collection posts somewhere.
+    var views: [View] { crossPosts?.isEmpty == false ? View.allCases : [.outline, .checklist, .links] }
+
+    /// The post has changes that are not published: posts send the published version, so these wait.
+    var hasChanges: Bool {
+        if entry?.pending == "delete" { return true }
+        guard let draft else { return false }
+        return draft.isNew || draft.entry.source == "draft" || draft.savedAt != nil
+    }
 
     init(site: Site, editor: MarkdownEditorController) {
         self.site = site
@@ -55,6 +74,7 @@ final class PostPanel {
             return
         }
         links = try? await client.entryLinks(site, path: path)
+        await readCrossPosts(client: client)
         if let draft {
             let json =
                 (try? JSONSerialization.data(
@@ -63,6 +83,23 @@ final class PostPanel {
             issues = try? await client.validateEntry(
                 site, collection: draft.entry.ref.collection, path: path, fieldsJSON: json)
         }
+    }
+
+    /// Reads where the post goes. A post not on the site yet is read from its draft, to know whether Posted shows.
+    private func readCrossPosts(client: SiteClient) async {
+        guard let collection = draft?.entry.ref.collection ?? entry?.ref.collection else { return }
+        do {
+            crossPosts = try await client.crossPostPreviews(site, draft: "", collection: collection, path: path)
+            unpublished = false
+        } catch let error as OmasivError where error.code == "notFound" {
+            unpublished = true
+            let name = try? await client.drafts(site).first { $0.touched.contains(path) }?.name
+            crossPosts = (try? await client.crossPostPreviews(
+                site, draft: name ?? "", collection: collection, path: path)) ?? []
+        } catch {
+            crossPosts = []
+        }
+        if view == .posted, !views.contains(.posted) { view = .outline }
     }
 
     /// The values the check reads: a Markdown field named body is the post's text, as the core saves it, so the text
