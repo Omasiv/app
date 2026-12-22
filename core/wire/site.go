@@ -39,3 +39,50 @@ type MediaSchema struct {
 	Media           string `json:"media"`
 	DefaultMaxWidth int    `json:"defaultMaxWidth"`
 }
+
+// StandardSiteStatus is a site's Standard.site publishing, for the Open web page (ADR 0206). Settings is what is
+// committed when On; Suggestion is what turning it on writes by default. Name and Description are the publication
+// record's, read from the account's server, best effort. Account is the DID the publication belongs to; SameAccount
+// says the signed-in Bluesky account is that one, which changing or turning it off needs. Problem: the settings file is
+// there but can't be read, so it is off until fixed or turned off.
+type StandardSiteStatus struct {
+	On          bool                 `json:"on"`
+	Settings    StandardSiteSettings `json:"settings"`
+	Suggestion  StandardSiteSettings `json:"suggestion"`
+	Name        string               `json:"name"`
+	Description string               `json:"description"`
+	SameAccount bool                 `json:"sameAccount"`
+	Problem     string               `json:"problem"`
+}
+
+// StandardSiteSettings is a site's .omasiv/atproto.yml.
+type StandardSiteSettings struct {
+	DID         string                   `json:"did"`
+	Publication string                   `json:"publication"`
+	URL         string                   `json:"url"`
+	Key         string                   `json:"key"`
+	WellKnown   string                   `json:"wellKnown"`
+	Collections []StandardSiteCollection `json:"collections"`
+}
+
+// StandardSiteCollection is how one collection publishes: all its entries, or those that opt in (explicit).
+type StandardSiteCollection struct {
+	Name    string `json:"name"`
+	Publish string `json:"publish"`
+	URL     string `json:"url"`
+}
+
+// StandardSiteSaved is Value for StandardSiteSave and StandardSiteDisable: the settings now, and the account's tokens as
+// they are now, which the shell stores again. It is set even when the call failed, for the tokens.
+type StandardSiteSaved struct {
+	Settings    StandardSiteSettings `json:"settings"`
+	Metadata    string               `json:"metadata"`
+	Credentials string               `json:"credentials"`
+}
+
+// StandardSiteLive is whether the deployed site serves the publication's well-known file.
+type StandardSiteLive struct {
+	URL    string `json:"url"`
+	OK     bool   `json:"ok"`
+	Detail string `json:"detail"`
+}

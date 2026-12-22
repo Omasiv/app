@@ -595,6 +595,72 @@ public actor SiteClient {
         }
     }
 
+    // MARK: Standard.site (ADR 0206)
+
+    /// The site's Standard.site publishing. session is the Bluesky sign-in, or an empty pair.
+    public func standardSiteStatus(_ site: Site, session: (metadata: String, credentials: String)) async throws
+        -> StandardSiteStatus
+    {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                StandardSiteStatus.self,
+                from: BridgeStandardSiteStatus(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials))
+        }
+    }
+
+    /// What a Standard.site save sends: the publication's name and description, the site's address, and each
+    /// collection's choice.
+    public struct StandardSiteInput: Encodable, Sendable {
+        public var name: String
+        public var description: String
+        public var url: String
+        public var collections: [StandardSiteCollection]
+
+        public init(name: String, description: String, url: String, collections: [StandardSiteCollection]) {
+            self.name = name
+            self.description = description
+            self.url = url
+            self.collections = collections
+        }
+    }
+
+    /// Turns Standard.site on, or changes it. The outcome's value carries the account's tokens even when it failed.
+    public func saveStandardSite(
+        _ site: Site, session: (metadata: String, credentials: String), input: StandardSiteInput,
+        author: (name: String, email: String)
+    ) async throws -> PostOutcome<StandardSiteSaved> {
+        let json = try Self.json(input)
+        return try await onSite(site) { dir, user, token in
+            CoreReply.outcome(
+                StandardSiteSaved.self,
+                from: BridgeStandardSiteSave(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, json,
+                    author.name, author.email))
+        }
+    }
+
+    /// Stops publishing the site to Standard.site. Documents already published stay.
+    public func disableStandardSite(
+        _ site: Site, session: (metadata: String, credentials: String), author: (name: String, email: String)
+    ) async throws -> PostOutcome<StandardSiteSaved> {
+        try await onSite(site) { dir, user, token in
+            CoreReply.outcome(
+                StandardSiteSaved.self,
+                from: BridgeStandardSiteDisable(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, author.name,
+                    author.email))
+        }
+    }
+
+    /// Whether the deployed site serves the publication's well-known file.
+    public func checkStandardSiteLive(_ site: Site) async throws -> StandardSiteLive {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                StandardSiteLive.self, from: BridgeStandardSiteCheckLive(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
     public func disableBluesky(
         _ site: Site, session: (metadata: String, credentials: String), author: (name: String, email: String)
     ) async throws {

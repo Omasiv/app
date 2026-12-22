@@ -155,6 +155,10 @@ func productCode(err error) string {
 		return wire.CodeSignedOut
 	case errors.Is(err, bluesky.ErrWrongAccount):
 		return wire.CodeWrongAccount
+	case errors.Is(err, atprotosite.ErrOff):
+		return wire.CodeFeatureOff
+	case errors.Is(err, atprotosite.ErrOn):
+		return wire.CodeAlreadyExists
 	case errors.Is(err, bluesky.ErrDraft):
 		return wire.CodeDraftPending
 	case errors.Is(err, bluesky.ErrAlreadyPosted):

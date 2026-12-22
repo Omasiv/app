@@ -2409,6 +2409,80 @@ public struct MediaSchema: Codable, Equatable, Sendable {
     }
 }
 
+public struct StandardSiteStatus: Codable, Equatable, Sendable {
+    public let on: Bool
+    public let settings: StandardSiteSettings
+    public let suggestion: StandardSiteSettings
+    public let name: String
+    public let description: String
+    public let sameAccount: Bool
+    public let problem: String
+
+    public init(on: Bool, settings: StandardSiteSettings, suggestion: StandardSiteSettings, name: String, description: String, sameAccount: Bool, problem: String) {
+        self.on = on
+        self.settings = settings
+        self.suggestion = suggestion
+        self.name = name
+        self.description = description
+        self.sameAccount = sameAccount
+        self.problem = problem
+    }
+}
+
+public struct StandardSiteSettings: Codable, Equatable, Sendable {
+    public let did: String
+    public let publication: String
+    public let url: String
+    public let key: String
+    public let wellKnown: String
+    public let collections: [StandardSiteCollection]
+
+    public init(did: String, publication: String, url: String, key: String, wellKnown: String, collections: [StandardSiteCollection]) {
+        self.did = did
+        self.publication = publication
+        self.url = url
+        self.key = key
+        self.wellKnown = wellKnown
+        self.collections = collections
+    }
+}
+
+public struct StandardSiteCollection: Codable, Equatable, Sendable {
+    public let name: String
+    public let publish: String
+    public let url: String
+
+    public init(name: String, publish: String, url: String) {
+        self.name = name
+        self.publish = publish
+        self.url = url
+    }
+}
+
+public struct StandardSiteSaved: Codable, Equatable, Sendable {
+    public let settings: StandardSiteSettings
+    public let metadata: String
+    public let credentials: String
+
+    public init(settings: StandardSiteSettings, metadata: String, credentials: String) {
+        self.settings = settings
+        self.metadata = metadata
+        self.credentials = credentials
+    }
+}
+
+public struct StandardSiteLive: Codable, Equatable, Sendable {
+    public let url: String
+    public let ok: Bool
+    public let detail: String
+
+    public init(url: String, ok: Bool, detail: String) {
+        self.url = url
+        self.ok = ok
+        self.detail = detail
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String

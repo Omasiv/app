@@ -93,14 +93,19 @@ func Enable(ctx context.Context, t Target, snap content.Snapshot, in Input, auth
 	if err := s.Validate(names); err != nil {
 		return standardsite.Settings{}, err
 	}
-	if _, _, err := standardsite.PutPublication(ctx, t.Client, *t.Session, rkey, standardsite.PublicationRecord(s.URL, in.Name, in.Description)); err != nil {
+	_, fresh, err := standardsite.PutPublication(ctx, t.Client, *t.Session, rkey, standardsite.PublicationRecord(s.URL, in.Name, in.Description))
+	if err != nil {
 		return standardsite.Settings{}, fmt.Errorf("atprotosite: create the publication record: %w", err)
 	}
+	// The call may have refreshed the tokens: the caller keeps the session as it is now.
+	*t.Session = fresh
 	// The record is written; the settings are the next step. If that step fails, the record is taken back.
 	if err := commit(ctx, t, snap, s, nil, author, "Publish this site to atproto"); err != nil {
 		dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
-		_, _ = standardsite.DeletePublication(dctx, t.Client, *t.Session, rkey)
+		if again, err := standardsite.DeletePublication(dctx, t.Client, *t.Session, rkey); err == nil {
+			*t.Session = again
+		}
 		return standardsite.Settings{}, err
 	}
 	return s, nil
@@ -144,9 +149,11 @@ func Update(ctx context.Context, t Target, snap content.Snapshot, in Input, auth
 	if err != nil {
 		return standardsite.Settings{}, fmt.Errorf("atprotosite: the publication URI: %w", err)
 	}
-	if _, _, err := standardsite.PutPublication(ctx, t.Client, *t.Session, rkey, standardsite.PublicationRecord(s.URL, in.Name, in.Description)); err != nil {
+	_, fresh, err := standardsite.PutPublication(ctx, t.Client, *t.Session, rkey, standardsite.PublicationRecord(s.URL, in.Name, in.Description))
+	if err != nil {
 		return standardsite.Settings{}, fmt.Errorf("atprotosite: update the publication record: %w", err)
 	}
+	*t.Session = fresh
 	if err := commit(ctx, t, snap, s, &old, author, "Update atproto settings"); err != nil {
 		return standardsite.Settings{}, err
 	}
@@ -182,7 +189,10 @@ func Disable(ctx context.Context, t Target, snap content.Snapshot, author repo.S
 	}
 	dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
-	_, _ = standardsite.DeletePublication(dctx, t.Client, *t.Session, rkey) // best effort: the files are gone
+	// Best effort: the files are gone.
+	if fresh, err := standardsite.DeletePublication(dctx, t.Client, *t.Session, rkey); err == nil {
+		*t.Session = fresh
+	}
 	return nil
 }
 
@@ -298,4 +308,20 @@ func truncate(v string, n int) string {
 		return string(r[:n]) + "…"
 	}
 	return v
+}
+
+// Suggest is what turning atproto on would write when the user changes nothing: every collection publishes all its
+// entries at its page address (its folder's name when it has none), the default key, and the well-known file under
+// the site's root folder. url is the site's address, when the caller knows it.
+func Suggest(site fs.FS, sc schema.Schema, url string) standardsite.Settings {
+	cols := collections(sc.Collections, nil)
+	for _, c := range sc.Collections {
+		if u := c.PageURL(); u != "" {
+			cols[c.Name] = standardsite.Collection{Publish: standardsite.PublishAll, URL: u}
+		}
+	}
+	return standardsite.Settings{
+		URL: strings.TrimSuffix(strings.TrimSpace(url), "/"), Key: standardsite.DefaultKey,
+		WellKnown: suggestWellKnown(site), Collections: cols,
+	}
 }

@@ -34,6 +34,7 @@ struct SiteOpenWebSettings: View {
             if let problem {
                 Section { Text(problem).foregroundStyle(Palette.red) }.listRowBackground(Palette.sunk)
             }
+            StandardSiteSection(model: model, site: site)
         }
         .settingsForm()
         .pageTitle("Open web")
