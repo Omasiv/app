@@ -106,3 +106,20 @@ func TestWritePublicStartsAConfigForASiteWithout(t *testing.T) {
 		t.Fatalf("new config:\n%s\n%+v %v", out, s, err)
 	}
 }
+
+func TestGuessedMediaLooksOnlyInThePublicFolder(t *testing.T) {
+	s, err := Load(publicSite(publicBase, "assets/images", "images", "static"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Media) != 1 || s.Media[0].Input != "static/images" || s.Media[0].Output != "/images" {
+		t.Fatalf("media = %+v", s.Media)
+	}
+	s, err = Load(publicSite(publicBase, "assets/images", "images"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Media) != 1 || s.Media[0].Input != "images" {
+		t.Fatalf("media at the root = %+v", s.Media)
+	}
+}

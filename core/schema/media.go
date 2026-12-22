@@ -3,6 +3,7 @@ package schema
 import (
 	"fmt"
 	"io/fs"
+	"path"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -275,20 +276,14 @@ func guessMedia(site fs.FS, public string) []Media {
 		m.Name = DefaultMediaName
 		return []Media{*m}
 	}
-	var cands []string
-	if public != PublicRoot {
-		cands = append(cands, public+"/images", public+"/img")
-	}
-	cands = append(cands, "assets/images", "assets/img", "images", "img")
-	for _, p := range cands {
-		if isDir(p) {
+	// Only the public folder is served, so pictures are looked for there alone (ADR 0211).
+	for _, name := range []string{"images", "img"} {
+		if p := path.Join(public, name); isDir(p) {
 			return guess(p)
 		}
 	}
-	for _, root := range []string{public, "assets"} {
-		if root != PublicRoot && isDir(root) {
-			return guess(root + "/images")
-		}
+	if public != PublicRoot && isDir(public) {
+		return guess(public + "/images")
 	}
 	return nil
 }
