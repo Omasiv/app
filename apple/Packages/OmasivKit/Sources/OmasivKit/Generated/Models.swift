@@ -2391,6 +2391,18 @@ public struct CollectionSchema: Codable, Equatable, Sendable {
     }
 }
 
+public struct MediaSchema: Codable, Equatable, Sendable {
+    public let source: String
+    public let media: String
+    public let defaultMaxWidth: Int64
+
+    public init(source: String, media: String, defaultMaxWidth: Int64) {
+        self.source = source
+        self.media = media
+        self.defaultMaxWidth = defaultMaxWidth
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String

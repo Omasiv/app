@@ -3,6 +3,8 @@ import OmasivCore
 import os
 
 private let cloneLog = Logger(subsystem: "com.omasiv", category: "clone")
+/// The Media page's saves (ADR 0202).
+private let mediaLog = Logger(subsystem: "com.omasiv", category: "media")
 /// The collections editor's saves (ADR 0201): what was sent, and why a save was refused.
 private let collectionsLog = Logger(subsystem: "com.omasiv", category: "collections")
 
@@ -253,6 +255,41 @@ public actor SiteClient {
             throw error
         }
     }
+
+    /// The Media settings page's start (ADR 0202).
+    public func mediaSettings(_ site: Site) async throws -> MediaSchemaInfo {
+        let got = try await onSite(site) { dir, user, token in
+            try CoreReply.value(MediaSchema.self, from: BridgeMediaSettings(dir, site.branch, site.prefix, user, token))
+        }
+        let media = try JSONDecoder().decode([SchemaMedia].self, from: Data(got.media.utf8))
+        return MediaSchemaInfo(
+            source: got.source, opened: got.media, media: media, defaultMaxWidth: Int(got.defaultMaxWidth))
+    }
+
+    /// Saves a site's media targets to their draft. Returns the draft's tip, or nil when nothing changed.
+    public func saveMediaSettings(
+        _ site: Site, opened: String, media: [SchemaMedia], author: (name: String, email: String)
+    ) async throws -> String? {
+        let json = String(decoding: try JSONEncoder().encode(media), as: UTF8.self)
+        // The targets hold no secrets (the storage keys stay in the keychain), so what was sent is logged whole.
+        mediaLog.debug("save \(media.count) media targets: \(json, privacy: .public)")
+        do {
+            return try await onSite(site) { dir, user, token in
+                try Self.draftTip(
+                    BridgeSaveMediaSettings(
+                        dir, site.branch, site.prefix, user, token, opened, json, author.name, author.email))
+            }
+        } catch {
+            let why = (error as? OmasivError).map { "\($0.code): \($0.message)" } ?? "\(error)"
+            mediaLog.error("save refused: \(why, privacy: .public)")
+            mediaLog.error("opened: \(opened, privacy: .public)")
+            mediaLog.error("sent: \(json, privacy: .public)")
+            throw error
+        }
+    }
+
+    /// The draft that changes a site's media targets (ADR 0202).
+    public static let mediaDraft = "site-files/media"
 
     /// The draft that changes a site's collections (ADR 0090).
     public static let collectionsDraft = "site-files/collections"

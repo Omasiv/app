@@ -28,3 +28,12 @@ type CollectionSchema struct {
 	Collections string   `json:"collections"`
 	Media       []string `json:"media"`
 }
+
+// MediaSchema is a site's media targets, for the Media settings page (ADR 0202). Source is where the schema comes from,
+// as in CollectionSchema. Media is the JSON of the targets, which SaveMediaSettings takes back as opened.
+// DefaultMaxWidth is the width pictures are made at most when a target sets none.
+type MediaSchema struct {
+	Source          string `json:"source"`
+	Media           string `json:"media"`
+	DefaultMaxWidth int    `json:"defaultMaxWidth"`
+}

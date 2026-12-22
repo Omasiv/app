@@ -188,16 +188,12 @@ private struct CollectionPage: View {
         Form {
             Section {
                 TextField("Label", text: c.label, prompt: Text(c.wrappedValue.name))
-                TextField("Name", text: c.name).monospaced().autocorrectionDisabled()
-                TextField("Folder", text: c.path, prompt: Text("content/posts")).monospaced().autocorrectionDisabled()
-                TextField("New file names", text: c.filename, prompt: Text("{slug}.md")).monospaced()
-                    .autocorrectionDisabled()
-                TextField(
+                CodeField("Name", text: c.name)
+                CodeField("Folder", text: c.path, prompt: "content/posts")
+                CodeField("New file names", text: c.filename, prompt: "{slug}.md")
+                CodeField(
                     "Page address", text: c.url,
-                    prompt: Text(c.wrappedValue.urlGuess.isEmpty ? "/posts/{slug}/" : c.wrappedValue.urlGuess)
-                )
-                .monospaced()
-                .autocorrectionDisabled()
+                    prompt: c.wrappedValue.urlGuess.isEmpty ? "/posts/{slug}/" : c.wrappedValue.urlGuess)
                 if c.wrappedValue.url.isEmpty, !c.wrappedValue.urlGuess.isEmpty {
                     Button("Use \(c.wrappedValue.urlGuess)") { c.wrappedValue.url = c.wrappedValue.urlGuess }
                         .rowActionStyle()
@@ -397,7 +393,7 @@ struct SchemaFieldSheet: View {
     var body: some View {
         Form {
             Section {
-                TextField("Name", text: $field.name, prompt: Text("title")).monospaced().autocorrectionDisabled()
+                CodeField("Name", text: $field.name, prompt: "title")
                 TextField("Label", text: $field.label, prompt: Text(field.name))
                 Picker("Type", selection: $field.type) {
                     ForEach(CollectionsEditor.types, id: \.0) { Text($0.1).tag($0.0) }
@@ -460,8 +456,8 @@ struct SchemaFieldSheet: View {
                     }
                 }
                 if itemType == "ref" {
-                    TextField("Data file", text: $field.file, prompt: Text("data/authors.yml")).monospaced()
-                    TextField("Records under", text: $field.key, prompt: Text("The whole file")).monospaced()
+                    CodeField("Data file", text: $field.file, prompt: "data/authors.yml")
+                    CodeField("Records under", text: $field.key, prompt: "The whole file")
                 }
                 if itemType == "object" {
                     SchemaFieldRows(fields: $field.fields, collections: collections, media: media)
@@ -483,8 +479,7 @@ struct SchemaFieldSheet: View {
                 TextField(t == "number" ? "At most" : t == "list" ? "At most, items" : "At most, characters",
                     text: number(\.max))
                 if t == "string" || t == "text" {
-                    TextField("Pattern", text: $field.pattern, prompt: Text("^[a-z-]+$")).monospaced()
-                        .autocorrectionDisabled()
+                    CodeField("Pattern", text: $field.pattern, prompt: "^[a-z-]+$")
                     if !field.pattern.isEmpty {
                         Toggle("May match anywhere in the value", isOn: $field.partial)
                     }
