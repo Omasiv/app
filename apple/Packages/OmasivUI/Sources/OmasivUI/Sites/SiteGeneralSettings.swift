@@ -201,7 +201,7 @@ struct SiteGeneralSettings: View {
     }
 
     /// A draft's name is `<collection>/<slug>`: the slug reads as the post.
-    static func draftTitle(_ name: String) -> String {
+    nonisolated static func draftTitle(_ name: String) -> String {
         String(name.split(separator: "/").last ?? Substring(name))
     }
 

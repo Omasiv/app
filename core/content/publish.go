@@ -86,3 +86,36 @@ func checkDraft(snap Snapshot, sch schema.Schema, v site.View, resolve map[strin
 	}
 	return out, nil
 }
+
+// PublishBatch is Publish for several drafts in one push (ADR 0212): every draft is checked against the field rules
+// first, and the first one that breaks a rule refuses the whole batch with its *RulesError. opts are per draft, in the
+// order of drafts.
+func PublishBatch(
+	ctx context.Context,
+	s *site.Site,
+	snap Snapshot,
+	sch schema.Schema,
+	drafts []string,
+	opts []site.PublishOptions,
+) ([]plumbing.Hash, error) {
+	for i, name := range drafts {
+		for _, v := range snap.Drafts {
+			if v.Name != name {
+				continue
+			}
+			var resolve map[string]site.Side
+			if i < len(opts) {
+				resolve = opts[i].Resolve
+			}
+			entries, err := checkDraft(snap, sch, v, resolve)
+			if err != nil {
+				return nil, err
+			}
+			if len(entries) > 0 {
+				return nil, &RulesError{Draft: name, Entries: entries}
+			}
+			break
+		}
+	}
+	return s.PublishBatch(ctx, drafts, opts)
+}

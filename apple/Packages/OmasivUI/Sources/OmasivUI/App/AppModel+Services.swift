@@ -48,6 +48,21 @@ extension AppModel {
         }
     }
 
+    /// Publishes a site's drafts in one push (ADR 0212), keeping the Bluesky tokens and noting each waiting record, as
+    /// publishPost does.
+    func publishBatch(_ site: Site, drafts: [Draft], author: (name: String, email: String)) async throws {
+        let signIn = await blueskySignIn()
+        let out = try await client.publishBatch(
+            site, drafts: drafts.map { ($0.name, $0.tip) }, session: signIn?.session ?? ("", ""), author: author)
+        guard let records = out.records else { return }
+        if let account = signIn?.account {
+            await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
+        }
+        for o in records.outcomes {
+            recordsWaiting[Self.recordKey(site, o.path)] = Self.recordWaiting(o)
+        }
+    }
+
     /// Why a record is waiting, or nil when it is written (or removed).
     nonisolated static func recordWaiting(_ o: RecordOutcome) -> String? {
         switch o.state {

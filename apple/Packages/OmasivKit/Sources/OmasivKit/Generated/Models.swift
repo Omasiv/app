@@ -2553,6 +2553,18 @@ public struct StandardSiteChosen: Codable, Equatable, Sendable {
     }
 }
 
+public struct PublishBatchDraft: Codable, Equatable, Sendable {
+    public let draft: String
+    public let expectTip: String
+    public let message: String
+
+    public init(draft: String, expectTip: String, message: String) {
+        self.draft = draft
+        self.expectTip = expectTip
+        self.message = message
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String

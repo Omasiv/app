@@ -395,6 +395,7 @@ public struct SitesHome: View {
                     SiteOverviewView(model: model, site: site)
                 }
                 .toolbar { backToSites }
+                .toolbar { ChangesToPublishItem(model: model, site: site, page: "overview") }
             }
             .id(isSplit)
             .tabItem { Label("Overview", systemImage: "square.grid.2x2") }
@@ -426,6 +427,7 @@ public struct SitesHome: View {
                         backToSites
                     }
                 }
+                .toolbar { ChangesToPublishItem(model: model, site: site, page: "collections") }
             }
             .tabItem { Label("Collections", systemImage: "doc.text") }
 
@@ -434,6 +436,7 @@ public struct SitesHome: View {
                     SiteSettingsList(model: model, site: site)
                 }
                 .toolbar { backToSites }
+                .toolbar { ChangesToPublishItem(model: model, site: site, page: "settings") }
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }
@@ -612,6 +615,7 @@ public struct SitesHome: View {
             if let site = model.sites.first(where: { $0.id == id }) {
                 NavigationStack {
                     siteSection(site, section)
+                        .toolbar { ChangesToPublishItem(model: model, site: site, page: String(describing: section)) }
                         .toolbar {
                             // The split layout (the Mac and the iPad, ADR 0107) needs a way back to the list. The
                             // phone layout does not show this column.

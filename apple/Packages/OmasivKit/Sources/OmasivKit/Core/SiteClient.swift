@@ -336,13 +336,15 @@ public actor SiteClient {
     ) async throws -> Saved {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
-        return try await Task.detached {
+        let saved = try await Task.detached {
             try CoreReply.value(
                 Saved.self,
                 from: BridgeSaveEntry(
                     dir, site.branch, site.prefix, user, token, collection, path, base, fieldsJSON, deleteJSON, body ?? "",
                     body != nil, author.name, author.email))
         }.value
+        Self.draftsChanged(site.id)
+        return saved
     }
 
     /// Makes a new entry in a draft, its file named from the collection's pattern and `slug` (ADR 0184). The reply's
@@ -353,13 +355,15 @@ public actor SiteClient {
     ) async throws -> Saved {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
-        return try await Task.detached {
+        let saved = try await Task.detached {
             try CoreReply.value(
                 Saved.self,
                 from: BridgeNewEntry(
                     dir, site.branch, site.prefix, user, token, collection, slug, fieldsJSON, body, author.name,
                     author.email))
         }.value
+        Self.draftsChanged(site.id)
+        return saved
     }
 
     /// The site's unpublished drafts, each with the files it touches.
@@ -398,6 +402,31 @@ public actor SiteClient {
                     expectTip, "", author.name, author.email))
             return (reply.value, reply.detailJSON)
         }.value
+        Self.draftsChanged(site.id)
+        let records = detail.isEmpty ? nil : try? JSONDecoder().decode(PublishRecords.self, from: Data(detail.utf8))
+        return (commit, records)
+    }
+
+    /// Publishes several drafts in one push, one commit each, all or nothing (ADR 0212), with the Bluesky sign-in for
+    /// their Standard.site records. Each draft is (name, the tip the caller read). A conflict's error names the draft
+    /// that holds the batch back.
+    public func publishBatch(
+        _ site: Site, drafts: [(name: String, tip: String)], session: (metadata: String, credentials: String),
+        author: (name: String, email: String)
+    ) async throws -> (commit: String, records: PublishRecords?) {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        let json = String(
+            decoding: try JSONEncoder().encode(
+                drafts.map { PublishBatchDraft(draft: $0.name, expectTip: $0.tip, message: "") }), as: UTF8.self)
+        let (commit, detail) = try await Task.detached {
+            let reply = try CoreReply.check(
+                BridgePublishBatch(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, json,
+                    author.name, author.email))
+            return (reply.value, reply.detailJSON)
+        }.value
+        Self.draftsChanged(site.id)
         let records = detail.isEmpty ? nil : try? JSONDecoder().decode(PublishRecords.self, from: Data(detail.utf8))
         return (commit, records)
     }
@@ -447,7 +476,17 @@ public actor SiteClient {
     /// A save's draft tip, or nil when nothing changed.
     private static func draftTip(_ reply: BridgeReply?) throws -> String? {
         let checked = try CoreReply.check(reply)
-        return checked.draft.isEmpty ? nil : checked.value
+        if checked.draft.isEmpty { return nil }
+        draftsChanged(nil)
+        return checked.value
+    }
+
+    /// Posted when a site's drafts may have changed: a save, a publish or a discard (ADR 0212). The object is the
+    /// site's id, or nil when the call did not say which site.
+    public static let draftsChangedNotification = Notification.Name("OmasivSiteDraftsChanged")
+
+    nonisolated static func draftsChanged(_ site: UUID?) {
+        NotificationCenter.default.post(name: draftsChangedNotification, object: site)
     }
 
     private static func json<T: Encodable>(_ value: T) throws -> String {
@@ -838,6 +877,7 @@ public actor SiteClient {
         try await Task.detached {
             try CoreReply.empty(BridgeDiscardDraft(dir, site.branch, site.prefix, user, token, draft))
         }.value
+        Self.draftsChanged(site.id)
     }
 
     /// Deletes an entry in a draft; publishing the draft takes it off the site (ADR 0186).
@@ -846,12 +886,14 @@ public actor SiteClient {
     ) async throws -> Saved {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
-        return try await Task.detached {
+        let saved = try await Task.detached {
             try CoreReply.value(
                 Saved.self,
                 from: BridgeDeleteEntry(
                     dir, site.branch, site.prefix, user, token, collection, path, base, author.name, author.email))
         }.value
+        Self.draftsChanged(site.id)
+        return saved
     }
 
     /// Adds a picture to a post, in the post's draft with the post (ADR 0189). `name` is the file's own name; the core

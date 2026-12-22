@@ -177,3 +177,75 @@ func Sync(dir, branch, prefix, username, token, resolveJSON, name, email string)
 	}
 	return failureReply(s.Sync(context.Background(), site.SyncOptions{Author: signature(name, email), Resolve: resolve}))
 }
+
+// PublishBatch publishes several drafts in one push (ADR 0212), each as its own commit, in the order of draftsJSON (a
+// list of wire.PublishBatchDraft). It is all or nothing: a draft that breaks a field rule (rulesFailed), moved since
+// its expectTip (draftMoved) or changes a path the publish branch or an earlier draft changed (a conflict naming the
+// draft in Draft; publish that one alone to choose) refuses the batch, and nothing is pushed. The build marker goes in
+// the last commit, since the batch is one deploy. Value is the last commit; DetailJSON is a wire.PublishRecords for
+// the Standard.site records of every draft, as Publish gives.
+func PublishBatch(dir, branch, prefix, username, token, metadataJSON, credentialsJSON, draftsJSON, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	var drafts []wire.PublishBatchDraft
+	if err := json.Unmarshal([]byte(draftsJSON), &drafts); err != nil || len(drafts) == 0 {
+		return failureReply(repo.ErrInvalid)
+	}
+	names := make([]string, len(drafts))
+	opts := make([]site.PublishOptions, len(drafts))
+	var plans []publish.Plan
+	for i, d := range drafts {
+		names[i] = d.Draft
+		o := site.PublishOptions{Message: d.Message, Author: signature(name, email)}
+		if d.ExpectTip != "" {
+			if len(d.ExpectTip) != 40 {
+				return failureReply(repo.ErrInvalid)
+			}
+			o.ExpectTip = plumbing.NewHash(d.ExpectTip)
+		}
+		if st.sch.Atproto != nil {
+			p, err := publish.Prepare(st.snap, d.Draft, time.Now(), &recordTIDs)
+			if err != nil {
+				return failureReply(err)
+			}
+			if o.ExpectTip.IsZero() {
+				o.ExpectTip = p.Tip
+			}
+			o.Override = p.Overrides
+			plans = append(plans, p)
+		}
+		opts[i] = o
+	}
+	last := len(drafts) - 1
+	extra, err := buildMarkerExtra(st, names[last])
+	if err != nil {
+		return failureReply(err)
+	}
+	opts[last].Extra = extra
+	hashes, err := content.PublishBatch(context.Background(), st.s, st.snap, st.sch, names, opts)
+	if err != nil {
+		var re *content.RulesError
+		if errors.As(err, &re) {
+			return rulesReply(re)
+		}
+		return failureReply(err)
+	}
+	reply := &Reply{Value: hashes[len(hashes)-1].String()}
+	var records int
+	for _, p := range plans {
+		records += len(p.Puts) + len(p.Deletes)
+	}
+	if records > 0 {
+		sess, _ := restoreAccount(metadataJSON, credentialsJSON)
+		target := publish.Target{Site: st.s, Client: newATProto(), Session: sess}
+		var outcomes []publish.Outcome
+		for _, p := range plans {
+			outcomes = append(outcomes, publish.Records(context.Background(), target, p)...)
+		}
+		meta, creds := accountStrings(sess)
+		reply.DetailJSON = encode(wire.PublishRecords{Outcomes: recordOutcomes(outcomes), Metadata: meta, Credentials: creds})
+	}
+	return reply
+}

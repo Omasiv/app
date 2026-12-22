@@ -134,3 +134,11 @@ type StandardSiteChosen struct {
 	Metadata    string        `json:"metadata"`
 	Credentials string        `json:"credentials"`
 }
+
+// PublishBatchDraft is one draft of a batch publish (ADR 0212): its name, the tip the caller read ("" for any) and its
+// commit message ("" for the default).
+type PublishBatchDraft struct {
+	Draft     string `json:"draft"`
+	ExpectTip string `json:"expectTip"`
+	Message   string `json:"message"`
+}
