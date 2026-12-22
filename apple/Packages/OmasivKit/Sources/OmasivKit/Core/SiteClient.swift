@@ -318,6 +318,89 @@ public actor SiteClient {
         }.value
     }
 
+    /// The drafts the feed and SEO saves write to (ADR 0083, 0089).
+    public static let feedDraft = "site-files/feed"
+    public static let seoDraft = "site-files/seo"
+
+    /// Runs a call on the site's copy with its credentials, off the main actor.
+    private func onSite<T: Sendable>(
+        _ site: Site, _ call: @escaping @Sendable (_ dir: String, _ user: String, _ token: String) throws -> T
+    ) async throws -> T {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached { try call(dir, user, token) }.value
+    }
+
+    /// A save's draft tip, or nil when nothing changed.
+    private static func draftTip(_ reply: BridgeReply?) throws -> String? {
+        let checked = try CoreReply.check(reply)
+        return checked.draft.isEmpty ? nil : checked.value
+    }
+
+    private static func json<T: Encodable>(_ value: T) throws -> String {
+        String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+    }
+
+    /// The feed the app writes for an Astro or Eleventy site (ADR 0083, 0085).
+    public func siteFeedStatus(_ site: Site) async throws -> SiteFeedStatus {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(SiteFeedStatus.self, from: BridgeSiteFeedStatus(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    /// Saves the feed to its draft. Returns the draft's tip, or nil when nothing changed.
+    public func saveSiteFeed(_ site: Site, _ settings: SiteFeedSettings, author: (name: String, email: String))
+        async throws -> String?
+    {
+        let body = try Self.json(settings)
+        return try await onSite(site) { dir, user, token in
+            try Self.draftTip(
+                BridgeSiteFeedSave(dir, site.branch, site.prefix, user, token, body, author.name, author.email))
+        }
+    }
+
+    /// The feed, robots.txt and sitemap settings in a Hugo, Zola or Jekyll config (ADR 0084).
+    public func configFeedStatus(_ site: Site) async throws -> ConfigFeedStatus {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                ConfigFeedStatus.self, from: BridgeConfigFeedStatus(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    /// Saves the config's feed settings to the feed draft. Returns the draft's tip, or nil when nothing changed.
+    public func saveConfigFeed(_ site: Site, _ desired: ConfigFeedDesired, author: (name: String, email: String))
+        async throws -> String?
+    {
+        let body = try Self.json(desired)
+        return try await onSite(site) { dir, user, token in
+            try Self.draftTip(
+                BridgeConfigFeedSave(dir, site.branch, site.prefix, user, token, body, author.name, author.email))
+        }
+    }
+
+    /// What the deployed feed at the site's live address holds (ADR 0093).
+    public func feedLiveCheck(_ site: Site) async throws -> FeedLiveCheck {
+        let live = site.liveURL ?? ""
+        return try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                FeedLiveCheck.self, from: BridgeFeedLiveCheck(dir, site.branch, site.prefix, user, token, live))
+        }
+    }
+
+    /// The sharing tags, the Astro sitemap and the collections' SEO fields (ADR 0089).
+    public func seoStatus(_ site: Site) async throws -> SEOStatus {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(SEOStatus.self, from: BridgeSEOStatus(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    /// Writes what the app can for SEO to its draft. Returns the draft's tip, or nil when there was nothing to write.
+    public func setUpSEO(_ site: Site, author: (name: String, email: String)) async throws -> String? {
+        try await onSite(site) { dir, user, token in
+            try Self.draftTip(BridgeSEOSetUp(dir, site.branch, site.prefix, user, token, author.name, author.email))
+        }
+    }
+
     /// Drops a draft, here and on the origin when it has it (ADR 0186).
     public func discardDraft(_ site: Site, draft: String) async throws {
         let (user, token) = try await auth(for: site)

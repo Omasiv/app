@@ -4,7 +4,7 @@ import SwiftUI
 
 /// A site's settings pages (ADR 0192), in the sidebar's order. Only the pages that are built are listed.
 enum SiteSettingsPage: String, CaseIterable, Identifiable, Hashable {
-    case general, deploy
+    case general, deploy, feed, seo
 
     var id: String { rawValue }
 
@@ -12,6 +12,8 @@ enum SiteSettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: "General"
         case .deploy: "Deploy"
+        case .feed: "Feed"
+        case .seo: "SEO"
         }
     }
 
@@ -19,6 +21,8 @@ enum SiteSettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: "gearshape"
         case .deploy: "icloud.and.arrow.up"
+        case .feed: "dot.radiowaves.up.forward"
+        case .seo: "magnifyingglass"
         }
     }
 }
@@ -374,6 +378,8 @@ struct SiteSettingsPageView: View {
         switch page {
         case .general: SiteGeneralSettings(model: model, site: site, onRemoved: onRemoved)
         case .deploy: SiteSettingsView(model: model, site: site)
+        case .feed: SiteFeedSettings(model: model, site: site)
+        case .seo: SiteSEOSettings(model: model, site: site)
         }
     }
 }

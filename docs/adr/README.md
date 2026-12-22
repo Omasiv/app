@@ -200,3 +200,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0193](0193-site-icon-and-unpushed-warning.md) | A site's icon comes from its live address, and removing a site counts its unpushed drafts | accepted | 2026-12-22 |
 | [0194](0194-site-icon-fetched-when-added.md) | A site's icon is fetched when the site is added | accepted | 2026-12-22 |
 | [0195](0195-deploy-page-and-build-marker-switch.md) | The Deploy settings page, with the build marker as a switch that publishes | accepted | 2026-12-22 |
+| [0196](0196-feed-and-seo-settings-pages.md) | The Feed and SEO settings pages | accepted | 2026-12-22 |
