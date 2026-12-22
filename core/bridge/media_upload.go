@@ -87,6 +87,31 @@ func MediaUploadFile(dir, branch, prefix, username, token, identitiesJSON, uploa
 	return &Reply{Value: encode(mediaRefWire(ref))}
 }
 
+// MediaAddToEntry adds the file at filePath (inside uploadRoot) to an entry, such as a picture in its text: committed
+// to the entry's draft with the entry, against base, the entry's Base as the editor opened it (ADR 0189). Value is a
+// wire.MediaAdded; its Rev is the entry's new base.
+func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploadRoot, filePath, mediaTarget, collection, path, base string, attachment bool, name, email string) *Reply {
+	st, c, err := writeTarget(dir, branch, prefix, username, token, collection)
+	if err != nil {
+		return failureReply(err)
+	}
+	data, fileName, err := readUploadFile(uploadRoot, filePath)
+	if err != nil {
+		return failureReply(err)
+	}
+	s3, err := s3IdentityFor(st.snap, identitiesJSON, mediaTarget)
+	if err != nil {
+		return failureReply(err)
+	}
+	added, err := media.AddToEntry(context.Background(), st.s, st.snap, c, content.Ref{Collection: collection, Path: path}, base,
+		media.UploadInput{Media: mediaTarget, Name: fileName, Data: data, Attachment: attachment, S3: s3},
+		signature(name, email), time.Now())
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.MediaAdded{Ref: mediaRefWire(added.Ref), Draft: added.Draft, Rev: added.Rev})}
+}
+
 // MediaReplaceFile stores the file at filePath (inside uploadRoot) over the repository file at target. The new file keeps
 // the old one's format. Value is a wire.MediaRef.
 func MediaReplaceFile(dir, branch, prefix, username, token, uploadRoot, filePath, target, name, email string) *Reply {

@@ -202,6 +202,28 @@ final class PostDraft {
 
     private var isSaving = false
 
+    /// Runs a write that goes in the post's draft beside its own saves, such as adding a picture (ADR 0189): after what
+    /// is waiting has been saved, with the post's path and base, taking the new base it returns. A post not yet made has
+    /// no draft to write to.
+    func write(_ run: (_ path: String, _ base: String) async throws -> String) async throws {
+        pending?.cancel()
+        while isSaving { try await Task.sleep(for: .milliseconds(40)) }
+        await saveNow()
+        if case .refused(let why) = state { throw OmasivError(code: "invalid", message: why) }
+        guard !isNew, !path.isEmpty else {
+            throw OmasivError(code: "invalid", message: "Give the post a title first, so it is saved, then add the picture.")
+        }
+        isSaving = true
+        defer { isSaving = false }
+        let rev = try await run(path, base)
+        if !rev.isEmpty {
+            base = rev
+            savedAt = Date()
+        }
+        // What was typed meanwhile, such as the picture's line, goes in with the next save.
+        if text != savedBody || !changed.isEmpty { schedule() }
+    }
+
     /// Sends what changed since the last save. Changes made while it runs wait for the next one.
     private func saveNow() async {
         if case .refused = state { return }

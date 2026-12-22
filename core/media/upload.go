@@ -150,6 +150,54 @@ func Upload(ctx context.Context, t Target, snap content.Snapshot, in UploadInput
 	return Ref{URL: pageURL(m, p), Path: p, Width: img.Width, Height: img.Height, Warnings: warnings(m)}, nil
 }
 
+// Added is a file added to an entry: where it is, and the draft that holds it, whose revision is the entry's new base.
+// Draft and Rev are empty for an object in storage, which no draft holds.
+type Added struct {
+	Ref   Ref
+	Draft string
+	Rev   string
+}
+
+// AddToEntry adds a file to an entry, such as a picture in its text (ADR 0189). It is processed as Upload does; a
+// repository file is committed to the entry's draft with the entry's file, which claims the entry, against the base
+// the editor opened. An object-storage target is uploaded at once and no draft is written.
+func AddToEntry(ctx context.Context, store content.Store, snap content.Snapshot, c schema.Collection, ref content.Ref, base string, in UploadInput, author repo.Signature, now time.Time) (Added, error) {
+	sc, err := schema.Load(snap.Main)
+	if err != nil {
+		return Added{}, err
+	}
+	m, err := chooseTarget(sc.Media, in.Media)
+	if err != nil {
+		return Added{}, err
+	}
+	folder, err := cleanFolder(in.Folder)
+	if err != nil {
+		return Added{}, invalid(err)
+	}
+	img, err := process(in.Name, in.Data, in.Attachment, m)
+	if err != nil {
+		return Added{}, invalid(err)
+	}
+	if m.Storage == schema.StorageS3 {
+		r, err := uploadS3(ctx, m, folder, in.Name, img, in.S3, now)
+		return Added{Ref: r}, err
+	}
+	dir := path.Join(m.Input, folder)
+	file := FileName(in.Name, img.Ext, func(n string) bool { return taken(snap, path.Join(dir, n)) })
+	p := path.Join(dir, file)
+	if err := refuseLFS(snap, p); err != nil {
+		return Added{}, err
+	}
+	saved, err := content.AddFile(store, snap, c, ref, base, p, img.Data, author)
+	if err != nil {
+		return Added{}, err
+	}
+	return Added{
+		Ref:   Ref{URL: pageURL(m, p), Path: p, Width: img.Width, Height: img.Height, Warnings: warnings(m)},
+		Draft: saved.Draft, Rev: saved.Rev,
+	}, nil
+}
+
 // uploadS3 creates the object under the target's prefix. It tries the name and then numbered names, and never
 // overwrites: a conditional create that finds an object there moves on to the next name.
 func uploadS3(ctx context.Context, m schema.Media, folder, original string, img Result, id *storage.S3, now time.Time) (Ref, error) {

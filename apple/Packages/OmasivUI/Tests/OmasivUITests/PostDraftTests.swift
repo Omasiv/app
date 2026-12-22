@@ -55,6 +55,34 @@ struct PostDraftTests {
         }
     }
 
+    @Test func aPictureWaitsForTheTextAndMovesTheBase() async throws {
+        let calls = Calls()
+        let post = draft(calls)
+        post.text = "Hello, picture."
+        var seen: (String, String)?
+        try await post.write { path, base in
+            seen = (path, base)
+            return "pic1"
+        }
+        // The text went first, and the picture was added on the base that save gave.
+        #expect(calls.all.count == 1 && calls.all[0].2 == "Hello, picture.")
+        #expect(seen?.0 == "p/a.md" && seen?.1 == "b1")
+        post.text = "Hello, picture.\n\n![a](/a.png)"
+        await post.flush()
+        #expect(calls.all.last?.0 == "pic1")
+    }
+
+    @Test func aPictureNeedsAMadePost() async {
+        let blank = Entry(
+            ref: EntryRef(collection: "posts", path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "", format: "md",
+            source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "")
+        let post = PostDraft(
+            entry: blank, fields: [FieldDefinition(name: "title", type: "string")],
+            create: { _, _, _ in Saved(draft: "d", rev: "r", changed: true, path: "x.md") },
+            save: { _, _, _, _, _ in Saved(draft: "d", rev: "r", changed: true, path: "") })
+        await #expect(throws: OmasivError.self) { try await post.write { _, _ in "" } }
+    }
+
     @Test func aNewTitleGoesToTheFieldAndTheBodyIsSentOnlyWhenItChanged() async {
         let calls = Calls()
         let post = draft(calls)

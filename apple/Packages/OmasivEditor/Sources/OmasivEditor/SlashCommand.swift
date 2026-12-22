@@ -27,11 +27,20 @@ public struct SlashCommand: Identifiable, Hashable, Sendable {
             text: "| Column | Column |\n| --- | --- |\n| | |"),
     ]
 
-    /// The commands whose name, or one of whose words, starts with what was typed after the slash.
-    public static func matching(_ query: String) -> [SlashCommand] {
+    /// A picture, from the device (ADR 0189). It inserts no text: the host runs it, through the controller's
+    /// `onSlashAction`, and only an editor whose host offers it lists it.
+    public static let picture = SlashCommand(
+        name: "Picture…", detail: "image", symbol: "photo", keywords: "image picture photo media upload", text: "")
+
+    /// It is run by the host rather than inserted.
+    public var isAction: Bool { text.isEmpty }
+
+    /// The commands whose name, or one of whose words, starts with what was typed after the slash; `extra` are the
+    /// host's, after the blocks.
+    public static func matching(_ query: String, extra: [SlashCommand] = []) -> [SlashCommand] {
         let q = query.lowercased().trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return all }
-        return all.filter { c in
+        guard !q.isEmpty else { return all + extra }
+        return (all + extra).filter { c in
             c.name.lowercased().hasPrefix(q)
                 || "\(c.name) \(c.keywords)".lowercased().split(separator: " ").contains { $0.hasPrefix(q) }
         }

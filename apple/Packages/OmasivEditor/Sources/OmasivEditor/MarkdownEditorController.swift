@@ -60,6 +60,10 @@ public final class MarkdownEditorController {
     /// The colour of the dimmed paragraphs, set by the text view from its theme.
     @ObservationIgnored var dimColor: EditorColor = .gray
 
+    /// The host's own entries of the `/` menu, such as `SlashCommand.picture`, run by `onSlashAction`.
+    @ObservationIgnored public var slashActions: [SlashCommand] = []
+    @ObservationIgnored public var onSlashAction: (@MainActor (SlashCommand) -> Void)?
+
     /// Takes a picture that is pasted or dropped into the text. Without it, the text view does what it does by itself.
     @ObservationIgnored public var onPicture: (@MainActor (Data) -> Void)?
 
@@ -311,7 +315,7 @@ public final class MarkdownEditorController {
         if place != selectionPlace { selectionPlace = place }
         var next: Slash?
         if let found = SlashCommand.query(in: text, selection: selection), found.range.location != closedSlash {
-            let matches = SlashCommand.matching(found.query)
+            let matches = SlashCommand.matching(found.query, extra: slashActions)
             if !matches.isEmpty, let anchor = rect(for: NSRange(location: found.range.location, length: 1)) {
                 let index = slash?.range.location == found.range.location ? min(slash?.index ?? 0, matches.count - 1) : 0
                 next = Slash(range: found.range, matches: matches, index: index, anchor: anchor)
@@ -325,6 +329,13 @@ public final class MarkdownEditorController {
     /// Inserts a block: in place of the `/query` while the menu is open, else at the cursor.
     public func insert(_ command: SlashCommand) {
         guard let (text, selection) = state else { return }
+        if command.isAction {
+            // The `/query` goes, and the host does the rest.
+            if let open = slash { view?.make(TextEdit(range: open.range, text: "", selection: NSRange(location: open.range.location, length: 0))) }
+            slash = nil
+            onSlashAction?(command)
+            return
+        }
         let edit = slash.map { command.edit(replacing: $0.range) } ?? command.edit(in: text, selection: selection)
         slash = nil
         view?.make(edit)

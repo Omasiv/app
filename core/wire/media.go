@@ -81,6 +81,14 @@ type MediaRef struct {
 	Warnings []string `json:"warnings"`
 }
 
+// MediaAdded is a file added to an entry (ADR 0189): where it is, and the draft that holds it, whose revision is the
+// entry's new base. Draft and Rev are empty for an object in storage.
+type MediaAdded struct {
+	Ref   MediaRef `json:"ref"`
+	Draft string   `json:"draft"`
+	Rev   string   `json:"rev"`
+}
+
 // MediaConvertResult is a conversion: the copy that was made, and the entries whose drafts now point at it.
 type MediaConvertResult struct {
 	Ref     MediaRef     `json:"ref"`

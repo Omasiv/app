@@ -1155,6 +1155,18 @@ public struct MediaRef: Codable, Equatable, Sendable {
     }
 }
 
+public struct MediaAdded: Codable, Equatable, Sendable {
+    public let ref: MediaRef
+    public let draft: String
+    public let rev: String
+
+    public init(ref: MediaRef, draft: String, rev: String) {
+        self.ref = ref
+        self.draft = draft
+        self.rev = rev
+    }
+}
+
 public struct MediaConvertResult: Codable, Equatable, Sendable {
     public let ref: MediaRef
     public let entries: [MediaUsage]

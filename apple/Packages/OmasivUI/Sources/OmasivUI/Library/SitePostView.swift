@@ -25,6 +25,8 @@ struct SitePostView: View {
     @State private var asking: Ask?
     @State private var isWorking = false
     @State private var actionProblem: String?
+    /// The picture chooser is open (ADR 0189).
+    @State private var choosingPicture = false
     /// Focus mode, as Pressroom's (ADR 0188).
     @State private var isFocusing = false
     @Environment(\.postSidebar) private var postSidebar
@@ -141,7 +143,22 @@ struct SitePostView: View {
             if on { showsFields = false }
             editor.focus()
         }
-        .onAppear { editor.onEscape = { isFocusing = false } }
+        .onAppear {
+            editor.onEscape = { isFocusing = false }
+            // Pictures pasted or dropped into the text, or chosen from the `/` menu (ADR 0189).
+            editor.onPicture = { data in Task { await addPicture(data, name: "picture") } }
+            editor.slashActions = [.picture]
+            editor.onSlashAction = { command in if command == .picture { choosingPicture = true } }
+        }
+        .fileImporter(isPresented: $choosingPicture, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            for url in urls {
+                let open = url.startAccessingSecurityScopedResource()
+                let data = try? Data(contentsOf: url)
+                if open { url.stopAccessingSecurityScopedResource() }
+                if let data { Task { await addPicture(data, name: url.lastPathComponent) } }
+            }
+        }
         .task(id: path) { await load() }
     }
 
@@ -295,6 +312,34 @@ struct SitePostView: View {
         .modifier(GlassCapsule())
         .padding(.top, 8)
         .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    // MARK: Pictures (ADR 0189)
+
+    /// Adds a picture to the post's draft where the cursor is: a placeholder line at once, the picture's line once it
+    /// is in the draft, or nothing if it could not be added.
+    private func addPicture(_ data: Data, name: String) async {
+        guard let site, let draft, let entry else { return }
+        let placeholder = NotePictures.placeholder()
+        if !editor.insertBlock(placeholder) { draft.text += (draft.text.hasSuffix("\n") ? "" : "\n\n") + placeholder + "\n" }
+        var line = ""
+        do {
+            let author = author(of: site)
+            let client = model.client
+            var url = ""
+            try await draft.write { path, base in
+                let added = try await client.addPicture(
+                    site, collection: entry.ref.collection, path: path, base: base, data: data, name: name, author: author)
+                url = added.ref.url
+                return added.rev
+            }
+            line = PostPictures.markdown(url: url, name: name)
+        } catch {
+            actionProblem = AppModel.describe(error)
+        }
+        if !editor.replace(placeholder, with: line) {
+            draft.text = NotePictures.swap(placeholder, with: line, in: draft.text)
+        }
     }
 
     // MARK: The bar (ADR 0186)

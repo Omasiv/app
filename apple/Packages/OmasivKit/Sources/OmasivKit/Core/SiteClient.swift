@@ -277,6 +277,30 @@ public actor SiteClient {
         }.value
     }
 
+    /// Adds a picture to a post, in the post's draft with the post (ADR 0189). `name` is the file's own name; the core
+    /// makes it free in the site's media folder. The reply's `rev` is the post's new base. The bytes go through a file in
+    /// the app's upload folder, which the core reads only from inside, and which is removed afterwards.
+    public func addPicture(
+        _ site: Site, collection: String, path: String, base: String, data: Data, name: String,
+        author: (name: String, email: String)
+    ) async throws -> MediaAdded {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        let uploads = FileManager.default.temporaryDirectory.appendingPathComponent("PostPictures", isDirectory: true)
+        let holder = uploads.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: holder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: holder) }
+        let file = holder.appendingPathComponent(name.isEmpty ? "picture" : name)
+        try data.write(to: file)
+        return try await Task.detached {
+            try CoreReply.value(
+                MediaAdded.self,
+                from: BridgeMediaAddToEntry(
+                    dir, site.branch, site.prefix, user, token, "", uploads.path, file.path, "", collection, path, base,
+                    false, author.name, author.email))
+        }.value
+    }
+
     /// The links in an entry and the links to it from other entries (ADR 0185).
     public func entryLinks(_ site: Site, path: String) async throws -> EntryLinks {
         let (user, token) = try await auth(for: site)
