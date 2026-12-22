@@ -21,8 +21,8 @@ public struct EditorTheme: Equatable {
     let headings: [EditorFont]
     let code: EditorFont
     let lineSpacing: CGFloat
-    /// The widest the text is.
-    let column: CGFloat
+    /// The widest the text is. A title above the text uses it to line up with the text.
+    public let column: CGFloat
     let text: Color
     let muted: Color
     let accent: Color

@@ -29,7 +29,7 @@ struct EntriesTable: View {
     @State private var anchor: String?
     @State private var open: OpenPost?
     @State private var bulk: BulkKind?
-    @Environment(\.foldSidebar) private var foldSidebar
+    @Environment(\.postSidebar) private var postSidebar
 
     /// What is open over the table: a post, or a new one.
     enum OpenPost: Hashable {
@@ -91,19 +91,14 @@ struct EntriesTable: View {
             }
         }
         .navigationDestination(item: $open) { opened in
-            switch opened {
-            case .post(let path):
-                SitePostView(model: model, siteID: site.id.uuidString, path: path, address: "").id(path)
-            case .new:
-                SitePostView(model: model, siteID: site.id.uuidString, path: "", address: "", collection: collection)
-            }
+            postPage(opened)
+                // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
+                .environment(\.postSidebar, postSidebar)
         }
-        // The text gets the window while a post is open (ADR 0181); back at the table the sidebar is as it was.
+        // Back at the table, it shows what the post changed.
         .onChange(of: open) { _, now in
-            foldSidebar(now != nil)
             if now == nil { Task { await load() } }
         }
-        .onDisappear { if open != nil { foldSidebar(false) } }
         .onChange(of: filters) { selection = [] }
         .sheet(item: $bulk) { kind in
             BulkSheet(
@@ -117,6 +112,21 @@ struct EntriesTable: View {
             }
         }
         .task { await load() }
+    }
+
+    @ViewBuilder
+    private func postPage(_ opened: OpenPost) -> some View {
+        switch opened {
+        case .post(let path):
+            SitePostView(
+                model: model, siteID: site.id.uuidString, path: path, address: "",
+                onOpenPost: { open = .post($0) }
+            ).id(path)
+        case .new:
+            SitePostView(
+                model: model, siteID: site.id.uuidString, path: "", address: "", collection: collection,
+                onOpenPost: { open = .post($0) })
+        }
     }
 
     // MARK: The table
@@ -423,35 +433,6 @@ struct EntryBadge: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .background((badge == .deleting ? Palette.red : Palette.accent).opacity(0.2), in: Capsule())
-        }
-    }
-}
-
-/// Folds the split view's sidebar while a post is open over a collection (ADR 0181); false puts it back as it was.
-struct FoldSidebarAction {
-    let fold: (Bool) -> Void
-    func callAsFunction(_ folded: Bool) { fold(folded) }
-}
-
-extension EnvironmentValues {
-    @Entry var foldSidebar = FoldSidebarAction { _ in }
-}
-
-/// The split view's sidebar as a post opens and closes: folded while it is open, then as the person had it.
-struct SidebarFold: Equatable {
-    private(set) var visibility: NavigationSplitViewVisibility = .automatic
-    private var before: NavigationSplitViewVisibility?
-
-    /// The person showed or hid the sidebar. While folded for a post, that lasts only for the visit.
-    mutating func set(_ visibility: NavigationSplitViewVisibility) { self.visibility = visibility }
-
-    mutating func fold(_ folded: Bool) {
-        if folded {
-            if before == nil { before = visibility }
-            visibility = .detailOnly
-        } else if let before {
-            visibility = before
-            self.before = nil
         }
     }
 }

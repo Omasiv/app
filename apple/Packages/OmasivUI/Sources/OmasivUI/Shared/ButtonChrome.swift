@@ -87,6 +87,8 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
     let options: [Value]
     let label: (Value) -> String
     @Binding var selection: Value
+    /// A symbol for each choice, shown in place of its name; the name stays its accessible label and its tooltip.
+    var symbol: ((Value) -> String)? = nil
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -97,15 +99,17 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
                 Button {
                     selection = option
                 } label: {
-                    Text(label(option))
+                    choice(option)
                         .fontWeight(.semibold)
-                        .foregroundStyle(Palette.text)
+                        .foregroundStyle(symbol == nil || isSelected ? Palette.text : Palette.muted)
                         .lineLimit(1)
                         // Four choices are tight on a small phone.
                         .minimumScaleFactor(0.75)
-                        .padding(.horizontal, options.count > 3 ? 8 : 14)
-                        .padding(.vertical, Self.verticalPadding)
-                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, symbol == nil ? (options.count > 3 ? 8 : 14) : 0)
+                        .padding(.vertical, symbol == nil ? Self.verticalPadding : 0)
+                        // Icons sit in even, fixed segments, as Craft's switcher does, and the rail hugs them.
+                        .frame(width: symbol == nil ? nil : 40, height: symbol == nil ? nil : 24)
+                        .frame(maxWidth: symbol == nil ? .infinity : nil)
                         .background {
                             if isSelected {
                                 Capsule().fill(Palette.text.opacity(0.14)).matchedGeometryEffect(
@@ -117,7 +121,9 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(3)
+        // The same gap on every side, so the selected capsule sits evenly inside the rail, its curve following the rail's.
+        .padding(symbol == nil ? 4 : 3)
+        .font(symbol == nil ? nil : .system(size: 13, weight: .medium))
         .modifier(GlassCapsule())
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
         // VoiceOver and Voice Control get the system's own segmented picker.
@@ -126,6 +132,17 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
                 ForEach(options) { Text(label($0)).tag($0) }
             }
             .pickerStyle(.segmented)
+        }
+    }
+
+    @ViewBuilder
+    private func choice(_ option: Value) -> some View {
+        if let symbol {
+            Image(systemName: symbol(option))
+                .accessibilityLabel(label(option))
+                .help(label(option))
+        } else {
+            Text(label(option))
         }
     }
 
@@ -151,3 +168,4 @@ struct FilledPillLabel: View {
             .frame(maxWidth: isFullWidth ? .infinity : nil)
     }
 }
+

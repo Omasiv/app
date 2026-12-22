@@ -24,6 +24,8 @@ public final class MarkdownEditorController {
 
     /// Some text is selected.
     public private(set) var hasSelection = false
+    /// The line the cursor is on, counted from 1; 0 before the text is read.
+    public private(set) var cursorLine = 0
     /// Where the cursor or the selection is, in UTF-16. Nil without a text, and while a word is being composed.
     public var selection: NSRange? { state?.1 }
 
@@ -57,6 +59,50 @@ public final class MarkdownEditorController {
         return true
     }
 
+    /// Moves the cursor to the start of a line, counted from 1, and scrolls it into view. A line past the end goes to
+    /// the end.
+    public func reveal(line: Int) {
+        guard let (text, _) = state else { return }
+        let range = NSRange(location: Self.offset(ofLine: line, in: text), length: 0)
+        #if os(macOS)
+            view?.setSelectedRange(range)
+            view?.scrollRangeToVisible(range)
+        #else
+            view?.selectedRange = range
+            view?.scrollRangeToVisible(range)
+        #endif
+        focus()
+    }
+
+    /// Where a line starts, in UTF-16.
+    static func offset(ofLine line: Int, in text: String) -> Int {
+        let ns = text as NSString
+        var at = 0
+        var current = 1
+        while current < line, at < ns.length {
+            let next = ns.range(of: "\n", range: NSRange(location: at, length: ns.length - at))
+            guard next.location != NSNotFound else { return ns.length }
+            at = NSMaxRange(next)
+            current += 1
+        }
+        return min(at, ns.length)
+    }
+
+    /// The line an offset is on, counted from 1.
+    static func line(at offset: Int, in text: String) -> Int {
+        let ns = text as NSString
+        let end = min(offset, ns.length)
+        var count = 1
+        var at = 0
+        while at < end {
+            let next = ns.range(of: "\n", range: NSRange(location: at, length: end - at))
+            guard next.location != NSNotFound else { break }
+            count += 1
+            at = NSMaxRange(next)
+        }
+        return count
+    }
+
     /// Puts the cursor in the text, also when the text is not on the screen yet.
     public func focus() {
         guard let view else {
@@ -88,6 +134,8 @@ public final class MarkdownEditorController {
     func readSelection() {
         guard let (text, selection) = state, NSMaxRange(selection) <= (text as NSString).length else { return }
         if hasSelection != (selection.length > 0) { hasSelection = selection.length > 0 }
+        let line = Self.line(at: selection.location, in: text)
+        if line != cursorLine { cursorLine = line }
         let found = MarkdownEditing.active(in: text, selection: selection)
         if found != active { active = found }
     }

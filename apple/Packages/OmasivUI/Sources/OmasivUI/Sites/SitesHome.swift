@@ -50,8 +50,8 @@ public struct SitesHome: View {
     @SceneStorage("app.tab") private var appTab = AppTab.sites
     @State private var isLandscape = false
     @State private var openPane = OpenPane()
-    /// The sidebar, folded while a post is open over a collection (ADR 0181).
-    @State private var sidebar = SidebarFold()
+    /// The open post's sidebar, shown in place of the site's while a post is open (ADR 0185).
+    @State private var postPanel: PostPanel?
 
     /// The width of the whole window, which the sidebar's percentages are taken from.
     @State private var windowWidth: CGFloat = 1000
@@ -116,7 +116,34 @@ public struct SitesHome: View {
     /// The Mac: a sidebar beside the content.
     private var splitBody: some View {
         withSheets(
-            NavigationSplitView(columnVisibility: Binding(get: { sidebar.visibility }, set: { sidebar.set($0) })) {
+            NavigationSplitView {
+                SidebarPages(post: postPanel) { siteSidebar } postPage: { PostSidebar(panel: $0) }
+                    .navigationSplitViewColumnWidth(
+                        min: Self.sidebarMinimum,
+                        ideal: Self.sidebarWidths(window: windowWidth).ideal,
+                        max: Self.sidebarWidths(window: windowWidth).max)
+            } detail: {
+                detail
+                    .environment(openPane)
+                    .playerPill(model.player, lead: hasList ? openPane.lead : 0)
+                    .environment(\.inSplitColumn, true)
+                    .environment(
+                        \.postSidebar,
+                        PostSidebarAction(
+                            show: { postPanel = $0 }, hide: { if postPanel === $0 { postPanel = nil } }))
+                    .background(Palette.page.ignoresSafeArea())
+            }
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.task(id: proxy.size.width) { windowWidth = proxy.size.width }
+                }
+            }
+            .fullPlayer(model.player)
+        )
+    }
+
+    /// The sidebar's own content: the app's places, a site's, or the settings'.
+    private var siteSidebar: some View {
                 VStack(spacing: 0) {
                     List(selection: $selection) {
                         if isSettingsOpen {
@@ -208,25 +235,6 @@ public struct SitesHome: View {
                 }
                 // Nothing is typed in the sidebar, so the keyboard does not lift its foot.
                 .ignoresSafeArea(.keyboard, edges: .bottom)
-                .navigationSplitViewColumnWidth(
-                    min: Self.sidebarMinimum,
-                    ideal: Self.sidebarWidths(window: windowWidth).ideal,
-                    max: Self.sidebarWidths(window: windowWidth).max)
-            } detail: {
-                detail
-                    .environment(openPane)
-                    .playerPill(model.player, lead: hasList ? openPane.lead : 0)
-                    .environment(\.inSplitColumn, true)
-                    .environment(\.foldSidebar, FoldSidebarAction { sidebar.fold($0) })
-                    .background(Palette.page.ignoresSafeArea())
-            }
-            .background {
-                GeometryReader { proxy in
-                    Color.clear.task(id: proxy.size.width) { windowWidth = proxy.size.width }
-                }
-            }
-            .fullPlayer(model.player)
-        )
     }
 
     /// The iPhone's bottom tabs are contextual. With no site open they are the app's: Sites, Activity, Library, Reader and

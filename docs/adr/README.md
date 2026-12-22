@@ -189,3 +189,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0182](0182-a-collection-on-the-mac-and-ipad-is-a-table.md) | A collection on the Mac and the iPad is a table, with Pressroom's filter bar | accepted | 2026-12-22 |
 | [0183](0183-many-posts-are-changed-at-once-by-one-core-call.md) | Many posts are changed at once by one core call, each in its own draft | accepted | 2026-12-22 |
 | [0184](0184-a-new-post-starts-blank-and-is-made-on-its-first-save.md) | A new post starts as a blank page and is made on its first save | accepted | 2026-12-22 |
+| [0185](0185-an-open-post-turns-the-sidebar-into-its-own.md) | An open post turns the sidebar into its own, as Craft does | accepted | 2026-12-22 |
+| [0186](0186-a-posts-bar-has-publish-its-menu-and-the-reading-controls.md) | A post's bar has Publish, its ⋯ menu, and the reading controls | accepted | 2026-12-22 |

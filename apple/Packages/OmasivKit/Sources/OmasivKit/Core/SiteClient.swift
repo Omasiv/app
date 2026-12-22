@@ -228,6 +228,77 @@ public actor SiteClient {
         }.value
     }
 
+    /// The site's unpublished drafts, each with the files it touches.
+    public func drafts(_ site: Site) async throws -> [Draft] {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value([Draft].self, from: BridgeDrafts(dir, site.branch, site.prefix, user, token))
+        }.value
+    }
+
+    /// Publishes a draft: squashes it onto the publish branch and pushes it, deleting the draft (ADR 0045, 0186).
+    /// `expectTip` refuses a draft that moved since it was read. Returns the new publish commit.
+    @discardableResult
+    public func publish(
+        _ site: Site, draft: String, message: String, expectTip: String, author: (name: String, email: String)
+    ) async throws -> String {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.check(
+                BridgePublish(
+                    dir, site.branch, site.prefix, user, token, draft, message, expectTip, "", author.name,
+                    author.email)
+            ).value
+        }.value
+    }
+
+    /// Drops a draft, here and on the origin when it has it (ADR 0186).
+    public func discardDraft(_ site: Site, draft: String) async throws {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        try await Task.detached {
+            try CoreReply.empty(BridgeDiscardDraft(dir, site.branch, site.prefix, user, token, draft))
+        }.value
+    }
+
+    /// Deletes an entry in a draft; publishing the draft takes it off the site (ADR 0186).
+    public func deleteEntry(
+        _ site: Site, collection: String, path: String, base: String, author: (name: String, email: String)
+    ) async throws -> Saved {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeDeleteEntry(
+                    dir, site.branch, site.prefix, user, token, collection, path, base, author.name, author.email))
+        }.value
+    }
+
+    /// The links in an entry and the links to it from other entries (ADR 0185).
+    public func entryLinks(_ site: Site, path: String) async throws -> EntryLinks {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(EntryLinks.self, from: BridgeEntryLinks(dir, site.branch, site.prefix, user, token, path))
+        }.value
+    }
+
+    /// The field rules an entry breaks with these values (ADR 0185).
+    public func validateEntry(_ site: Site, collection: String, path: String, fieldsJSON: String) async throws
+        -> [ValidationIssue]
+    {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                [ValidationIssue].self,
+                from: BridgeValidateEntry(dir, site.branch, site.prefix, user, token, collection, path, fieldsJSON))
+        }.value
+    }
+
     /// Does one action to many entries, each in its own draft, and says what happened to each (ADR 0183).
     public func bulkEntries(
         _ site: Site, action: BulkAction, refs: [EntryRef], author: (name: String, email: String)
