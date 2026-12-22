@@ -2307,6 +2307,22 @@ public struct SiteServices: Codable, Equatable, Sendable {
     }
 }
 
+public struct SiteIcon: Codable, Equatable, Sendable {
+    public let url: String
+    public let type: String
+    public let size: Int64
+    public let tooLarge: Bool
+    public let data: String
+
+    public init(url: String, type: String, size: Int64, tooLarge: Bool, data: String) {
+        self.url = url
+        self.type = type
+        self.size = size
+        self.tooLarge = tooLarge
+        self.data = data
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String

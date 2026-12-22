@@ -236,7 +236,7 @@ public struct SiteOverviewView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
-            SiteBadge(name: site.name, size: 56)
+            SiteBadge(name: site.name, size: 56, siteID: site.id)
             VStack(alignment: .leading, spacing: 4) {
                 Text(site.name)
                     .font(.title2.weight(.semibold))

@@ -410,6 +410,20 @@ struct DeployTokenActionTests {
         #expect(await model.isDeployTokenShared(bob) == false)
     }
 
+    @Test func aSitesNameAndLiveAddressAreCheckedThenSaved() async throws {
+        let (_, model) = try await launch(DeviceState(sites: [site("blog", host: nil)]))
+        let blog = model.sites[0]
+        for (name, live) in [("  ", ""), ("Blog", "ftp://blog.example")] {
+            await #expect(throws: OmasivError.self) { try await model.setDetails(name: name, liveURL: live, for: blog) }
+        }
+        #expect(model.sites[0] == blog)
+        try await model.setDetails(name: " My blog ", liveURL: " https://blog.example ", for: blog)
+        #expect(model.sites[0].name == "My blog")
+        #expect(model.sites[0].liveURL == "https://blog.example")
+        try await model.setDetails(name: "My blog", liveURL: "", for: model.sites[0])
+        #expect(model.sites[0].liveURL == nil)
+    }
+
     @Test func aSitesDeployIsCheckedBeforeItIsSaved() async throws {
         let (_, model) = try await launch(DeviceState(sites: [site("blog", host: nil)]))
         let blog = model.sites[0]

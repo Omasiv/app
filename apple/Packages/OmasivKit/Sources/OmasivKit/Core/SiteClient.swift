@@ -99,6 +99,21 @@ public actor SiteClient {
         }.value
     }
 
+    /// The icons the live site at `liveURL` offers, best first (ADR 0193). Reads the network.
+    public nonisolated func siteIcons(liveURL: String) async throws -> [SiteIcon] {
+        try await Task.detached {
+            try CoreReply.value([SiteIcon].self, from: BridgeSiteIcons(liveURL))
+        }.value
+    }
+
+    /// The names of the site's drafts with saves that are not on the host yet (ADR 0193). Reads this device's copy.
+    public func unpushedDrafts(_ site: Site) async throws -> [String] {
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value([String].self, from: BridgeSiteUnpushed(dir, site.branch, site.prefix))
+        }.value
+    }
+
     /// The newest build of the site's publish branch on its deploy host (ADR 0103). Throws when the site has no host
     /// or no token for it is saved.
     public func deployStatus(_ site: Site) async throws -> DeployStatus {

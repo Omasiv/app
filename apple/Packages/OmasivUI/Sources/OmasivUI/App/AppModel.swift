@@ -120,6 +120,8 @@ public final class AppModel {
     let reader: ReaderModel
     /// Plays the episodes of podcasts (ADR 0154).
     let player: EpisodePlayer
+    /// The sites' icons on this device (ADR 0193).
+    let siteIcons: SiteIconStore
     /// The service accounts whose secret is being saved, so that an old removal does not delete it (ADR 0128).
     var savingServices: Set<UUID> = []
     /// Whether this device's sign-ins have moved to iCloud Keychain since the app started or sync was turned on.
@@ -180,6 +182,9 @@ public final class AppModel {
             chapters: { await EpisodeChapters.read($0, keeper: keeper) }
         ) { post in Task { await readerModel.setRead(post, true) } }
         self.healthReader = SiteHealthReader(client: client)
+        self.siteIcons = SiteIconStore(
+            folder: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("site-icons", isDirectory: true))
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace
         self.legacyKeyValues = legacyKeyValues
@@ -648,6 +653,7 @@ public final class AppModel {
             problem = Self.describe(error)
             return
         }
+        siteIcons.remove(for: site.id)
         var removed = current
         removed.removed = true
         removed.updatedAt = Date()
@@ -762,6 +768,26 @@ public final class AppModel {
     }
 
     /// Chooses the account a site signs in with. It must be one on the site's host.
+    /// Renames a site and sets its live address (ADR 0192). The name may not be empty; the live address is optional and,
+    /// when given, http or https, as when the site was added. Synced to the other devices like the rest of the site.
+    public func setDetails(name: String, liveURL: String, for site: Site) async throws {
+        let given = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !given.isEmpty else {
+            throw OmasivError(code: "invalid", message: "Give the site a name.")
+        }
+        let live = liveURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !live.isEmpty && !LiveAddress.isValid(live) {
+            throw OmasivError(code: "invalid", message: "The live address must start with http:// or https://.")
+        }
+        guard var current = state.activeSites.first(where: { $0.id == site.id }) else { return }
+        guard current.name != given || (current.liveURL ?? "") != live else { return }
+        current.name = given
+        current.liveURL = live.isEmpty ? nil : live
+        current.updatedAt = Date()
+        state.upsert(current)
+        try await keepChange()
+    }
+
     public func setAccount(_ id: UUID, for site: Site) async throws {
         guard let account = accounts.first(where: { $0.id == id }), account.host == site.host else {
             throw OmasivError(code: "invalid", message: "Choose an account on \(site.host).")

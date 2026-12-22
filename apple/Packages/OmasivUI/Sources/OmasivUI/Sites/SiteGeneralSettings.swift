@@ -1,0 +1,379 @@
+import OmasivKit
+import OmasivSync
+import SwiftUI
+
+/// A site's settings pages (ADR 0192), in the sidebar's order. Only the pages that are built are listed.
+enum SiteSettingsPage: String, CaseIterable, Identifiable, Hashable {
+    case general, deploy
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .deploy: "Deploy"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .deploy: "icloud.and.arrow.up"
+        }
+    }
+}
+
+/// Settings > General (ADR 0192): what the site is called and where it is served, where it lives, the account that
+/// syncs it, and removing it from this device.
+struct SiteGeneralSettings: View {
+    let model: AppModel
+    let site: Site
+    /// Called once the site is removed, to leave its pages.
+    var onRemoved: () -> Void = {}
+
+    @State private var name = ""
+    @State private var liveURL = ""
+    @State private var account: UUID?
+    @State private var problem: String?
+    @State private var busy = false
+    @State private var removing = false
+    /// The drafts with saves not on the host, read when Remove is chosen. Nil while it is read, or when it could not be.
+    @State private var unpushed: [String]?
+    @State private var fetchingIcon = false
+    /// The icons the live site offers, when there is a choice to make.
+    @State private var iconChoices: [IconChoice]?
+
+    private var accounts: SiteAccountChoice { SiteAccountChoice(site: site, accounts: model.accounts) }
+    private var siteAccount: SyncedAccount? { model.accounts.first { $0.id == site.accountID } }
+
+    private var isChanged: Bool {
+        name.trimmingCharacters(in: .whitespacesAndNewlines) != site.name
+            || liveURL.trimmingCharacters(in: .whitespacesAndNewlines) != (site.liveURL ?? "")
+            || (account != nil && account != site.accountID)
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Name", text: $name, prompt: Text("Site name"))
+                TextField("Live site address", text: $liveURL, prompt: Text("https://example.com"))
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
+                    #endif
+                iconRow
+            } header: {
+                Text("Site")
+            } footer: {
+                Text(
+                    "The name is what the app calls the site. The live address is where the deployed site is served. The icon is kept on this device."
+                )
+            }
+            .listRowBackground(Palette.sunk)
+
+            Section {
+                LabeledContent("Repository") {
+                    Text(site.url).textSelection(.enabled).monospaced()
+                }
+                LabeledContent("Publish branch") { Text(site.branch).monospaced() }
+                LabeledContent("Drafts folder") { Text(site.prefix).monospaced() }
+            } header: {
+                Text("Repository")
+            } footer: {
+                Text("Where this site lives. Set when the site was added.")
+            }
+            .listRowBackground(Palette.sunk)
+
+            accountSection.listRowBackground(Palette.sunk)
+
+            if let problem {
+                Section { Text(problem).foregroundStyle(Palette.red) }
+                    .listRowBackground(Palette.sunk)
+            }
+
+            Section {
+                Button("Remove This Site…", role: .destructive) {
+                    Task { await askToRemove() }
+                }
+                    .rowActionStyle()
+            } header: {
+                Text("Remove this site")
+            } footer: {
+                Text(
+                    "Removes this site's copy from this device and from your other devices that sync. The repository and everything published stay on the host; add the site again to get it back."
+                )
+            }
+            .listRowBackground(Palette.sunk)
+        }
+        .settingsForm()
+        .pageTitle("General")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    Task { await save() }
+                } label: {
+                    Text(busy ? "Saving…" : "Save").padding(.horizontal, 8)
+                }
+                .prominentActionStyle()
+                .help("Save the site's name, address and account")
+                .keyboardShortcut(.defaultAction)
+                .disabled(busy || !isChanged)
+            }
+        }
+        .task(id: site.id) {
+            name = site.name
+            liveURL = site.liveURL ?? ""
+            account = site.accountID
+            problem = nil
+        }
+        // The same words as removing from the sites list: unpublished commits and drafts go with the folder.
+        .alert("Delete \(site.name)?", isPresented: $removing) {
+            Button("Delete Everything", role: .destructive) {
+                Task {
+                    await model.removeSite(site)
+                    if !model.sites.contains(where: { $0.id == site.id }) { onRemoved() }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(removalMessage)
+        }
+        .sheet(item: Binding(get: { iconChoices.map(IconChoices.init) }, set: { if $0 == nil { iconChoices = nil } })) {
+            choices in
+            IconChoiceSheet(choices: choices.items) { choice in
+                keep(choice)
+                iconChoices = nil
+            } onCancel: {
+                iconChoices = nil
+            }
+        }
+    }
+
+    /// The site's icon, and the button that fetches it from the live address (ADR 0193).
+    private var iconRow: some View {
+        LabeledContent {
+            HStack(spacing: 10) {
+                if model.siteIcons.image(for: site.id) != nil {
+                    Button("Remove") { model.siteIcons.remove(for: site.id) }
+                        .rowActionStyle()
+                }
+                Button(fetchingIcon ? "Fetching…" : model.siteIcons.image(for: site.id) == nil ? "Fetch Icon" : "Refresh") {
+                    Task { await fetchIcon() }
+                }
+                .rowActionStyle()
+                .disabled(fetchingIcon || (site.liveURL ?? "").isEmpty)
+                .help(
+                    (site.liveURL ?? "").isEmpty
+                        ? "Save a live site address first" : "Fetch the icon of \(site.liveURL ?? "")")
+            }
+        } label: {
+            HStack(spacing: 10) {
+                SiteBadge(name: site.name, size: 28, siteID: site.id)
+                Text("Icon")
+            }
+        }
+    }
+
+    private var removalMessage: String {
+        var message =
+            "This deletes \(site.name)'s folder on this device and removes the site from your other devices that sync. This can't be undone."
+        if let unpushed, !unpushed.isEmpty {
+            let count = unpushed.count == 1 ? "1 draft has" : "\(unpushed.count) drafts have"
+            message += "\n\n\(count) saves that haven't been pushed to the host and will be lost: "
+                + unpushed.map(Self.draftTitle).joined(separator: ", ") + "."
+        } else if unpushed == nil {
+            message += "\n\nAny drafts not yet pushed to the host will be lost."
+        }
+        return message
+    }
+
+    /// A draft's name is `<collection>/<slug>`: the slug reads as the post.
+    static func draftTitle(_ name: String) -> String {
+        String(name.split(separator: "/").last ?? Substring(name))
+    }
+
+    /// Reads which drafts would be lost, then asks.
+    private func askToRemove() async {
+        unpushed = try? await model.client.unpushedDrafts(site)
+        removing = true
+    }
+
+    /// Fetches the live site's icons. One that can be drawn and is small enough is kept at once; otherwise the person
+    /// chooses.
+    private func fetchIcon() async {
+        guard let live = site.liveURL, !live.isEmpty else { return }
+        fetchingIcon = true
+        problem = nil
+        defer { fetchingIcon = false }
+        do {
+            let found = try await model.client.siteIcons(liveURL: live).compactMap(IconChoice.init)
+            if found.isEmpty {
+                problem = "The live site offers no icon the app can show."
+            } else if found.count == 1, !found[0].icon.tooLarge {
+                keep(found[0])
+            } else {
+                iconChoices = found
+            }
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+
+    private func keep(_ choice: IconChoice) {
+        do {
+            try model.siteIcons.keep(choice.data, for: site.id)
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+
+    /// The account the site syncs with: a choice when there is one or its own is signed out (ADR 0125), else its name.
+    @ViewBuilder
+    private var accountSection: some View {
+        Section {
+            if accounts.isShown {
+                Picker("Account", selection: $account) {
+                    if account == nil || !accounts.options.contains(where: { $0.id == account }) {
+                        Text("Choose an account").tag(account)
+                    }
+                    ForEach(accounts.options) { option in
+                        Text(option.label).tag(Optional(option.id))
+                    }
+                }
+                .pickerStyle(.menu)
+            } else if let siteAccount {
+                LabeledContent("Account") {
+                    Text(siteAccount.label.isEmpty ? siteAccount.username : siteAccount.label)
+                }
+            } else {
+                Text("No sign-in: a public repository.").foregroundStyle(Palette.muted)
+            }
+        } header: {
+            Text("Git account")
+        } footer: {
+            Text(
+                accounts.signedOut
+                    ? "This site's account is signed out. Choose another, or sign in to it again in Git accounts."
+                    : "The account used to clone, fetch and publish this site.")
+        }
+    }
+
+    private func save() async {
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            if let account, account != site.accountID { try await model.setAccount(account, for: site) }
+            try await model.setDetails(name: name, liveURL: liveURL, for: site)
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+}
+
+
+/// An icon the live site offers that the system can draw.
+struct IconChoice: Identifiable {
+    let icon: SiteIcon
+    let data: Data
+    let image: CGImage
+    var id: String { icon.url }
+
+    init?(_ icon: SiteIcon) {
+        guard let data = Data(base64Encoded: icon.data), let image = SiteIconStore.image(from: data) else { return nil }
+        self.icon = icon
+        self.data = data
+        self.image = image
+    }
+}
+
+private struct IconChoices: Identifiable {
+    let items: [IconChoice]
+    var id: String { items.map(\.id).joined() }
+}
+
+/// The icons to choose from, each with where it is and its size; one over 64 KB is marked.
+private struct IconChoiceSheet: View {
+    let choices: [IconChoice]
+    let onChoose: (IconChoice) -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(choices) { choice in
+                        HStack(spacing: 12) {
+                            Image(decorative: choice.image, scale: 1)
+                                .resizable()
+                                .interpolation(.high)
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 40, height: 40)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(choice.icon.url.replacing(/^https?:\/\//, with: ""))
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Text(
+                                    "\(choice.image.width)×\(choice.image.height) · \(ByteCountFormatter.string(fromByteCount: Int64(choice.icon.size), countStyle: .file))"
+                                        + (choice.icon.tooLarge ? " · Large" : "")
+                                )
+                                .font(.subheadline)
+                                .foregroundStyle(choice.icon.tooLarge ? Color.orange : Palette.muted)
+                            }
+                            Spacer()
+                            Button("Use") { onChoose(choice) }
+                                .rowActionStyle()
+                        }
+                    }
+                    .listRowBackground(Palette.sunk)
+                } footer: {
+                    Text("A large icon is kept on this device as it is, and can make the sites list slower to open.")
+                }
+            }
+            .settingsForm()
+            .navigationTitle("Choose an Icon")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+            }
+        }
+        .frame(minWidth: 460, minHeight: 320)
+    }
+}
+
+/// The phone's site Settings tab: the pages as a list to push (ADR 0192).
+struct SiteSettingsList: View {
+    let model: AppModel
+    let site: Site
+
+    var body: some View {
+        List {
+            ForEach(SiteSettingsPage.allCases) { page in
+                NavigationLink {
+                    SiteSettingsPageView(model: model, site: site, page: page)
+                } label: {
+                    Label(page.title, systemImage: page.symbol)
+                }
+                .listRowBackground(Palette.sunk)
+            }
+        }
+        .settingsForm()
+        .pageTitle("Settings")
+    }
+}
+
+/// One settings page of a site.
+struct SiteSettingsPageView: View {
+    let model: AppModel
+    let site: Site
+    let page: SiteSettingsPage
+    var onRemoved: () -> Void = {}
+
+    var body: some View {
+        switch page {
+        case .general: SiteGeneralSettings(model: model, site: site, onRemoved: onRemoved)
+        case .deploy: SiteSettingsView(model: model, site: site)
+        }
+    }
+}

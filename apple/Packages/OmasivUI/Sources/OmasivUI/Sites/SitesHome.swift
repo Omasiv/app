@@ -22,7 +22,7 @@ public struct SitesHome: View {
         case collection(String)
         case health
         case deploys
-        case settings
+        case settings(SiteSettingsPage)
     }
 
     let model: AppModel
@@ -106,6 +106,7 @@ public struct SitesHome: View {
             #endif
         }
         .onChange(of: model.sites.map(\.id)) { _, ids in closeRemovedSite(listed: ids) }
+        .environment(model.siteIcons)
     }
 
     /// A site removed from the list (ADR 0119) closes its page: the phone goes back to the app's tabs, and the split view
@@ -151,6 +152,8 @@ public struct SitesHome: View {
                     List(selection: $selection) {
                         if isSettingsOpen {
                             settingsNav
+                        } else if let site = selectedSite, case .site(_, .settings)? = selection {
+                            siteSettingsNav(site)
                         } else if let site = selectedSite {
                             Section {
                                 SiteCard(
@@ -173,7 +176,7 @@ public struct SitesHome: View {
                                 Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
                                     .tag(Destination.site(site.id, .deploys))
                                 Label("Settings", systemImage: "gearshape")
-                                    .tag(Destination.site(site.id, .settings))
+                                    .tag(Destination.site(site.id, .settings(.general)))
                             }
                         } else {
                             Section {
@@ -209,7 +212,7 @@ public struct SitesHome: View {
                                         Label {
                                             Text(site.name)
                                         } icon: {
-                                            SiteBadge(name: site.name, size: 20)
+                                            SiteBadge(name: site.name, size: 20, siteID: site.id)
                                         }
                                         .tag(Destination.site(site.id, .overview))
                                     }
@@ -428,7 +431,7 @@ public struct SitesHome: View {
 
             NavigationStack {
                 sitePage {
-                    SiteSettingsView(model: model, site: site)
+                    SiteSettingsList(model: model, site: site)
                 }
                 .toolbar { backToSites }
             }
@@ -638,8 +641,8 @@ public struct SitesHome: View {
             } else {
                 DeploysView(model: model, site: site)
             }
-        case .settings:
-            SiteSettingsView(model: model, site: site)
+        case .settings(let page):
+            SiteSettingsPageView(model: model, site: site, page: page) { selection = .sites }
         }
     }
 
@@ -685,6 +688,21 @@ public struct SitesHome: View {
         }
     }
 
+    /// The sidebar with a site's settings open (ADR 0192): back to the site, the site, then its settings pages.
+    @ViewBuilder
+    private func siteSettingsNav(_ site: Site) -> some View {
+        Section {
+            Label(site.name, systemImage: "chevron.backward")
+                .tag(Destination.site(site.id, .overview))
+        }
+        Section("Settings") {
+            ForEach(SiteSettingsPage.allCases) { page in
+                Label(page.title, systemImage: page.symbol)
+                    .tag(Destination.site(site.id, .settings(page)))
+            }
+        }
+    }
+
     /// The name of the account most sites use, as the settings' header shows it.
     private var accountName: String {
         GitAccounts.defaultAccount(model.accounts, sites: model.sites)?.username ?? "Settings"
@@ -712,7 +730,7 @@ struct SiteCard: View {
             }
         } label: {
             HStack(spacing: 10) {
-                SiteBadge(name: site.name, size: 36)
+                SiteBadge(name: site.name, size: 36, siteID: site.id)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(site.name)
                         .font(.headline)

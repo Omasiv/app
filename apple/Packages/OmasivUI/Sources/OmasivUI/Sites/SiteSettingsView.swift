@@ -2,12 +2,11 @@ import OmasivKit
 import OmasivSync
 import SwiftUI
 
-/// A site's settings on this device: the account it signs in with, and the project it deploys to (ADR 0125, 0126).
+/// Settings > Deploy (ADR 0192): the host and project the site deploys to, on this device (ADR 0126).
 struct SiteSettingsView: View {
     let model: AppModel
     let site: Site
 
-    @State private var account: UUID?
     @State private var host: DeployHost?
     @State private var token: UUID?
     /// The project picked in this form. Nil leaves the choice to `DeployProjectChoice`.
@@ -21,7 +20,6 @@ struct SiteSettingsView: View {
     @State private var problem: String?
     @State private var busy = false
 
-    private var accounts: SiteAccountChoice { SiteAccountChoice(site: site, accounts: model.accounts) }
     private var savedHost: DeployHost? { site.deployHost.flatMap(DeployHost.init(rawValue:)) }
 
     /// The tokens for the chosen host.
@@ -37,13 +35,7 @@ struct SiteSettingsView: View {
 
     var body: some View {
         Form {
-            if accounts.isShown { accountSection.listRowBackground(Palette.sunk) }
             deploySection.listRowBackground(Palette.sunk)
-            Section("Publishing") {
-                LabeledContent("Publish branch", value: site.branch)
-                LabeledContent("Drafts folder", value: site.prefix)
-            }
-            .listRowBackground(Palette.sunk)
 
             if let problem {
                 Section { Text(problem).foregroundStyle(Palette.red) }.listRowBackground(Palette.sunk)
@@ -51,7 +43,7 @@ struct SiteSettingsView: View {
         }
         // The site's pages share the settings' look, on the page's colour (ADR 0190).
         .settingsForm()
-        .pageTitle("Settings")
+        .pageTitle("Deploy")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -60,13 +52,12 @@ struct SiteSettingsView: View {
                     Text(busy ? "Saving…" : "Save").padding(.horizontal, 8)
                 }
                 .prominentActionStyle()
-                .help("Save the site's settings")
+                .help("Save the site's deploy")
                     .keyboardShortcut(.defaultAction)
                     .disabled(busy)
             }
         }
         .task(id: site.id) {
-            account = site.accountID
             host = savedHost
             token = site.deployTokenID
             project = nil
@@ -170,28 +161,6 @@ struct SiteSettingsView: View {
         }
     }
 
-    /// The account the site signs in with, when there is a choice or its own is signed out (ADR 0125).
-    private var accountSection: some View {
-        Section {
-            Picker("Account", selection: $account) {
-                if account == nil || !accounts.options.contains(where: { $0.id == account }) {
-                    Text("Choose an account").tag(account)
-                }
-                ForEach(accounts.options) { option in
-                    Text(option.label).tag(Optional(option.id))
-                }
-            }
-            .pickerStyle(.menu)
-        } header: {
-            Text("Account")
-        } footer: {
-            Text(
-                accounts.signedOut
-                    ? "This site's account is signed out. Choose another, or sign in to it again in Git accounts."
-                    : "The account used to clone, fetch and publish this site.")
-        }
-    }
-
     /// Reads the chosen token's projects. Choosing another token cancels this, and its late answer is dropped.
     private func listProjects() async {
         projects = nil
@@ -212,7 +181,6 @@ struct SiteSettingsView: View {
         problem = nil
         defer { busy = false }
         do {
-            if let account, account != site.accountID { try await model.setAccount(account, for: site) }
             try await saveDeploy()
         } catch {
             problem = AppModel.describe(error)

@@ -310,7 +310,7 @@ struct SiteRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            SiteBadge(name: site.name)
+            SiteBadge(name: site.name, siteID: site.id)
             VStack(alignment: .leading, spacing: 2) {
                 labels
                 if compact {
@@ -422,6 +422,9 @@ struct SiteRow: View {
 struct SiteBadge: View {
     let name: String
     var size: CGFloat = 36
+    /// The site, for its icon when it has one (ADR 0193).
+    var siteID: UUID? = nil
+    @Environment(SiteIconStore.self) private var icons: SiteIconStore?
 
     /// Dark tones, each giving white text at least 4.5:1 contrast, so the initial reads on the sidebar's material and
     /// when its row is selected.
@@ -441,6 +444,19 @@ struct SiteBadge: View {
     }
 
     var body: some View {
+        if let siteID, let icon = icons?.image(for: siteID) {
+            Image(decorative: icon, scale: 1)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size > 30 ? 8 : 6))
+        } else {
+            initial
+        }
+    }
+
+    private var initial: some View {
         Text(String(name.prefix(1)).uppercased())
             .font(size > 30 ? .headline : .caption.weight(.bold))
             .foregroundStyle(.white)
