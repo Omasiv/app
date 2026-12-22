@@ -135,28 +135,46 @@ struct PostSidebar: View {
         if let links = panel.links {
             List {
                 Section("In this post") {
-                    if links.outgoing.isEmpty { empty("No links") }
+                    if links.outgoing.isEmpty { empty("No links in this post") }
                     ForEach(Array(links.outgoing.enumerated()), id: \.offset) { _, link in
                         Button {
                             panel.editor.reveal(line: Int(link.bodyLine))
                         } label: {
-                            linkRow(
-                                link.text.isEmpty ? link.url : link.text, detail: link.url,
-                                broken: link.status == "broken")
+                            LinkRow(
+                                title: link.text.isEmpty ? link.url : link.text,
+                                detail: link.text.isEmpty ? "" : link.url,
+                                isPost: link.linked, note: Self.note(link), isBroken: link.status == "broken",
+                                line: Int(link.bodyLine))
                         }
                         .buttonStyle(.plain)
+                        .help("Show it in the text")
+                        .contextMenu {
+                            if link.linked {
+                                Button("Open Post") { panel.openPost(link.target.path) }
+                            }
+                            Button("Show in the Text") { panel.editor.reveal(line: Int(link.bodyLine)) }
+                        }
                     }
                 }
                 Section("Linking here") {
-                    if links.incoming.isEmpty { empty("No posts link here") }
+                    if links.incoming.isEmpty { empty("No other post links here") }
                     ForEach(Array(links.incoming.enumerated()), id: \.offset) { _, link in
                         Button {
                             panel.openPost(link.ref.path)
                         } label: {
-                            linkRow(link.title.isEmpty ? link.ref.path : link.title, detail: link.text, broken: false)
+                            LinkRow(
+                                title: link.title.isEmpty ? link.ref.path : link.title,
+                                detail: link.text.isEmpty ? "" : "“\(link.text)”", isPost: true, note: "",
+                                isBroken: false, line: Int(link.bodyLine))
                         }
                         .buttonStyle(.plain)
+                        .help("Open the post")
                     }
+                }
+                Section {
+                } footer: {
+                    Text("From the published version; unpublished edits are not counted.")
+                        .font(.caption).foregroundStyle(Palette.muted)
                 }
             }
         } else {
@@ -166,20 +184,13 @@ struct PostSidebar: View {
         }
     }
 
-    private func linkRow(_ title: String, detail: String, broken: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if broken {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.red).font(.caption)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).foregroundStyle(Palette.text).lineLimit(1)
-                if !detail.isEmpty {
-                    Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
-                }
-            }
+    /// What is wrong with a link, as Pressroom said it; nothing for one that works.
+    static func note(_ link: OmasivKit.Link) -> String {
+        switch link.status {
+        case "ok": ""
+        case "unchecked": "Not checked yet"
+        default: link.detail.isEmpty ? link.status.capitalized : link.detail
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
     }
 
     private func empty(_ text: String) -> some View {
@@ -196,4 +207,54 @@ struct PostSidebarAction {
 
 extension EnvironmentValues {
     @Entry var postSidebar = PostSidebarAction(show: { _ in }, hide: { _ in })
+}
+
+/// A link in the post's sidebar, as Pressroom's links panel had it: its words over its address, a post's in the accent,
+/// and on the right what is wrong with it and the line it is on.
+struct LinkRow: View {
+    let title: String
+    let detail: String
+    let isPost: Bool
+    let note: String
+    let isBroken: Bool
+    let line: Int
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(isPost ? Color.accentColor : Palette.text)
+                    .lineLimit(2)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Palette.muted)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 4) {
+                if !note.isEmpty {
+                    Text(note)
+                        .font(.system(size: 11, weight: isBroken ? .semibold : .regular))
+                        .foregroundStyle(isBroken ? Palette.red : Palette.muted)
+                        .padding(.horizontal, isBroken ? 6 : 0)
+                        .padding(.vertical, isBroken ? 1 : 0)
+                        .background { if isBroken { Capsule().fill(Palette.red.opacity(0.15)) } }
+                        .lineLimit(1)
+                }
+                Text("Line \(line)")
+                    .font(.system(size: 11))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.muted)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Palette.text.opacity(0.08), in: Capsule())
+            }
+        }
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
+    }
 }

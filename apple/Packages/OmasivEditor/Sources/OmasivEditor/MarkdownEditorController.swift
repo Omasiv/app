@@ -72,6 +72,75 @@ public final class MarkdownEditorController {
             view?.scrollRangeToVisible(range)
         #endif
         focus()
+        let whole = Self.lineRange(at: range.location, in: text)
+        // After the scroll has laid the line out.
+        DispatchQueue.main.async { [weak self] in self?.flash(whole) }
+    }
+
+    /// The line around an offset, without its line break.
+    static func lineRange(at offset: Int, in text: String) -> NSRange {
+        let ns = text as NSString
+        guard ns.length > 0 else { return NSRange(location: 0, length: 0) }
+        let line = ns.lineRange(for: NSRange(location: min(offset, ns.length), length: 0))
+        var length = line.length
+        while length > 0, let scalar = Unicode.Scalar(ns.character(at: line.location + length - 1)),
+            CharacterSet.newlines.contains(scalar)
+        {
+            length -= 1
+        }
+        return NSRange(location: line.location, length: length)
+    }
+
+    /// The line the cursor just jumped to glows, with a bar at its edge, then fades, as Pressroom's editor did, so the
+    /// eye finds it.
+    private func flash(_ range: NSRange) {
+        guard let view else { return }
+        let last = NSRange(location: range.location + max(range.length - 1, 0), length: range.length > 0 ? 1 : 0)
+        #if os(macOS)
+            guard let window = view.window else { return }
+            func local(_ r: NSRange) -> CGRect {
+                view.convert(window.convertFromScreen(view.firstRect(forCharacterRange: r, actualRange: nil)), from: nil)
+            }
+            let first = local(NSRange(location: range.location, length: range.length > 0 ? 1 : 0))
+            let rect = first.union(local(last))
+            let accent = NSColor.controlAccentColor
+            let glow = NSView(frame: CGRect(x: 0, y: rect.minY - 2, width: view.bounds.width, height: rect.height + 4))
+            glow.wantsLayer = true
+            glow.layer?.backgroundColor = accent.withAlphaComponent(0.16).cgColor
+            let bar = CALayer()
+            bar.frame = CGRect(x: 0, y: 0, width: 3, height: glow.bounds.height)
+            bar.backgroundColor = accent.cgColor
+            glow.layer?.addSublayer(bar)
+            view.addSubview(glow)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 1.2
+                    glow.animator().alphaValue = 0
+                } completionHandler: {
+                    glow.removeFromSuperview()
+                }
+            }
+        #else
+            guard let start = view.position(from: view.beginningOfDocument, offset: range.location),
+                let end = view.position(from: view.beginningOfDocument, offset: NSMaxRange(range)),
+                let whole = view.textRange(from: start, to: end)
+            else { return }
+            let rects = view.selectionRects(for: whole).map(\.rect).filter { !$0.isEmpty }
+            let rect = rects.dropFirst().reduce(rects.first ?? view.caretRect(for: start)) { $0.union($1) }
+            let accent = view.tintColor ?? .systemBlue
+            let glow = UIView(frame: CGRect(x: 0, y: rect.minY - 2, width: view.bounds.width, height: rect.height + 4))
+            glow.isUserInteractionEnabled = false
+            glow.backgroundColor = accent.withAlphaComponent(0.16)
+            let bar = UIView(frame: CGRect(x: 0, y: 0, width: 3, height: glow.bounds.height))
+            bar.backgroundColor = accent
+            glow.addSubview(bar)
+            view.addSubview(glow)
+            UIView.animate(withDuration: 1.2, delay: 0.6, options: [.curveEaseOut]) {
+                glow.alpha = 0
+            } completion: { _ in
+                glow.removeFromSuperview()
+            }
+        #endif
     }
 
     /// Where a line starts, in UTF-16.

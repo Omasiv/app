@@ -17,3 +17,14 @@ struct EditorLineTests {
         #expect(MarkdownEditorController.line(at: 13, in: text) == 4)
     }
 }
+
+@Suite("A revealed line's flash")
+@MainActor
+struct EditorFlashLineTests {
+    @Test func theFlashCoversTheLineWithoutItsBreak() {
+        let text = "one\ntwo three\r\nfour"
+        #expect(MarkdownEditorController.lineRange(at: 4, in: text) == NSRange(location: 4, length: 9))
+        #expect(MarkdownEditorController.lineRange(at: 15, in: text) == NSRange(location: 15, length: 4))
+        #expect(MarkdownEditorController.lineRange(at: 0, in: "") == NSRange(location: 0, length: 0))
+    }
+}
