@@ -196,7 +196,11 @@ struct PostSidebar: View {
             }
             ForEach(panel.crossPosts ?? [], id: \.dest) { p in
                 PostedCard(
-                    preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) })
+                    preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) },
+                    busy: panel.marking == p.dest, mark: { change in Task { await panel.run(change, for: p) } })
+            }
+            if let problem = panel.markProblem {
+                Text(problem).font(.footnote).foregroundStyle(Palette.red)
             }
         }
     }
@@ -281,18 +285,30 @@ struct LinkRow: View {
 /// One destination of a post: posted, with its link; or not yet, with Post (ADR 0200).
 struct PostedCard: View {
     let preview: CrossPostPreview
+    /// The entry is published with no changes waiting, so it can be posted, skipped or unlinked.
     let canPost: Bool
     let post: () -> Void
+    var busy = false
+    /// Skips, allows or unlinks this destination (ADR 0204).
+    var mark: (SiteClient.CrossPostChange) -> Void = { _ in }
+
+    @State private var confirmingUnlink = false
 
     private var destination: CrossPostDestination? { CrossPostDestination(rawValue: preview.dest) }
+    private var name: String { destination?.title ?? preview.dest }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(destination?.title ?? preview.dest).fontWeight(.semibold).foregroundStyle(Palette.text)
+                Text(name).fontWeight(.semibold).foregroundStyle(Palette.text)
                 Spacer()
                 Text(preview.mode == CrossPostMode.auto.rawValue ? "Automatically" : "Ask")
                     .font(.caption).foregroundStyle(Palette.muted)
+                if busy {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    more
+                }
             }
             if !preview.posted.isEmpty, let url = URL(string: preview.posted) {
                 Label("Posted", systemImage: "checkmark.circle.fill")
@@ -301,6 +317,8 @@ struct PostedCard: View {
                     Text(Self.short(preview.posted)).font(.footnote).lineLimit(1).truncationMode(.middle)
                 }
                 .help(preview.posted)
+            } else if preview.skipped {
+                Label("Skipped", systemImage: "nosign").font(.footnote).foregroundStyle(Palette.muted)
             } else {
                 Text("Not posted").font(.footnote).foregroundStyle(Palette.muted)
                 Button("Post…", action: post)
@@ -310,6 +328,47 @@ struct PostedCard: View {
             }
         }
         .padding(.vertical, 4)
+        .alert("Remove the \(name) link?", isPresented: $confirmingUnlink) {
+            Button("Remove Link", role: .destructive) { mark(.unlink) }
+            Button("Keep It", role: .cancel) {}
+        } message: {
+            Text(Self.unlinkMessage(preview.dest, name: name))
+        }
+    }
+
+    private var more: some View {
+        Menu {
+            ForEach(Self.actions(preview), id: \.self) { change in
+                switch change {
+                case .unlink:
+                    Button("Remove Link…", systemImage: "minus.circle", role: .destructive) { confirmingUnlink = true }
+                case .skip:
+                    Button("Don't Post Here", systemImage: "nosign") { mark(.skip) }
+                case .unskip:
+                    Button("Allow Posting Here", systemImage: "arrow.uturn.backward") { mark(.unskip) }
+                }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .labelStyle(.iconOnly)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(!canPost)
+        .help(canPost ? "More" : "Publish or discard the post's changes first")
+    }
+
+    /// What the card's menu offers: a post that is there can be unlinked; one that isn't can be skipped, or allowed
+    /// again when it is skipped.
+    nonisolated static func actions(_ p: CrossPostPreview) -> [SiteClient.CrossPostChange] {
+        if !p.posted.isEmpty { return [.unlink] }
+        return p.skipped ? [.unskip] : [.skip]
+    }
+
+    /// What removing a link does, as Pressroom says it.
+    nonisolated static func unlinkMessage(_ dest: String, name: String) -> String {
+        let place = dest == "fediverse" ? "the fediverse" : name
+        return "The post itself stays on \(place); delete it there if you haven't. The post can then be posted again."
     }
 
     /// A post's address, short: its host and last part.

@@ -477,6 +477,29 @@ public actor SiteClient {
         }
     }
 
+    /// What CrossPostMark can change for one published entry and one destination (ADR 0204).
+    public enum CrossPostChange: String, Sendable {
+        /// Don't post the entry there: `crosspost: {dest: false}`.
+        case skip
+        /// Let it be posted there again.
+        case unskip
+        /// Forget the entry's post there, so it can be posted again. The post itself is not touched.
+        case unlink
+    }
+
+    /// Changes one published entry for one destination, straight on the publish branch, and pushes it.
+    public func crossPostMark(
+        _ site: Site, collection: String, path: String, dest: String, change: CrossPostChange,
+        author: (name: String, email: String)
+    ) async throws {
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeCrossPostMark(
+                    dir, site.branch, site.prefix, user, token, collection, path, dest, change.rawValue, author.name,
+                    author.email))
+        }
+    }
+
     /// Text edited for one entry, counted as the destination counts it.
     public func crossPostCount(dest: String, text: String) throws -> CrossPostCount {
         try CoreReply.value(CrossPostCount.self, from: BridgeCrossPostCount(dest, text))

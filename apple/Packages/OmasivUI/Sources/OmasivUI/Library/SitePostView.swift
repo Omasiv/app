@@ -210,6 +210,12 @@ struct SitePostView: View {
                 draft: "", tip: "", collection: entry.ref.collection, path: entry.ref.path,
                 title: panel.title, previews: [preview], publishes: false)
         }
+        panel.mark = { preview, change in
+            guard let entry else { return }
+            try await model.client.crossPostMark(
+                site, collection: entry.ref.collection, path: entry.ref.path, dest: preview.dest, change: change,
+                author: author(of: site))
+        }
         self.panel = panel
         postSidebar.show(panel)
         Task { await panel.refresh(client: model.client) }

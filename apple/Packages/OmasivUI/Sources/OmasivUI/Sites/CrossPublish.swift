@@ -32,7 +32,8 @@ struct CrossPublishRow: Identifiable, Equatable {
         count = Int(preview.count)
         limit = Int(preview.limit)
         on = false
-        on = canTurnOn && isAuto
+        // A post that skips this destination is not ticked; it can still be (ADR 0204).
+        on = canTurnOn && isAuto && !preview.skipped
     }
 
     var isAuto: Bool { preview.mode == CrossPostMode.auto.rawValue }

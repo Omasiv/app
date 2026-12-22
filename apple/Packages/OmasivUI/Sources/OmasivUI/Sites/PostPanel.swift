@@ -38,6 +38,14 @@ final class PostPanel {
     var openPost: (String) -> Void = { _ in }
     /// Opens the sheet that posts the published entry to one destination (ADR 0200).
     var postTo: (CrossPostPreview) -> Void = { _ in }
+    /// Skips, allows or unlinks the published entry for one destination, then reads the posts again (ADR 0204).
+    var mark: (CrossPostPreview, SiteClient.CrossPostChange) async throws -> Void = { _, _ in }
+    /// The destination a mark is being written for.
+    private(set) var marking: String?
+    /// Why the last mark failed.
+    private(set) var markProblem: String?
+    /// The client the last refresh read with, for reading the posts again after a mark.
+    private var client: SiteClient?
     /// Where the post goes: each destination its collection posts to, and the post it has there (ADR 0200). Empty when
     /// the collection posts nowhere; nil until read.
     private(set) var crossPosts: [CrossPostPreview]?
@@ -68,6 +76,7 @@ final class PostPanel {
 
     /// Reads the post's links and field problems again. A new post has none until it is made.
     func refresh(client: SiteClient) async {
+        self.client = client
         guard !path.isEmpty else {
             links = nil
             issues = nil
@@ -86,6 +95,19 @@ final class PostPanel {
     }
 
     /// Reads where the post goes. A post not on the site yet is read from its draft, to know whether Posted shows.
+    /// Runs a mark for one card, then reads the posts again.
+    func run(_ change: SiteClient.CrossPostChange, for preview: CrossPostPreview) async {
+        marking = preview.dest
+        markProblem = nil
+        defer { marking = nil }
+        do {
+            try await mark(preview, change)
+            if let client { await readCrossPosts(client: client) }
+        } catch {
+            markProblem = AppModel.describe(error)
+        }
+    }
+
     private func readCrossPosts(client: SiteClient) async {
         guard let collection = draft?.entry.ref.collection ?? entry?.ref.collection else { return }
         do {

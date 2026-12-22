@@ -186,9 +186,10 @@ public struct CrossPostPreview: Codable, Equatable, Sendable {
     public let whole: Bool
     public let draft: Bool
     public let posted: String
+    public let skipped: Bool
     public let warnings: [String]
 
-    public init(dest: String, mode: String, text: String, count: Int64, limit: Int64, link: String, images: Int64, whole: Bool, draft: Bool, posted: String, warnings: [String]) {
+    public init(dest: String, mode: String, text: String, count: Int64, limit: Int64, link: String, images: Int64, whole: Bool, draft: Bool, posted: String, skipped: Bool, warnings: [String]) {
         self.dest = dest
         self.mode = mode
         self.text = text
@@ -199,6 +200,7 @@ public struct CrossPostPreview: Codable, Equatable, Sendable {
         self.whole = whole
         self.draft = draft
         self.posted = posted
+        self.skipped = skipped
         self.warnings = warnings
     }
 }

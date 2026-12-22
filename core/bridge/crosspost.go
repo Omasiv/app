@@ -46,6 +46,7 @@ func CrossPostPreviews(dir, branch, prefix, username, token, draft, collection, 
 	}
 	now := time.Now()
 	out := []wire.CrossPostPreview{}
+
 	if s := sc.Bluesky; s != nil && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
 		p, err := bluesky.Suggest(snap, collection, cp, now)
 		if err != nil {
@@ -92,6 +93,11 @@ func CrossPostPreviews(dir, branch, prefix, username, token, draft, collection, 
 			Dest: "devto", Mode: s.Collections[collection].Post, Text: p.Title, Link: p.CanonicalURL, Whole: true,
 			Draft: !p.Publish, Warnings: problems(p.Warnings), Posted: content.LinkField(fields, s.Key, "url"),
 		})
+	}
+	// Each preview says whether the entry skips its destination.
+	skips := schema.CrosspostSkips(fields)
+	for i := range out {
+		out[i].Skipped = skips[out[i].Dest]
 	}
 	return &Reply{Value: encode(out)}
 }

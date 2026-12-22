@@ -7,11 +7,26 @@ import Testing
 struct CrossPublishTests {
     private func preview(
         _ dest: String, mode: String = "auto", text: String = "Hello https://x.example/a/", count: Int64 = 26,
-        limit: Int64 = 300, posted: String = "", whole: Bool = false
+        limit: Int64 = 300, posted: String = "", whole: Bool = false, skipped: Bool = false
     ) -> CrossPostPreview {
         CrossPostPreview(
             dest: dest, mode: mode, text: text, count: count, limit: limit, link: "https://x.example/a/", images: 0,
-            whole: whole, draft: false, posted: posted, warnings: [])
+            whole: whole, draft: false, posted: posted, skipped: skipped, warnings: [])
+    }
+
+    @Test func aSkippedDestinationStartsOffButCanBeTicked() {
+        var plan = CrossPublishPlan(
+            previews: [preview("bluesky", skipped: true), preview("fediverse")], hasAccount: { _ in true })
+        #expect(plan.chosen.map(\.id) == ["fediverse"])
+        plan.rows[0].on = true
+        #expect(plan.chosen.map(\.id) == ["bluesky", "fediverse"])
+    }
+
+    @Test func aCardOffersUnlinkWhenPostedElseSkipOrAllow() {
+        #expect(PostedCard.actions(preview("bluesky", posted: "https://bsky.app/x")) == [.unlink])
+        #expect(PostedCard.actions(preview("bluesky")) == [.skip])
+        #expect(PostedCard.actions(preview("bluesky", skipped: true)) == [.unskip])
+        #expect(PostedCard.unlinkMessage("fediverse", name: "Mastodon").contains("stays on the fediverse"))
     }
 
     @Test func automaticRowsStartOnAndAskRowsStartOff() {
