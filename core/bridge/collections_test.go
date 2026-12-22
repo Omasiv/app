@@ -9,6 +9,7 @@ import (
 	"github.com/Omasiv/app/core/collections"
 	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/schema"
+	"github.com/Omasiv/app/core/wire"
 )
 
 const notesCollection = `{"name":"notes","path":"content/notes","filename":"{slug}.md","fields":[{"name":"title","type":"string"}]}`
@@ -154,5 +155,19 @@ func TestCollectionDefinitionsOfAnEmptySiteIsAnEmptyList(t *testing.T) {
 	dir := cloneFor(t, readSite(t, srv, fstest.MapFS{"hugo.toml": {Data: []byte("baseURL = 'https://e.example/'\n")}}))
 	if r := CollectionDefinitions(dir, "main", "omasiv", "", ""); r.Value != "[]" {
 		t.Fatalf("value = %q", r.Value)
+	}
+}
+
+func TestCollectionSchemaSaysWhereTheCollectionsComeFrom(t *testing.T) {
+	srv := testgit.New(t)
+	dir := cloneFor(t, readSite(t, srv, astroFiles()))
+	var got wire.CollectionSchema
+	mustValue(t, CollectionSchema(dir, "main", "omasiv", "", ""), &got)
+	if got.Source != "omasiv.yml" || got.Media == nil {
+		t.Fatalf("schema = %+v", got)
+	}
+	// The collections are the reply SaveCollections takes back as opened: saving them unchanged writes nothing.
+	if r := SaveCollections(dir, "main", "omasiv", "", "", got.Collections, editsJSON(t, got.Collections, ""), writeName, writeEmail); r.Code != "" || r.Draft != "" {
+		t.Fatalf("an unchanged save: code %q draft %q (%s)", r.Code, r.Draft, r.Message)
 	}
 }

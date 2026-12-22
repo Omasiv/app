@@ -2379,6 +2379,18 @@ public struct PostTemplatePreview: Codable, Equatable, Sendable {
     }
 }
 
+public struct CollectionSchema: Codable, Equatable, Sendable {
+    public let source: String
+    public let collections: String
+    public let media: [String]
+
+    public init(source: String, collections: String, media: [String]) {
+        self.source = source
+        self.collections = collections
+        self.media = media
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String

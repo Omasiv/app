@@ -3,6 +3,8 @@ import OmasivCore
 import os
 
 private let cloneLog = Logger(subsystem: "com.omasiv", category: "clone")
+/// The collections editor's saves (ADR 0201): what was sent, and why a save was refused.
+private let collectionsLog = Logger(subsystem: "com.omasiv", category: "collections")
 
 /// A progress step of a long operation (clone, fetch). done and total count objects; total is 0 when unknown.
 public struct SyncProgress: Equatable, Sendable {
@@ -220,6 +222,41 @@ public actor SiteClient {
     }
 
     /// The collections with their fields, as the schema declares them (ADR 0179).
+    /// The collections editor's start (ADR 0201).
+    public func collectionSchema(_ site: Site) async throws -> CollectionSchemaInfo {
+        let got = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                CollectionSchema.self, from: BridgeCollectionSchema(dir, site.branch, site.prefix, user, token))
+        }
+        let cols = try JSONDecoder().decode([SchemaCollection].self, from: Data(got.collections.utf8))
+        return CollectionSchemaInfo(source: got.source, opened: got.collections, collections: cols, media: got.media)
+    }
+
+    /// Saves an edited list of collections to their draft. opened is the reply the editor started from. Returns the
+    /// draft's tip, or nil when nothing changed.
+    public func saveCollections(
+        _ site: Site, opened: String, edits: [CollectionEdit], author: (name: String, email: String)
+    ) async throws -> String? {
+        let json = String(decoding: try JSONEncoder().encode(edits), as: UTF8.self)
+        // The collections hold no secrets, so what was sent is logged whole: a refused save can be replayed.
+        collectionsLog.debug("save \(edits.count) collections: \(json, privacy: .public)")
+        do {
+            return try await onSite(site) { dir, user, token in
+                try Self.draftTip(
+                    BridgeSaveCollections(dir, site.branch, site.prefix, user, token, opened, json, author.name, author.email))
+            }
+        } catch {
+            let why = (error as? OmasivError).map { "\($0.code): \($0.message)" } ?? "\(error)"
+            collectionsLog.error("save refused: \(why, privacy: .public)")
+            collectionsLog.error("opened: \(opened, privacy: .public)")
+            collectionsLog.error("sent: \(json, privacy: .public)")
+            throw error
+        }
+    }
+
+    /// The draft that changes a site's collections (ADR 0090).
+    public static let collectionsDraft = "site-files/collections"
+
     public func definitions(_ site: Site) async throws -> [CollectionDefinition] {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path

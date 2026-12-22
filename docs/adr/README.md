@@ -205,3 +205,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0198](0198-a-feed-the-site-made-its-own-way.md) | A feed the site made its own way is found, shown and kept | accepted | 2026-12-22 |
 | [0199](0199-cross-posts-at-publish.md) | Publishing an entry offers its cross-posts, then sends them | accepted | 2026-12-22 |
 | [0200](0200-posted-to-in-the-post-sidebar.md) | A post's sidebar shows where it was posted, and posts it later | accepted | 2026-12-22 |
+| [0201](0201-collections-settings-page.md) | The Collections settings page | accepted | 2026-12-22 |

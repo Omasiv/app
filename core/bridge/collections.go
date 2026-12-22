@@ -9,6 +9,7 @@ import (
 	"github.com/Omasiv/app/core/collections"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
+	"github.com/Omasiv/app/core/wire"
 )
 
 // omasivConfig is the site config the app writes collections to.
@@ -40,7 +41,7 @@ func SaveCollections(dir, branch, prefix, username, token, opened, edits, name, 
 	if err != nil {
 		return failureReply(err)
 	}
-	next, err := collections.Check(st.sch.Collections, es, users)
+	next, err := collections.Check(st.sch.Collections, es, users, st.sch.Media)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -96,4 +97,22 @@ func CollectionDefinitions(dir, branch, prefix, username, token string) *Reply {
 		cs = []schema.Collection{}
 	}
 	return &Reply{Value: encode(cs)}
+}
+
+// CollectionSchema is the collections editor's start (ADR 0201): the schema's source, the collections as
+// CollectionDefinitions gives them, and the site's media folder names. Nothing is written.
+func CollectionSchema(dir, branch, prefix, username, token string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	cs := st.sch.Collections
+	if cs == nil {
+		cs = []schema.Collection{}
+	}
+	out := wire.CollectionSchema{Source: string(st.sch.Source), Collections: encode(cs), Media: []string{}}
+	for _, m := range st.sch.Media {
+		out.Media = append(out.Media, m.Name)
+	}
+	return &Reply{Value: encode(out)}
 }

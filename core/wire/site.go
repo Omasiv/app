@@ -19,3 +19,12 @@ type PostTemplatePreview struct {
 	Entry    string   `json:"entry"`
 	Fields   []string `json:"fields"`
 }
+
+// CollectionSchema is where a site's collections come from, with them (ADR 0201). Source is "omasiv.yml", ".pages.yml",
+// "decap" or "inferred". Collections is the JSON of the list, as CollectionDefinitions returns it and SaveCollections
+// takes back as opened. Media are the site's media folder names.
+type CollectionSchema struct {
+	Source      string   `json:"source"`
+	Collections string   `json:"collections"`
+	Media       []string `json:"media"`
+}

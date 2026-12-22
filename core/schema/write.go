@@ -2,6 +2,7 @@ package schema
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"reflect"
@@ -64,8 +65,8 @@ func WriteOmasiv(existing []byte, cs []Collection, media []Media) ([]byte, error
 	if err != nil {
 		return nil, fmt.Errorf("schema: the written config does not read back: %w", err)
 	}
-	if !reflect.DeepEqual(canon(got.Collections), want) {
-		return nil, errors.New("schema: the written config reads back differently")
+	if read := canon(got.Collections); !reflect.DeepEqual(read, want) {
+		return nil, fmt.Errorf("schema: the written config reads back differently: %s", difference(want, read))
 	}
 	return out, nil
 }
@@ -79,9 +80,32 @@ func canon(cs []Collection) []Collection {
 			c.Fields = []Field{}
 		}
 		c.URLGuess = "" // a guess is never written, so never compared
+		c.View = canonView(c.View)
 		out[i] = c
 	}
 	return out
+}
+
+// canonView makes a list view comparable with what the parser reads: empty lists are none, and a view with nothing set
+// is no view, since neither is written.
+func canonView(v *ListView) *ListView {
+	if v == nil {
+		return nil
+	}
+	none := func(xs []string) []string {
+		if len(xs) == 0 {
+			return nil
+		}
+		return append([]string(nil), xs...)
+	}
+	out := ListView{Fields: none(v.Fields), Sort: none(v.Sort), Search: none(v.Search)}
+	if d := v.Default; d != nil && (d.Sort != "" || d.Order != "") {
+		out.Default = &ListDefault{Sort: d.Sort, Order: d.Order}
+	}
+	if out.Fields == nil && out.Sort == nil && out.Search == nil && out.Default == nil {
+		return nil
+	}
+	return &out
 }
 
 // cloneFields copies fs; an empty list of sub-fields becomes nil, as the
@@ -510,4 +534,40 @@ func WriteMedia(existing []byte, collections []Collection, media []Media) ([]byt
 		return nil, errors.New("schema: the written media reads back differently")
 	}
 	return out, nil
+}
+
+// difference says where two lists of collections first differ, for the error that refuses a write: the collection, the
+// part of it, and both versions as JSON.
+func difference(wrote, read []Collection) string {
+	if len(wrote) != len(read) {
+		return fmt.Sprintf("wrote %d collections, read back %d", len(wrote), len(read))
+	}
+	show := func(v any) string {
+		b, err := json.Marshal(v)
+		if err != nil {
+			return fmt.Sprintf("%+v", v)
+		}
+		return string(b)
+	}
+	for i := range wrote {
+		w, r := wrote[i], read[i]
+		if reflect.DeepEqual(w, r) {
+			continue
+		}
+		at := fmt.Sprintf("collection %q", w.Name)
+		if len(w.Fields) != len(r.Fields) {
+			return fmt.Sprintf("%s: wrote %d fields, read back %d", at, len(w.Fields), len(r.Fields))
+		}
+		for j := range w.Fields {
+			if !reflect.DeepEqual(w.Fields[j], r.Fields[j]) {
+				return fmt.Sprintf("%s: field %q: wrote %s, read back %s", at, w.Fields[j].Name, show(w.Fields[j]), show(r.Fields[j]))
+			}
+		}
+		if !reflect.DeepEqual(w.View, r.View) {
+			return fmt.Sprintf("%s: list view: wrote %s, read back %s", at, show(w.View), show(r.View))
+		}
+		w.Fields, r.Fields, w.View, r.View = nil, nil, nil, nil
+		return fmt.Sprintf("%s: wrote %s, read back %s", at, show(w), show(r))
+	}
+	return "no difference found"
 }

@@ -98,12 +98,17 @@ func namesIn(file string, b []byte) ([]string, error) {
 var ErrInUse = errors.New("collections: a settings file names the collection")
 
 // Check returns the collections that result from edits, or an error when the change may not be made: the set is invalid,
-// a name is used twice, or a collection that is renamed or removed is named by a settings file (users).
-func Check(old []schema.Collection, edits []Edit, users map[string][]string) ([]schema.Collection, error) {
+// a name is used twice, or a collection that is renamed or removed is named by a settings file (users). media are the
+// site's media targets, which a field's media must name.
+func Check(old []schema.Collection, edits []Edit, users map[string][]string, media []schema.Media) ([]schema.Collection, error) {
 	next := make([]schema.Collection, 0, len(edits))
 	seen := map[string]bool{}
 	kept := map[string]bool{}
 	for _, e := range edits {
+		// An empty list view is the default list: none is written, so none is kept.
+		if v := e.Collection.View; v != nil && len(v.Fields) == 0 && len(v.Sort) == 0 && len(v.Search) == 0 && v.Default == nil {
+			e.Collection.View = nil
+		}
 		next = append(next, e.Collection)
 		if seen[e.Collection.Name] {
 			return nil, &repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("two collections are named %q", e.Collection.Name)}
@@ -125,7 +130,7 @@ func Check(old []schema.Collection, edits []Edit, users map[string][]string) ([]
 			}
 		}
 	}
-	if err := (schema.Schema{Collections: next}).Validate(); err != nil {
+	if err := (schema.Schema{Collections: next, Media: media}).Validate(); err != nil {
 		return nil, &repo.Error{Code: repo.CodeInvalid, Err: err}
 	}
 	return next, nil

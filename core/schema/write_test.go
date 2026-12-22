@@ -190,3 +190,41 @@ func TestWriteOmasivRefusesAnchorsAndMixedEndings(t *testing.T) {
 		t.Errorf("mixed endings: %v", err)
 	}
 }
+
+func TestWriteOmasivTakesEmptyListsInAViewAsNone(t *testing.T) {
+	c := Collection{
+		Name: "posts", Path: "content/posts", Filename: "{slug}.md", Format: YAMLFrontmatter,
+		Fields: []Field{{Name: "title", Type: String}, {Name: "tags", Type: List}},
+		View:   &ListView{Fields: []string{"tags"}, Sort: []string{}, Search: []string{}, Default: &ListDefault{}},
+	}
+	out, err := WriteOmasiv(nil, []Collection{c}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ParseOmasiv(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := got.Collections[0].View; v == nil || len(v.Fields) != 1 || v.Sort != nil || v.Default != nil {
+		t.Fatalf("view read back = %+v", v)
+	}
+	c.View = &ListView{Sort: []string{}}
+	if _, err := WriteOmasiv(nil, []Collection{c}, nil); err != nil {
+		t.Fatalf("a view with nothing set: %v", err)
+	}
+}
+
+func TestDifferenceNamesWhereAWriteReadsBackDifferently(t *testing.T) {
+	a := []Collection{{Name: "posts", Fields: []Field{{Name: "title", Type: String}}, View: &ListView{Fields: []string{"tags"}}}}
+	b := []Collection{{Name: "posts", Fields: []Field{{Name: "title", Type: Text}}}}
+	if got := difference(a, b); !strings.Contains(got, `collection "posts": field "title"`) || !strings.Contains(got, `"type":"text"`) {
+		t.Fatalf("difference = %s", got)
+	}
+	b[0].Fields[0].Type = String
+	if got := difference(a, b); !strings.Contains(got, "list view: wrote {") || !strings.Contains(got, "read back null") {
+		t.Fatalf("difference = %s", got)
+	}
+	if got := difference(a, nil); got != "wrote 1 collections, read back 0" {
+		t.Fatalf("difference = %s", got)
+	}
+}
