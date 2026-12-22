@@ -120,6 +120,7 @@ struct SiteGeneralSettings: View {
         }
         .settingsForm()
         .pageTitle("General")
+        .leaveGuard(model, changed: isChanged)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {

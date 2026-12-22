@@ -67,6 +67,7 @@ struct SiteCollectionsSettings: View {
         }
         .settingsForm()
         .pageTitle("Collections")
+        .leaveGuard(model, changed: editor.isChanged)
         .toolbar {
             PublishingSaveButton(
                 busy: editor.busy, disabled: !editor.isChanged || waiting != nil,
@@ -238,6 +239,7 @@ private struct CollectionPage: View {
         }
         .settingsForm()
         .pageTitle(SiteCollectionsSettings.name(c.wrappedValue))
+        .leaveGuard(model, changed: editor.isChanged, asksOnBack: false)
         .toolbar {
             PublishingSaveButton(
                 busy: editor.busy, disabled: !editor.isChanged, help: "Save the collections and publish them"

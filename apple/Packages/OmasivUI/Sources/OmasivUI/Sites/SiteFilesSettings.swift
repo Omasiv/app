@@ -98,6 +98,9 @@ struct SiteFeedSettings: View {
     @State private var kind: FeedKind?
     @State private var settings = WrittenFeedForm()
     @State private var desired = ConfigFeedForm()
+    /// The forms as they were read, to tell unsaved edits (ADR 0213).
+    @State private var openedSettings = WrittenFeedForm()
+    @State private var openedDesired = ConfigFeedForm()
     @State private var waiting: Draft?
     @State private var live: FeedLiveCheck?
     @State private var checking = false
@@ -140,6 +143,7 @@ struct SiteFeedSettings: View {
         }
         .settingsForm()
         .pageTitle("Feed")
+        .leaveGuard(model, changed: settings != openedSettings || desired != openedDesired)
         .toolbar {
             if kind == .written || kind == .config {
                 PublishingSaveButton(
@@ -303,6 +307,7 @@ struct SiteFeedSettings: View {
                 desired = ConfigFeedForm(
                     title: c.title, description: c.description, feedOn: c.feedOn, robotsOn: c.robotsOn,
                     sitemapOn: c.sitemapOn, limit: c.limitEditable ? Int(c.limit) : 0)
+                openedDesired = desired
             } else {
                 written = status
                 var s = WrittenFeedForm(status.settings)
@@ -312,6 +317,7 @@ struct SiteFeedSettings: View {
                 if s.collection.isEmpty, status.collections.count == 1 { s.collection = status.collections[0] }
                 if !status.feed.owned { s.robots = true; s.sitemap = true }
                 settings = s
+                openedSettings = s
             }
             kind = found
             waiting = await SiteFiles.waiting(model, site, draft: SiteClient.feedDraft)

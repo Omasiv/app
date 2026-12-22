@@ -23,6 +23,8 @@ public final class AppModel {
     var recordsWaiting: [String: String] = [:] {
         didSet { if loaded { writeRecordsWaiting() } }
     }
+    /// A page on screen has edits not yet saved (ADR 0213): leaving it asks first. Set by `.leaveGuard`.
+    var unsavedEdits = false
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
     var repositories: [AccountRepository: RepositoryStatus] = [:]
     /// Where the user last chose to keep them, on this device or another.

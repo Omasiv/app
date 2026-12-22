@@ -145,6 +145,7 @@ struct SiteMediaSettings: View {
         }
         .settingsForm()
         .pageTitle("Media")
+        .leaveGuard(model, changed: editor.isChanged)
         .toolbar {
             PublishingSaveButton(
                 busy: busy, disabled: !editor.isChanged || waiting != nil, help: "Save the media settings and publish them"

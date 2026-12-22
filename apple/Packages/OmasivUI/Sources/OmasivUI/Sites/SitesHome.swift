@@ -28,6 +28,8 @@ public struct SitesHome: View {
     let model: AppModel
 
     @State private var selection: Destination? = .sites
+    /// Where the sidebar was asked to go while a page had unsaved edits (ADR 0213), until the person chooses.
+    @State private var leavingTo: Destination??
     /// The site open on the iPhone. While one is open the tab bar shows that site's tabs instead of the app's.
     @State private var openSiteID: UUID?
     @State private var adding = false
@@ -143,13 +145,40 @@ public struct SitesHome: View {
                 }
             }
             .fullPlayer(model.player)
+            .confirmationDialog(
+                LeaveGuardText.title,
+                isPresented: Binding(get: { leavingTo != nil }, set: { if !$0 { leavingTo = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Discard", role: .destructive) {
+                    model.unsavedEdits = false
+                    if let to = leavingTo { selection = to }
+                    leavingTo = nil
+                }
+                Button("Keep Editing", role: .cancel) { leavingTo = nil }
+            } message: {
+                Text(LeaveGuardText.message)
+            }
         )
+    }
+
+    /// The sidebar's selection, held while the page on screen has unsaved edits until the person chooses (ADR 0213).
+    private var guardedSelection: Binding<Destination?> {
+        Binding(
+            get: { selection },
+            set: { new in
+                if model.unsavedEdits, new != selection {
+                    leavingTo = .some(new)
+                } else {
+                    selection = new
+                }
+            })
     }
 
     /// The sidebar's own content: the app's places, a site's, or the settings'.
     private var siteSidebar: some View {
                 VStack(spacing: 0) {
-                    List(selection: $selection) {
+                    List(selection: guardedSelection) {
                         if isSettingsOpen {
                             settingsNav
                         } else if let site = selectedSite, case .site(_, .settings)? = selection {
