@@ -31,6 +31,8 @@ type Saved struct {
 	Draft   string `json:"draft"`
 	Rev     string `json:"rev"`
 	Changed bool   `json:"changed"`
+	// Path is the file a write made: the new entry of New, the copy of Duplicate; "" for other writes (ADR 0184).
+	Path string `json:"path,omitempty"`
 }
 
 // Save records an edit to an entry in its draft, starting the draft from the publish branch when the entry

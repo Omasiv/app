@@ -211,6 +211,39 @@ public actor SiteClient {
         }.value
     }
 
+    /// Makes a new entry in a draft, its file named from the collection's pattern and `slug` (ADR 0184). The reply's
+    /// `path` is the file it made, for the saves after it.
+    public func newEntry(
+        _ site: Site, collection: String, slug: String, fieldsJSON: String, body: String,
+        author: (name: String, email: String)
+    ) async throws -> Saved {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeNewEntry(
+                    dir, site.branch, site.prefix, user, token, collection, slug, fieldsJSON, body, author.name,
+                    author.email))
+        }.value
+    }
+
+    /// Does one action to many entries, each in its own draft, and says what happened to each (ADR 0183).
+    public func bulkEntries(
+        _ site: Site, action: BulkAction, refs: [EntryRef], author: (name: String, email: String)
+    ) async throws -> [BulkOutcome] {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        let actionJSON = String(decoding: try JSONEncoder().encode(action), as: UTF8.self)
+        let refsJSON = String(decoding: try JSONEncoder().encode(refs), as: UTF8.self)
+        return try await Task.detached {
+            try CoreReply.value(
+                [BulkOutcome].self,
+                from: BridgeBulkEntries(
+                    dir, site.branch, site.prefix, user, token, actionJSON, refsJSON, author.name, author.email))
+        }.value
+    }
+
     /// Finds entries whose title, text or tags have the words, with drafts applied (ADR 0178).
     public func search(_ site: Site, text: String, limit: Int = 0) async throws -> SearchPage {
         let (user, token) = try await auth(for: site)

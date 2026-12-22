@@ -40,7 +40,7 @@ func New(store Store, snap Snapshot, c schema.Collection, slug string, fields ma
 	if err != nil {
 		return Saved{}, err
 	}
-	return Saved{Draft: name, Rev: rev.String(), Changed: true}, nil
+	return Saved{Draft: name, Rev: rev.String(), Changed: true, Path: p}, nil
 }
 
 // Move records a draft that moves entry from to path to in the same collection, in one commit. A page bundle moves as

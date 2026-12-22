@@ -145,5 +145,5 @@ func SiteCopyCreate(
 	if err != nil {
 		return failureReply(err)
 	}
-	return &Reply{Value: encode(wire.Saved{Draft: saved.Draft, Rev: saved.Rev, Changed: saved.Changed})}
+	return &Reply{Value: encode(wire.Saved{Draft: saved.Draft, Rev: saved.Rev, Changed: saved.Changed, Path: saved.Path})}
 }

@@ -1553,13 +1553,41 @@ public struct Collection: Codable, Equatable, Sendable {
     public let path: String
     public let format: String
     public let url: String
+    public let view: ListView
 
-    public init(name: String, label: String, path: String, format: String, url: String) {
+    public init(name: String, label: String, path: String, format: String, url: String, view: ListView) {
         self.name = name
         self.label = label
         self.path = path
         self.format = format
         self.url = url
+        self.view = view
+    }
+}
+
+public struct ListView: Codable, Equatable, Sendable {
+    public let fields: [String]
+    public let sort: [String]
+    public let search: [String]
+    public let defaultSort: String
+    public let defaultOrder: String
+
+    public init(fields: [String], sort: [String], search: [String], defaultSort: String, defaultOrder: String) {
+        self.fields = fields
+        self.sort = sort
+        self.search = search
+        self.defaultSort = defaultSort
+        self.defaultOrder = defaultOrder
+    }
+}
+
+public struct FieldValue: Codable, Equatable, Sendable {
+    public let name: String
+    public let values: [String]
+
+    public init(name: String, values: [String]) {
+        self.name = name
+        self.values = values
     }
 }
 
@@ -1582,8 +1610,9 @@ public struct EntrySummary: Codable, Equatable, Sendable {
     public let draftOnly: Bool
     public let pending: String
     public let editedAt: String
+    public let fields: [FieldValue]
 
-    public init(ref: EntryRef, slug: String, title: String, date: String, hasDraft: Bool, draftOnly: Bool, pending: String, editedAt: String) {
+    public init(ref: EntryRef, slug: String, title: String, date: String, hasDraft: Bool, draftOnly: Bool, pending: String, editedAt: String, fields: [FieldValue]) {
         self.ref = ref
         self.slug = slug
         self.title = title
@@ -1592,6 +1621,7 @@ public struct EntrySummary: Codable, Equatable, Sendable {
         self.draftOnly = draftOnly
         self.pending = pending
         self.editedAt = editedAt
+        self.fields = fields
     }
 }
 
@@ -1686,6 +1716,36 @@ public struct EntryLinks: Codable, Equatable, Sendable {
     public init(outgoing: [Link], incoming: [Link]) {
         self.outgoing = outgoing
         self.incoming = incoming
+    }
+}
+
+public struct BulkAction: Codable, Equatable, Sendable {
+    public let kind: String
+    public let field: String
+    public let value: String
+    public let collection: String
+
+    public init(kind: String, field: String, value: String, collection: String) {
+        self.kind = kind
+        self.field = field
+        self.value = value
+        self.collection = collection
+    }
+}
+
+public struct BulkOutcome: Codable, Equatable, Sendable {
+    public let path: String
+    public let title: String
+    public let result: String
+    public let detail: String
+    public let code: String
+
+    public init(path: String, title: String, result: String, detail: String, code: String) {
+        self.path = path
+        self.title = title
+        self.result = result
+        self.detail = detail
+        self.code = code
     }
 }
 
@@ -2513,10 +2573,12 @@ public struct Saved: Codable, Equatable, Sendable {
     public let draft: String
     public let rev: String
     public let changed: Bool
+    public let path: String
 
-    public init(draft: String, rev: String, changed: Bool) {
+    public init(draft: String, rev: String, changed: Bool, path: String) {
         self.draft = draft
         self.rev = rev
         self.changed = changed
+        self.path = path
     }
 }

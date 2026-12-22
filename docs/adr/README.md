@@ -185,3 +185,7 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0178](0178-a-collection-is-a-list-to-search-sort-and-open.md) | A site's collection is a list to search, sort, filter and open | accepted | 2026-12-21 |
 | [0179](0179-a-post-is-edited-in-place-and-saved-to-its-draft.md) | A post is edited in place, saved to its draft as it is typed, with its fields in an inspector | accepted | 2026-12-21 |
 | [0180](0180-the-fields-inspector-follows-pressroom.md) | The fields inspector follows Pressroom's field pane | accepted | 2026-12-21 |
+| [0181](0181-site-pages-on-the-mac-and-ipad-follow-pressrooms-window.md) | Site pages on the Mac and the iPad follow Pressroom's window | accepted | 2026-12-22 |
+| [0182](0182-a-collection-on-the-mac-and-ipad-is-a-table.md) | A collection on the Mac and the iPad is a table, with Pressroom's filter bar | accepted | 2026-12-22 |
+| [0183](0183-many-posts-are-changed-at-once-by-one-core-call.md) | Many posts are changed at once by one core call, each in its own draft | accepted | 2026-12-22 |
+| [0184](0184-a-new-post-starts-blank-and-is-made-on-its-first-save.md) | A new post starts as a blank page and is made on its first save | accepted | 2026-12-22 |

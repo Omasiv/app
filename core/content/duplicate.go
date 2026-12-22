@@ -102,5 +102,5 @@ func Duplicate(store Store, snap Snapshot, c schema.Collection, p, slug string, 
 	if err != nil {
 		return Saved{}, err
 	}
-	return Saved{Draft: name, Rev: rev.String(), Changed: true}, nil
+	return Saved{Draft: name, Rev: rev.String(), Changed: true, Path: target}, nil
 }

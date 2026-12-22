@@ -10,6 +10,23 @@ type Collection struct {
 	Path   string `json:"path"`
 	Format string `json:"format"`
 	URL    string `json:"url"` // the page address rule, "" when the collection has none
+	// View is how the collection's entry list is set up (ADR 0182).
+	View ListView `json:"view"`
+}
+
+// ListView sets up a collection's entry list, from the schema's view block (ADR 0182). Empty lists mean the defaults.
+type ListView struct {
+	Fields       []string `json:"fields"`       // the field columns, in order; empty = the tags field, or the first list field
+	Sort         []string `json:"sort"`         // the columns a reader may sort by; empty = all
+	Search       []string `json:"search"`       // the fields the filter text matches besides the title and slug
+	DefaultSort  string   `json:"defaultSort"`  // the column the list opens sorted by; "" = the title
+	DefaultOrder string   `json:"defaultOrder"` // "asc" or "desc"; "" = asc
+}
+
+// FieldValue is one field of a list row: its name and its values as text, one for a scalar, each item of a list.
+type FieldValue struct {
+	Name   string   `json:"name"`
+	Values []string `json:"values"`
 }
 
 // EntryRef names an entry by its collection and its path in the repository.
@@ -28,6 +45,8 @@ type EntrySummary struct {
 	DraftOnly bool     `json:"draftOnly"`
 	Pending   string   `json:"pending"` // "delete" when a draft deletes the entry, else ""
 	EditedAt  string   `json:"editedAt"`
+	// Fields are the entry's scalar and list values the schema declares, for the list's columns and filters (ADR 0182).
+	Fields []FieldValue `json:"fields"`
 }
 
 // EntryList is Value for Entries.
@@ -81,4 +100,23 @@ type Link struct {
 type EntryLinks struct {
 	Outgoing []Link `json:"outgoing"`
 	Incoming []Link `json:"incoming"`
+}
+
+// BulkAction is what BulkEntries does to each entry (ADR 0183). Kind is "tag" (add Value to the list field Field),
+// "set" (set Field to Value, read as the field's type), "move" (into Collection) or "delete".
+type BulkAction struct {
+	Kind       string `json:"kind"`
+	Field      string `json:"field"`
+	Value      string `json:"value"`
+	Collection string `json:"collection"`
+}
+
+// BulkOutcome is what BulkEntries did to one entry. Result is "done", "skipped" or "failed"; Detail says why it was
+// skipped, or the failure's message, and Code is the failure's reply code.
+type BulkOutcome struct {
+	Path   string `json:"path"`
+	Title  string `json:"title"`
+	Result string `json:"result"`
+	Detail string `json:"detail"`
+	Code   string `json:"code"`
 }

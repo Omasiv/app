@@ -52,7 +52,7 @@ func savedReply(s content.Saved, err error) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
-	return &Reply{Value: encode(wire.Saved{Draft: s.Draft, Rev: s.Rev, Changed: s.Changed})}
+	return &Reply{Value: encode(wire.Saved{Draft: s.Draft, Rev: s.Rev, Changed: s.Changed, Path: s.Path})}
 }
 
 // SaveEntry changes an entry in a draft. base is the entry's Base as the editor opened it.

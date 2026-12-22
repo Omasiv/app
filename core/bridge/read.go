@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/Omasiv/app/core/content"
@@ -62,6 +63,7 @@ func Collections(dir, branch, prefix, username, token string) *Reply {
 	for _, c := range st.sch.Collections {
 		out = append(out, wire.Collection{
 			Name: c.Name, Label: c.Label, Path: c.Path, Format: string(c.Format), URL: c.PageURL(),
+			View: listView(c.View),
 		})
 	}
 	return &Reply{Value: encode(out)}
@@ -105,9 +107,54 @@ func Entries(dir, branch, prefix, username, token, collection string, limit int)
 			DraftOnly: e.DraftOnly,
 			Pending:   e.Pending,
 			EditedAt:  e.EditedAt,
+			Fields:    fieldValues(e.Fields, c.Fields),
 		})
 	}
 	return &Reply{Value: encode(out)}
+}
+
+// listView is the schema's view block as the wire carries it: empty lists and strings for what it does not set.
+func listView(v *schema.ListView) wire.ListView {
+	out := wire.ListView{Fields: []string{}, Sort: []string{}, Search: []string{}}
+	if v == nil {
+		return out
+	}
+	out.Fields = append(out.Fields, v.Fields...)
+	out.Sort = append(out.Sort, v.Sort...)
+	out.Search = append(out.Search, v.Search...)
+	if v.Default != nil {
+		out.DefaultSort, out.DefaultOrder = v.Default.Sort, v.Default.Order
+	}
+	return out
+}
+
+// fieldValues are a row's listed values as text, in the schema's field order (ADR 0182). A list gives one value per
+// item; an empty list or value gives none and is left out.
+func fieldValues(values map[string]any, fields []schema.Field) []wire.FieldValue {
+	out := []wire.FieldValue{}
+	for _, f := range fields {
+		v, ok := values[f.Name]
+		if !ok {
+			continue
+		}
+		items, isList := v.([]any)
+		if !isList {
+			items = []any{v}
+		}
+		texts := []string{}
+		for _, it := range items {
+			if it == nil {
+				continue
+			}
+			if t := fmt.Sprint(it); t != "" {
+				texts = append(texts, t)
+			}
+		}
+		if len(texts) > 0 {
+			out = append(out, wire.FieldValue{Name: f.Name, Values: texts})
+		}
+	}
+	return out
 }
 
 // Entry reads one entry: its draft version when a draft has one, else the publish branch's. An empty collection is the

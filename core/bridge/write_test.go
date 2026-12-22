@@ -101,13 +101,17 @@ func TestNewDuplicateAndDeleteEditTheDraft(t *testing.T) {
 	srv := testgit.New(t)
 	dir := cloneFor(t, readSite(t, srv, readFiles()))
 
-	savedOf(t, NewEntry(dir, "main", "omasiv", "", "", "posts", "fresh", `{"title":"Fresh"}`, "Body\n", writeName, writeEmail))
+	if s := savedOf(t, NewEntry(dir, "main", "omasiv", "", "", "posts", "fresh", `{"title":"Fresh"}`, "Body\n", writeName, writeEmail)); s.Path != "content/posts/fresh.md" {
+		t.Fatalf("new path = %q", s.Path)
+	}
 	if e := entryOf(t, dir, "content/posts/fresh.md"); e.Source != "draft" || !strings.Contains(e.FieldsJSON, "Fresh") {
 		t.Fatalf("new entry = %+v", e)
 	}
 
 	other := entryOf(t, dir, "content/posts/other.md")
-	savedOf(t, DuplicateEntry(dir, "main", "omasiv", "", "", "posts", "content/posts/other.md", "other-copy", writeName, writeEmail))
+	if s := savedOf(t, DuplicateEntry(dir, "main", "omasiv", "", "", "posts", "content/posts/other.md", "other-copy", writeName, writeEmail)); s.Path != "content/posts/other-copy.md" {
+		t.Fatalf("copy path = %q", s.Path)
+	}
 	if e := entryOf(t, dir, "content/posts/other-copy.md"); e.Body != other.Body {
 		t.Fatalf("copy body = %q, want %q", e.Body, other.Body)
 	}
