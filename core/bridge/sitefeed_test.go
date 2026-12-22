@@ -40,7 +40,7 @@ func TestSiteFeedIsWrittenToADraftAndPublished(t *testing.T) {
 	if r.Code != "" || r.Draft != SiteFeedDraft {
 		t.Fatalf("save: code %q draft %q (%s)", r.Code, r.Draft, r.Message)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", SiteFeedDraft, "Add the site feed", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", SiteFeedDraft, "Add the site feed", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish: %s (%s)", p.Code, p.Message)
 	}
 

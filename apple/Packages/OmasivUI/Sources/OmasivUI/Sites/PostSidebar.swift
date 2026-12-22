@@ -206,6 +206,12 @@ struct PostSidebar: View {
                     preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) },
                     busy: panel.marking == p.dest, mark: { change in Task { await panel.run(change, for: p) } })
             }
+            if let entry = panel.standardSite, entry.on {
+                StandardSiteCard(
+                    entry: entry, waiting: panel.recordWaiting(), canChange: !panel.unpublished && !panel.hasChanges,
+                    busy: panel.marking == PostPanel.standardSiteMark,
+                    choose: { change in Task { await panel.choose(change) } })
+            }
             if let problem = panel.markProblem {
                 Text(problem).font(.footnote).foregroundStyle(Palette.red)
             }
@@ -384,5 +390,95 @@ struct PostedCard: View {
         let parts = u.pathComponents.filter { $0 != "/" }
         guard let last = parts.last else { return host }
         return parts.count > 1 ? "\(host)/…/\(last)" : "\(host)/\(last)"
+    }
+}
+
+/// The post's place in the site's Standard.site publication, in its Posted view (ADR 0207): whether it is in, its
+/// record waiting after a publish, and including it, leaving it out or writing its record again.
+struct StandardSiteCard: View {
+    let entry: StandardSiteEntry
+    /// Why its record is waiting; nil when it isn't.
+    let waiting: String?
+    /// The post is published with no changes waiting.
+    let canChange: Bool
+    var busy = false
+    let choose: (SiteClient.StandardSiteChange) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Standard.site").fontWeight(.semibold).foregroundStyle(Palette.text)
+                Spacer()
+                Text(entry.mode == "explicit" ? "Chosen posts" : "All posts").font(.caption).foregroundStyle(Palette.muted)
+                if busy {
+                    ProgressView().controlSize(.mini)
+                } else if !Self.menu(entry, waiting: waiting).isEmpty {
+                    more
+                }
+            }
+            switch Self.state(entry, waiting: waiting) {
+            case .waiting(let why):
+                Label("Record waiting", systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote).foregroundStyle(.orange)
+                Text(why).font(.footnote).foregroundStyle(Palette.muted)
+                button("Write Record Again", .retry)
+            case .recorded:
+                Label("In the publication", systemImage: "checkmark.circle.fill")
+                    .font(.footnote).foregroundStyle(Palette.accent)
+                Text(PostedCard.short(entry.uri)).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
+                    .truncationMode(.middle).help(entry.uri)
+            case .notYet:
+                Text("Not in the publication yet").font(.footnote).foregroundStyle(Palette.muted)
+                button("Add to Publication", .include)
+            case .leftOut:
+                Label("Left out", systemImage: "nosign").font(.footnote).foregroundStyle(Palette.muted)
+                button("Include", .include)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func button(_ title: String, _ change: SiteClient.StandardSiteChange) -> some View {
+        Button(title) { choose(change) }
+            .rowActionStyle()
+            .controlSize(.small)
+            .disabled(!canChange || busy)
+    }
+
+    private var more: some View {
+        Menu {
+            ForEach(Self.menu(entry, waiting: waiting), id: \.self) { change in
+                switch change {
+                case .exclude: Button("Leave Out", systemImage: "nosign") { choose(.exclude) }
+                case .retry: Button("Write Record Again", systemImage: "arrow.clockwise") { choose(.retry) }
+                case .include: Button("Include", systemImage: "plus.circle") { choose(.include) }
+                }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .labelStyle(.iconOnly)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(!canChange)
+        .help(canChange ? "More" : "Publish or discard the post's changes first")
+    }
+
+    enum State: Equatable {
+        case waiting(String), recorded, notYet, leftOut
+    }
+
+    /// Where the post stands: a waiting record first, then in, not yet in, or left out.
+    nonisolated static func state(_ e: StandardSiteEntry, waiting: String?) -> State {
+        if let waiting, e.included, !e.uri.isEmpty { return .waiting(waiting) }
+        if !e.included { return .leftOut }
+        return e.uri.isEmpty ? .notYet : .recorded
+    }
+
+    /// What the menu offers beyond the card's own button: leaving an included post out, and writing a recorded one
+    /// again.
+    nonisolated static func menu(_ e: StandardSiteEntry, waiting: String?) -> [SiteClient.StandardSiteChange] {
+        guard e.included else { return [] }
+        return state(e, waiting: waiting) == .recorded ? [.retry, .exclude] : [.exclude]
     }
 }

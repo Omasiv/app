@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -66,5 +67,73 @@ func TestStandardSiteTurnsOnChangesChecksAndTurnsOff(t *testing.T) {
 	}
 	if r := StandardSiteSave(dir, "main", "omasiv", "", "", "", "", in, writeName, writeEmail); r.Code != "signedOut" {
 		t.Fatalf("signed out: code %q", r.Code)
+	}
+}
+
+// editAndSave changes hello's text into its draft, returning the draft's name.
+func editAndSave(t *testing.T, dir, text string) string {
+	t.Helper()
+	var e wire.Entry
+	mustValue(t, Entry(dir, "main", "omasiv", "", "", "posts", "content/posts/hello.md"), &e)
+	return savedOf(t, SaveEntry(dir, "main", "omasiv", "", "", "posts", "content/posts/hello.md", e.Base, "{}", "", text, true,
+		writeName, writeEmail)).Draft
+}
+
+func TestPublishRecordsEntriesOnStandardSite(t *testing.T) {
+	dir, _, meta, creds := bskySite(t)
+	in := `{"name":"My site","url":"https://example.com","collections":[{"name":"posts","publish":"all","url":"/blog/{slug}/"}]}`
+	var saved wire.StandardSiteSaved
+	mustValue(t, StandardSiteSave(dir, "main", "omasiv", "", "", meta, creds, in, writeName, writeEmail), &saved)
+	meta, creds = saved.Metadata, saved.Credentials
+	const hello = "content/posts/hello.md"
+
+	// Signed in: the entry gets its link and its record.
+	draft := editAndSave(t, dir, "First.\n")
+	r := Publish(dir, "main", "omasiv", "", "", meta, creds, draft, "", "", "", writeName, writeEmail)
+	if r.Code != "" {
+		t.Fatalf("publish: %s (%s)", r.Code, r.Message)
+	}
+	var recs wire.PublishRecords
+	if err := json.Unmarshal([]byte(r.DetailJSON), &recs); err != nil {
+		t.Fatalf("detail %q: %v", r.DetailJSON, err)
+	}
+	if len(recs.Outcomes) != 1 || recs.Outcomes[0].State != "published" || recs.Outcomes[0].URI == "" || recs.Credentials == "" {
+		t.Fatalf("records = %+v", recs)
+	}
+	meta, creds = recs.Metadata, recs.Credentials
+	var e wire.StandardSiteEntry
+	mustValue(t, StandardSiteEntry(dir, "main", "omasiv", "", "", "posts", hello), &e)
+	if !e.On || !e.Included || e.URI != recs.Outcomes[0].URI || e.Mode != "all" {
+		t.Fatalf("entry = %+v", e)
+	}
+
+	// Signed out: the entry publishes, and its record waits for a retry.
+	draft = editAndSave(t, dir, "Second.\n")
+	r = Publish(dir, "main", "omasiv", "", "", "", "", draft, "", "", "", writeName, writeEmail)
+	if err := json.Unmarshal([]byte(r.DetailJSON), &recs); r.Code != "" || err != nil || recs.Outcomes[0].State != "signedOut" {
+		t.Fatalf("signed out publish: %s %+v", r.Code, recs)
+	}
+	var chosen wire.StandardSiteChosen
+	mustValue(t, StandardSiteChoose(dir, "main", "omasiv", "", "", meta, creds, "posts", hello, "retry", writeName, writeEmail), &chosen)
+	if chosen.Outcome.State != "published" {
+		t.Fatalf("retry = %+v", chosen)
+	}
+
+	// Left out: the choice is on the entry.
+	mustValue(t, StandardSiteChoose(dir, "main", "omasiv", "", "", chosen.Metadata, chosen.Credentials, "posts", hello, "exclude", writeName, writeEmail), &chosen)
+	mustValue(t, StandardSiteEntry(dir, "main", "omasiv", "", "", "posts", hello), &e)
+	if e.Included {
+		t.Fatalf("after leaving out = %+v", e)
+	}
+	if r := StandardSiteChoose(dir, "main", "omasiv", "", "", meta, creds, "posts", hello, "nonsense", writeName, writeEmail); r.Code != "invalid" {
+		t.Fatalf("unknown change: code %q", r.Code)
+	}
+}
+
+func TestPublishWithoutStandardSiteHasNoRecords(t *testing.T) {
+	dir, _, _, _ := bskySite(t)
+	r := Publish(dir, "main", "omasiv", "", "", "", "", editAndSave(t, dir, "Plain.\n"), "", "", "", writeName, writeEmail)
+	if r.Code != "" || r.DetailJSON != "" {
+		t.Fatalf("publish: code %q detail %q", r.Code, r.DetailJSON)
 	}
 }

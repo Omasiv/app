@@ -42,7 +42,7 @@ func TestJekyllFeedSitemapAndRobotsAreSavedAndPublished(t *testing.T) {
 	if r := ConfigFeedSave(dir, "main", "omasiv", "", "", string(b), writeName, writeEmail); r.Code != "" || r.Draft != SiteFeedDraft {
 		t.Fatalf("save: code %q draft %q (%s)", r.Code, r.Draft, r.Message)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", SiteFeedDraft, "Turn on the feed", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", SiteFeedDraft, "Turn on the feed", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish: %s (%s)", p.Code, p.Message)
 	}
 

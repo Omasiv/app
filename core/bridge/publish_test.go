@@ -30,7 +30,7 @@ func TestPublishLandsTheDraftOnOrigin(t *testing.T) {
 	dir := cloneFor(t, url)
 	s := editHello(t, dir, "Published body\n")
 
-	r := Publish(dir, "main", "omasiv", "", "", s.Draft, "Edit hello", "", "", writeName, writeEmail)
+	r := Publish(dir, "main", "omasiv", "", "", "", "", s.Draft, "Edit hello", "", "", writeName, writeEmail)
 	if r.Code != "" || len(r.Value) != 40 {
 		t.Fatalf("Publish: code %q value %q (%s)", r.Code, r.Value, r.Message)
 	}
@@ -52,11 +52,11 @@ func TestPublishConflictShowsBothVersionsUntilAChoiceIsGiven(t *testing.T) {
 
 	sa := editHello(t, a, "A text\n")
 	sb := editHello(t, b, "B text\n")
-	if r := Publish(b, "main", "omasiv", "", "", sb.Draft, "", "", "", writeName, writeEmail); r.Code != "" {
+	if r := Publish(b, "main", "omasiv", "", "", "", "", sb.Draft, "", "", "", writeName, writeEmail); r.Code != "" {
 		t.Fatalf("B publish: %s", r.Code)
 	}
 
-	r := Publish(a, "main", "omasiv", "", "", sa.Draft, "", "", "", writeName, writeEmail)
+	r := Publish(a, "main", "omasiv", "", "", "", "", sa.Draft, "", "", "", writeName, writeEmail)
 	if r.Code != "conflict" {
 		t.Fatalf("code = %q (%s), want conflict", r.Code, r.Message)
 	}
@@ -73,7 +73,7 @@ func TestPublishConflictShowsBothVersionsUntilAChoiceIsGiven(t *testing.T) {
 	}
 
 	// Choosing the draft's version publishes it.
-	ok := Publish(a, "main", "omasiv", "", "", sa.Draft, "", "", `{"`+helloPath+`":"mine"}`, writeName, writeEmail)
+	ok := Publish(a, "main", "omasiv", "", "", "", "", sa.Draft, "", "", `{"`+helloPath+`":"mine"}`, writeName, writeEmail)
 	if ok.Code != "" {
 		t.Fatalf("publish with a choice: %s %s", ok.Code, ok.Message)
 	}
@@ -88,7 +88,7 @@ func TestPublishRefusesADraftThatMovedSinceItWasRead(t *testing.T) {
 	first := editHello(t, dir, "one\n")
 	editHello(t, dir, "two\n") // the draft moves on; the caller still holds first.Rev
 
-	r := Publish(dir, "main", "omasiv", "", "", first.Draft, "", first.Rev, "", writeName, writeEmail)
+	r := Publish(dir, "main", "omasiv", "", "", "", "", first.Draft, "", first.Rev, "", writeName, writeEmail)
 	if r.Code != wire.CodeDraftMoved {
 		t.Fatalf("code = %q (%s), want draftMoved", r.Code, r.Message)
 	}
@@ -98,10 +98,10 @@ func TestBadPublishArgumentsAreInvalid(t *testing.T) {
 	srv := testgit.New(t)
 	dir := cloneFor(t, readSite(t, srv, readFiles()))
 	s := editHello(t, dir, "x\n")
-	if r := Publish(dir, "main", "omasiv", "", "", s.Draft, "", "not-a-hash", "", writeName, writeEmail); r.Code != "invalid" {
+	if r := Publish(dir, "main", "omasiv", "", "", "", "", s.Draft, "", "not-a-hash", "", writeName, writeEmail); r.Code != "invalid" {
 		t.Fatalf("short tip = %q", r.Code)
 	}
-	if r := Publish(dir, "main", "omasiv", "", "", s.Draft, "", "", `{"`+helloPath+`":"both"}`, writeName, writeEmail); r.Code != "invalid" {
+	if r := Publish(dir, "main", "omasiv", "", "", "", "", s.Draft, "", "", `{"`+helloPath+`":"both"}`, writeName, writeEmail); r.Code != "invalid" {
 		t.Fatalf("unknown side = %q", r.Code)
 	}
 }

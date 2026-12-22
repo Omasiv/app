@@ -354,15 +354,29 @@ public actor SiteClient {
     public func publish(
         _ site: Site, draft: String, message: String, expectTip: String, author: (name: String, email: String)
     ) async throws -> String {
+        try await publishPost(
+            site, draft: draft, message: message, expectTip: expectTip, session: ("", ""), author: author
+        ).commit
+    }
+
+    /// Publishes a draft that holds posts, with the Bluesky sign-in for their Standard.site records (ADR 0207).
+    /// records is nil when the site writes none; its outcomes carry the account's tokens as they are now.
+    public func publishPost(
+        _ site: Site, draft: String, message: String, expectTip: String,
+        session: (metadata: String, credentials: String), author: (name: String, email: String)
+    ) async throws -> (commit: String, records: PublishRecords?) {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
-        return try await Task.detached {
-            try CoreReply.check(
+        // The reply is read inside the task: it does not cross back, only its strings.
+        let (commit, detail) = try await Task.detached {
+            let reply = try CoreReply.check(
                 BridgePublish(
-                    dir, site.branch, site.prefix, user, token, draft, message, expectTip, "", author.name,
-                    author.email)
-            ).value
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, draft, message,
+                    expectTip, "", author.name, author.email))
+            return (reply.value, reply.detailJSON)
         }.value
+        let records = detail.isEmpty ? nil : try? JSONDecoder().decode(PublishRecords.self, from: Data(detail.utf8))
+        return (commit, records)
     }
 
     /// The draft that turns the build marker on or off (ADR 0088).
@@ -650,6 +664,35 @@ public actor SiteClient {
                 from: BridgeStandardSiteDisable(
                     dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, author.name,
                     author.email))
+        }
+    }
+
+    /// How one published post stands with the site's Standard.site publication (ADR 0207).
+    public func standardSiteEntry(_ site: Site, collection: String, path: String) async throws -> StandardSiteEntry {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                StandardSiteEntry.self,
+                from: BridgeStandardSiteEntry(dir, site.branch, site.prefix, user, token, collection, path))
+        }
+    }
+
+    /// What StandardSiteChoose can do for one published post.
+    public enum StandardSiteChange: String, Sendable {
+        case include, exclude, retry
+    }
+
+    /// Includes a published post in the publication, leaves it out, or writes its waiting record again. The outcome's
+    /// value carries the account's tokens even when it failed.
+    public func chooseStandardSite(
+        _ site: Site, session: (metadata: String, credentials: String), collection: String, path: String,
+        change: StandardSiteChange, author: (name: String, email: String)
+    ) async throws -> PostOutcome<StandardSiteChosen> {
+        try await onSite(site) { dir, user, token in
+            CoreReply.outcome(
+                StandardSiteChosen.self,
+                from: BridgeStandardSiteChoose(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, collection, path,
+                    change.rawValue, author.name, author.email))
         }
     }
 

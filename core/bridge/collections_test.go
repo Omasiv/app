@@ -60,7 +60,7 @@ func TestSaveCollectionsAddsOneThroughADraft(t *testing.T) {
 	if r.Code != "" || r.Draft != CollectionsDraft {
 		t.Fatalf("save: code %q draft %q (%s)", r.Code, r.Draft, r.Message)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", CollectionsDraft, "Add notes", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", CollectionsDraft, "Add notes", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish: %s (%s)", p.Code, p.Message)
 	}
 
@@ -117,7 +117,7 @@ func TestSaveCollectionsWritesOmasivForAnInferredSite(t *testing.T) {
 	if r := SaveCollections(dir, "main", "omasiv", "", "", opened, editsJSON(t, opened, notesCollection), writeName, writeEmail); r.Code != "" || r.Draft != CollectionsDraft {
 		t.Fatalf("save: code %q draft %q (%s)", r.Code, r.Draft, r.Message)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", CollectionsDraft, "Write omasiv.yml", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", CollectionsDraft, "Write omasiv.yml", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish: %s (%s)", p.Code, p.Message)
 	}
 	st, err := loadState(cloneFor(t, url), "main", "omasiv", "", "")

@@ -20,7 +20,7 @@ func TestPublishIsRefusedWhenTheDraftBreaksARuleAndOriginIsUnchanged(t *testing.
 	s := savedOf(t, SaveEntry(dir, "main", "omasiv", "", "", "posts", "content/posts/hello.md", base,
 		`{"title":"","slug":"hello"}`, "", "Text.\n", true, writeName, writeEmail))
 
-	r := Publish(dir, "main", "omasiv", "", "", s.Draft, "Edit hello", "", "", writeName, writeEmail)
+	r := Publish(dir, "main", "omasiv", "", "", "", "", s.Draft, "Edit hello", "", "", writeName, writeEmail)
 	if r.Code != wire.CodeRulesFailed {
 		t.Fatalf("publish: code %q, want %q (%s)", r.Code, wire.CodeRulesFailed, r.Message)
 	}

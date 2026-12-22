@@ -19,6 +19,44 @@ extension AppModel {
             key: Service.bluesky.secretKey(account.id))
     }
 
+    // MARK: - Standard.site (ADR 0206, 0207)
+
+    /// The Bluesky account Standard.site publishes from, and its sign-in; nil without one.
+    func blueskySignIn() async -> (account: SyncedServiceAccount, session: (metadata: String, credentials: String))? {
+        guard let account = services.first(where: { $0.service == Service.bluesky.rawValue && !$0.removed }),
+            let secret = await serviceSecret(account)
+        else { return nil }
+        return (account, (secret.username, secret.token))
+    }
+
+    /// The key a post's waiting record is kept under.
+    static func recordKey(_ site: Site, _ path: String) -> String { "\(site.id)|\(path)" }
+
+    /// Publishes a draft that holds posts, with the Bluesky sign-in for their Standard.site records: the tokens it hands
+    /// back are kept, and each post whose record is waiting is noted for its card.
+    func publishPost(_ site: Site, draft: String, expectTip: String, author: (name: String, email: String)) async throws {
+        let signIn = await blueskySignIn()
+        let out = try await client.publishPost(
+            site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""), author: author)
+        guard let records = out.records else { return }
+        if let account = signIn?.account {
+            await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
+        }
+        for o in records.outcomes {
+            let key = Self.recordKey(site, o.path)
+            recordsWaiting[key] = Self.recordWaiting(o)
+        }
+    }
+
+    /// Why a record is waiting, or nil when it is written (or removed).
+    nonisolated static func recordWaiting(_ o: RecordOutcome) -> String? {
+        switch o.state {
+        case "pending": return o.detail.isEmpty ? "The record could not be written." : o.detail
+        case "signedOut": return "Not signed in to Bluesky, which Standard.site publishes from."
+        default: return nil
+        }
+    }
+
     /// Each cross-post destination's status for a site, in the form's terms (ADR 0197).
     func crossPostStatuses(_ site: Site) async throws -> [CrossPostDestination: CrossPostStatus] {
         let client = client

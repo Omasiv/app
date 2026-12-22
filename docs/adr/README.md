@@ -211,3 +211,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0204](0204-skip-and-unlink-cross-posts.md) | Skip and unlink on a post's Posted cards | accepted | 2026-12-22 |
 | [0205](0205-the-phones-post-sheet.md) | The phone's post sheet | accepted | 2026-12-22 |
 | [0206](0206-standard-site-settings.md) | Standard.site on the Open web page | accepted | 2026-12-22 |
+| [0207](0207-standard-site-records-on-publish.md) | Posts recorded on Standard.site when they are published | accepted | 2026-12-22 |

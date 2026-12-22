@@ -204,8 +204,7 @@ struct CrossPublishSheet: View {
         if request.publishes {
             phase = .publishing
             do {
-                try await model.client.publish(
-                    site, draft: request.draft, message: "", expectTip: request.tip, author: author)
+                try await model.publishPost(site, draft: request.draft, expectTip: request.tip, author: author)
             } catch {
                 problem = AppModel.describe(error)
                 phase = .ready

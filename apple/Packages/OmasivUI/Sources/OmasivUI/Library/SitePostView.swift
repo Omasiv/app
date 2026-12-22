@@ -234,6 +234,28 @@ struct SitePostView: View {
                 draft: "", tip: "", collection: entry.ref.collection, path: entry.ref.path,
                 title: panel.title, previews: [preview], publishes: false)
         }
+        panel.recordWaiting = { [model] in
+            guard let entry = panel.entry ?? panel.draft?.entry else { return nil }
+            return model.recordsWaiting[AppModel.recordKey(site, entry.ref.path)]
+        }
+        panel.chooseStandardSite = { change in
+            guard let entry else { return }
+            guard let signIn = await model.blueskySignIn() else {
+                throw OmasivError(
+                    code: "signedOut", message: "Sign in to Bluesky under Settings: Standard.site publishes from that account.")
+            }
+            let out = try await model.client.chooseStandardSite(
+                site, session: signIn.session, collection: entry.ref.collection, path: entry.ref.path, change: change,
+                author: author(of: site))
+            if let v = out.value {
+                await model.keepBlueskySession(signIn.account, metadata: v.metadata, credentials: v.credentials)
+                if out.error == nil {
+                    model.recordsWaiting[AppModel.recordKey(site, entry.ref.path)] =
+                        change == .exclude ? nil : AppModel.recordWaiting(v.outcome)
+                }
+            }
+            if let error = out.error { throw error }
+        }
         panel.mark = { preview, change in
             guard let entry else { return }
             try await model.client.crossPostMark(
@@ -552,7 +574,7 @@ struct SitePostView: View {
 
     private func publish(_ site: Site) async throws {
         let d = try await ownDraft(site)
-        try await model.client.publish(site, draft: d.name, message: "", expectTip: d.tip, author: author(of: site))
+        try await model.publishPost(site, draft: d.name, expectTip: d.tip, author: author(of: site))
     }
 
     private func discard(_ site: Site) async throws {

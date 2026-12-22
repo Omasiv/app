@@ -26,6 +26,7 @@ import (
 	"github.com/Omasiv/app/core/maps"
 	"github.com/Omasiv/app/core/media"
 	"github.com/Omasiv/app/core/micropub"
+	"github.com/Omasiv/app/core/publish"
 	"github.com/Omasiv/app/core/reader"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/search"
@@ -155,6 +156,10 @@ func productCode(err error) string {
 		return wire.CodeSignedOut
 	case errors.Is(err, bluesky.ErrWrongAccount):
 		return wire.CodeWrongAccount
+	case errors.Is(err, publish.ErrDraft):
+		return wire.CodeDraftPending
+	case errors.Is(err, publish.ErrOff):
+		return wire.CodeFeatureOff
 	case errors.Is(err, atprotosite.ErrOff):
 		return wire.CodeFeatureOff
 	case errors.Is(err, atprotosite.ErrOn):

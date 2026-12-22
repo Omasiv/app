@@ -9,6 +9,8 @@ import (
 
 	"github.com/Omasiv/app/core/atproto"
 	"github.com/Omasiv/app/core/atprotosite"
+	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/publish"
 	"github.com/Omasiv/app/core/standardsite"
 	"github.com/Omasiv/app/core/wire"
 )
@@ -144,4 +146,56 @@ func standardSiteWire(s standardsite.Settings) wire.StandardSiteSettings {
 	}
 	sort.Slice(out.Collections, func(i, j int) bool { return out.Collections[i].Name < out.Collections[j].Name })
 	return out
+}
+
+// StandardSiteEntry says how one published entry stands with the site's Standard.site publication (ADR 0207). An
+// entry that is not on the publish branch is notFound.
+func StandardSiteEntry(dir, branch, prefix, username, token, collection, path string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := wire.StandardSiteEntry{}
+	s := st.sch.Atproto
+	if s == nil || !s.Enabled(collection) {
+		return &Reply{Value: encode(out)}
+	}
+	_, fields, err := entryFields(st.snap, st.sch, collection, path)
+	if err != nil {
+		return failureReply(err)
+	}
+	c := s.Collections[collection]
+	l := standardsite.ReadLink(fields, s.Key)
+	out.On, out.Mode, out.Included, out.URI = true, c.Publish, standardsite.Publishes(c, l), l.URI
+	return &Reply{Value: encode(out)}
+}
+
+// StandardSiteChoose changes one published entry's place in the site's Standard.site publication (ADR 0207), straight
+// on the publish branch, with the Bluesky sign-in. change is include (its link is written and its record put), exclude
+// (the choice is recorded; a record already written stays), or retry (its record is put again, after a publish that
+// left it pending or signed out). An entry with a draft is refused (draftPending). Value is a wire.StandardSiteChosen.
+func StandardSiteChoose(dir, branch, prefix, username, token, metadataJSON, credentialsJSON, collection, path, change, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	sess, err := restoreAccount(metadataJSON, credentialsJSON)
+	if err != nil {
+		return failureReply(err)
+	}
+	t := publish.Target{Site: st.s, Client: newATProto(), Session: sess}
+	ref := content.Ref{Collection: collection, Path: path}
+	var out publish.Outcome
+	switch change {
+	case "include", "exclude":
+		out, err = publish.Choose(context.Background(), t, st.snap, ref, change == "include", signature(name, email), time.Now(), &recordTIDs)
+	case "retry":
+		out, err = publish.Retry(context.Background(), t, st.snap, ref, time.Now(), &recordTIDs)
+	default:
+		return invalidReply("no change " + change + " (include, exclude or retry)")
+	}
+	meta, creds := accountStrings(sess)
+	r := failureReply(err)
+	r.Value = encode(wire.StandardSiteChosen{Outcome: recordOutcome(out), Metadata: meta, Credentials: creds})
+	return r
 }

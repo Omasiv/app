@@ -50,7 +50,7 @@ func TestBuildMarkerTokenChangesOnEachPublish(t *testing.T) {
 	if on.Code != "" || on.Draft != BuildMarkerDraft {
 		t.Fatalf("enable: code %q draft %q (%s)", on.Code, on.Draft, on.Message)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", BuildMarkerDraft, "Turn the build marker on", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", BuildMarkerDraft, "Turn the build marker on", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish marker draft: %s (%s)", p.Code, p.Message)
 	}
 	first := publishedToken(t, cloneFor(t, url))
@@ -62,7 +62,7 @@ func TestBuildMarkerTokenChangesOnEachPublish(t *testing.T) {
 	if r := SiteFeedSave(dir, "main", "omasiv", "", "", feedSettings, writeName, writeEmail); r.Code != "" {
 		t.Fatalf("feed save: %s (%s)", r.Code, r.Message)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", SiteFeedDraft, "Add the site feed", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", SiteFeedDraft, "Add the site feed", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish feed: %s (%s)", p.Code, p.Message)
 	}
 	second := publishedToken(t, cloneFor(t, url))
@@ -78,7 +78,7 @@ func TestBuildMarkerLiveCheckMatchesThePublishedToken(t *testing.T) {
 	if r := BuildMarkerSet(dir, "main", "omasiv", "", "", true, writeName, writeEmail); r.Code != "" {
 		t.Fatalf("enable: %s", r.Code)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", BuildMarkerDraft, "Turn the build marker on", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", BuildMarkerDraft, "Turn the build marker on", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish: %s", p.Code)
 	}
 	token := publishedToken(t, cloneFor(t, url))
@@ -110,13 +110,13 @@ func TestBuildMarkerOffRemovesTheFileAndIsNotRewritten(t *testing.T) {
 	url := readSite(t, srv, astroFiles())
 	dir := cloneFor(t, url)
 	BuildMarkerSet(dir, "main", "omasiv", "", "", true, writeName, writeEmail)
-	Publish(dir, "main", "omasiv", "", "", BuildMarkerDraft, "on", "", "", writeName, writeEmail)
+	Publish(dir, "main", "omasiv", "", "", "", "", BuildMarkerDraft, "on", "", "", writeName, writeEmail)
 
 	off := BuildMarkerSet(dir, "main", "omasiv", "", "", false, writeName, writeEmail)
 	if off.Code != "" || off.Draft != BuildMarkerDraft {
 		t.Fatalf("disable: code %q draft %q (%s)", off.Code, off.Draft, off.Message)
 	}
-	if p := Publish(dir, "main", "omasiv", "", "", BuildMarkerDraft, "off", "", "", writeName, writeEmail); p.Code != "" {
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", BuildMarkerDraft, "off", "", "", writeName, writeEmail); p.Code != "" {
 		t.Fatalf("publish off: %s (%s)", p.Code, p.Message)
 	}
 	if tok := publishedToken(t, cloneFor(t, url)); tok != "" {

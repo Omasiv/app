@@ -87,7 +87,7 @@ struct StandardSiteSection: View {
             Text("Standard.site")
         } footer: {
             Text(
-                "Publishes the site to atproto, from the Bluesky account in Settings, where readers that follow Standard.site find it. Posts are not recorded in it yet."
+                "Publishes the site to atproto, from the Bluesky account in Settings, where readers that follow Standard.site find it. Posts are recorded as they are published; a post's Posted view shows its record."
             )
         }
         .listRowBackground(Palette.sunk)

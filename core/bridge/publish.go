@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
+	"github.com/Omasiv/app/core/atproto"
 	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/publish"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/site"
 	"github.com/Omasiv/app/core/wire"
@@ -74,7 +77,12 @@ func decodeSyncResolve(s string) (map[string]map[string]site.Side, error) {
 // Publish squashes a draft onto the publish branch and deletes the draft, in one push. expectTip, when set, is the
 // draft tip the caller read: a draft that has moved since is draftMoved, and nothing is published. On success Value
 // is the new publish commit. A path that needs a choice is a conflict, with both versions in DetailJSON.
-func Publish(dir, branch, prefix, username, token, draft, message, expectTip, resolveJSON, name, email string) *Reply {
+//
+// A site that publishes to Standard.site (ADR 0207) gets each published entry's link written into the publish commit,
+// then its document record put with the account in metadataJSON and credentialsJSON (the Bluesky sign-in; an empty
+// pair is signed out, and the records wait for a retry). DetailJSON is then a wire.PublishRecords: each record's
+// outcome, and the account's tokens as they are now. The publish itself never fails for a record.
+func Publish(dir, branch, prefix, username, token, metadataJSON, credentialsJSON, draft, message, expectTip, resolveJSON, name, email string) *Reply {
 	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
@@ -95,6 +103,20 @@ func Publish(dir, branch, prefix, username, token, draft, message, expectTip, re
 		return failureReply(err)
 	}
 	opts.Extra = extra
+	var plan *publish.Plan
+	if st.sch.Atproto != nil {
+		p, err := publish.Prepare(st.snap, draft, time.Now(), &recordTIDs)
+		if err != nil {
+			return failureReply(err)
+		}
+		// The plan is made from the draft as read; a draft that moves after is refused rather than published
+		// without the links the plan wrote.
+		if opts.ExpectTip.IsZero() {
+			opts.ExpectTip = p.Tip
+		}
+		opts.Override = p.Overrides
+		plan = &p
+	}
 	hash, err := content.Publish(context.Background(), st.s, st.snap, st.sch, draft, opts)
 	if err != nil {
 		var re *content.RulesError
@@ -103,7 +125,30 @@ func Publish(dir, branch, prefix, username, token, draft, message, expectTip, re
 		}
 		return failureReply(err)
 	}
-	return &Reply{Value: hash.String()}
+	reply := &Reply{Value: hash.String()}
+	if plan != nil && len(plan.Puts)+len(plan.Deletes) > 0 {
+		// A sign-in that can't be read is signed out: the entries are published, and their records wait.
+		sess, _ := restoreAccount(metadataJSON, credentialsJSON)
+		outcomes := publish.Records(context.Background(), publish.Target{Site: st.s, Client: newATProto(), Session: sess}, *plan)
+		meta, creds := accountStrings(sess)
+		reply.DetailJSON = encode(wire.PublishRecords{Outcomes: recordOutcomes(outcomes), Metadata: meta, Credentials: creds})
+	}
+	return reply
+}
+
+// recordTIDs makes document record keys.
+var recordTIDs atproto.TIDClock
+
+func recordOutcomes(in []publish.Outcome) []wire.RecordOutcome {
+	out := []wire.RecordOutcome{}
+	for _, o := range in {
+		out = append(out, recordOutcome(o))
+	}
+	return out
+}
+
+func recordOutcome(o publish.Outcome) wire.RecordOutcome {
+	return wire.RecordOutcome{Collection: o.Entry.Collection, Path: o.Entry.Path, URI: o.URI, State: o.State, Detail: o.Detail}
 }
 
 // rulesReply refuses a publish whose draft breaks field rules, with each entry and its issues as the detail (ADR 0081).

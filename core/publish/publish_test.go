@@ -511,3 +511,33 @@ func TestPublishTakesTheBlueskyReferenceFromTheEntry(t *testing.T) {
 		t.Fatalf("the record does not carry the entry's Bluesky reference: %s", rec.Value)
 	}
 }
+
+func TestChooseIncludesAPublishedEntryAndLeavesItOut(t *testing.T) {
+	srv := testgit.New(t)
+	url := seedOrigin(t, srv, true)
+	setOrigin(t, srv, url, strings.Replace(settingsYAML, "publish: all", "publish: explicit", 1))
+	s := open(t, url)
+	_, client, sess := signedIn(t)
+	var tids atproto.TIDClock
+	target := Target{Site: s, Client: client, Session: &sess}
+	ref := content.Ref{Collection: "posts", Path: "content/posts/hello.md"}
+
+	out, err := Choose(context.Background(), target, current(t, s), ref, true, author, now, &tids)
+	if err != nil || out.State != Published || out.URI == "" {
+		t.Fatalf("include = %+v, %v", out, err)
+	}
+	if f := mainFile(t, s, ref.Path); !strings.Contains(f, "uri: at://") || !strings.Contains(f, "publish: true") {
+		t.Fatalf("the publish branch after including:\n%s", f)
+	}
+	out, err = Choose(context.Background(), target, current(t, s), ref, false, author, now, &tids)
+	if err != nil || out.State != "" {
+		t.Fatalf("leave out = %+v, %v", out, err)
+	}
+	if f := mainFile(t, s, ref.Path); !strings.Contains(f, "publish: false") {
+		t.Fatalf("the publish branch after leaving out:\n%s", f)
+	}
+	editHello(t, s, "Changed")
+	if _, err := Choose(context.Background(), target, current(t, s), ref, true, author, now, &tids); !errors.Is(err, ErrDraft) {
+		t.Fatalf("with a draft: %v", err)
+	}
+}

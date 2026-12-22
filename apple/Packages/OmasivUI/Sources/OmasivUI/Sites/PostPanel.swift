@@ -51,9 +51,20 @@ final class PostPanel {
     private(set) var crossPosts: [CrossPostPreview]?
     /// The post is not on the site yet, so it can be posted nowhere.
     private(set) var unpublished = false
+    /// How the published post stands with the site's Standard.site publication (ADR 0207); nil until read, or when
+    /// the post is not published.
+    private(set) var standardSite: StandardSiteEntry?
+    /// Includes the post, leaves it out, or writes its waiting record again.
+    var chooseStandardSite: (SiteClient.StandardSiteChange) async throws -> Void = { _ in }
+    /// Why the post's Standard.site record is waiting, after a publish; nil when it isn't.
+    var recordWaiting: () -> String? = { nil }
+    /// marking's value while a Standard.site change is written.
+    static let standardSiteMark = "standardsite"
 
     /// The views the switch offers: Posted only when the collection posts somewhere.
-    var views: [View] { crossPosts?.isEmpty == false ? View.allCases : [.outline, .checklist, .links] }
+    var views: [View] {
+        crossPosts?.isEmpty == false || standardSite?.on == true ? View.allCases : [.outline, .checklist, .links]
+    }
 
     /// The post has changes that are not published: posts send the published version, so these wait.
     var hasChanges: Bool {
@@ -108,6 +119,19 @@ final class PostPanel {
         }
     }
 
+    /// Runs a Standard.site change for the post, then reads its state again.
+    func choose(_ change: SiteClient.StandardSiteChange) async {
+        marking = Self.standardSiteMark
+        markProblem = nil
+        defer { marking = nil }
+        do {
+            try await chooseStandardSite(change)
+            if let client { await readCrossPosts(client: client) }
+        } catch {
+            markProblem = AppModel.describe(error)
+        }
+    }
+
     private func readCrossPosts(client: SiteClient) async {
         guard let collection = draft?.entry.ref.collection ?? entry?.ref.collection else { return }
         do {
@@ -121,6 +145,7 @@ final class PostPanel {
         } catch {
             crossPosts = []
         }
+        standardSite = unpublished ? nil : try? await client.standardSiteEntry(site, collection: collection, path: path)
         if view == .posted, !views.contains(.posted) { view = .outline }
     }
 

@@ -86,3 +86,40 @@ type StandardSiteLive struct {
 	OK     bool   `json:"ok"`
 	Detail string `json:"detail"`
 }
+
+// PublishRecords is DetailJSON for a publish to a site on Standard.site (ADR 0207): each entry's record, and the
+// account's tokens as they are after the calls, which the shell stores again.
+type PublishRecords struct {
+	Outcomes    []RecordOutcome `json:"outcomes"`
+	Metadata    string          `json:"metadata"`
+	Credentials string          `json:"credentials"`
+}
+
+// RecordOutcome is what happened to one entry's Standard.site record: published (URI is the record), pending (it
+// could not be written; Detail says why), signedOut (no account; it waits), or deleted. State is "" when nothing was
+// written.
+type RecordOutcome struct {
+	Collection string `json:"collection"`
+	Path       string `json:"path"`
+	URI        string `json:"uri"`
+	State      string `json:"state"`
+	Detail     string `json:"detail"`
+}
+
+// StandardSiteEntry is how one published entry stands with the site's Standard.site publication (ADR 0207). On: its
+// collection publishes there. Mode is the collection's (all or explicit). Included: the entry goes there. URI is its
+// document record's, "" before its first publish there.
+type StandardSiteEntry struct {
+	On       bool   `json:"on"`
+	Mode     string `json:"mode"`
+	Included bool   `json:"included"`
+	URI      string `json:"uri"`
+}
+
+// StandardSiteChosen is Value for StandardSiteChoose: the record's outcome, and the account's tokens as they are now.
+// It is set even when the call failed, for the tokens.
+type StandardSiteChosen struct {
+	Outcome     RecordOutcome `json:"outcome"`
+	Metadata    string        `json:"metadata"`
+	Credentials string        `json:"credentials"`
+}

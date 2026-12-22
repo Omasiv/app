@@ -2483,6 +2483,60 @@ public struct StandardSiteLive: Codable, Equatable, Sendable {
     }
 }
 
+public struct PublishRecords: Codable, Equatable, Sendable {
+    public let outcomes: [RecordOutcome]
+    public let metadata: String
+    public let credentials: String
+
+    public init(outcomes: [RecordOutcome], metadata: String, credentials: String) {
+        self.outcomes = outcomes
+        self.metadata = metadata
+        self.credentials = credentials
+    }
+}
+
+public struct RecordOutcome: Codable, Equatable, Sendable {
+    public let collection: String
+    public let path: String
+    public let uri: String
+    public let state: String
+    public let detail: String
+
+    public init(collection: String, path: String, uri: String, state: String, detail: String) {
+        self.collection = collection
+        self.path = path
+        self.uri = uri
+        self.state = state
+        self.detail = detail
+    }
+}
+
+public struct StandardSiteEntry: Codable, Equatable, Sendable {
+    public let on: Bool
+    public let mode: String
+    public let included: Bool
+    public let uri: String
+
+    public init(on: Bool, mode: String, included: Bool, uri: String) {
+        self.on = on
+        self.mode = mode
+        self.included = included
+        self.uri = uri
+    }
+}
+
+public struct StandardSiteChosen: Codable, Equatable, Sendable {
+    public let outcome: RecordOutcome
+    public let metadata: String
+    public let credentials: String
+
+    public init(outcome: RecordOutcome, metadata: String, credentials: String) {
+        self.outcome = outcome
+        self.metadata = metadata
+        self.credentials = credentials
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String

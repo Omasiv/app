@@ -20,6 +20,13 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 )
 
+var (
+	// ErrOff: the site does not publish to atproto.
+	ErrOff = errors.New("publish: this site does not publish to atproto")
+	// ErrDraft: the entry has a draft, which would carry its old link back when it is published.
+	ErrDraft = errors.New("publish: the entry has unpublished changes; publish or discard them first")
+)
+
 // Outcome states, for what happened to an entry's record.
 const (
 	Published = "published"
@@ -156,14 +163,81 @@ func Publish(ctx context.Context, t Target, plan Plan, author repo.Signature, me
 	if err != nil {
 		return Result{}, err
 	}
-	out := Result{Rev: rev}
+	return Result{Rev: rev, Outcomes: Records(ctx, t, plan)}, nil
+}
+
+// Records writes a plan's records once its draft is on the publish branch, with the plan's overrides: each record
+// to put, then each to remove. It is for a caller that published the draft itself (the bridge publishes through
+// content.Publish, which checks the draft's field rules first). Outcomes are in the plan's order.
+func Records(ctx context.Context, t Target, plan Plan) []Outcome {
+	var out []Outcome
 	for _, p := range plan.Puts {
-		out.Outcomes = append(out.Outcomes, put(ctx, t, p))
+		out = append(out, put(ctx, t, p))
 	}
 	for _, d := range plan.Deletes {
-		out.Outcomes = append(out.Outcomes, remove(ctx, t, d))
+		out = append(out, remove(ctx, t, d))
 	}
-	return out, nil
+	return out
+}
+
+// Choose includes a published entry in the site's Standard.site publication, or leaves it out (ADR 0207): the
+// entry's link, with its choice, is committed straight to the publish branch, then its record is put. Leaving it out
+// records the choice only; a record already written stays. The entry must not have a draft, which would carry its
+// old link back. Nothing is written when the entry already stands as asked; its outcome is then empty.
+func Choose(ctx context.Context, t Target, snap content.Snapshot, ref content.Ref, include bool, author repo.Signature, now time.Time, tids *atproto.TIDClock) (Outcome, error) {
+	settings, found, err := standardsite.LoadSettings(snap.Main)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if !found {
+		return Outcome{}, ErrOff
+	}
+	sc, err := schema.Load(snap.Main)
+	if err != nil {
+		return Outcome{}, err
+	}
+	c, err := content.CollectionNamed(sc.Collections, ref.Collection)
+	if err != nil {
+		return Outcome{}, err
+	}
+	p, err := content.CheckPath(c, ref.Path)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if !settings.Enabled(c.Name) {
+		return Outcome{}, fmt.Errorf("publish: collection %q does not publish to atproto", c.Name)
+	}
+	if snap.Touched(p) {
+		return Outcome{}, ErrDraft
+	}
+	if err := snap.Ensure(p); err != nil {
+		return Outcome{}, err
+	}
+	data, err := fs.ReadFile(snap.Main, p)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("publish: %s: %w", p, repo.ErrNotFound)
+	}
+	lp, err := standardsite.PlanEntry(settings, c.Name, p, data, &include, now, tids)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if lp == nil {
+		return Outcome{Entry: ref}, nil
+	}
+	if lp.Changed {
+		msg := "Leave the entry out of the Standard.site publication"
+		if include {
+			msg = "Include the entry in the Standard.site publication"
+		}
+		if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev), []repo.Change{{Path: p, Content: lp.Data}}, msg, author); err != nil {
+			return Outcome{}, err
+		}
+	}
+	if !lp.WillPut() {
+		return Outcome{Entry: ref}, nil
+	}
+	record, err := documentFor(settings, bskyKey(sc), c.Name, p, lp.Data, now)
+	return put(ctx, t, Put{Entry: ref, RKey: lp.RKey, Record: record, Err: err}), nil
 }
 
 // Retry writes the document record of an entry that is already linked: after a pending or signed-out
@@ -174,7 +248,7 @@ func Retry(ctx context.Context, t Target, snap content.Snapshot, ref content.Ref
 		return Outcome{}, err
 	}
 	if !found {
-		return Outcome{}, errors.New("publish: this site does not publish to atproto")
+		return Outcome{}, ErrOff
 	}
 	sc, err := schema.Load(snap.Main)
 	if err != nil {

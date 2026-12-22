@@ -18,6 +18,9 @@ public final class AppModel {
     public private(set) var deployTokens: [SyncedDeployToken] = []
     /// The accounts on the services a site can use (ADR 0128).
     public private(set) var services: [SyncedServiceAccount] = []
+    /// Posts whose Standard.site record is waiting after a publish, by site and path, with why (ADR 0207). Kept for the
+    /// session: the post's Standard.site card says so, and writes it again.
+    var recordsWaiting: [String: String] = [:]
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
     var repositories: [AccountRepository: RepositoryStatus] = [:]
     /// Where the user last chose to keep them, on this device or another.
