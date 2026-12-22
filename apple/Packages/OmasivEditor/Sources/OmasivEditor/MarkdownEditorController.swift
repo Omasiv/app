@@ -47,6 +47,19 @@ public final class MarkdownEditorController {
     /// The slash the user closed with Escape; it stays closed until the cursor leaves it.
     @ObservationIgnored private var closedSlash: Int?
 
+    /// Focus mode, as Pressroom's: the cursor's line stays in the middle and the other paragraphs are dimmed.
+    public var isFocusing = false {
+        didSet {
+            guard isFocusing != oldValue else { return }
+            view?.room = isFocusing
+            applyFocus()
+        }
+    }
+    /// Escape while focusing, with no menu open: the host leaves focus mode.
+    @ObservationIgnored public var onEscape: (@MainActor () -> Void)?
+    /// The colour of the dimmed paragraphs, set by the text view from its theme.
+    @ObservationIgnored var dimColor: EditorColor = .gray
+
     /// Takes a picture that is pasted or dropped into the text. Without it, the text view does what it does by itself.
     @ObservationIgnored public var onPicture: (@MainActor (Data) -> Void)?
 
@@ -226,6 +239,69 @@ public final class MarkdownEditorController {
         let found = MarkdownEditing.active(in: text, selection: selection)
         if found != active { active = found }
         readPlaces()
+        if isFocusing { applyFocus() }
+    }
+
+    /// The paragraph around an offset: the run of non-blank lines, or the blank line itself.
+    static func paragraph(at offset: Int, in text: String) -> NSRange {
+        let ns = text as NSString
+        guard ns.length > 0 else { return NSRange(location: 0, length: 0) }
+        func line(_ at: Int) -> NSRange { ns.lineRange(for: NSRange(location: min(max(at, 0), ns.length), length: 0)) }
+        func isBlank(_ r: NSRange) -> Bool { ns.substring(with: r).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        var first = line(offset)
+        var last = first
+        guard !isBlank(first) else { return first }
+        while first.location > 0 {
+            let before = line(first.location - 1)
+            if isBlank(before) { break }
+            first = before
+        }
+        while NSMaxRange(last) < ns.length {
+            let after = line(NSMaxRange(last))
+            if isBlank(after) || after.length == 0 { break }
+            last = after
+        }
+        return NSRange(location: first.location, length: NSMaxRange(last) - first.location)
+    }
+
+    /// The paragraph that stays lit while focusing; nil when nothing is dimmed.
+    @ObservationIgnored private var lit: NSRange?
+    /// Styles the whole text again, which takes any dimming away; set by the text view.
+    @ObservationIgnored var restyle: (() -> Void)?
+
+    /// Dims all but the cursor's paragraph, and brings the cursor's line to the middle; or takes the dimming away.
+    /// The dimming is the colours of the text's own styling, faded: never the words, and not a step to undo.
+    private func applyFocus() {
+        guard let view else { return }
+        let next = isFocusing ? state.map { Self.paragraph(at: $0.1.location, in: $0.0) } : nil
+        if next != lit {
+            lit = next
+            restyle?()
+            #if os(macOS)
+                let storage = view.textStorage
+            #else
+                let storage: NSTextStorage? = view.textStorage
+            #endif
+            if let lit = next, let storage { Self.dim(storage, outside: lit, colour: dimColor) }
+        }
+        guard isFocusing else { return }
+        // After this change is laid out.
+        DispatchQueue.main.async { [weak self] in self?.view?.centreCursor() }
+    }
+
+    /// Fades every colour of the text outside `lit`.
+    static func dim(_ storage: NSTextStorage, outside lit: NSRange, colour: EditorColor) {
+        let all = storage.length
+        let parts = [NSRange(location: 0, length: min(lit.location, all)),
+                     NSRange(location: min(NSMaxRange(lit), all), length: max(all - NSMaxRange(lit), 0))]
+        storage.beginEditing()
+        for part in parts where part.length > 0 {
+            storage.enumerateAttribute(.foregroundColor, in: part) { value, range, _ in
+                let faded = (value as? EditorColor).map { $0.withAlphaComponent($0.cgColor.alpha * 0.32) } ?? colour
+                storage.addAttribute(.foregroundColor, value: faded, range: range)
+            }
+        }
+        storage.endEditing()
     }
 
     /// Where the selection and the `/` query are on screen; again after a scroll.

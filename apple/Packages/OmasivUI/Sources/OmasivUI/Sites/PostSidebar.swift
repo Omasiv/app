@@ -203,6 +203,8 @@ struct PostSidebar: View {
 struct PostSidebarAction {
     let show: (PostPanel) -> Void
     let hide: (PostPanel) -> Void
+    /// Folds the sidebar away for focus mode, and brings it back (ADR 0188).
+    var fold: (Bool) -> Void = { _ in }
 }
 
 extension EnvironmentValues {

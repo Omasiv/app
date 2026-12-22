@@ -25,6 +25,8 @@ struct SitePostView: View {
     @State private var asking: Ask?
     @State private var isWorking = false
     @State private var actionProblem: String?
+    /// Focus mode, as Pressroom's (ADR 0188).
+    @State private var isFocusing = false
     @Environment(\.postSidebar) private var postSidebar
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutTarget) private var layoutTarget
@@ -48,7 +50,9 @@ struct SitePostView: View {
         ZStack {
             if let draft {
                 VStack(alignment: .leading, spacing: 0) {
-                    if draft.title != nil { titleField(draft) }
+                    if draft.title != nil {
+                        titleField(draft).opacity(isFocusing ? 0.32 : 1).animation(.easeOut(duration: 0.2), value: isFocusing)
+                    }
                     MarkdownEditor(
                         text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
                         theme: theme, controller: editor,
@@ -101,7 +105,8 @@ struct SitePostView: View {
         #endif
         .toolbar {
             if isSplit {
-                splitBar
+                // The bar's buttons go in focus mode; only the way out stays.
+                if !isFocusing { splitBar }
             } else {
                 if let draft {
                     ToolbarItem(placement: .primaryAction) {
@@ -125,7 +130,18 @@ struct SitePostView: View {
         } message: {
             Text(actionProblem ?? "")
         }
-        .onDisappear { if let panel { postSidebar.hide(panel) } }
+        .onDisappear {
+            if let panel { postSidebar.hide(panel) }
+            if isFocusing { postSidebar.fold(false) }
+        }
+        .overlay(alignment: .top) { if isFocusing { focusPill } }
+        .onChange(of: isFocusing) { _, on in
+            editor.isFocusing = on
+            postSidebar.fold(on)
+            if on { showsFields = false }
+            editor.focus()
+        }
+        .onAppear { editor.onEscape = { isFocusing = false } }
         .task(id: path) { await load() }
     }
 
@@ -233,6 +249,7 @@ struct SitePostView: View {
     private func status(_ draft: PostDraft) -> some View {
         HStack {
             if isSplit { Text(PostOutline.stats(draft.text)) }
+            if isFocusing { Text("· Focus mode") }
             Spacer()
             saveState(draft)
         }
@@ -257,6 +274,27 @@ struct SitePostView: View {
             case .refused(let why): Text(why).foregroundStyle(Palette.red)
             }
         }
+    }
+
+    /// Focus mode's way out, as Pressroom's pill: what it is and Exit, also with Escape or ⇧⌘F.
+    private var focusPill: some View {
+        HStack(spacing: 10) {
+            Text("Focus mode").font(.callout.weight(.medium)).foregroundStyle(Palette.text)
+            Button {
+                isFocusing = false
+            } label: {
+                Text("Exit").padding(.horizontal, 4)
+            }
+            .pillStyle()
+            .keyboardShortcut("f", modifiers: [.command, .shift])
+            .help("Leave focus mode (Esc)")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .padding(.vertical, 4)
+        .modifier(GlassCapsule())
+        .padding(.top, 8)
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     // MARK: The bar (ADR 0186)
@@ -298,6 +336,11 @@ struct SitePostView: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
+                if draft != nil {
+                    Button("Focus Mode", systemImage: "scope") { isFocusing = true }
+                        .keyboardShortcut("f", modifiers: [.command, .shift])
+                    Divider()
+                }
                 if PostActions.canDiscard(hasDraft: hasDraft, pending: pending) {
                     Button("Discard Draft", systemImage: "arrow.uturn.backward") { asking = .discard }
                 }

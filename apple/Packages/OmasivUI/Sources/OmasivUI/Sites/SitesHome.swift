@@ -52,6 +52,8 @@ public struct SitesHome: View {
     @State private var openPane = OpenPane()
     /// The open post's sidebar, shown in place of the site's while a post is open (ADR 0185).
     @State private var postPanel: PostPanel?
+    /// The sidebar, folded away while a post is in focus mode (ADR 0188).
+    @State private var columns = NavigationSplitViewVisibility.automatic
 
     /// The width of the whole window, which the sidebar's percentages are taken from.
     @State private var windowWidth: CGFloat = 1000
@@ -116,7 +118,7 @@ public struct SitesHome: View {
     /// The Mac: a sidebar beside the content.
     private var splitBody: some View {
         withSheets(
-            NavigationSplitView {
+            NavigationSplitView(columnVisibility: $columns) {
                 SidebarPages(post: postPanel) { siteSidebar } postPage: { PostSidebar(panel: $0) }
                     .navigationSplitViewColumnWidth(
                         min: Self.sidebarMinimum,
@@ -130,7 +132,8 @@ public struct SitesHome: View {
                     .environment(
                         \.postSidebar,
                         PostSidebarAction(
-                            show: { postPanel = $0 }, hide: { if postPanel === $0 { postPanel = nil } }))
+                            show: { postPanel = $0 }, hide: { if postPanel === $0 { postPanel = nil } },
+                            fold: { folded in withAnimation { columns = folded ? .detailOnly : .automatic } }))
                     .background(Palette.page.ignoresSafeArea())
             }
             .background {

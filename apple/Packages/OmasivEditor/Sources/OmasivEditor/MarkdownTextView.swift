@@ -141,6 +141,11 @@ struct MarkdownTextView {
             let isNewLook = coordinator.update(self, context.environment)
             view.column = theme.column
             view.inset = inset
+            controller.dimColor = EditorColor(theme.text).withAlphaComponent(0.32)
+            controller.restyle = { [weak coordinator, weak view] in
+                guard let coordinator, let storage = view?.textStorage else { return }
+                coordinator.styleAll(storage)
+            }
             let isNewText = view.string != text
             if isNewText {
                 let place = min(view.selectedRange().location, (text as NSString).length)
@@ -237,6 +242,12 @@ struct MarkdownTextView {
                 default: break
                 }
             }
+            if commandSelector == #selector(NSResponder.cancelOperation(_:)), view.controller.isFocusing,
+                let leave = view.controller.onEscape
+            {
+                leave()
+                return true
+            }
             guard commandSelector == #selector(NSResponder.insertNewline(_:)), !textView.hasMarkedText() else {
                 return false
             }
@@ -322,6 +333,21 @@ struct MarkdownTextView {
 
         var column: CGFloat = 0 { didSet { if column != oldValue { fit() } } }
         var inset: CGFloat = 8 { didSet { if inset != oldValue { fit() } } }
+        /// Room above the first line and below the last, so focus mode can bring lines near the ends towards the middle.
+        var room = false { didSet { if room != oldValue { fit() } } }
+        private var roomHeight: CGFloat { room ? (enclosingScrollView?.contentSize.height ?? 0) / 3 : 0 }
+
+        /// Scrolls so that the cursor's line is in the middle.
+        func centreCursor() {
+            guard let window, let scroll = enclosingScrollView else { return }
+            let caret = firstRect(forCharacterRange: NSRange(location: selectedRange().location, length: 0), actualRange: nil)
+            let here = convert(window.convertFromScreen(caret), from: nil)
+            let clip = scroll.contentView
+            let top = min(max(here.midY - clip.bounds.height / 2, 0), max(frame.height - clip.bounds.height, 0))
+            guard abs(top - clip.bounds.origin.y) > 1 else { return }
+            clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: top))
+            scroll.reflectScrolledClipView(clip)
+        }
 
         override func setFrameSize(_ newSize: NSSize) {
             super.setFrameSize(newSize)
@@ -329,7 +355,8 @@ struct MarkdownTextView {
         }
 
         private func fit() {
-            let inset = CGSize(width: MarkdownTextView.margin(for: frame.width, column: column), height: self.inset)
+            let inset = CGSize(
+                width: MarkdownTextView.margin(for: frame.width, column: column), height: self.inset + roomHeight)
             if textContainerInset != inset { textContainerInset = inset }
         }
     }
@@ -360,6 +387,11 @@ struct MarkdownTextView {
             let isNewLook = coordinator.update(self, context.environment)
             view.column = theme.column
             view.inset = inset
+            controller.dimColor = EditorColor(theme.text).withAlphaComponent(0.32)
+            controller.restyle = { [weak coordinator, weak view] in
+                guard let coordinator, let storage = view?.textStorage else { return }
+                coordinator.styleAll(storage)
+            }
             let isNewText = view.text != text
             if isNewText {
                 let place = min(view.selectedRange.location, (text as NSString).length)
@@ -489,6 +521,11 @@ struct MarkdownTextView {
             }
             // The open `/` menu takes the arrows and Escape from a keyboard.
             var slash: [UIKeyCommand] = []
+            if controller?.isFocusing == true, controller?.slash == nil {
+                let leave = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(leaveFocus))
+                leave.wantsPriorityOverSystemBehavior = true
+                slash.append(leave)
+            }
             if controller?.slash != nil {
                 for input in [UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow, UIKeyCommand.inputEscape] {
                     let found = UIKeyCommand(input: input, modifierFlags: [], action: #selector(slashKey))
@@ -498,6 +535,8 @@ struct MarkdownTextView {
             }
             return slash + mine + (super.keyCommands ?? [])
         }
+
+        @objc private func leaveFocus() { controller?.onEscape?() }
 
         @objc private func slashKey(_ sender: UIKeyCommand) {
             switch sender.input {
@@ -515,10 +554,23 @@ struct MarkdownTextView {
 
         var column: CGFloat = 0 { didSet { if column != oldValue { setNeedsLayout() } } }
         var inset: CGFloat = 8 { didSet { if inset != oldValue { setNeedsLayout() } } }
+        /// Room above the first line and below the last, so focus mode can bring lines near the ends towards the middle.
+        var room = false { didSet { if room != oldValue { setNeedsLayout() } } }
+
+        /// Scrolls so that the cursor's line is in the middle.
+        func centreCursor() {
+            guard let end = selectedTextRange?.end else { return }
+            let caret = caretRect(for: end)
+            let lowest = max(contentSize.height + adjustedContentInset.bottom - bounds.height, -adjustedContentInset.top)
+            let top = min(max(caret.midY - bounds.height / 2, -adjustedContentInset.top), lowest)
+            guard abs(top - contentOffset.y) > 1 else { return }
+            setContentOffset(CGPoint(x: contentOffset.x, y: top), animated: false)
+        }
 
         override func layoutSubviews() {
             let side = MarkdownTextView.margin(for: bounds.width, column: column)
-            let inset = UIEdgeInsets(top: self.inset, left: side, bottom: max(24, self.inset), right: side)
+            let inset = UIEdgeInsets(
+                top: self.inset + (room ? bounds.height / 3 : 0), left: side, bottom: max(24, self.inset) + (room ? bounds.height / 2 : 0), right: side)
             if textContainerInset != inset { textContainerInset = inset }
             super.layoutSubviews()
         }
