@@ -41,6 +41,14 @@ final class SiteIconStore {
 
     private func file(for id: UUID) -> URL { folder.appendingPathComponent(id.uuidString) }
 
+    /// The first icon, best first as the core lists them, that is not too large and can be drawn (ADR 0194).
+    nonisolated static func firstSmall(_ icons: [SiteIcon]) -> Data? {
+        for icon in icons where !icon.tooLarge {
+            if let data = Data(base64Encoded: icon.data), image(from: data) != nil { return data }
+        }
+        return nil
+    }
+
     /// The icon's first image, or nil when the system cannot draw it.
     nonisolated static func image(from data: Data) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0 else {

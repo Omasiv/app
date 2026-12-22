@@ -4,6 +4,7 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 
+import OmasivKit
 @testable import OmasivUI
 
 @MainActor
@@ -46,6 +47,17 @@ struct SiteIconStoreTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = SiteIconStore(folder: dir)
         #expect(throws: (any Error).self) { try store.keep(Data("<svg/>".utf8), for: UUID()) }
+    }
+
+    @Test func theFirstSmallDrawableIconIsChosen() throws {
+        func icon(_ data: Data, tooLarge: Bool = false) -> SiteIcon {
+            SiteIcon(url: "u", type: "image/png", size: Int64(data.count), tooLarge: tooLarge, data: data.base64EncodedString())
+        }
+        let small = try png(width: 16)
+        let large = try png(width: 64)
+        let chosen = SiteIconStore.firstSmall([icon(large, tooLarge: true), icon(Data("x".utf8)), icon(small)])
+        #expect(chosen == small)
+        #expect(SiteIconStore.firstSmall([icon(large, tooLarge: true)]) == nil)
     }
 
     @Test func aDraftReadsAsItsPost() {

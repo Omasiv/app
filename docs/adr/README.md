@@ -198,3 +198,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0191](0191-deploys-is-the-hosts-build-history.md) | Deploys is the host's build history, with each build's log | accepted | 2026-12-22 |
 | [0192](0192-site-settings-pages.md) | A site's settings are seven pages in the sidebar | accepted | 2026-12-22 |
 | [0193](0193-site-icon-and-unpushed-warning.md) | A site's icon comes from its live address, and removing a site counts its unpushed drafts | accepted | 2026-12-22 |
+| [0194](0194-site-icon-fetched-when-added.md) | A site's icon is fetched when the site is added | accepted | 2026-12-22 |

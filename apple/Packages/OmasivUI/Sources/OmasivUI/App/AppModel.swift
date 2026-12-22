@@ -421,7 +421,19 @@ public final class AppModel {
         synced.updatedAt = Date()
         state.upsert(synced)
         try await keepChange()
+        if let live = site.liveURL { Task { await fetchIconQuietly(for: site.id, liveURL: live) } }
         return site
+    }
+
+    /// Keeps the live site's first small icon that can be drawn (ADR 0194). Any failure leaves the letter badge, without a
+    /// word: the General page can fetch or choose one.
+    func fetchIconQuietly(for id: UUID, liveURL: String) async {
+        guard siteIcons.image(for: id) == nil,
+            let found = try? await client.siteIcons(liveURL: liveURL),
+            let data = SiteIconStore.firstSmall(found),
+            state.activeSites.contains(where: { $0.id == id })
+        else { return }
+        try? siteIcons.keep(data, for: id)
     }
 
     /// Sets the project a site deploys to and the token that reads it (ADR 0126). A nil host clears the deploy. The token
