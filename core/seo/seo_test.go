@@ -133,3 +133,37 @@ func TestReadReportsInferredSitesAsNotEditable(t *testing.T) {
 		t.Fatalf("report = %+v", r)
 	}
 }
+
+func TestAstroSitesOwnSitemapAndTagsAreOn(t *testing.T) {
+	ensure := func(...string) error { return nil }
+	site := fstest.MapFS{
+		"astro.config.mjs":                   {Data: []byte("export default {};\n")},
+		"package.json":                       {Data: []byte(`{"dependencies":{"@astrojs/sitemap":"3"}}`)},
+		"src/pages/sitemap.xml.ts":           {Data: []byte("export const GET = () => {};\n")},
+		"src/components/shell/SeoHead.astro": {Data: []byte(`<meta property="og:title" content={title} />`)},
+	}
+	r, err := Read(site, ensure, schema.Schema{}, "astro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.Sitemap.On || r.Sharing.State != On || r.Sharing.File != "src/components/shell/SeoHead.astro" {
+		t.Fatalf("report = %+v", r)
+	}
+	// The site's own tags read its own fields: none are missing and Set Up adds none.
+	sch := schema.Schema{Source: schema.SourceOmasiv, Collections: []schema.Collection{{Name: "writing",
+		Fields: []schema.Field{{Name: "summary", Type: schema.Text}}}}}
+	if r, _ = Read(site, ensure, sch, "astro"); len(r.Collections) != 1 || len(r.Collections[0].Missing) != 0 {
+		t.Fatalf("collections = %+v", r.Collections)
+	}
+	if changes, err := Plan(site, ensure, sch, "astro"); err != nil || len(changes) != 0 {
+		t.Fatalf("Plan = %v, %v; want nothing", changes, err)
+	}
+	bare := fstest.MapFS{"astro.config.mjs": {Data: []byte("export default {};\n")}, "src/layouts/Base.astro": {Data: []byte("<head></head>")}}
+	r, err = Read(bare, ensure, schema.Schema{}, "astro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Sitemap.On || r.Sharing.State != Reported {
+		t.Fatalf("a site with neither: %+v", r)
+	}
+}

@@ -2323,6 +2323,24 @@ public struct SiteIcon: Codable, Equatable, Sendable {
     }
 }
 
+public struct PostTemplatePreview: Codable, Equatable, Sendable {
+    public let text: String
+    public let count: Int64
+    public let limit: Int64
+    public let hasEntry: Bool
+    public let entry: String
+    public let fields: [String]
+
+    public init(text: String, count: Int64, limit: Int64, hasEntry: Bool, entry: String, fields: [String]) {
+        self.text = text
+        self.count = count
+        self.limit = limit
+        self.hasEntry = hasEntry
+        self.entry = entry
+        self.fields = fields
+    }
+}
+
 public struct SiteCopyField: Codable, Equatable, Sendable {
     public let name: String
     public let type: String
@@ -2447,8 +2465,10 @@ public struct SiteFeedStatus: Codable, Equatable, Sendable {
     public let problem: String
     public let settings: SiteFeedSettings
     public let collections: [String]
+    public let own: String
+    public let ownAddress: String
 
-    public init(generator: String, supported: Bool, feed: SiteFeedFile, robots: SiteFeedFile, sitemap: SiteFeedFile, input: String, problem: String, settings: SiteFeedSettings, collections: [String]) {
+    public init(generator: String, supported: Bool, feed: SiteFeedFile, robots: SiteFeedFile, sitemap: SiteFeedFile, input: String, problem: String, settings: SiteFeedSettings, collections: [String], own: String, ownAddress: String) {
         self.generator = generator
         self.supported = supported
         self.feed = feed
@@ -2458,6 +2478,8 @@ public struct SiteFeedStatus: Codable, Equatable, Sendable {
         self.problem = problem
         self.settings = settings
         self.collections = collections
+        self.own = own
+        self.ownAddress = ownAddress
     }
 }
 

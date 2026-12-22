@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -81,5 +82,17 @@ func TestSEOSetUpOnAnInferredSiteSkipsTheFields(t *testing.T) {
 	}
 	if after := seoStatus(t, cloneFor(t, url)); after.Sharing.State != "on" {
 		t.Fatalf("sharing after: %+v", after.Sharing)
+	}
+}
+
+func TestSEOStatusListsAreNeverNull(t *testing.T) {
+	srv := testgit.New(t)
+	dir := cloneFor(t, readSite(t, srv, astroFiles()))
+	r := SEOStatus(dir, "main", "omasiv", "", "")
+	if r.Code != "" {
+		t.Fatalf("SEOStatus: %s %s", r.Code, r.Message)
+	}
+	if strings.Contains(r.Value, "null") {
+		t.Fatalf("a list crossed as null: %s", r.Value)
 	}
 }

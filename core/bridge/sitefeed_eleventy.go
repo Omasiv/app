@@ -24,6 +24,11 @@ func eleventyStatus(st readState, out wire.SiteFeedStatus) *Reply {
 	}
 	out.Supported = true
 	out.Input = input
+	own, err := sitefeed.OwnFeed(st.snap.Main, st.snap.Ensure, true, feedP)
+	if err != nil {
+		return failureReply(err)
+	}
+	out.Own = own
 	feed, err := sitefeed.ReadEleventyFeed(st.snap.Main, feedP)
 	if err != nil {
 		return failureReply(err)
@@ -70,6 +75,12 @@ func eleventySave(st readState, in wire.SiteFeedSettings, name, email string) *R
 	feed, err := sitefeed.ReadEleventyFeed(st.snap.Main, feedP)
 	if err != nil {
 		return failureReply(err)
+	}
+	// A second feed beside the site's own would serve the same address twice (ADR 0198).
+	if own, err := sitefeed.OwnFeed(st.snap.Main, st.snap.Ensure, true, feedP); err != nil {
+		return failureReply(err)
+	} else if own != "" {
+		return failureReply(sitefeed.ErrSiteOwned)
 	}
 	sitemap, err := sitefeed.ReadEleventySitemap(st.snap.Main, sitemapP)
 	if err != nil {

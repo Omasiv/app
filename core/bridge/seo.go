@@ -27,8 +27,17 @@ func SEOStatus(dir, branch, prefix, username, token string) *Reply {
 		Sitemap:  wire.SEOSitemap{Supported: r.Sitemap.Supported, On: r.Sitemap.On, Message: r.Sitemap.Message},
 		Editable: r.Editable,
 	}
+	// Lists cross as arrays, never null: the shell's decoder needs them.
+	if out.Sharing.Lines == nil {
+		out.Sharing.Lines = []string{}
+	}
+	out.Collections = []wire.SEOCollection{}
 	for _, c := range r.Collections {
-		out.Collections = append(out.Collections, wire.SEOCollection{Name: c.Name, Missing: c.Missing})
+		missing := c.Missing
+		if missing == nil {
+			missing = []string{}
+		}
+		out.Collections = append(out.Collections, wire.SEOCollection{Name: c.Name, Missing: missing})
 	}
 	return &Reply{Value: encode(out)}
 }

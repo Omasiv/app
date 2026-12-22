@@ -5,6 +5,12 @@ import OmasivSync
 /// The accounts on the services a site can use (ADR 0128). A secret is saved before its record, so that a listed account
 /// is one that was saved.
 extension AppModel {
+    /// An account's secret from this device's keychain, for a call that needs it (ADR 0197). Nil when it is not here.
+    func serviceSecret(_ account: SyncedServiceAccount) async -> GitCredential? {
+        guard let service = Service(rawValue: account.service) else { return nil }
+        return try? await credentials.load(key: service.secretKey(account.id))
+    }
+
     // MARK: - Micropub and dev.to
 
     /// Checks a token with its endpoint and keeps it. The same endpoint added again replaces the saved token.

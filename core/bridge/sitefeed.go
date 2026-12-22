@@ -30,6 +30,13 @@ func SiteFeedStatus(dir, branch, prefix, username, token string) *Reply {
 		return eleventyStatus(st, out)
 	}
 	out.Supported = out.Generator == "astro"
+	if out.Supported {
+		own, err := sitefeed.OwnFeed(st.snap.Main, st.snap.Ensure, false, sitefeed.FeedPath)
+		if err != nil {
+			return failureReply(err)
+		}
+		out.Own, out.OwnAddress = own, sitefeed.AstroRoute(own)
+	}
 	feed, err := sitefeed.ReadFeed(st.snap.Main)
 	if err != nil {
 		return failureReply(err)
@@ -77,6 +84,12 @@ func SiteFeedSave(dir, branch, prefix, username, token, settingsJSON, name, emai
 		return failureReply(err)
 	}
 	if feed.Present && !feed.Owned {
+		return failureReply(sitefeed.ErrSiteOwned)
+	}
+	// A second feed beside the site's own would serve the same address twice (ADR 0198).
+	if own, err := sitefeed.OwnFeed(st.snap.Main, st.snap.Ensure, false, sitefeed.FeedPath); err != nil {
+		return failureReply(err)
+	} else if own != "" {
 		return failureReply(sitefeed.ErrSiteOwned)
 	}
 	body, err := sitefeed.Feed(s)

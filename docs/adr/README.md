@@ -201,3 +201,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0194](0194-site-icon-fetched-when-added.md) | A site's icon is fetched when the site is added | accepted | 2026-12-22 |
 | [0195](0195-deploy-page-and-build-marker-switch.md) | The Deploy settings page, with the build marker as a switch that publishes | accepted | 2026-12-22 |
 | [0196](0196-feed-and-seo-settings-pages.md) | The Feed and SEO settings pages | accepted | 2026-12-22 |
+| [0197](0197-open-web-settings-page.md) | The Open web settings page: a site's cross-post destinations | accepted | 2026-12-22 |
+| [0198](0198-a-feed-the-site-made-its-own-way.md) | A feed the site made its own way is found, shown and kept | accepted | 2026-12-22 |

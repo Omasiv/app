@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"path"
+	"regexp"
 	"strings"
 
 	"github.com/Omasiv/app/core/repo"
@@ -68,7 +70,9 @@ func Read(site fs.FS, ensure func(...string) error, sch schema.Schema, gen strin
 	switch gen {
 	case "hugo":
 		r.Sharing, err = hugoSharing(site, ensure)
-	case "jekyll", "zola", "eleventy", "astro":
+	case "astro":
+		r.Sharing, err = astroSharing(site, ensure)
+	case "jekyll", "zola", "eleventy":
 		r.Sharing = reportedSharing(gen)
 	default:
 		r.Sharing = Sharing{State: NotSupported}
@@ -82,7 +86,11 @@ func Read(site fs.FS, ensure func(...string) error, sch schema.Schema, gen strin
 		}
 	}
 	for _, c := range sch.Collections {
-		r.Collections = append(r.Collections, Collection{Name: c.Name, Missing: Missing(c, gen)})
+		missing := Missing(c, gen)
+		if r.ownTags() {
+			missing = nil
+		}
+		r.Collections = append(r.Collections, Collection{Name: c.Name, Missing: missing})
 	}
 	return r, nil
 }
@@ -214,6 +222,14 @@ func astroSitemap(site fs.FS, ensure func(...string) error) (Sitemap, error) {
 		}
 	}
 	s := Sitemap{Supported: true, On: inPkg && inConfig}
+	if s.On {
+		return s, nil
+	}
+	// A sitemap the site makes itself, as a page: src/pages/sitemap.xml.ts, sitemap-index.xml.js.
+	if own := ownSitemap(site); own != "" {
+		s.On, s.Message = true, "The site makes its own sitemap, in "+own+"."
+		return s, nil
+	}
 	if !s.On {
 		s.Message = "Run npx astro add sitemap to add the sitemap."
 	}
@@ -283,7 +299,7 @@ func Plan(site fs.FS, ensure func(...string) error, sch schema.Schema, gen strin
 		return nil, err
 	}
 	var changes []repo.Change
-	if rep.Editable {
+	if rep.Editable && !rep.ownTags() {
 		var cs []schema.Collection
 		changed := false
 		for _, c := range sch.Collections {
@@ -324,3 +340,79 @@ func Plan(site fs.FS, ensure func(...string) error, sch schema.Schema, gen strin
 	}
 	return changes, nil
 }
+
+// ownSitemap is an Astro page that serves a sitemap: under src/pages, at most two folders down, a file named
+// sitemap*.xml with a code or .astro extension, or an index file in a folder named so. "" when there is none.
+func ownSitemap(site fs.FS) string {
+	found := ""
+	err := fs.WalkDir(site, "src/pages", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || found != "" {
+			return fs.SkipAll
+		}
+		if d.IsDir() {
+			if p != "src/pages" && (strings.HasPrefix(d.Name(), ".") || strings.Count(p, "/") > 3) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		name := d.Name()
+		if strings.HasPrefix(name, "index.") {
+			name = path.Base(path.Dir(p)) + path.Ext(name)
+		}
+		if ownSitemapName.MatchString(name) {
+			found = p
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return ""
+	}
+	return found
+}
+
+var ownSitemapName = regexp.MustCompile(`^sitemap[\w-]*\.xml\.(js|ts|mjs|mts|astro)$`)
+
+// astroSharing finds the tags in the site's own components and layouts: a file under src with an og:title meta tag
+// means the site writes them itself. Otherwise the tags are added by hand.
+func astroSharing(site fs.FS, ensure func(...string) error) (Sharing, error) {
+	var files []string
+	err := fs.WalkDir(site, "src", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if p != "src" && (strings.HasPrefix(d.Name(), ".") || d.Name() == "content") {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if strings.HasSuffix(p, ".astro") {
+			files = append(files, p)
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return Sharing{}, err
+	}
+	if len(files) > 0 {
+		if err := ensure(files...); err != nil {
+			return Sharing{}, err
+		}
+	}
+	for _, f := range files {
+		b, err := fs.ReadFile(site, f)
+		if err != nil {
+			return Sharing{}, err
+		}
+		if ogTitle.Match(b) {
+			return Sharing{State: On, File: f, Message: "The site's own " + f + " writes the tags."}, nil
+		}
+	}
+	return reportedSharing("astro"), nil
+}
+
+var ogTitle = regexp.MustCompile(`property=["']og:title["']`)
+
+// ownTags is true when the site's own code writes the sharing tags (an Astro component with them): which fields they
+// read is the site's choice, so none are reported missing and none are added (ADR 0198).
+func (r Report) ownTags() bool { return r.Generator == "astro" && r.Sharing.State == On }

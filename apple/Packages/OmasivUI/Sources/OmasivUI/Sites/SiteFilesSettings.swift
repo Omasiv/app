@@ -105,7 +105,10 @@ struct SiteFeedSettings: View {
     @State private var problem: String?
 
     /// The site wrote its own feed file: the app does not change it.
-    private var siteOwnsFeed: Bool { (written?.feed.present ?? false) && !(written?.feed.owned ?? false) }
+    private var siteOwnsFeed: Bool {
+        guard let written else { return false }
+        return !written.own.isEmpty || (written.feed.present && !written.feed.owned)
+    }
 
     var body: some View {
         Form {
@@ -150,12 +153,25 @@ struct SiteFeedSettings: View {
     @ViewBuilder
     private var writtenSections: some View {
         if siteOwnsFeed, let written {
+            // A feed the site made its own way: shown, never changed (ADR 0198).
+            let file = written.own.isEmpty ? SiteClient.appFeedFile : written.own
             Section {
-                LabeledContent("Feed file") { Text(written.feed.firstLine).monospaced().lineLimit(2) }
+                Label {
+                    Text("This site already has a feed, made by \(file). The app shows it but doesn't change it: edit its files to change it.")
+                } icon: {
+                    Image(systemName: "info.circle").foregroundStyle(Palette.accent)
+                }
+                LabeledContent("File") { Text(file).monospaced().textSelection(.enabled) }
+                if !written.ownAddress.isEmpty {
+                    LabeledContent("Address") { Text(written.ownAddress).monospaced() }
+                }
+                if written.own.isEmpty, !written.feed.firstLine.isEmpty {
+                    LabeledContent("First line") { Text(written.feed.firstLine).monospaced().lineLimit(2) }
+                }
             } header: {
                 Text("The site's own feed")
             } footer: {
-                Text("The site wrote this feed itself, so the app leaves it as it is.")
+                Text("Other settings are in code the app can't read.")
             }
             .listRowBackground(Palette.sunk)
         } else {
@@ -369,6 +385,9 @@ struct SiteSEOSettings: View {
     @State private var problem: String?
 
     /// Whether Set Up has something to write: sharing tags the app can add, or fields it can add to collections.
+    /// The site's own Astro code writes the tags, so the fields it reads are its own (ADR 0198).
+    static func ownTags(_ status: SEOStatus) -> Bool { status.generator == "astro" && status.sharing.state == "on" }
+
     static func canSetUp(_ status: SEOStatus) -> Bool {
         (status.sharing.state == "off" && status.sharing.writable)
             || (status.editable && status.collections.contains { !$0.missing.isEmpty })
@@ -469,7 +488,10 @@ struct SiteSEOSettings: View {
     private func fieldsSection(_ status: SEOStatus) -> some View {
         Section {
             let missing = status.collections.filter { !$0.missing.isEmpty }
-            if missing.isEmpty {
+            if Self.ownTags(status) {
+                Text("The site's own tags choose which fields they read, so the app doesn't check or add any.")
+                    .foregroundStyle(Palette.muted)
+            } else if missing.isEmpty {
                 Text("Every collection has the fields the tags read.").foregroundStyle(Palette.muted)
             }
             ForEach(missing, id: \.name) { c in
@@ -481,7 +503,9 @@ struct SiteSEOSettings: View {
             Text("SEO fields")
         } footer: {
             Text(
-                status.editable
+                Self.ownTags(status)
+                    ? "Written by \(status.sharing.file)."
+                    : status.editable
                     ? "Set Up adds the missing fields to the collections, and saving publishes them."
                     : "This site's collections are read from its files, so the fields can't be added here.")
         }

@@ -80,3 +80,22 @@ func TestSiteFeedRefusesToReplaceTheSitesOwnFeed(t *testing.T) {
 		t.Fatalf("own feed: code %q, want invalid", r.Code)
 	}
 }
+
+func TestSiteFeedReportsAndKeepsAFeedTheSiteMadeItsOwnWay(t *testing.T) {
+	srv := testgit.New(t)
+	files := astroFiles()
+	files["src/pages/rss.xml.ts"] = &fstest.MapFile{Data: []byte("export const GET = () => rss({});\n")}
+	dir := cloneFor(t, readSite(t, srv, files))
+	st := feedStatus(t, dir)
+	if st.Own != "src/pages/rss.xml.ts" || st.OwnAddress != "/rss.xml" || st.Feed.Present {
+		t.Fatalf("status = own %q at %q, app feed present %v", st.Own, st.OwnAddress, st.Feed.Present)
+	}
+	if r := SiteFeedSave(dir, "main", "omasiv", "", "", feedSettings, writeName, writeEmail); r.Code != "invalid" {
+		t.Fatalf("a second feed beside the site's own: code %q, want invalid", r.Code)
+	}
+	var drafts []wire.Draft
+	mustValue(t, Drafts(dir, "main", "omasiv", "", ""), &drafts)
+	if len(drafts) != 0 {
+		t.Fatalf("a refused save made a draft: %+v", drafts)
+	}
+}

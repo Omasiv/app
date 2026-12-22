@@ -320,6 +320,8 @@ public actor SiteClient {
 
     /// The drafts the feed and SEO saves write to (ADR 0083, 0089).
     public static let feedDraft = "site-files/feed"
+    /// Where the app writes an Astro site's feed (ADR 0083).
+    public static let appFeedFile = "src/pages/rss.xml.js"
     public static let seoDraft = "site-files/seo"
 
     /// Runs a call on the site's copy with its credentials, off the main actor.
@@ -384,6 +386,130 @@ public actor SiteClient {
         return try await onSite(site) { dir, user, token in
             try CoreReply.value(
                 FeedLiveCheck.self, from: BridgeFeedLiveCheck(dir, site.branch, site.prefix, user, token, live))
+        }
+    }
+
+    // MARK: - Cross-post settings (ADR 0197). Each save or turn-off is one commit on the publish branch, pushed.
+
+    /// The post a template that is not saved yet makes, from the collection's newest published entry (ADR 0197).
+    public func postTemplatePreview(
+        _ site: Site, kind: String, collection: String, template: String, siteURL: String, urlPattern: String
+    ) async throws -> PostTemplatePreview {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                PostTemplatePreview.self,
+                from: BridgePostTemplatePreview(
+                    dir, site.branch, site.prefix, user, token, kind, collection, template, siteURL, urlPattern))
+        }
+    }
+
+    public func blueskyStatus(_ site: Site) async throws -> BlueskyStatus {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(BlueskyStatus.self, from: BridgeBlueskyStatus(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    /// Saves the site's Bluesky settings with the signed-in session (its metadata and credentials, from the keychain).
+    public func saveBluesky(
+        _ site: Site, session: (metadata: String, credentials: String), url: String, key: String,
+        collections: [BlueskyCollection], author: (name: String, email: String)
+    ) async throws {
+        let cols = try Self.json(collections)
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeBlueskySaveSettings(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, url, key, cols,
+                    author.name, author.email))
+        }
+    }
+
+    public func disableBluesky(
+        _ site: Site, session: (metadata: String, credentials: String), author: (name: String, email: String)
+    ) async throws {
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeBlueskyDisable(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, author.name,
+                    author.email))
+        }
+    }
+
+    public func fediverseStatus(_ site: Site) async throws -> FediverseStatus {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                FediverseStatus.self, from: BridgeFediverseStatus(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    /// Saves the site's fediverse settings for the account at `instance`, checked with its token.
+    public func saveFediverse(
+        _ site: Site, instance: String, accountToken: String, acct: String, url: String, key: String,
+        collections: [FediverseCollection], author: (name: String, email: String)
+    ) async throws {
+        let cols = try Self.json(collections)
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeFediverseSaveSettings(
+                    dir, site.branch, site.prefix, user, token, instance, accountToken, acct, url, key, cols,
+                    author.name, author.email))
+        }
+    }
+
+    public func disableFediverse(_ site: Site, author: (name: String, email: String)) async throws {
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeFediverseDisable(dir, site.branch, site.prefix, user, token, author.name, author.email))
+        }
+    }
+
+    public func micropubStatus(_ site: Site) async throws -> MicropubStatus {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                MicropubStatus.self, from: BridgeMicropubStatus(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    public func saveMicropub(
+        _ site: Site, endpoint: String, url: String, key: String, collections: [MicropubCollection],
+        author: (name: String, email: String)
+    ) async throws {
+        let cols = try Self.json(collections)
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeMicropubSaveSettings(
+                    dir, site.branch, site.prefix, user, token, endpoint, url, key, cols, author.name, author.email))
+        }
+    }
+
+    public func disableMicropub(_ site: Site, author: (name: String, email: String)) async throws {
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeMicropubDisable(dir, site.branch, site.prefix, user, token, author.name, author.email))
+        }
+    }
+
+    public func devtoStatus(_ site: Site) async throws -> DevtoStatus {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(DevtoStatus.self, from: BridgeDevtoStatus(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    public func saveDevto(
+        _ site: Site, account: String, url: String, key: String, collections: [DevtoCollection],
+        author: (name: String, email: String)
+    ) async throws {
+        let cols = try Self.json(collections)
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeDevtoSaveSettings(
+                    dir, site.branch, site.prefix, user, token, account, url, key, cols, author.name, author.email))
+        }
+    }
+
+    public func disableDevto(_ site: Site, author: (name: String, email: String)) async throws {
+        try await onSite(site) { dir, user, token in
+            _ = try CoreReply.check(
+                BridgeDevtoDisable(dir, site.branch, site.prefix, user, token, author.name, author.email))
         }
     }
 

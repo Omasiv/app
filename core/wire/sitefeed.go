@@ -33,6 +33,11 @@ type SiteFeedStatus struct {
 	Problem     string           `json:"problem"`
 	Settings    SiteFeedSettings `json:"settings"`
 	Collections []string         `json:"collections"`
+	// Own is the site's own feed, made its own way, when it has one beside where the app would write (ADR 0198): a
+	// file, or the Eleventy RSS plugin. The app shows it and does not add a second feed. OwnAddress is its address on
+	// the site, when the file says it ("" otherwise).
+	Own        string `json:"own"`
+	OwnAddress string `json:"ownAddress"`
 }
 
 // ConfigFeedStatus is Value for ConfigFeedStatus: a Hugo or Zola site's feed, robots.txt and sitemap settings, read from
