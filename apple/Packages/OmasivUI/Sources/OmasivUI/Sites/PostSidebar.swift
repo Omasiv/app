@@ -5,6 +5,8 @@ import SwiftUI
 /// state and last save, a switch between its outline, checklist and links, and the chosen one below.
 struct PostSidebar: View {
     @Bindable var panel: PostPanel
+    /// Called after a heading is chosen and the text moves to it: the phone's sheet closes so the text shows.
+    var onJump: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -68,7 +70,12 @@ struct PostSidebar: View {
         return List(
             selection: Binding(
                 get: { current?.id },
-                set: { line in if let line { panel.editor.reveal(line: line) } })
+                set: { line in
+                    if let line {
+                        panel.editor.reveal(line: line)
+                        onJump()
+                    }
+                })
         ) {
             ForEach(headings) { heading in
                 Text(heading.title)

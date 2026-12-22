@@ -20,6 +20,8 @@ struct SitePostView: View {
     @State private var draft: PostDraft?
     @State private var problem: String?
     @State private var showsFields = false
+    /// The phone's sheet with the post's outline, checklist, links and posts: the sidebar's views (ADR 0205).
+    @State private var showsPost = false
     @State private var editor = MarkdownEditorController()
     @State private var panel: PostPanel?
     @State private var asking: Ask?
@@ -111,6 +113,14 @@ struct SitePostView: View {
                 // The bar's buttons go in focus mode; only the way out stays.
                 if !isFocusing { splitBar }
             } else {
+                if panel != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Outline, Checklist, Links and Posts", systemImage: "list.bullet.rectangle") {
+                            showsPost = true
+                        }
+                        .help("Outline, Checklist, Links and Posts")
+                    }
+                }
                 if let draft {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
@@ -126,6 +136,13 @@ struct SitePostView: View {
             }
         }
         .alert(item: $asking) { ask in alert(ask) }
+        .sheet(isPresented: $showsPost) {
+            if let panel {
+                PostSidebar(panel: panel, onJump: { showsPost = false })
+                    .padding(.top, 8)
+                    .formSheet(title: "Post", closeTitle: "Done", onClose: { showsPost = false })
+            }
+        }
         .sheet(item: $crossPublish) { request in
             if let site {
                 CrossPublishSheet(model: model, site: site, request: request, author: author(of: site)) { published in
@@ -196,16 +213,23 @@ struct SitePostView: View {
         connectPanel(site)
     }
 
-    /// The post's sidebar on the Mac and the iPad, with the post as it is now.
+    /// The post's panel, with the post as it is now: the sidebar on the Mac and the iPad, a sheet on the phone (ADR 0205).
     private func connectPanel(_ site: Site) {
-        guard isSplit else { return }
         let panel = self.panel ?? PostPanel(site: site, editor: editor)
         panel.draft = draft
         panel.entry = entry
-        panel.showFields = { showsFields = true }
-        panel.openPost = { onOpenPost?($0) }
+        // On the phone these leave the post's sheet first.
+        panel.showFields = {
+            showsPost = false
+            showsFields = true
+        }
+        panel.openPost = { path in
+            showsPost = false
+            onOpenPost?(path)
+        }
         panel.postTo = { preview in
             guard let entry else { return }
+            showsPost = false
             crossPublish = CrossPublishRequest(
                 draft: "", tip: "", collection: entry.ref.collection, path: entry.ref.path,
                 title: panel.title, previews: [preview], publishes: false)
@@ -217,7 +241,7 @@ struct SitePostView: View {
                 author: author(of: site))
         }
         self.panel = panel
-        postSidebar.show(panel)
+        if isSplit { postSidebar.show(panel) }
         Task { await panel.refresh(client: model.client) }
     }
 
