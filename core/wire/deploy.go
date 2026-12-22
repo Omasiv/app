@@ -31,3 +31,24 @@ type DeployProject struct {
 	Account string `json:"account"`
 	Kind    string `json:"kind"`
 }
+
+// DeployBuild is one build of a deploy project, from DeployBuilds, newest first (ADR 0191). Created is RFC 3339, or "".
+type DeployBuild struct {
+	ID         string `json:"id"`
+	Created    string `json:"created"`
+	Trigger    string `json:"trigger"`
+	Branch     string `json:"branch"`
+	CommitHash string `json:"commitHash"`
+	Message    string `json:"message"`
+	Stage      string `json:"stage"`
+	Status     string `json:"status"`
+	URL        string `json:"url"`
+}
+
+// DeployLog is the end of one build's log (ADR 0191). Available is false for a host that gives no logs; Total counts
+// every line, of which Lines are the last.
+type DeployLog struct {
+	Available bool     `json:"available"`
+	Lines     []string `json:"lines"`
+	Total     int      `json:"total"`
+}

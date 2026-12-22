@@ -227,6 +227,42 @@ public struct DeployProject: Codable, Equatable, Sendable {
     }
 }
 
+public struct DeployBuild: Codable, Equatable, Sendable {
+    public let id: String
+    public let created: String
+    public let trigger: String
+    public let branch: String
+    public let commitHash: String
+    public let message: String
+    public let stage: String
+    public let status: String
+    public let url: String
+
+    public init(id: String, created: String, trigger: String, branch: String, commitHash: String, message: String, stage: String, status: String, url: String) {
+        self.id = id
+        self.created = created
+        self.trigger = trigger
+        self.branch = branch
+        self.commitHash = commitHash
+        self.message = message
+        self.stage = stage
+        self.status = status
+        self.url = url
+    }
+}
+
+public struct DeployLog: Codable, Equatable, Sendable {
+    public let available: Bool
+    public let lines: [String]
+    public let total: Int64
+
+    public init(available: Bool, lines: [String], total: Int64) {
+        self.available = available
+        self.lines = lines
+        self.total = total
+    }
+}
+
 public struct DevtoCollection: Codable, Equatable, Sendable {
     public let name: String
     public let post: String

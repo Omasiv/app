@@ -40,6 +40,12 @@ func deployHost(t *testing.T) *httptest.Server {
 			_, _ = w.Write([]byte(`[{"id":"d1","state":"error","branch":"main","title":"Broken build","created_at":"2026-12-16T08:00:00Z","commit_ref":"aaa"}]`))
 		case "/sites/empty/deploys":
 			_, _ = w.Write([]byte(`[]`))
+		case "/v3/deployments/v1/events":
+			_, _ = w.Write([]byte(`[
+				{"type":"command","text":"npm run build"},
+				{"type":"stdout","text":"building\nstep two"},
+				{"type":"stderr","payload":{"text":"Error: missing page"}}
+			]`))
 		case "/v7/deployments":
 			_, _ = w.Write([]byte(`{"deployments":[
 				{"uid":"v1","readyState":"READY","created":1797580800000,"source":"git","url":"site.vercel.app","gitSource":{"ref":"main","sha":"eee"}}
@@ -258,5 +264,56 @@ func TestDeployAccountsAndProjectsFailures(t *testing.T) {
 		if r := call("netlify", deployToken, ""); r.Code != string(repo.CodeNetwork) || strings.Contains(r.Message, deployToken) {
 			t.Errorf("%s, closed server: %q %q", name, r.Code, r.Message)
 		}
+	}
+}
+
+func TestDeployBuildsListsEveryBranchNewestFirst(t *testing.T) {
+	useDeployHosts(t, deployHost(t))
+	r := DeployBuilds("netlify", deployToken, "site1", 10)
+	if r.Code != "" {
+		t.Fatalf("DeployBuilds: %s %s", r.Code, r.Message)
+	}
+	var out []wire.DeployBuild
+	if err := json.Unmarshal([]byte(r.Value), &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 2 || out[0].ID != "d3" || out[0].Branch != "preview" || out[1].ID != "d2" || out[1].Branch != "main" {
+		t.Fatalf("builds = %+v, want the preview then main, newest first", out)
+	}
+	if out[1].Created != "2026-12-17T10:00:00Z" || out[1].Message != "Fix links" || out[1].CommitHash != "bbb" {
+		t.Fatalf("main build = %+v", out[1])
+	}
+	if r := DeployBuilds("netlify", "wrong", "site1", 10); r.Code == "" || strings.Contains(r.Message, "wrong") {
+		t.Fatalf("a refused token: %+v", r)
+	}
+	if r := DeployBuilds("netlify", deployToken, "", 10); r.Code == "" {
+		t.Fatal("a build list without a project should be refused")
+	}
+}
+
+func TestDeployLogReadsTheTailAndSaysWhenAHostHasNone(t *testing.T) {
+	useDeployHosts(t, deployHost(t))
+	r := DeployLog("vercel", deployToken, "proj", "v1", 2)
+	if r.Code != "" {
+		t.Fatalf("DeployLog: %s %s", r.Code, r.Message)
+	}
+	var log wire.DeployLog
+	if err := json.Unmarshal([]byte(r.Value), &log); err != nil {
+		t.Fatal(err)
+	}
+	if !log.Available || log.Total != 3 || len(log.Lines) != 2 || log.Lines[0] != "step two" ||
+		log.Lines[1] != "Error: missing page" {
+		t.Fatalf("log = %+v, want the last 2 of 3 lines", log)
+	}
+	r = DeployLog("netlify", deployToken, "site1", "d2", 10)
+	if r.Code != "" {
+		t.Fatalf("Netlify's log: %s %s", r.Code, r.Message)
+	}
+	log = wire.DeployLog{}
+	if err := json.Unmarshal([]byte(r.Value), &log); err != nil {
+		t.Fatal(err)
+	}
+	if log.Available || log.Lines == nil {
+		t.Fatalf("Netlify gives no logs: %+v", log)
 	}
 }

@@ -102,6 +102,32 @@ public actor SiteClient {
     /// The newest build of the site's publish branch on its deploy host (ADR 0103). Throws when the site has no host
     /// or no token for it is saved.
     public func deployStatus(_ site: Site) async throws -> DeployStatus {
+        let (host, project, token) = try await deployAccess(site)
+        let branch = site.branch
+        return try await Task.detached {
+            try CoreReply.value(DeployStatus.self, from: BridgeDeployStatus(host.rawValue, token, project, branch))
+        }.value
+    }
+
+    /// The deploy project's newest builds, every branch, newest first (ADR 0191).
+    public func deployBuilds(_ site: Site, limit: Int = 20) async throws -> [DeployBuild] {
+        let (host, project, token) = try await deployAccess(site)
+        return try await Task.detached {
+            try CoreReply.value(
+                [DeployBuild].self, from: BridgeDeployBuilds(host.rawValue, token, project, limit))
+        }.value
+    }
+
+    /// The last `tail` lines of one build's log (ADR 0191). `available` is false for a host that gives no logs.
+    public func deployLog(_ site: Site, build: String, tail: Int = 2000) async throws -> DeployLog {
+        let (host, project, token) = try await deployAccess(site)
+        return try await Task.detached {
+            try CoreReply.value(DeployLog.self, from: BridgeDeployLog(host.rawValue, token, project, build, tail))
+        }.value
+    }
+
+    /// The site's deploy host, project and token. Throws, with words for the page, when one is missing.
+    private func deployAccess(_ site: Site) async throws -> (DeployHost, String, String) {
         guard let host = site.deployHost.flatMap(DeployHost.init(rawValue:)),
             let project = site.deployProject, !project.isEmpty
         else {
@@ -116,11 +142,7 @@ public actor SiteClient {
         guard !host.needsProjectAgain(project) else {
             throw OmasivError(code: "invalid", message: "Choose this site's project again.")
         }
-        let token = credential.token
-        let branch = site.branch
-        return try await Task.detached {
-            try CoreReply.value(DeployStatus.self, from: BridgeDeployStatus(host.rawValue, token, project, branch))
-        }.value
+        return (host, project, credential.token)
     }
 
     /// Checks a deploy token with its host and returns the accounts it reads (ADR 0126). Nothing is saved.

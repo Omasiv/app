@@ -121,6 +121,64 @@ func DeployProjects(host, token, account string) *Reply {
 	return &Reply{Value: encode(out)}
 }
 
+// DeployBuilds lists a project's newest builds on host, every branch included, newest first, at most limit of them
+// (ADR 0191). The shell gives the token on each call.
+func DeployBuilds(host, token, project string, limit int) *Reply {
+	p, err := deployProvider(host, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	if project == "" {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("the site has no deploy project")})
+	}
+	if limit <= 0 {
+		limit = deployStatusBuilds
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), deployStatusTimeout)
+	defer cancel()
+	builds, err := p.Builds(ctx, token, project, limit)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := make([]wire.DeployBuild, 0, len(builds))
+	for _, b := range builds {
+		w := wire.DeployBuild{
+			ID: b.ID, Trigger: b.Trigger, Branch: b.Branch, CommitHash: b.CommitHash, Message: b.Message,
+			Stage: b.Stage, Status: b.Status, URL: b.URL,
+		}
+		if !b.Created.IsZero() {
+			w.Created = b.Created.UTC().Format(time.RFC3339)
+		}
+		out = append(out, w)
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// DeployLog returns the last tail lines of one build's log (ADR 0191). A host that gives no logs is not an error:
+// Available is false.
+func DeployLog(host, token, project, build string, tail int) *Reply {
+	p, err := deployProvider(host, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	if project == "" || build == "" {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("a build's log needs its project and build")})
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), deployStatusTimeout)
+	defer cancel()
+	lines, total, err := p.Log(ctx, token, project, build, tail)
+	if errors.Is(err, deploy.ErrLogsUnavailable) {
+		return &Reply{Value: encode(wire.DeployLog{Lines: []string{}})}
+	}
+	if err != nil {
+		return failureReply(err)
+	}
+	if lines == nil {
+		lines = []string{}
+	}
+	return &Reply{Value: encode(wire.DeployLog{Available: true, Lines: lines, Total: total})}
+}
+
 // deployProvider finds a host for a call that needs a token.
 func deployProvider(host, token string) (deploy.Provider, error) {
 	p := newDeployRegistry().Get(host)

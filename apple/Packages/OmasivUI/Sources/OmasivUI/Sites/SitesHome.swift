@@ -632,7 +632,12 @@ public struct SitesHome: View {
         case .health:
             HealthView(model: model, site: site)
         case .deploys:
-            DeploysView(model: model, site: site)
+            // The Mac and the iPad list the builds with their logs; the phone keeps the newest build (ADR 0191).
+            if layoutTarget == .mac || layoutTarget == .iPad {
+                DeployHistoryView(model: model, site: site)
+            } else {
+                DeploysView(model: model, site: site)
+            }
         case .settings:
             SiteSettingsView(model: model, site: site)
         }

@@ -195,3 +195,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0188](0188-focus-mode-centres-the-line-and-dims-the-rest.md) | Focus mode centres the line and dims the rest, as Pressroom's did | accepted | 2026-12-22 |
 | [0189](0189-a-posts-picture-goes-in-the-posts-draft.md) | A post's picture goes in the post's draft | accepted | 2026-12-22 |
 | [0190](0190-site-pages-share-the-grouped-form.md) | The site's pages share the grouped form | accepted | 2026-12-22 |
+| [0191](0191-deploys-is-the-hosts-build-history.md) | Deploys is the host's build history, with each build's log | accepted | 2026-12-22 |
