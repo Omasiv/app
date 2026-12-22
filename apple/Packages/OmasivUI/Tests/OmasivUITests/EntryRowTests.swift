@@ -16,7 +16,7 @@ struct EntryRowTests {
     ) -> EntrySummary {
         EntrySummary(
             ref: EntryRef(collection: "posts", path: path), slug: (path as NSString).lastPathComponent, title: title,
-            date: date, hasDraft: draft, draftOnly: only, pending: pending, editedAt: edited)
+            date: date, hasDraft: draft, draftOnly: only, pending: pending, editedAt: edited, fields: [])
     }
 
     @Test func aRowHasItsTitleDayAndBadge() {

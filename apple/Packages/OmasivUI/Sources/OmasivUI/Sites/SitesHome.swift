@@ -50,6 +50,8 @@ public struct SitesHome: View {
     @SceneStorage("app.tab") private var appTab = AppTab.sites
     @State private var isLandscape = false
     @State private var openPane = OpenPane()
+    /// The sidebar, folded while a post is open over a collection (ADR 0181).
+    @State private var sidebar = SidebarFold()
 
     /// The width of the whole window, which the sidebar's percentages are taken from.
     @State private var windowWidth: CGFloat = 1000
@@ -114,7 +116,7 @@ public struct SitesHome: View {
     /// The Mac: a sidebar beside the content.
     private var splitBody: some View {
         withSheets(
-            NavigationSplitView {
+            NavigationSplitView(columnVisibility: Binding(get: { sidebar.visibility }, set: { sidebar.set($0) })) {
                 VStack(spacing: 0) {
                     List(selection: $selection) {
                         if isSettingsOpen {
@@ -215,6 +217,7 @@ public struct SitesHome: View {
                     .environment(openPane)
                     .playerPill(model.player, lead: hasList ? openPane.lead : 0)
                     .environment(\.inSplitColumn, true)
+                    .environment(\.foldSidebar, FoldSidebarAction { sidebar.fold($0) })
                     .background(Palette.page.ignoresSafeArea())
             }
             .background {

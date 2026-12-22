@@ -1,0 +1,457 @@
+import OmasivKit
+import SwiftUI
+
+#if os(macOS)
+    import AppKit
+#endif
+
+/// A collection on the Mac and the iPad, as Pressroom's desktop entry list had it (ADR 0181, 0182, 0183, 0184): the
+/// collection's name and count, New Post, a filter bar, and a table with a column for each listed field. A post opens
+/// over the table, with the sidebar folded; rows can be selected and changed together. The app runs on OS 27; the
+/// packages' older floor falls back to the list.
+@available(macOS 14.4, iOS 17.4, *)
+struct EntriesTable: View {
+    let model: AppModel
+    let site: Site
+    let collection: String
+    let title: String
+
+    @State private var list: EntryList?
+    @State private var problem: String?
+    @State private var info: Collection?
+    @State private var collections: [Collection] = []
+    @State private var fields: [FieldDefinition] = []
+    @State private var filters = EntryQuery.Filters()
+    @State private var order = EntryQuery.Order(key: "title", descending: false)
+    @State private var sortOrder: [EntryColumn] = []
+    @State private var selection: Set<String> = []
+    /// The row whose checkbox was clicked last, where a shift-click range starts.
+    @State private var anchor: String?
+    @State private var open: OpenPost?
+    @State private var bulk: BulkKind?
+    @Environment(\.foldSidebar) private var foldSidebar
+
+    /// What is open over the table: a post, or a new one.
+    enum OpenPost: Hashable {
+        case post(String)
+        case new
+    }
+
+    private var view: ListView { info?.view ?? ListView(fields: [], sort: [], search: [], defaultSort: "", defaultOrder: "") }
+    private var columns: [String] { EntryQuery.columns(view: view, fields: fields) }
+    private var rows: [EntrySummary] { list?.entries ?? [] }
+    private var shown: [EntryTableRow] {
+        EntryQuery.apply(rows, filters: filters, order: order, search: view.search).map(EntryTableRow.init)
+    }
+
+    var body: some View {
+        let shown = shown
+        VStack(spacing: 0) {
+            table(shown)
+                .overlay { empty(shown) }
+                // Floats over the table, so nothing moves when rows are selected.
+                .overlay(alignment: .bottom) {
+                    if !selection.isEmpty {
+                        selectionPill(shown).padding(.bottom, 12).transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(.snappy(duration: 0.2), value: selection.isEmpty)
+            statusLine(shown)
+        }
+        .background(Palette.page.ignoresSafeArea())
+        .navigationTitle(title)
+        #if os(macOS)
+            .navigationSubtitle(list.map { Self.count($0.entries.count) } ?? "")
+        #endif
+        .searchable(text: $filters.text, prompt: "Filter posts")
+        .toolbar {
+            // The filter and, while one is on, its clear button, grouped in one capsule by the system.
+            ToolbarItemGroup(placement: .primaryAction) {
+                EntryFilterMenu(filters: $filters, rows: rows, fields: fields, columns: columns)
+                if EntryFilterMenu.isFiltered(filters) {
+                    Button {
+                        filters = EntryQuery.Filters(text: filters.text)
+                    } label: {
+                        Label("Clear Filters", systemImage: "xmark")
+                    }
+                    .help("Clear Filters")
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    open = .new
+                } label: {
+                    Label("New Post", systemImage: "plus")
+                        .labelStyle(.titleAndIcon)
+                        .padding(.horizontal, 8)
+                }
+                .prominentActionStyle()
+                .keyboardShortcut("n")
+                .help("New Post (⌘N)")
+            }
+        }
+        .navigationDestination(item: $open) { opened in
+            switch opened {
+            case .post(let path):
+                SitePostView(model: model, siteID: site.id.uuidString, path: path, address: "").id(path)
+            case .new:
+                SitePostView(model: model, siteID: site.id.uuidString, path: "", address: "", collection: collection)
+            }
+        }
+        // The text gets the window while a post is open (ADR 0181); back at the table the sidebar is as it was.
+        .onChange(of: open) { _, now in
+            foldSidebar(now != nil)
+            if now == nil { Task { await load() } }
+        }
+        .onDisappear { if open != nil { foldSidebar(false) } }
+        .onChange(of: filters) { selection = [] }
+        .sheet(item: $bulk) { kind in
+            BulkSheet(
+                kind: kind, refs: selectedRefs, fields: fields,
+                collections: collections.filter { $0.name != collection }
+            ) { action in
+                try await model.client.bulkEntries(site, action: action, refs: selectedRefs, author: author)
+            } onDone: {
+                selection = []
+                Task { await load() }
+            }
+        }
+        .task { await load() }
+    }
+
+    // MARK: The table
+
+    private func table(_ shown: [EntryTableRow]) -> some View {
+        Table(of: EntryTableRow.self, sortOrder: $sortOrder) {
+            TableColumn("") { row in
+                checkbox(row, shown: shown)
+            }
+            .width(28)
+            TableColumn("Title", sortUsing: EntryColumn(key: "title")) { row in
+                opens(row) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.entry.title.trimmed.isEmpty ? row.entry.slug : row.entry.title)
+                            .fontWeight(.semibold).foregroundStyle(Palette.text).lineLimit(1)
+                        Text(EntryQuery.fileName(row.entry)).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                    }
+                    .padding(.vertical, 3)
+                }
+            }
+            .width(min: 180, ideal: 320)
+            TableColumn("State", sortUsing: EntryColumn(key: "state")) { row in
+                opens(row) { EntryBadge(badge: EntryRow(row.entry).badge) }
+            }
+            .width(min: 64, ideal: 80, max: 110)
+            TableColumnForEach(columns, id: \.self) { name in
+                TableColumn(EntryQuery.heading(name, fields: fields), sortUsing: EntryColumn(key: name)) { row in
+                    opens(row) {
+                        if name == "date" {
+                            Text(EntryRow(row.entry).day).foregroundStyle(Palette.muted)
+                        } else {
+                            Text(EntryQuery.cell(row.entry, name)).foregroundStyle(Palette.text).lineLimit(1)
+                        }
+                    }
+                }
+                .width(min: 72, ideal: name == "date" ? 96 : 140)
+            }
+            TableColumn("Saved", sortUsing: EntryColumn(key: "saved")) { row in
+                opens(row) {
+                    if let at = EntryRow.date(row.entry.editedAt) {
+                        Text(at, format: .relative(presentation: .named)).foregroundStyle(Palette.muted)
+                    }
+                }
+            }
+            .width(min: 72, ideal: 110, max: 160)
+        } rows: {
+            ForEach(shown) { TableRow($0) }
+        }
+        .scrollContentBackground(.hidden)
+        #if os(macOS)
+            .onExitCommand { selection = [] }
+        #endif
+        .onChange(of: sortOrder) { old, new in
+            guard let first = new.first else { return }
+            guard EntryQuery.isSortable(first.key, view: view) else {
+                sortOrder = old
+                return
+            }
+            order = EntryColumn.order(first, startingNew: old.first?.key != first.key)
+            if old.first?.key != first.key, order.descending != (first.order == .reverse) {
+                // A new column starts in its natural order: newest first for times, A to Z for the rest.
+                sortOrder = [EntryColumn(key: first.key, order: order.descending ? .reverse : .forward)]
+            }
+        }
+    }
+
+    /// A cell that opens its post on a click, as Pressroom's rows did; the whole cell is the target.
+    private func opens(_ row: EntryTableRow, @ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { open = .post(row.id) }
+            .contextMenu {
+                Button("Open") { open = .post(row.id) }
+                Button(selection.contains(row.id) ? "Deselect" : "Select") { toggle(row.id) }
+            }
+    }
+
+    /// The row's checkbox. Shift-click selects every row from the one clicked last, as in Pressroom.
+    private func checkbox(_ row: EntryTableRow, shown: [EntryTableRow]) -> some View {
+        let on = selection.contains(row.id)
+        return Button {
+            if Self.isShiftDown, let anchor, let from = shown.firstIndex(where: { $0.id == anchor }),
+                let to = shown.firstIndex(where: { $0.id == row.id })
+            {
+                let range = shown[min(from, to)...max(from, to)].map(\.id)
+                if selection.contains(anchor) { selection.formUnion(range) } else { selection.subtract(range) }
+            } else {
+                toggle(row.id)
+            }
+            anchor = row.id
+        } label: {
+            Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(on ? Palette.accent : Palette.muted)
+                .imageScale(.large)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Select \(row.entry.title)")
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func toggle(_ id: String) {
+        if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+    }
+
+    private static var isShiftDown: Bool {
+        #if os(macOS)
+            NSEvent.modifierFlags.contains(.shift)
+        #else
+            false
+        #endif
+    }
+
+    @ViewBuilder
+    private func empty(_ shown: [EntryTableRow]) -> some View {
+        if let problem, list == nil {
+            ContentUnavailableView(
+                "The posts can't be listed", systemImage: "exclamationmark.triangle", description: Text(problem))
+        } else if list == nil {
+            ProgressView()
+        } else if rows.isEmpty {
+            ContentUnavailableView {
+                Label("No posts yet", systemImage: "doc.text")
+            } description: {
+                Text("Posts in \(title) show here.")
+            } actions: {
+                Button("New Post") { open = .new }.prominentPillStyle()
+            }
+        } else if shown.isEmpty {
+            ContentUnavailableView {
+                Label("No posts match", systemImage: "line.3.horizontal.decrease")
+            } actions: {
+                Button("Clear Filters") { filters = EntryQuery.Filters() }.pillStyle()
+            }
+        }
+    }
+
+    /// "Sorted by date · content/posts" and how many of the posts are shown, under the table.
+    private func statusLine(_ shown: [EntryTableRow]) -> some View {
+        HStack(spacing: 6) {
+            let filtered = EntryQuery.summary(filters, fields: fields)
+            if filtered.isEmpty {
+                Text("Sorted by \(sortName.lowercased()) · ").foregroundStyle(Palette.muted)
+                    + Text(info?.path ?? "").font(.footnote.monospaced()).foregroundStyle(Palette.muted)
+            } else {
+                Text(filtered).foregroundStyle(Palette.text).lineLimit(1)
+                Button("Clear") { filters = EntryQuery.Filters(text: filters.text) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Palette.accent)
+            }
+            Spacer()
+            if let list {
+                if list.truncated {
+                    Text("Showing the newest \(list.entries.count)").foregroundStyle(Palette.muted)
+                }
+                Text("\(shown.count) of \(list.entries.count)").foregroundStyle(Palette.muted).monospacedDigit()
+            }
+        }
+        .font(.footnote)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+    }
+
+    private var sortName: String {
+        switch order.key {
+        case "title", "state", "date", "saved": return order.key.capitalized
+        default: return EntryQuery.heading(order.key, fields: fields)
+        }
+    }
+
+    // MARK: Selection
+
+    /// The floating pill at the foot of the table while rows are selected, with what can be done to them.
+    private func selectionPill(_ shown: [EntryTableRow]) -> some View {
+        HStack(spacing: 6) {
+            Text("\(selection.count) selected")
+                .fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                .padding(.leading, 10).padding(.trailing, 4)
+            if selection.count < shown.count {
+                Button("Select All") { selection = Set(shown.map(\.id)) }
+            }
+            bulkButtons
+            Button {
+                selection = []
+            } label: {
+                Label("Clear Selection", systemImage: "xmark").labelStyle(.iconOnly)
+            }
+            .help("Clear Selection (Esc)")
+        }
+        // One glass capsule; the buttons in it are plain, as `PillSegments`' segments are, not pills on the glass.
+        .buttonStyle(InCapsuleButtonStyle())
+        .padding(4)
+        .modifier(GlassCapsule())
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+    }
+
+    @ViewBuilder
+    private var bulkButtons: some View {
+        Button("Tag…") { bulk = .tag }
+            .disabled(!fields.contains { $0.type == "list" })
+        Button("Set Field…") { bulk = .set }
+            .disabled(BulkSheet.settable(fields).isEmpty)
+        Button("Move…") { bulk = .move }
+            .disabled(collections.count < 2)
+        Button("Delete…", role: .destructive) { bulk = .delete }
+    }
+
+    private var selectedRefs: [EntryRef] {
+        rows.filter { selection.contains($0.ref.path) }.map(\.ref)
+    }
+
+    // MARK: Loading
+
+    private func load() async {
+        do {
+            async let entries = model.client.entries(site, collection: collection)
+            async let all = model.client.collections(site)
+            async let definitions = model.client.definitions(site)
+            let (loaded, cs, defs) = try await (entries, all, definitions)
+            let first = info == nil
+            list = loaded
+            collections = cs
+            info = cs.first { $0.name == collection }
+            fields = defs.first { $0.name == collection }?.fields ?? []
+            problem = nil
+            if first {
+                order = EntryQuery.opening(view: view)
+                sortOrder = [EntryColumn(key: order.key, order: order.descending ? .reverse : .forward)]
+            }
+            selection = selection.intersection(loaded.entries.map(\.ref.path))
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+
+    private var author: (name: String, email: String) { SitePostView.author(of: site, in: model) }
+
+    static func count(_ n: Int) -> String { n == 1 ? "1 post" : "\(n) posts" }
+}
+
+/// A button inside a glass capsule: its words alone, with the soft highlight `PillSegments` gives its selected segment
+/// while it is pressed or under the pointer. A destructive one is red.
+private struct InCapsuleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Chrome(configuration: configuration)
+    }
+
+    private struct Chrome: View {
+        let configuration: Configuration
+        @State private var isHovered = false
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .fontWeight(.semibold)
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(configuration.role == .destructive ? Palette.red : Palette.text)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background {
+                    Capsule().fill(Palette.text.opacity(configuration.isPressed ? 0.2 : isHovered ? 0.12 : 0))
+                }
+                .contentShape(Capsule())
+                .opacity(isEnabled ? 1 : 0.4)
+                .onHover { isHovered = $0 }
+        }
+    }
+}
+
+/// A table row: one post, known by its path.
+struct EntryTableRow: Identifiable {
+    let entry: EntrySummary
+    var id: String { entry.ref.path }
+}
+
+/// A sortable column of the table. The table only reports which column and which way; `EntryQuery` does the sorting.
+struct EntryColumn: SortComparator, Hashable {
+    let key: String
+    var order: SortOrder = .forward
+
+    func compare(_ a: EntryTableRow, _ b: EntryTableRow) -> ComparisonResult { .orderedSame }
+
+    /// The table's order for a header click. A column newly chosen starts in its natural order: newest first for times,
+    /// A to Z for the rest; clicking it again turns it round.
+    static func order(_ column: EntryColumn, startingNew: Bool) -> EntryQuery.Order {
+        let isTime = ["date", "saved"].contains(column.key)
+        if startingNew { return EntryQuery.Order(key: column.key, descending: isTime) }
+        return EntryQuery.Order(key: column.key, descending: column.order == .reverse)
+    }
+}
+
+/// A post's state as a small capsule: Draft, New or Deleting. A published post has none.
+struct EntryBadge: View {
+    let badge: EntryRow.Badge?
+
+    var body: some View {
+        if let badge {
+            Text(badge.rawValue)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background((badge == .deleting ? Palette.red : Palette.accent).opacity(0.2), in: Capsule())
+        }
+    }
+}
+
+/// Folds the split view's sidebar while a post is open over a collection (ADR 0181); false puts it back as it was.
+struct FoldSidebarAction {
+    let fold: (Bool) -> Void
+    func callAsFunction(_ folded: Bool) { fold(folded) }
+}
+
+extension EnvironmentValues {
+    @Entry var foldSidebar = FoldSidebarAction { _ in }
+}
+
+/// The split view's sidebar as a post opens and closes: folded while it is open, then as the person had it.
+struct SidebarFold: Equatable {
+    private(set) var visibility: NavigationSplitViewVisibility = .automatic
+    private var before: NavigationSplitViewVisibility?
+
+    /// The person showed or hid the sidebar. While folded for a post, that lasts only for the visit.
+    mutating func set(_ visibility: NavigationSplitViewVisibility) { self.visibility = visibility }
+
+    mutating func fold(_ folded: Bool) {
+        if folded {
+            if before == nil { before = visibility }
+            visibility = .detailOnly
+        } else if let before {
+            visibility = before
+            self.before = nil
+        }
+    }
+}

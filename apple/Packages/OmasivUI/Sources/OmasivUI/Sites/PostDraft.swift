@@ -107,6 +107,13 @@ final class PostDraft {
     let entry: Entry
     let fields: [FieldDefinition]
     private(set) var state = State.saved
+    /// The post's file; empty for a new post until its first save makes it (ADR 0184).
+    private(set) var path: String
+    /// A new post that is not made yet.
+    var isNew: Bool { path.isEmpty }
+    /// A new post can be made: it has a title to name its file, or its collection names files without one. A
+    /// collection with no title field leaves the naming to the core.
+    var canCreate: Bool { !needsSlug || title == nil || !Self.slug(title ?? "").isEmpty }
     /// When the last save went in, for the status line.
     private(set) var savedAt: Date?
     /// The title field's value; nil when the collection has no title field.
@@ -126,15 +133,25 @@ final class PostDraft {
     private var changed: [String: Any] = [:]
     private var removed: Set<String> = []
     private var pending: Task<Void, Never>?
-    private let save: (_ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
+    private let save: (_ path: String, _ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
+    private let create: ((_ slug: String, _ fieldsJSON: String, _ body: String) async throws -> Saved)?
+    private let needsSlug: Bool
 
+    /// - Parameters:
+    ///   - save: saves a change to the post's file.
+    ///   - create: makes a new post's file on its first save; nil for a post that has one (ADR 0184).
+    ///   - needsSlug: whether the collection names a new post's file from its slug.
     init(
-        entry: Entry, fields: [FieldDefinition],
-        save: @escaping (_ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
+        entry: Entry, fields: [FieldDefinition], needsSlug: Bool = true,
+        create: ((_ slug: String, _ fieldsJSON: String, _ body: String) async throws -> Saved)? = nil,
+        save: @escaping (_ path: String, _ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
     ) {
         self.entry = entry
         self.fields = fields
         self.save = save
+        self.create = create
+        self.needsSlug = needsSlug
+        path = entry.ref.path
         let values =
             (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
         self.values = values
@@ -189,6 +206,7 @@ final class PostDraft {
     private func saveNow() async {
         if case .refused = state { return }
         if isSaving { return schedule() }
+        if isNew { return await createNow() }
         var fields = changed
         if let title, title != savedTitle { fields["title"] = title }
         let newBody = text != savedBody ? text : nil
@@ -208,18 +226,66 @@ final class PostDraft {
         state = .saving
         defer { isSaving = false }
         do {
-            let saved = try await save(base, fields.isEmpty ? "" : json, deleteJSON, newBody)
+            let saved = try await save(path, base, fields.isEmpty ? "" : json, deleteJSON, newBody)
             if !saved.rev.isEmpty { base = saved.rev }
             if let title = fields["title"] as? String { savedTitle = title }
             if let newBody { savedBody = newBody }
             savedAt = Date()
             state = .saved
         } catch {
-            state = .refused(
-                (error as? OmasivError)?.code == "entryConflict"
-                    ? "This post changed elsewhere since it was opened. Open it again to keep editing."
-                    : AppModel.describe(error))
+            refuse(error)
         }
+    }
+
+    /// Makes a new post's file with everything typed so far, once it can be named. Until then nothing is written.
+    private func createNow() async {
+        guard let create, canCreate else { return }
+        var fields = values
+        if let title { fields["title"] = title }
+        guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) else { return }
+        let body = text
+        let sentTitle = title
+        changed = [:]
+        removed = []
+        isSaving = true
+        state = .saving
+        defer { isSaving = false }
+        do {
+            let saved = try await create(Self.slug(title ?? ""), String(decoding: data, as: UTF8.self), body)
+            path = saved.path
+            base = saved.rev
+            savedTitle = sentTitle
+            savedBody = body
+            savedAt = Date()
+            state = .saved
+            // What was typed while it was made goes in with the next save.
+            if title != sentTitle || text != body { schedule() }
+        } catch {
+            refuse(error)
+        }
+    }
+
+    private func refuse(_ error: Error) {
+        state = .refused(
+            (error as? OmasivError)?.code == "entryConflict"
+                ? "This post changed elsewhere since it was opened. Open it again to keep editing."
+                : AppModel.describe(error))
+    }
+
+    /// A file name from a title, as Pressroom's `slugOf` made it: accents dropped, lowercase, every other run of
+    /// characters one dash, no dashes at the ends (ADR 0184).
+    static func slug(_ title: String) -> String {
+        let plain = title.decomposedStringWithCompatibilityMapping.unicodeScalars
+            .filter { !$0.properties.isDiacritic && $0.properties.generalCategory != .nonspacingMark }
+        var out = ""
+        for c in String(String.UnicodeScalarView(plain)).lowercased() {
+            if c.isASCII, c.isLetter || c.isNumber || c == "_" || c == "-" {
+                out.append(c)
+            } else if !out.hasSuffix("-") {
+                out.append("-")
+            }
+        }
+        return out.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
 
 }

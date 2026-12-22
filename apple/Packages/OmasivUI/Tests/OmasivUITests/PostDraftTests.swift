@@ -47,11 +47,11 @@ struct PostDraftTests {
             ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", fieldsJSON: #"{"title":"Owning"}"#,
             keys: ["title"], body: "Hello.", format: "md", source: "published", base: "b0", readOnly: false,
             readOnlyReason: "", pending: "")
-        return PostDraft(entry: entry, fields: [FieldDefinition(name: "title", type: "string")]) { base, fields, gone, body in
+        return PostDraft(entry: entry, fields: [FieldDefinition(name: "title", type: "string")]) { _, base, fields, gone, body in
             if calls.refuse { throw OmasivError(code: "entryConflict", message: "changed") }
             calls.removed.append(gone)
             calls.all.append((base, fields, body))
-            return Saved(draft: "d", rev: "b\(calls.all.count)", changed: true)
+            return Saved(draft: "d", rev: "b\(calls.all.count)", changed: true, path: "")
         }
     }
 
@@ -93,5 +93,44 @@ struct PostDraftTests {
         post.text = "More."
         await post.flush()
         #expect(calls.all.isEmpty)
+    }
+
+    @Test func aNewPostIsMadeOnceItHasATitleThenSaved() async {
+        let calls = Calls()
+        var made: [(slug: String, fields: String, body: String)] = []
+        var savedPaths: [String] = []
+        let blank = Entry(
+            ref: EntryRef(collection: "posts", path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "", format: "md",
+            source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "")
+        let post = PostDraft(
+            entry: blank, fields: [FieldDefinition(name: "title", type: "string")],
+            create: { slug, fields, body in
+                made.append((slug, fields, body))
+                return Saved(draft: "d", rev: "r1", changed: true, path: "content/posts/\(slug).md")
+            },
+            save: { path, base, fields, _, body in
+                savedPaths.append(path)
+                calls.all.append((base, fields, body))
+                return Saved(draft: "d", rev: "r2", changed: true, path: "")
+            })
+        #expect(post.isNew && !post.canCreate)
+        post.text = "Words first."
+        await post.flush()
+        #expect(made.isEmpty && post.state == .unsaved)
+        post.title = "Café Notes!"
+        await post.flush()
+        #expect(made.count == 1 && made[0].slug == "cafe-notes" && made[0].body == "Words first.")
+        #expect(made[0].fields == #"{"title":"Café Notes!"}"#)
+        #expect(!post.isNew && post.path == "content/posts/cafe-notes.md" && post.state == .saved)
+        post.text = "Words first. More."
+        await post.flush()
+        #expect(savedPaths == ["content/posts/cafe-notes.md"] && calls.all[0].base == "r1")
+    }
+
+    @Test func slugsAreMadeAsPressroomMadeThem() {
+        #expect(PostDraft.slug("  Hello, World  ") == "hello-world")
+        #expect(PostDraft.slug("Ünïcode & more") == "unicode-more")
+        #expect(PostDraft.slug("keep_under-score") == "keep_under-score")
+        #expect(PostDraft.slug("!!!").isEmpty)
     }
 }

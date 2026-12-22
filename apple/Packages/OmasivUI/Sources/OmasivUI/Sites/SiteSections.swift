@@ -3,7 +3,7 @@ import OmasivSync
 import SwiftUI
 
 /// One collection's posts: searched, sorted, filtered, and opened to read (ADR 0043, 0178). The Mac and the iPad show the
-/// open post beside the list, as the Library does; elsewhere it is pushed.
+/// collection as a table with the post opening over it (ADR 0181, 0182); elsewhere it is this list, and a post is pushed.
 struct EntriesView: View {
     let model: AppModel
     let site: Site
@@ -26,23 +26,16 @@ struct EntriesView: View {
         get { openPost?.wrappedValue ?? ownOpen }
         nonmutating set { if let openPost { openPost.wrappedValue = newValue } else { ownOpen = newValue } }
     }
-    @State private var size = CGSize.zero
     @FocusState private var isSearching: Bool
     @Environment(\.layoutTarget) private var layoutTarget
     /// Beside a panel on the open Duo: the title and search are in the page, and a post opens in its place.
     @Environment(\.isBesidePanel) private var isBesidePanel
 
-    private var shape: LayoutShape {
-        [.mac, .iPad].contains(layoutTarget) ? LibraryLayouts.shape(target: layoutTarget, size: size) : .single
-    }
-    private var isSplit: Bool {
-        if case .split = shape { return true }
-        return false
-    }
-
     var body: some View {
         if isBesidePanel {
             besidePanel
+        } else if [.mac, .iPad].contains(layoutTarget), #available(macOS 14.4, iOS 17.4, *) {
+            EntriesTable(model: model, site: site, collection: collection, title: title)
         } else {
             alone
         }
@@ -64,24 +57,11 @@ struct EntriesView: View {
         .task(id: words) { await search() }
     }
 
+    /// The phone's list; a post is pushed over it.
     private var alone: some View {
-        AdaptiveScreen(shape: shape, gap: 0) {
-            entries
-        } secondary: {
-            if isSplit {
-                if let open {
-                    post(open)
-                } else {
-                    ContentUnavailableView(
-                        "Choose a post", systemImage: "doc.text", description: Text("The one you open shows here."))
-                }
-            }
-        }
-        .background {
-            GeometryReader { proxy in Color.clear.task(id: proxy.size) { size = proxy.size } }
-        }
+        entries
         .navigationTitle(title)
-        .navigationDestination(item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })) {
+        .navigationDestination(item: Binding(get: { open }, set: { open = $0 })) {
             post($0)
         }
         .searchable(text: $words, prompt: "Search \(title)")
@@ -139,14 +119,7 @@ struct EntriesView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(row.title).fontWeight(.semibold).foregroundStyle(Palette.text).lineLimit(2)
-                    if let badge = row.badge {
-                        Text(badge.rawValue)
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(
-                                (badge == .deleting ? Palette.red : Palette.accent).opacity(0.2), in: Capsule())
-                    }
+                    EntryBadge(badge: row.badge)
                     Spacer(minLength: 0)
                     Text(row.day).font(.footnote).foregroundStyle(Palette.muted).fixedSize()
                 }
@@ -158,8 +131,7 @@ struct EntriesView: View {
         }
         .buttonStyle(.plain)
         .listRowInsets(PaneRow.insets())
-        .listRowBackground(isSplit && open == row.id ? Palette.accent.opacity(0.22) : Color.clear)
-        .accessibilityAddTraits(isSplit && open == row.id ? .isSelected : [])
+        .listRowBackground(Color.clear)
     }
 
     private var sortMenu: some View {

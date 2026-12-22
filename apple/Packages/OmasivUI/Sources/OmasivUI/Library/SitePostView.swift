@@ -7,8 +7,11 @@ import SwiftUI
 struct SitePostView: View {
     let model: AppModel
     let siteID: String
+    /// The post's file; empty for a new post of `collection` (ADR 0184).
     let path: String
     let address: String
+    /// The collection a new post goes in.
+    var collection = ""
 
     @State private var entry: Entry?
     @State private var draft: PostDraft?
@@ -93,6 +96,7 @@ struct SitePostView: View {
             problem = "Its site is no longer on this device."
             return
         }
+        if path.isEmpty { return await startNew(site) }
         do {
             let entry = try await model.client.entry(site, path: path)
             self.entry = entry
@@ -100,14 +104,37 @@ struct SitePostView: View {
             let fields = (try? await model.client.definitions(site))?.first { $0.name == entry.ref.collection }?.fields ?? []
             let author = author(of: site)
             let client = model.client
-            draft = PostDraft(entry: entry, fields: fields) { base, fieldsJSON, deleteJSON, body in
+            draft = PostDraft(entry: entry, fields: fields) { path, base, fieldsJSON, deleteJSON, body in
                 try await client.saveEntry(
-                    site, collection: entry.ref.collection, path: entry.ref.path, base: base, fieldsJSON: fieldsJSON,
+                    site, collection: entry.ref.collection, path: path, base: base, fieldsJSON: fieldsJSON,
                     deleteJSON: deleteJSON, body: body, author: author)
             }
         } catch {
             problem = AppModel.describe(error)
         }
+    }
+
+    /// A blank post of the collection, made on its first save (ADR 0184).
+    private func startNew(_ site: Site) async {
+        let fields = (try? await model.client.definitions(site))?.first { $0.name == collection }?.fields ?? []
+        let blank = Entry(
+            ref: EntryRef(collection: collection, path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "",
+            format: "yaml-frontmatter", source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "")
+        let author = author(of: site)
+        let client = model.client
+        let collection = collection
+        entry = blank
+        draft = PostDraft(
+            entry: blank, fields: fields,
+            create: { slug, fieldsJSON, body in
+                try await client.newEntry(
+                    site, collection: collection, slug: slug, fieldsJSON: fieldsJSON, body: body, author: author)
+            },
+            save: { path, base, fieldsJSON, deleteJSON, body in
+                try await client.saveEntry(
+                    site, collection: collection, path: path, base: base, fieldsJSON: fieldsJSON,
+                    deleteJSON: deleteJSON, body: body, author: author)
+            })
     }
 
     /// The title field, above the text as a note's is (ADR 0179).
@@ -132,7 +159,8 @@ struct SitePostView: View {
     private func status(_ draft: PostDraft) -> some View {
         Group {
             switch draft.state {
-            case .unsaved: Text("Not saved yet")
+            case .unsaved:
+                Text(draft.isNew && !draft.canCreate ? "Give the post a title to save it" : "Not saved yet")
             case .saving: Text("Saving…")
             case .saved:
                 if let at = draft.savedAt {
@@ -151,7 +179,10 @@ struct SitePostView: View {
     }
 
     /// Who a change is by: the site's account's author, else its username (ADR 0179).
-    private func author(of site: Site) -> (name: String, email: String) {
+    private func author(of site: Site) -> (name: String, email: String) { Self.author(of: site, in: model) }
+
+    /// Who a change to a site is by: its account's author, else its username (ADR 0179).
+    static func author(of site: Site, in model: AppModel) -> (name: String, email: String) {
         let account = model.accounts.first { $0.id == site.accountID }
         let name = account?.authorName.trimmed ?? ""
         return (name.isEmpty ? (account?.username ?? "") : name, account?.authorEmail.trimmed ?? "")
