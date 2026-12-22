@@ -27,7 +27,7 @@ struct SiteOpenWebSettings: View {
                 Text("Cross-post")
             } footer: {
                 Text(
-                    "Where the site's entries are announced. The accounts are in Settings. Posting when you publish comes next; for now the settings are kept."
+                    "Where the site's posts are announced, from the accounts in Settings. Publishing a post offers to send it; its Posted view shows where it went."
                 )
             }
             .listRowBackground(Palette.sunk)
