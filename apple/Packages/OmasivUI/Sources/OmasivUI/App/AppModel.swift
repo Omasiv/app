@@ -18,9 +18,11 @@ public final class AppModel {
     public private(set) var deployTokens: [SyncedDeployToken] = []
     /// The accounts on the services a site can use (ADR 0128).
     public private(set) var services: [SyncedServiceAccount] = []
-    /// Posts whose Standard.site record is waiting after a publish, by site and path, with why (ADR 0207). Kept for the
-    /// session: the post's Standard.site card says so, and writes it again.
-    var recordsWaiting: [String: String] = [:]
+    /// Posts whose Standard.site record is waiting after a publish, by site and path, with why (ADR 0207). Kept on
+    /// this device across restarts (ADR 0209): the post's Standard.site card says so, and writes it again.
+    var recordsWaiting: [String: String] = [:] {
+        didSet { if loaded { writeRecordsWaiting() } }
+    }
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
     var repositories: [AccountRepository: RepositoryStatus] = [:]
     /// Where the user last chose to keep them, on this device or another.
@@ -226,6 +228,7 @@ public final class AppModel {
     /// build is brought over the first time, if it exists.
     public func load() async {
         loggedActivity = (try? activityLog.load()) ?? []
+        recordsWaiting = readRecordsWaiting()
         loadICloudSetting()
         // With sync on, the sign-ins move after the first merge (see shareSignIns).
         if !iCloudSync { try? await credentials.setSynchronizable(false) }
@@ -960,6 +963,33 @@ public final class AppModel {
     private var localFile: URL {
         dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(
             "device-state.json")
+    }
+
+    /// This device's waiting Standard.site records. Not in device-state.json, which iCloud syncs: a record waits on
+    /// the device that published it.
+    private var recordsWaitingFile: URL {
+        dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true).appendingPathComponent(
+            "records-waiting.json")
+    }
+
+    private func readRecordsWaiting() -> [String: String] {
+        guard let data = try? Data(contentsOf: recordsWaitingFile) else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }
+
+    private func writeRecordsWaiting() {
+        let file = recordsWaitingFile
+        do {
+            if recordsWaiting.isEmpty {
+                if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+                return
+            }
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(recordsWaiting).write(to: file, options: .atomic)
+        } catch {
+            problem = Self.describe(error)
+        }
     }
 
     private func readLocal() throws -> DeviceState? {

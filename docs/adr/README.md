@@ -213,3 +213,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0206](0206-standard-site-settings.md) | Standard.site on the Open web page | accepted | 2026-12-22 |
 | [0207](0207-standard-site-records-on-publish.md) | Posts recorded on Standard.site when they are published | accepted | 2026-12-22 |
 | [0208](0208-no-save-history-setting.md) | No "how saves are kept" setting | accepted | 2026-12-22 |
+| [0209](0209-waiting-records-kept-on-device.md) | Waiting Standard.site records are kept on the device across restarts | accepted | 2026-12-22 |
