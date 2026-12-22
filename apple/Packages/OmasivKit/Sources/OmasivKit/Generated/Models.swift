@@ -175,6 +175,44 @@ public struct BuildMarkerStatus: Codable, Equatable, Sendable {
     }
 }
 
+public struct CrossPostPreview: Codable, Equatable, Sendable {
+    public let dest: String
+    public let mode: String
+    public let text: String
+    public let count: Int64
+    public let limit: Int64
+    public let link: String
+    public let images: Int64
+    public let whole: Bool
+    public let draft: Bool
+    public let posted: String
+    public let warnings: [String]
+
+    public init(dest: String, mode: String, text: String, count: Int64, limit: Int64, link: String, images: Int64, whole: Bool, draft: Bool, posted: String, warnings: [String]) {
+        self.dest = dest
+        self.mode = mode
+        self.text = text
+        self.count = count
+        self.limit = limit
+        self.link = link
+        self.images = images
+        self.whole = whole
+        self.draft = draft
+        self.posted = posted
+        self.warnings = warnings
+    }
+}
+
+public struct CrossPostCount: Codable, Equatable, Sendable {
+    public let count: Int64
+    public let limit: Int64
+
+    public init(count: Int64, limit: Int64) {
+        self.count = count
+        self.limit = limit
+    }
+}
+
 public struct DeployStatus: Codable, Equatable, Sendable {
     public let host: String
     public let known: Bool

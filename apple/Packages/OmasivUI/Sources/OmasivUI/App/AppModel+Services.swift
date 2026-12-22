@@ -11,6 +11,39 @@ extension AppModel {
         return try? await credentials.load(key: service.secretKey(account.id))
     }
 
+    /// Keeps the Bluesky tokens a post refreshed, so the account stays signed in. The session's end is kept.
+    func keepBlueskySession(_ account: SyncedServiceAccount, metadata: String, credentials: String) async {
+        guard !metadata.isEmpty, !credentials.isEmpty, let old = await serviceSecret(account) else { return }
+        try? await self.credentials.save(
+            GitCredential(provider: old.provider, username: metadata, token: credentials, expiresAt: old.expiresAt),
+            key: Service.bluesky.secretKey(account.id))
+    }
+
+    /// Each cross-post destination's status for a site, in the form's terms (ADR 0197).
+    func crossPostStatuses(_ site: Site) async throws -> [CrossPostDestination: CrossPostStatus] {
+        let client = client
+        async let b = client.blueskyStatus(site)
+        async let f = client.fediverseStatus(site)
+        async let m = client.micropubStatus(site)
+        async let v = client.devtoStatus(site)
+        let (bs, fs, ms, vs) = try await (b, f, m, v)
+        return [
+            .bluesky: CrossPostStatus(
+                on: bs.on, problem: bs.problem, settings: .init(bs.settings), suggestion: .init(bs.suggestion)),
+            .fediverse: CrossPostStatus(
+                on: fs.on, problem: fs.problem, settings: .init(fs.settings), suggestion: .init(fs.suggestion)),
+            .micropub: CrossPostStatus(
+                on: ms.on, problem: ms.problem, settings: .init(ms.settings), suggestion: .init(ms.suggestion)),
+            .devto: CrossPostStatus(
+                on: vs.on, problem: vs.problem, settings: .init(vs.settings), suggestion: .init(vs.suggestion)),
+        ]
+    }
+
+    /// The account on this device that a destination's settings name, when there is one.
+    func crossPostAccount(_ d: CrossPostDestination, identity: String) -> SyncedServiceAccount? {
+        services.first { $0.service == d.service.rawValue && !$0.removed && CrossPostForm.names($0, identity, for: d) }
+    }
+
     // MARK: - Micropub and dev.to
 
     /// Checks a token with its endpoint and keeps it. The same endpoint added again replaces the saved token.

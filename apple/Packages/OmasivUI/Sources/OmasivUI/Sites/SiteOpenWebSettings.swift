@@ -100,22 +100,7 @@ struct SiteOpenWebSettings: View {
 
     private func load() async {
         do {
-            let client = model.client
-            async let b = client.blueskyStatus(site)
-            async let f = client.fediverseStatus(site)
-            async let m = client.micropubStatus(site)
-            async let v = client.devtoStatus(site)
-            let (bs, fs, ms, vs) = try await (b, f, m, v)
-            statuses = [
-                .bluesky: CrossPostStatus(
-                    on: bs.on, problem: bs.problem, settings: .init(bs.settings), suggestion: .init(bs.suggestion)),
-                .fediverse: CrossPostStatus(
-                    on: fs.on, problem: fs.problem, settings: .init(fs.settings), suggestion: .init(fs.suggestion)),
-                .micropub: CrossPostStatus(
-                    on: ms.on, problem: ms.problem, settings: .init(ms.settings), suggestion: .init(ms.suggestion)),
-                .devto: CrossPostStatus(
-                    on: vs.on, problem: vs.problem, settings: .init(vs.settings), suggestion: .init(vs.suggestion)),
-            ]
+            statuses = try await model.crossPostStatuses(site)
             loaded = true
             problem = nil
         } catch {

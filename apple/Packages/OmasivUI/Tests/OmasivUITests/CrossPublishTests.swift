@@ -1,0 +1,65 @@
+import Foundation
+import OmasivKit
+import Testing
+
+@testable import OmasivUI
+
+struct CrossPublishTests {
+    private func preview(
+        _ dest: String, mode: String = "auto", text: String = "Hello https://x.example/a/", count: Int64 = 26,
+        limit: Int64 = 300, posted: String = "", whole: Bool = false
+    ) -> CrossPostPreview {
+        CrossPostPreview(
+            dest: dest, mode: mode, text: text, count: count, limit: limit, link: "https://x.example/a/", images: 0,
+            whole: whole, draft: false, posted: posted, warnings: [])
+    }
+
+    @Test func automaticRowsStartOnAndAskRowsStartOff() {
+        let plan = CrossPublishPlan(
+            previews: [preview("bluesky"), preview("fediverse", mode: "explicit"), preview("unknown")],
+            hasAccount: { _ in true })
+        #expect(plan.rows.map(\.id) == ["bluesky", "fediverse"])
+        #expect(plan.chosen.map(\.id) == ["bluesky"])
+        #expect(plan.canPublish)
+    }
+
+    @Test func aRowAlreadyPostedOrWithNoAccountCannotBeTurnedOn() {
+        let plan = CrossPublishPlan(
+            previews: [preview("bluesky", posted: "https://bsky.app/x"), preview("micropub")],
+            hasAccount: { $0 != .micropub })
+        #expect(plan.chosen.isEmpty)
+        #expect(plan.rows.allSatisfy { !$0.canTurnOn })
+    }
+
+    @Test func textOverTheLimitOrEmptyHoldsPublishing() {
+        var plan = CrossPublishPlan(previews: [preview("bluesky", count: 310)], hasAccount: { _ in true })
+        #expect(plan.rows[0].overBy == 10)
+        #expect(!plan.canPublish)
+        plan.rows[0].on = false
+        #expect(plan.canPublish)
+        plan.rows[0].on = true
+        plan.rows[0].edited = "  "
+        plan.rows[0].count = 0
+        #expect(plan.rows[0].blocker == "The text is empty.")
+        // dev.to sends the whole article: no text to check.
+        let devto = CrossPublishPlan(previews: [preview("devto", text: "", whole: true)], hasAccount: { _ in true })
+        #expect(devto.canPublish)
+    }
+
+    @Test func aBlueskyRecordIsShownAsItsPage() {
+        #expect(
+            CrossPostDestination.webAddress(ofBlueskyPost: "at://did:plc:abc/app.bsky.feed.post/3kx")
+                == "https://bsky.app/profile/did:plc:abc/post/3kx")
+        #expect(CrossPostDestination.webAddress(ofBlueskyPost: "nope") == "nope")
+    }
+
+    @Test func aPostMadeButNotLinkedSaysSo() {
+        #expect(CrossPublishSheet.outcome(nil, made: "https://m.example/1") == .posted("https://m.example/1"))
+        let err = OmasivError(code: "notLinked", message: "the link was not saved")
+        guard case .failed(let why) = CrossPublishSheet.outcome(err, made: "https://m.example/1") else {
+            Issue.record("expected a failure")
+            return
+        }
+        #expect(why.hasPrefix("Posted at https://m.example/1"))
+    }
+}

@@ -1,0 +1,24 @@
+package wire
+
+// CrossPostPreview is what publishing an entry would send to one destination (ADR 0199). Mode is "auto" or
+// "explicit". Count is as the service counts the text, against Limit (0: none). Whole is true for dev.to, which sends
+// the whole article (Text is then its title). Posted is the address of the post the entry already has there.
+type CrossPostPreview struct {
+	Dest     string   `json:"dest"`
+	Mode     string   `json:"mode"`
+	Text     string   `json:"text"`
+	Count    int      `json:"count"`
+	Limit    int      `json:"limit"`
+	Link     string   `json:"link"`
+	Images   int      `json:"images"`
+	Whole    bool     `json:"whole"`
+	Draft    bool     `json:"draft"`
+	Posted   string   `json:"posted"`
+	Warnings []string `json:"warnings"`
+}
+
+// CrossPostCount is text counted as a destination counts it.
+type CrossPostCount struct {
+	Count int `json:"count"`
+	Limit int `json:"limit"`
+}

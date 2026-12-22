@@ -391,6 +391,81 @@ public actor SiteClient {
 
     // MARK: - Cross-post settings (ADR 0197). Each save or turn-off is one commit on the publish branch, pushed.
 
+    /// What publishing an entry would send to each destination its collection posts to, read as its draft will publish
+    /// it ("" for the published entry) (ADR 0199).
+    public func crossPostPreviews(_ site: Site, draft: String, collection: String, path: String) async throws
+        -> [CrossPostPreview]
+    {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                [CrossPostPreview].self,
+                from: BridgeCrossPostPreviews(dir, site.branch, site.prefix, user, token, draft, collection, path))
+        }
+    }
+
+    /// Text edited for one entry, counted as the destination counts it.
+    public func crossPostCount(dest: String, text: String) throws -> CrossPostCount {
+        try CoreReply.value(CrossPostCount.self, from: BridgeCrossPostCount(dest, text))
+    }
+
+    /// Posts a published entry to Bluesky. The value carries the account's current tokens, to store again whatever
+    /// the outcome.
+    public func postBluesky(
+        _ site: Site, session: (metadata: String, credentials: String), collection: String, path: String, text: String,
+        linkCard: Bool, images: Bool, author: (name: String, email: String)
+    ) async throws -> PostOutcome<BlueskyPosted> {
+        try await onSite(site) { dir, user, token in
+            CoreReply.outcome(
+                BlueskyPosted.self,
+                from: BridgeBlueskyPost(
+                    dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, collection, path,
+                    text, linkCard, images, author.name, author.email))
+        }
+    }
+
+    /// Posts a published entry to the Fediverse; visibility "" takes the collection's.
+    public func postFediverse(
+        _ site: Site, instance: String, accountToken: String, collection: String, path: String, text: String,
+        visibility: String, author: (name: String, email: String)
+    ) async throws -> PostOutcome<FediversePosted> {
+        try await onSite(site) { dir, user, token in
+            CoreReply.outcome(
+                FediversePosted.self,
+                from: BridgeFediversePost(
+                    dir, site.branch, site.prefix, user, token, instance, accountToken, collection, path, text,
+                    visibility, false, author.name, author.email))
+        }
+    }
+
+    /// Posts a published entry to a Micropub server. remembered is a post an earlier try made but did not link.
+    public func postMicropub(
+        _ site: Site, endpoint: String, endpointToken: String, collection: String, path: String, text: String,
+        remembered: String, author: (name: String, email: String)
+    ) async throws -> PostOutcome<MicropubPosted> {
+        try await onSite(site) { dir, user, token in
+            CoreReply.outcome(
+                MicropubPosted.self,
+                from: BridgeMicropubPost(
+                    dir, site.branch, site.prefix, user, token, endpoint, endpointToken, collection, path, text, false,
+                    remembered, author.name, author.email))
+        }
+    }
+
+    /// Sends a published entry to dev.to as an article. remembered and rememberedID are an article an earlier try made
+    /// but did not link.
+    public func postDevto(
+        _ site: Site, key: String, collection: String, path: String, remembered: String, rememberedID: Int64,
+        author: (name: String, email: String)
+    ) async throws -> PostOutcome<DevtoPosted> {
+        try await onSite(site) { dir, user, token in
+            CoreReply.outcome(
+                DevtoPosted.self,
+                from: BridgeDevtoPost(
+                    dir, site.branch, site.prefix, user, token, key, collection, path, remembered, rememberedID,
+                    author.name, author.email))
+        }
+    }
+
     /// The post a template that is not saved yet makes, from the collection's newest published entry (ADR 0197).
     public func postTemplatePreview(
         _ site: Site, kind: String, collection: String, template: String, siteURL: String, urlPattern: String

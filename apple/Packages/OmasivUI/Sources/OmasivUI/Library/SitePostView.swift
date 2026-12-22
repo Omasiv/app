@@ -23,6 +23,7 @@ struct SitePostView: View {
     @State private var editor = MarkdownEditorController()
     @State private var panel: PostPanel?
     @State private var asking: Ask?
+    @State private var crossPublish: CrossPublishRequest?
     @State private var isWorking = false
     @State private var actionProblem: String?
     /// The picture chooser is open (ADR 0189).
@@ -125,6 +126,19 @@ struct SitePostView: View {
             }
         }
         .alert(item: $asking) { ask in alert(ask) }
+        .sheet(item: $crossPublish) { request in
+            if let site {
+                CrossPublishSheet(model: model, site: site, request: request, author: author(of: site)) { published in
+                    crossPublish = nil
+                    if published {
+                        Task {
+                            await open(site, path: request.path)
+                            connectPanel(site)
+                        }
+                    }
+                }
+            }
+        }
         .alert(
             "That didn't work", isPresented: Binding(get: { actionProblem != nil }, set: { if !$0 { actionProblem = nil } })
         ) {
@@ -357,7 +371,7 @@ struct SitePostView: View {
             switch PostActions.main(hasDraft: hasDraft, pending: pending) {
             case .publish(let enabled):
                 Button {
-                    asking = .publish
+                    startPublish()
                 } label: {
                     Text("Publish").padding(.horizontal, 8)
                 }
@@ -468,6 +482,36 @@ struct SitePostView: View {
             throw OmasivError(code: "notFound", message: "This post has no draft to change.")
         }
         return found
+    }
+
+    /// Publish: the sheet with the entry's cross-posts when its collection posts anywhere, else the plain alert
+    /// (ADR 0199). Previews that cannot be read leave the alert, with the reason.
+    private func startPublish() {
+        guard let site, let entry else {
+            asking = .publish
+            return
+        }
+        Task {
+            isWorking = true
+            defer { isWorking = false }
+            await draft?.flush()
+            do {
+                let d = try await ownDraft(site)
+                let target = draft?.path.isEmpty == false ? draft!.path : entry.ref.path
+                let previews = try await model.client.crossPostPreviews(
+                    site, draft: d.name, collection: entry.ref.collection, path: target)
+                if previews.isEmpty {
+                    asking = .publish
+                } else {
+                    crossPublish = CrossPublishRequest(
+                        draft: d.name, tip: d.tip, collection: entry.ref.collection, path: target,
+                        title: panel?.title ?? Self.title(entry), previews: previews)
+                }
+            } catch {
+                actionProblem = "The cross-posts could not be read: \(AppModel.describe(error))"
+                asking = .publish
+            }
+        }
     }
 
     private func publish(_ site: Site) async throws {
