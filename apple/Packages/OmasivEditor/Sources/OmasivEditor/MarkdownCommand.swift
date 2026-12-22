@@ -23,7 +23,7 @@ public enum MarkdownCommand: Hashable, Sendable {
         }
     }
 
-    var symbol: String {
+    public var symbol: String {
         switch self {
         case .heading: "number"
         case .bold: "bold"
@@ -50,6 +50,15 @@ public enum MarkdownCommand: Hashable, Sendable {
     }
 
     static let withKeys: [MarkdownCommand] = [.bold, .italic, .link]
+
+    /// The formats of words, in the Format menu's first group (ADR 0187).
+    public static let textKinds: [MarkdownCommand] = [.bold, .italic, .strikethrough, .code, .link]
+    /// The kinds of block a line can be turned into.
+    public static let blockKinds: [MarkdownCommand] = [
+        .heading(1), .heading(2), .heading(3), .quote, .bulletList, .numberedList, .taskList, .codeBlock,
+    ]
+    /// The selection bar's commands, as Pressroom's: the word formats, then heading, quote and list.
+    public static let selectionKinds: [MarkdownCommand] = textKinds + [.heading(2), .quote, .bulletList]
 }
 
 /// One replacement in a text, and what is selected after it. It is one step to undo.

@@ -191,3 +191,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0184](0184-a-new-post-starts-blank-and-is-made-on-its-first-save.md) | A new post starts as a blank page and is made on its first save | accepted | 2026-12-22 |
 | [0185](0185-an-open-post-turns-the-sidebar-into-its-own.md) | An open post turns the sidebar into its own, as Craft does | accepted | 2026-12-22 |
 | [0186](0186-a-posts-bar-has-publish-its-menu-and-the-reading-controls.md) | A post's bar has Publish, its ⋯ menu, and the reading controls | accepted | 2026-12-22 |
+| [0187](0187-the-post-editor-formats-and-inserts-as-pressrooms-did.md) | The post editor formats and inserts as Pressroom's did | accepted | 2026-12-22 |

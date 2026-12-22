@@ -27,6 +27,8 @@ public enum EditorBarPlace: Sendable {
     case top
     /// Above the keyboard while the user writes, for a phone.
     case keyboard
+    /// No bar: the `/` menu and the selection bar are over the text, and the right-click menu formats (ADR 0187).
+    case window
 }
 
 /// A Markdown editor: the text with its signs in view, and a bar of commands (ADR 0136). It fills its space and scrolls by
@@ -41,11 +43,14 @@ public struct MarkdownEditor: View {
     let controller: MarkdownEditorController
     let bar: EditorBarPlace
     let actions: [EditorAction]
+    /// The space above the text, such as to keep its first line clear of a fade at the edge.
+    let inset: CGFloat
 
     public init(
         text: Binding<String>, prompt: String = "", theme: EditorTheme, controller: MarkdownEditorController,
-        bar: EditorBarPlace, actions: [EditorAction] = []
+        bar: EditorBarPlace, actions: [EditorAction] = [], inset: CGFloat = 8
     ) {
+        self.inset = inset
         _text = text
         self.prompt = prompt
         self.theme = theme
@@ -63,8 +68,11 @@ public struct MarkdownEditor: View {
                     .frame(maxWidth: theme.column + 2 * Self.sideMargin, alignment: .leading)
                     .frame(maxWidth: .infinity)
             }
-            MarkdownTextView(text: $text, theme: theme, controller: controller, actions: actions)
+            MarkdownTextView(text: $text, theme: theme, controller: controller, actions: actions, inset: inset)
                 .overlay(alignment: .top) { if text.isEmpty { placeholder } }
+                .overlay { if bar == .window { EditorOverlays(theme: theme, controller: controller) } }
+                .onAppear { controller.menusOverText = bar == .window }
+                .onChange(of: bar) { _, place in controller.menusOverText = place == .window }
             if bar == .keyboard, controller.isFocused {
                 KeyboardBar(theme: theme, controller: controller, actions: actions.filter { !$0.needsSelection })
             }
@@ -76,7 +84,7 @@ public struct MarkdownEditor: View {
             .font(Font(theme.body as CTFont))
             .foregroundStyle(.secondary)
             .padding(.horizontal, Self.sideMargin)
-            .padding(.top, 8)
+            .padding(.top, inset)
             .frame(maxWidth: theme.column + 2 * Self.sideMargin, alignment: .leading)
             .frame(maxWidth: .infinity)
             .allowsHitTesting(false)

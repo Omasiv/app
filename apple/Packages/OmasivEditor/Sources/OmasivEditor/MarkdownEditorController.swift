@@ -29,6 +29,24 @@ public final class MarkdownEditorController {
     /// Where the cursor or the selection is, in UTF-16. Nil without a text, and while a word is being composed.
     public var selection: NSRange? { state?.1 }
 
+    /// The open `/` menu (ADR 0187): the query's place, what matches, and the one picked with the arrow keys.
+    public struct Slash: Equatable {
+        public let range: NSRange
+        public let matches: [SlashCommand]
+        public var index: Int
+        /// The slash's line on screen, in the editor's space, with its origin at the top left.
+        public let anchor: CGRect
+    }
+
+    /// The `/` menu while one is open. Only an editor with its menus over the text (`EditorBarPlace.window`) opens one.
+    public private(set) var slash: Slash?
+    /// Where the selected text is on screen, in the editor's space; nil without a selection, or while it is off screen.
+    public private(set) var selectionPlace: CGRect?
+    /// Set by the editor: the slash menu and the selection bar are drawn over the text.
+    @ObservationIgnored var menusOverText = false
+    /// The slash the user closed with Escape; it stays closed until the cursor leaves it.
+    @ObservationIgnored private var closedSlash: Int?
+
     /// Takes a picture that is pasted or dropped into the text. Without it, the text view does what it does by itself.
     @ObservationIgnored public var onPicture: (@MainActor (Data) -> Void)?
 
@@ -207,6 +225,80 @@ public final class MarkdownEditorController {
         if line != cursorLine { cursorLine = line }
         let found = MarkdownEditing.active(in: text, selection: selection)
         if found != active { active = found }
+        readPlaces()
+    }
+
+    /// Where the selection and the `/` query are on screen; again after a scroll.
+    func readPlaces() {
+        guard menusOverText, let (text, selection) = state else { return }
+        let place = selection.length > 0 ? rect(for: selection) : nil
+        if place != selectionPlace { selectionPlace = place }
+        var next: Slash?
+        if let found = SlashCommand.query(in: text, selection: selection), found.range.location != closedSlash {
+            let matches = SlashCommand.matching(found.query)
+            if !matches.isEmpty, let anchor = rect(for: NSRange(location: found.range.location, length: 1)) {
+                let index = slash?.range.location == found.range.location ? min(slash?.index ?? 0, matches.count - 1) : 0
+                next = Slash(range: found.range, matches: matches, index: index, anchor: anchor)
+            }
+        } else if let closed = closedSlash, SlashCommand.query(in: text, selection: selection)?.range.location != closed {
+            closedSlash = nil
+        }
+        if next != slash { slash = next }
+    }
+
+    /// Inserts a block: in place of the `/query` while the menu is open, else at the cursor.
+    public func insert(_ command: SlashCommand) {
+        guard let (text, selection) = state else { return }
+        let edit = slash.map { command.edit(replacing: $0.range) } ?? command.edit(in: text, selection: selection)
+        slash = nil
+        view?.make(edit)
+        focus()
+    }
+
+    /// Moves the pick in the open `/` menu.
+    func moveSlash(by step: Int) {
+        guard var open = slash, !open.matches.isEmpty else { return }
+        open.index = (open.index + step + open.matches.count) % open.matches.count
+        slash = open
+    }
+
+    /// Picks the slash menu's chosen block. - Returns: false without a menu.
+    func takeSlash() -> Bool {
+        guard let open = slash, open.matches.indices.contains(open.index) else { return false }
+        insert(open.matches[open.index])
+        return true
+    }
+
+    public func closeSlash() {
+        closedSlash = slash?.range.location
+        slash = nil
+    }
+
+    /// A range of the text on screen, in the editor's space with its origin at the top left.
+    private func rect(for range: NSRange) -> CGRect? {
+        guard let view else { return nil }
+        #if os(macOS)
+            guard let window = view.window, let scroll = view.enclosingScrollView else { return nil }
+            let first = view.firstRect(forCharacterRange: NSRange(location: range.location, length: min(range.length, 1)), actualRange: nil)
+            let last = view.firstRect(
+                forCharacterRange: NSRange(location: max(NSMaxRange(range) - 1, range.location), length: min(range.length, 1)),
+                actualRange: nil)
+            var r = scroll.convert(window.convertFromScreen(first.union(last)), from: nil)
+            if !scroll.isFlipped { r.origin.y = scroll.bounds.height - r.maxY }
+            guard r.maxY > 0, r.minY < scroll.bounds.height else { return nil }
+            return r
+        #else
+            guard let start = view.position(from: view.beginningOfDocument, offset: range.location),
+                let end = view.position(from: start, offset: max(range.length, 1)),
+                let whole = view.textRange(from: start, to: end)
+            else { return nil }
+            let rects = view.selectionRects(for: whole).map(\.rect).filter { !$0.isEmpty && $0.width > 0 }
+            guard let union = rects.dropFirst().reduce(rects.first, { $0?.union($1) }) ?? Optional(view.caretRect(for: start))
+            else { return nil }
+            let r = union.offsetBy(dx: -view.contentOffset.x, dy: -view.contentOffset.y)
+            guard r.maxY > 0, r.minY < view.bounds.height else { return nil }
+            return r
+        #endif
     }
 
     private var state: (String, NSRange)? {

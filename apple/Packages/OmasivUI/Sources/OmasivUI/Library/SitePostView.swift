@@ -52,7 +52,9 @@ struct SitePostView: View {
                     MarkdownEditor(
                         text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
                         theme: theme, controller: editor,
-                        bar: [.mac, .iPad].contains(layoutTarget) ? .top : .keyboard)
+                        bar: isSplit ? .window : .keyboard,
+                        // Clear of the soft edge's fade, so the first line is read in full.
+                        inset: isSplit ? SoftEdges.fade : 8)
                     .modifier(SoftEdges())
                 }
                 .inspector(isPresented: $showsFields) {
@@ -419,7 +421,8 @@ struct SitePostView: View {
 /// The text fades away at its top and bottom edges as it scrolls past them. The system's soft edge draws only under a
 /// bar, and this page has none.
 private struct SoftEdges: ViewModifier {
-    private let fade: CGFloat = 36
+    static let fade: CGFloat = 36
+    private var fade: CGFloat { Self.fade }
 
     func body(content: Content) -> some View {
         content.mask {

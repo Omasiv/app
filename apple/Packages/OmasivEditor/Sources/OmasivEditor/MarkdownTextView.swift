@@ -41,6 +41,8 @@ struct MarkdownTextView {
     let theme: EditorTheme
     let controller: MarkdownEditorController
     var actions: [EditorAction] = []
+    /// The space above the text, and below it on the Mac.
+    var inset: CGFloat = 8
 
     private struct Look: Equatable {
         let theme: EditorTheme
@@ -126,6 +128,10 @@ struct MarkdownTextView {
             scroll.hasVerticalScroller = true
             scroll.autohidesScrollers = true
             scroll.documentView = view
+            scroll.contentView.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                context.coordinator, selector: #selector(Coordinator.scrolled), name: NSView.boundsDidChangeNotification,
+                object: scroll.contentView)
             return scroll
         }
 
@@ -134,6 +140,7 @@ struct MarkdownTextView {
             let coordinator = context.coordinator
             let isNewLook = coordinator.update(self, context.environment)
             view.column = theme.column
+            view.inset = inset
             let isNewText = view.string != text
             if isNewText {
                 let place = min(view.selectedRange().location, (text as NSString).length)
@@ -165,6 +172,7 @@ struct MarkdownTextView {
         func textViewDidChangeSelection(_ notification: Notification) { view.controller.readSelection() }
 
         func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+            if view.controller.menusOverText { addFormats(to: menu) }
             guard textView.selectedRange().length > 0, !view.actions.filter(\.needsSelection).isEmpty else { return menu }
             menu.insertItem(.separator(), at: 0)
             for (index, action) in view.actions.filter(\.needsSelection).enumerated() {
@@ -177,11 +185,58 @@ struct MarkdownTextView {
             return menu
         }
 
+        /// The formats and "Turn into", before the system's items (ADR 0187).
+        private func addFormats(to menu: NSMenu) {
+            func item(_ command: MarkdownCommand) -> NSMenuItem {
+                let found = NSMenuItem(title: command.title, action: #selector(runCommand), keyEquivalent: command.key ?? "")
+                found.target = self
+                found.representedObject = command.title
+                found.image = NSImage(systemSymbolName: command.symbol, accessibilityDescription: nil)
+                found.state = view.controller.active.contains(command) ? .on : .off
+                return found
+            }
+            let turn = NSMenu(title: "Turn Into")
+            for command in MarkdownCommand.blockKinds { turn.addItem(item(command)) }
+            let turnItem = NSMenuItem(title: "Turn Into", action: nil, keyEquivalent: "")
+            turnItem.submenu = turn
+            var at = 0
+            for command in MarkdownCommand.textKinds {
+                menu.insertItem(item(command), at: at)
+                at += 1
+            }
+            menu.insertItem(turnItem, at: at)
+            menu.insertItem(.separator(), at: at + 1)
+        }
+
+        @objc private func runCommand(_ item: NSMenuItem) {
+            let all = MarkdownCommand.textKinds + MarkdownCommand.blockKinds
+            if let command = all.first(where: { $0.title == item.representedObject as? String }) { view.controller.run(command) }
+        }
+
+        @objc func scrolled(_ notification: Notification) { view.controller.readPlaces() }
+
         @objc private func runAction(_ item: NSMenuItem) {
             view.actions.filter(\.needsSelection).first { $0.title == item.representedObject as? String }?.run()
         }
 
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            // The open `/` menu takes the arrows, Return, Tab and Escape.
+            if view.controller.slash != nil {
+                switch commandSelector {
+                case #selector(NSResponder.moveUp(_:)):
+                    view.controller.moveSlash(by: -1)
+                    return true
+                case #selector(NSResponder.moveDown(_:)):
+                    view.controller.moveSlash(by: 1)
+                    return true
+                case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)):
+                    return view.controller.takeSlash()
+                case #selector(NSResponder.cancelOperation(_:)):
+                    view.controller.closeSlash()
+                    return true
+                default: break
+                }
+            }
             guard commandSelector == #selector(NSResponder.insertNewline(_:)), !textView.hasMarkedText() else {
                 return false
             }
@@ -266,6 +321,7 @@ struct MarkdownTextView {
         }
 
         var column: CGFloat = 0 { didSet { if column != oldValue { fit() } } }
+        var inset: CGFloat = 8 { didSet { if inset != oldValue { fit() } } }
 
         override func setFrameSize(_ newSize: NSSize) {
             super.setFrameSize(newSize)
@@ -273,7 +329,7 @@ struct MarkdownTextView {
         }
 
         private func fit() {
-            let inset = CGSize(width: MarkdownTextView.margin(for: frame.width, column: column), height: 8)
+            let inset = CGSize(width: MarkdownTextView.margin(for: frame.width, column: column), height: self.inset)
             if textContainerInset != inset { textContainerInset = inset }
         }
     }
@@ -303,6 +359,7 @@ struct MarkdownTextView {
             let coordinator = context.coordinator
             let isNewLook = coordinator.update(self, context.environment)
             view.column = theme.column
+            view.inset = inset
             let isNewText = view.text != text
             if isNewText {
                 let place = min(view.selectedRange.location, (text as NSString).length)
@@ -329,14 +386,31 @@ struct MarkdownTextView {
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) { view.controller.readSelection() }
+        func scrollViewDidScroll(_ scrollView: UIScrollView) { view.controller.readPlaces() }
 
         func textView(
             _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
         ) -> UIMenu? {
-            guard range.length > 0, !view.actions.filter(\.needsSelection).isEmpty else { return nil }
+            let controller = view.controller
+            var formats: [UIMenuElement] = []
+            if controller.menusOverText {
+                func action(_ command: MarkdownCommand) -> UIAction {
+                    UIAction(
+                        title: command.title, image: UIImage(systemName: command.symbol),
+                        state: controller.active.contains(command) ? .on : .off
+                    ) { _ in controller.run(command) }
+                }
+                formats = [
+                    UIMenu(title: "Format", children: MarkdownCommand.textKinds.map(action)),
+                    UIMenu(title: "Turn Into", children: MarkdownCommand.blockKinds.map(action)),
+                ]
+            }
+            guard range.length > 0, !view.actions.filter(\.needsSelection).isEmpty else {
+                return formats.isEmpty ? nil : UIMenu(children: formats + suggestedActions)
+            }
             // First, because a phone shows only the start of the menu. With no symbol, so that the name shows.
             let mine = view.actions.filter(\.needsSelection).map { action in UIAction(title: action.title) { _ in action.run() } }
-            return UIMenu(children: mine + suggestedActions)
+            return UIMenu(children: mine + formats + suggestedActions)
         }
         func textViewDidBeginEditing(_ textView: UITextView) { view.controller.isFocused = true }
         func textViewDidEndEditing(_ textView: UITextView) { view.controller.isFocused = false }
@@ -345,6 +419,7 @@ struct MarkdownTextView {
             _ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
         ) -> Bool {
             guard text == "\n", range == textView.selectedRange, textView.markedTextRange == nil else { return true }
+            if view.controller.takeSlash() { return false }
             return !view.controller.newLine()
         }
     }
@@ -412,7 +487,24 @@ struct MarkdownTextView {
                 found.wantsPriorityOverSystemBehavior = true
                 return found
             }
-            return mine + (super.keyCommands ?? [])
+            // The open `/` menu takes the arrows and Escape from a keyboard.
+            var slash: [UIKeyCommand] = []
+            if controller?.slash != nil {
+                for input in [UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow, UIKeyCommand.inputEscape] {
+                    let found = UIKeyCommand(input: input, modifierFlags: [], action: #selector(slashKey))
+                    found.wantsPriorityOverSystemBehavior = true
+                    slash.append(found)
+                }
+            }
+            return slash + mine + (super.keyCommands ?? [])
+        }
+
+        @objc private func slashKey(_ sender: UIKeyCommand) {
+            switch sender.input {
+            case UIKeyCommand.inputUpArrow: controller?.moveSlash(by: -1)
+            case UIKeyCommand.inputDownArrow: controller?.moveSlash(by: 1)
+            default: controller?.closeSlash()
+            }
         }
 
         @objc private func format(_ sender: UIKeyCommand) {
@@ -422,10 +514,11 @@ struct MarkdownTextView {
         }
 
         var column: CGFloat = 0 { didSet { if column != oldValue { setNeedsLayout() } } }
+        var inset: CGFloat = 8 { didSet { if inset != oldValue { setNeedsLayout() } } }
 
         override func layoutSubviews() {
             let side = MarkdownTextView.margin(for: bounds.width, column: column)
-            let inset = UIEdgeInsets(top: 8, left: side, bottom: 24, right: side)
+            let inset = UIEdgeInsets(top: self.inset, left: side, bottom: max(24, self.inset), right: side)
             if textContainerInset != inset { textContainerInset = inset }
             super.layoutSubviews()
         }
