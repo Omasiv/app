@@ -24,6 +24,9 @@ func ParseOmasiv(data []byte) (Schema, error) {
 	if s.Media, err = omasivMedia(root); err != nil {
 		return Schema{}, err
 	}
+	if s.Public, err = omasivPublic(root); err != nil {
+		return Schema{}, err
+	}
 	items, err := seq(root, "collections")
 	if err != nil {
 		return Schema{}, err

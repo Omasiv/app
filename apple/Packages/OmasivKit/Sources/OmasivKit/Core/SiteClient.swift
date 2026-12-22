@@ -291,6 +291,29 @@ public actor SiteClient {
     /// The draft that changes a site's media targets (ADR 0202).
     public static let mediaDraft = "site-files/media"
 
+    /// The folder a site serves from its root, guessed or chosen, with its top-level folders (ADR 0211).
+    public func publicSettings(_ site: Site) async throws -> PublicSettings {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(PublicSettings.self, from: BridgePublicSettings(dir, site.branch, site.prefix, user, token))
+        }
+    }
+
+    /// Saves a site's public folder to the general draft: opened is the folder omasiv.yml set when the page opened
+    /// ("" for a guessed one), folder the new one ("" to follow the guess). Returns the draft's tip, or nil when
+    /// nothing changed.
+    public func savePublicSettings(
+        _ site: Site, opened: String, folder: String, author: (name: String, email: String)
+    ) async throws -> String? {
+        try await onSite(site) { dir, user, token in
+            try Self.draftTip(
+                BridgeSavePublicSettings(
+                    dir, site.branch, site.prefix, user, token, opened, folder, author.name, author.email))
+        }
+    }
+
+    /// The draft that changes a site's general settings in omasiv.yml (ADR 0211).
+    public static let generalDraft = "site-files/general"
+
     /// The draft that changes a site's collections (ADR 0090).
     public static let collectionsDraft = "site-files/collections"
 

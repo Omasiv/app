@@ -99,9 +99,13 @@ type Schema struct {
 	SourcePath  string       `json:"sourcePath,omitempty"` // the config file read
 	Generator   string       `json:"generator,omitempty"`  // adapter name, when inferred
 	Collections []Collection `json:"collections"`
-	Files       []File       `json:"files"`              // single files: pages and data files
-	Media       []Media      `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
-	Warnings    []string     `json:"warnings,omitempty"` // things skipped or not understood
+	Files       []File       `json:"files"`           // single files: pages and data files
+	Media       []Media      `json:"media,omitempty"` // the first is the default; none: the site has no media folder known
+	// Public is the folder the site serves from its root, "." for the root itself (ADR 0211). omasiv.yml's public
+	// key sets it; otherwise it is guessed, and PublicInferred is true.
+	Public         string   `json:"public,omitempty"`
+	PublicInferred bool     `json:"publicInferred,omitempty"`
+	Warnings       []string `json:"warnings,omitempty"` // things skipped or not understood
 	// Atproto is the site's atproto publishing settings, read by standardsite; nil when atproto is off.
 	Atproto *standardsite.Settings `json:"atproto,omitempty"`
 	// Cross-posting settings per destination, nil when the site does not post there (ADR 0055-0058).

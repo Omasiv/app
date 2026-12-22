@@ -84,7 +84,7 @@ func Enable(ctx context.Context, t Target, snap content.Snapshot, in Input, auth
 		s.Key = standardsite.DefaultKey
 	}
 	if s.WellKnown == "" {
-		s.WellKnown = suggestWellKnown(snap.Main)
+		s.WellKnown = suggestWellKnown(sc)
 	}
 	names := collectionNames(sc.Collections)
 	if err := checkRecordFields(in); err != nil {
@@ -253,14 +253,12 @@ func CheckLive(ctx context.Context, httpc *http.Client, s standardsite.Settings)
 	return out, nil
 }
 
-// suggestWellKnown puts the well-known file under the site's static or public folder when it has one.
-func suggestWellKnown(site fs.FS) string {
-	for _, root := range []string{"static", "public"} {
-		if st, err := fs.Stat(site, root); err == nil && st.IsDir() {
-			return root + "/" + WellKnownName
-		}
+// suggestWellKnown puts the well-known file in the site's public folder (ADR 0211).
+func suggestWellKnown(sc schema.Schema) string {
+	if sc.Public == "" {
+		return WellKnownName
 	}
-	return WellKnownName
+	return schema.PublicPath(sc.Public, WellKnownName)
 }
 
 // collections is the input's collections, or for each collection of the site a suggestion: every entry, at
@@ -322,6 +320,6 @@ func Suggest(site fs.FS, sc schema.Schema, url string) standardsite.Settings {
 	}
 	return standardsite.Settings{
 		URL: strings.TrimSuffix(strings.TrimSpace(url), "/"), Key: standardsite.DefaultKey,
-		WellKnown: suggestWellKnown(site), Collections: cols,
+		WellKnown: suggestWellKnown(sc), Collections: cols,
 	}
 }

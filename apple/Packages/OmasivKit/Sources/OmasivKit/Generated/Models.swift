@@ -2409,6 +2409,22 @@ public struct MediaSchema: Codable, Equatable, Sendable {
     }
 }
 
+public struct PublicSettings: Codable, Equatable, Sendable {
+    public let source: String
+    public let folder: String
+    public let inferred: Bool
+    public let guess: String
+    public let folders: [String]
+
+    public init(source: String, folder: String, inferred: Bool, guess: String, folders: [String]) {
+        self.source = source
+        self.folder = folder
+        self.inferred = inferred
+        self.guess = guess
+        self.folders = folders
+    }
+}
+
 public struct StandardSiteStatus: Codable, Equatable, Sendable {
     public let on: Bool
     public let settings: StandardSiteSettings

@@ -256,33 +256,38 @@ func omasivTarget(n *yaml.Node) (*Media, error) {
 // guessMedia picks a media folder from the site's folders when no config
 // names one: an existing images folder, else one inside the generator's
 // static folder. nil if the site has none of them.
-func guessMedia(site fs.FS) []Media {
+func guessMedia(site fs.FS, public string) []Media {
 	isDir := func(p string) bool {
 		st, err := fs.Stat(site, p)
 		return err == nil && st.IsDir()
 	}
-	public := func(p string) string { // static/ and public/ are served from the site root
-		for _, root := range []string{"static/", "public/"} {
-			if rest, ok := strings.CutPrefix(p, root); ok {
+	served := func(p string) string { // the public folder is served from the site root (ADR 0211)
+		if public != PublicRoot {
+			if rest, ok := strings.CutPrefix(p, public+"/"); ok {
 				return "/" + rest
 			}
 		}
 		return "/" + p
 	}
-	for _, p := range []string{"static/images", "public/images", "assets/images", "static/img", "public/img", "assets/img", "images", "img"} {
+	guess := func(p string) []Media {
+		m := repoMedia(p, served(p))
+		m.Inferred = true
+		m.Name = DefaultMediaName
+		return []Media{*m}
+	}
+	var cands []string
+	if public != PublicRoot {
+		cands = append(cands, public+"/images", public+"/img")
+	}
+	cands = append(cands, "assets/images", "assets/img", "images", "img")
+	for _, p := range cands {
 		if isDir(p) {
-			m := repoMedia(p, public(p))
-			m.Inferred = true
-			m.Name = DefaultMediaName
-			return []Media{*m}
+			return guess(p)
 		}
 	}
-	for _, root := range []string{"static", "public", "assets"} {
-		if isDir(root) {
-			m := repoMedia(root+"/images", public(root+"/images"))
-			m.Inferred = true
-			m.Name = DefaultMediaName
-			return []Media{*m}
+	for _, root := range []string{public, "assets"} {
+		if root != PublicRoot && isDir(root) {
+			return guess(root + "/images")
 		}
 	}
 	return nil

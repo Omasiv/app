@@ -3,6 +3,7 @@ package atprotosite
 import (
 	"context"
 	"errors"
+	"github.com/Omasiv/app/core/schema"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +12,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/Omasiv/app/core/atproto"
@@ -386,10 +386,10 @@ func TestCheckLiveComparesTheServedPublication(t *testing.T) {
 }
 
 func TestSuggestedWellKnownFollowsTheSiteFolders(t *testing.T) {
-	if got := suggestWellKnown(fstest.MapFS{"public/x": {Data: nil}}); got != "public/"+WellKnownName {
+	if got := suggestWellKnown(schema.Schema{Public: "public"}); got != "public/"+WellKnownName {
 		t.Fatalf("public site = %q", got)
 	}
-	if got := suggestWellKnown(fstest.MapFS{"x.md": {Data: nil}}); got != WellKnownName {
+	if got := suggestWellKnown(schema.Schema{Public: schema.PublicRoot}); got != WellKnownName {
 		t.Fatalf("plain site = %q", got)
 	}
 }

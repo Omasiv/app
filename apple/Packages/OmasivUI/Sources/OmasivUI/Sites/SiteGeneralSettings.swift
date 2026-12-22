@@ -95,6 +95,8 @@ struct SiteGeneralSettings: View {
             }
             .listRowBackground(Palette.sunk)
 
+            PublicFolderSection(model: model, site: site).listRowBackground(Palette.sunk)
+
             accountSection.listRowBackground(Palette.sunk)
 
             if let problem {

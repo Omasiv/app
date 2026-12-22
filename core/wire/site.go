@@ -40,6 +40,17 @@ type MediaSchema struct {
 	DefaultMaxWidth int    `json:"defaultMaxWidth"`
 }
 
+// PublicSettings is the folder a site serves from its root, for the General settings page (ADR 0211). Folder is it, "."
+// for the root; Inferred says omasiv.yml does not set it, and Guess is what it is guessed as. Folders are the site's
+// top-level folders, the choices besides the root. Source is where the schema comes from, as in CollectionSchema.
+type PublicSettings struct {
+	Source   string   `json:"source"`
+	Folder   string   `json:"folder"`
+	Inferred bool     `json:"inferred"`
+	Guess    string   `json:"guess"`
+	Folders  []string `json:"folders"`
+}
+
 // StandardSiteStatus is a site's Standard.site publishing, for the Open web page (ADR 0206). Settings is what is
 // committed when On; Suggestion is what turning it on writes by default. Name and Description are the publication
 // record's, read from the account's server, best effort. Account is the DID the publication belongs to; SameAccount

@@ -109,7 +109,7 @@ func TestResolvesFindsImagesWhereThePageWouldLookForThem(t *testing.T) {
 		"/images/%zz.png":            false, // not a valid escape
 	}
 	for src, want := range cases {
-		got, err := resolves(snap.Main, targets, "content/posts/bundle/index.md", src)
+		got, err := resolves(snap.Main, targets, "public", "content/posts/bundle/index.md", src)
 		if err != nil {
 			t.Fatalf("%q: %v", src, err)
 		}

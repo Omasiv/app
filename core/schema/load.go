@@ -72,8 +72,11 @@ func Load(site fs.FS) (Schema, error) {
 		}
 		s.checkKeys()
 		s.finishURLs()
+		if s.Public == "" {
+			s.Public, s.PublicInferred = GuessPublic(site), true
+		}
 		if len(s.Media) == 0 {
-			s.Media = guessMedia(site)
+			s.Media = guessMedia(site, s.Public)
 		}
 	}
 	return s, err

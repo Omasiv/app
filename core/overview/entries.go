@@ -67,7 +67,7 @@ func entryChecks(snap content.Snapshot, sch schema.Schema) (seo, validation, mis
 				})
 			}
 
-			imgs, err := missingImages(snap.Main, sch.Media, c, e)
+			imgs, err := missingImages(snap.Main, sch, c, e)
 			if err != nil {
 				return nil, nil, nil, 0, 0, false, err
 			}
@@ -107,7 +107,7 @@ var (
 )
 
 // missingImages reports the images an entry refers to, in its body or in an image field, that resolve to no file in the site.
-func missingImages(site fs.FS, targets []schema.Media, c schema.Collection, e content.Entry) ([]Issue, error) {
+func missingImages(site fs.FS, sch schema.Schema, c schema.Collection, e content.Entry) ([]Issue, error) {
 	var refs []imageRef
 	for _, m := range markdownImage.FindAllStringSubmatch(e.Body, -1) {
 		refs = append(refs, imageRef{src: m[1] + m[2]}) // only one of the two matches
@@ -119,7 +119,7 @@ func missingImages(site fs.FS, targets []schema.Media, c schema.Collection, e co
 
 	out := []Issue{}
 	for _, r := range refs {
-		ok, err := resolves(site, targets, e.Ref.Path, r.src)
+		ok, err := resolves(site, sch.Media, sch.Public, e.Ref.Path, r.src)
 		if err != nil {
 			return nil, fmt.Errorf("overview: image %s: %w", r.src, err)
 		}
@@ -157,10 +157,10 @@ func imageFields(fields []schema.Field, values map[string]any, prefix string, re
 }
 
 // resolves reports whether src is a file in the site, as the entry at entryPath refers to it: under a repository media target
-// whose output path it names, at static/ or public/, or (for a relative reference) in the entry's folder. An external address,
+// whose output path it names, in the site's public folder (ADR 0211), or (for a relative reference) in the entry's folder. An external address,
 // a data: address, a templated reference and an empty one are not checked and count as resolving. A reference that leaves the
 // site does not resolve.
-func resolves(site fs.FS, targets []schema.Media, entryPath, src string) (bool, error) {
+func resolves(site fs.FS, targets []schema.Media, public, entryPath, src string) (bool, error) {
 	ref := strings.TrimSpace(src)
 	if i := strings.IndexAny(ref, "?#"); i >= 0 {
 		ref = ref[:i]
@@ -184,8 +184,10 @@ func resolves(site fs.FS, targets []schema.Media, entryPath, src string) (bool, 
 			cands = append(cands, path.Join(m.Input, strings.TrimPrefix(dec, prefix)))
 		}
 	}
-	rel := strings.TrimPrefix(dec, "/")
-	cands = append(cands, path.Join("static", rel), path.Join("public", rel))
+	if public == "" {
+		public = schema.PublicRoot
+	}
+	cands = append(cands, schema.PublicPath(public, dec))
 	if !strings.HasPrefix(dec, "/") {
 		cands = append(cands, path.Join(path.Dir(entryPath), dec))
 	}
