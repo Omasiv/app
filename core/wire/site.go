@@ -27,6 +27,8 @@ type CollectionSchema struct {
 	Source      string   `json:"source"`
 	Collections string   `json:"collections"`
 	Media       []string `json:"media"`
+	// Icons are the sidebar icons a collection can name, in the order a picker shows them (ADR 0203).
+	Icons []string `json:"icons"`
 }
 
 // MediaSchema is a site's media targets, for the Media settings page (ADR 0202). Source is where the schema comes from,

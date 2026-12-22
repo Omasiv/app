@@ -110,7 +110,8 @@ func CollectionSchema(dir, branch, prefix, username, token string) *Reply {
 	if cs == nil {
 		cs = []schema.Collection{}
 	}
-	out := wire.CollectionSchema{Source: string(st.sch.Source), Collections: encode(cs), Media: []string{}}
+	out := wire.CollectionSchema{Source: string(st.sch.Source), Collections: encode(cs), Media: []string{},
+		Icons: append([]string(nil), schema.Icons...)}
 	for _, m := range st.sch.Media {
 		out.Media = append(out.Media, m.Name)
 	}

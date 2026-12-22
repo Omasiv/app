@@ -184,10 +184,23 @@ private struct CollectionPage: View {
         }
     }
 
+    /// The icons the picker offers: the core's, and the collection's own when it is not one of them.
+    private func iconChoices(_ current: String) -> [String] {
+        let icons = editor.info?.icons ?? []
+        return current.isEmpty || icons.contains(current) ? icons : icons + [current]
+    }
+
     private func form(_ c: Binding<SchemaCollection>) -> some View {
         Form {
             Section {
                 TextField("Label", text: c.label, prompt: Text(c.wrappedValue.name))
+                Picker("Icon", selection: c.icon) {
+                    Label("Automatic", systemImage: "wand.and.stars").tag("")
+                    // A name the site set that the core does not offer stays choosable, so opening the page changes nothing.
+                    ForEach(iconChoices(c.wrappedValue.icon), id: \.self) { name in
+                        Label(CollectionIcon.title(name), systemImage: CollectionIcon.symbol(name)).tag(name)
+                    }
+                }
                 CodeField("Name", text: c.name)
                 CodeField("Folder", text: c.path, prompt: "content/posts")
                 CodeField("New file names", text: c.filename, prompt: "{slug}.md")

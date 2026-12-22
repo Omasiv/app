@@ -108,3 +108,17 @@ struct CollectionEditorReloadTests {
         #expect(!e.isChanged)
     }
 }
+
+struct CollectionIconTests {
+    @Test func everyIconTheCoreOffersHasItsOwnSymbol() {
+        // schema.Icons, in the core.
+        let names = [
+            "doc", "pen", "folder", "briefcase", "note", "clock", "library", "link", "person", "calendar", "book", "media",
+            "code", "quote", "tag", "feed", "site",
+        ]
+        let symbols = names.map(CollectionIcon.symbol)
+        #expect(Set(symbols).count == names.count)
+        #expect(CollectionIcon.symbol("pen") == "pencil" && CollectionIcon.title("pen") == "Writing")
+        #expect(CollectionIcon.symbol("rocket") == CollectionIcon.fallback && CollectionIcon.title("rocket") == "Rocket")
+    }
+}

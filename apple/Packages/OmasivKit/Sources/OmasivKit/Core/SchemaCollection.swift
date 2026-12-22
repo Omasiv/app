@@ -187,12 +187,17 @@ public struct CollectionSchemaInfo: Equatable, Sendable {
     public let opened: String
     public let collections: [SchemaCollection]
     public let media: [String]
+    /// The sidebar icons a collection can name, in the order a picker shows them (ADR 0203).
+    public let icons: [String]
 
-    public init(source: String, opened: String, collections: [SchemaCollection], media: [String]) {
+    public init(
+        source: String, opened: String, collections: [SchemaCollection], media: [String], icons: [String] = []
+    ) {
         self.source = source
         self.opened = opened
         self.collections = collections
         self.media = media
+        self.icons = icons
     }
 }
 

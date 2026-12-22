@@ -231,7 +231,7 @@ public actor SiteClient {
                 CollectionSchema.self, from: BridgeCollectionSchema(dir, site.branch, site.prefix, user, token))
         }
         let cols = try JSONDecoder().decode([SchemaCollection].self, from: Data(got.collections.utf8))
-        return CollectionSchemaInfo(source: got.source, opened: got.collections, collections: cols, media: got.media)
+        return CollectionSchemaInfo(source: got.source, opened: got.collections, collections: cols, media: got.media, icons: got.icons)
     }
 
     /// Saves an edited list of collections to their draft. opened is the reply the editor started from. Returns the

@@ -163,11 +163,21 @@ func TestCollectionSchemaSaysWhereTheCollectionsComeFrom(t *testing.T) {
 	dir := cloneFor(t, readSite(t, srv, astroFiles()))
 	var got wire.CollectionSchema
 	mustValue(t, CollectionSchema(dir, "main", "omasiv", "", ""), &got)
-	if got.Source != "omasiv.yml" || got.Media == nil {
+	if got.Source != "omasiv.yml" || got.Media == nil || len(got.Icons) == 0 || got.Icons[0] != "doc" {
 		t.Fatalf("schema = %+v", got)
 	}
 	// The collections are the reply SaveCollections takes back as opened: saving them unchanged writes nothing.
 	if r := SaveCollections(dir, "main", "omasiv", "", "", got.Collections, editsJSON(t, got.Collections, ""), writeName, writeEmail); r.Code != "" || r.Draft != "" {
 		t.Fatalf("an unchanged save: code %q draft %q (%s)", r.Code, r.Draft, r.Message)
+	}
+}
+
+func TestCollectionsCarryTheirSidebarIcon(t *testing.T) {
+	srv := testgit.New(t)
+	dir := cloneFor(t, readSite(t, srv, astroFiles()))
+	var got []wire.Collection
+	mustValue(t, Collections(dir, "main", "omasiv", "", ""), &got)
+	if len(got) != 1 || got[0].Icon != "pen" {
+		t.Fatalf("collections = %+v", got)
 	}
 }

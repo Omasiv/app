@@ -164,7 +164,7 @@ public struct SitesHome: View {
                                 Label("Overview", systemImage: "square.grid.2x2")
                                     .tag(Destination.site(site.id, .overview))
                                 ForEach(collections, id: \.name) { c in
-                                    Label(c.label.isEmpty ? c.name : c.label, systemImage: "doc.text")
+                                    Label(c.label.isEmpty ? c.name : c.label, systemImage: CollectionIcon.symbol(c.icon))
                                         .tag(Destination.site(site.id, .collection(c.name)))
                                 }
                             } header: {
@@ -475,7 +475,7 @@ public struct SitesHome: View {
                         openCollection = c.name
                     } label: {
                         HStack {
-                            Text(Self.name(c)).foregroundStyle(Palette.text)
+                            Self.collectionLabel(c)
                             Spacer(minLength: 8)
                         }
                         .contentShape(Rectangle())
@@ -503,6 +503,15 @@ public struct SitesHome: View {
         }
     }
 
+    /// A collection's row label in the iPad and phone lists: its icon (ADR 0203) and its name.
+    private static func collectionLabel(_ c: OmasivKit.Collection) -> some View {
+        Label {
+            Text(name(c)).foregroundStyle(Palette.text)
+        } icon: {
+            Image(systemName: CollectionIcon.symbol(c.icon)).foregroundStyle(Palette.accent)
+        }
+    }
+
     private static func name(_ c: OmasivKit.Collection) -> String { c.label.isEmpty ? c.name : c.label }
 
     @ViewBuilder
@@ -521,7 +530,7 @@ public struct SitesHome: View {
                             openCollection = c.name
                         } label: {
                             HStack {
-                                Text(Self.name(c)).foregroundStyle(Palette.text)
+                                Self.collectionLabel(c)
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
                                     .foregroundStyle(Palette.muted)
@@ -533,7 +542,7 @@ public struct SitesHome: View {
                         NavigationLink {
                             EntriesView(model: model, site: site, collection: c.name, title: Self.name(c))
                         } label: {
-                            Text(Self.name(c)).foregroundStyle(Palette.text)
+                            Self.collectionLabel(c)
                         }
                     }
                 }

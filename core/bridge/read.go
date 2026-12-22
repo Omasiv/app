@@ -63,7 +63,7 @@ func Collections(dir, branch, prefix, username, token string) *Reply {
 	for _, c := range st.sch.Collections {
 		out = append(out, wire.Collection{
 			Name: c.Name, Label: c.Label, Path: c.Path, Format: string(c.Format), URL: c.PageURL(),
-			View: listView(c.View),
+			Icon: c.SidebarIcon(), View: listView(c.View),
 		})
 	}
 	return &Reply{Value: encode(out)}

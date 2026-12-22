@@ -10,6 +10,8 @@ type Collection struct {
 	Path   string `json:"path"`
 	Format string `json:"format"`
 	URL    string `json:"url"` // the page address rule, "" when the collection has none
+	// Icon is the collection's sidebar icon, one of schema.Icons: the one it names, else a guess (ADR 0203).
+	Icon string `json:"icon"`
 	// View is how the collection's entry list is set up (ADR 0182).
 	View ListView `json:"view"`
 }

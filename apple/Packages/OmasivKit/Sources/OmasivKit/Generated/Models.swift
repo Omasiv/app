@@ -1639,14 +1639,16 @@ public struct Collection: Codable, Equatable, Sendable {
     public let path: String
     public let format: String
     public let url: String
+    public let icon: String
     public let view: ListView
 
-    public init(name: String, label: String, path: String, format: String, url: String, view: ListView) {
+    public init(name: String, label: String, path: String, format: String, url: String, icon: String, view: ListView) {
         self.name = name
         self.label = label
         self.path = path
         self.format = format
         self.url = url
+        self.icon = icon
         self.view = view
     }
 }
@@ -2383,11 +2385,13 @@ public struct CollectionSchema: Codable, Equatable, Sendable {
     public let source: String
     public let collections: String
     public let media: [String]
+    public let icons: [String]
 
-    public init(source: String, collections: String, media: [String]) {
+    public init(source: String, collections: String, media: [String], icons: [String]) {
         self.source = source
         self.collections = collections
         self.media = media
+        self.icons = icons
     }
 }
 
