@@ -1,5 +1,5 @@
-// Package search finds entries and tags on a site as the editor sees it: the publish branch with each entry's draft
-// applied (ADR 0064). It takes one snapshot, so it never mixes two states of the site.
+// Package search finds the entries of a site by title, text and tags, as the editor sees it: the publish branch with each
+// entry's draft applied (ADR 0064, 0233). It takes one snapshot, so it never mixes two states of the site.
 package search
 
 import (
@@ -11,13 +11,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
-)
-
-// Kinds of hit.
-const (
-	KindEntry = "entry" // the query matches an entry's title or body
-	KindTag   = "tag"   // the query matches a tag of an entry
 )
 
 const (
@@ -28,30 +23,29 @@ const (
 	MaxLimit     = 100
 	// snippetRunes is how much of an entry's body a hit shows.
 	snippetRunes = 180
+	// snippetLead is how much of it comes before the match, so that the match shows in a short row.
+	snippetLead = 30
 )
 
-// ErrQuery is a query this package refuses: too long, or a kind it does not know. It wraps no other error, so the
-// bridge maps it to "invalid".
+// ErrQuery is a query this package refuses, as too long. It wraps no other error, so the bridge maps it to "invalid".
 var ErrQuery = errors.New("search: invalid query")
 
-// Query is what to find. Text is literal, matched without regard to case. Kinds limits the hits to some kinds; empty
-// means all. Limit is the most hits returned; 0 means DefaultLimit.
+// Query is what to find. Text is literal, matched without regard to case. Limit is the most hits returned; 0 means
+// DefaultLimit. With a Collection, only its entries are searched, and every hit is returned.
 type Query struct {
-	Text  string
-	Kinds []string
-	Limit int
+	Text       string
+	Collection string
+	Limit      int
 }
 
-// Hit is one match.
+// Hit is one entry that matches, once, however many ways it does.
 type Hit struct {
-	Kind       string
-	Title      string
-	Snippet    string // entry hits only: the start of the body
-	Ref        content.Ref
-	Collection string // tag hits: the entry's collection
-	Field      string // tag hits: the field the tag is in
-	Draft      bool   // the entry has a draft that changes it
-	Score      int
+	Title   string
+	Snippet string // the text around the match, or the start of the body
+	Ref     content.Ref
+	Tags    []string // the tags that match
+	Draft   bool     // the entry has a draft that changes it
+	Score   int
 }
 
 // Coverage says whether every entry of the site was searched. When it is not, Skipped counts the entries left out and
@@ -66,44 +60,46 @@ type Coverage struct {
 type Page struct {
 	Hits     []Hit
 	Coverage Coverage
+	More     bool // there are hits over the limit
 }
 
 // Reasons coverage can give.
 const (
 	ReasonLimit  = "entry limit reached"
 	ReasonUnread = "entries could not be read"
+	// ReasonNotLocal: entries are not on this device, and the snapshot does not fetch.
+	ReasonNotLocal = "entries are not on this device"
 )
+
+func (q Query) check() error {
+	if utf8.RuneCountInString(strings.TrimSpace(q.Text)) > MaxQueryRunes {
+		return fmt.Errorf("%w: longer than %d characters", ErrQuery, MaxQueryRunes)
+	}
+	return nil
+}
 
 // Run searches the site at snap for q.
 func Run(ctx context.Context, snap content.Snapshot, q Query) (Page, error) {
 	text := strings.TrimSpace(q.Text)
-	if utf8.RuneCountInString(text) > MaxQueryRunes {
-		return Page{}, fmt.Errorf("%w: longer than %d characters", ErrQuery, MaxQueryRunes)
+	if err := q.check(); err != nil {
+		return Page{}, err
 	}
-	for _, k := range q.Kinds {
-		if k != KindEntry && k != KindTag {
-			return Page{}, fmt.Errorf("%w: unknown kind %q", ErrQuery, k)
-		}
-	}
-	limit := q.Limit
-	if limit <= 0 {
-		limit = DefaultLimit
-	}
-	limit = min(limit, MaxLimit)
+	limit := q.limit()
 
 	out := Page{Hits: []Hit{}, Coverage: Coverage{Complete: true}}
 	if text == "" {
 		return out, nil
 	}
 	needle := strings.ToLower(text)
-	include := func(kind string) bool { return len(q.Kinds) == 0 || slices.Contains(q.Kinds, kind) }
 
 	sch, err := schema.Load(snap.Main)
 	if err != nil {
 		return Page{}, err
 	}
-	seenTags := map[string]bool{}
 	for _, c := range sch.Collections {
+		if q.Collection != "" && c.Name != q.Collection {
+			continue
+		}
 		if err := ctx.Err(); err != nil {
 			return Page{}, err
 		}
@@ -112,7 +108,10 @@ func Run(ctx context.Context, snap content.Snapshot, q Query) (Page, error) {
 			return Page{}, err
 		}
 		if list.Truncated {
-			out.Coverage = Coverage{Complete: false, Reason: ReasonLimit}
+			out.Coverage.Complete = false
+			if out.Coverage.Reason == "" {
+				out.Coverage.Reason = ReasonLimit
+			}
 		}
 		for _, row := range list.Entries {
 			if err := ctx.Err(); err != nil {
@@ -126,35 +125,27 @@ func Run(ctx context.Context, snap content.Snapshot, q Query) (Page, error) {
 			if err != nil {
 				out.Coverage.Complete = false
 				out.Coverage.Skipped++
-				out.Coverage.Reason = ReasonUnread
+				if out.Coverage.Reason != ReasonNotLocal {
+					out.Coverage.Reason = ReasonUnread
+				}
+				if errors.Is(err, repo.ErrBlobNotLocal) {
+					out.Coverage.Reason = ReasonNotLocal
+				}
 				continue
 			}
 			// The title is read from the opened entry: a listing titles an entry by its slug when its file is not yet on the
 			// device, and the search has the file now.
 			title := content.TitleOf(e.Fields, row.Slug)
-			if include(KindEntry) {
-				if score := entryScore(needle, e.Body, title); score > 0 {
-					out.Hits = append(out.Hits, Hit{
-						Kind: KindEntry, Title: title, Snippet: snippet(e.Body),
-						Ref: row.Ref, Draft: row.HasDraft, Score: score,
-					})
-				}
+			tags := matchingTags(needle, c, e.Fields)
+			score := entryScore(needle, e.Body, title)
+			if len(tags) > 0 {
+				score = max(score, tagScore)
 			}
-			if include(KindTag) {
-				for _, tag := range tagsOf(c, e.Fields) {
-					if !strings.Contains(strings.ToLower(tag.value), needle) {
-						continue
-					}
-					id := c.Name + "\x00" + row.Ref.Path + "\x00" + tag.field + "\x00" + tag.value
-					if seenTags[id] {
-						continue
-					}
-					seenTags[id] = true
-					out.Hits = append(out.Hits, Hit{
-						Kind: KindTag, Title: tag.value, Ref: row.Ref,
-						Collection: c.Name, Field: tag.field, Draft: row.HasDraft, Score: 2,
-					})
-				}
+			if score > 0 {
+				out.Hits = append(out.Hits, Hit{
+					Title: title, Snippet: snippet(e.Body, needle), Ref: content.Ref{Collection: c.Name, Path: row.Ref.Path},
+					Tags: tags, Draft: row.HasDraft, Score: score,
+				})
 			}
 		}
 	}
@@ -162,16 +153,16 @@ func Run(ctx context.Context, snap content.Snapshot, q Query) (Page, error) {
 		if a.Score != b.Score {
 			return b.Score - a.Score
 		}
-		if n := strings.Compare(a.Ref.Path, b.Ref.Path); n != 0 {
-			return n
-		}
-		return strings.Compare(a.Kind, b.Kind)
+		return strings.Compare(a.Ref.Path, b.Ref.Path)
 	})
-	if len(out.Hits) > limit {
-		out.Hits = out.Hits[:limit]
+	if q.Collection == "" && len(out.Hits) > limit {
+		out.Hits, out.More = out.Hits[:limit], true
 	}
 	return out, nil
 }
+
+// tagScore ranks a matching tag: under a title, over the body.
+const tagScore = 2
 
 // entryScore ranks an entry for needle (lowercase): 5 for an exact title, 4 for a title prefix, 3 for a title
 // containing it, 1 for a body containing it, 0 for no match.
@@ -190,35 +181,52 @@ func entryScore(needle, body, title string) int {
 	return 0
 }
 
-// snippet is the start of an entry's body on one line.
-func snippet(body string) string {
-	s := strings.Join(strings.Fields(body), " ")
-	if utf8.RuneCountInString(s) <= snippetRunes {
-		return s
+// snippet is the body around the first place of needle (lowercase), or its start, on one line.
+func snippet(body, needle string) string {
+	text := []rune(strings.Join(strings.Fields(body), " "))
+	start := 0
+	// Lowercasing goes rune by rune, so a place in the one text is the same place in the other.
+	if low := strings.ToLower(string(text)); strings.Contains(low, needle) {
+		start = utf8.RuneCountInString(low[:strings.Index(low, needle)])
 	}
-	return string([]rune(s)[:snippetRunes]) + "…"
+	if start <= snippetLead {
+		start = 0
+	} else {
+		start -= snippetLead
+		// From the start of a word, when one is near.
+		if i := slices.Index(text[start:start+snippetLead], ' '); i >= 0 {
+			start += i + 1
+		}
+	}
+	end := min(start+snippetRunes, len(text))
+	out := string(text[start:end])
+	if start > 0 {
+		out = "…" + out
+	}
+	if end < len(text) {
+		out += "…"
+	}
+	return out
 }
 
-type tag struct{ field, value string }
-
-// tagsOf is the tags of an entry: the values of its list fields of strings, each once.
-func tagsOf(c schema.Collection, fields map[string]any) []tag {
-	var out []tag
+// matchingTags is the entry's tags that have needle (lowercase): the values of its list fields of strings, each once.
+func matchingTags(needle string, c schema.Collection, fields map[string]any) []string {
+	out := []string{}
+	add := func(v any) {
+		if s, ok := v.(string); ok && strings.Contains(strings.ToLower(s), needle) && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
 	for _, f := range c.Fields {
 		if f.Type != schema.List || (f.Of != "" && f.Of != schema.String) {
 			continue
 		}
-		switch values := fields[f.Name].(type) {
-		case []any:
-			for _, v := range values {
-				if s, ok := v.(string); ok {
-					if t := (tag{f.Name, s}); !slices.Contains(out, t) {
-						out = append(out, t)
-					}
-				}
+		if list, ok := fields[f.Name].([]any); ok {
+			for _, v := range list {
+				add(v)
 			}
-		case string:
-			out = append(out, tag{f.Name, values})
+		} else {
+			add(fields[f.Name])
 		}
 	}
 	return out

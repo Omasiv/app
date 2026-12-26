@@ -50,6 +50,8 @@ public struct SitesHome: View {
     @State private var postToFix: PostToFix?
     /// The copy to open once its site's page is ready (ADR 0230).
     @State private var opening: PostToOpen?
+    /// The search over all sites, kept while a post it found is open (ADR 0233).
+    @State private var search = SitesSearch()
     /// The open site's tab on the phone and the Duo.
     @State private var siteTab = SiteTab.overview
     /// The site whose collections are loaded, so a load for the same site keeps what is open.
@@ -144,8 +146,11 @@ public struct SitesHome: View {
         if hasSidebar {
             selection = .site(post.siteID, .collection(post.collection))
         } else {
+            // Beside the list on the open Duo the site may be open already, and then nothing loads it again.
+            let isLoaded = openSiteID == post.siteID && collectionsSiteID == post.siteID
             openSiteID = post.siteID
             siteTab = .overview
+            if isLoaded { openWaiting(on: post.siteID) }
         }
     }
 
@@ -191,6 +196,7 @@ public struct SitesHome: View {
                 }
             }
             .fullPlayer(model.player)
+            .background { searchShortcut }
             .confirmationDialog(
                 LeaveGuardText.title,
                 isPresented: Binding(get: { leavingTo != nil }, set: { if !$0 { leavingTo = nil } }),
@@ -206,6 +212,23 @@ public struct SitesHome: View {
                 Text(LeaveGuardText.message)
             }
         )
+    }
+
+    /// ⇧⌘F on the app's own pages goes to the search over all sites. On a site's pages it is the post's focus mode.
+    private var searchShortcut: some View {
+        Button("Search All Sites") {
+            let isThere = selection == .sites
+            guardedSelection.wrappedValue = .sites
+            Task {
+                // The field takes the keyboard only once its page is there.
+                if !isThere { try? await Task.sleep(for: .milliseconds(200)) }
+                if selection == .sites { search.isPresented = true }
+            }
+        }
+        .keyboardShortcut("f", modifiers: [.command, .shift])
+        .disabled(selectedSite != nil)
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 
     /// The sidebar's selection, held while the page on screen has unsaved edits until the person chooses (ADR 0213).
@@ -360,7 +383,7 @@ public struct SitesHome: View {
     private func wideSplit<Detail: View>(@ViewBuilder _ detail: () -> Detail) -> some View {
         paneSplit {
             SiteListView(
-                model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 },
+                model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 }, search: search,
                 panel: SiteListView.Panel(openID: openSiteID))
         } detail: {
             detail()
@@ -427,7 +450,8 @@ public struct SitesHome: View {
                             description: Text("The site you open shows here."))
                     }
                 } else {
-                    SiteListView(model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 })
+                    SiteListView(
+                        model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 }, search: search)
                 }
             }
             #if os(iOS)
@@ -699,7 +723,7 @@ public struct SitesHome: View {
             NavigationStack {
                 SiteListView(
                     model: model, onAdd: { adding = true },
-                    onOpen: { id in selection = .site(id, .overview) })
+                    onOpen: { id in selection = .site(id, .overview) }, search: search)
             }
         case .activity:
             NavigationStack {

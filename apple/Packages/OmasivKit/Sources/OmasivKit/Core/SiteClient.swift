@@ -1309,14 +1309,25 @@ public actor SiteClient {
         return outcomes
     }
 
-    /// Finds entries whose title, text or tags have the words, with drafts applied (ADR 0178).
-    public func search(_ site: Site, text: String, limit: Int = 0) async throws -> SearchPage {
+    /// Finds every post of a collection whose title, text or tags have the words, with drafts applied (ADR 0178, 0233).
+    public func search(_ site: Site, collection: String, text: String) async throws -> SearchPage {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
         return try await Task.detached {
             try CoreReply.value(
                 SearchPage.self,
-                from: BridgeSearch(dir, site.branch, site.prefix, user, token, text, #"["entry"]"#, limit))
+                from: BridgeSearch(dir, site.branch, site.prefix, user, token, text, collection, 0))
+        }.value
+    }
+
+    /// Finds posts over several sites, best first (ADR 0233). It reads only what is on this device.
+    public func search(_ sites: [Site], text: String, limit: Int) async throws -> SitesSearchPage {
+        let json = try Self.json(
+            sites.map {
+                SearchSite(id: $0.id.uuidString, dir: folder(for: $0).path, branch: $0.branch, prefix: $0.prefix)
+            })
+        return try await Task.detached {
+            try CoreReply.value(SitesSearchPage.self, from: BridgeSearchSites(json, text, limit))
         }.value
     }
 

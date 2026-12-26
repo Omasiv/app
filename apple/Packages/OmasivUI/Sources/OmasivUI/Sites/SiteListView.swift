@@ -15,6 +15,8 @@ public struct SiteListView: View {
     }
 
     private let panel: Panel?
+    @Bindable private var search: SitesSearch
+    @FocusState private var isSearching: Bool
 
     /// The list's measured width. Below `compactWidth` the table gives way to rows with the counts on a line of their own.
     @State private var compact = false
@@ -22,11 +24,11 @@ public struct SiteListView: View {
     @State private var removing: Site?
     @Environment(\.layoutTarget) private var layoutTarget
 
-    public init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void) {
-        self.init(model: model, onAdd: onAdd, onOpen: onOpen, panel: nil)
-    }
-
-    init(model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void, panel: Panel?) {
+    init(
+        model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void, search: SitesSearch,
+        panel: Panel? = nil
+    ) {
+        self.search = search
         self.model = model
         self.onAdd = onAdd
         self.onOpen = onOpen
@@ -50,18 +52,26 @@ public struct SiteListView: View {
         let groups = SiteGroups.make(sites: model.sites, health: model.health, deploy: model.deploy)
         Group {
             if let panel {
-                ListPanel(isAtScreenEdge: true) {
+                ListPanel(isAtScreenEdge: true, isSearching: isSearching) {
                     PanelTitle(title: "Sites") { EmptyView() }
+                    PanelSearchField(prompt: Self.prompt, text: $search.words, isFocused: $isSearching)
                     signInNote
                 } content: {
-                    List { content(groups) }
-                        .listStyle(.plain)
-                        .scrollContentBackground(.hidden)
+                    List {
+                        if search.isOn { results } else { content(groups) }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .overlay { nothingFound }
                 }
             } else {
                 page(groups)
+                    .overlay { nothingFound }
+                    .searchable(text: $search.words, isPresented: $search.isPresented, prompt: Self.prompt)
             }
         }
+        // Also when the page comes back from a post it found, which may have changed.
+        .task(id: search.words) { await search.run(over: model.sites, client: model.client) }
 
         .navigationTitle("Sites")
         .alert(
@@ -106,6 +116,21 @@ public struct SiteListView: View {
         }
     }
 
+    private static let prompt = "Search all sites"
+
+    private var results: some View {
+        SitesSearchResults(
+            search: search, model: model, isOnPanel: panel != nil, isGrouped: panel == nil && isGrouped, onOpenSite: onOpen
+        ) { model.postToOpen = $0 }
+    }
+
+    @ViewBuilder
+    private var nothingFound: some View {
+        if search.isOn, search.isEmpty(over: model.sites) {
+            ContentUnavailableView.search(text: search.words.trimmed)
+        }
+    }
+
     private var refreshButton: some View {
         Button {
             Task { await model.refreshHealth(includeDeploy: true) }
@@ -127,14 +152,18 @@ public struct SiteListView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
             Group {
-                if isGrouped {
+                if isGrouped, search.isOn {
+                    Form { results }.settingsForm()
+                } else if isGrouped {
                     ScrollView { groupedCards(groups) }
                         .background(Palette.page.ignoresSafeArea())
                 } else {
-                    List { content(groups) }
-                        .listStyle(.inset)
-                        .scrollContentBackground(.hidden)
-                        .background(Palette.page.ignoresSafeArea())
+                    List {
+                        if search.isOn { results } else { content(groups) }
+                    }
+                    .listStyle(.inset)
+                    .scrollContentBackground(.hidden)
+                    .background(Palette.page.ignoresSafeArea())
                 }
             }
         }

@@ -368,8 +368,8 @@ struct EntriesView: View {
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled else { return }
         do {
-            let page = try await model.client.search(site, text: text)
-            found = Set(page.hits.filter { $0.collection == collection }.map(\.ref.path))
+            let page = try await model.client.search(site, collection: collection, text: text)
+            found = Set(page.hits.map(\.ref.path))
         } catch {
             problem = AppModel.describe(error)
         }

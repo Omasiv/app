@@ -2398,22 +2398,18 @@ public struct ScratchpadAttempt: Codable, Equatable, Sendable {
 }
 
 public struct SearchHit: Codable, Equatable, Sendable {
-    public let kind: String
     public let title: String
     public let snippet: String
     public let ref: EntryRef
-    public let collection: String
-    public let field: String
+    public let tags: [String]
     public let draft: Bool
     public let score: Int64
 
-    public init(kind: String, title: String, snippet: String, ref: EntryRef, collection: String, field: String, draft: Bool, score: Int64) {
-        self.kind = kind
+    public init(title: String, snippet: String, ref: EntryRef, tags: [String], draft: Bool, score: Int64) {
         self.title = title
         self.snippet = snippet
         self.ref = ref
-        self.collection = collection
-        self.field = field
+        self.tags = tags
         self.draft = draft
         self.score = score
     }
@@ -2438,6 +2434,56 @@ public struct SearchPage: Codable, Equatable, Sendable {
     public init(hits: [SearchHit], coverage: SearchCoverage) {
         self.hits = hits
         self.coverage = coverage
+    }
+}
+
+public struct SearchSite: Codable, Equatable, Sendable {
+    public let id: String
+    public let dir: String
+    public let branch: String
+    public let prefix: String
+
+    public init(id: String, dir: String, branch: String, prefix: String) {
+        self.id = id
+        self.dir = dir
+        self.branch = branch
+        self.prefix = prefix
+    }
+}
+
+public struct SiteSearchHit: Codable, Equatable, Sendable {
+    public let siteID: String
+    public let collection: String
+    public let hit: SearchHit
+
+    public init(siteID: String, collection: String, hit: SearchHit) {
+        self.siteID = siteID
+        self.collection = collection
+        self.hit = hit
+    }
+}
+
+public struct SiteSearchGap: Codable, Equatable, Sendable {
+    public let siteID: String
+    public let skipped: Int64
+    public let reason: String
+
+    public init(siteID: String, skipped: Int64, reason: String) {
+        self.siteID = siteID
+        self.skipped = skipped
+        self.reason = reason
+    }
+}
+
+public struct SitesSearchPage: Codable, Equatable, Sendable {
+    public let hits: [SiteSearchHit]
+    public let gaps: [SiteSearchGap]
+    public let more: Bool
+
+    public init(hits: [SiteSearchHit], gaps: [SiteSearchGap], more: Bool) {
+        self.hits = hits
+        self.gaps = gaps
+        self.more = more
     }
 }
 

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -96,7 +97,7 @@ func files() map[string][]byte {
 func paths(hits []Hit) []string {
 	var out []string
 	for _, h := range hits {
-		out = append(out, h.Kind+":"+h.Title)
+		out = append(out, h.Title)
 	}
 	return out
 }
@@ -110,28 +111,78 @@ func TestEntriesRankByTitleThenBody(t *testing.T) {
 	if !page.Coverage.Complete {
 		t.Fatalf("coverage = %+v", page.Coverage)
 	}
-	// Titles starting with go score 4 (go-tips before gopher, by path); the two go tags score 2; a body match scores 1.
-	want := []string{"entry:Go tips", "entry:Gopher", "tag:go", "tag:go", "entry:Notes"}
+	// Titles starting with go score 4 (go-tips before gopher, by path); a body match scores 1. A post is there once,
+	// though its tag matches too.
+	want := []string{"Go tips", "Gopher", "Notes"}
 	if got := paths(page.Hits); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("hits = %v, want %v", got, want)
 	}
 }
 
-func TestTagHitsAreEachOncePerField(t *testing.T) {
-	s := site2(t, files())
-	page, err := Run(context.Background(), snapOf(t, s), Query{Text: "go", Kinds: []string{KindTag}})
+func TestAPostIsFoundByItsTag(t *testing.T) {
+	page, err := Run(context.Background(), snapOf(t, site2(t, files())), Query{Text: "TOOL"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	seen := map[string]int{}
-	for _, h := range page.Hits {
-		if h.Kind != KindTag {
-			t.Fatalf("a kinds filter let through %+v", h)
-		}
-		seen[h.Title+"@"+h.Ref.Path]++
+	// The tag "tools" comes before the text "toolchain".
+	if got := paths(page.Hits); fmt.Sprint(got) != "[Gopher Notes]" || fmt.Sprint(page.Hits[0].Tags) != "[tools]" || len(page.Hits[1].Tags) != 0 {
+		t.Fatalf("hits = %+v", page.Hits)
 	}
-	if seen["go@content/posts/gopher.md"] != 1 || seen["go@content/posts/go-tips.md"] != 1 || len(page.Hits) != 2 {
-		t.Fatalf("tag hits = %v", seen)
+}
+
+func TestACollectionIsSearchedAlone(t *testing.T) {
+	snap := snapOf(t, site2(t, files()))
+	for name, want := range map[string]int{"posts": 3, "nope": 0} {
+		page, err := Run(context.Background(), snap, Query{Text: "go", Collection: name, Limit: 1})
+		if err != nil || len(page.Hits) != want || page.More {
+			t.Fatalf("%s: %+v, %v; want %d hits", name, page, err, want)
+		}
+		for _, h := range page.Hits {
+			if h.Ref.Collection != "posts" {
+				t.Fatalf("a hit without its collection: %+v", h)
+			}
+		}
+	}
+}
+
+func TestTheSnippetIsAroundTheMatch(t *testing.T) {
+	long := strings.Repeat("word ", 60)
+	for _, tt := range []struct{ body, needle, want string }{
+		{"Short  text\nhere.", "text", "Short text here."},
+		{long + "İstanbul and Packing cubes.", "packing", "…word word word İstanbul and Packing cubes."},
+		{"ab", "zz", "ab"},
+	} {
+		if got := snippet(tt.body, tt.needle); got != tt.want {
+			t.Errorf("snippet for %q = %q, want %q", tt.needle, got, tt.want)
+		}
+	}
+	if got := snippet(long, "zz"); !strings.HasPrefix(got, "word") || !strings.HasSuffix(got, "…") || len([]rune(got)) != snippetRunes+1 {
+		t.Errorf("a long text = %q", got)
+	}
+}
+
+func TestSitesAreRankedTogether(t *testing.T) {
+	one := snapOf(t, site2(t, files()))
+	two := files()
+	two["content/posts/go.md"] = []byte("---\ntitle: Go\n---\nX.\n")
+	other := snapOf(t, site2(t, two))
+	open := func(s content.Snapshot, err error) func() (content.Snapshot, error) {
+		return func() (content.Snapshot, error) { return s, err }
+	}
+	sites := []Site{{"a", open(one, nil)}, {"gone", open(content.Snapshot{}, errors.New("no clone"))}, {"b", open(other, nil)}}
+	page, err := Sites(context.Background(), sites, Query{Text: "go", Limit: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, h := range page.Hits {
+		got = append(got, h.SiteID+":"+h.Title)
+	}
+	if fmt.Sprint(got) != "[b:Go a:Go tips a:Gopher b:Go tips]" || !page.More {
+		t.Fatalf("hits = %v, more %t", got, page.More)
+	}
+	if len(page.Partial) != 1 || page.Partial[0].SiteID != "gone" || page.Partial[0].Err == nil {
+		t.Fatalf("partial = %+v", page.Partial)
 	}
 }
 
@@ -160,7 +211,7 @@ func TestLimitAndEmptyQuery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Hits) != 2 {
+	if len(page.Hits) != 2 || !page.More {
 		t.Fatalf("limit 2 returned %d hits", len(page.Hits))
 	}
 	empty, err := Run(ctx, snapOf(t, s), Query{Text: "   "})
@@ -179,9 +230,6 @@ func TestBadQueriesAreRefused(t *testing.T) {
 	}
 	if _, err := Run(ctx, snap, Query{Text: string(long)}); !errors.Is(err, ErrQuery) {
 		t.Fatalf("long query: err = %v, want ErrQuery", err)
-	}
-	if _, err := Run(ctx, snap, Query{Text: "go", Kinds: []string{"site"}}); !errors.Is(err, ErrQuery) {
-		t.Fatalf("unknown kind: err = %v, want ErrQuery", err)
 	}
 }
 

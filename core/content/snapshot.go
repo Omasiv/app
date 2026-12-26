@@ -47,6 +47,20 @@ func Current(ctx context.Context, s *site.Site) (Snapshot, error) {
 	}, nil
 }
 
+// Local is Current without the network, for a read that must not start a download: a file that is not on this device fails
+// to open with repo.ErrBlobNotLocal.
+func Local(s *site.Site) (Snapshot, error) {
+	rev, main, err := s.Published()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	drafts, err := s.Drafts()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return Snapshot{Main: main, Rev: rev.String(), Drafts: drafts}, nil
+}
+
 // Refresh is Current for a caller that writes many times: only what has changed since the snapshot is read.
 func (s Snapshot) Refresh(ctx context.Context, st *site.Site) (Snapshot, error) {
 	rev, _, err := st.Published()
