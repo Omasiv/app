@@ -60,6 +60,7 @@ struct DeployHistoryView: View {
             }
         }
         .refreshable { await load() }
+        .offers(.page, site.deployHost != nil && !busy ? [.refresh: { Task { await load() } }] : [:])
         .task(id: site.id) { await load() }
         .onChange(of: model.healthRefreshes) { Task { await load() } }
         // A build in progress: read again while the page is open, and the open build's log with it.

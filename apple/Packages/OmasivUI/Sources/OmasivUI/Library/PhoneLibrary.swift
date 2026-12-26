@@ -8,6 +8,7 @@ struct PhoneLibrary: View {
     @Binding var section: LibrarySection
     @State private var path: [LibrarySection] = []
     @State private var hasStarted = false
+    @Environment(MenuBoard.self) private var menus: MenuBoard?
 
     private var isSet: Bool { model.repositories[.library]?.isSet == true }
 
@@ -32,6 +33,10 @@ struct PhoneLibrary: View {
             guard isSet, !hasStarted else { return }
             hasStarted = true
             path = [section]
+        }
+        // A menu item starts something in a list, which takes it once it is open (ADR 0236).
+        .onChange(of: menus?.request) { _, request in
+            if isSet, let section = request?.section { open(section) }
         }
     }
 

@@ -105,6 +105,7 @@ public struct SiteListView: View {
                 }
             }
         }
+        .offers(.page, [.refresh: { Task { await model.refreshHealth(includeDeploy: true) } }])
         .task { await model.refreshHealth() }
         .background {
             GeometryReader { proxy in

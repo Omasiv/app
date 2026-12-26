@@ -112,6 +112,7 @@ public struct SiteOverviewView: View {
             if id == nil || id == site.id { Task { await model.readUnsent(site) } }
         }
         .refreshable { await runSync() }
+        .offers(.page, cloned && !sync.isWorking ? [.sync: { Task { await runSync() } }] : [:])
     }
 
     #if os(iOS)

@@ -99,6 +99,7 @@ struct MapPage: View {
         }
         .confirmsDeletingMap($deleting, model: model) { _ in onClose() }
         .exportsFile($exported, onFailure: session.fail)
+        .offers(.post, session.isRefreshing ? [:] : [.refresh: { Task { await model.refresh(session) } }])
         // Again when the Library changes, such as after a sync.
         .task(id: model.savedRevision) { await model.refresh(session) }
     }

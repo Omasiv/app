@@ -1,0 +1,112 @@
+import OmasivEditor
+import SwiftUI
+
+/// Everything the menus can do (ADR 0236). A command is named and given its key here only; the page that can do it says so
+/// with `offers`.
+enum AppCommand: Hashable, Sendable {
+    case settings
+    case newPost, newNote, scratchpad, saveLink, newMap, addSite, sync
+    case searchSites
+    case format(MarkdownCommand)
+    case focusMode, refresh
+    case sites, activity, library, reader
+    /// A page of the open site.
+    case page(SitesHome.Destination)
+    case publish, history, rename, duplicate, copyToSite, discard, delete, openOnWeb
+
+    var title: String {
+        switch self {
+        case .settings: "Settings…"
+        case .newPost: "New Post"
+        case .newNote: "New Note"
+        case .scratchpad: "Open Scratchpad"
+        case .saveLink: "Save Link…"
+        case .newMap: "New Map…"
+        case .addSite: "Add Site…"
+        case .sync: "Sync Now"
+        case .searchSites: "Search All Sites"
+        case .format(let command): command.title
+        case .focusMode: "Focus Mode"
+        case .refresh: "Refresh"
+        case .sites: "Sites"
+        case .activity: "Activity"
+        case .library: "Library"
+        case .reader: "Reader"
+        // Its title is the page's own, in `MenuBoard.pages`.
+        case .page: ""
+        case .publish: "Publish…"
+        case .history: "History…"
+        case .rename: "Rename or Move…"
+        case .duplicate: "Duplicate…"
+        case .copyToSite: "Copy to Another Site…"
+        case .discard: "Discard Draft"
+        case .delete: "Delete…"
+        case .openOnWeb: "Open on the Web"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .settings: "gearshape"
+        case .newPost: "square.and.pencil"
+        case .newNote: "note.text.badge.plus"
+        case .scratchpad: "note.text"
+        case .saveLink: "bookmark"
+        case .newMap: LibrarySection.maps.symbol
+        case .addSite: "plus"
+        case .sync: "arrow.triangle.2.circlepath"
+        case .searchSites: "magnifyingglass"
+        case .format(let command): command.symbol
+        case .focusMode: "scope"
+        case .refresh: "arrow.clockwise"
+        case .sites: "square.stack"
+        case .activity: "clock.arrow.circlepath"
+        case .library: "books.vertical"
+        case .reader: "newspaper"
+        case .page: ""
+        case .publish: "arrow.up"
+        case .history: "clock.arrow.circlepath"
+        case .rename: "pencil"
+        case .duplicate: "plus.square.on.square"
+        case .copyToSite: "square.on.square.dashed"
+        case .discard: "arrow.uturn.backward"
+        case .delete: "trash"
+        case .openOnWeb: "safari"
+        }
+    }
+
+    var shortcut: KeyboardShortcut? {
+        switch self {
+        case .settings: KeyboardShortcut(",")
+        case .newPost: KeyboardShortcut("n")
+        case .newNote: KeyboardShortcut("n", modifiers: [.command, .shift])
+        case .scratchpad: KeyboardShortcut("j", modifiers: [.command, .shift])
+        case .saveLink: KeyboardShortcut("l", modifiers: [.command, .shift])
+        case .sync: KeyboardShortcut("s", modifiers: [.command, .shift])
+        // One key, two meanings: `MenuBoard.shortcut(for:)` gives it to the one that applies.
+        case .searchSites, .focusMode: KeyboardShortcut("f", modifiers: [.command, .shift])
+        case .format(let command): command.key.map { KeyboardShortcut(KeyEquivalent(Character($0))) }
+        case .refresh: KeyboardShortcut("r")
+        case .sites: KeyboardShortcut("1")
+        case .activity: KeyboardShortcut("2")
+        case .library: KeyboardShortcut("3")
+        case .reader: KeyboardShortcut("4")
+        case .publish: KeyboardShortcut("p", modifiers: [.command, .shift])
+        default: nil
+        }
+    }
+
+    // The menus, in order. A nil is a line between two groups.
+    static let file: [AppCommand?] = [
+        .newPost, .newNote, .scratchpad, .saveLink, .newMap, .addSite, nil, .sync,
+    ]
+    static let text: [AppCommand?] = [
+        .format(.bold), .format(.italic), .format(.link), .format(.strikethrough), .format(.code),
+    ]
+    static let blocks: [AppCommand?] = MarkdownCommand.blockKinds.map(AppCommand.format)
+    static let view: [AppCommand?] = [.focusMode, .refresh]
+    static let places: [AppCommand?] = [.sites, .activity, .library, .reader]
+    static let post: [AppCommand?] = [
+        .publish, nil, .history, .rename, .duplicate, .copyToSite, nil, .discard, .delete, nil, .openOnWeb,
+    ]
+}

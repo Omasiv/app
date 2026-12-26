@@ -70,6 +70,7 @@ struct HealthView: View {
                 }
             }
         }
+        .offers(.page, cloned && !checking ? [.refresh: { Task { await check() } }] : [:])
         .sheet(item: $fixing) { FixLinkSheet(model: model, site: site, links: links, link: $0.link) }
         .sheet(
             item: $picture,

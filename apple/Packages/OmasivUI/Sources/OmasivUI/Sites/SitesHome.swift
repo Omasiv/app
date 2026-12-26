@@ -34,6 +34,14 @@ public struct SitesHome: View {
     /// The site open on the iPhone. While one is open the tab bar shows that site's tabs instead of the app's.
     @State private var openSiteID: UUID?
     @State private var adding = false
+    /// What a sync from the menu left to do (ADR 0236): the site whose versions to choose, the Library's or the Reader's
+    /// conflicts, or why it failed.
+    @State private var clashing: Site?
+    @State private var syncForm: SettingsForm?
+    @State private var syncProblem: String?
+    /// How often a menu went to the site page that was open already, which closes what is open over it.
+    @State private var returns = 0
+    @Environment(MenuBoard.self) private var menus: MenuBoard?
     /// Whose posts the Reader's tab shows. The split view has it in its selection.
     @State private var readerPlace = ReaderPlace.everything
     /// The Library's list that was open last: the sidebar's Library row and the phone's tab open it (ADR 0168).
@@ -127,6 +135,9 @@ public struct SitesHome: View {
             if let post { goTo(post) }
         }
         .environment(model.siteIcons)
+        .offers(.app, menuActions)
+        .onChange(of: menuPages, initial: true) { _, pages in menus?.pages = pages }
+        .onDisappear { menus?.pages = [] }
     }
 
     /// Whether the screen is laid out with the sidebar, not with tabs.
@@ -196,39 +207,170 @@ public struct SitesHome: View {
                 }
             }
             .fullPlayer(model.player)
-            .background { searchShortcut }
-            .confirmationDialog(
-                LeaveGuardText.title,
-                isPresented: Binding(get: { leavingTo != nil }, set: { if !$0 { leavingTo = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button("Discard", role: .destructive) {
-                    model.unsavedEdits = false
-                    if let to = leavingTo { selection = to }
-                    leavingTo = nil
-                }
-                Button("Keep Editing", role: .cancel) { leavingTo = nil }
-            } message: {
-                Text(LeaveGuardText.message)
-            }
         )
     }
 
-    /// ⇧⌘F on the app's own pages goes to the search over all sites. On a site's pages it is the post's focus mode.
-    private var searchShortcut: some View {
-        Button("Search All Sites") {
-            let isThere = selection == .sites
-            guardedSelection.wrappedValue = .sites
-            Task {
-                // The field takes the keyboard only once its page is there.
-                if !isThere { try? await Task.sleep(for: .milliseconds(200)) }
-                if selection == .sites { search.isPresented = true }
+    // MARK: The menus (ADR 0236)
+
+    /// The site that is open, in the sidebar or in the tabs.
+    private var openSite: Site? {
+        hasSidebar ? selectedSite : openSiteID.flatMap { id in model.sites.first { $0.id == id } }
+    }
+
+    /// The Library or the Reader, while it is the page on screen.
+    private var openRepository: AccountRepository? {
+        if hasSidebar {
+            switch selection {
+            case .library?: return .library
+            case .reader?: return .reader
+            default: return nil
             }
         }
-        .keyboardShortcut("f", modifiers: [.command, .shift])
-        .disabled(selectedSite != nil)
-        .opacity(0)
-        .accessibilityHidden(true)
+        guard openSiteID == nil else { return nil }
+        switch appTab {
+        case .library: return .library
+        case .reader: return .reader
+        default: return nil
+        }
+    }
+
+    /// What the menus can do from any page.
+    private var menuActions: MenuBoard.Actions {
+        var actions: MenuBoard.Actions = [
+            .settings: { go(to: .appSettings(.accounts)) },
+            .addSite: { adding = true },
+            .searchSites: { searchSites() },
+            .sites: { go(to: .sites) },
+            .activity: { go(to: .activity) },
+            .library: { go(to: .library(librarySection)) },
+            .reader: { go(to: .reader(hasSidebar ? .everything : readerPlace)) },
+        ]
+        // Before the Library has been read its page tells whether it is set up.
+        if model.repositories[.library]?.isSet != false {
+            actions[.newNote] = { start(.newNote) }
+            actions[.scratchpad] = { start(.scratchpad) }
+            actions[.saveLink] = { start(.saveLink) }
+            actions[.newMap] = { start(.newMap) }
+        }
+        // A collection's own page starts a post in that collection.
+        if hasSidebar, let site = selectedSite, let first = collections.first {
+            actions[.newPost] = {
+                go(to: .site(site.id, .collection(first.name)), for: .newPost(site: site.id, collection: first.name))
+            }
+        }
+        if canSync { actions[.sync] = { sync() } }
+        for page in menuPages { actions[.page(page.destination)] = { go(to: page.destination) } }
+        return actions
+    }
+
+    /// The open site's pages, as in its sidebar.
+    private var menuPages: [MenuBoard.Page] {
+        guard let site = openSite else { return [] }
+        func page(_ section: SiteSection, _ title: String, _ symbol: String) -> MenuBoard.Page {
+            MenuBoard.Page(destination: .site(site.id, section), title: title, symbol: symbol)
+        }
+        // A phone's list of collections opens them; Health and Deploys are on its Overview.
+        guard hasSidebar else {
+            return [
+                page(.overview, "Overview", "square.grid.2x2"),
+                page(.collection(""), "Collections", "doc.text"),
+                page(.media, "Media", "photo.on.rectangle"),
+                page(.settings(.general), "Site Settings", "gearshape"),
+            ]
+        }
+        return [page(.overview, "Overview", "square.grid.2x2")]
+            + collections.map { page(.collection($0.name), Self.name($0), CollectionIcon.symbol($0.icon)) }
+            + [
+                page(.media, "Media", "photo.on.rectangle"),
+                page(.health, "Health", "waveform.path.ecg"),
+                page(.deploys, "Deploys", "arrow.triangle.2.circlepath"),
+                page(.settings(.general), "Site Settings", "gearshape"),
+            ]
+    }
+
+    /// Goes to a page from a menu, once the person agrees to leave unsaved edits (ADR 0213). The request is started there.
+    private func go(to destination: Destination, for request: MenuBoard.Request? = nil) {
+        menus?.request = request
+        guard hasSidebar else {
+            if model.unsavedEdits { leavingTo = .some(destination) } else { show(destination) }
+            return
+        }
+        if destination == selection, !model.unsavedEdits {
+            postToFix = nil
+            returns += 1
+        }
+        guardedSelection.wrappedValue = destination
+    }
+
+    /// Opens a page: the sidebar's selection, or the tab that has it.
+    private func show(_ destination: Destination?) {
+        guard !hasSidebar else {
+            selection = destination
+            return
+        }
+        switch destination {
+        case .sites?, nil: (openSiteID, appTab) = (nil, .sites)
+        case .activity?: (openSiteID, appTab) = (nil, .activity)
+        case .library(let section)?: (openSiteID, librarySection, appTab) = (nil, section, .library)
+        case .reader(let place)?: (openSiteID, readerPlace, appTab) = (nil, place, .reader)
+        case .appSettings?: (openSiteID, appTab) = (nil, .settings)
+        case .site(let id, let section)?:
+            openSiteID = id
+            switch section {
+            case .overview, .health, .deploys: siteTab = .overview
+            case .collection: siteTab = .collections
+            case .media: siteTab = .media
+            case .settings: siteTab = .settings
+            }
+        }
+    }
+
+    /// Starts something in the Library: its list opens, then takes the request.
+    private func start(_ request: MenuBoard.Request) {
+        guard let section = request.section else { return }
+        go(to: .library(section), for: request)
+    }
+
+    private var isOnSites: Bool { hasSidebar ? selection == .sites : openSiteID == nil && appTab == .sites }
+
+    /// Goes to the search over all sites (ADR 0233).
+    private func searchSites() {
+        let isThere = isOnSites
+        go(to: .sites)
+        Task {
+            // The field takes the keyboard only once its page is there.
+            if !isThere { try? await Task.sleep(for: .milliseconds(200)) }
+            if isOnSites { search.isPresented = true }
+        }
+    }
+
+    private var canSync: Bool {
+        if let site = openSite { return model.siteSyncs[site.id]?.isWorking != true }
+        if let kind = openRepository { return model.repositories[kind]?.isLinked == true && model.repositoryWork[kind] == nil }
+        return model.iCloudSync && !model.isSyncing
+    }
+
+    /// Syncs what is on screen: the site, the Library or the Reader, else the list of sites. What went wrong is said here,
+    /// as the page may not show it.
+    private func sync() {
+        if let site = openSite {
+            // Its Overview says how to download it.
+            guard model.client.hasClone(site) else { return go(to: .site(site.id, .overview)) }
+            Task {
+                await model.syncSite(site)
+                let sync = model.siteSyncs[site.id] ?? SiteSync()
+                if !sync.clashes.isEmpty { clashing = site }
+                if let problem = sync.problem { syncProblem = problem }
+            }
+        } else if let kind = openRepository {
+            Task {
+                // A failure shows above the page's list.
+                try? await model.syncRepository(kind)
+                if model.repositoryConflicts[kind] != nil { syncForm = .repositoryConflicts(kind) }
+            }
+        } else {
+            Task { await model.refresh() }
+        }
     }
 
     /// The sidebar's selection, held while the page on screen has unsaved edits until the person chooses (ADR 0213).
@@ -693,7 +835,34 @@ public struct SitesHome: View {
             .sheet(isPresented: $adding) {
                 AddSiteView(model: model, onAdded: { adding = false }, isSheet: true)
             }
-
+            .sheet(item: $clashing) { site in
+                DraftVersionsSheet(model: model, site: site, draft: nil, found: model.siteSyncs[site.id]?.clashes ?? [])
+            }
+            .settingsFormSheet(model: model, form: $syncForm)
+            .alert(
+                "The site didn't sync", isPresented: Binding(get: { syncProblem != nil }, set: { if !$0 { syncProblem = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(syncProblem ?? "")
+            }
+            .confirmationDialog(
+                LeaveGuardText.title,
+                isPresented: Binding(get: { leavingTo != nil }, set: { if !$0 { leavingTo = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Discard", role: .destructive) {
+                    model.unsavedEdits = false
+                    if let to = leavingTo { show(to) }
+                    leavingTo = nil
+                }
+                Button("Keep Editing", role: .cancel) {
+                    leavingTo = nil
+                    menus?.request = nil
+                }
+            } message: {
+                Text(LeaveGuardText.message)
+            }
     }
 
     /// Reads the selected site's collections for its sidebar sections. Nothing is read when no site is selected.
@@ -764,7 +933,7 @@ public struct SitesHome: View {
                 }
                 // Rebuild the stack when the window crosses the split size, so a toolbar grouped at the small size
                 // does not carry into the full-size window (ADR 0118).
-                .id(isSplit)
+                .id([isSplit ? 1 : 0, returns])
             }
         }
     }

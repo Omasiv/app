@@ -8,6 +8,10 @@ import SwiftUI
 struct ContentView: View {
     @State private var model: AppModel?
     @State private var startupProblem: String?
+    #if os(macOS)
+    /// The Mac's one window takes the same model again after it was closed.
+    private static var running: AppModel?
+    #endif
 
     var body: some View {
         Group {
@@ -25,6 +29,12 @@ struct ContentView: View {
 
     private func start() {
         guard model == nil else { return }
+        #if os(macOS)
+        if let running = Self.running {
+            model = running
+            return
+        }
+        #endif
         do {
             let dir = try OmasivPaths.dataDirectory()
             #if DEBUG
@@ -55,6 +65,9 @@ struct ContentView: View {
                 #endif
             }
             model = app
+            #if os(macOS)
+            Self.running = app
+            #endif
         } catch {
             startupProblem = error.localizedDescription
         }

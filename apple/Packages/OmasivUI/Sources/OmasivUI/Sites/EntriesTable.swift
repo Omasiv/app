@@ -31,11 +31,13 @@ struct EntriesTable: View {
     @State private var bulk: BulkKind?
     @State private var showsTerms = false
     @Environment(\.postSidebar) private var postSidebar
+    @Environment(MenuBoard.self) private var menus: MenuBoard?
 
-    /// What is open over the table: a post, or a new one.
+    /// What is open over the table: a post, or a new one. Each new one has its own id, so that New Post in a new post starts
+    /// another.
     enum OpenPost: Hashable {
         case post(String)
-        case new
+        case new(UUID)
     }
 
     private var view: ListView { info?.view ?? ListView(fields: [], sort: [], search: [], defaultSort: "", defaultOrder: "") }
@@ -86,14 +88,13 @@ struct EntriesTable: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    open = .new
+                    open = .new(UUID())
                 } label: {
                     Label("New Post", systemImage: "plus")
                         .labelStyle(.titleAndIcon)
                         .padding(.horizontal, 8)
                 }
                 .prominentActionStyle()
-                .keyboardShortcut("n")
                 .help("New Post (⌘N)")
             }
         }
@@ -101,6 +102,8 @@ struct EntriesTable: View {
             postPage(opened)
                 // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
                 .environment(\.postSidebar, postSidebar)
+                // The table may count as gone from the screen, and New Post still belongs to its collection.
+                .offers(.page, newPostAction)
         }
         // Back at the table, it shows what the post changed.
         .onChange(of: open) { _, now in
@@ -122,7 +125,16 @@ struct EntriesTable: View {
             TermsSheet(model: model, site: site, collection: collection, fields: fields)
         }
         .task { await load() }
+        .offers(.page, newPostAction)
+        .task(id: menus?.request) {
+            guard menus?.request == .newPost(site: site.id, collection: collection) else { return }
+            menus?.request = nil
+            open = .new(UUID())
+        }
     }
+
+    /// New Post in the File menu, also in an open post, where it starts the next one (ADR 0236).
+    private var newPostAction: MenuBoard.Actions { [.newPost: { open = .new(UUID()) }] }
 
     @ViewBuilder
     private func postPage(_ opened: OpenPost) -> some View {
@@ -132,10 +144,11 @@ struct EntriesTable: View {
                 model: model, siteID: site.id.uuidString, path: path, address: "",
                 onOpenPost: { open = .post($0) }
             ).id(path)
-        case .new:
+        case .new(let id):
             SitePostView(
                 model: model, siteID: site.id.uuidString, path: "", address: "", collection: collection,
-                onOpenPost: { open = .post($0) })
+                onOpenPost: { open = .post($0) }
+            ).id(id)
         }
     }
 
@@ -282,7 +295,7 @@ struct EntriesTable: View {
             } description: {
                 Text("Posts in \(title) show here.")
             } actions: {
-                Button("New Post") { open = .new }.prominentPillStyle()
+                Button("New Post") { open = .new(UUID()) }.prominentPillStyle()
             }
         } else if shown.isEmpty {
             ContentUnavailableView {

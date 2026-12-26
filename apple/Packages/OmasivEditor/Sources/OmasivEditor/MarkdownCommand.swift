@@ -40,7 +40,7 @@ public enum MarkdownCommand: Hashable, Sendable {
     }
 
     /// The letter that runs it with the Command key.
-    var key: String? {
+    public var key: String? {
         switch self {
         case .bold: "b"
         case .italic: "i"

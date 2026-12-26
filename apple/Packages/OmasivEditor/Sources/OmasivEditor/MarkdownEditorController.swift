@@ -12,7 +12,7 @@ import Observation
 @Observable
 public final class MarkdownEditorController {
     public private(set) var active: Set<MarkdownCommand> = []
-    /// The cursor is in the text. Only the iPhone and the iPad tell.
+    /// The cursor is in the text.
     public internal(set) var isFocused = false
 
     #if os(macOS)

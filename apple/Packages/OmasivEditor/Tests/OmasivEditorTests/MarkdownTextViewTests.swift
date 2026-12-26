@@ -52,6 +52,18 @@
             return view.textStorage?.attribute(.font, at: place, effectiveRange: nil) as? NSFont
         }
 
+        @Test func theControllerKnowsWhetherTheCursorIsInTheText() {
+            window.makeFirstResponder(nil)
+            #expect(!controller.isFocused)
+            controller.focus()
+            #expect(controller.isFocused)
+            window.makeFirstResponder(nil)
+            #expect(!controller.isFocused)
+            controller.focus()
+            view.removeFromSuperview()
+            #expect(!controller.isFocused)
+        }
+
         @Test func theSelectionIsKnown() {
             type("one two")
             #expect(!controller.hasSelection && controller.selection == NSRange(location: 7, length: 0))

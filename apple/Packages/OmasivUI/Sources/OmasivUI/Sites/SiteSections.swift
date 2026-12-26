@@ -121,6 +121,7 @@ struct EntriesView: View {
         .background(Palette.page.ignoresSafeArea())
         .overlay { if list != nil, shown.isEmpty { empty } }
         .refreshable { await load() }
+        .offers(.page, isSelecting || open == "" ? [:] : [.newPost: { open = "" }])
         // Back at the list, it shows what the post changed.
         .onChange(of: open) { _, now in
             if now == nil { Task { await load() } }
@@ -227,7 +228,6 @@ struct EntriesView: View {
         } label: {
             Label("New Post", systemImage: "plus")
         }
-        .keyboardShortcut("n")
         .help("New Post")
     }
 

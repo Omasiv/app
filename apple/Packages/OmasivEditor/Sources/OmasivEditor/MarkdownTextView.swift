@@ -262,6 +262,7 @@ struct MarkdownTextView {
         // text that was undone.
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            if window == nil { tellFocus(false) }
             for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
                 NotificationCenter.default.removeObserver(self, name: name, object: nil)
                 if window != nil {
@@ -269,6 +270,23 @@ struct MarkdownTextView {
                         self, selector: #selector(reportUndo), name: name, object: nil)
                 }
             }
+        }
+
+        override func becomeFirstResponder() -> Bool {
+            let took = super.becomeFirstResponder()
+            if took { tellFocus(true) }
+            return took
+        }
+
+        override func resignFirstResponder() -> Bool {
+            let left = super.resignFirstResponder()
+            if left { tellFocus(false) }
+            return left
+        }
+
+        /// For the menus, whose formats are only for the text.
+        private func tellFocus(_ isFocused: Bool) {
+            if controller?.isFocused != isFocused { controller?.isFocused = isFocused }
         }
 
         @objc private func reportUndo(_ notification: Notification) {

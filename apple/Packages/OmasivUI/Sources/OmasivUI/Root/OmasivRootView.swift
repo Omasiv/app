@@ -7,6 +7,8 @@ public struct OmasivRootView: View {
     @State private var hingeStatus: Int?
     /// The middle of the window, in window coordinates: the crease of a half-open Duo.
     @State private var creaseX: CGFloat?
+    /// What the menus can do in this window (ADR 0236).
+    @State private var menus = MenuBoard()
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
 
@@ -35,6 +37,9 @@ public struct OmasivRootView: View {
                 .ignoresSafeArea()
             }
             .environment(\.layoutTarget, layoutTarget)
+            .environment(menus)
+            .focusedSceneValue(menus)
+            .minding(sheets: menus)
             .environment(\.creaseX, creaseX)
             .onChange(of: scenePhase) { _, phase in
                 // Another device may have changed the sites while this one was in the background (ADR 0109).

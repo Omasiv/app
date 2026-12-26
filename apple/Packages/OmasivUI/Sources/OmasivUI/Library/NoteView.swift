@@ -94,6 +94,7 @@ private struct NotePage: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) { tools }
         }
+        .offers(.post, isPreview ? [:] : MenuBoard.formatting(editor))
         .libraryFormSheet(model: model, form: $form)
         .confirmsDeletingNote($deleting, model: model) { _ in onClose() }
         .alert(

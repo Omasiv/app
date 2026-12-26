@@ -100,6 +100,7 @@ struct ReaderView: View {
                 ManageFeedsView(reader: reader, isLinked: status?.isLinked == true)
             }
             .exportsFeeds(of: reader, isAsked: $isExporting)
+            .offers(.page, hasFeeds && !reader.isRefreshing ? [.refresh: { Task { await reader.refresh() } }] : [:])
             .settingsFormSheet(model: model, form: $settingsForm)
             .confirmationDialog(
                 "Mark everything in \u{201C}\(reader.title)\u{201D} read?", isPresented: $isMarkingAll,
@@ -510,7 +511,6 @@ struct ReaderView: View {
     private var moreMenu: some View {
         Menu {
             Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
-                .keyboardShortcut("r")
                 .disabled(reader.isRefreshing)
             if reader.shownFollowing == nil {
                 Toggle(

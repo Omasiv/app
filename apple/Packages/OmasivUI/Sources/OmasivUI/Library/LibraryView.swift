@@ -73,6 +73,7 @@ struct LibraryView: View {
     @Environment(\.creaseX) private var creaseX
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(OpenPane.self) private var openPane: OpenPane?
+    @Environment(MenuBoard.self) private var menus: MenuBoard?
     @Environment(\.openURL) private var openURL
 
     private var status: RepositoryStatus? { model.repositories[.library] }
@@ -168,6 +169,7 @@ struct LibraryView: View {
             } message: {
                 Text(pictureProblem ?? "")
             }
+            .task(id: Asked(request: menus?.request, section: section, isSet: status?.isSet)) { takeRequest() }
             .task(id: section) { if section == .media { await model.readLibraryPictures() } }
             #if os(macOS)
                 // The Mac's selection and the open picture are one: opening something else, or closing it, clears it.
@@ -194,6 +196,29 @@ struct LibraryView: View {
             .onChange(of: status?.isSet) { _, isSet in
                 if isSet == true { Task { await model.takeSharedItems() } }
             }
+    }
+
+    /// What a menu item asked for, and what it waits for: its list, and the Library's status.
+    private struct Asked: Equatable {
+        let request: MenuBoard.Request?
+        let section: LibrarySection
+        let isSet: Bool?
+    }
+
+    /// Starts what a menu item asked for (ADR 0236). A task and not a change handler: opening another list closes what is
+    /// open, and this has to come after it.
+    private func takeRequest() {
+        guard let menus, let request = menus.request, request.section == section, let isSet = status?.isSet else { return }
+        menus.request = nil
+        // The page says how to set the Library up.
+        guard isSet else { return }
+        switch request {
+        case .newNote: newNote()
+        case .scratchpad: open = .note(NoteSession.scratchpad)
+        case .saveLink: form = .save
+        case .newMap: form = .newMap
+        case .newPost: break
+        }
     }
 
     @ViewBuilder

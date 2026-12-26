@@ -146,6 +146,7 @@ struct SitePostView: View {
                 if isSplit { splitBar } else { phoneBar }
             }
         }
+        .offers(.post, menuActions)
         .alert(item: $asking) { ask in alert(ask) }
         .sheet(isPresented: $showsPost) {
             if let panel {
@@ -485,7 +486,6 @@ struct SitePostView: View {
                 Text("Exit").padding(.horizontal, 4)
             }
             .pillStyle()
-            .keyboardShortcut("f", modifiers: [.command, .shift])
             .help("Leave focus mode (Esc)")
         }
         .padding(.leading, 14)
@@ -553,7 +553,6 @@ struct SitePostView: View {
             .prominentActionStyle()
             .disabled(isWorking)
             .help("Publish this post (⇧⌘P)")
-            .keyboardShortcut("p", modifiers: [.command, .shift])
         case .publishDeletion:
             Button(role: .destructive) {
                 startPublish()
@@ -566,6 +565,34 @@ struct SitePostView: View {
         }
     }
 
+    /// A post that has been saved.
+    private var hasHistory: Bool {
+        guard let entry, !(draft?.isNew ?? false) else { return false }
+        return !entry.ref.path.isEmpty || draft != nil
+    }
+
+    /// The Post and Format menus, and Focus Mode (ADR 0236): what the bar and its ⋯ menu can do now.
+    private var menuActions: MenuBoard.Actions {
+        guard !isWorking, entry != nil else { return [:] }
+        var actions = MenuBoard.formatting(editor)
+        if draft != nil { actions[.focusMode] = { isFocusing.toggle() } }
+        if hasMainAction { actions[.publish] = { startPublish() } }
+        if hasHistory {
+            actions[.history] = { showsHistory = true }
+            if draft != nil {
+                if !hasDraft { actions[.rename] = { naming = .rename } }
+                actions[.duplicate] = { naming = .duplicate }
+                if model.sites.count > 1 { actions[.copyToSite] = { copiesToSite = true } }
+            }
+        }
+        if PostActions.canDiscard(hasDraft: hasDraft, pending: pending) { actions[.discard] = { asking = .discard } }
+        if PostActions.canDelete(hasDraft: hasDraft, pending: pending, isNew: draft?.isNew ?? false) {
+            actions[.delete] = { asking = .delete }
+        }
+        if let web { actions[.openOnWeb] = { openURL(web) } }
+        return actions
+    }
+
     /// The ⋯ menu. On the phone it also has what the wider bar shows beside it.
     private var moreMenu: some View {
         Menu {
@@ -574,10 +601,9 @@ struct SitePostView: View {
             }
             if draft != nil {
                 Button("Focus Mode", systemImage: "scope") { isFocusing = true }
-                    .keyboardShortcut("f", modifiers: [.command, .shift])
                 Divider()
             }
-            if let entry, !(draft?.isNew ?? false), !entry.ref.path.isEmpty || draft != nil {
+            if hasHistory {
                 Button("History…", systemImage: "clock.arrow.circlepath") { showsHistory = true }
                 if draft != nil {
                     // The core renames the published post, so its draft goes first.
