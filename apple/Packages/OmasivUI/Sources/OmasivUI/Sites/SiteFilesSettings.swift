@@ -48,19 +48,26 @@ enum FeedKind: Equatable {
     }
 }
 
-/// A draft of this page that could not be published, with Publish and Discard.
+/// A draft of this page that could not be published, with Publish and Discard, which asks first.
 struct WaitingDraftRow: View {
     let what: String
     let busy: Bool
     let onPublish: () -> Void
     let onDiscard: () -> Void
+    @State private var discarding = false
 
     var body: some View {
         RowWithActions {
             Text("A change to \(what) is waiting to be published.")
         } actions: {
-            Button("Discard", action: onDiscard).disabled(busy)
+            Button("Discard…", role: .destructive) { discarding = true }.disabled(busy)
             Button("Publish", action: onPublish).disabled(busy)
+        }
+        .alert("Discard the change to \(what)?", isPresented: $discarding) {
+            Button("Discard", role: .destructive, action: onDiscard)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It is deleted for every device. Nothing published changes.")
         }
     }
 }
