@@ -85,7 +85,7 @@ public final class AppModel {
     private(set) var accountNote: String?
     /// Each site's counts, from its overview on this device. Filled by refreshHealth().
     public var health: [UUID: SiteHealth] { healthReader.health }
-    /// Each site's last deploy on the publish branch, from the last Refresh that asked for deploys.
+    /// Each site's last deploy on the publish branch. A page that shows it uses `readsDeploys` to have it read.
     public var deploy: [UUID: DeployHealth] { healthReader.deploy }
     /// Reads the list's counts and deploys (see SiteHealthReader).
     private var healthReader: SiteHealthReader!
@@ -95,6 +95,9 @@ public final class AppModel {
         await healthReader.refresh(sites: sites, includeDeploy: includeDeploy)
         healthRefreshes += 1
     }
+
+    /// Asks the deploy hosts for what is not known or is some minutes old (ADR 0238).
+    func readDeploys(of sites: [Site]) async { await healthReader.readDeploys(of: sites) }
 
     /// Counts the sites list's refreshes, so an open Health or Deploys page reads again with it (ADR 0176).
     public private(set) var healthRefreshes = 0
@@ -114,6 +117,10 @@ public final class AppModel {
     public internal(set) var fetching: Set<UUID> = []
     /// Each site's sync, as its button shows it (ADR 0220).
     var siteSyncs: [UUID: SiteSync] = [:]
+    /// True while the sites list syncs every site (ADR 0239).
+    var isSyncingSites = false
+    /// When each site's host was last asked from the sites list whether it has something new.
+    @ObservationIgnored var siteChecked: [UUID: Date] = [:]
     /// The posts open for editing, saved before their site syncs.
     @ObservationIgnored var openPosts: [OpenPost] = []
 

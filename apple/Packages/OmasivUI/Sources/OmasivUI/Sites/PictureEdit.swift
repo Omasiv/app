@@ -83,6 +83,12 @@ struct PictureEdit: Equatable {
         if !format.canBeLossless { isLossless = false }
     }
 
+    /// "1600 × 900 · 240 KB"; the pixels alone while the bytes are not known.
+    static func sizeText(_ size: PixelSize, bytes: Int64?, locale: Locale = .current) -> String {
+        guard let bytes else { return size.text }
+        return "\(size.text) · \(bytes.formatted(.byteCount(style: .file).locale(locale)))"
+    }
+
     /// The edit as the core takes it.
     func wire(_ natural: PixelSize) -> MediaEdit {
         let g = PictureGeometry(natural, self)

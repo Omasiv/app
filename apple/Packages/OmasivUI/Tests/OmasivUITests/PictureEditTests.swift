@@ -170,4 +170,10 @@ struct PictureEditTests {
             return bytes[at] > bytes[at + 2] ? "red" : "blue"
         }
     }
+
+    @Test func theSizeIsPixelsAndThenBytes() {
+        let size = PixelSize(width: 1600, height: 900)
+        #expect(PictureEdit.sizeText(size, bytes: nil) == "1600 × 900")
+        #expect(PictureEdit.sizeText(size, bytes: 240_000, locale: Locale(identifier: "en_US")) == "1600 × 900 · 240 kB")
+    }
 }

@@ -161,6 +161,22 @@ func TestRefusedKeysAreAuthAndLeakNothing(t *testing.T) {
 	}
 }
 
+func TestAnErrorSaysTheStoragesOwnReasonWithoutTheKeys(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, "<Error><Code>InvalidArgument</Code><Message>Credential access key has\n length 9, should be 32: ACCESSKEY "+testSecret+"</Message></Error>")
+	}))
+	defer srv.Close()
+	s := S3{Endpoint: srv.URL, Bucket: "site", AccessKey: "ACCESSKEY", Secret: testSecret}
+	_, err := s.List(context.Background(), "", "")
+	if err == nil || !strings.Contains(err.Error(), "InvalidArgument: Credential access key has length 9, should be 32") {
+		t.Fatalf("err = %v, want the storage's sentence", err)
+	}
+	if strings.Contains(err.Error(), testSecret) || strings.Contains(err.Error(), "ACCESSKEY") {
+		t.Fatalf("error leaks a key: %v", err)
+	}
+}
+
 func TestRedirectsAreNotFollowed(t *testing.T) {
 	hit := false
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hit = true }))

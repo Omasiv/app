@@ -39,6 +39,10 @@ public struct SitesHome: View {
     @State private var clashing: Site?
     @State private var syncForm: SettingsForm?
     @State private var syncProblem: String?
+    /// Which collection a new post from the menu goes to, while that is asked (ADR 0238).
+    @State private var asksCollection = false
+    /// The file open on the open Duo's Media tab, beside the grid.
+    @State private var mediaFile: SiteMediaPageFile?
     /// How often a menu or the palette went to a site's page, which closes what is open over it.
     @State private var returns = 0
     @Environment(MenuBoard.self) private var menus: MenuBoard?
@@ -254,10 +258,8 @@ public struct SitesHome: View {
             actions[.newMap] = { start(.newMap) }
         }
         // A collection's own page starts a post in that collection.
-        if hasSidebar, let site = selectedSite, let first = collections.first {
-            actions[.newPost] = {
-                go(to: .site(site.id, .collection(first.name)), for: .newPost(site: site.id, collection: first.name))
-            }
+        if hasSidebar, let site = selectedSite, !collections.isEmpty {
+            actions[.newPost] = { if collections.count == 1 { startPost(on: site.id, in: collections[0]) } else { asksCollection = true } }
         }
         if hasSidebar { actions[.palette] = { menus?.togglePalette() } }
         if canSync { actions[.sync] = { sync() } }
@@ -288,6 +290,11 @@ public struct SitesHome: View {
                 page(.deploys, "Deploys", "arrow.triangle.2.circlepath"),
                 page(.settings(.general), "Site Settings", "gearshape"),
             ]
+    }
+
+    /// Opens a collection with a new post over it.
+    private func startPost(on site: UUID, in collection: OmasivKit.Collection) {
+        go(to: .site(site, .collection(collection.name)), for: .newPost(site: site, collection: collection.name))
     }
 
     /// Goes to a page from a menu, once the person agrees to leave unsaved edits (ADR 0213). The request is started there.
@@ -372,10 +379,11 @@ public struct SitesHome: View {
     private var canSync: Bool {
         if let site = openSite { return model.siteSyncs[site.id]?.isWorking != true }
         if let kind = openRepository { return model.repositories[kind]?.isLinked == true && model.repositoryWork[kind] == nil }
+        if isOnSites { return !model.isSyncingSites && !model.isSyncing }
         return model.iCloudSync && !model.isSyncing
     }
 
-    /// Syncs what is on screen: the site, the Library or the Reader, else the list of sites. What went wrong is said here,
+    /// Syncs what is on screen: the site, the Library or the Reader, or every site on the sites list; else the list itself. What went wrong is said here,
     /// as the page may not show it.
     private func sync() {
         if let site = openSite {
@@ -393,6 +401,9 @@ public struct SitesHome: View {
                 try? await model.syncRepository(kind)
                 if model.repositoryConflicts[kind] != nil { syncForm = .repositoryConflicts(kind) }
             }
+        } else if isOnSites {
+            // The list's button says how it went.
+            Task { await model.syncSites() }
         } else {
             Task { await model.refresh() }
         }
@@ -721,8 +732,22 @@ public struct SitesHome: View {
             .tag(SiteTab.collections)
 
             NavigationStack {
-                SiteMediaPage(model: model, site: site) { grid in sitePage { grid } }
-                    .toolbar { backToSites }
+                SiteMediaPage(model: model, site: site, open: $mediaFile, pairs: isSplit) { grid, file in
+                    if let file { mediaSplit(grid, file) } else { sitePage { grid } }
+                }
+                .toolbar {
+                    if isSplit, mediaFile != nil {
+                        ToolbarItem(placement: .navigation) {
+                            Button {
+                                withAnimation(.smooth) { mediaFile = nil }
+                            } label: {
+                                Label("Media", systemImage: "chevron.backward")
+                            }
+                        }
+                    } else {
+                        backToSites
+                    }
+                }
                     .changesToPublish(model: model, site: site, page: "media", fixing: $postToFix)
             }
             // Its files are the site's, so another site beside the list starts a new page.
@@ -761,6 +786,24 @@ public struct SitesHome: View {
                 Label("Collections", systemImage: "chevron.backward")
             }
         }
+    }
+
+    /// The open Duo once a file is open: the grid slides to the left, as the collections do, and the file is beside it
+    /// (ADR 0178, 0238).
+    private func mediaSplit(_ grid: SiteMediaGrid, _ file: AnyView) -> some View {
+        paneSplit {
+            ListPanel(isAtScreenEdge: true) {
+                PanelTitle(title: "Media") { EmptyView() }
+            } content: {
+                grid
+            }
+        } detail: {
+            file
+        }
+        #if os(iOS)
+            .toolbarBackground(Palette.page, for: .navigationBar)
+        #endif
+        .transition(.move(edge: .trailing))
     }
 
     /// The open Duo once a collection is open: the collections slide to the left, on a panel as the sites are, and the
@@ -868,6 +911,12 @@ public struct SitesHome: View {
                 DraftVersionsSheet(model: model, site: site, draft: nil, found: model.siteSyncs[site.id]?.clashes ?? [])
             }
             .settingsFormSheet(model: model, form: $syncForm)
+            .alert("New post in which collection?", isPresented: $asksCollection) {
+                if let site = selectedSiteID {
+                    ForEach(collections, id: \.name) { c in Button(Self.name(c)) { startPost(on: site, in: c) } }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
             .alert(
                 "The site didn't sync", isPresented: Binding(get: { syncProblem != nil }, set: { if !$0 { syncProblem = nil } })
             ) {
@@ -904,6 +953,7 @@ public struct SitesHome: View {
             openCollection = nil
             openPost = nil
             healthPost = nil
+            mediaFile = nil
             postToFix = nil
             collectionsSiteID = selectedSite?.id
         }

@@ -157,4 +157,37 @@ struct SiteSyncTests {
         #expect(model.fetching.isEmpty)
         #expect(model.activity.last?.action == .sync && model.activity.last?.ok == false)
     }
+
+    @Test func theListsButtonSpeaksForEverySite() {
+        let clash = [DraftDetail(draft: "posts/a", paths: [])]
+        let waiting = SitesSync([("blog", SiteSync(unsent: 1)), ("notes", SiteSync(unsent: 2, incoming: true))])
+        #expect(waiting.glance(isWorking: false, justSynced: false).waiting == "3 drafts to send, and changes from another device")
+        #expect(waiting.isClean && waiting.problem == nil && waiting.ending == "Updated just now")
+
+        let mixed = SitesSync([("blog", SiteSync(problem: "No sign-in.")), ("notes", SiteSync(clashes: clash)), ("shop", SiteSync())])
+        #expect(!mixed.isClean && mixed.ending == "Couldn't sync blog")
+        #expect(mixed.problem == "blog: No sign-in.\nnotes: changed on two devices")
+        #expect(mixed.glance(isWorking: false, justSynced: false).hasConflicts)
+        #expect(SitesSync([("a", SiteSync(clashes: clash)), ("b", SiteSync(clashes: clash))]).ending == "Choose versions for 2 sites")
+    }
+
+    @Test func everyDownloadedSiteIsSyncedAlsoAfterOneFails() async throws {
+        let model = model()
+        await model.load()
+        for name in ["a", "b", "c", "d", "away"] {
+            model.state.upsert(SyncedSite(id: UUID(), name: name, url: "https://example.invalid/x/\(name).git", branch: "main", prefix: "", updatedAt: Date()))
+        }
+        try await model.keepChange()
+        for site in model.sites where site.name != "away" {
+            // A folder that is no repository: the sync fails before any network.
+            let folder = model.client.folder(for: site)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: folder.appendingPathComponent("x"))
+        }
+        await model.syncSites()
+        #expect(!model.isSyncingSites && model.fetching.isEmpty)
+        let tried = Set(model.activity.filter { $0.action == .sync && !$0.ok }.map(\.siteName))
+        #expect(tried == ["a", "b", "c", "d"])
+        #expect(model.sitesSync.ending == "Couldn't sync 4 sites")
+    }
 }

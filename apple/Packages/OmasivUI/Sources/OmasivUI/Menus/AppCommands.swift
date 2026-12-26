@@ -45,7 +45,7 @@ private struct MenuItem: View {
     /// Two items never have the same key, also with no window.
     private var shortcut: KeyboardShortcut? {
         if let board { return board.shortcut(for: command) }
-        return MenuBoard.shortcut(for: command, focuses: false, isInText: false)
+        return MenuBoard.shortcut(for: command, focuses: false)
     }
 
     var body: some View {

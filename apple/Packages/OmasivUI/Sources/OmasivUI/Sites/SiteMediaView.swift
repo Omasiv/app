@@ -3,37 +3,56 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The site's media library (ADR 0224): the Library's grid, with folders. A file opens beside the grid on the Mac and a
-/// wide iPad, and as a page of its own elsewhere. It is the root of a stack, so that its destinations are too; `frame`
-/// puts the grid in the site's page.
+/// wide iPad, also beside it on the open Duo, where `frame` gives each its pane (ADR 0238), and as a page of its own
+/// elsewhere. It is the root of a stack, so that its destinations are too; `frame` puts the grid in the site's page.
 struct SiteMediaPage<Framed: View>: View {
     @State private var media: SiteMedia
     private let model: AppModel
-    private let frame: (SiteMediaGrid) -> Framed
+    /// The open Duo: `frame` puts the file beside the grid.
+    private let pairs: Bool
+    private let keptOpen: Binding<SiteMediaPageFile?>?
+    private let frame: (SiteMediaGrid, AnyView?) -> Framed
 
     @State private var place = MediaShelf.Place()
     @State private var filter = MediaShelf.Filter.all
-    @State private var open: SiteMediaPageFile?
+    @State private var ownOpen: SiteMediaPageFile?
+    private var open: SiteMediaPageFile? {
+        get { keptOpen?.wrappedValue ?? ownOpen }
+        nonmutating set { if let keptOpen { keptOpen.wrappedValue = newValue } else { ownOpen = newValue } }
+    }
     @State private var openPost: String?
     /// The width of the whole page.
     @State private var width: CGFloat = 0
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.postSidebar) private var postSidebar
 
-    init(model: AppModel, site: Site, @ViewBuilder frame: @escaping (SiteMediaGrid) -> Framed) {
+    /// - Parameters:
+    ///   - open: the open file, kept by the page above where that has the one back button (ADR 0178).
+    ///   - pairs: `frame` puts the open file beside the grid.
+    init(
+        model: AppModel, site: Site, open: Binding<SiteMediaPageFile?>? = nil, pairs: Bool = false,
+        @ViewBuilder frame: @escaping (SiteMediaGrid, AnyView?) -> Framed
+    ) {
         self.model = model
+        self.keptOpen = open
+        self.pairs = pairs
         self.frame = frame
         _media = State(initialValue: SiteMedia(model: model, site: site))
     }
 
-    private var isBeside: Bool { DeployHistory.isLogBeside(layoutTarget, width: width) }
+    /// The page has its own pane for the file.
+    private var hasPane: Bool { DeployHistory.isLogBeside(layoutTarget, width: width) }
+    private var isBeside: Bool { pairs || hasPane }
 
     var body: some View {
         HStack(spacing: 0) {
             frame(
                 SiteMediaGrid(
-                    model: model, media: media, place: $place, filter: $filter, open: $open, isBeside: isBeside,
-                    isCovered: openPost != nil))
-            if isBeside, let open {
+                    model: model, media: media, place: $place, filter: $filter,
+                    open: Binding(get: { open }, set: { open = $0 }), isBeside: isBeside,
+                    isOnPanel: pairs && open != nil, isCovered: openPost != nil),
+                pairs ? open.map { AnyView(file($0, onClose: nil).background(Palette.page.ignoresSafeArea())) } : nil)
+            if hasPane, !pairs, let open {
                 Divider().overlay(Palette.line)
                 file(open) { withAnimation(.snappy) { self.open = nil } }
                     .frame(width: min(440, width * 0.45))
@@ -85,7 +104,7 @@ struct SiteMediaPage<Framed: View>: View {
 }
 
 extension SiteMediaPage where Framed == SiteMediaGrid {
-    init(model: AppModel, site: Site) { self.init(model: model, site: site) { $0 } }
+    init(model: AppModel, site: Site) { self.init(model: model, site: site) { grid, _ in grid } }
 }
 
 /// The file that is open. A type of its own, so that its destination is not taken for a post's.
@@ -101,6 +120,8 @@ struct SiteMediaGrid: View {
     @Binding var filter: MediaShelf.Filter
     @Binding var open: SiteMediaPageFile?
     let isBeside: Bool
+    /// On the open Duo beside the open file, whose buttons are in the rail. The panel has the title.
+    let isOnPanel: Bool
     /// A post is open over the page. What it saves is read when the person comes back, not at each save.
     let isCovered: Bool
 
@@ -127,8 +148,8 @@ struct SiteMediaGrid: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.page.ignoresSafeArea())
-        .pageTitle("Media")
-        .toolbar { bar }
+        .modifier(MediaTitle(isOn: !isOnPanel))
+        .toolbar { if !isOnPanel { bar } }
         .filePicker(source: $source, types: [.image, .pdf, .plainText, .commaSeparatedText, .zip]) { data, name in
             Task {
                 // The camera and the photo picker are still closing, and a question asked meanwhile is not shown.
@@ -138,10 +159,10 @@ struct SiteMediaGrid: View {
                 picked = Picked(data: data, name: name)
             }
         }
-        .confirmationDialog(
+        // Not a confirmation dialog: with no button to point to, that floats over the grid.
+        .alert(
             picked.map { "Add \($0.name) to the site?" } ?? "",
-            isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }),
-            titleVisibility: .visible, presenting: picked
+            isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }), presenting: picked
         ) { file in
             Button("Add") { Task { await add(file) } }
             Button("Cancel", role: .cancel) {}
@@ -266,6 +287,15 @@ struct SiteMediaGrid: View {
         filter = .all
         if let added = media.file(id), let shelf = media.shelf { place = shelf.place(of: added) }
         open = .init(id: id)
+    }
+}
+
+private struct MediaTitle: ViewModifier {
+    let isOn: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOn { content.pageTitle("Media") } else { content.navigationTitle("Media") }
     }
 }
 
@@ -416,10 +446,10 @@ struct SiteMediaFileView: View {
                     "The file is gone", systemImage: "photo", description: Text("It was deleted or moved."))
             }
         }
-        .confirmationDialog(
+        .toolbar { if let file { bar(file) } }
+        .alert(
             asking.map { "Delete \(MediaShelf.name($0.file))?" } ?? "",
-            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
-            titleVisibility: .visible, presenting: asking
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking
         ) { question in
             Button("Delete", role: .destructive) { Task { await delete(question) } }
             Button("Cancel", role: .cancel) {}
@@ -489,22 +519,33 @@ struct SiteMediaFileView: View {
             }
             if MediaShelf.isImage(file) { altText(file) }
             uses(file)
-            WrappingButtons {
-                Button(copied ? "Copied" : "Copy Address", systemImage: copied ? "checkmark" : "link") {
-                    copyToPasteboard(file.url)
-                    copied = true
-                }
-                Button(media.isDeleting ? "Deleting…" : "Delete…", systemImage: "trash", role: .destructive) {
-                    asking = Question(file: file, uses: media.isUsageIncomplete && file.usage.isEmpty ? nil : file.usage)
-                }
-                .disabled(!file.onBranch || media.isDeleting)
-                if PictureChange.canReplace(file) || PictureChange.editFormat(of: file) != nil { more(file) }
-            }
-            .pillStyle()
             if !file.onBranch {
                 Text("This file is only in a draft. It goes to the published site with it, and can be deleted here after that.")
                     .font(.subheadline).foregroundStyle(Palette.muted)
             }
+        }
+    }
+
+    /// Copy Address, Delete and the ⋯ menu.
+    @ToolbarContentBuilder
+    private func bar(_ file: MediaAsset) -> some ToolbarContent {
+        // Beside the grid the bar also has the grid's buttons.
+        if #available(anyAppleOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button(copied ? "Copied" : "Copy Address", systemImage: copied ? "checkmark" : "link") {
+                copyToPasteboard(file.url)
+                copied = true
+            }
+            .help("Copy Address")
+            Button(role: .destructive) {
+                asking = Question(file: file, uses: media.isUsageIncomplete && file.usage.isEmpty ? nil : file.usage)
+            } label: {
+                Label(media.isDeleting ? "Deleting…" : "Delete…", systemImage: "trash")
+            }
+            .tint(Palette.red)
+            .help("Delete…")
+            .disabled(!file.onBranch || media.isDeleting)
+            if PictureChange.canReplace(file) || PictureChange.editFormat(of: file) != nil { more(file) }
         }
     }
 
@@ -526,9 +567,7 @@ struct SiteMediaFileView: View {
         } label: {
             Label("More", systemImage: "ellipsis")
         }
-        .labelStyle(.iconOnly)
         .menuIndicator(.hidden)
-        .fixedSize()
         .help("More")
         .disabled(media.isDeleting)
     }

@@ -40,6 +40,11 @@ struct EntriesTable: View {
         case new(UUID)
     }
 
+    private struct TakesRequest: Equatable {
+        let request: MenuBoard.Request?
+        let isReady: Bool
+    }
+
     private var view: ListView { info?.view ?? ListView(fields: [], sort: [], search: [], defaultSort: "", defaultOrder: "") }
     private var columns: [String] { EntryQuery.columns(view: view, fields: fields) }
     private var rows: [EntrySummary] { list?.entries ?? [] }
@@ -126,8 +131,9 @@ struct EntriesTable: View {
         }
         .task { await load() }
         .offers(.page, newPostAction)
-        .task(id: menus?.request) {
-            guard menus?.request == .newPost(site: site.id, collection: collection) else { return }
+        // Once the posts are listed: a post that opens while its table is still being put on screen can be closed by it.
+        .task(id: TakesRequest(request: menus?.request, isReady: list != nil || problem != nil)) {
+            guard list != nil || problem != nil, menus?.request == .newPost(site: site.id, collection: collection) else { return }
             menus?.request = nil
             open = .new(UUID())
         }

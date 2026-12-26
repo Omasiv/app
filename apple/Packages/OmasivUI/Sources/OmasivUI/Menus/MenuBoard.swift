@@ -85,9 +85,6 @@ public final class MenuBoard {
         return found
     }
 
-    /// The cursor is in an editor's text.
-    var isInText: Bool { source(of: .returnToText) != nil }
-
     func canRun(_ command: AppCommand) -> Bool {
         guard !isUnderSheet, source(of: command) != nil else { return false }
         return command != .searchSites || source(of: .focusMode) == nil
@@ -130,23 +127,17 @@ public final class MenuBoard {
 
     /// The command's key. ⇧⌘F is the post's focus mode where there is one, and the search elsewhere, so that two items never
     /// have the same key.
-    ///
-    /// ⌘K is Link while the cursor is in the text, and the palette elsewhere; in the text the palette has ⇧⌘K.
     func shortcut(for command: AppCommand) -> KeyboardShortcut? {
-        Self.shortcut(for: command, focuses: source(of: .focusMode) != nil, isInText: isInText)
+        Self.shortcut(for: command, focuses: source(of: .focusMode) != nil)
     }
 
-    static func shortcut(for command: AppCommand, focuses: Bool, isInText: Bool) -> KeyboardShortcut? {
+    static func shortcut(for command: AppCommand, focuses: Bool) -> KeyboardShortcut? {
         switch command {
         case .focusMode: focuses ? command.shortcut : nil
         case .searchSites: focuses ? nil : command.shortcut
-        case .format(.link): isInText ? command.shortcut : nil
-        case .palette: isInText ? paletteInText : command.shortcut
         default: command.shortcut
         }
     }
-
-    static let paletteInText = KeyboardShortcut("k", modifiers: [.command, .shift])
 
     /// On the iPhone and the iPad the menus' keys also work under a sheet, so it is looked for when a command runs.
     private static var hasSheet: Bool {

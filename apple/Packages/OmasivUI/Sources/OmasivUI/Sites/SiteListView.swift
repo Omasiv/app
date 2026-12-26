@@ -20,6 +20,11 @@ public struct SiteListView: View {
 
     /// The list's measured width. Below `compactWidth` the table gives way to rows with the counts on a line of their own.
     @State private var compact = false
+    @State private var isRefreshing = false
+    /// The site whose versions are being chosen.
+    @State private var choosing: Site?
+    /// A check for a moment after a sync, as the Library's and the Reader's sync shows (ADR 0169).
+    @State private var showsDone = false
     /// The site waiting for the user to confirm its removal (ADR 0119).
     @State private var removing: Site?
     @Environment(\.layoutTarget) private var layoutTarget
@@ -89,7 +94,8 @@ public struct SiteListView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                refreshButton
+                // With a site open, the open Duo's rail has that site's own sync and +. Pulling the list down still syncs.
+                if panel?.openID == nil { syncButton }
                 if panel == nil {
                     Button {
                         onAdd()
@@ -99,14 +105,34 @@ public struct SiteListView: View {
                             .padding(.horizontal, 8)
                     }
                     .prominentActionStyle()
-                } else {
+                } else if panel?.openID == nil {
                     // In the open Duo's rail, as the Library's add is.
                     Button(action: onAdd) { Label("Add site", systemImage: "plus") }
                 }
             }
         }
-        .offers(.page, [.refresh: { Task { await model.refreshHealth(includeDeploy: true) } }])
+        .offers(.page, isRefreshing ? [:] : [.refresh: { Task { await refresh() } }])
+        .syncBubble(isWorking: isWorking, working: isRefreshing ? "Refreshing…" : "Syncing…") { [model] in
+            model.problem == nil ? model.sitesSync.ending : "Couldn't sync"
+        }
+        // The sync is a task of its own: leaving the page ends the pull, not the sync.
+        .refreshable { [model] in await Task { await model.syncSites() }.value }
+        .onChange(of: isWorking) { was, now in
+            if was, !now, model.problem == nil, model.sitesSync.isClean { showsDone = true }
+        }
+        .sheet(item: $choosing) { site in
+            DraftVersionsSheet(model: model, site: site, draft: nil, found: model.siteSyncs[site.id]?.clashes ?? []) { _ in
+                Task { await model.refreshHealth() }
+            }
+        }
+        .task(id: model.sites.map(\.id)) { await model.readSitesWaiting() }
+        .task(id: showsDone) {
+            guard showsDone else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            showsDone = false
+        }
         .task { await model.refreshHealth() }
+        .readsDeploys(of: model.sites, in: model)
         .background {
             GeometryReader { proxy in
                 Color.clear.task(id: proxy.size.width) {
@@ -132,13 +158,31 @@ public struct SiteListView: View {
         }
     }
 
-    private var refreshButton: some View {
-        Button {
-            Task { await model.refreshHealth(includeDeploy: true) }
-        } label: {
-            Label("Refresh", systemImage: "arrow.clockwise")
+    /// Syncs every site. It is always there, as the Library's is (ADR 0239).
+    private var syncButton: some View {
+        let sync = model.sitesSync
+        return SyncMenu(
+            glance: sync.glance(isWorking: isWorking, justSynced: showsDone), lastSync: lastSync,
+            problem: model.problem ?? sync.problem,
+            onChoose: { choosing = model.sites.first { !(model.siteSyncs[$0.id]?.clashes ?? []).isEmpty } },
+            onSync: { Task { await model.syncSites() } })
+    }
+
+    private var lastSync: String {
+        guard let last = model.activity.filter({ $0.action == .sync && $0.ok }).map(\.at).max() else {
+            return "Not synced yet"
         }
-        .help("Refresh the drafts, conflicts and health of every site")
+        return "Last synced " + last.formatted(.relative(presentation: .named))
+    }
+
+    private var isWorking: Bool { isRefreshing || model.isSyncingSites || model.isSyncing }
+
+    /// Reads the counts and the deploys again and sends nothing, for the menu's Refresh.
+    private func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        await model.refreshHealth(includeDeploy: true)
     }
 
     @ViewBuilder
@@ -390,7 +434,7 @@ struct SiteRow: View {
         case .unavailable(let reason):
             return (reason, false)
         case nil:
-            return ("Deploy not checked", false)
+            return ("Checking the last deploy…", false)
         }
     }
 

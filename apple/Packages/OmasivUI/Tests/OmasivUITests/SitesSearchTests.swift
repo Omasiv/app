@@ -44,6 +44,8 @@ struct SitesSearchTests {
                 "Some posts are not on this device, so there may be more in Work.",
             ])
         #expect(SitesSearch.notes(page(), sites: [travel], missing: []).isEmpty)
+        // The palette does not say that there are more.
+        #expect(SitesSearch.notes(page([hit(work)], more: true), sites: [work], missing: [], saysMore: false).isEmpty)
     }
 
     @Test func onlyTheLastWordsCount() async {

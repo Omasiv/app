@@ -66,10 +66,10 @@ final class SitesSearch {
     }
 
     /// What the search left out. `missing` are the sites that are not on this device at all.
-    static func notes(_ page: SitesSearchPage?, sites: [Site], missing: [Site]) -> [String] {
+    static func notes(_ page: SitesSearchPage?, sites: [Site], missing: [Site], saysMore: Bool = true) -> [String] {
         guard let page else { return [] }
         var notes: [String] = []
-        if page.more { notes.append("These are the best \(page.hits.count). Type more to narrow them.") }
+        if page.more, saysMore { notes.append("These are the best \(page.hits.count). Type more to narrow them.") }
         if !missing.isEmpty { notes.append("Not on this device, so not searched: \(names(missing)).") }
         func gaps(_ reason: String) -> [Site] {
             page.gaps.filter { $0.reason == reason }.compactMap { gap in

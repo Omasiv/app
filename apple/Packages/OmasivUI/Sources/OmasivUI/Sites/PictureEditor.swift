@@ -1,6 +1,28 @@
 import OmasivKit
 import SwiftUI
 
+enum PictureEditorScreen: LayoutScreen {
+    case editor
+}
+
+/// On the open Duo the picture is on one side and its controls on the other, and nothing is on the crease (ADR 0238).
+enum PictureEditorLayouts {
+    static let registry = LayoutRegistry<PictureEditorScreen>([
+        .editor: [
+            .mac: FamilyLayout(landscape: .single, portrait: .single),
+            .phone: FamilyLayout(landscape: .single, portrait: .single),
+            .book: FamilyLayout(landscape: .split(.hinge), portrait: .single),
+            // The Duo open flat. The iPad has room for the controls under the picture.
+            .tablet: FamilyLayout(landscape: .split(.fraction(0.55)), portrait: .single),
+        ]
+    ])
+
+    static func shape(target: LayoutTarget, size: CGSize) -> LayoutShape {
+        guard target != .iPad else { return .single }
+        return registry.shape(for: .editor, target: target, isLandscape: size.width > size.height) ?? .single
+    }
+}
+
 /// Edits a picture of the site: the picture, the open tool's controls, and the tools (ADR 0235). It fills the screen, and is
 /// a large sheet on the Mac.
 struct PictureEditor: View {
@@ -18,6 +40,13 @@ struct PictureEditor: View {
     }
 
     @State private var picture: EditablePicture?
+    @State private var original: Data?
+    /// The size in bytes of the file the edit makes, or made before the last change. Nil when it is not known.
+    @State private var made: Int64?
+    @State private var isMeasuring = false
+    /// The last measure asked for. They run one at a time: the core can't stop one, and a large picture takes a while.
+    @State private var measuring: Task<Int64?, Never>?
+    @Environment(\.layoutTarget) private var layoutTarget
     @State private var edit: PictureEdit
     @State private var tool = Tool.crop
     @State private var problem: String?
@@ -46,6 +75,7 @@ struct PictureEditor: View {
         chrome
             .interactiveDismissDisabled(hasChanges || isSaving)
             .task { await load() }
+            .task(id: edit) { await measure() }
             .alert("Picture saved", isPresented: Binding(get: { done != nil }, set: { if !$0 { done = nil } })) {
                 Button("OK") { dismiss() }
             } message: {
@@ -76,7 +106,7 @@ struct PictureEditor: View {
         private var chrome: some View {
             NavigationStack {
                 content
-                    .background(Palette.page.ignoresSafeArea())
+                    .sheetPage()
                     .navigationTitle(title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -138,23 +168,93 @@ struct PictureEditor: View {
 
     private var content: some View {
         GeometryReader { room in
-            VStack(spacing: 14) {
-                if let problem { StatusNote(text: problem, isProblem: true).padding(.horizontal, 20) }
-                stage.frame(maxWidth: .infinity, maxHeight: .infinity)
-                if let picture {
-                    // The controls scroll where there is little height, as on a phone on its side.
-                    ViewThatFits(in: .vertical) {
-                        controls(picture)
-                        ScrollView { controls(picture) }
-                    }
-                    .frame(maxHeight: room.size.height * 0.45)
-                    .fixedSize(horizontal: false, vertical: room.size.height > 520)
-                    tools
-                }
-            }
-            .padding(.bottom, 12)
+            let shape = PictureEditorLayouts.shape(target: layoutTarget, size: room.size)
+            if case .split = shape { beside(shape) } else { stacked(room.size) }
         }
         .disabled(isSaving)
+    }
+
+    /// The picture beside its controls.
+    private func beside(_ shape: LayoutShape) -> some View {
+        AdaptiveScreen(shape: shape, gap: 0) {
+            VStack(spacing: 14) {
+                stage.frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let picture { result(picture) }
+            }
+            .padding(.bottom, 20)
+        } secondary: {
+            VStack(spacing: 20) {
+                if let problem { StatusNote(text: problem, isProblem: true).padding(.horizontal, 20) }
+                if let picture {
+                    tools
+                    ScrollView { controls(picture, wraps: true) }.scrollBounceBehavior(.basedOnSize)
+                }
+            }
+            .padding(.vertical, 12)
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    /// The picture over its controls.
+    private func stacked(_ room: CGSize) -> some View {
+        VStack(spacing: 14) {
+            if let problem { StatusNote(text: problem, isProblem: true).padding(.horizontal, 20) }
+            stage.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let picture {
+                result(picture)
+                // The controls scroll where there is little height, as on a phone on its side.
+                ViewThatFits(in: .vertical) {
+                    controls(picture)
+                    ScrollView { controls(picture) }
+                }
+                .frame(maxHeight: room.height * 0.45)
+                .fixedSize(horizontal: false, vertical: room.height > 520)
+                tools
+            }
+        }
+        .padding(.bottom, 12)
+    }
+
+    /// The pixels and the bytes of the file that saving makes, and what the picture has now.
+    private func result(_ picture: EditablePicture) -> some View {
+        let now = PictureEdit.sizeText(picture.size, bytes: original.map { Int64($0.count) })
+        return HStack(spacing: 8) {
+            if hasChanges {
+                // The last size stays, dimmed, until the new one is known, so that the line does not move.
+                Text(PictureEdit.sizeText(PictureGeometry(picture.size, edit).out, bytes: made))
+                    .foregroundStyle(Palette.text)
+                    .opacity(isMeasuring ? 0.5 : 1)
+                Text("was \(now)").foregroundStyle(Palette.muted)
+            } else {
+                Text(now).foregroundStyle(Palette.muted)
+            }
+        }
+        .font(.footnote)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 20)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Makes the file without saving it, once the person has stopped changing the edit.
+    private func measure() async {
+        guard let original, let picture, hasChanges else {
+            made = nil
+            isMeasuring = false
+            return
+        }
+        isMeasuring = true
+        try? await Task.sleep(for: .milliseconds(300))
+        _ = await measuring?.value
+        guard !Task.isCancelled else { return }
+        let wire = edit.wire(picture.size)
+        let next = Task { try? await SiteClient.measureMediaEdit(original, wire).size }
+        measuring = next
+        let size = await next.value
+        guard !Task.isCancelled else { return }
+        made = size
+        isMeasuring = false
     }
 
     @ViewBuilder
@@ -197,7 +297,7 @@ struct PictureEditor: View {
     // MARK: The controls
 
     @ViewBuilder
-    private func controls(_ picture: EditablePicture) -> some View {
+    private func controls(_ picture: EditablePicture, wraps: Bool = false) -> some View {
         VStack(spacing: 14) {
             switch tool {
             case .crop: cropControls(picture.size)
@@ -208,6 +308,7 @@ struct PictureEditor: View {
         }
         .frame(maxWidth: 620)
         .frame(maxWidth: .infinity)
+        .environment(\.wrapsChoices, wraps)
     }
 
     @ViewBuilder
@@ -251,22 +352,17 @@ struct PictureEditor: View {
     @ViewBuilder
     private var frameControls: some View {
         choices(FrameSize.allCases, chosen: edit.frame, title: \.rawValue) { edit.frame = $0 }
-        ScrollView(.horizontal) {
-            HStack(spacing: 10) {
-                ColorPicker(
-                    "Own colour",
-                    selection: Binding(
-                        get: { PictureFill.color(edit.fill.colour ?? "#ffffff") },
-                        set: { edit.choose(.solid(PictureFill.hex($0))) }), supportsOpacity: false
-                )
-                .labelsHidden()
-                .help("Choose a colour")
-                ForEach(PictureFill.presets) { swatch($0) }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 3)
+        EditChoices {
+            ColorPicker(
+                "Own colour",
+                selection: Binding(
+                    get: { PictureFill.color(edit.fill.colour ?? "#ffffff") },
+                    set: { edit.choose(.solid(PictureFill.hex($0))) }), supportsOpacity: false
+            )
+            .labelsHidden()
+            .help("Choose a colour")
+            ForEach(PictureFill.presets) { swatch($0) }
         }
-        .scrollIndicators(.hidden)
         percent("Padding", $edit.padding, most: 40)
         percent("Frame corners", $edit.frameCorners, most: 50)
         percent("Picture corners", $edit.pictureCorners, most: 50)
@@ -307,20 +403,15 @@ struct PictureEditor: View {
     private func choices<Value: Hashable>(
         _ values: [Value], chosen: Value, title: @escaping (Value) -> String, choose: @escaping (Value) -> Void
     ) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(values, id: \.self) { value in
-                    if value == chosen {
-                        Button(title(value)) { choose(value) }.prominentPillStyle().accessibilityAddTraits(.isSelected)
-                    } else {
-                        Button(title(value)) { choose(value) }.pillStyle()
-                    }
+        EditChoices {
+            ForEach(values, id: \.self) { value in
+                if value == chosen {
+                    Button(title(value)) { choose(value) }.prominentPillStyle().accessibilityAddTraits(.isSelected)
+                } else {
+                    Button(title(value)) { choose(value) }.pillStyle()
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 3)
         }
-        .scrollIndicators(.hidden)
     }
 
     private func percent(_ title: String, _ value: Binding<Int>, least: Int = 0, most: Int) -> some View {
@@ -350,6 +441,7 @@ struct PictureEditor: View {
         do {
             let data = try await media.original(file)
             picture = try await Task.detached { try EditablePicture.read(data) }.value
+            original = data
         } catch is CancellationError {
         } catch {
             problem = AppModel.describe(error)
@@ -372,6 +464,32 @@ struct PictureEditor: View {
             } catch {
                 problem = AppModel.describe(error)
             }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The choices go on in a new row where they do not fit, and are not scrolled: in the open Duo's pane.
+    @Entry fileprivate var wrapsChoices = false
+}
+
+/// The choices of a control, in a row that scrolls or in several.
+private struct EditChoices<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.wrapsChoices) private var wraps
+
+    var body: some View {
+        if wraps {
+            WrappingLayout { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+        } else {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) { content }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 3)
+            }
+            .scrollIndicators(.hidden)
         }
     }
 }

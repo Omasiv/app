@@ -1179,6 +1179,14 @@ public actor SiteClient {
         case replace
     }
 
+    /// How large the edited picture would be, in pixels and bytes. Nothing is read from the site or saved.
+    public nonisolated static func measureMediaEdit(_ data: Data, _ edit: MediaEdit) async throws -> MediaPreview {
+        let json = try Self.json(edit)
+        return try await Task.detached(priority: .userInitiated) {
+            try CoreReply.value(MediaPreview.self, from: BridgeMediaMeasureEdit(data, json))
+        }.value
+    }
+
     /// Edits a picture of the library and saves the result. A picture in a bucket is only saved as a copy.
     public func saveMediaEdit(
         _ site: Site, storage: [MediaS3Identity], asset: MediaAsset, edit: MediaEdit, as how: MediaEditSave,

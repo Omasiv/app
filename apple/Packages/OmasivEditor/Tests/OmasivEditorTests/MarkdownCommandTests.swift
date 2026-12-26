@@ -76,6 +76,15 @@ struct MarkdownCommandTests {
         #expect(run(.bold, before) == after)
     }
 
+    @Test func linkLeavesCommandKToTheApp() {
+        #expect(MarkdownCommand.with(key: "k", isShifted: false) == nil)
+        // The Mac gives the capital letter with Shift.
+        #expect(MarkdownCommand.with(key: "K", isShifted: true) == .link)
+        #expect(MarkdownCommand.with(key: "b", isShifted: false) == .bold)
+        #expect(MarkdownCommand.with(key: "b", isShifted: true) == nil)
+        #expect(MarkdownCommand.link.signs == "\u{21E7}\u{2318}K")
+    }
+
     @Test func theOtherSignsWorkTheSame() {
         #expect(run(.italic, "‹a›") == "*‹a›*")
         #expect(run(.italic, "***‹a›***") == "**‹a›**")

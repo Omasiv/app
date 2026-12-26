@@ -39,7 +39,7 @@ public enum MarkdownCommand: Hashable, Sendable {
         }
     }
 
-    /// The letter that runs it with the Command key.
+    /// The letter that runs it with the Command key, and with Shift too when `isShifted`.
     public var key: String? {
         switch self {
         case .bold: "b"
@@ -47,6 +47,17 @@ public enum MarkdownCommand: Hashable, Sendable {
         case .link: "k"
         default: nil
         }
+    }
+
+    /// Link has ⇧⌘K, as ⌘K is the app's palette also in the text (ADR 0238).
+    public var isShifted: Bool { self == .link }
+
+    /// Its keys as a menu writes them: "⇧⌘K".
+    var signs: String? { key.map { (isShifted ? "\u{21E7}" : "") + "\u{2318}" + $0.uppercased() } }
+
+    /// The command that a letter runs with the Command key.
+    static func with(key: String?, isShifted: Bool) -> MarkdownCommand? {
+        withKeys.first { $0.key == key?.lowercased() && $0.isShifted == isShifted }
     }
 
     static let withKeys: [MarkdownCommand] = [.bold, .italic, .link]

@@ -117,14 +117,4 @@ struct CommandPaletteTests {
         #expect(opened == .library(.note("a")))
     }
 
-    @Test func commandKIsLinkInTheTextAndThePaletteElsewhere() {
-        let board = MenuBoard()
-        #expect(board.shortcut(for: .palette)?.signs == "⌘K")
-        #expect(board.shortcut(for: .format(.link)) == nil)
-        let post = MenuBoard.Offer()
-        post.actions = [.returnToText: {}]
-        board.put(post, level: .post)
-        #expect(board.shortcut(for: .palette)?.signs == "⇧⌘K")
-        #expect(board.shortcut(for: .format(.link))?.signs == "⌘K")
-    }
 }

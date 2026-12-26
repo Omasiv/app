@@ -257,7 +257,7 @@ private struct CommandButton: View {
             CommandLabel(isOn: isOn, theme: theme) { Image(systemName: command.symbol) }
         }
         .buttonStyle(.plain)
-        .help(command.key.map { "\(command.title) (\u{2318}\($0.uppercased()))" } ?? command.title)
+        .help(command.signs.map { "\(command.title) (\($0))" } ?? command.title)
         .accessibilityLabel(command.title)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }

@@ -28,6 +28,46 @@ struct SiteSync: Equatable {
     }
 }
 
+/// The sync of every site, as the sites list's button shows it (ADR 0239).
+struct SitesSync: Equatable {
+    private let named: [(name: String, sync: SiteSync)]
+
+    init(_ named: [(name: String, sync: SiteSync)]) { self.named = named }
+
+    static func == (a: SitesSync, b: SitesSync) -> Bool {
+        a.named.elementsEqual(b.named) { $0.name == $1.name && $0.sync == $1.sync }
+    }
+
+    private var failed: [String] { named.filter { $0.sync.problem != nil }.map(\.name) }
+    private var clashing: [String] { named.filter { !$0.sync.clashes.isEmpty }.map(\.name) }
+
+    var isClean: Bool { failed.isEmpty && clashing.isEmpty }
+
+    func glance(isWorking: Bool, justSynced: Bool) -> SyncGlance {
+        SyncGlance(
+            pending: named.reduce(0) { $0 + $1.sync.unsent }, incoming: named.contains { $0.sync.incoming },
+            isWorking: isWorking, justSynced: justSynced, failed: !failed.isEmpty, hasConflicts: !clashing.isEmpty,
+            noun: "draft")
+    }
+
+    /// Each site that needs the user, on a line of its own. Nil when none does.
+    var problem: String? {
+        let lines = named.compactMap { name, sync in
+            sync.problem.map { "\(name): \($0)" } ?? (sync.clashes.isEmpty ? nil : "\(name): changed on two devices")
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    /// How a sync ended, in the bubble's few words.
+    var ending: String {
+        if !failed.isEmpty { return "Couldn't sync " + Self.names(failed) }
+        if !clashing.isEmpty { return "Choose versions for " + Self.names(clashing) }
+        return "Updated just now"
+    }
+
+    private static func names(_ names: [String]) -> String { names.count == 1 ? names[0] : "\(names.count) sites" }
+}
+
 /// A post open for editing. The page owns it; this only finds it.
 struct OpenPost {
     let siteID: UUID
@@ -45,6 +85,38 @@ extension AppModel {
     func checkSiteIncoming(_ site: Site) async {
         guard let incoming = try? await client.incoming(site) else { return }
         siteSyncs[site.id, default: SiteSync()].incoming = incoming
+    }
+
+    /// The sites with a copy on this device. The others have nothing to sync until they are downloaded.
+    private var downloaded: [Site] { sites.filter(client.hasClone) }
+
+    var sitesSync: SitesSync { SitesSync(sites.map { ($0.name, siteSyncs[$0.id] ?? SiteSync()) }) }
+
+    /// What waits on each site, for the sites list's button. A host is asked again after two minutes, as for the Library.
+    func readSitesWaiting() async {
+        for site in downloaded {
+            await readUnsent(site)
+            if let last = siteChecked[site.id], Date().timeIntervalSince(last) < 120 { continue }
+            siteChecked[site.id] = Date()
+            await checkSiteIncoming(site)
+        }
+    }
+
+    /// Syncs the list of sites, then every downloaded site, then reads the counts and the deploys again (ADR 0239). One
+    /// site's failure or clash does not stop the others; each keeps its own.
+    func syncSites() async {
+        guard !isSyncingSites else { return }
+        isSyncingSites = true
+        defer { isSyncingSites = false }
+        await refresh()
+        await withTaskGroup(of: Void.self) { group in
+            for (index, site) in downloaded.enumerated() {
+                // Three at a time, so that many sites do not fill the network and the memory.
+                if index >= 3 { await group.next() }
+                group.addTask { await self.syncSite(site) }
+            }
+        }
+        await refreshHealth(includeDeploy: true)
     }
 
     /// Notes a post open for editing, so that a sync takes what is typed in it.

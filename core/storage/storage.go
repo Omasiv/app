@@ -94,7 +94,7 @@ func (s S3) PutIfAbsent(ctx context.Context, key string, data []byte, mediaType 
 	if resp.StatusCode == http.StatusPreconditionFailed || resp.StatusCode == http.StatusConflict {
 		return "", ErrExists
 	}
-	if err := statusCheck(resp); err != nil {
+	if err := s.statusCheck(resp); err != nil {
 		return "", err
 	}
 	return s.publicURL(key), nil
@@ -223,26 +223,30 @@ func (s S3) call(ctx context.Context, method, key string, query url.Values, body
 	if err != nil {
 		return nil, err
 	}
-	if err := statusCheck(resp); err != nil {
+	if err := s.statusCheck(resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// statusCheck returns nil for a 2xx answer and drains and closes the body otherwise. The message
-// is S3's own error code, which holds no credential, never the request.
-func statusCheck(resp *http.Response) error {
+// statusCheck returns nil for a 2xx answer and drains and closes the body otherwise. The message is the storage's own
+// error code and its sentence on it, which often is the only thing that says what to change. It never holds the keys.
+func (s S3) statusCheck(resp *http.Response) error {
 	if resp.StatusCode/100 == 2 {
 		return nil
 	}
 	defer func() { _ = resp.Body.Close() }()
 	var e struct {
-		Code string `xml:"Code"`
+		Code    string `xml:"Code"`
+		Message string `xml:"Message"`
 	}
 	_ = xml.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&e)
 	why := e.Code
 	if why == "" {
 		why = http.StatusText(resp.StatusCode)
+	}
+	if msg := s.withoutKeys(e.Message); msg != "" {
+		why += ": " + msg
 	}
 	switch resp.StatusCode {
 	case http.StatusUnauthorized, http.StatusForbidden:
@@ -251,6 +255,23 @@ func statusCheck(resp *http.Response) error {
 		return &repo.Error{Code: repo.CodeNotFound, Err: fmt.Errorf("not found: %s", why)}
 	}
 	return &repo.Error{Code: repo.CodeNetwork, Err: fmt.Errorf("storage answered %d: %s", resp.StatusCode, why)}
+}
+
+// maxMessage is how much of a storage's own sentence an error keeps, in characters.
+const maxMessage = 200
+
+// withoutKeys is the storage's sentence on one line, cut short, with the keys taken out in case it repeats them.
+func (s S3) withoutKeys(msg string) string {
+	msg = strings.Join(strings.Fields(msg), " ")
+	for _, k := range []string{s.Secret, s.AccessKey} {
+		if k != "" {
+			msg = strings.ReplaceAll(msg, k, "…")
+		}
+	}
+	if r := []rune(msg); len(r) > maxMessage {
+		msg = string(r[:maxMessage]) + "…"
+	}
+	return msg
 }
 
 func (s S3) client() *http.Client {

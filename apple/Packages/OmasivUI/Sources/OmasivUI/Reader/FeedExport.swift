@@ -24,7 +24,7 @@ private struct FeedExport: ViewModifier {
                 }
                 isAsked = false
             }
-            .exportsFile($file) { problem = $0.localizedDescription }
+            .exportsFile($file, isMaking: isAsked) { problem = $0.localizedDescription }
             .alert(
                 "The feeds couldn't be exported",
                 isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })

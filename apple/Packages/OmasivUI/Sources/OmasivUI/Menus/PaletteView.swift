@@ -34,14 +34,6 @@ private struct PalettePlace: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.12), value: menus?.palette == nil)
-            // ⇧⌘K works everywhere. In the text the menu item has it, as ⌘K is Link there.
-            .background {
-                Button(AppCommand.palette.title) { menus?.run(.palette) }
-                    .keyboardShortcut(MenuBoard.paletteInText)
-                    .disabled(menus?.canRun(.palette) != true || menus?.isInText == true)
-                    .opacity(0)
-                    .accessibilityHidden(true)
-            }
     }
 }
 
@@ -149,7 +141,8 @@ private struct PaletteView: View {
         guard palette.posts.isOn, !palette.posts.isRunning else { return [] }
         if let problem = palette.posts.problem { return ["The posts couldn't be searched: \(problem)"] }
         return SitesSearch.notes(
-            palette.posts.page, sites: model.sites, missing: model.sites.filter { !model.client.hasClone($0) })
+            palette.posts.page, sites: model.sites, missing: model.sites.filter { !model.client.hasClone($0) },
+            saysMore: false)
     }
 }
 

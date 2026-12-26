@@ -81,22 +81,26 @@ struct SyncMenu: View {
             Button("Sync Now", systemImage: "arrow.triangle.2.circlepath", action: onSync)
                 .disabled(glance.isWorking)
         } label: {
-            label
+            SyncLabel(glance: glance, title: glance.title)
         } primaryAction: {
             onSync()
         }
         .menuIndicator(.hidden)
         .help(glance.title)
     }
+}
 
-    /// The Mac turns the arrows while it syncs. On iOS the bar shows a still symbol, and the sync's bubble at the foot of
-    /// the list says what happens, as in Mail.
-    @ViewBuilder
-    private var label: some View {
+/// The symbol of a button that syncs or refreshes, the same on every page. The Mac turns the arrows in place while it works.
+/// On iOS the bar shows a still symbol, and the sync's bubble at the foot of the list says what happens, as in Mail.
+struct SyncLabel: View {
+    let glance: SyncGlance
+    let title: String
+
+    var body: some View {
         #if os(iOS)
-            Label(glance.title, systemImage: glance.symbol)
+            Label(title, systemImage: glance.symbol)
         #else
-            Label(glance.title, systemImage: glance.symbol)
+            Label(title, systemImage: glance.symbol)
                 .contentTransition(.symbolEffect(.replace))
                 .modifier(Turning(isOn: glance.isWorking))
         #endif
@@ -169,31 +173,53 @@ extension View {
         #endif
     }
 
-    /// The same bubble for any sync. `ending` says how it went, once it stops.
-    func syncBubble(isWorking: Bool, ending: @escaping () -> String) -> some View {
+    /// The same bubble for any sync or refresh. `ending` says how it went, once it stops.
+    func syncBubble(
+        isWorking: Bool, working: String = "Syncing…", ending: @escaping () -> String
+    ) -> some View {
         #if os(iOS)
-            overlay(alignment: .bottom) { SyncBubble(isWorking: isWorking, ending: ending) }
+            overlay(alignment: .bottom) { SyncBubble(isWorking: isWorking, working: working, ending: ending) }
         #else
             self
         #endif
     }
 }
 
+/// A note at the foot of a page about work that runs, or has just ended. It is over the page, so nothing moves.
+struct WorkBubble: View {
+    let text: String
+    var isWorking = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if isWorking { ProgressView().controlSize(.small) }
+            Text(text)
+        }
+        .font(.footnote)
+        .foregroundStyle(Palette.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .modifier(GlassCapsule())
+        .padding(.bottom, 12)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
 #if os(iOS)
     private struct SyncBubble: View {
         let isWorking: Bool
+        let working: String
         let ending: () -> String
         @State private var ended: String?
 
         var body: some View {
             Group {
                 if isWorking {
-                    bubble {
-                        ProgressView().controlSize(.small)
-                        Text("Syncing…")
-                    }
+                    WorkBubble(text: working, isWorking: true)
                 } else if let ended {
-                    bubble { Text(ended) }
+                    WorkBubble(text: ended)
                 }
             }
             .animation(.smooth, value: isWorking)
@@ -207,19 +233,6 @@ extension View {
                 try? await Task.sleep(for: .seconds(2))
                 ended = nil
             }
-        }
-
-        private func bubble(@ViewBuilder _ content: () -> some View) -> some View {
-            HStack(spacing: 8) { content() }
-                .font(.footnote)
-                .foregroundStyle(Palette.text)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .modifier(GlassCapsule())
-                .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.updatesFrequently)
         }
     }
 #endif

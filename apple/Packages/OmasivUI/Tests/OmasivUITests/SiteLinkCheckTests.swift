@@ -85,6 +85,25 @@ struct SiteLinkCheckTests {
         #expect(links.found?.toCheck.count == 8)
     }
 
+    @Test func checkingAgainAsksAboutEveryLink() async {
+        let file = Self.file()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let asked = Asked()
+        let links = SiteLinkCheck(
+            file: file, read: Self.read,
+            ask: {
+                _ = await asked.add($0)
+                return $0.map(Self.result)
+            }, isOnline: { true })
+        await links.load()
+        await links.check()
+        await links.load()
+        await links.check()
+        #expect(await asked.parts.count == 3, "a check asks nothing that was answered this week")
+        await links.check(again: true)
+        #expect(await asked.parts.joined().count == 80)
+    }
+
     @MainActor private final class Holder { weak var links: SiteLinkCheck? }
 
     @Test func withoutAConnectionNoLinkIsCalledDead() async {

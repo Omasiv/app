@@ -186,6 +186,9 @@ struct HealthView: View {
     private func elsewhere(_ report: HealthReport, _ found: SiteLinks) -> some View {
         Section {
             ForEach(report.elsewhere) { row($0) }
+            if report.elsewhere.isEmpty, found.external > 0, found.toCheck.isEmpty {
+                Label("No broken links", systemImage: "checkmark.circle").foregroundStyle(Palette.text)
+            }
             if showsIgnored { ForEach(report.ignored) { row($0) } }
             if let progress = links.progress {
                 HStack(spacing: 10) {
@@ -200,6 +203,8 @@ struct HealthView: View {
                 WrappingButtons {
                     if !found.toCheck.isEmpty {
                         Button("Check Links", systemImage: "network") { links.start() }
+                    } else if found.external > 0 {
+                        Button("Check Again", systemImage: "arrow.clockwise") { links.start(again: true) }
                     }
                     if !report.ignored.isEmpty {
                         Button(showsIgnored ? "Hide Ignored" : "Show \(report.ignored.count) Ignored") {

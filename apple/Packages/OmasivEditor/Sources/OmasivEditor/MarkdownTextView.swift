@@ -194,6 +194,7 @@ struct MarkdownTextView {
         private func addFormats(to menu: NSMenu) {
             func item(_ command: MarkdownCommand) -> NSMenuItem {
                 let found = NSMenuItem(title: command.title, action: #selector(runCommand), keyEquivalent: command.key ?? "")
+                if command.isShifted { found.keyEquivalentModifierMask = [.command, .shift] }
                 found.target = self
                 found.representedObject = command.title
                 found.image = NSImage(systemSymbolName: command.symbol, accessibilityDescription: nil)
@@ -308,8 +309,9 @@ struct MarkdownTextView {
         /// Here and not on the buttons, so that the keys work only while the cursor is in the text.
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
             let keys = event.modifierFlags.intersection([.command, .shift, .option, .control])
-            if keys == .command, window?.firstResponder === self, let controller,
-                let command = MarkdownCommand.withKeys.first(where: { $0.key == event.charactersIgnoringModifiers })
+            if keys.subtracting(.shift) == .command, window?.firstResponder === self, let controller,
+                let command = MarkdownCommand.with(
+                    key: event.charactersIgnoringModifiers, isShifted: keys.contains(.shift))
             {
                 controller.run(command)
                 return true
@@ -533,7 +535,8 @@ struct MarkdownTextView {
             let mine = MarkdownCommand.withKeys.compactMap { command -> UIKeyCommand? in
                 guard let key = command.key else { return nil }
                 let found = UIKeyCommand(
-                    title: command.title, action: #selector(format), input: key, modifierFlags: .command)
+                    title: command.title, action: #selector(format), input: key,
+                    modifierFlags: command.isShifted ? [.command, .shift] : .command)
                 found.wantsPriorityOverSystemBehavior = true
                 return found
             }
@@ -565,7 +568,7 @@ struct MarkdownTextView {
         }
 
         @objc private func format(_ sender: UIKeyCommand) {
-            if let command = MarkdownCommand.withKeys.first(where: { $0.key == sender.input }) {
+            if let command = MarkdownCommand.with(key: sender.input, isShifted: sender.modifierFlags.contains(.shift)) {
                 controller?.run(command)
             }
         }

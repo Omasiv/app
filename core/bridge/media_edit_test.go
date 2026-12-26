@@ -44,6 +44,23 @@ func TestMediaEditPreviewReturnsTheResultAndSavesNothing(t *testing.T) {
 	}
 }
 
+func TestMediaMeasureEditIsTheSizeOfThePreview(t *testing.T) {
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 8, 4))); err != nil {
+		t.Fatal(err)
+	}
+	const edit = `{"width":4,"format":"jpeg","quality":50}`
+	var got, pv wire.MediaPreview
+	mustValue(t, MediaMeasureEdit(b.Bytes(), edit), &got)
+	mustValue(t, MediaEditPreview(editSite(t), "main", "omasiv", "", "", "static/images/logo.png", edit), &pv)
+	if got.Width != 4 || got.Height != 2 || got.Size == 0 || got.Size != pv.Size || got.DataBase64 != "" {
+		t.Fatalf("measured = %+v, the preview has %d bytes", got, pv.Size)
+	}
+	if r := MediaMeasureEdit([]byte("no picture"), edit); r.Code == "" {
+		t.Fatal("measured what is no picture")
+	}
+}
+
 func TestMediaSaveEditAndMetadataOverTheBridge(t *testing.T) {
 	dir := editSite(t)
 	var got wire.MediaConvertResult

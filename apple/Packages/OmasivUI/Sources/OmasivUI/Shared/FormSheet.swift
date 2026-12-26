@@ -43,6 +43,18 @@ extension View {
     }
 }
 
+#if os(iOS)
+    extension View {
+        /// The page's colour from the sheet's top edge to its foot. It is here, on the root of the sheet's stack, so that a
+        /// form that is padded or shorter than the sheet never shows the system's grey behind its bar.
+        func sheetPage() -> some View {
+            frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.page.ignoresSafeArea())
+                .toolbarBackground(Palette.page, for: .navigationBar)
+        }
+    }
+#endif
+
 private struct FormSheetChrome: ViewModifier {
     let title: String
     let state: FormSheetState
@@ -82,6 +94,7 @@ private struct FormSheetChrome: ViewModifier {
         private func sheet(_ content: Content) -> some View {
             NavigationStack {
                 content
+                    .sheetPage()
                     .navigationTitle(title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {

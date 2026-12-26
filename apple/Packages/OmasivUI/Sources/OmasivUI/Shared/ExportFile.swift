@@ -16,8 +16,51 @@ extension UTType {
 
 extension View {
     /// Asks where an exported file goes: the share sheet, or a place on the Mac.
+    ///
+    /// The system takes a second or more to make either of them, on the main thread. A note with a spinner is drawn first,
+    /// so that the person sees that something runs.
+    /// - Parameter isMaking: the file itself is still being made.
+    func exportsFile(
+        _ file: Binding<ExportFile?>, isMaking: Bool = false, onFailure: @escaping (any Error) -> Void
+    ) -> some View {
+        modifier(ExportPlace(file: file, isMaking: isMaking, onFailure: onFailure))
+    }
+}
+
+private struct ExportPlace: ViewModifier {
+    @Binding var file: ExportFile?
+    let isMaking: Bool
+    let onFailure: (any Error) -> Void
+    /// The file, once the note about it is on screen.
+    @State private var shown: ExportFile?
+    @State private var isOpening = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if isMaking || isOpening {
+                    WorkBubble(text: "Preparing the export…", isWorking: true)
+                }
+            }
+            .animation(.smooth, value: isMaking || isOpening)
+            .task(id: file?.id) {
+                guard let file else { return }
+                isOpening = true
+                defer { isOpening = false }
+                try? await Task.sleep(for: .milliseconds(80))
+                guard !Task.isCancelled else { return }
+                shown = file
+                // Runs on only when the main thread is free again: the sheet or the panel is there.
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            .choosesPlace(for: $shown, onFailure: onFailure)
+            .onChange(of: shown?.id) { _, now in if now == nil { file = nil } }
+    }
+}
+
+extension View {
     @MainActor
-    func exportsFile(_ file: Binding<ExportFile?>, onFailure: @escaping (any Error) -> Void) -> some View {
+    fileprivate func choosesPlace(for file: Binding<ExportFile?>, onFailure: @escaping (any Error) -> Void) -> some View {
         #if os(macOS)
             fileExporter(
                 isPresented: Binding(get: { file.wrappedValue != nil }, set: { if !$0 { file.wrappedValue = nil } }),

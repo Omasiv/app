@@ -99,6 +99,9 @@ public struct SiteOverviewView: View {
         .sheet(isPresented: $choosing) {
             DraftVersionsSheet(model: model, site: site, draft: nil, found: sync.clashes) { _ in Task { await load() } }
         }
+        .readsDeploys(of: [site], in: model)
+        // Also after a sync from the sites list beside this page.
+        .onChange(of: sync.syncedAt) { Task { await load() } }
         .task {
             await load()
             guard cloned else { return }
@@ -281,7 +284,7 @@ public struct SiteOverviewView: View {
         case .unavailable(let reason):
             return reason
         case nil:
-            return "Not checked yet. Check it on the Deploys page."
+            return "Checking…"
         }
     }
 

@@ -36,6 +36,7 @@ final class SiteLinkCheck {
     @ObservationIgnored private var results: [String: LinkResult] = [:]
     @ObservationIgnored private var ignored: Set<String> = []
     @ObservationIgnored private var isForgotten = false
+    @ObservationIgnored private var isStarting = false
     private let file: URL
     private let read: Read
     private let ask: Ask
@@ -63,14 +64,28 @@ final class SiteLinkCheck {
         }
     }
 
-    func start() {
-        Task { await check() }
+    func start(again: Bool = false) {
+        Task { await check(again: again) }
     }
 
-    /// Asks the sites with no recent result, a part at a time.
-    func check() async {
-        guard progress == nil, let all = found?.toCheck, !all.isEmpty else { return }
+    /// Asks the sites with no recent result, a part at a time. `again` asks all of them; a site keeps its last result until
+    /// it has answered.
+    func check(again: Bool = false) async {
+        guard progress == nil, !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
         problem = nil
+        var all = found?.toCheck ?? []
+        if again {
+            do {
+                // With no results, every link is one to check.
+                all = try await read([], ignored.sorted()).toCheck
+            } catch {
+                problem = AppModel.describe(error)
+                return
+            }
+        }
+        guard !all.isEmpty else { return }
         isStopping = false
         progress = Progress(done: 0, total: all.count)
         defer {

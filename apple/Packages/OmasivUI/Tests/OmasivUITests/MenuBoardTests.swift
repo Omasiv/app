@@ -83,6 +83,14 @@ struct MenuBoardTests {
         }
     }
 
+    @Test func commandKIsThePaletteAlsoInTheText() {
+        let board = MenuBoard()
+        #expect(board.shortcut(for: .palette) == KeyboardShortcut("k"))
+        board.put(offer([.returnToText: {}, .format(.link): {}]), level: .post)
+        #expect(board.shortcut(for: .palette) == KeyboardShortcut("k"))
+        #expect(board.shortcut(for: .format(.link)) == KeyboardShortcut("k", modifiers: [.command, .shift]))
+    }
+
     @Test func formatsAreOnlyForTheText() {
         #expect(MenuBoard.formatting(MarkdownEditorController()).isEmpty)
     }

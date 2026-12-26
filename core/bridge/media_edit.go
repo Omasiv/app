@@ -68,6 +68,22 @@ func MediaEditPreview(dir, branch, prefix, username, token, path, editJSON strin
 	})}
 }
 
+// MediaMeasureEdit applies an edit to an image's bytes and returns the size of the result: Value is a wire.MediaPreview
+// with no data. It reads and saves nothing, so the shell can ask after each change (ADR 0238).
+func MediaMeasureEdit(data []byte, editJSON string) *Reply {
+	e, err := decodeMediaEdit(editJSON)
+	if err != nil {
+		return failureReply(err)
+	}
+	res, err := media.Apply(data, e)
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(wire.MediaPreview{
+		MIME: res.MIME, Ext: res.Ext, Width: res.Width, Height: res.Height, Size: len(res.Data),
+	})}
+}
+
 // MediaSaveEdit saves an edit of an image as a new file beside it. A repository image is named by path; an object is named
 // by target and key, and needs the device's storage for the target in identitiesJSON (a JSON array of
 // wire.MediaS3Identity).

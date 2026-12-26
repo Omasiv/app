@@ -619,7 +619,7 @@ struct SitePostView: View {
                 Button("Keep the Post", systemImage: "arrow.uturn.backward") { asking = .keep }
             }
             if PostActions.canDiscard(hasDraft: hasDraft, pending: pending) {
-                Button("Discard Draft", systemImage: "arrow.uturn.backward") { asking = .discard }
+                Button("Discard Draft", systemImage: "arrow.uturn.backward", role: .destructive) { asking = .discard }
             }
             if PostActions.canDelete(hasDraft: hasDraft, pending: pending, isNew: draft?.isNew ?? false) {
                 Button("Delete…", systemImage: "trash", role: .destructive) { asking = .delete }

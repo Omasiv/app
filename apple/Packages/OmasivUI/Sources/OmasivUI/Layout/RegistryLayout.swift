@@ -33,8 +33,17 @@ enum LayoutInset {
 
     /// Beside a panel the system gives a form no side margin, so a full-width column's cards would touch the line between
     /// them. This lines them up with the site's tabs. Nil keeps the system's margin.
-    static func scrollContent(for shape: LayoutShape, isBesidePanel: Bool) -> CGFloat? {
+    static func besidePanel(for shape: LayoutShape, isBesidePanel: Bool) -> CGFloat? {
         isBesidePanel && shape == .single ? 16 : nil
+    }
+}
+
+extension View {
+    /// Gives a form beside a panel its side margin, as `horizontal(for:)` does for a centred column: space around the form.
+    /// Never set the form's content margins here. They are counted from the screen's edge, so the cards go under the Duo's
+    /// rail, and at zero the form draws its cards square, with no space around their text.
+    func marginBesidePanel(_ margin: CGFloat?) -> some View {
+        padding(.horizontal, margin ?? 0)
     }
 }
 
@@ -56,8 +65,7 @@ private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModi
             let shape = registry.shape(for: screen, target: layoutTarget, isLandscape: isLandscape) ?? .single
             AdaptiveScreen(shape: shape) {
                 content
-                    .contentMargins(
-                        .horizontal, LayoutInset.scrollContent(for: shape, isBesidePanel: isBesidePanel), for: .scrollContent)
+                    .marginBesidePanel(LayoutInset.besidePanel(for: shape, isBesidePanel: isBesidePanel))
                     .padding(.horizontal, LayoutInset.horizontal(for: shape))
             }
             .background(Palette.page.ignoresSafeArea())

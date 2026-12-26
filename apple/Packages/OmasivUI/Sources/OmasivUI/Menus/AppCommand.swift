@@ -90,9 +90,12 @@ enum AppCommand: Hashable, Sendable {
         case .sync: KeyboardShortcut("s", modifiers: [.command, .shift])
         // One key, two meanings: `MenuBoard.shortcut(for:)` gives it to the one that applies.
         case .searchSites, .focusMode: KeyboardShortcut("f", modifiers: [.command, .shift])
-        case .format(let command): command.key.map { KeyboardShortcut(KeyEquivalent(Character($0))) }
+        case .format(let command):
+            command.key.map {
+                KeyboardShortcut(
+                    KeyEquivalent(Character($0)), modifiers: command.isShifted ? [.command, .shift] : .command)
+            }
         case .refresh: KeyboardShortcut("r")
-        // Link's key in the text, where `MenuBoard.shortcut(for:)` gives the palette another.
         case .palette: KeyboardShortcut("k")
         case .sites: KeyboardShortcut("1")
         case .activity: KeyboardShortcut("2")
