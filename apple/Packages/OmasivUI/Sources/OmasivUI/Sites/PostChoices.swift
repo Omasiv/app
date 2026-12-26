@@ -41,6 +41,8 @@ final class PostChoices {
     enum Source: Hashable {
         case posts(collection: String)
         case records(file: String, key: String)
+        /// The words a list field has over a collection (ADR 0249). They are offered, and any other word can be typed.
+        case words(collection: String, field: String)
 
         init?(_ field: FieldDefinition) {
             switch field.type == "list" ? field.of : field.type {
@@ -62,11 +64,16 @@ final class PostChoices {
     private(set) var found: [Source: Found] = [:]
     private(set) var problems: [Source: String] = [:]
     private let read: Read
+    /// The post's own collection; empty for a single file, which has none.
+    private let collection: String
 
-    init(read: @escaping Read) { self.read = read }
+    init(collection: String = "", read: @escaping Read) {
+        self.collection = collection
+        self.read = read
+    }
 
-    convenience init(client: SiteClient, site: Site) {
-        self.init { source in
+    convenience init(client: SiteClient, site: Site, collection: String = "") {
+        self.init(collection: collection) { source in
             switch source {
             case .posts(let collection):
                 let list = try await client.entries(site, collection: collection)
@@ -77,6 +84,8 @@ final class PostChoices {
                     choices: records.map {
                         PostChoice(value: $0.value, title: $0.label, detail: $0.label == $0.value ? "" : $0.value)
                     })
+            case .words(let collection, let field):
+                return Found(choices: Self.words(try await client.terms(site, collection: collection, field: field)))
             }
         }
     }
@@ -101,6 +110,45 @@ final class PostChoices {
             if let source = Source(field) { all.insert(source) }
             if PostField.hasFields(field) { all.formUnion(sources(field.fields)) }
         }
+    }
+
+    // MARK: Words the collection uses
+
+    /// Where a list of words finds what to offer. The core reads a collection's own fields, not those inside an object.
+    func words(of field: FieldDefinition, at path: [String]) -> Source? {
+        guard path.isEmpty, !collection.isEmpty, PostField.isWords(field) else { return nil }
+        return .words(collection: collection, field: field.name)
+    }
+
+    /// The words most posts have come first; those with as many stay in the list's order, by name.
+    static func words(_ list: TermList) -> [PostChoice] {
+        list.terms.enumerated()
+            .sorted { ($1.element.paths.count, $0.offset) < ($0.element.paths.count, $1.offset) }
+            .map { PostChoice(value: $1.value, title: $1.value, mark: TermChange.posts($1.paths.count)) }
+    }
+
+    /// The words to offer for what is being typed: those the post does not have, that match what is after the last comma.
+    static func offered(_ used: [PostChoice], having words: [String], typing line: String) -> [PostChoice] {
+        var parts = line.components(separatedBy: ",")
+        let typing = parts.removeLast()
+        let taken = Set((words + parts).map { $0.trimmed.lowercased() })
+        return PostChoice.matching(used.filter { !taken.contains($0.value.lowercased()) }, typing)
+    }
+
+    /// The post's words with the typed ones added, each once. A word the collection has in other capitals takes that
+    /// spelling, so "git" does not become a second tag beside "Git".
+    static func adding(_ line: String, to words: [String], used: [PostChoice]) -> [String] {
+        PostField.wordsValue(line).reduce(into: words) { all, typed in
+            let word =
+                used.contains { $0.value == typed }
+                ? typed : used.first { $0.value.lowercased() == typed.lowercased() }?.value ?? typed
+            if !all.contains(word) { all.append(word) }
+        }
+    }
+
+    /// What is typed with its last part, which was being typed, completed.
+    static func completing(_ line: String, with word: String) -> String {
+        (line.components(separatedBy: ",").dropLast() + [word]).joined(separator: ",")
     }
 
     /// What a field's stored value is shown as. One that matches nothing is shown as written, and marked once that is sure.

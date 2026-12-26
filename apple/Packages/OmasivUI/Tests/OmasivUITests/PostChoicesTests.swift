@@ -59,6 +59,54 @@ struct PostChoicesTests {
         #expect(PostChoice.matching(all, "").count == 2)
     }
 
+    private let tags = FieldDefinition(name: "tags", type: "list", of: "string")
+    private var used: [PostChoice] {
+        PostChoices.words(
+            TermList(
+                terms: [
+                    Term(value: "Ada", paths: ["a"]), Term(value: "Git", paths: ["a", "b"]),
+                    Term(value: "go", paths: ["a"]), Term(value: "Go", paths: ["a", "b", "c"]),
+                ], unreadable: 0, truncated: false))
+    }
+
+    @Test func aCollectionsOwnListOfWordsHasWordsToOffer() async {
+        let source = PostChoices.Source.words(collection: "posts", field: "tags")
+        let choices = PostChoices(collection: "posts") { asked in
+            #expect(asked == source)
+            return .init(choices: [PostChoice(value: "Go", title: "Go")])
+        }
+        #expect(choices.words(of: tags, at: []) == source)
+        #expect(choices.words(of: tags, at: ["seo"]) == nil, "the core does not read inside an object")
+        #expect(choices.words(of: series, at: []) == nil)
+        #expect(PostChoices { _ in .init(choices: []) }.words(of: tags, at: []) == nil, "a single file")
+        await choices.load(source)
+        #expect(choices.found[source]?.choices.map(\.value) == ["Go"])
+    }
+
+    @Test func theMostUsedWordsAreOfferedFirst() {
+        #expect(used.map(\.value) == ["Go", "Git", "Ada", "go"])
+        #expect(used.map(\.mark).prefix(3) == ["3 posts", "2 posts", "1 post"])
+    }
+
+    @Test func aWordThePostHasIsNotOffered() {
+        func offered(_ words: [String], _ line: String) -> [String] {
+            PostChoices.offered(used, having: words, typing: line).map(\.value)
+        }
+        #expect(offered(["git"], "") == ["Go", "Ada", "go"])
+        #expect(offered([], "gi") == ["Git"])
+        #expect(offered([], "ada, g") == ["Go", "Git", "go"], "only what is after the comma is being typed")
+        #expect(offered([], "rust").isEmpty)
+    }
+
+    @Test func aTypedWordTakesTheCollectionsSpelling() {
+        #expect(PostChoices.adding("git, new, GIT", to: ["x"], used: used) == ["x", "Git", "new"])
+        #expect(PostChoices.adding("go", to: [], used: used) == ["go"], "one that is there as typed is kept")
+        #expect(PostChoices.adding("GO", to: [], used: used) == ["Go"], "else the one most posts have")
+        #expect(PostChoices.adding("git", to: ["Git"], used: used) == ["Git"])
+        #expect(PostChoices.completing("new, gi", with: "Git") == "new,Git")
+        #expect(PostChoices.completing("gi", with: "Git") == "Git")
+    }
+
     @Test func aChosenPostGoesInItsPlace() {
         #expect(FieldSlot(field: series, path: []).value("a.md", with: "b.md") as? String == "b.md")
         #expect(FieldSlot(field: authors, path: [], index: 1).value(["a", "b"], with: "c") as? [String] == ["a", "c"])

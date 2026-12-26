@@ -40,7 +40,7 @@ struct PostFieldsView: View {
                         }
                     }
                 } else if PostField.isWords(field) {
-                    WordsSection(draft: draft, field: field, path: route.path)
+                    WordsSection(draft: draft, field: field, path: route.path, choices: choices)
                 } else if PostField.isPictures(field) {
                     FieldListSection(
                         draft: draft, field: field, path: route.path, title: FieldRows.name(field), noun: "Picture",
@@ -378,12 +378,17 @@ private struct OpenRow: View {
     }
 }
 
-/// A list of words on its own page: each one can be removed, and new ones added at the foot.
+/// A list of words on its own page: each one can be removed, and new ones added at the foot, typed or from the words the
+/// collection's posts have (ADR 0249).
 private struct WordsSection: View {
     let draft: PostDraft
     let field: FieldDefinition
     let path: [String]
+    let choices: PostChoices?
     @State private var adding = ""
+
+    private var source: PostChoices.Source? { choices?.words(of: field, at: path) }
+    private var used: [PostChoice] { source.flatMap { choices?.found[$0]?.choices } ?? [] }
 
     private var words: [String] {
         (PostField.object(draft.values, at: path)[field.name] as? [Any] ?? []).map { "\($0)" }
@@ -401,18 +406,40 @@ private struct WordsSection: View {
                 }
             TextField("Add", text: $adding)
                 .submitLabel(.done)
-                .onSubmit {
-                    let new = PostField.wordsValue(adding).filter { !words.contains($0) }
-                    guard !new.isEmpty else { return }
-                    save(words + new)
-                    adding = ""
-                }
+                .onSubmit { add(adding) }
+                // On one row: on the section it would run for each of them.
+                .task(id: source) { if let source { await choices?.load(source) } }
         } header: {
             Text(FieldRows.name(field))
         } footer: {
             Text("Swipe a word to remove it.")
         }
         .listRowBackground(Palette.sunk)
+        // Under the field, so what comes in moves nothing above it.
+        let offered = PostChoices.offered(used, having: words, typing: adding)
+        if let source, let problem = choices?.problems[source] {
+            Section { StatusNote(text: problem, isProblem: true) }.listRowBackground(Palette.sunk)
+        } else if !offered.isEmpty {
+            Section("Used in this collection") {
+                ForEach(offered) { word in
+                    Button {
+                        add(PostChoices.completing(adding, with: word.value))
+                    } label: {
+                        PickerRow(title: word.title, mark: word.mark)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Adds it")
+                }
+            }
+            .listRowBackground(Palette.sunk)
+        }
+    }
+
+    private func add(_ line: String) {
+        let next = PostChoices.adding(line, to: words, used: used)
+        guard next != words else { return }
+        save(next)
+        adding = ""
     }
 }
 

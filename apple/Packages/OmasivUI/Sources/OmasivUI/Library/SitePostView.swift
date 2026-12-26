@@ -380,7 +380,8 @@ struct SitePostView: View {
     private func opened(_ draft: PostDraft, of site: Site) {
         model.postOpened(draft, of: site)
         pictures = PostMedia(model: model, site: site, draft: draft)
-        choices = PostChoices(client: model.client, site: site)
+        choices = PostChoices(
+            client: model.client, site: site, collection: draft.file == nil ? entry?.ref.collection ?? "" : "")
     }
 
     private func open(_ site: Site, path: String) async {
