@@ -36,3 +36,13 @@ func Import(ctx context.Context, r *repo.Repo, opml []byte, now time.Time) (Impo
 	}
 	return out, nil
 }
+
+// Export is the subscriptions file as it is at the branch tip, byte for byte (ADR 0234). A repository without one gives an
+// OPML document with no subscriptions.
+func Export(ctx context.Context, r *repo.Repo) ([]byte, error) {
+	raw, err := stored(ctx, r)
+	if err != nil || raw != nil {
+		return raw, err
+	}
+	return reader.EncodeSubscriptions(nil)
+}

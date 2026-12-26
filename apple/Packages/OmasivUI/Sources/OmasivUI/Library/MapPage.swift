@@ -38,7 +38,7 @@ struct MapPage: View {
     /// The item that the next press connects.
     @State private var connecting: String?
     @State private var removing: MapItem?
-    @State private var exported: MapExportFile?
+    @State private var exported: ExportFile?
     @State private var isExporting = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
@@ -98,7 +98,7 @@ struct MapPage: View {
             Text("It is only on this map. The lines you drew to it go too.")
         }
         .confirmsDeletingMap($deleting, model: model) { _ in onClose() }
-        .exportsMap($exported, onFailure: session.fail)
+        .exportsFile($exported, onFailure: session.fail)
         // Again when the Library changes, such as after a sync.
         .task(id: model.savedRevision) { await model.refresh(session) }
     }
@@ -208,7 +208,7 @@ struct MapPage: View {
         .disabled(session.isGone)
     }
 
-    private func export(_ kind: MapExportKind, then use: @escaping @MainActor (MapExportFile) -> Void) {
+    private func export(_ kind: MapExportKind, then use: @escaping @MainActor (ExportFile) -> Void) {
         guard !isExporting else { return }
         isExporting = true
         Task {

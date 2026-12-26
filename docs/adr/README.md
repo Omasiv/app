@@ -238,3 +238,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0231](0231-checking-and-fixing-links.md) | Health checks links to other sites when asked, and fixes links in a draft | accepted | 2026-12-26 |
 | [0232](0232-renaming-and-merging-tags.md) | A collection's tags are renamed and merged from one sheet, each post in its own draft | accepted | 2026-12-26 |
 | [0233](0233-search-over-all-sites.md) | The Sites page searches all sites, and opens a post it finds | accepted | 2026-12-26 |
+| [0234](0234-feeds-are-exported-as-a-file.md) | The Reader exports its feeds as an OPML file | accepted | 2026-12-26 |

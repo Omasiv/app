@@ -153,6 +153,10 @@ actor FakeReader: ReaderKeeper {
         sources.append(feed("i", "Imported"))
         return ReaderImport(added: 1, skipped: 2)
     }
+    func exportFeeds() async throws -> String {
+        try ask("export")
+        return "<opml/>"
+    }
     func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws {
         try ask("change \(ids.joined(separator: " ")): \(change.fields.joined(separator: " "))")
         func new<T>(_ field: String, _ value: T, _ old: T) -> T { change.fields.contains(field) ? value : old }
@@ -240,6 +244,13 @@ struct ReaderTests {
         #expect(ReaderModel.describe(ReaderImport(added: 0, skipped: 3)) == "You follow all of its feeds already.")
         #expect(ReaderModel.describe(ReaderImport(added: 0, skipped: 0)) == "It has no feeds.")
         #expect(ReaderModel.describe(ReaderImport(added: 4, skipped: 0)) == "4 feeds were added.")
+    }
+
+    @Test func theFeedsAreExportedAsAFile() async throws {
+        let reader = await reader([feed("a")], [])
+        let file = try await reader.exportFeeds()
+        #expect(file.name == "omasiv-feeds.opml" && file.type.preferredFilenameExtension == "opml")
+        #expect(file.data == Data("<opml/>".utf8))
     }
 
     @Test func feedsAreFoundAndFollowedFromAList() async throws {

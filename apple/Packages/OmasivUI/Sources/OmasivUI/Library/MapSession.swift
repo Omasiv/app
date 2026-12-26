@@ -155,7 +155,7 @@ final class MapSession {
     }
 
     /// The map as it is after the calls before this one, so that a drag that is being saved is on it.
-    func export(_ kind: MapExportKind, scheme: ColorScheme) async throws -> MapExportFile {
+    func export(_ kind: MapExportKind, scheme: ColorScheme) async throws -> ExportFile {
         await last?.value
         let data: Data
         switch kind {
@@ -167,7 +167,7 @@ final class MapSession {
         case .svg: data = Data(try await keeper.renderMap(id).svg.utf8)
         case .mermaid: data = Data(try await keeper.renderMap(id).mermaid.utf8)
         }
-        return MapExportFile(kind: kind, name: kind.fileName(title), data: data)
+        return ExportFile(name: kind.fileName(title), type: kind.type, data: data)
     }
 
     static func sites(_ sites: [Site], in scope: MapScope?) -> [Site] {

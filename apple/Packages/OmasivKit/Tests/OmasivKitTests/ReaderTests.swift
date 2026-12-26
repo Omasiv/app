@@ -40,6 +40,7 @@ struct ReaderTests {
             </outline></body></opml>
             """
         #expect(try await client.importFeeds(opml) == ReaderImport(added: 1, skipped: 1))
+        #expect(try await client.importFeeds(client.exportFeeds()) == ReaderImport(added: 0, skipped: 2))
         #expect(try await client.feeds().map(\.folder).sorted() == ["Code", "Friends"])
         let bad = opml.replacingOccurrences(of: "https://jane.example/feed", with: "ftp://jane.example")
         await #expect { try await client.importFeeds(bad) } throws: {

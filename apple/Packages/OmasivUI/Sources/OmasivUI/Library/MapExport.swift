@@ -49,14 +49,6 @@ enum MapExportKind: String, CaseIterable, Identifiable {
     }
 }
 
-/// A map that was exported, before the user chose where it goes.
-struct MapExportFile: Identifiable {
-    let id = UUID()
-    let kind: MapExportKind
-    let name: String
-    let data: Data
-}
-
 /// The whole map as a picture, in the colours the app shows.
 enum MapPhoto {
     /// Room for the names at the edges.
@@ -106,77 +98,3 @@ enum MapPhoto {
         return CGImageDestinationFinalize(file) ? data as Data : nil
     }
 }
-
-extension View {
-    /// Asks where an exported map goes: the share sheet, or a place on the Mac.
-    @MainActor
-    func exportsMap(_ file: Binding<MapExportFile?>, onFailure: @escaping (any Error) -> Void) -> some View {
-        #if os(macOS)
-            fileExporter(
-                isPresented: Binding(get: { file.wrappedValue != nil }, set: { if !$0 { file.wrappedValue = nil } }),
-                document: file.wrappedValue.map { MapDocument(data: $0.data) },
-                contentType: file.wrappedValue?.kind.type ?? .png, defaultFilename: file.wrappedValue?.name
-            ) { result in
-                if case .failure(let error) = result { onFailure(error) }
-            }
-        #else
-            sheet(item: file) { shared in
-                MapShareSheet(file: shared, onFailure: onFailure) { file.wrappedValue = nil }
-                    .ignoresSafeArea()
-                    .presentationDetents([.medium, .large])
-            }
-        #endif
-    }
-}
-
-#if os(macOS)
-    private struct MapDocument: FileDocument {
-        static let readableContentTypes = MapExportKind.allCases.map(\.type)
-        let data: Data
-
-        init(data: Data) { self.data = data }
-        init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
-        func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-            FileWrapper(regularFileWithContents: data)
-        }
-    }
-#else
-    /// The system's share sheet. It takes a file, so that the name goes with it.
-    private struct MapShareSheet: UIViewControllerRepresentable {
-        let file: MapExportFile
-        let onFailure: (any Error) -> Void
-        let onDone: () -> Void
-
-        final class Coordinator {
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
-                "map-\(UUID().uuidString)", isDirectory: true)
-        }
-
-        func makeCoordinator() -> Coordinator { Coordinator() }
-
-        func makeUIViewController(context: Context) -> UIActivityViewController {
-            let url = context.coordinator.folder.appendingPathComponent(file.name)
-            var items: [Any] = []
-            do {
-                try FileManager.default.createDirectory(
-                    at: context.coordinator.folder, withIntermediateDirectories: true)
-                try file.data.write(to: url)
-                items = [url]
-            } catch {
-                DispatchQueue.main.async {
-                    onDone()
-                    onFailure(error)
-                }
-            }
-            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-            sheet.completionWithItemsHandler = { _, _, _, _ in onDone() }
-            return sheet
-        }
-
-        func updateUIViewController(_ sheet: UIActivityViewController, context: Context) {}
-
-        static func dismantleUIViewController(_ sheet: UIActivityViewController, coordinator: Coordinator) {
-            try? FileManager.default.removeItem(at: coordinator.folder)
-        }
-    }
-#endif

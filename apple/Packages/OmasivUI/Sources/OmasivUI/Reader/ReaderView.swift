@@ -18,6 +18,7 @@ struct ReaderView: View {
     @FocusState private var isSearching: Bool
     @State private var isAdding = false
     @State private var isManaging = false
+    @State private var isExporting = false
     @State private var isMarkingAll = false
     @State private var settingsForm: SettingsForm?
     @State private var size = CGSize.zero
@@ -98,6 +99,7 @@ struct ReaderView: View {
             } content: {
                 ManageFeedsView(reader: reader, isLinked: status?.isLinked == true)
             }
+            .exportsFeeds(of: reader, isAsked: $isExporting)
             .settingsFormSheet(model: model, form: $settingsForm)
             .confirmationDialog(
                 "Mark everything in \u{201C}\(reader.title)\u{201D} read?", isPresented: $isMarkingAll,
@@ -520,6 +522,7 @@ struct ReaderView: View {
             }
             Divider()
             Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
+            Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
         } label: {
             Label("More actions", systemImage: "ellipsis")
         }

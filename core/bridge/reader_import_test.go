@@ -43,3 +43,27 @@ func TestReaderImportOverTheBridge(t *testing.T) {
 		t.Fatalf("a refused import changed the sources: %+v", list)
 	}
 }
+
+// What is exported goes into another Reader with its folders.
+func TestReaderExportOverTheBridge(t *testing.T) {
+	from, to := t.TempDir(), t.TempDir()
+	if r := ReaderExportOPML(from); r.Code == "" {
+		t.Fatal("exported with no Reader")
+	}
+	for _, dir := range []string{from, to} {
+		mustValue(t, ReaderRepoCreate(dir), &wire.ReaderRepo{})
+	}
+	mustValue(t, ReaderImportOPML(from, importedOPML), &wire.ReaderImport{})
+	var opml string
+	mustValue(t, ReaderExportOPML(from), &opml)
+	var got wire.ReaderImport
+	mustValue(t, ReaderImportOPML(to, opml), &got)
+	if got.Added != 2 {
+		t.Fatalf("import = %+v, want 2 added", got)
+	}
+	var list []wire.ReaderSource
+	mustValue(t, ReaderSources(to), &list)
+	if len(list) != 2 || list[0].Folder != "News" || list[1].Title != "B" {
+		t.Fatalf("sources = %+v", list)
+	}
+}

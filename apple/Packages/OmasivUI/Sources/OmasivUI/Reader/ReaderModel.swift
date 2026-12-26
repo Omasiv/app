@@ -315,6 +315,11 @@ final class ReaderModel {
         }
     }
 
+    /// The feeds as a file that other readers can import.
+    func exportFeeds() async throws -> ExportFile {
+        ExportFile(name: "omasiv-feeds.opml", type: .opml, data: Data(try await keeper.exportFeeds().utf8))
+    }
+
     static func describe(_ result: ReaderImport) -> String {
         if result.added == 0 {
             return result.skipped == 0 ? "It has no feeds." : "You follow all of its feeds already."

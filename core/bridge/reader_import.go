@@ -30,3 +30,16 @@ func ReaderImportOPML(dataDir, opml string) *Reply {
 	}
 	return &Reply{Value: encode(wire.ReaderImport{Added: got.Added, Skipped: got.Skipped})}
 }
+
+// ReaderExportOPML is the text of the Reader's subscriptions file, for the user to keep or give to another reader (ADR 0234).
+func ReaderExportOPML(dataDir string) *Reply {
+	r, err := subscriptions.Open(dataDir, repo.Options{})
+	if err != nil {
+		return failureReply(err)
+	}
+	opml, err := subscriptions.Export(context.Background(), r)
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(string(opml))}
+}

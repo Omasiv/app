@@ -76,6 +76,7 @@ struct ReaderFeedsPage: View {
     @State private var expanded: Set<String> = []
     @State private var isAdding = false
     @State private var isManaging = false
+    @State private var isExporting = false
 
     private var reader: ReaderModel { model.reader }
 
@@ -122,6 +123,8 @@ struct ReaderFeedsPage: View {
                     Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
                         .disabled(reader.isRefreshing)
                     Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
+                    Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
+                        .disabled(reader.feeds?.isEmpty != false)
                 } label: {
                     Label("More actions", systemImage: "ellipsis")
                 }
@@ -137,6 +140,7 @@ struct ReaderFeedsPage: View {
         } content: {
             ManageFeedsView(reader: reader, isLinked: model.repositories[.reader]?.isLinked == true)
         }
+        .exportsFeeds(of: reader, isAsked: $isExporting)
     }
 
     @ViewBuilder

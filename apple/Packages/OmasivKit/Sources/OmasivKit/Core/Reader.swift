@@ -40,6 +40,8 @@ public protocol ReaderKeeper: Sendable {
     func followFeeds(_ feeds: [ExploreFeed]) async throws
     /// Follows the feeds in the text of an OPML file. Those that are followed already stay as they are.
     func importFeeds(_ opml: String) async throws -> ReaderImport
+    /// The text of the file of feeds, an OPML file.
+    func exportFeeds() async throws -> String
     /// Makes one change to several feeds. "notFound" when one of them is gone, and then nothing is changed.
     func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws
     /// Gives feeds the address that their sites moved them to. The posts and read marks stay.
@@ -164,6 +166,11 @@ extension SiteClient: ReaderKeeper {
         return try await Self.readerCall {
             try CoreReply.value(ReaderImport.self, from: BridgeReaderImportOPML(dir, opml))
         }
+    }
+
+    public nonisolated func exportFeeds() async throws -> String {
+        let dir = repositoriesDir
+        return try await Self.readerCall { try CoreReply.value(String.self, from: BridgeReaderExportOPML(dir)) }
     }
 
     public nonisolated func changeFeeds(_ ids: [String], _ change: ReaderSourceChange) async throws {
