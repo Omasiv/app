@@ -90,6 +90,33 @@ Toolchain: Go 1.26.1 (see `go.work`), pnpm, golangci-lint, Xcode for the Swift s
 - On macOS, in-place edits use `perl -pi -e` or `python3`; `sed -i` without an empty suffix fails.
 - In zsh, quote globs such as `--include='*.go'`.
 
+### UI: reuse first, no new chrome
+
+This is a hard rule. It has been broken many times, and each time the user had to point it out. **Before writing any SwiftUI**, name the screen that already does the same job, open it, and use its component. If it is private, make it shared; don't copy it. If nothing fits, stop and ask before inventing a look.
+
+| For | Use | Never |
+|---|---|---|
+| Sync or refresh in a bar | `SyncMenu`, or `SyncLabel` with `SyncGlance`: the arrows turn in place (Mac) | a `ProgressView` in place of a symbol |
+| Refresh (reads again, sends nothing) | `arrow.clockwise`, and `.refreshable` on the list for touch | the two sync arrows, or a button with no pull to refresh |
+| Work over a list or page | `syncBubble` or `WorkBubble` | a new overlay, or a row that pushes content |
+| Main action in a bar | `BarActionLabel` with `prominentActionStyle()` | words in the Duo's rail |
+| Buttons | `pillStyle()`, `prominentPillStyle()`, `rowActionStyle()`; `role: .destructive` for discard, delete, remove, sign out | `.bordered`, `.glass`, a destructive action in the accent colour |
+| Several buttons in a row | `WrappingButtons`, `RowWithActions` | an `HStack` that squeezes them |
+| Choosing a mode | `PillSegments` | `.pickerStyle(.segmented)` |
+| Forms | `settingsForm()` with `listRowBackground(Palette.sunk)` | the system's grey rows |
+| A form's side margin | `registryLayout` or `marginBesidePanel`: space around the form | `contentMargins` on a form: cards go square or under the Duo's rail |
+| Sheets | `formSheet(...)`; `sheetPage()` for a sheet with its own stack | a header in the system's grey |
+| Messages | `StatusNote` | coloured text of its own |
+| Open Duo | `paneSplit`, `ListPanel`, `PanelTitle`, the layout registry; a panel's buttons are in the rail; one back button | details over both panes, a second +, content on the crease |
+| A question with no button to point to | `.alert` | `.confirmationDialog`, which floats as a popover |
+
+Before saying a UI change is done:
+
+1. Read every added line of the diff that has a `Button`, `ProgressView`, `background`, `overlay`, a `*Style(` or a new `View`, and check it against this table.
+2. Check that nothing on the page moves when a state changes: working, done, failed, empty.
+3. Check the iPhone, the iPad, the Mac, and the Duo closed, half open and flat, by reading the code for each.
+4. Say in the report which existing component each new piece of UI uses.
+
 ## 8. Ending a session
 
 Write a new handoff before you stop, following `.handoff/README.md`: what you did, what's verified (commands and results), what's broken or half-done, decisions made, and the next 1–3 concrete steps. If you made a lasting decision, also record it in `docs/` (an ADR), because `.handoff/` isn't committed.
