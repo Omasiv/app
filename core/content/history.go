@@ -45,6 +45,7 @@ func OpenAt(ctx context.Context, s *site.Site, c schema.Collection, p, rev strin
 // Restore records an edit that puts back entry p as it was at revision rev, in its draft (as Save does): the file,
 // and for a page bundle every file in its folder, with files the bundle has since gained removed. base is Entry.Base
 // as it was opened. Publish the draft to make the restore live.
+// The entry keeps its links to what was made from it as they are now, so a restore never posts it again (ADR 0222).
 func Restore(ctx context.Context, s *site.Site, snap Snapshot, c schema.Collection, p, rev, base string, author repo.Signature) (Saved, error) {
 	p, err := CheckPath(c, p)
 	if err != nil {
@@ -112,6 +113,14 @@ func Restore(ctx context.Context, s *site.Site, snap Snapshot, c schema.Collecti
 		}
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return Saved{}, err
+		}
+		if err == nil && f == p {
+			if want, err = withLinksOf(snap.Main, want, have); err != nil {
+				return Saved{}, err
+			}
+			if bytes.Equal(want, have) {
+				continue
+			}
 		}
 		if err := owned(f); err != nil {
 			return Saved{}, err

@@ -27,5 +27,5 @@ type Saved struct {
 	Draft   string `json:"draft"`
 	Rev     string `json:"rev"`
 	Changed bool   `json:"changed"`
-	Path    string `json:"path"` // the file the write made: a new entry, or a duplicate; "" for other writes (ADR 0184)
+	Path    string `json:"path"` // the file the write made: a new entry, a duplicate, or a moved entry; "" for other writes (ADR 0184, 0222)
 }

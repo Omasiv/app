@@ -226,3 +226,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0219](0219-publish-shows-only-with-something-to-publish.md) | A post's bar shows Publish only when there is something to publish | accepted | 2026-12-26 |
 | [0220](0220-sync-sends-a-sites-drafts-and-clashes-are-chosen.md) | A site's Sync sends its drafts, and a file changed on both sides is chosen | accepted | 2026-12-26 |
 | [0221](0221-typing-during-a-publish-is-kept.md) | What is typed during a publish is kept, as a new draft of the published post | accepted | 2026-12-26 |
+| [0222](0222-post-history-rename-and-duplicate.md) | A post's history, rename and duplicate are in its ⋯ menu, and a restore keeps its cross-post links | accepted | 2026-12-26 |

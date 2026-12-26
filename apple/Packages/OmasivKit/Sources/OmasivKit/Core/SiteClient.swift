@@ -914,6 +914,67 @@ public actor SiteClient {
         return saved
     }
 
+    /// The published changes of an entry, newest first, as this device last synced them (ADR 0046, 0222).
+    public func entryHistory(_ site: Site, collection: String, path: String, limit: Int = 100) async throws -> History {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                History.self,
+                from: BridgeEntryHistory(dir, site.branch, site.prefix, user, token, collection, path, limit))
+        }
+    }
+
+    /// An entry as it was at one of its published changes, read-only.
+    public func entry(_ site: Site, collection: String, path: String, at rev: String) async throws -> Entry {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                Entry.self, from: BridgeEntryAt(dir, site.branch, site.prefix, user, token, collection, path, rev))
+        }
+    }
+
+    /// Puts an entry back in its draft as it was at `rev`, keeping its links to its cross-posts (ADR 0222).
+    public func restoreEntry(
+        _ site: Site, collection: String, path: String, rev: String, base: String, author: (name: String, email: String)
+    ) async throws -> Saved {
+        let saved = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeRestoreEntry(
+                    dir, site.branch, site.prefix, user, token, collection, path, rev, base, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+        return saved
+    }
+
+    /// Renames an entry, or moves it into another collection, in a draft; the reply's `path` is its new file (ADR 0222).
+    public func moveEntry(
+        _ site: Site, collection: String, path: String, to target: String, name: String, base: String,
+        author: (name: String, email: String)
+    ) async throws -> Saved {
+        let saved = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeMoveEntryTo(
+                    dir, site.branch, site.prefix, user, token, collection, target, path, name, base, author.name,
+                    author.email))
+        }
+        Self.draftsChanged(site.id)
+        return saved
+    }
+
+    /// Copies an entry, with its unpublished changes, into a new draft; the reply's `path` is the copy (ADR 0222).
+    public func duplicateEntry(
+        _ site: Site, collection: String, path: String, name: String, author: (name: String, email: String)
+    ) async throws -> Saved {
+        let saved = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeDuplicateEntry(
+                    dir, site.branch, site.prefix, user, token, collection, path, name, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+        return saved
+    }
+
     /// Adds a picture to a post, in the post's draft with the post (ADR 0189). `name` is the file's own name; the core
     /// makes it free in the site's media folder. The reply's `rev` is the post's new base. The bytes go through a file in
     /// the app's upload folder, which the core reads only from inside, and which is removed afterwards.

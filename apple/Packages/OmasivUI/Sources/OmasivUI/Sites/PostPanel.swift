@@ -263,4 +263,10 @@ enum PostActions {
     /// Discard Draft with a draft (not a deletion, which has Keep the Post); Delete without one.
     static func canDiscard(hasDraft: Bool, pending: String) -> Bool { hasDraft && pending != "delete" }
     static func canDelete(hasDraft: Bool, pending: String, isNew: Bool) -> Bool { !hasDraft && pending.isEmpty && !isNew }
+
+    /// The post a discarded rename goes back to (ADR 0222): the draft's other file of the same kind.
+    static func renamedFrom(_ touched: [String], path: String) -> String? {
+        let ending = URL(fileURLWithPath: path).pathExtension
+        return touched.first { $0 != path && URL(fileURLWithPath: $0).pathExtension == ending }
+    }
 }

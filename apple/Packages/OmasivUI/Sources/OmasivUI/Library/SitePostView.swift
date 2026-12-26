@@ -29,6 +29,11 @@ struct SitePostView: View {
     @State private var crossPublish: CrossPublishRequest?
     /// The post also changed on the site, and a version has to be chosen (ADR 0220).
     @State private var choosing: DraftVersionsRequest?
+    /// Rename or Duplicate, and History (ADR 0222).
+    @State private var naming: PostNameSheet.Kind?
+    @State private var showsHistory = false
+    /// Another post is opening in this one's place, so this one is not read again.
+    @State private var isLeaving = false
     @State private var isWorking = false
     @State private var actionProblem: String?
     /// The picture chooser is open (ADR 0189).
@@ -148,6 +153,23 @@ struct SitePostView: View {
                 DraftVersionsSheet(model: model, site: site, draft: request.draft, found: request.found) { _ in
                     Task {
                         await open(site, path: draft?.path.isEmpty == false ? draft!.path : path)
+                        connectPanel(site)
+                    }
+                }
+            }
+        }
+        .sheet(item: $naming) { kind in
+            if let site, let entry, let draft {
+                PostNameSheet(model: model, site: site, kind: kind, entry: entry, draft: draft, author: author(of: site)) {
+                    leave(for: $0)
+                }
+            }
+        }
+        .sheet(isPresented: $showsHistory) {
+            if let site, let entry {
+                PostHistorySheet(model: model, site: site, entry: entry, draft: draft, author: author(of: site)) {
+                    Task {
+                        await open(site, path: draft?.path ?? path)
                         connectPanel(site)
                     }
                 }
@@ -283,6 +305,8 @@ struct SitePostView: View {
             }
             if let draft { model.postOpened(draft, of: site) }
         } catch {
+            // Gone, as a discarded copy is: its old text is not shown as if it were there.
+            entry = nil
             problem = AppModel.describe(error)
         }
     }
@@ -488,6 +512,15 @@ struct SitePostView: View {
                     .keyboardShortcut("f", modifiers: [.command, .shift])
                 Divider()
             }
+            if let entry, !(draft?.isNew ?? false), !entry.ref.path.isEmpty || draft != nil {
+                Button("History…", systemImage: "clock.arrow.circlepath") { showsHistory = true }
+                if draft != nil {
+                    // The core renames the published post, so its draft goes first.
+                    Button("Rename or Move…", systemImage: "pencil") { naming = .rename }.disabled(hasDraft)
+                    Button("Duplicate…", systemImage: "plus.square.on.square") { naming = .duplicate }
+                }
+                Divider()
+            }
             if !isSplit, pending == "delete" {
                 Button("Keep the Post", systemImage: "arrow.uturn.backward") { asking = .keep }
             }
@@ -590,7 +623,7 @@ struct SitePostView: View {
             } catch {
                 actionProblem = AppModel.describe(error)
             }
-            if keepsTyping, draft?.hasUnsaved == true { return }
+            if isLeaving || keepsTyping && draft?.hasUnsaved == true { return }
             await open(site, path: draft?.path.isEmpty == false ? draft!.path : path)
             connectPanel(site)
         }
@@ -645,7 +678,22 @@ struct SitePostView: View {
     }
 
     private func discard(_ site: Site) async throws {
-        try await model.client.discardDraft(site, draft: try await ownDraft(site).name)
+        let found = try await ownDraft(site)
+        try await model.client.discardDraft(site, draft: found.name)
+        // A discarded rename leaves no post at the new place: the old one opens again (ADR 0222).
+        let target = draft?.path.isEmpty == false ? draft!.path : path
+        guard let old = PostActions.renamedFrom(found.touched, path: target),
+            (try? await model.client.entry(site, path: target)) == nil,
+            (try? await model.client.entry(site, path: old)) != nil
+        else { return }
+        leave(for: old)
+    }
+
+    /// Opens another post of the site in this one's place.
+    private func leave(for path: String) {
+        guard let onOpenPost else { return }
+        isLeaving = true
+        onOpenPost(path)
     }
 
     private func delete(_ site: Site) async throws {
@@ -670,7 +718,7 @@ struct SitePostView: View {
         return title.isEmpty ? entry.slug : title
     }
 
-    private static func fields(_ entry: Entry) -> [String: Any] {
+    static func fields(_ entry: Entry) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
     }
 }

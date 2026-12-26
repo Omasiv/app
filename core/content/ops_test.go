@@ -208,3 +208,49 @@ func TestRestoreBringsBackABundlesFolder(t *testing.T) {
 		t.Fatalf("restored body = %q", e.Body)
 	}
 }
+
+// A restore keeps the entry's links to its posts as they are now, so publishing it does not post it again (ADR 0222).
+func TestRestoreKeepsTheLinks(t *testing.T) {
+	const (
+		plain  = "---\ntitle: First\n---\nOne\n"
+		linked = "---\ntitle: Second\nmicropub:\n  url: https://micro.example.net/p/1\n---\nTwo\n"
+	)
+	micro, err := schema.MarshalMicropub(schema.Micropub{
+		Endpoint: "https://blog.example.net/micropub", URL: "https://example.com", Key: schema.DefaultMicropubKey,
+		Collections: map[string]schema.MicropubCollection{"posts": {Post: schema.MicropubPostExplicit, URL: "/blog/{slug}/", Template: "{title} {url}"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		old, now string
+		linked   bool
+	}{
+		"posted since":   {plain, linked, true},
+		"unlinked since": {linked, plain, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			version := func(text string) fstest.MapFS {
+				return withFiles(fstest.MapFS{schema.MicropubFile: {Data: micro}, "content/posts/hello.md": {Data: []byte(text)}})
+			}
+			url, revs := seedCommits(t, testgit.New(t), version(tc.old), version(tc.now))
+			s := openSite(t, url)
+			c := mustCollection(t, blog())
+			snap := snapFor(t, s)
+			if _, err := Restore(context.Background(), s, snap, c, "content/posts/hello.md", revs[0], snap.Rev, author); err != nil {
+				t.Fatal(err)
+			}
+			was, err := OpenAt(context.Background(), s, c, "content/posts/hello.md", revs[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			e, err := Open(snapFor(t, s), c, "content/posts/hello.md")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if e.Body != was.Body || e.Fields["title"] != was.Fields["title"] || (e.Fields["micropub"] != nil) != tc.linked {
+				t.Fatalf("restored = %+v %q", e.Fields, e.Body)
+			}
+		})
+	}
+}

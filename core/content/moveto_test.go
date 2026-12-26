@@ -105,3 +105,37 @@ func TestNewEntryNameUsesFieldsAndDate(t *testing.T) {
 		t.Fatalf("a missing field = %v", err)
 	}
 }
+
+// In its own collection an entry is renamed: it keeps its folder, date and extension, or its folder's index file
+// (ADR 0222).
+func TestMoveToTheSameCollectionRenames(t *testing.T) {
+	const post = "---\ntitle: A\n---\nText\n"
+	for from, want := range map[string]string{
+		"content/posts/hello.md":                 "content/posts/hello-again.md",
+		"content/posts/2024-01-02-old.md":        "content/posts/2024-01-02-hello-again.md",
+		"content/posts/trip/index.md":            "content/posts/hello-again/index.md",
+		"content/posts/2024-01-03-long.markdown": "content/posts/2024-01-03-hello-again.markdown",
+	} {
+		t.Run(from, func(t *testing.T) {
+			srv := testgit.New(t)
+			files := withFiles(bundleSet("Pictures.", "PNG"))
+			if _, ok := files[from]; !ok {
+				files[from] = &fstest.MapFile{Data: []byte(post)}
+			}
+			url, _ := seedCommits(t, srv, files)
+			s := openSite(t, url)
+			c := mustCollection(t, blog())
+			snap := snapFor(t, s)
+			saved, err := MoveTo(s, snap, c, c, from, "Hello Again", snap.Rev, nowT, author)
+			if err != nil || saved.Path != want {
+				t.Fatalf("path = %q, %v; want %q", saved.Path, err, want)
+			}
+			if _, err := Open(snapFor(t, s), c, want); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := MoveTo(s, snap, c, c, from, " ", snap.Rev, nowT, author); !errors.Is(err, repo.ErrInvalid) {
+				t.Fatalf("a blank name = %v", err)
+			}
+		})
+	}
+}

@@ -204,6 +204,9 @@ final class PostDraft {
     /// Something typed is not in the draft yet.
     var hasUnsaved: Bool { text != savedBody || title != savedTitle || !changed.isEmpty || !removed.isEmpty }
 
+    /// The post has changes that are not published, saved or not.
+    var hasChanges: Bool { entry.source == "draft" || savedAt != nil || hasUnsaved }
+
     /// Saves what is typed so far, then keeps the rest back until `resume`, as while the post is published (ADR 0221).
     func hold() async {
         await settle()

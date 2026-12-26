@@ -112,7 +112,8 @@ func MoveEntry(dir, branch, prefix, username, token, collection, from, to, base,
 	return savedReply(content.Move(st.s, st.snap, c, from, to, base, signature(name, email)))
 }
 
-// MoveEntryTo moves an entry into another collection, named from that collection's pattern and slug.
+// MoveEntryTo moves an entry into another collection, named from that collection's pattern and slug. Into its own
+// collection it is renamed, keeping its folder and date (ADR 0222).
 func MoveEntryTo(dir, branch, prefix, username, token, fromCollection, toCollection, from, slug, base, name, email string) *Reply {
 	st, src, err := writeTarget(dir, branch, prefix, username, token, fromCollection)
 	if err != nil {

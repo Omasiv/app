@@ -61,7 +61,7 @@ func Move(store Store, snap Snapshot, c schema.Collection, from, to, base string
 // MoveTo records a draft that moves entry from, in collection src, into collection dst under slug, in one commit. The
 // new file name comes from dst's pattern (the slug, the date, and the entry's fields), as for a new entry; a bundle
 // keeps its folder shape under dst. The two collections must use the same front matter format. base is Entry.Base as
-// it was opened.
+// it was opened. When dst is src the entry is renamed (ADR 0222): it keeps its folder, a leading date and its extension.
 func MoveTo(store Store, snap Snapshot, src, dst schema.Collection, from, slug, base string, now time.Time, author repo.Signature) (Saved, error) {
 	from, err := CheckPath(src, from)
 	if err != nil {
@@ -81,14 +81,16 @@ func MoveTo(store Store, snap Snapshot, src, dst schema.Collection, from, slug, 
 	if err != nil {
 		return Saved{}, err
 	}
+	if strings.TrimSpace(slug) == "" {
+		return Saved{}, fmt.Errorf("content: the slug must be a name: %w", repo.ErrInvalid)
+	}
 	var to string
-	if isBundleEntry(src, from) {
-		name := slugify(slug)
-		if name == "" {
-			return Saved{}, fmt.Errorf("content: the slug must be a name: %w", repo.ErrInvalid)
-		}
-		to, err = CheckPath(dst, path.Join(dst.Path, name, path.Base(from)))
-	} else {
+	switch base := path.Base(from); {
+	case isBundleEntry(src, from):
+		to, err = CheckPath(dst, path.Join(dst.Path, slugify(slug), base))
+	case src.Name == dst.Name:
+		to, err = CheckPath(dst, path.Join(path.Dir(from), datePrefix.FindString(base)+slugify(slug)+path.Ext(base)))
+	default:
 		to, err = newPath(dst, slug, now, doc.Fields())
 	}
 	if err != nil {
@@ -173,7 +175,7 @@ func relocate(store Store, snap Snapshot, src, dst schema.Collection, from, to, 
 	if err != nil {
 		return Saved{}, err
 	}
-	return Saved{Draft: name, Rev: rev.String(), Changed: true}, nil
+	return Saved{Draft: name, Rev: rev.String(), Changed: true, Path: to}, nil
 }
 
 // newPath is the path a new entry gets: the collection's folder and filename pattern. Tokens are the slug (slugified),

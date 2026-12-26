@@ -189,3 +189,20 @@ func TestBadFieldJSONIsInvalid(t *testing.T) {
 		t.Fatalf("code = %q, want invalid", r.Code)
 	}
 }
+
+// A rename says where the entry went, so the shell can open it, and discarding it puts the entry back (ADR 0222).
+func TestRenameSaysWhereTheEntryWent(t *testing.T) {
+	srv := testgit.New(t)
+	dir := cloneFor(t, readSite(t, srv, readFiles()))
+	hello := entryOf(t, dir, helloPath)
+	s := savedOf(t, MoveEntryTo(dir, "main", "omasiv", "", "", "posts", "posts", helloPath, "hi", hello.Base, writeName, writeEmail))
+	if s.Path != "content/posts/hi.md" || entryOf(t, dir, s.Path).Body != hello.Body {
+		t.Fatalf("saved = %+v", s)
+	}
+	if r := DiscardDraft(dir, "main", "omasiv", "", "", s.Draft); r.Code != "" {
+		t.Fatalf("DiscardDraft: %s %s", r.Code, r.Message)
+	}
+	if e := entryOf(t, dir, helloPath); e.Source != "main" || e.Pending != "" {
+		t.Fatalf("after the discard = %+v", e)
+	}
+}

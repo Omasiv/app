@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/Omasiv/app/core/frontmatter"
@@ -76,6 +77,50 @@ func withoutLinks(main fs.FS, b []byte) ([]byte, error) {
 		return b, nil
 	}
 	return doc.Bytes(), nil
+}
+
+// withLinksOf gives old, an earlier version of an entry, the links that cur, the entry now, has to what was made from it
+// (withoutLinks' keys, and the skips): one made since is kept, and one taken off since stays off. A file whose links are
+// the same is returned as it is.
+func withLinksOf(main fs.FS, old, cur []byte) ([]byte, error) {
+	sc, err := schema.Load(main)
+	if err != nil {
+		return nil, err
+	}
+	was, err := frontmatter.Parse(old)
+	if err != nil {
+		return nil, err
+	}
+	now, err := frontmatter.Parse(cur)
+	if err != nil {
+		return nil, err
+	}
+	keys := []string{schema.CrosspostKey}
+	for _, k := range sc.CrossKeys() {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	changed := false
+	for _, k := range keys {
+		had, inOld := was.Fields()[k]
+		has, inCur := now.Fields()[k]
+		switch {
+		case inOld == inCur && (!inCur || sameOverJSON(had, has)):
+			continue
+		case inCur:
+			err = was.Set(k, has)
+		default:
+			err = was.Delete(k)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("content: restore with its links: %w", ErrReadOnly)
+		}
+		changed = true
+	}
+	if !changed {
+		return old, nil
+	}
+	return was.Bytes(), nil
 }
 
 // bundleFiles lists the files of entry p and reads each one from src: the whole folder of a bundle, or just p. The
