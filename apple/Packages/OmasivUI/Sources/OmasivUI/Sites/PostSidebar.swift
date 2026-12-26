@@ -7,6 +7,11 @@ struct PostSidebar: View {
     @Bindable var panel: PostPanel
     /// Called after a heading or a link is chosen and the text moves to it: the phone's sheet closes so the text shows.
     var onJump: () -> Void = {}
+    /// In the phone's sheet: the lists have the settings' look, not the sidebar's (ADR 0214).
+    var isSheet = false
+
+    /// A row's fill in the sheet; the sidebar's rows keep the system's.
+    private var rowFill: Color? { isSheet ? Palette.sunk : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -20,14 +25,17 @@ struct PostSidebar: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
-            switch panel.view {
-            case .outline: outline
-            case .checklist: checklist
-            case .links: links
-            case .posted: posted
+            Group {
+                switch panel.view {
+                case .outline: outline
+                case .checklist: checklist
+                case .links: links
+                case .posted: posted
+                }
             }
+            .modifier(SheetLists(isOn: isSheet))
         }
-        .background(Palette.page.opacity(0.001))
+        .background(Palette.page.opacity(isSheet ? 1 : 0.001))
     }
 
     private var header: some View {
@@ -82,6 +90,8 @@ struct PostSidebar: View {
                     .lineLimit(1)
                     .padding(.leading, CGFloat(max(0, heading.level - minLevel(headings))) * 12)
                     .tag(heading.id)
+                    // A fill of its own hides the system's highlight, so the heading being read has one here.
+                    .listRowBackground(isSheet && heading.id == current?.id ? Palette.accent.opacity(0.18) : rowFill)
             }
         }
         .overlay {
@@ -124,6 +134,7 @@ struct PostSidebar: View {
                 .buttonStyle(.plain)
                 .disabled(item.fix == nil)
             }
+            .listRowBackground(rowFill)
         }
     }
 
@@ -170,6 +181,7 @@ struct PostSidebar: View {
                         }
                     }
                 }
+                .listRowBackground(rowFill)
                 Section("Linking here") {
                     if links.incoming.isEmpty { empty("No other post links here") }
                     ForEach(Array(links.incoming.enumerated()), id: \.offset) { _, link in
@@ -185,6 +197,7 @@ struct PostSidebar: View {
                         .help("Open the post")
                     }
                 }
+                .listRowBackground(rowFill)
                 Section {
                 } footer: {
                     Text("From the published version; unpublished edits are not counted.")
@@ -202,25 +215,28 @@ struct PostSidebar: View {
 
     private var posted: some View {
         List {
-            if panel.unpublished {
-                empty("Not on the site yet. Its posts are sent when it is published.")
-            } else if panel.hasChanges {
-                empty("Unpublished changes: posts send the published version, so publish first.")
+            Group {
+                if panel.unpublished {
+                    empty("Not on the site yet. Its posts are sent when it is published.")
+                } else if panel.hasChanges {
+                    empty("Unpublished changes: posts send the published version, so publish first.")
+                }
+                ForEach(panel.crossPosts ?? [], id: \.dest) { p in
+                    PostedCard(
+                        preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) },
+                        busy: panel.marking == p.dest, mark: { change in Task { await panel.run(change, for: p) } })
+                }
+                if let entry = panel.standardSite, entry.on {
+                    StandardSiteCard(
+                        entry: entry, waiting: panel.recordWaiting(), canChange: !panel.unpublished && !panel.hasChanges,
+                        busy: panel.marking == PostPanel.standardSiteMark,
+                        choose: { change in Task { await panel.choose(change) } })
+                }
+                if let problem = panel.markProblem {
+                    Text(problem).font(.footnote).foregroundStyle(Palette.red)
+                }
             }
-            ForEach(panel.crossPosts ?? [], id: \.dest) { p in
-                PostedCard(
-                    preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) },
-                    busy: panel.marking == p.dest, mark: { change in Task { await panel.run(change, for: p) } })
-            }
-            if let entry = panel.standardSite, entry.on {
-                StandardSiteCard(
-                    entry: entry, waiting: panel.recordWaiting(), canChange: !panel.unpublished && !panel.hasChanges,
-                    busy: panel.marking == PostPanel.standardSiteMark,
-                    choose: { change in Task { await panel.choose(change) } })
-            }
-            if let problem = panel.markProblem {
-                Text(problem).font(.footnote).foregroundStyle(Palette.red)
-            }
+            .listRowBackground(rowFill)
         }
     }
 
@@ -235,6 +251,16 @@ struct PostSidebar: View {
 
     private func empty(_ text: String) -> some View {
         Text(text).font(.footnote).foregroundStyle(Palette.muted)
+    }
+}
+
+/// The settings' look for the lists of the phone's post sheet.
+private struct SheetLists: ViewModifier {
+    let isOn: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOn { content.settingsForm() } else { content }
     }
 }
 

@@ -144,7 +144,7 @@ private struct CrossPostSheet: View {
                         .pickerStyle(.menu)
                     }
                     TextField("Site address", text: $form.url, prompt: Text("https://example.com"))
-                        .autocorrectionDisabled()
+                        .plainEntry(url: true)
                 } header: {
                     Text("Account")
                 } footer: {
@@ -160,7 +160,7 @@ private struct CrossPostSheet: View {
                         .pickerStyle(.menu)
                         if c.post != .off {
                             TextField("Link pattern", text: $c.url, prompt: Text("/blog/{slug}/"))
-                                .autocorrectionDisabled()
+                                .plainEntry()
                             options($c)
                             if destination.hasTemplate {
                                 PostTextEditor(

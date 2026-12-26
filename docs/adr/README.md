@@ -218,3 +218,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0211](0211-site-public-folder.md) | A site's public folder is one setting, inferred until it is chosen | accepted | 2026-12-22 |
 | [0212](0212-batch-publish.md) | A site's waiting drafts publish together, in one push | accepted | 2026-12-22 |
 | [0213](0213-leave-guard.md) | Leaving a site page with unsaved edits asks first | accepted | 2026-12-22 |
+| [0214](0214-the-phones-site-pages-share-the-grouped-form.md) | The phone's site pages share the grouped form | accepted | 2026-12-26 |

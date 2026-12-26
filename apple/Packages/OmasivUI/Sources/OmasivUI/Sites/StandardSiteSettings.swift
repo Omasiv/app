@@ -222,7 +222,7 @@ private struct StandardSiteSheet: View {
             Section {
                 TextField("Name", text: $form.name, prompt: Text("Required"))
                 TextField("Description", text: $form.description, axis: .vertical).lineLimit(1...4)
-                CodeField("Site address", text: $form.url, prompt: "https://example.com")
+                CodeField("Site address", text: $form.url, prompt: "https://example.com").plainEntry(url: true)
             } header: {
                 Text("Publication")
             }

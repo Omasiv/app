@@ -1,13 +1,11 @@
 import OmasivKit
 import SwiftUI
 
-/// What needs fixing on a site, grouped by problem (ADR 0124). The Mac and the iPad show a card per problem, as the
-/// site list does. The iPhone and every Duo posture show one list. Rows have no actions until the pages they would open
-/// are in the app.
+/// What needs fixing on a site, a section per problem in the site pages' grouped form (ADR 0124, 0190, 0214). Rows have no
+/// actions until the pages they would open are in the app.
 struct HealthView: View {
     let model: AppModel
     let site: Site
-    @Environment(\.layoutTarget) private var layoutTarget
     /// Beside the sites list on the open Duo, whose Refresh checks this page too (ADR 0176).
     @Environment(\.isBesidePanel) private var isBesidePanel
 
@@ -22,7 +20,7 @@ struct HealthView: View {
     var body: some View {
         Group {
             if cloned {
-                page.refreshable { await check() }
+                form(report).refreshable { await check() }
             } else {
                 NotClonedView(model: model, site: site) { Task { await check() } }
             }
@@ -57,49 +55,6 @@ struct HealthView: View {
         }
     }
 
-    @ViewBuilder
-    private var page: some View {
-        if layoutTarget == .mac || layoutTarget == .iPad {
-            // One form from the first frame, as Deploys: loading, a failure and nothing to fix are its sections (ADR 0190).
-            form(report)
-        } else if let report {
-            if report.groups.isEmpty {
-                centred { nothingToFix(report) }
-            } else if layoutTarget == .mac || layoutTarget == .iPad {
-                form(report)
-            } else {
-                list(report)
-            }
-        } else if let problem {
-            centred {
-                ContentUnavailableView(
-                    "Could not check this site", systemImage: "exclamationmark.triangle", description: Text(problem))
-            }
-        } else {
-            ProgressView()
-        }
-    }
-
-    /// A message in the middle of the page. It scrolls, so it can be pulled to refresh and never clips at a large text size.
-    private func centred<Message: View>(@ViewBuilder _ message: @escaping () -> Message) -> some View {
-        GeometryReader { proxy in
-            ScrollView {
-                message().frame(maxWidth: .infinity, minHeight: proxy.size.height)
-            }
-        }
-    }
-
-    private func nothingToFix(_ report: HealthReport) -> some View {
-        VStack(spacing: 0) {
-            failure.padding([.horizontal, .top])
-            ContentUnavailableView {
-                Label("Nothing to fix", systemImage: "checkmark.circle")
-            } description: {
-                covered(report)
-            }
-        }
-    }
-
     /// The last check's error. It sits above the result it could not replace.
     @ViewBuilder
     private var failure: some View {
@@ -121,7 +76,7 @@ struct HealthView: View {
         ForEach(report.notes, id: \.self) { Text($0) }
     }
 
-    /// A section per problem, in the site pages' grouped form (ADR 0190).
+    /// One form from the first frame, as Deploys: loading, a failure and nothing to fix are its sections.
     private func form(_ report: HealthReport?) -> some View {
         Form {
             if let report {
@@ -160,31 +115,6 @@ struct HealthView: View {
             }
         }
         .settingsForm()
-    }
-
-    private func list(_ report: HealthReport) -> some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) { summary(report) }
-                    .font(.callout)
-                    .foregroundStyle(Palette.muted)
-                    .listRowBackground(Palette.page)
-                    .listRowSeparator(.hidden)
-            }
-            ForEach(report.groups) { group in
-                Section {
-                    ForEach(group.rows) { row in
-                        HealthRow(row: row).listRowBackground(Palette.page)
-                    }
-                } header: {
-                    GroupHeader(group: group)
-                }
-            }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        // Beside the list the rows start at the pane's edge; the overview's margin keeps them off it.
-        .contentMargins(.horizontal, isBesidePanel ? SitePageMetrics.margin(for: layoutTarget) : 0, for: .scrollContent)
     }
 
     /// Reads the site's health from this device's copy. A failure keeps the last report and says what went wrong.

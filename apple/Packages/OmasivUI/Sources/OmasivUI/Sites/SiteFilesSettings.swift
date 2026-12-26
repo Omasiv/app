@@ -180,7 +180,7 @@ struct SiteFeedSettings: View {
                 TextField("Title", text: $settings.title, prompt: Text(site.name))
                 TextField("Description", text: $settings.description, prompt: Text("What the site is about"))
                 TextField("Site address", text: $settings.url, prompt: Text("https://example.com"))
-                    .autocorrectionDisabled()
+                    .plainEntry(url: true)
                 Picker("Collection", selection: $settings.collection) {
                     if settings.collection.isEmpty { Text("Choose a collection").tag("") }
                     ForEach(written?.collections ?? [], id: \.self) { Text($0).tag($0) }

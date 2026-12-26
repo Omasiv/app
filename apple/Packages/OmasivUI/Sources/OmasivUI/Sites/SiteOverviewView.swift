@@ -22,10 +22,6 @@ public struct SiteOverviewView: View {
     @State private var showingActivity = false
     /// The site's newest event when the activity sheet opened.
     @State private var newestBeforeSheet: UUID?
-    /// The window's width. Below `wideWidth` the activity is a collapsed card that opens a sheet.
-    @State private var width: CGFloat = 1000
-
-    private static let wideWidth: CGFloat = 640
 
     public init(model: AppModel, site: Site) {
         self.model = model
@@ -34,7 +30,7 @@ public struct SiteOverviewView: View {
 
     /// The pages in the overview. On a phone they are the segments of a control at the top; the Mac shows only the overview,
     /// since its sidebar holds Health and Deploys.
-    enum Page: Hashable, CaseIterable {
+    enum Page: Hashable, CaseIterable, Identifiable {
         case overview
         case health
         case deploys
@@ -46,6 +42,8 @@ public struct SiteOverviewView: View {
             case .deploys: "Deploys"
             }
         }
+
+        var id: Self { self }
     }
 
     @State private var page: Page = .overview
@@ -67,11 +65,6 @@ public struct SiteOverviewView: View {
                 content
             #endif
         }
-        .background {
-            GeometryReader { proxy in
-                Color.clear.task(id: proxy.size.width) { width = proxy.size.width }
-            }
-        }
         .sheet(
             isPresented: $showingActivity,
             // A fetch from the sheet may have changed the counts. Without one, the page keeps what it shows.
@@ -79,7 +72,8 @@ public struct SiteOverviewView: View {
                 if recent.first?.id != newestBeforeSheet { Task { await load() } }
             }
         ) {
-            activitySheet
+            ActivityView(model: model, site: site)
+                .formSheet(title: "Activity", height: .half, closeTitle: "Done")
         }
         .navigationTitle(site.name)
         #if os(iOS)
@@ -103,33 +97,11 @@ public struct SiteOverviewView: View {
     }
 
     #if os(iOS)
-        /// The pages as tabs in one glass capsule. The selected tab has a soft highlight; the capsule has a single edge.
+        /// The pages as segments of one glass capsule.
         private var pageTabs: some View {
-            HStack(spacing: 0) {
-                ForEach(Page.allCases, id: \.self) { tab in
-                    Button {
-                        withAnimation(.snappy) { page = tab }
-                    } label: {
-                        Text(tab.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background {
-                                if page == tab {
-                                    Capsule().fill(Color.primary.opacity(0.14))
-                                }
-                            }
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(page == tab ? .isSelected : [])
-                }
-            }
-            .padding(4)
-            .modifier(GlassCapsule())
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            PillSegments(title: "Page", options: Page.allCases, label: \.title, selection: $page)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
         }
     #endif
 
@@ -147,11 +119,7 @@ public struct SiteOverviewView: View {
         #if os(iOS)
             switch page {
             case .overview:
-                if layoutTarget == .iPad {
-                    overviewForm
-                } else {
-                    overviewScroll.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
-                }
+                overviewForm.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
             case .health:
                 HealthView(model: model, site: site)
             case .deploys:
@@ -162,7 +130,7 @@ public struct SiteOverviewView: View {
         #endif
     }
 
-    /// The Mac and the iPad: the site pages' grouped form (ADR 0190). The site and its figures open it, then its status
+    /// The site pages' grouped form (ADR 0190, 0214). The site and its figures open it, then its status
     /// and its recent activity.
     private var overviewForm: some View {
         Form {
@@ -199,40 +167,33 @@ public struct SiteOverviewView: View {
                         row: .event(event), isFetching: model.fetching.contains(site.id),
                         onFetchAgain: retryable.contains(event.id) ? { Task { await fetch() } } : nil)
                 }
+                #if os(iOS)
+                    if !inSidebarLayout, eventCount > recent.count { allActivity }
+                #endif
             }
             .listRowBackground(Palette.sunk)
         }
         .settingsForm()
     }
 
-    private var overviewScroll: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                header
-                if let problem {
-                    Text(problem).foregroundStyle(Palette.red)
+    #if os(iOS)
+        /// Opens the rest of the site's events in a sheet.
+        private var allActivity: some View {
+            Button {
+                newestBeforeSheet = recent.first?.id
+                showingActivity = true
+            } label: {
+                HStack {
+                    Text("All Activity").foregroundStyle(Palette.text)
+                    Spacer()
+                    Text("\(eventCount)").monospacedDigit().foregroundStyle(Palette.muted)
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.muted)
                 }
-                if let progress {
-                    Text(
-                        progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase
-                    )
-                    .foregroundStyle(.secondary)
-                }
-                if let overview {
-                    counts(overview)
-                }
-                details
-                if width >= Self.wideWidth {
-                    activityCard
-                } else {
-                    collapsedActivity
-                }
+                .contentShape(Rectangle())
             }
-            .padding(SitePageMetrics.margin(for: layoutTarget))
-            .frame(maxWidth: 900, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: SitePageMetrics.alignment(for: layoutTarget))
+            .buttonStyle(.plain)
         }
-    }
+    #endif
 
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
@@ -278,128 +239,13 @@ public struct SiteOverviewView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The full activity for this site. On a phone it is a sheet at medium and large heights, with a drag indicator,
-    /// swipe to dismiss and Done in the navigation bar. On a Mac it is a window-sized sheet with Done in a footer.
-    @ViewBuilder
-    private var activitySheet: some View {
-        #if os(iOS)
-            NavigationStack {
-                ActivityView(model: model, site: site)
-                    .navigationTitle("Activity")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingActivity = false }
-                                .keyboardShortcut(.defaultAction)
-                        }
-                    }
-            }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-        #else
-            VStack(spacing: 0) {
-                Text("Activity")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                Divider()
-                ActivityView(model: model, site: site)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Divider()
-                HStack {
-                    Spacer()
-                    Button {
-                        showingActivity = false
-                    } label: {
-                        FilledPillLabel(title: "Done")
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .prominentPillStyle()
-                    .controlSize(.large)
-                }
-                .padding(16)
-            }
-            .frame(minWidth: 480, idealWidth: 540, minHeight: 440, idealHeight: 520)
-        #endif
-    }
-
     /// The site's five newest events, newest first.
     private var recent: [ActivityEvent] {
         Array(model.activity.filter { $0.siteID == site.id }.suffix(5).reversed())
     }
 
-    private var activityCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Activity")
-                .font(.headline)
-            if recent.isEmpty {
-                Text("Fetching this site's changes appears here.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            let retryable = ActivityGroups.retryable(model.activity, listed: [site.id])
-            ForEach(recent) { event in
-                ActivityRow(
-                    row: .event(event), isFetching: model.fetching.contains(site.id),
-                    onFetchAgain: retryable.contains(event.id) ? { Task { await fetch() } } : nil)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    /// The narrow-window version of the activity card: one button that opens the full activity in a sheet.
-    private var collapsedActivity: some View {
-        Button {
-            newestBeforeSheet = recent.first?.id
-            showingActivity = true
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Activity")
-                        .font(.headline)
-                    Text(
-                        recent.isEmpty
-                            ? "No activity yet" : "\(model.activity.filter { $0.siteID == site.id }.count) events"
-                    )
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// When the site was last fetched, and what its last deploy on the publish branch did.
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            detailRow("Last fetched", fetchedText)
-            detailRow("Last deploy", deployText)
-            if overview?.unmeasured ?? 0 > 0, let overview {
-                detailRow("Images not on this device", "\(overview.unmeasured)")
-            }
-        }
-    }
-
-    private func detailRow(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Text(value)
-        }
-    }
+    /// How many events of this site the device keeps.
+    private var eventCount: Int { model.activity.count { $0.siteID == site.id } }
 
     private var fetchedText: String {
         guard let last = model.activity.last(where: { $0.siteID == site.id && $0.kind == .sync && $0.ok }) else {

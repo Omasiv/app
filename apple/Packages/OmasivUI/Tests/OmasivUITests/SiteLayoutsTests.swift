@@ -17,11 +17,14 @@ struct SiteLayoutsTests {
         }
     }
 
-    /// The Mac and the iPad take their column from the split view (ADR 0111), so the registry is read on phones only.
-    @Test func healthIsOneFullWidthColumnOnEveryDuoPosture() {
-        for target in [LayoutTarget.duoCover, .duoBook, .duoFull] {
+    /// They are tabs of one page there, so changing tab must not change the width (ADR 0214).
+    @Test func theThreePagesShareALayoutOnEveryPhoneAndDuoPosture() {
+        for target in [LayoutTarget.iPhone, .duoCover, .duoBook, .duoFull] {
             for isLandscape in [true, false] {
-                #expect(SiteLayouts.registry.shape(for: .health, target: target, isLandscape: isLandscape) == .single)
+                let deploys = SiteLayouts.registry.shape(for: .deploys, target: target, isLandscape: isLandscape)
+                for screen in [SiteLayoutScreen.overview, .health] {
+                    #expect(SiteLayouts.registry.shape(for: screen, target: target, isLandscape: isLandscape) == deploys)
+                }
             }
         }
     }

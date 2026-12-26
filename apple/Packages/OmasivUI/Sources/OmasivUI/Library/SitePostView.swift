@@ -138,7 +138,7 @@ struct SitePostView: View {
         .alert(item: $asking) { ask in alert(ask) }
         .sheet(isPresented: $showsPost) {
             if let panel {
-                PostSidebar(panel: panel, onJump: { showsPost = false })
+                PostSidebar(panel: panel, onJump: { showsPost = false }, isSheet: true)
                     .padding(.top, 8)
                     .formSheet(title: "Post", closeTitle: "Done", onClose: { showsPost = false })
             }
