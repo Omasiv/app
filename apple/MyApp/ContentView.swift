@@ -21,7 +21,7 @@ struct ContentView: View {
                 ContentUnavailableView("Omasiv could not start", systemImage: "exclamationmark.triangle",
                                        description: Text(startupProblem))
             } else {
-                ProgressView()
+                LaunchLoader()
             }
         }
         .task { start() }

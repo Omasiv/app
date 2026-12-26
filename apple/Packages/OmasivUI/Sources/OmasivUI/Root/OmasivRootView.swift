@@ -92,7 +92,7 @@ public struct OmasivRootView: View {
     @ViewBuilder
     private var content: some View {
         if !model.loaded {
-            ProgressView()
+            LaunchLoader()
         } else if model.stateUnreadable, let problem = model.problem {
             ContentUnavailableView(
                 "Could not read your sites", systemImage: "exclamationmark.triangle",
