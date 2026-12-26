@@ -116,9 +116,9 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(symbol == nil || isSelected ? Palette.text : Palette.muted)
                         .lineLimit(1)
-                        // Four choices are tight on a small phone.
+                        // Four choices are tight on a small phone, and five more so.
                         .minimumScaleFactor(0.75)
-                        .padding(.horizontal, symbol == nil ? (options.count > 3 ? 8 : 14) : 0)
+                        .padding(.horizontal, symbol == nil ? (options.count > 4 ? 4 : options.count > 3 ? 8 : 14) : 0)
                         .padding(.vertical, symbol == nil ? Self.verticalPadding : 0)
                         // Icons sit in even, fixed segments, as Craft's switcher does, and the rail hugs them.
                         .frame(

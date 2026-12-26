@@ -91,6 +91,39 @@ struct PictureEditTests {
         #expect(PictureFill.hex(PictureFill.color("#4f5bd5")) == "#4f5bd5")
     }
 
+    @Test func aGradientsColoursAreChangedAddedAndTakenAway() {
+        var fill = PictureFill.linear(angle: 90, [.init("#000000", 0), .init("#ffffff", 100)])
+        fill.addStop()
+        // It looks the same until the new colour is changed.
+        #expect(fill.stops[2] == .init("#808080", 50))
+        fill.recolour(2, "#ff0000")
+        fill.move(2, to: 130)
+        #expect(fill.stops[2] == .init("#ff0000", 100))
+        fill.move(0, to: 100)
+        fill.move(2, to: 10)
+        #expect(PictureFill.sorted(fill.stops).map(\.colour) == ["#ff0000", "#000000", "#ffffff"])
+        fill.removeStop(2)
+        fill.removeStop(0)
+        #expect(fill.stops.count == 2, "a gradient keeps two")
+        for _ in 0..<12 { fill.addStop() }
+        #expect(fill.stops.count == PictureFill.mostStops)
+        fill.recolour(99, "#123456")
+        #expect(!fill.colours.contains("#123456"))
+    }
+
+    @Test func eachKindOfFillReachesTheCore() {
+        #expect(PictureFill.Kind.allCases.allSatisfy { $0.first.kind == $0 })
+        #expect(Set(PictureFill.presets.map(\.id)).count == PictureFill.presets.count)
+        var edit = PictureEdit(format: .png)
+        edit.choose(.radial(.corner, [.init("#000000", 0), .init("#ffffff", 100)]))
+        #expect(edit.wire(natural).gradient.center == "corner" && edit.wire(natural).gradientSet)
+        edit.padding = 0
+        edit.choose(PictureFill.Kind.mesh.first)
+        edit.fill.recolour(3, "#010203")
+        #expect(edit.wire(natural).gradient.colors.last == "#010203" && edit.fill.colourName(3) == "Bottom right")
+        #expect(edit.padding == 0, "padding that was taken away stays away")
+    }
+
     @Test func aNewFormatIsMadeSmaller() {
         var edit = PictureEdit(format: .jpeg)
         edit.choose(.webp, own: .jpeg)

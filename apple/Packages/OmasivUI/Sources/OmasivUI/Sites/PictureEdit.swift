@@ -71,9 +71,9 @@ struct PictureEdit: Equatable {
     }
 
     mutating func choose(_ fill: PictureFill) {
+        // Behind a whole photo nothing of it would show. Only at first: the person may take the padding away again.
+        if self.fill == .none, fill != .none, !hasFrame { padding = 8 }
         self.fill = fill
-        // Behind a whole photo nothing of it would show.
-        if fill != .none, !hasFrame { padding = 8 }
     }
 
     /// - Parameter own: the picture's format before the edit.

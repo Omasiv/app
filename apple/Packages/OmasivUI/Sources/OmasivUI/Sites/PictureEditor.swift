@@ -35,6 +35,7 @@ struct PictureEditor: View {
         case crop = "Crop"
         case size = "Size"
         case frame = "Frame"
+        case fill = "Fill"
         case format = "Format"
         var id: Self { self }
     }
@@ -49,6 +50,10 @@ struct PictureEditor: View {
     @Environment(\.layoutTarget) private var layoutTarget
     @State private var edit: PictureEdit
     @State private var tool = Tool.crop
+    /// The last fill of each kind, so that looking at another kind loses nothing.
+    @State private var fills: [PictureFill.Kind: PictureFill] = [:]
+    /// The colour of the fill whose picker is open.
+    @State private var colour: PictureFill.ColourPlace?
     @State private var problem: String?
     @State private var isAskingSave = false
     @State private var isAskingDiscard = false
@@ -76,6 +81,15 @@ struct PictureEditor: View {
             .interactiveDismissDisabled(hasChanges || isSaving)
             .task { await load() }
             .task(id: edit) { await measure() }
+            #if os(iOS)
+                // Here and not on the circle, which goes when the Duo folds.
+                .sheet(item: $colour) { place in
+                    ColourSheet(
+                        title: edit.fill.colourName(place.index),
+                        hex: edit.fill.colours.indices.contains(place.index) ? edit.fill.colours[place.index] : "#ffffff"
+                    ) { edit.fill.recolour(place.index, $0) }
+                }
+            #endif
             .alert("Picture saved", isPresented: Binding(get: { done != nil }, set: { if !$0 { done = nil } })) {
                 Button("OK") { dismiss() }
             } message: {
@@ -111,6 +125,8 @@ struct PictureEditor: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) { cancelButton }
+                        // In the bar, or the open Duo's rail, so that the tools have the whole width.
+                        ToolbarItem(placement: .primaryAction) { undoButton }
                         ToolbarItem(placement: .confirmationAction) { saveButton }
                     }
             }
@@ -203,12 +219,17 @@ struct PictureEditor: View {
             if let picture {
                 result(picture)
                 // The controls scroll where there is little height, as on a phone on its side.
-                ViewThatFits(in: .vertical) {
-                    controls(picture)
-                    ScrollView { controls(picture) }
+                if tool == .fill {
+                    // One height for every kind, so that the kinds stay under the finger that chooses them.
+                    ScrollView { controls(picture) }.frame(height: min(room.height * 0.45, 320))
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        controls(picture)
+                        ScrollView { controls(picture) }
+                    }
+                    .frame(maxHeight: room.height * 0.45)
+                    .fixedSize(horizontal: false, vertical: room.height > 520)
                 }
-                .frame(maxHeight: room.height * 0.45)
-                .fixedSize(horizontal: false, vertical: room.height > 520)
                 tools
             }
         }
@@ -281,28 +302,34 @@ struct PictureEditor: View {
         HStack(spacing: 12) {
             PillSegments(title: "Tool", options: Tool.allCases, label: \.rawValue, selection: $tool)
                 .frame(maxWidth: 420)
-            PageButtons {
-                Button {
-                    edit = PictureEdit(format: format)
-                } label: {
-                    Label("Undo all changes", systemImage: "arrow.counterclockwise")
-                }
-                .help("Undo all changes")
-                .disabled(!hasChanges)
-            }
+            #if os(macOS)
+                PageButtons { undoButton }
+            #endif
         }
         .padding(.horizontal, 16)
+    }
+
+    private var undoButton: some View {
+        Button {
+            edit = PictureEdit(format: format)
+            fills = [:]
+        } label: {
+            Label("Undo all changes", systemImage: "arrow.counterclockwise")
+        }
+        .help("Undo all changes")
+        .disabled(!hasChanges || isSaving)
     }
 
     // MARK: The controls
 
     @ViewBuilder
     private func controls(_ picture: EditablePicture, wraps: Bool = false) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: wraps ? 24 : 14) {
             switch tool {
             case .crop: cropControls(picture.size)
             case .size: sizeControls(picture.size)
             case .frame: frameControls
+            case .fill: PictureFillControls(edit: $edit, fills: $fills) { colour = PictureFill.ColourPlace(index: $0) }
             case .format: formatControls
             }
         }
@@ -332,7 +359,7 @@ struct PictureEditor: View {
         let g = PictureGeometry(natural, edit)
         let full = Int(g.cut.width)
         if full > 16 {
-            row("Width", "\(g.sized.text)") {
+            EditRow(title: "Width", value: g.sized.text) {
                 Slider(
                     value: Binding(
                         get: { Double(g.sized.width) },
@@ -352,17 +379,6 @@ struct PictureEditor: View {
     @ViewBuilder
     private var frameControls: some View {
         choices(FrameSize.allCases, chosen: edit.frame, title: \.rawValue) { edit.frame = $0 }
-        EditChoices {
-            ColorPicker(
-                "Own colour",
-                selection: Binding(
-                    get: { PictureFill.color(edit.fill.colour ?? "#ffffff") },
-                    set: { edit.choose(.solid(PictureFill.hex($0))) }), supportsOpacity: false
-            )
-            .labelsHidden()
-            .help("Choose a colour")
-            ForEach(PictureFill.presets) { swatch($0) }
-        }
         percent("Padding", $edit.padding, most: 40)
         percent("Frame corners", $edit.frameCorners, most: 50)
         percent("Picture corners", $edit.pictureCorners, most: 50)
@@ -375,29 +391,6 @@ struct PictureEditor: View {
             Toggle("Lossless, a larger file", isOn: $edit.isLossless).padding(.horizontal, 20)
         }
         if edit.format != .png, !edit.isLossless { percent("Quality", $edit.quality, least: 10, most: 100) }
-    }
-
-    private func swatch(_ preset: PictureFill.Preset) -> some View {
-        let isChosen = edit.fill == preset.fill
-        return Button {
-            edit.choose(preset.fill)
-        } label: {
-            Canvas { context, size in preset.fill.draw(in: context, CGRect(origin: .zero, size: size)) }
-                .background(Palette.sunk)
-                .clipShape(Circle())
-                .overlay {
-                    if preset.fill == .none { Image(systemName: "nosign").foregroundStyle(Palette.muted) }
-                }
-                .overlay { Circle().strokeBorder(Palette.text.opacity(0.2)) }
-                .padding(4)
-                .overlay { if isChosen { Circle().strokeBorder(Palette.accent, lineWidth: 2) } }
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .help(preset.name)
-        .accessibilityLabel(preset.name)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     private func choices<Value: Hashable>(
@@ -415,23 +408,13 @@ struct PictureEditor: View {
     }
 
     private func percent(_ title: String, _ value: Binding<Int>, least: Int = 0, most: Int) -> some View {
-        row(title, "\(value.wrappedValue)%") {
+        EditRow(title: title, value: "\(value.wrappedValue)%") {
             Slider(
                 value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0.rounded()) }),
                 in: Double(least)...Double(most)
             ) { Text(title) }
             .accessibilityValue("\(value.wrappedValue)%")
         }
-    }
-
-    private func row(_ title: String, _ value: String, slider: () -> some View) -> some View {
-        HStack(spacing: 12) {
-            Text(title).foregroundStyle(Palette.text).accessibilityHidden(true)
-            slider().labelsHidden()
-            Text(value).monospacedDigit().foregroundStyle(Palette.muted).accessibilityHidden(true)
-        }
-        .font(.subheadline)
-        .padding(.horizontal, 20)
     }
 
     // MARK: Loading and saving
@@ -470,17 +453,53 @@ struct PictureEditor: View {
 
 extension EnvironmentValues {
     /// The choices go on in a new row where they do not fit, and are not scrolled: in the open Duo's pane.
-    @Entry fileprivate var wrapsChoices = false
+    @Entry var wrapsChoices = false
+}
+
+/// A slider between its name and its value. In the open Duo's pane, which is narrow and has height, it is under them.
+struct EditRow<Slider: View>: View {
+    let title: String
+    let value: String
+    /// Rows under each other start and end their sliders at the same place.
+    var isAligned = true
+    @ViewBuilder let slider: Slider
+    @Environment(\.wrapsChoices) private var wraps
+    @ScaledMetric(relativeTo: .subheadline) private var names: CGFloat = 108
+    @ScaledMetric(relativeTo: .subheadline) private var values: CGFloat = 40
+
+    private var name: some View { Text(title).foregroundStyle(Palette.text).accessibilityHidden(true) }
+    private var amount: some View {
+        Text(value).monospacedDigit().foregroundStyle(Palette.muted).accessibilityHidden(true)
+    }
+
+    var body: some View {
+        Group {
+            if wraps {
+                VStack(spacing: 6) {
+                    HStack { name; Spacer(); amount }
+                    slider.labelsHidden()
+                }
+            } else {
+                HStack(spacing: 12) {
+                    name.frame(minWidth: isAligned ? names : nil, alignment: .leading)
+                    slider.labelsHidden()
+                    amount.frame(minWidth: values, alignment: .trailing)
+                }
+            }
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 20)
+    }
 }
 
 /// The choices of a control, in a row that scrolls or in several.
-private struct EditChoices<Content: View>: View {
+struct EditChoices<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.wrapsChoices) private var wraps
 
     var body: some View {
         if wraps {
-            WrappingLayout { content }
+            WrappingLayout(spacing: 10) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
         } else {
