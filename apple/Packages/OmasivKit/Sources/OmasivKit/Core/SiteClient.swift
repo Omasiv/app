@@ -510,6 +510,18 @@ public actor SiteClient {
         return try await Task.detached { try call(dir, user, token) }.value
     }
 
+    /// Runs a call on two sites' copies, each with its credentials, off the main actor.
+    private func onSites<T: Sendable>(
+        _ first: Site, _ second: Site,
+        _ call: @escaping @Sendable (
+            _ first: (dir: String, user: String, token: String), _ second: (dir: String, user: String, token: String)
+        ) throws -> T
+    ) async throws -> T {
+        let (one, two) = (try await auth(for: first), try await auth(for: second))
+        let (from, to) = (folder(for: first).path, folder(for: second).path)
+        return try await Task.detached { try call((from, one.0, one.1), (to, two.0, two.1)) }.value
+    }
+
     /// A save's draft tip, or nil when nothing changed.
     private static func draftTip(_ reply: BridgeReply?) throws -> String? {
         let checked = try CoreReply.check(reply)
@@ -991,6 +1003,37 @@ public actor SiteClient {
                     dir, site.branch, site.prefix, user, token, collection, path, name, author.name, author.email))
         }
         Self.draftsChanged(site.id)
+        return saved
+    }
+
+    /// What copying a post into a collection of another site would do (ADR 0230). It writes nothing.
+    public func reviewCopy(
+        of path: String, in collection: String, from site: Site, to other: Site, collection target: String
+    ) async throws -> SiteCopyPlan {
+        try await onSites(site, other) { from, to in
+            try CoreReply.value(
+                SiteCopyPlan.self,
+                from: BridgeSiteCopyPrepare(
+                    from.dir, site.branch, site.prefix, from.user, from.token, site.liveURL ?? "", to.dir, other.branch,
+                    other.prefix, to.user, to.token, collection, path, target))
+        }
+    }
+
+    /// Copies a post into a collection of another site, as a draft there with its pictures; the reply's `path` is the copy
+    /// (ADR 0230). It is `stale` when either site changed since `plan`.
+    public func copyEntry(
+        _ path: String, in collection: String, from site: Site, to other: Site, collection target: String,
+        plan: SiteCopyPlan, name: String, author: (name: String, email: String)
+    ) async throws -> Saved {
+        let saved = try await onSites(site, other) { from, to in
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeSiteCopyCreate(
+                    from.dir, site.branch, site.prefix, from.user, from.token, site.liveURL ?? "", to.dir, other.branch,
+                    other.prefix, to.user, to.token, collection, path, target, plan.sourceRev, plan.sourceBase,
+                    plan.destinationRev, name, author.name, author.email))
+        }
+        Self.draftsChanged(other.id)
         return saved
     }
 

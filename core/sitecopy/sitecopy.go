@@ -1,51 +1,53 @@
-// Package sitecopy copies one entry from a site into a collection of another site, as a draft (ADR 0065). It is the first
-// slice of pressroom's site copy: entries whose values are plain text, numbers, dates, lists of those and a body. An
-// entry with media, a relation or a reference is blocked, and the review says why.
+// Package sitecopy copies one entry from a site into a collection of another site, as a draft (ADR 0065, 0230).
 //
-// Prepare reviews a copy and writes nothing. Create records the draft. Both read the sites as snapshots and refuse when a
-// snapshot has moved since the review.
+// Prepare reviews a copy and writes nothing. Create records the draft. Both work the copy out from the sites as they are,
+// so what the review says is what is written, and Create refuses when a site has moved since the review.
 package sitecopy
 
 import (
-	"context"
 	"fmt"
-	"regexp"
+	"path"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/links"
+	"github.com/Omasiv/app/core/media"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 )
 
-// Severity of a diagnostic. A blocker stops the copy.
+// Why a field is left out, or a copy is blocked. The shell has the words for them.
 const (
-	SeverityBlocker = "blocker"
-	SeverityWarning = "warning"
+	NoField    = "noField"    // the destination has no field of that name
+	OtherType  = "otherType"  // the destination's field of that name holds another kind of value
+	NoOption   = "noOption"   // the destination's field does not offer the value
+	Relation   = "relation"   // it points at an entry or a data record of the source site
+	Nested     = "nested"     // a group of fields, or one the app does not understand
+	OwnAddress = "ownAddress" // it sets the entry's address, and the copy has its own
+
+	BlockedFormat   = "format"   // the destination collection's files are not YAML front matter
+	BlockedReadOnly = "readOnly" // the entry is one the app only reads, such as MDX
+	BlockedMissing  = "missing"  // it names a file or entry that the source site does not have
+	BlockedAddress  = "address"  // a link needs the source site's live address, which is not known
+	BlockedPage     = "page"     // a link or picture whose full web address cannot be worked out
+	BlockedDraft    = "draft"    // a picture that must stay on the source site is not published there
+	BlockedSize     = "size"     // a file, or all of them, are too large
 )
 
-// Diagnostic codes.
-const (
-	CodeAsset        = "asset"        // an image or file in a field or the body, which is not copied yet
-	CodeRelation     = "relation"     // a relation or reference to another entry, which would dangle in the destination
-	CodeRelativeLink = "relativeLink" // a link to a path on the source site, which would dangle in the destination
-	CodeNested       = "nested"       // an object field, which is not copied yet
-	CodeFormat       = "destinationFormat"
-)
+// maxTotal is the most the files of one copy may be together. One file may be media.MaxInput.
+const maxTotal = 100 << 20
 
-// Diagnostic is a reason the copy needs attention. Field is the field it is about, "" for the body or the whole entry.
-type Diagnostic struct {
-	Severity string
-	Code     string
-	Message  string
-	Field    string
-}
-
-// Mapping copies the source field Source into the destination field Destination. Both are top-level field names. The
-// body is mapped as the field named body on each side.
-type Mapping struct {
-	Source      string
-	Destination string
+// Request names the entry to copy and where it goes.
+type Request struct {
+	Source           content.Snapshot
+	SourceCollection string
+	SourcePath       string
+	// SourceURL is the source site's live address, for links back to it. "" when it is not known.
+	SourceURL             string
+	Destination           content.Snapshot
+	DestinationCollection string
 }
 
 // Revs are the revisions a review was made against. A copy whose sites have moved on is refused.
@@ -55,255 +57,207 @@ type Revs struct {
 	Base        string // the source entry's Base as it was read
 }
 
-// SourceField is one field of the source entry, with its value.
-type SourceField struct {
-	Field schema.Field
-	Value any
+// Note is a field left out of the copy, or something that blocks it. Field is the field's name, "body" for the text.
+// Detail is what in it, such as the link.
+type Note struct {
+	Field  string
+	Label  string
+	Code   string
+	Detail string
 }
 
-// Plan is the review of a copy: what the source holds, what the destination takes, the mappings suggested, and the
-// blockers.
+// Plan is the review of a copy.
 type Plan struct {
-	Collection  string // the source collection
-	Path        string // the source entry's path
-	Revs        Revs
-	Destination string // the destination collection
-	Slug        string // the slug the draft starts with; the shell may change it
-	Source      []SourceField
-	Target      []schema.Field
-	Suggested   []Mapping
-	Initial     map[string]any // the destination values the suggested mappings give
-	Diagnostics []Diagnostic
+	Revs Revs
+	Slug string // the slug the draft starts with; the shell may change it
+	// Fields are the labels of the fields that come along, in the destination's order.
+	Fields  []string
+	HasText bool
+	// Pictures and Files are how many are copied, into Folder and maybe others.
+	Pictures int
+	Files    int
+	Folder   string
+	// Linked is how many pictures and files stay on the source site, with their full web address.
+	Linked int
+	// Links is how many links became full web addresses.
+	Links int
+	// SiteMarkup says the text has template tags or the like, which go along as they are.
+	SiteMarkup bool
+	LeftOut    []Note
+	Blockers   []Note
 }
 
-// Blocked reports whether the review has a blocker.
-func (p Plan) Blocked() bool {
-	for _, d := range p.Diagnostics {
-		if d.Severity == SeverityBlocker {
-			return true
-		}
-	}
-	return false
-}
+// Blocked reports whether the copy cannot be made.
+func (p Plan) Blocked() bool { return len(p.Blockers) > 0 }
 
-// Prepare reviews copying entry srcPath of collection src (in the source snapshot) into collection dst (in the destination
-// snapshot). It reads both snapshots and writes nothing.
-func Prepare(ctx context.Context, srcSnap content.Snapshot, src schema.Collection, srcPath string, dstSnap content.Snapshot, dst schema.Collection) (Plan, error) {
-	if err := ctx.Err(); err != nil {
-		return Plan{}, err
-	}
-	e, err := content.Open(srcSnap, src, srcPath)
+// Prepare reviews a copy. It writes nothing.
+func Prepare(r Request) (Plan, error) {
+	c, err := work(r)
 	if err != nil {
 		return Plan{}, err
 	}
-	p := Plan{
-		Collection: src.Name, Path: e.Ref.Path,
-		Revs:        Revs{Source: srcSnap.Rev, Destination: dstSnap.Rev, Base: e.Base},
-		Destination: dst.Name,
-		Slug:        content.Slug(e.Ref.Path),
-		Target:      dst.Fields,
-		Initial:     map[string]any{},
-	}
-	if dst.Format != schema.YAMLFrontmatter {
-		p.Diagnostics = append(p.Diagnostics, Diagnostic{
-			Severity: SeverityBlocker, Code: CodeFormat,
-			Message: fmt.Sprintf("collection %s is %s; entries are written as YAML front matter", dst.Name, dst.Format),
-		})
-	}
-	p.Diagnostics = append(p.Diagnostics, blockers(src, e)...)
-	for _, f := range src.Fields {
-		v, ok := e.Fields[f.Name]
-		if !ok && (!isBody(f) || e.Body == "") {
-			continue
-		}
-		if isBody(f) {
-			v = e.Body
-		}
-		p.Source = append(p.Source, SourceField{Field: f, Value: v})
-	}
-	p.Suggested = suggest(src, dst)
-	for _, m := range p.Suggested {
-		if isBodyName(m.Source) {
-			p.Initial[m.Destination] = e.Body
-			continue
-		}
-		if v, ok := e.Fields[m.Source]; ok && !isEmpty(v) {
-			p.Initial[m.Destination] = v
-		}
-	}
-	return p, nil
+	return c.plan, nil
 }
 
-// Create records a draft that adds the source entry, as collection dst of the destination site, with the given slug, the
-// destination values in fields and the mappings' body. The source is read again and must match the revisions the review
-// was made against, and the review must have no blocker. Nothing is written when any of that fails.
-func Create(
-	store content.Store,
-	srcSnap content.Snapshot,
-	src schema.Collection,
-	srcPath string,
-	dstSnap content.Snapshot,
-	dst schema.Collection,
-	revs Revs,
-	slug string,
-	mappings []Mapping,
-	fields map[string]any,
-	author repo.Signature,
-	now time.Time,
-) (content.Saved, error) {
-	e, err := content.Open(srcSnap, src, srcPath)
+// Create records the copy as a draft of the destination, with its pictures, under slug ("" keeps the source's). It is
+// refused, and nothing is written, when a site or the entry changed since the review, or when something blocks it.
+func Create(store content.Store, r Request, revs Revs, slug string, author repo.Signature, now time.Time) (content.Saved, error) {
+	c, err := work(r)
 	if err != nil {
 		return content.Saved{}, err
 	}
-	if srcSnap.Rev != revs.Source || dstSnap.Rev != revs.Destination || e.Base != revs.Base {
+	if c.plan.Revs != revs {
 		return content.Saved{}, fmt.Errorf("sitecopy: %w: the source or destination changed since the review; review again", repo.ErrStale)
 	}
-	if dst.Format != schema.YAMLFrontmatter {
-		return content.Saved{}, fmt.Errorf("sitecopy: %w: collection %s is %s", repo.ErrInvalid, dst.Name, dst.Format)
-	}
-	if blocked := blockers(src, e); hasBlocker(blocked) {
-		return content.Saved{}, fmt.Errorf("sitecopy: %w: %s", repo.ErrInvalid, blocked[0].Message)
-	}
-	out := map[string]any{}
-	body := ""
-	for _, m := range mappings {
-		if !hasField(src, m.Source) || !hasField(dst, m.Destination) {
-			return content.Saved{}, fmt.Errorf("sitecopy: %w: mapping %s -> %s names no field", repo.ErrInvalid, m.Source, m.Destination)
-		}
-		if isBodyName(m.Source) != isBodyName(m.Destination) {
-			return content.Saved{}, fmt.Errorf("sitecopy: %w: the body maps only to the body", repo.ErrInvalid)
-		}
-		if isBodyName(m.Source) {
-			body = e.Body
-			continue
-		}
-		v, ok := e.Fields[m.Source]
-		if !ok || isEmpty(v) {
-			continue
-		}
-		out[m.Destination] = v
-	}
-	for k, v := range fields {
-		if isBodyName(k) {
-			return content.Saved{}, fmt.Errorf("sitecopy: %w: body is set by a mapping, not a value", repo.ErrInvalid)
-		}
-		if !hasField(dst, k) {
-			return content.Saved{}, fmt.Errorf("sitecopy: %w: destination has no field %q", repo.ErrInvalid, k)
-		}
-		out[k] = v
+	if c.plan.Blocked() {
+		b := c.plan.Blockers[0]
+		return content.Saved{}, fmt.Errorf("sitecopy: %w: %s in %s: %s", repo.ErrInvalid, b.Code, b.Field, b.Detail)
 	}
 	if slug == "" {
-		slug = content.Slug(e.Ref.Path)
+		slug = c.plan.Slug
 	}
-	return content.New(store, dstSnap, dst, slug, out, body, now, author)
+	return content.NewWith(store, r.Destination, c.dst, slug, c.fields, c.body, c.copies.Changes(), now, author)
 }
 
-var (
-	imagePattern = regexp.MustCompile(`!\[`)
-	linkPattern  = regexp.MustCompile(`\]\(\s*([^)\s]*)`)
-)
+// ownAddress are the front matter keys that set an entry's address.
+var ownAddress = []string{"slug", "url", "permalink", "aliases"}
 
-// blockers finds what stops an entry from being copied as it is.
-func blockers(c schema.Collection, e content.Entry) []Diagnostic {
-	var out []Diagnostic
-	for _, f := range c.Fields {
-		v, ok := e.Fields[f.Name]
-		if !ok || isEmpty(v) {
+// work reads the entry and works out its copy.
+func work(r Request) (*copier, error) {
+	srcSch, err := schema.Load(r.Source.Main)
+	if err != nil {
+		return nil, err
+	}
+	dstSch, err := schema.Load(r.Destination.Main)
+	if err != nil {
+		return nil, err
+	}
+	src, err := content.CollectionNamed(srcSch.Collections, r.SourceCollection)
+	if err != nil {
+		return nil, err
+	}
+	dst, err := content.CollectionNamed(dstSch.Collections, r.DestinationCollection)
+	if err != nil {
+		return nil, err
+	}
+	e, err := content.Open(r.Source, src, r.SourcePath)
+	if err != nil {
+		return nil, err
+	}
+	c := &copier{
+		snap: r.Source, sch: srcSch, src: src, dst: dst, entry: e,
+		site:   newWebSite(r.SourceURL, links.EntryAddress(src, e.Ref.Path, e.Fields)),
+		copies: media.NewCopies(r.Destination, dstSch.Media),
+		fields: map[string]any{}, done: map[string]string{},
+	}
+	c.plan = Plan{
+		Revs: Revs{Source: r.Source.Rev, Destination: r.Destination.Rev, Base: e.Base},
+		Slug: content.Slug(e.Ref.Path),
+	}
+	if dst.Format != schema.YAMLFrontmatter {
+		c.block(BlockedFormat, "")
+	}
+	if e.Pending != "" || strings.EqualFold(path.Ext(e.Ref.Path), ".mdx") {
+		c.block(BlockedReadOnly, "")
+	}
+	if err := c.copyFields(); err != nil {
+		return nil, err
+	}
+	c.field = schema.Field{Name: "body"}
+	if f, ok := find(dst, "body"); ok {
+		c.field = f
+	}
+	if c.body, err = c.text(e.Body); err != nil {
+		return nil, err
+	}
+	c.plan.HasText = strings.TrimSpace(e.Body) != ""
+	c.plan.Folder = c.copies.Folder()
+	return c, nil
+}
+
+// copyFields takes along the values whose field the destination has too, and notes the others.
+func (c *copier) copyFields() error {
+	cross := map[string]bool{}
+	for _, k := range c.sch.CrossKeys() {
+		cross[k] = true // what was posted from the source stays the source's
+	}
+	for _, name := range c.entry.Keys {
+		v := c.entry.Fields[name]
+		if name == "body" || cross[name] || isEmpty(v) {
 			continue
 		}
-		switch kindOf(f) {
-		case CodeAsset:
-			out = append(out, Diagnostic{Severity: SeverityBlocker, Code: CodeAsset, Field: f.Name,
-				Message: f.Name + " holds images or files, which are not copied yet"})
-		case CodeRelation:
-			out = append(out, Diagnostic{Severity: SeverityBlocker, Code: CodeRelation, Field: f.Name,
-				Message: f.Name + " refers to another entry, which would be broken in the destination"})
-		case CodeNested:
-			out = append(out, Diagnostic{Severity: SeverityBlocker, Code: CodeNested, Field: f.Name,
-				Message: f.Name + " is an object, which is not copied yet"})
+		from, declared := find(c.src, name)
+		if !declared {
+			from = schema.Field{Name: name, Type: schema.Raw}
 		}
-		if s, ok := v.(string); ok && (f.Type == schema.Markdown || f.Type == schema.Text) {
-			out = append(out, markdownBlockers(s, f.Name)...)
+		to, ok := find(c.dst, name)
+		c.field = to
+		code := leaveOut(from, to, ok, v)
+		if code == "" {
+			out, err := c.value(to, v)
+			if err != nil {
+				return err
+			}
+			c.fields[name] = out
+			continue
+		}
+		c.plan.LeftOut = append(c.plan.LeftOut, Note{Field: name, Label: label(from), Code: code})
+	}
+	for _, f := range c.dst.Fields {
+		if _, ok := c.fields[f.Name]; ok {
+			c.plan.Fields = append(c.plan.Fields, label(f))
 		}
 	}
-	return append(out, markdownBlockers(e.Body, "")...)
+	return nil
 }
 
-// kindOf is the blocker a field's kind causes, "" for a plain field.
-func kindOf(f schema.Field) string {
-	t := f.Type
-	if t == schema.List {
-		t = f.Of
+// leaveOut is why the value v of field from does not go into the destination's field to, "" when it does.
+func leaveOut(from, to schema.Field, exists bool, v any) string {
+	kind := func(f schema.Field) schema.FieldType {
+		if f.Type == schema.List {
+			return f.Of
+		}
+		return f.Type
 	}
-	switch t {
-	case schema.Image:
-		return CodeAsset
+	switch kind(from) {
 	case schema.Relation, schema.Ref:
-		return CodeRelation
-	case schema.Object, schema.Raw:
-		return CodeNested
+		return Relation
+	}
+	switch {
+	case slices.Contains(ownAddress, from.Name):
+		return OwnAddress
+	case !exists:
+		return NoField
+	}
+	for _, f := range []schema.Field{from, to} {
+		if t := kind(f); t == schema.Object || t == schema.Raw {
+			return Nested
+		}
+	}
+	if (from.Type == schema.List) != (to.Type == schema.List) || !compatible(kind(from), kind(to)) {
+		return OtherType
+	}
+	if kind(to) == schema.Select {
+		items, isList := v.([]any)
+		if !isList {
+			items = []any{v}
+		}
+		for _, item := range items {
+			if !slices.Contains(to.Options, fmt.Sprint(item)) {
+				return NoOption
+			}
+		}
 	}
 	return ""
 }
 
-// markdownBlockers finds images and relative links in Markdown text. Image syntax inside a code block is reported too: the
-// check does not read the Markdown, so it errs toward blocking.
-func markdownBlockers(s, field string) []Diagnostic {
-	var out []Diagnostic
-	if imagePattern.MatchString(s) {
-		out = append(out, Diagnostic{Severity: SeverityBlocker, Code: CodeAsset, Field: field,
-			Message: where(field) + " has an image, which is not copied yet"})
-	}
-	for _, m := range linkPattern.FindAllStringSubmatch(s, -1) {
-		if !isExternal(m[1]) {
-			out = append(out, Diagnostic{Severity: SeverityBlocker, Code: CodeRelativeLink, Field: field,
-				Message: where(field) + " links to " + m[1] + " on the source site, which would be broken in the destination"})
-			break
-		}
-	}
-	return out
-}
-
-func where(field string) string {
-	if field == "" {
-		return "the body"
-	}
-	return field
-}
-
-// isExternal is a link that works on any site: an absolute web or mail address, or a fragment on this page.
-func isExternal(target string) bool {
-	return strings.HasPrefix(target, "https://") || strings.HasPrefix(target, "http://") ||
-		strings.HasPrefix(target, "mailto:") || strings.HasPrefix(target, "#")
-}
-
-// suggest pairs each destination field with the source field of the same name and a compatible type, and the bodies with
-// each other. Fields that would be blocked are not suggested.
-func suggest(src, dst schema.Collection) []Mapping {
-	var out []Mapping
-	for _, df := range dst.Fields {
-		if isBody(df) {
-			if sf, ok := find(src, "body"); ok && isBody(sf) {
-				out = append(out, Mapping{Source: sf.Name, Destination: df.Name})
-			}
-			continue
-		}
-		sf, ok := find(src, df.Name)
-		if !ok || kindOf(sf) != "" || !compatible(sf.Type, df.Type) {
-			continue
-		}
-		out = append(out, Mapping{Source: sf.Name, Destination: df.Name})
-	}
-	return out
-}
-
-// compatible says whether values of type from can be copied into a field of type to unchanged.
+// compatible says whether a value of type from goes into a field of type to unchanged. A list with no item type holds
+// text.
 func compatible(from, to schema.FieldType) bool {
-	if from == to {
-		return true
+	text := func(t schema.FieldType) bool {
+		return t == "" || t == schema.String || t == schema.Text || t == schema.Select
 	}
-	text := func(t schema.FieldType) bool { return t == schema.String || t == schema.Text }
-	return text(from) && text(to)
+	return from == to || text(from) && text(to)
 }
 
 func find(c schema.Collection, name string) (schema.Field, bool) {
@@ -315,15 +269,12 @@ func find(c schema.Collection, name string) (schema.Field, bool) {
 	return schema.Field{}, false
 }
 
-func hasField(c schema.Collection, name string) bool {
-	_, ok := find(c, name)
-	return ok
+func label(f schema.Field) string {
+	if f.Label != "" {
+		return f.Label
+	}
+	return f.Name
 }
-
-// isBody is the field that is the file's body: a markdown field named body.
-func isBody(f schema.Field) bool { return f.Type == schema.Markdown && f.Name == "body" }
-
-func isBodyName(name string) bool { return name == "body" }
 
 func isEmpty(v any) bool {
 	switch x := v.(type) {
@@ -333,15 +284,6 @@ func isEmpty(v any) bool {
 		return strings.TrimSpace(x) == ""
 	case []any:
 		return len(x) == 0
-	}
-	return false
-}
-
-func hasBlocker(ds []Diagnostic) bool {
-	for _, d := range ds {
-		if d.Severity == SeverityBlocker {
-			return true
-		}
 	}
 	return false
 }

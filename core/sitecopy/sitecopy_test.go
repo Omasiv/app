@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +16,6 @@ import (
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/site"
 	"github.com/go-git/go-git/v5/plumbing"
 )
@@ -29,18 +29,30 @@ var seeds struct {
 }
 
 const sourceConfig = `version: 1
+media:
+  - {name: default, input: static/images, output: /images}
 collections:
   - name: posts
     path: content/posts
     filename: "{slug}.md"
+    url: /blog/{slug}/
     fields:
       - {name: title, type: string}
       - {name: tags, type: list, of: string}
       - {name: description, type: string}
+      - {name: cover, type: image}
+      - {name: gallery, type: list, of: image}
+      - {name: mood, type: select, options: [calm, wild]}
+      - {name: rating, type: number}
+      - {name: slug, type: string}
+      - {name: series, type: relation, to: posts}
+      - {name: seo, type: object, fields: [{name: title, type: string}]}
       - {name: body, type: markdown}
 `
 
 const destConfig = `version: 1
+media:
+  - {name: default, input: public/img, output: /img}
 collections:
   - name: notes
     path: content/notes
@@ -49,6 +61,13 @@ collections:
       - {name: title, type: string}
       - {name: tags, type: list, of: string}
       - {name: summary, type: string}
+      - {name: cover, type: image, label: Cover picture}
+      - {name: gallery, type: list, of: image}
+      - {name: mood, type: select, options: [calm]}
+      - {name: rating, type: string}
+      - {name: slug, type: string}
+      - {name: series, type: relation, to: notes}
+      - {name: seo, type: object, fields: [{name: title, type: string}]}
       - {name: body, type: markdown}
 `
 
@@ -102,166 +121,211 @@ func snapOf(t *testing.T, s *site.Site) content.Snapshot {
 	return snap
 }
 
-func collection(t *testing.T, snap content.Snapshot, name string) schema.Collection {
-	t.Helper()
-	c, err := content.FindCollection(snap.Main, name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
-}
-
 const post = "---\ntitle: Hello\ntags: [go, tools]\ndescription: A greeting\n---\nSome **text**.\n"
 
-// pair is a source site with one post, and a destination site with one note collection.
-func pair(t *testing.T, postBody string) (src, dst *site.Site) {
+const postPath = "content/posts/hello.md"
+
+// pair is a source site with one post and the files given, and a destination site with one note collection.
+func pair(t *testing.T, postBody string, files map[string]string) (src, dst *site.Site) {
 	t.Helper()
-	src = openSite(t, map[string][]byte{"omasiv.yml": []byte(sourceConfig), "content/posts/hello.md": []byte(postBody)})
-	dst = openSite(t, map[string][]byte{"omasiv.yml": []byte(destConfig)})
-	return src, dst
+	all := map[string][]byte{"omasiv.yml": []byte(sourceConfig), postPath: []byte(postBody)}
+	for p, data := range files {
+		all[p] = []byte(data)
+	}
+	return openSite(t, all), openSite(t, map[string][]byte{"omasiv.yml": []byte(destConfig)})
 }
 
-func TestPrepareSuggestsMappingsAndWritesNothing(t *testing.T) {
-	ctx := context.Background()
-	src, dst := pair(t, post)
-	srcSnap, dstSnap := snapOf(t, src), snapOf(t, dst)
-	before := dstSnap.Rev
-	p, err := Prepare(ctx, srcSnap, collection(t, srcSnap, "posts"), "content/posts/hello.md", dstSnap, collection(t, dstSnap, "notes"))
+func request(t *testing.T, src, dst *site.Site) Request {
+	t.Helper()
+	return Request{
+		Source: snapOf(t, src), SourceCollection: "posts", SourcePath: postPath, SourceURL: "https://example.com",
+		Destination: snapOf(t, dst), DestinationCollection: "notes",
+	}
+}
+
+func prepare(t *testing.T, r Request) Plan {
+	t.Helper()
+	p, err := Prepare(r)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return p
+}
+
+// copyOf makes the copy and reads it back, with the files in its draft.
+func copyOf(t *testing.T, dst *site.Site, r Request) (content.Entry, site.View) {
+	t.Helper()
+	p := prepare(t, r)
 	if p.Blocked() {
-		t.Fatalf("a plain post is blocked: %+v", p.Diagnostics)
+		t.Fatalf("blocked: %+v", p.Blockers)
 	}
-	want := map[string]string{"title": "title", "tags": "tags", "body": "body"}
-	got := map[string]string{}
-	for _, m := range p.Suggested {
-		got[m.Destination] = m.Source
-	}
-	if len(got) != len(want) || got["title"] != "title" || got["tags"] != "tags" || got["body"] != "body" {
-		t.Fatalf("suggested = %+v", p.Suggested)
-	}
-	if _, ok := got["summary"]; ok {
-		t.Fatal("summary has no source field of that name and must not be guessed from description")
-	}
-	if p.Initial["title"] != "Hello" {
-		t.Fatalf("initial = %+v", p.Initial)
-	}
-	if after := snapOf(t, dst).Rev; after != before || len(snapOf(t, dst).Drafts) != 0 {
-		t.Fatal("a review wrote to the destination")
-	}
-}
-
-func TestCreateRecordsADraftWithTheMappedValues(t *testing.T) {
-	ctx := context.Background()
-	src, dst := pair(t, post)
-	srcSnap, dstSnap := snapOf(t, src), snapOf(t, dst)
-	srcColl, dstColl := collection(t, srcSnap, "posts"), collection(t, dstSnap, "notes")
-	p, err := Prepare(ctx, srcSnap, srcColl, "content/posts/hello.md", dstSnap, dstColl)
+	saved, err := Create(dst, r, p.Revs, "", author, at)
 	if err != nil {
 		t.Fatal(err)
-	}
-	saved, err := Create(dst, srcSnap, srcColl, "content/posts/hello.md", dstSnap, dstColl, p.Revs, "hello",
-		p.Suggested, map[string]any{"summary": "Edited summary"}, author, at)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if saved.Draft != "notes/hello" {
-		t.Fatalf("draft = %q", saved.Draft)
 	}
 	after := snapOf(t, dst)
-	e, err := content.Open(after, collection(t, after, "notes"), "content/notes/hello.md")
+	c, err := content.FindCollection(after.Main, "notes")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if e.Fields["title"] != "Hello" || e.Fields["summary"] != "Edited summary" || !strings.Contains(e.Body, "Some **text**.") {
-		t.Fatalf("copied entry = %+v body=%q", e.Fields, e.Body)
+	e, err := content.Open(after, c, saved.Path)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(after.Drafts) != 1 {
-		t.Fatalf("destination drafts = %d, want 1", len(after.Drafts))
+	if len(after.Drafts) != 1 || after.Rev != r.Destination.Rev {
+		t.Fatalf("drafts = %d, publish branch moved = %v", len(after.Drafts), after.Rev != r.Destination.Rev)
 	}
-	// The source is not changed by a copy.
-	if snapOf(t, src).Rev != srcSnap.Rev || len(snapOf(t, src).Drafts) != 0 {
+	return e, after.Drafts[0]
+}
+
+func codes(notes []Note) string {
+	var out []string
+	for _, n := range notes {
+		out = append(out, n.Field+":"+n.Code)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestAPlainPostIsReviewedAndCopied(t *testing.T) {
+	src, dst := pair(t, post, nil)
+	r := request(t, src, dst)
+	p := prepare(t, r)
+	if strings.Join(p.Fields, " ") != "Title Tags" || !p.HasText || codes(p.LeftOut) != "description:noField" || p.Slug != "hello" {
+		t.Fatalf("plan = %+v", p)
+	}
+	if after := snapOf(t, dst); after.Rev != r.Destination.Rev || len(after.Drafts) != 0 {
+		t.Fatal("a review wrote to the destination")
+	}
+	e, d := copyOf(t, dst, r)
+	if d.Name != "notes/hello" || e.Fields["title"] != "Hello" || e.Fields["summary"] != nil || !strings.Contains(e.Body, "Some **text**.") {
+		t.Fatalf("copy = %+v body=%q draft %q", e.Fields, e.Body, d.Name)
+	}
+	if after := snapOf(t, src); after.Rev != r.Source.Rev || len(after.Drafts) != 0 {
 		t.Fatal("the copy changed the source")
 	}
 }
 
-func TestBlockedEntriesAreReviewedAndRefused(t *testing.T) {
-	ctx := context.Background()
-	cases := map[string]string{
-		"image":         "---\ntitle: Hello\n---\nA ![cat](cat.png).\n",
-		"relative link": "---\ntitle: Hello\n---\nSee [the other](/blog/other/).\n",
-	}
-	for name, body := range cases {
-		t.Run(name, func(t *testing.T) {
-			src, dst := pair(t, body)
-			srcSnap, dstSnap := snapOf(t, src), snapOf(t, dst)
-			srcColl, dstColl := collection(t, srcSnap, "posts"), collection(t, dstSnap, "notes")
-			p, err := Prepare(ctx, srcSnap, srcColl, "content/posts/hello.md", dstSnap, dstColl)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !p.Blocked() {
-				t.Fatalf("not blocked: %+v", p.Diagnostics)
-			}
-			_, err = Create(dst, srcSnap, srcColl, "content/posts/hello.md", dstSnap, dstColl, p.Revs, "hello", p.Suggested, nil, author, at)
-			if !errors.Is(err, repo.ErrInvalid) {
-				t.Fatalf("err = %v, want ErrInvalid", err)
-			}
-			if len(snapOf(t, dst).Drafts) != 0 {
-				t.Fatal("a blocked copy wrote a draft")
-			}
-		})
+func TestFieldsThatDoNotFitAreLeftOutWithTheReason(t *testing.T) {
+	src, dst := pair(t, "---\ntitle: Hello\nmood: wild\nrating: 4\nslug: mine\nseries: content/posts/other.md\nseo: {title: X}\nodd: 1\ncover: ''\n---\nText.\n", nil)
+	got := codes(prepare(t, request(t, src, dst)).LeftOut)
+	if want := "mood:noOption rating:otherType slug:ownAddress series:relation seo:nested odd:noField"; got != want {
+		t.Fatalf("left out = %q, want %q", got, want)
 	}
 }
 
-func TestExternalLinksAreNotBlocked(t *testing.T) {
-	ctx := context.Background()
-	src, dst := pair(t, "---\ntitle: Hello\n---\nSee [the site](https://example.org/) and [top](#top).\n")
-	srcSnap, dstSnap := snapOf(t, src), snapOf(t, dst)
-	p, err := Prepare(ctx, srcSnap, collection(t, srcSnap, "posts"), "content/posts/hello.md", dstSnap, collection(t, dstSnap, "notes"))
-	if err != nil {
+func TestPicturesGoAlongInTheSameDraft(t *testing.T) {
+	body := "---\ntitle: Hello\ncover: /images/cat.png\ngallery: [/images/cat.png, /images/sub/dog.jpg]\n---\n" +
+		"![cat](/images/cat.png \"A cat\") ![dog](</images/sub/dog.jpg>) <img src=\"/images/cat.png\">\n\n" +
+		"[paper](/images/paper.pdf) ![far](https://cdn.example.org/x.png)\n\n`![code](/images/cat.png)`\n"
+	src, dst := pair(t, body, map[string]string{
+		"static/images/cat.png": "CAT", "static/images/sub/dog.jpg": "DOG", "static/images/paper.pdf": "PDF",
+	})
+	if _, err := dst.CommitPublished(context.Background(), plumbing.NewHash(snapOf(t, dst).Rev),
+		[]repo.Change{{Path: "public/img/cat.png", Content: []byte("ANOTHER CAT")}}, "Add cat", author); err != nil {
 		t.Fatal(err)
 	}
-	if p.Blocked() {
-		t.Fatalf("external links block the copy: %+v", p.Diagnostics)
+	r := request(t, src, dst)
+	if p := prepare(t, r); p.Pictures != 2 || p.Files != 1 || p.Folder != "public/img" || p.Linked != 0 || p.Fields[1] != "Cover picture" {
+		t.Fatalf("plan = %+v", p)
+	}
+	e, d := copyOf(t, dst, r)
+	if e.Fields["cover"] != "/img/cat-2.png" || fmt.Sprint(e.Fields["gallery"]) != "[/img/cat-2.png /img/dog.jpg]" {
+		t.Fatalf("fields = %+v", e.Fields)
+	}
+	want := "![cat](/img/cat-2.png \"A cat\") ![dog](</img/dog.jpg>) <img src=\"/img/cat-2.png\">\n\n" +
+		"[paper](/img/paper.pdf) ![far](https://cdn.example.org/x.png)\n\n`![code](/images/cat.png)`\n"
+	if e.Body != want {
+		t.Fatalf("body = %q\nwant   %q", e.Body, want)
+	}
+	if data, err := fs.ReadFile(d.FS, "public/img/cat-2.png"); err != nil || string(data) != "CAT" {
+		t.Fatalf("copied picture = %q, %v", data, err)
+	}
+}
+
+func TestPicturesStayWhenTheOtherSiteHasNoFolder(t *testing.T) {
+	src, _ := pair(t, "---\ntitle: Hello\n---\n![cat](/images/cat.png)\n", map[string]string{"static/images/cat.png": "CAT"})
+	dst := openSite(t, map[string][]byte{"omasiv.yml": []byte(destConfig[:strings.Index(destConfig, "media:")] + destConfig[strings.Index(destConfig, "collections:"):])})
+	r := request(t, src, dst)
+	if p := prepare(t, r); p.Linked != 1 || p.Pictures != 0 {
+		t.Fatalf("plan = %+v", p)
+	}
+	if e, _ := copyOf(t, dst, r); e.Body != "![cat](https://example.com/images/cat.png)\n" {
+		t.Fatalf("body = %q", e.Body)
+	}
+	r.SourceURL = ""
+	if p := prepare(t, r); codes(p.Blockers) != "body:address" {
+		t.Fatalf("with no live address: %+v", p.Blockers)
+	}
+}
+
+func TestLinksBecomeFullAddresses(t *testing.T) {
+	src, dst := pair(t, "---\ntitle: Hello\n---\n[a](/about/?x=1#y) [b](../other/) [c](other.md#part) [d](#here) [e](mailto:a@b.c)\n\n[ref]: /blog/other/\n", map[string]string{
+		"content/posts/other.md": "---\ntitle: Other\n---\nX.\n",
+	})
+	r := request(t, src, dst)
+	if p := prepare(t, r); p.Links != 4 {
+		t.Fatalf("plan = %+v", p)
+	}
+	e, _ := copyOf(t, dst, r)
+	want := "[a](https://example.com/about/?x=1#y) [b](https://example.com/blog/other/) [c](https://example.com/blog/other/#part) [d](#here) [e](mailto:a@b.c)\n\n[ref]: https://example.com/blog/other/\n"
+	if e.Body != want {
+		t.Fatalf("body = %q\nwant   %q", e.Body, want)
+	}
+}
+
+func TestWhatCannotBeResolvedBlocksTheCopy(t *testing.T) {
+	src, dst := pair(t, "---\ntitle: Hello\n---\n![gone](gone.png) ![gone](/images/gone.png) [no](missing.md)\n", nil)
+	r := request(t, src, dst)
+	p := prepare(t, r)
+	if codes(p.Blockers) != "body:missing body:missing body:missing" || p.Blockers[0].Detail != "gone.png" {
+		t.Fatalf("blockers = %+v", p.Blockers)
+	}
+	if _, err := Create(dst, r, p.Revs, "", author, at); !errors.Is(err, repo.ErrInvalid) {
+		t.Fatalf("err = %v, want ErrInvalid", err)
+	}
+	if len(snapOf(t, dst).Drafts) != 0 {
+		t.Fatal("a blocked copy wrote a draft")
+	}
+}
+
+func TestADraftIsCopiedWithThePictureOnlyItHas(t *testing.T) {
+	src, dst := pair(t, post, nil)
+	if _, err := src.Save("posts/hello", []repo.Change{
+		{Path: postPath, Content: []byte("---\ntitle: Newer\n---\n![new](/images/new.png)\n")},
+		{Path: "static/images/new.png", Content: []byte("NEW")},
+	}, author); err != nil {
+		t.Fatal(err)
+	}
+	e, d := copyOf(t, dst, request(t, src, dst))
+	if e.Fields["title"] != "Newer" || e.Body != "![new](/img/new.png)\n" {
+		t.Fatalf("copy = %+v %q", e.Fields, e.Body)
+	}
+	if data, _ := fs.ReadFile(d.FS, "public/img/new.png"); string(data) != "NEW" {
+		t.Fatalf("picture = %q", data)
+	}
+}
+
+func TestTemplateTagsGoAlongAndAreReported(t *testing.T) {
+	src, dst := pair(t, "---\ntitle: Hello\n---\n{{< figure src=\"/images/a.png\" >}} [x]({{ site.url }}/a)\n", nil)
+	if p := prepare(t, request(t, src, dst)); !p.SiteMarkup || p.Blocked() {
+		t.Fatalf("plan = %+v", p)
 	}
 }
 
 func TestCreateRefusesAMovedSiteAndATakenSlug(t *testing.T) {
-	ctx := context.Background()
-	src, dst := pair(t, post)
-	srcSnap, dstSnap := snapOf(t, src), snapOf(t, dst)
-	srcColl, dstColl := collection(t, srcSnap, "posts"), collection(t, dstSnap, "notes")
-	p, err := Prepare(ctx, srcSnap, srcColl, "content/posts/hello.md", dstSnap, dstColl)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The destination publishes a change after the review.
-	if _, err := dst.CommitPublished(ctx, plumbing.NewHash(dstSnap.Rev), []repo.Change{
-		{Path: "content/notes/other.md", Content: []byte("---\ntitle: Other\n---\nX.\n")},
-	}, "Publish other", author); err != nil {
-		t.Fatal(err)
-	}
-	_, err = Create(dst, srcSnap, srcColl, "content/posts/hello.md", snapOf(t, dst), dstColl, p.Revs, "hello", p.Suggested, nil, author, at)
-	if !errors.Is(err, repo.ErrStale) {
-		t.Fatalf("moved destination: err = %v, want ErrStale", err)
-	}
-	// With the current revisions, a slug the destination already has is refused by the content layer, and writes nothing.
-	fresh := snapOf(t, dst)
-	p2, err := Prepare(ctx, srcSnap, srcColl, "content/posts/hello.md", fresh, collection(t, fresh, "notes"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := dst.CommitPublished(ctx, plumbing.NewHash(fresh.Rev), []repo.Change{
+	src, dst := pair(t, post, nil)
+	p := prepare(t, request(t, src, dst))
+	if _, err := dst.CommitPublished(context.Background(), plumbing.NewHash(p.Revs.Destination), []repo.Change{
 		{Path: "content/notes/hello.md", Content: []byte("---\ntitle: Taken\n---\nX.\n")},
 	}, "Publish hello", author); err != nil {
 		t.Fatal(err)
 	}
-	now := snapOf(t, dst)
-	_, err = Create(dst, srcSnap, srcColl, "content/posts/hello.md", now, collection(t, now, "notes"), Revs{Source: srcSnap.Rev, Destination: now.Rev, Base: p2.Revs.Base}, "hello", p2.Suggested, nil, author, at)
+	r := request(t, src, dst)
+	if _, err := Create(dst, r, p.Revs, "", author, at); !errors.Is(err, repo.ErrStale) {
+		t.Fatalf("moved destination: err = %v, want ErrStale", err)
+	}
 	var conflict *content.ConflictError
-	if err == nil || !errors.As(err, &conflict) {
+	if _, err := Create(dst, r, prepare(t, r).Revs, "", author, at); !errors.As(err, &conflict) {
 		t.Fatalf("taken slug: err = %v, want a content conflict", err)
 	}
 	if len(snapOf(t, dst).Drafts) != 0 {

@@ -1,147 +1,88 @@
 package bridge
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 
-	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
-	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/sitecopy"
 	"github.com/Omasiv/app/core/wire"
 )
 
 // copyPlanWire is the review as the shell sees it.
-func copyPlanWire(p sitecopy.Plan, srcCollection string) wire.SiteCopyPlan {
-	out := wire.SiteCopyPlan{
-		SourceCollection: srcCollection, SourcePath: p.Path,
-		SourceRev: p.Revs.Source, SourceBase: p.Revs.Base,
-		DestinationCollection: p.Destination, DestinationRev: p.Revs.Destination,
-		Slug: p.Slug, SourceFields: []wire.SiteCopySourceField{}, DestinationFields: []wire.SiteCopyField{},
-		SuggestedMappings: []wire.SiteCopyMapping{}, Diagnostics: []wire.SiteCopyDiagnostic{},
-		Blocked: p.Blocked(),
+func copyPlanWire(p sitecopy.Plan) wire.SiteCopyPlan {
+	notes := func(in []sitecopy.Note) []wire.SiteCopyNote {
+		out := []wire.SiteCopyNote{}
+		for _, n := range in {
+			out = append(out, wire.SiteCopyNote{Field: n.Field, Label: n.Label, Code: n.Code, Detail: n.Detail})
+		}
+		return out
 	}
-	for _, sf := range p.Source {
-		out.SourceFields = append(out.SourceFields, wire.SiteCopySourceField{
-			Field: fieldWire(sf.Field), HasValue: !isEmptyValue(sf.Value), ValueJSON: encode(sf.Value),
-		})
+	return wire.SiteCopyPlan{
+		SourceRev: p.Revs.Source, SourceBase: p.Revs.Base, DestinationRev: p.Revs.Destination, Slug: p.Slug,
+		Fields: append([]string{}, p.Fields...), HasText: p.HasText, Pictures: p.Pictures, Files: p.Files,
+		Folder: p.Folder, Linked: p.Linked, Links: p.Links, SiteMarkup: p.SiteMarkup,
+		LeftOut: notes(p.LeftOut), Blockers: notes(p.Blockers),
 	}
-	for _, f := range p.Target {
-		out.DestinationFields = append(out.DestinationFields, fieldWire(f))
-	}
-	for _, m := range p.Suggested {
-		out.SuggestedMappings = append(out.SuggestedMappings, wire.SiteCopyMapping{Source: m.Source, Destination: m.Destination})
-	}
-	out.InitialJSON = encode(p.Initial)
-	for _, d := range p.Diagnostics {
-		out.Diagnostics = append(out.Diagnostics, wire.SiteCopyDiagnostic{
-			Severity: d.Severity, Code: d.Code, Message: d.Message, Field: d.Field,
-		})
-	}
-	return out
 }
 
-func fieldWire(f schema.Field) wire.SiteCopyField {
-	return wire.SiteCopyField{Name: f.Name, Type: string(f.Type), Required: f.Required, Of: string(f.Of)}
-}
-
-func isEmptyValue(v any) bool {
-	switch x := v.(type) {
-	case nil:
-		return true
-	case string:
-		return x == ""
-	case []any:
-		return len(x) == 0
+// copyRequest opens both sites. They must be different folders.
+func copyRequest(
+	srcDir, srcBranch, srcPrefix, srcUser, srcToken, srcURL string,
+	dstDir, dstBranch, dstPrefix, dstUser, dstToken string,
+	srcCollection, entryPath, dstCollection string,
+) (sitecopy.Request, readState, error) {
+	if srcDir == dstDir {
+		return sitecopy.Request{}, readState{}, &repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("a copy needs two different sites")}
 	}
-	return false
+	src, err := loadState(srcDir, srcBranch, srcPrefix, srcUser, srcToken)
+	if err != nil {
+		return sitecopy.Request{}, readState{}, err
+	}
+	dst, err := loadState(dstDir, dstBranch, dstPrefix, dstUser, dstToken)
+	if err != nil {
+		return sitecopy.Request{}, readState{}, err
+	}
+	return sitecopy.Request{
+		Source: src.snap, SourceCollection: srcCollection, SourcePath: entryPath, SourceURL: srcURL,
+		Destination: dst.snap, DestinationCollection: dstCollection,
+	}, dst, nil
 }
 
 // SiteCopyPrepare reviews copying entry entryPath of srcCollection, in the source site, into dstCollection of the
-// destination site. It writes nothing. The two sites must be different folders.
+// destination site (ADR 0230). It writes nothing. srcURL is the source site's live address, "" when it is not known.
+// Value is a wire.SiteCopyPlan.
 func SiteCopyPrepare(
-	srcDir, srcBranch, srcPrefix, srcUser, srcToken string,
+	srcDir, srcBranch, srcPrefix, srcUser, srcToken, srcURL string,
 	dstDir, dstBranch, dstPrefix, dstUser, dstToken string,
 	srcCollection, entryPath, dstCollection string,
 ) *Reply {
-	if srcDir == dstDir {
-		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("a copy needs two different sites")})
-	}
-	src, err := loadState(srcDir, srcBranch, srcPrefix, srcUser, srcToken)
+	req, _, err := copyRequest(srcDir, srcBranch, srcPrefix, srcUser, srcToken, srcURL,
+		dstDir, dstBranch, dstPrefix, dstUser, dstToken, srcCollection, entryPath, dstCollection)
 	if err != nil {
 		return failureReply(err)
 	}
-	dst, err := loadState(dstDir, dstBranch, dstPrefix, dstUser, dstToken)
+	p, err := sitecopy.Prepare(req)
 	if err != nil {
 		return failureReply(err)
 	}
-	sc, err := content.FindCollection(src.snap.Main, srcCollection)
-	if err != nil {
-		return failureReply(err)
-	}
-	dc, err := content.FindCollection(dst.snap.Main, dstCollection)
-	if err != nil {
-		return failureReply(err)
-	}
-	p, err := sitecopy.Prepare(context.Background(), src.snap, sc, entryPath, dst.snap, dc)
-	if err != nil {
-		return failureReply(err)
-	}
-	return &Reply{Value: encode(copyPlanWire(p, srcCollection))}
+	return &Reply{Value: encode(copyPlanWire(p))}
 }
 
-// SiteCopyCreate records the copy as a draft in the destination site. planJSON is the review, as SiteCopyPrepare returned
-// it. mappingsJSON is a JSON array of {source, destination}; fieldsJSON is a JSON object of destination values, which
-// win over the mapped values. slug "" keeps the source slug. Both sites are checked against the review first.
+// SiteCopyCreate records the copy as a draft in the destination site, with its pictures. srcRev, srcBase and dstRev are
+// the review's: a site or an entry that changed since is stale. slug "" keeps the source's. Value is a wire.Saved.
 func SiteCopyCreate(
-	srcDir, srcBranch, srcPrefix, srcUser, srcToken string,
+	srcDir, srcBranch, srcPrefix, srcUser, srcToken, srcURL string,
 	dstDir, dstBranch, dstPrefix, dstUser, dstToken string,
-	planJSON, slug, mappingsJSON, fieldsJSON, name, email string,
+	srcCollection, entryPath, dstCollection, srcRev, srcBase, dstRev, slug, name, email string,
 ) *Reply {
-	if srcDir == dstDir {
-		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("a copy needs two different sites")})
-	}
-	var plan wire.SiteCopyPlan
-	if err := json.Unmarshal([]byte(planJSON), &plan); err != nil {
-		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
-	}
-	var ws []wire.SiteCopyMapping
-	if err := json.Unmarshal([]byte(mappingsJSON), &ws); err != nil {
-		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
-	}
-	var fields map[string]any
-	if fieldsJSON != "" {
-		if err := json.Unmarshal([]byte(fieldsJSON), &fields); err != nil {
-			return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
-		}
-	}
-	mappings := make([]sitecopy.Mapping, 0, len(ws))
-	for _, m := range ws {
-		mappings = append(mappings, sitecopy.Mapping{Source: m.Source, Destination: m.Destination})
-	}
-	src, err := loadState(srcDir, srcBranch, srcPrefix, srcUser, srcToken)
+	req, dst, err := copyRequest(srcDir, srcBranch, srcPrefix, srcUser, srcToken, srcURL,
+		dstDir, dstBranch, dstPrefix, dstUser, dstToken, srcCollection, entryPath, dstCollection)
 	if err != nil {
 		return failureReply(err)
 	}
-	dst, err := loadState(dstDir, dstBranch, dstPrefix, dstUser, dstToken)
-	if err != nil {
-		return failureReply(err)
-	}
-	sc, err := content.FindCollection(src.snap.Main, plan.SourceCollection)
-	if err != nil {
-		return failureReply(err)
-	}
-	dc, err := content.FindCollection(dst.snap.Main, plan.DestinationCollection)
-	if err != nil {
-		return failureReply(err)
-	}
-	revs := sitecopy.Revs{Source: plan.SourceRev, Destination: plan.DestinationRev, Base: plan.SourceBase}
-	saved, err := sitecopy.Create(
-		dst.s, src.snap, sc, plan.SourcePath, dst.snap, dc, revs, slug, mappings, fields,
-		signature(name, email), time.Now(),
-	)
+	saved, err := sitecopy.Create(dst.s, req, sitecopy.Revs{Source: srcRev, Destination: dstRev, Base: srcBase}, slug,
+		signature(name, email), time.Now())
 	if err != nil {
 		return failureReply(err)
 	}

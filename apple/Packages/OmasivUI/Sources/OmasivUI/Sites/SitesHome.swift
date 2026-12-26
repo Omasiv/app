@@ -48,6 +48,10 @@ public struct SitesHome: View {
     @State private var healthPost: String?
     /// The post opened from Changes to publish to fix it (ADR 0226).
     @State private var postToFix: PostToFix?
+    /// The copy to open once its site's page is ready (ADR 0230).
+    @State private var opening: PostToOpen?
+    /// The open site's tab on the phone and the Duo.
+    @State private var siteTab = SiteTab.overview
     /// The site whose collections are loaded, so a load for the same site keeps what is open.
     @State private var collectionsSiteID: UUID?
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
@@ -103,7 +107,7 @@ public struct SitesHome: View {
     public var body: some View {
         Group {
             #if os(iOS)
-                if layoutTarget == .iPad {
+                if hasSidebar {
                     splitBody
                 } else {
                     phoneBody
@@ -113,7 +117,44 @@ public struct SitesHome: View {
             #endif
         }
         .onChange(of: model.sites.map(\.id)) { _, ids in closeRemovedSite(listed: ids) }
+        // A site opened from the list starts at its overview; one opened beside the list keeps the tab.
+        .onChange(of: openSiteID) { old, _ in
+            if old == nil { siteTab = .overview }
+        }
+        .onChange(of: model.postToOpen) { _, post in
+            if let post { goTo(post) }
+        }
         .environment(model.siteIcons)
+    }
+
+    /// Whether the screen is laid out with the sidebar, not with tabs.
+    private var hasSidebar: Bool {
+        #if os(iOS)
+            layoutTarget == .iPad
+        #else
+            true
+        #endif
+    }
+
+    /// Goes to a copy on another site (ADR 0230): its collection in the sidebar, or its site's Overview tab. The post
+    /// opens over that page once the site has loaded, as loading another site closes what was open.
+    private func goTo(_ post: PostToOpen) {
+        model.postToOpen = nil
+        opening = post
+        if hasSidebar {
+            selection = .site(post.siteID, .collection(post.collection))
+        } else {
+            openSiteID = post.siteID
+            siteTab = .overview
+        }
+    }
+
+    /// Opens the copy that was waiting for its site.
+    private func openWaiting(on site: UUID) {
+        guard let post = opening, post.siteID == site else { return }
+        opening = nil
+        let page = hasSidebar ? String(describing: SiteSection.collection(post.collection)) : "overview"
+        postToFix = PostToFix(siteID: site, page: page, path: post.path)
     }
 
     /// A site removed from the list (ADR 0119) closes its page: the phone goes back to the app's tabs, and the split view
@@ -427,7 +468,7 @@ public struct SitesHome: View {
 
     /// The open site's tabs. Overview leads back to the Sites tab. Health and Deploys are still reached from its rows.
     private func siteTabs(_ site: Site) -> some View {
-        TabView {
+        TabView(selection: $siteTab) {
             NavigationStack {
                 sitePage {
                     SiteOverviewView(model: model, site: site, openPost: $healthPost)
@@ -445,6 +486,7 @@ public struct SitesHome: View {
             }
             .id(isSplit)
             .tabItem { Label("Overview", systemImage: "square.grid.2x2") }
+            .tag(SiteTab.overview)
 
             NavigationStack {
                 Group {
@@ -480,6 +522,7 @@ public struct SitesHome: View {
                 .changesToPublish(model: model, site: site, page: "collections", fixing: $postToFix)
             }
             .tabItem { Label("Collections", systemImage: "doc.text") }
+            .tag(SiteTab.collections)
 
             NavigationStack {
                 SiteMediaPage(model: model, site: site) { grid in sitePage { grid } }
@@ -489,6 +532,7 @@ public struct SitesHome: View {
             // Its files are the site's, so another site beside the list starts a new page.
             .id(site.id)
             .tabItem { Label("Media", systemImage: "photo.on.rectangle") }
+            .tag(SiteTab.media)
 
             NavigationStack {
                 sitePage {
@@ -498,6 +542,7 @@ public struct SitesHome: View {
                 .changesToPublish(model: model, site: site, page: "settings", fixing: $postToFix)
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
+            .tag(SiteTab.settings)
         }
         #if os(iOS)
             .toolbarBackground(Palette.page, for: .tabBar)
@@ -643,6 +688,7 @@ public struct SitesHome: View {
             return
         }
         collections = (try? await model.client.collections(site)) ?? []
+        openWaiting(on: site.id)
     }
 
     @ViewBuilder
@@ -829,4 +875,9 @@ struct SiteCard: View {
 /// The app's tabs on the phone and the Duo.
 enum AppTab: String {
     case sites, activity, library, reader, settings
+}
+
+/// An open site's tabs on the phone and the Duo.
+enum SiteTab {
+    case overview, collections, media, settings
 }

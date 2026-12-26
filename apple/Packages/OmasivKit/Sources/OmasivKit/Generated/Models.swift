@@ -2639,85 +2639,51 @@ public struct PublishBatchDraft: Codable, Equatable, Sendable {
     }
 }
 
-public struct SiteCopyField: Codable, Equatable, Sendable {
-    public let name: String
-    public let type: String
-    public let required: Bool
-    public let of: String
-
-    public init(name: String, type: String, required: Bool, of: String) {
-        self.name = name
-        self.type = type
-        self.required = required
-        self.of = of
-    }
-}
-
-public struct SiteCopyMapping: Codable, Equatable, Sendable {
-    public let source: String
-    public let destination: String
-
-    public init(source: String, destination: String) {
-        self.source = source
-        self.destination = destination
-    }
-}
-
-public struct SiteCopyDiagnostic: Codable, Equatable, Sendable {
-    public let severity: String
-    public let code: String
-    public let message: String
+public struct SiteCopyNote: Codable, Equatable, Sendable {
     public let field: String
+    public let label: String
+    public let code: String
+    public let detail: String
 
-    public init(severity: String, code: String, message: String, field: String) {
-        self.severity = severity
+    public init(field: String, label: String, code: String, detail: String) {
+        self.field = field
+        self.label = label
         self.code = code
-        self.message = message
-        self.field = field
-    }
-}
-
-public struct SiteCopySourceField: Codable, Equatable, Sendable {
-    public let field: SiteCopyField
-    public let hasValue: Bool
-    public let valueJson: String
-
-    public init(field: SiteCopyField, hasValue: Bool, valueJson: String) {
-        self.field = field
-        self.hasValue = hasValue
-        self.valueJson = valueJson
+        self.detail = detail
     }
 }
 
 public struct SiteCopyPlan: Codable, Equatable, Sendable {
-    public let sourceCollection: String
-    public let sourcePath: String
     public let sourceRev: String
     public let sourceBase: String
-    public let destinationCollection: String
     public let destinationRev: String
     public let slug: String
-    public let sourceFields: [SiteCopySourceField]
-    public let destinationFields: [SiteCopyField]
-    public let suggestedMappings: [SiteCopyMapping]
-    public let initialJson: String
-    public let diagnostics: [SiteCopyDiagnostic]
-    public let blocked: Bool
+    public let fields: [String]
+    public let hasText: Bool
+    public let pictures: Int64
+    public let files: Int64
+    public let folder: String
+    public let linked: Int64
+    public let links: Int64
+    public let siteMarkup: Bool
+    public let leftOut: [SiteCopyNote]
+    public let blockers: [SiteCopyNote]
 
-    public init(sourceCollection: String, sourcePath: String, sourceRev: String, sourceBase: String, destinationCollection: String, destinationRev: String, slug: String, sourceFields: [SiteCopySourceField], destinationFields: [SiteCopyField], suggestedMappings: [SiteCopyMapping], initialJson: String, diagnostics: [SiteCopyDiagnostic], blocked: Bool) {
-        self.sourceCollection = sourceCollection
-        self.sourcePath = sourcePath
+    public init(sourceRev: String, sourceBase: String, destinationRev: String, slug: String, fields: [String], hasText: Bool, pictures: Int64, files: Int64, folder: String, linked: Int64, links: Int64, siteMarkup: Bool, leftOut: [SiteCopyNote], blockers: [SiteCopyNote]) {
         self.sourceRev = sourceRev
         self.sourceBase = sourceBase
-        self.destinationCollection = destinationCollection
         self.destinationRev = destinationRev
         self.slug = slug
-        self.sourceFields = sourceFields
-        self.destinationFields = destinationFields
-        self.suggestedMappings = suggestedMappings
-        self.initialJson = initialJson
-        self.diagnostics = diagnostics
-        self.blocked = blocked
+        self.fields = fields
+        self.hasText = hasText
+        self.pictures = pictures
+        self.files = files
+        self.folder = folder
+        self.linked = linked
+        self.links = links
+        self.siteMarkup = siteMarkup
+        self.leftOut = leftOut
+        self.blockers = blockers
     }
 }
 

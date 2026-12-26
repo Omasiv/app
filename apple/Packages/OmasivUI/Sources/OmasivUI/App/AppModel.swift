@@ -25,6 +25,8 @@ public final class AppModel {
     }
     /// A page on screen has edits not yet saved (ADR 0213): leaving it asks first. Set by `.leaveGuard`.
     var unsavedEdits = false
+    /// A post of another site to go to: the copy just made there (ADR 0230). The main screen opens it and clears this.
+    var postToOpen: PostToOpen?
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
     var repositories: [AccountRepository: RepositoryStatus] = [:]
     /// Where the user last chose to keep them, on this device or another.

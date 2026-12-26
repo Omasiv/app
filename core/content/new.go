@@ -21,6 +21,12 @@ const newEntryTemplate = "---\n---\n"
 // slug and the date, and the file starts from the given fields and body. Nothing is written when the path is taken
 // on the publish branch or by a draft. Only YAML front matter is written here.
 func New(store Store, snap Snapshot, c schema.Collection, slug string, fields map[string]any, body string, now time.Time, author repo.Signature) (Saved, error) {
+	return NewWith(store, snap, c, slug, fields, body, nil, now, author)
+}
+
+// NewWith is New with files the entry brings along, such as its pictures: they are in the same draft (ADR 0230). The
+// caller has given them free paths.
+func NewWith(store Store, snap Snapshot, c schema.Collection, slug string, fields map[string]any, body string, files []repo.Change, now time.Time, author repo.Signature) (Saved, error) {
 	if c.Format != schema.YAMLFrontmatter {
 		return Saved{}, fmt.Errorf("content: new entries are written as YAML front matter; collection %q uses %s: %w", c.Name, c.Format, repo.ErrInvalid)
 	}
@@ -36,7 +42,7 @@ func New(store Store, snap Snapshot, c schema.Collection, slug string, fields ma
 		return Saved{}, err
 	}
 	name := uniqueDraftName(draftName(c.Name, Slug(p)), snap.Drafts)
-	rev, err := store.Save(name, []repo.Change{{Path: p, Content: data}}, author)
+	rev, err := store.Save(name, append([]repo.Change{{Path: p, Content: data}}, files...), author)
 	if err != nil {
 		return Saved{}, err
 	}

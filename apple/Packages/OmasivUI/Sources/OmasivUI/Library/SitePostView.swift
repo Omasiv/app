@@ -39,6 +39,9 @@ struct SitePostView: View {
     /// Rename or Duplicate, and History (ADR 0222).
     @State private var naming: PostNameSheet.Kind?
     @State private var showsHistory = false
+    /// Copy to Another Site (ADR 0230), and the copy to open once its sheet has closed.
+    @State private var copiesToSite = false
+    @State private var copied: PostToOpen?
     /// Another post is opening in this one's place, so this one is not read again.
     @State private var isLeaving = false
     @State private var isWorking = false
@@ -181,6 +184,11 @@ struct SitePostView: View {
                 PostNameSheet(model: model, site: site, kind: kind, entry: entry, draft: draft, author: author(of: site)) {
                     leave(for: $0)
                 }
+            }
+        }
+        .sheet(isPresented: $copiesToSite, onDismiss: { if let copied { model.postToOpen = copied } }) {
+            if let site, let entry, let draft {
+                CopyToSiteSheet(model: model, site: site, entry: entry, draft: draft) { copied = $0 }
             }
         }
         .sheet(isPresented: $showsHistory) {
@@ -575,6 +583,9 @@ struct SitePostView: View {
                     // The core renames the published post, so its draft goes first.
                     Button("Rename or Move…", systemImage: "pencil") { naming = .rename }.disabled(hasDraft)
                     Button("Duplicate…", systemImage: "plus.square.on.square") { naming = .duplicate }
+                    if model.sites.count > 1 {
+                        Button("Copy to Another Site…", systemImage: "square.on.square.dashed") { copiesToSite = true }
+                    }
                 }
                 Divider()
             }

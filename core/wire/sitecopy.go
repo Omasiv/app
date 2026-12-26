@@ -1,48 +1,33 @@
 package wire
 
-// SiteCopyField is a field of a site collection, as a copy sees it.
-type SiteCopyField struct {
-	Name     string `json:"name"`
-	Type     string `json:"type"`
-	Required bool   `json:"required"`
-	Of       string `json:"of"`
+// SiteCopyNote is a field a copy leaves out, or something that blocks it (ADR 0230). Code says why; Detail is what in the
+// field, such as the link. The body's Field is "body".
+type SiteCopyNote struct {
+	Field  string `json:"field"`
+	Label  string `json:"label"`
+	Code   string `json:"code"`
+	Detail string `json:"detail"`
 }
 
-// SiteCopyMapping copies the source field Source into the destination field Destination (ADR 0065).
-type SiteCopyMapping struct {
-	Source      string `json:"source"`
-	Destination string `json:"destination"`
-}
-
-// SiteCopyDiagnostic is a reason the copy needs attention. Severity is "blocker" or "warning".
-type SiteCopyDiagnostic struct {
-	Severity string `json:"severity"`
-	Code     string `json:"code"`
-	Message  string `json:"message"`
-	Field    string `json:"field"`
-}
-
-// SiteCopySourceField is one field of the source entry. ValueJSON is the value as JSON; HasValue says it is set.
-type SiteCopySourceField struct {
-	Field     SiteCopyField `json:"field"`
-	HasValue  bool          `json:"hasValue"`
-	ValueJSON string        `json:"valueJson"`
-}
-
-// SiteCopyPlan is a review of a copy. The shell passes it back unchanged to create, which checks it against both sites
-// as they are now.
+// SiteCopyPlan is a review of a copy to another site. The shell passes the three revisions back to create, which checks
+// them against both sites as they are then.
 type SiteCopyPlan struct {
-	SourceCollection      string                `json:"sourceCollection"`
-	SourcePath            string                `json:"sourcePath"`
-	SourceRev             string                `json:"sourceRev"`
-	SourceBase            string                `json:"sourceBase"`
-	DestinationCollection string                `json:"destinationCollection"`
-	DestinationRev        string                `json:"destinationRev"`
-	Slug                  string                `json:"slug"`
-	SourceFields          []SiteCopySourceField `json:"sourceFields"`
-	DestinationFields     []SiteCopyField       `json:"destinationFields"`
-	SuggestedMappings     []SiteCopyMapping     `json:"suggestedMappings"`
-	InitialJSON           string                `json:"initialJson"`
-	Diagnostics           []SiteCopyDiagnostic  `json:"diagnostics"`
-	Blocked               bool                  `json:"blocked"`
+	SourceRev      string `json:"sourceRev"`
+	SourceBase     string `json:"sourceBase"`
+	DestinationRev string `json:"destinationRev"`
+	Slug           string `json:"slug"`
+	// Fields are the labels of the fields that come along.
+	Fields  []string `json:"fields"`
+	HasText bool     `json:"hasText"`
+	// Pictures and Files are copied, into Folder; Linked is how many of both stay on the source site.
+	Pictures int    `json:"pictures"`
+	Files    int    `json:"files"`
+	Folder   string `json:"folder"`
+	Linked   int    `json:"linked"`
+	// Links is how many links became full web addresses.
+	Links int `json:"links"`
+	// SiteMarkup says the text has template tags or the like, which go along as they are.
+	SiteMarkup bool           `json:"siteMarkup"`
+	LeftOut    []SiteCopyNote `json:"leftOut"`
+	Blockers   []SiteCopyNote `json:"blockers"`
 }
