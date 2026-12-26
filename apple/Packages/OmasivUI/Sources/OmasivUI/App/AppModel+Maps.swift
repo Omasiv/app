@@ -77,7 +77,7 @@ extension AppModel {
     }
 
     /// Reads what a change to a map changes: the list, and what waits for a sync.
-    private func mapsChanged() async {
+    func mapsChanged() async {
         await readRepository(.library)
         await readMaps()
     }

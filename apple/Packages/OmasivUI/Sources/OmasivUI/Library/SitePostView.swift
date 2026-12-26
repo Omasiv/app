@@ -21,6 +21,8 @@ struct SitePostView: View {
     var startsInFields = false
     /// The single file to open, in place of a collection's post. Its path is `path`.
     var file: SiteFile?
+    /// The idea on a map that a new post starts from (ADR 0251).
+    var idea: IdeaDraft?
 
     @State private var entry: Entry?
     @State private var draft: PostDraft?
@@ -220,6 +222,8 @@ struct SitePostView: View {
                 }
             }
         }
+        // The Library changed, as when an idea became this post.
+        .onChange(of: model.savedRevision) { Task { await readMaps() } }
         // A sync may have brought another version of the post.
         .onChange(of: site.flatMap { model.siteSyncs[$0.id]?.syncedAt }) { Task { await readAfterSync() } }
         .alert(
@@ -291,6 +295,11 @@ struct SitePostView: View {
         if !isSplit { showsPost = true }
     }
 
+    /// The title among a new post's fields; empty when its collection has none.
+    private static func title(inFields json: String) -> String {
+        ((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any])?["title"] as? String ?? ""
+    }
+
     /// The text with the title as its first `#` heading, unless the text already starts with one.
     static func withTitle(_ entry: Entry) -> String {
         let body = entry.body.drop { $0.isNewline || $0 == " " }
@@ -303,12 +312,45 @@ struct SitePostView: View {
             problem = "Its site is no longer on this device."
             return
         }
-        if path.isEmpty {
+        if let idea, let made = model.startedPosts[idea] {
+            await open(site, path: made)
+        } else if path.isEmpty {
             await startNew(site)
         } else {
             await open(site, path: path)
         }
         connectPanel(site)
+        await readMaps()
+        // What the idea is connected to is what the post is written from.
+        if idea != nil, panel?.maps.isEmpty == false { panel?.view = .map }
+    }
+
+    /// What the maps know the post by: its idea until its file is made. Nil for a new post without one.
+    private var mapKey: String? {
+        guard let site, let panel, file == nil else { return nil }
+        if let idea, let made = model.startedPosts[idea] { return MapItem.key(site: site.id, path: made) }
+        return panel.path.isEmpty ? idea?.key : MapItem.key(site: site.id, path: panel.path)
+    }
+
+    /// Reads the maps the post is on.
+    private func readMaps() async {
+        guard let key = mapKey else { return }
+        let maps = await model.maps(showing: key)
+        // The post can have been made while they were read; they are read again once its map has it.
+        if key == mapKey { panel?.maps = maps }
+    }
+
+    /// The post was made from an idea, which becomes the post on its map. The post is saved whether or not that works.
+    private func made(_ idea: IdeaDraft, at path: String, title: String) async {
+        model.startedPosts[idea] = path
+        do {
+            try await model.turn(idea, into: path, title: title)
+        } catch {
+            let why = "The post is saved, but the map wasn't updated. \(AppModel.describe(error))"
+            actionProblem = why
+            // The page may be closed by now; the maps are listed with this.
+            model.savedProblem = why
+        }
     }
 
     /// The post's panel, with the post as it is now: the sidebar on the Mac and the iPad, a sheet on the phone (ADR 0205).
@@ -320,6 +362,7 @@ struct SitePostView: View {
         panel.pictures = pictures
         panel.choices = choices
         panel.entry = entry
+        panel.model = model
         // A post that is no longer edited has no fields to show.
         if panel.view == .fields, draft == nil { panel.view = .outline }
         panel.showFields = {
@@ -456,10 +499,12 @@ struct SitePostView: View {
         let collection = collection
         entry = blank
         draft = PostDraft(
-            entry: blank, fields: fields,
+            entry: blank, fields: fields, startingTitle: idea?.title ?? "",
             create: { slug, fieldsJSON, body in
-                try await client.newEntry(
+                let saved = try await client.newEntry(
                     site, collection: collection, slug: slug, fieldsJSON: fieldsJSON, body: body, author: author)
+                if let idea { await made(idea, at: saved.path, title: Self.title(inFields: fieldsJSON)) }
+                return saved
             },
             save: { path, base, fieldsJSON, deleteJSON, body in
                 try await client.saveEntry(

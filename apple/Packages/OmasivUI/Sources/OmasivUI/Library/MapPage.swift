@@ -8,6 +8,8 @@ private enum MapPageForm: Identifiable {
     case add(at: CGPoint?, origin: String?)
     case edit(MapItem)
     case label(MapLine)
+    /// A post that starts from an idea.
+    case start(MapItem)
 
     var id: String {
         switch self {
@@ -15,6 +17,7 @@ private enum MapPageForm: Identifiable {
         case .add: "add"
         case .edit(let item): item.id
         case .label(let line): line.id
+        case .start(let item): "start " + item.id
         }
     }
 }
@@ -35,6 +38,8 @@ struct MapPage: View {
     @State private var headerHeight: CGFloat = 0
     @State private var deleting: MapToDelete?
     @State private var form: MapPageForm?
+    /// The post to open once the sheet that asked for it has closed.
+    @State private var starting: IdeaDraft?
     /// The item that the next press connects.
     @State private var connecting: String?
     @State private var removing: MapItem?
@@ -75,7 +80,7 @@ struct MapPage: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) { tools }
         }
-        .sheet(item: $form) { form in
+        .sheet(item: $form, onDismiss: openStarted) { form in
             switch form {
             case .scope: MapForm(model: model, session: session)
             case .add(let place, let origin):
@@ -85,6 +90,10 @@ struct MapPage: View {
                 }
             case .edit(let item): MapIdeaForm(model: model, session: session, item: item)
             case .label(let line): MapLabelForm(model: model, session: session, line: line)
+            case .start(let item):
+                StartPostSheet(
+                    model: model, mapID: id, idea: item, mapSites: session.scope?.sites.map(\.site) ?? []
+                ) { starting = $0 }
             }
         }
         .confirmationDialog(
@@ -135,7 +144,7 @@ struct MapPage: View {
                     if origin == nil, let chosen {
                         MapItemCard(
                             item: chosen, site: model.sites.first { $0.id.uuidString == chosen.siteID }?.name,
-                            connections: picture.connections[chosen.id] ?? [],
+                            connections: picture.connections[chosen.id] ?? [], canStart: !model.sites.isEmpty,
                             onSelect: { selected = $0 },
                             onOpen: open, onAct: act, onClose: { selected = nil }
                         )
@@ -164,10 +173,17 @@ struct MapPage: View {
         }
     }
 
+    private func openStarted() {
+        guard let idea = starting else { return }
+        starting = nil
+        onOpen(.draft(idea))
+    }
+
     private func act(_ action: MapItemAction, on item: MapItem) {
         switch action {
         case .connect: connecting = item.id
         case .edit: form = .edit(item)
+        case .start: form = .start(item)
         // An idea is nowhere else. Everything else can be added again.
         case .remove: if item.kind == .plan { removing = item } else { edit { _ in [.remove(item.id)] } }
         case .label(let line): form = .label(line)
@@ -296,7 +312,7 @@ struct MapPage: View {
 
 /// What the user can do with an item and its lines.
 private enum MapItemAction {
-    case connect, edit, remove
+    case connect, edit, remove, start
     case label(MapLine)
     case takeAway(MapLine)
 }
@@ -352,6 +368,8 @@ private struct MapItemCard: View {
     /// The name of the site a post is in.
     let site: String?
     let connections: [MapConnection]
+    /// There is a site for a post to go to.
+    let canStart: Bool
     let onSelect: (String) -> Void
     let onOpen: (MapItem.Target) -> Void
     let onAct: (MapItemAction, MapItem) -> Void
@@ -390,10 +408,7 @@ private struct MapItemCard: View {
             } else {
                 ScrollView { rows }.frame(height: 170)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { buttons }.fixedSize()
-                VStack(alignment: .leading, spacing: 8) { buttons }
-            }
+            WrappingButtons { buttons }
         }
         .padding(16)
         .frame(maxWidth: 400, alignment: .leading)
@@ -407,6 +422,7 @@ private struct MapItemCard: View {
     @ViewBuilder
     private var buttons: some View {
         if let target = item.target { Button("Open") { onOpen(target) }.pillStyle() }
+        if item.kind == .plan, canStart { Button("Start post") { onAct(.start, item) }.pillStyle() }
         Button("Connect") { onAct(.connect, item) }.pillStyle()
         if item.isManual {
             if item.kind == .plan { Button("Edit") { onAct(.edit, item) }.pillStyle() }

@@ -314,6 +314,33 @@ struct PostDraftTests {
         #expect(savedPaths == ["content/posts/cafe-notes.md"] && calls.all[0].base == "r1")
     }
 
+    @Test func aTitleFromAnIdeaAloneMakesNoPost() async throws {
+        var made: [(slug: String, fields: String)] = []
+        let blank = Entry(
+            ref: EntryRef(collection: "posts", path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "", format: "md",
+            source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "", locked: [])
+        func start() -> PostDraft {
+            PostDraft(
+                entry: blank, fields: [FieldDefinition(name: "title", type: "string")], startingTitle: "Owning",
+                create: { slug, fields, _ in
+                    made.append((slug, fields))
+                    return Saved(draft: "d", rev: "r1", changed: true, path: "content/posts/\(slug).md")
+                },
+                save: { _, _, _, _, _ in Saved(draft: "d", rev: "r2", changed: true, path: "") })
+        }
+        let post = start()
+        #expect(post.title == "Owning" && !post.hasUnsaved)
+        await post.flush()
+        try await post.settle()
+        #expect(made.isEmpty && post.isNew)
+        post.text = "Words."
+        await post.flush()
+        #expect(made.map(\.slug) == ["owning"] && made.first?.fields == #"{"title":"Owning"}"# && !post.isNew)
+        // A picture makes the post by itself.
+        _ = try await start().write { _, _ in "" }
+        #expect(made.count == 2)
+    }
+
     @Test func slugsAreMadeAsPressroomMadeThem() {
         #expect(PostDraft.slug("  Hello, World  ") == "hello-world")
         #expect(PostDraft.slug("Ünïcode & more") == "unicode-more")

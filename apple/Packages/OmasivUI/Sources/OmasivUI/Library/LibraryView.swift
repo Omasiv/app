@@ -43,8 +43,10 @@ struct LibraryView: View {
     /// Links, notes, maps or media. The sidebar or the phone's list of them chooses it (ADR 0168).
     @Binding var section: LibrarySection
     @State private var open: LibraryPlace?
-    /// What was opened from a map, over it. Beside a list it takes the map's place instead.
+    /// What was opened from a map, over it. Beside a list it takes the map's place instead, but for a post started from
+    /// an idea.
     @State private var overMap: LibraryPlace?
+    @Environment(\.postSidebar) private var postSidebar
     @State private var deletingMap: MapToDelete?
     @State private var deletingNote: NoteToDelete?
     @State private var words = ""
@@ -142,6 +144,9 @@ struct LibraryView: View {
                 pushed(place, in: $open)
                     .navigationDestination(item: $overMap) { pushed($0, in: $overMap) }
             }
+            .navigationDestination(
+                item: Binding(get: { isSplit ? overMap : nil }, set: { if isSplit { overMap = $0 } })
+            ) { pushed($0, in: $overMap) }
             .onChange(of: open) { overMap = nil }
             .libraryFormSheet(model: model, form: $form) { open = .map($0) }
             .settingsFormSheet(model: model, form: $settingsForm)
@@ -275,6 +280,8 @@ struct LibraryView: View {
 
     private func pushed(_ place: LibraryPlace, in shown: Binding<LibraryPlace?>) -> some View {
         detail(place, in: shown)
+            // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
+            .environment(\.postSidebar, postSidebar)
             .background(Palette.page.ignoresSafeArea())
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -294,12 +301,21 @@ struct LibraryView: View {
             MapPage(
                 model: model, id: id,
                 fillsEdges: isMapBeside,
-                onOpen: { if isSplit { open = $0 } else { overMap = $0 } },
+                onOpen: {
+                    // A post started from an idea opens over the map on every device, so Back is the map (ADR 0251).
+                    if case .draft = $0 { overMap = $0 } else if isSplit { open = $0 } else { overMap = $0 }
+                },
                 onClose: { shown.wrappedValue = nil }
             ).id(place)
         case .picture(let link):
             LibraryPictureView(
                 model: model, link: link, onOpen: { shown.wrappedValue = $0 }, onClose: { shown.wrappedValue = nil }
+            ).id(place)
+        case .draft(let idea):
+            SitePostView(
+                model: model, siteID: idea.siteID.uuidString, path: "", address: "", collection: idea.collection,
+                onOpenPost: { shown.wrappedValue = .post(site: idea.siteID.uuidString, path: $0, address: "") },
+                idea: idea
             ).id(place)
         case .post(let site, let path, let address):
             SitePostView(

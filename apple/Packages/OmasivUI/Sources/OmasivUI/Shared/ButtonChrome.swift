@@ -121,9 +121,11 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
                         .padding(.horizontal, symbol == nil ? (options.count > 4 ? 4 : options.count > 3 ? 8 : 14) : 0)
                         .padding(.vertical, symbol == nil ? Self.verticalPadding : 0)
                         // Icons sit in even, fixed segments, as Craft's switcher does, and the rail hugs them.
+                        .frame(height: symbol == nil ? nil : Self.symbolSegment.height)
                         .frame(
-                            width: symbol == nil ? nil : Self.symbolSegment.width,
-                            height: symbol == nil ? nil : Self.symbolSegment.height)
+                            minWidth: symbol == nil ? nil : Self.leastSymbolWidth,
+                            idealWidth: symbol == nil ? nil : Self.symbolSegment.width,
+                            maxWidth: symbol == nil ? nil : Self.symbolSegment.width)
                         .frame(maxWidth: symbol == nil ? .infinity : nil)
                         .background {
                             if isSelected {
@@ -167,6 +169,15 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
             CGSize(width: 40, height: 24)
         #else
             CGSize(width: 44, height: 44)
+        #endif
+    }
+
+    /// Five icons are wider than a narrow sidebar, so they give up some width there and never their height.
+    private static var leastSymbolWidth: CGFloat {
+        #if os(macOS)
+            28
+        #else
+            34
         #endif
     }
 

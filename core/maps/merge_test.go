@@ -209,7 +209,7 @@ func TestMergeDismissedVanishedEdgeGone(t *testing.T) {
 
 func TestMergeMissingNodeKeepsLastTitle(t *testing.T) {
 	gone := EntryKey("s", "gone.md")
-	m := MapFile{Nodes: []Node{
+	m := MapFile{Scope: Scope{Sites: []SiteScope{{SiteID: "s"}}}, Nodes: []Node{
 		{Key: gone, Type: Entry, Title: "Old title"},
 		{Key: TagKey("go"), Type: Tag, Title: "go"},
 	}}

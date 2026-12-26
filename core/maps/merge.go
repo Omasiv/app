@@ -70,7 +70,7 @@ func Merge(m MapFile, d Discovered, l Layout, live Titles) Graph {
 		if present {
 			n.Title = title
 		}
-		n.Missing = !present && (n.Type == Entry || n.Type == Note || n.Type == Saved)
+		n.Missing = !present && (n.Type == Note || n.Type == Saved || n.Type == Entry && readsEntry(m.Scope, key))
 		if p, ok := l.Positions[key]; ok {
 			x, y := p.X, p.Y
 			n.X, n.Y = &x, &y
@@ -112,6 +112,18 @@ func Merge(m MapFile, d Discovered, l Layout, live Titles) Graph {
 		func(i, j int) bool { return g.Excluded[i].ID() < g.Excluded[j].ID() },
 	)
 	return g
+}
+
+// readsEntry reports whether the map reads every entry of the site that key names. An entry of another site, or of one the
+// map reads only some collections of, is not known to be gone when discovery does not have it.
+func readsEntry(scope Scope, key string) bool {
+	id, _, _ := strings.Cut(strings.TrimPrefix(key, "entry:"), ":")
+	for _, s := range scope.Sites {
+		if s.SiteID == id {
+			return len(s.Collections) == 0
+		}
+	}
+	return false
 }
 
 // VanishedAnnotated returns the IDs of annotated edges that discovery no

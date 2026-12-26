@@ -12,6 +12,8 @@ enum LibraryPlace: Hashable {
     case picture(String)
     /// A post of one of the user's sites, by the site's id and the post's path, as a map knows it (ADR 0172).
     case post(site: String, path: String, address: String)
+    /// A new post that starts from an idea on a map (ADR 0251).
+    case draft(IdeaDraft)
 
     /// The addresses that a note's links to other files in the Library get. Nothing outside the app opens them.
     static let root = URL(string: "omasiv-library:///")!
@@ -39,6 +41,8 @@ enum LibraryPlace: Hashable {
 struct NotePreview: View {
     let note: NoteContent
     let isScratchpad: Bool
+    /// The page its relative links start from, when that is not the Library.
+    var page: URL?
     let reading: ReadingStyle
     let onOpen: (LibraryPlace) -> Void
     var pictures = CopyPictures.shared
@@ -66,7 +70,7 @@ struct NotePreview: View {
             .frame(maxWidth: .infinity)
         }
         .task(id: note.body) {
-            let (body, base) = (note.body, LibraryPlace.base(isScratchpad: isScratchpad))
+            let (body, base) = (note.body, page ?? LibraryPlace.base(isScratchpad: isScratchpad))
             let found = await Task.detached { SavedCopy.segments(Self.page(body), page: base) }.value
             if !Task.isCancelled { segments = found }
         }

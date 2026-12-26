@@ -46,7 +46,7 @@ public final class MenuBoard {
             case .open(.note): .notes
             case .open(.map): .maps
             case .open(.picture): .media
-            case .open(.post): nil
+            case .open(.post), .open(.draft): nil
             }
         }
     }

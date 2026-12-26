@@ -55,6 +55,23 @@ struct PostPanelViewsTests {
         #expect(post.views() == [.outline, .checklist, .links])
         #expect(post.views(inSheet: true) == [.outline, .checklist, .links, .fields])
         #expect(!panel(fields: []).views(inSheet: true).contains(.fields))
+        // Map is there only while the post is on one (ADR 0251).
+        let graph = MapGraph(
+            nodes: [
+                MapGraphNode(
+                    key: "entry:s:a.md", type: "Entry", title: "A", note: "", color: "", url: "", missing: false,
+                    manual: false, hasPosition: true, x: 0, y: 0)
+            ], edges: [], excluded: [], view: MapCanvas(x: 0, y: 0, zoom: 1), truncated: false, warnings: [])
+        let map = MapView(
+            id: "m1", title: "", purpose: "", revision: "r", created: "", updated: "",
+            scope: MapScope(notes: false, saved: false, sites: [], tags: [], seeds: []), exclusions: [], dismissed: [],
+            annotations: [], graph: graph, diagnostics: [])
+        #expect(PostMap(map, showing: "entry:s:b.md") == nil)
+        post.maps = [PostMap(map, showing: "entry:s:a.md")].compactMap { $0 }
+        #expect(post.views(inSheet: true) == [.outline, .checklist, .links, .map, .fields])
+        post.view = .map
+        post.maps = []
+        #expect(post.view == .outline)
         // A post that is only read has no draft to edit.
         post.draft = nil
         #expect(!post.views(inSheet: true).contains(.fields))

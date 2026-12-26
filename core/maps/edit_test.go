@@ -321,3 +321,87 @@ func TestRenderPutsNodesWhereTheScreenShowsThem(t *testing.T) {
 		t.Fatal("the drawing is not the arranged map")
 	}
 }
+
+func TestEditDraftPlanTurnsAnIdeaIntoItsEntry(t *testing.T) {
+	tg, view := libraryWithMap(t)
+	idea := planNode("Sauna")
+	idea.Note = "Ask about the stove"
+	view = editAt(t, tg, view, Op{Name: "addNode", Node: idea, Place: &Position{X: 7, Y: 8}}, Op{Name: "addNode", Node: planNode("B")})
+	var a, b string
+	for _, n := range view.Graph.Nodes {
+		switch n.Title {
+		case "Sauna":
+			a = n.Key
+		case "B":
+			b = n.Key
+		}
+	}
+	view = editAt(t, tg, view, Op{Name: "addEdge", Edge: &Edge{From: a, To: b, Kind: KindManual, Label: "after"}})
+	entry := EntryKey("s1", "posts/sauna.md")
+	view = editAt(t, tg, view, Op{Name: "draftPlan", Key: a, NewKey: entry, Text: "Building a sauna"})
+	found := false
+	for _, n := range view.Graph.Nodes {
+		if n.Key == a {
+			t.Fatal("the idea is still on the map")
+		}
+		if n.Key != entry {
+			continue
+		}
+		found = true
+		if n.Type != Entry || n.Title != "Building a sauna" || n.Note != "Ask about the stove" || n.X == nil || *n.X != 7 || *n.Y != 8 {
+			t.Fatalf("the entry is %+v", n)
+		}
+		if n.Missing {
+			t.Fatal("an entry of a site the map does not read is not known to be missing")
+		}
+	}
+	if !found {
+		t.Fatal("the entry is not on the map")
+	}
+	kept := false
+	for _, e := range view.Graph.Edges {
+		kept = kept || e.From == entry && e.To == b && e.Label == "after"
+	}
+	if !kept {
+		t.Fatalf("the line did not follow: %+v", view.Graph.Edges)
+	}
+
+	for name, op := range map[string]Op{
+		"not an idea":      {Name: "draftPlan", Key: entry, NewKey: EntryKey("s1", "posts/x.md")},
+		"not to an entry":  {Name: "draftPlan", Key: b, NewKey: NoteKey("n")},
+		"an idea gone":     {Name: "draftPlan", Key: PlanKey("gone"), NewKey: EntryKey("s1", "posts/x.md")},
+		"an entry there":   {Name: "draftPlan", Key: b, NewKey: entry},
+		"without an entry": {Name: "draftPlan", Key: b},
+	} {
+		if _, err := Edit(context.Background(), tg, view.ID, view.Revision, []Op{op}, storeAt); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	view = editAt(t, tg, view, Op{Name: "draftPlan", Key: b, NewKey: EntryKey("s1", "posts/b.md")})
+	for _, n := range view.Graph.Nodes {
+		if n.Key == EntryKey("s1", "posts/b.md") && n.Title != "B" {
+			t.Fatalf("without a new title the idea's is kept, got %q", n.Title)
+		}
+	}
+}
+
+func TestMergeKnowsAnEntryIsMissingOnlyWhereItLooked(t *testing.T) {
+	key := EntryKey("s1", "posts/a.md")
+	for name, c := range map[string]struct {
+		sites []SiteScope
+		live  Titles
+		want  bool
+	}{
+		"site not read":     {nil, nil, false},
+		"another site read": {[]SiteScope{{SiteID: "s2"}}, nil, false},
+		"some collections":  {[]SiteScope{{SiteID: "s1", Collections: []string{"notes"}}}, nil, false},
+		"whole site, gone":  {[]SiteScope{{SiteID: "s1"}}, nil, true},
+		"whole site, there": {[]SiteScope{{SiteID: "s1"}}, Titles{key: "A"}, false},
+	} {
+		m := MapFile{Scope: Scope{Sites: c.sites}, Nodes: []Node{{Key: key, Type: Entry, Title: "A"}}}
+		g := Merge(m, Discovered{}, Layout{}, c.live)
+		if len(g.Nodes) != 1 || g.Nodes[0].Missing != c.want {
+			t.Errorf("%s: %+v", name, g.Nodes)
+		}
+	}
+}

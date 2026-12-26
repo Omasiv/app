@@ -53,6 +53,16 @@ final class MapSession {
         }
     }
 
+    /// Reads the map as it is, without finding its items again.
+    func open() async throws {
+        var failure: (any Error)?
+        _ = await inTurn {
+            do { self.show(try await self.keeper.map(self.id)) } catch { failure = error }
+            return false
+        }
+        if let failure { throw failure }
+    }
+
     /// Shows an item somewhere else. `saveMoves` saves it.
     func move(_ key: String, to point: CGPoint) {
         if picture?.nodes[key] != nil { moved[key] = point }

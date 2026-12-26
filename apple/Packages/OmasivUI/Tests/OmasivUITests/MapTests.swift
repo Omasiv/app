@@ -110,6 +110,9 @@ actor FakeMaps: MapKeeper {
                         key, op.node.title, type: op.node.type, at: CGPoint(x: op.x, y: op.y), saved: op.hasPlace,
                         url: op.node.url, manual: true))
             }
+            if op.name == "draftPlan" {
+                nodes = nodes.map { $0.key == op.key ? node(op.newKey, op.text, type: "Entry") : $0 }
+            }
             if op.name == "addEdge" { edges.append(edge(op.edge.from, op.edge.to, kind: "manual", reason: "")) }
         }
         let next = view(nodes, edges, revision: "e\(count)")
@@ -323,6 +326,40 @@ struct MapSessionTests {
         let model = await Device(repositories: keeper, notes: FakeNotes(), maps: fake).launch()
         await model.readLibrary()
         return model
+    }
+
+    @Test func anIdeaBecomesThePostMadeFromIt() async throws {
+        let site = UUID()
+        let model = await launch(
+            view(
+                [node("plan:1", "Owning", type: "Plan", saved: true), node("note:a", "Why", saved: true)],
+                [edge("plan:1", "note:a", kind: "manual", reason: "", label: "because")]))
+        let before = await model.maps(showing: "plan:1")
+        #expect(before.map(\.title) == ["Trip"])
+        #expect(before.first?.items.map(\.title) == ["Why"])
+        #expect(before.first?.items.first?.target == .place(.note("a")))
+        let idea = IdeaDraft(mapID: "m1", key: "plan:1", title: "Owning", siteID: site, collection: "posts")
+        let revision = model.savedRevision
+        try await model.turn(idea, into: "posts/owning.md", title: " Owning it ")
+        let op = try #require(await fake.edits.last?.last)
+        #expect(op.name == "draftPlan" && op.key == "plan:1" && op.text == "Owning it")
+        #expect(op.newKey == "entry:\(site.uuidString):posts/owning.md")
+        #expect(model.savedRevision > revision, "an open map and the post read it again")
+        #expect(await model.maps(showing: op.newKey).count == 1)
+        #expect(await model.maps(showing: "plan:1").isEmpty)
+        // The idea is gone: said, and nothing is written.
+        let count = await fake.edits.count
+        await #expect(throws: OmasivError.self) { try await model.turn(idea, into: "posts/b.md", title: "") }
+        #expect(await fake.edits.count == count)
+    }
+
+    @Test func whatAMapShowsIsReadAsAPage() async throws {
+        let notes = FakeNotes()
+        let note = try await notes.createNote(title: "Why", body: "Because.", tags: [])
+        let model = await Device(repositories: keeper, notes: notes, maps: fake).launch()
+        #expect(try await model.page(of: .note(note.id)) == MapItemPage(text: "# Why\n\nBecause."))
+        // A post whose site is not on this device.
+        await #expect(throws: OmasivError.self) { try await model.page(of: .post(site: "x", path: "a", address: "")) }
     }
 
     @Test func theFirstDragSavesWhereEverythingShows() async {

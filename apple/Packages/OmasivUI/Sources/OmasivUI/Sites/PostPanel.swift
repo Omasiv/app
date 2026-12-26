@@ -11,6 +11,8 @@ final class PostPanel {
         case outline = "Outline"
         case checklist = "Checklist"
         case links = "Links"
+        /// Only for a post that is on a map, or starts from an idea on one (ADR 0251).
+        case map = "Map"
         case posted = "Posted"
         /// In the phone's sheet only (ADR 0215); the Mac and the iPad have the inspector.
         case fields = "Fields"
@@ -21,6 +23,7 @@ final class PostPanel {
             case .outline: "list.bullet.indent"
             case .checklist: "checklist"
             case .links: "link"
+            case .map: LibrarySection.maps.symbol
             case .posted: "paperplane"
             case .fields: "slider.horizontal.3"
             }
@@ -37,6 +40,12 @@ final class PostPanel {
     /// The post when it is read-only, or waiting on a delete: shown, not edited.
     var entry: Entry?
     var view = View.outline
+    /// The maps the post is on, with what it is connected to there.
+    var maps: [PostMap] = [] {
+        didSet { if view == .map, maps.isEmpty { view = .outline } }
+    }
+    /// Reads what an item on a map shows.
+    var model: AppModel?
     private(set) var links: EntryLinks?
     private(set) var issues: [ValidationIssue]?
     /// Opens the fields, for a checklist item about the fields.
@@ -73,6 +82,7 @@ final class PostPanel {
     func views(inSheet: Bool = false) -> [View] {
         // The checklist, the links and the posts are read for a collection's posts.
         var views: [View] = isFile ? [.outline] : [.outline, .checklist, .links]
+        if !maps.isEmpty { views.append(.map) }
         if crossPosts?.isEmpty == false || standardSite?.on == true { views.append(.posted) }
         if inSheet, draft?.fields.isEmpty == false { views.append(.fields) }
         return views

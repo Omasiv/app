@@ -8,13 +8,14 @@ extension MapOp {
     private static let noEdge = MapEdge(from: "", to: "", kind: "", reason: "", label: "")
 
     private static func op(
-        _ name: String, node: MapNodeRow? = nil, edge: MapEdge? = nil, key: String = "", text: String = "",
+        _ name: String, node: MapNodeRow? = nil, edge: MapEdge? = nil, key: String = "", newKey: String = "",
+        text: String = "",
         at place: CGPoint? = nil
     ) -> MapOp {
         MapOp(
             name: name, hasNode: node != nil, node: node ?? noNode, hasEdge: edge != nil, edge: edge ?? noEdge,
             key: key,
-            newKey: "", text: text, hasPlace: place != nil, x: Double(place?.x.rounded() ?? 0),
+            newKey: newKey, text: text, hasPlace: place != nil, x: Double(place?.x.rounded() ?? 0),
             y: Double(place?.y.rounded() ?? 0))
     }
 
@@ -22,6 +23,10 @@ extension MapOp {
     static func add(_ node: MapNodeRow, at place: CGPoint?) -> MapOp { op("addNode", node: node, at: place) }
     static func update(_ node: MapNodeRow) -> MapOp { op("updateNode", node: node, key: node.key) }
     static func remove(_ key: String) -> MapOp { op("removeNode", key: key) }
+    /// An idea becomes the post that was made from it.
+    static func draft(_ idea: String, as post: String, title: String) -> MapOp {
+        op("draftPlan", key: idea, newKey: post, text: title.trimmed)
+    }
     static func connect(_ from: String, _ to: String) -> MapOp {
         op("addEdge", edge: MapEdge(from: from, to: to, kind: "manual", reason: "", label: ""))
     }

@@ -79,6 +79,9 @@ public final class AppModel {
     @ObservationIgnored var hasReadDrafts = false
     /// The maps in the Library, newest first (ADR 0141). Nil until they have been read.
     var maps: [MapSummary]?
+    /// The posts made from ideas since the app started, by where they were started from: a page that is built again, as
+    /// when the Duo is opened, opens the post and does not start another (ADR 0251).
+    @ObservationIgnored var startedPosts: [IdeaDraft: String] = [:]
     /// The folders among the maps that are not maps.
     var mapProblems: [MapDiagnostic] = []
     /// Goes up whenever the saved links were read, so that an open one is read again.

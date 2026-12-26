@@ -12,6 +12,9 @@ struct PostSidebar: View {
 
     /// A row's fill in the sheet; the sidebar's rows keep the system's.
     private var rowFill: Color? { isSheet ? Palette.sunk : nil }
+    /// The item of a map being read, over the post.
+    @State private var reading: MapItemToRead?
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -30,6 +33,7 @@ struct PostSidebar: View {
                 case .outline: outline
                 case .checklist: checklist
                 case .links: links
+                case .map: map
                 case .posted: posted
                 case .fields: if let draft = panel.draft { PostFieldsView(draft: draft, pictures: panel.pictures, choices: panel.choices) }
                 }
@@ -37,6 +41,9 @@ struct PostSidebar: View {
             .modifier(SheetLists(isOn: isSheet))
         }
         .background(Palette.page.opacity(isSheet ? 1 : 0.001))
+        .sheet(item: $reading) { item in
+            if let model = panel.model { MapItemSheet(model: model, item: item) }
+        }
     }
 
     private var header: some View {
@@ -212,6 +219,34 @@ struct PostSidebar: View {
         }
     }
 
+    // MARK: Map (ADR 0251)
+
+    /// What the post is connected to on each map it is on: the map's name, the post's note there, and the items.
+    private var map: some View {
+        List {
+            ForEach(panel.maps) { map in
+                Section(map.title) {
+                    if !map.note.isEmpty { Text(map.note).foregroundStyle(Palette.text) }
+                    if map.items.isEmpty { empty("No connections") }
+                    ForEach(map.items) { item in
+                        Button {
+                            switch item.target {
+                            case .place(let place)?: reading = MapItemToRead(place: place, kind: item.mark)
+                            case .web(let url)?: openURL(url)
+                            case nil: break
+                            }
+                        } label: {
+                            PickerRow(title: item.title, detail: item.why, mark: item.mark)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(item.target == nil)
+                    }
+                }
+                .listRowBackground(rowFill)
+            }
+        }
+    }
+
     // MARK: Posted (ADR 0200)
 
     private var posted: some View {
@@ -252,6 +287,46 @@ struct PostSidebar: View {
 
     private func empty(_ text: String) -> some View {
         Text(text).font(.footnote).foregroundStyle(Palette.muted)
+    }
+}
+
+/// An item of a map to read over the post.
+private struct MapItemToRead: Identifiable {
+    let place: LibraryPlace
+    /// "Note", "Saved link" or "Post".
+    let kind: String
+    var id: LibraryPlace { place }
+}
+
+/// A note, a saved link or a post from a map, to read while writing. It is not changed here.
+private struct MapItemSheet: View {
+    let model: AppModel
+    let item: MapItemToRead
+    @State private var page: MapItemPage?
+    @State private var problem: String?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Group {
+            if let page {
+                NotePreview(
+                    note: NoteContent(body: page.text), isScratchpad: false, page: page.page,
+                    reading: model.appearance.reading, onOpen: { _ in }, pictures: model.notePictures)
+            } else if let problem {
+                ContentUnavailableView(
+                    "This can't be shown", systemImage: "exclamationmark.triangle", description: Text(problem))
+            } else {
+                ProgressView()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #if os(macOS)
+            .frame(height: 460)
+        #endif
+        .formSheet(title: item.kind, closeTitle: "Done", onClose: { dismiss() })
+        .task {
+            do { page = try await model.page(of: item.place) } catch { problem = AppModel.describe(error) }
+        }
     }
 }
 

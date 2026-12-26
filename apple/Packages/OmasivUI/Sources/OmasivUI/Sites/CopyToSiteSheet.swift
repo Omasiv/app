@@ -122,14 +122,7 @@ struct CopyToSiteSheet: View {
         Form {
             Group {
                 Section {
-                    Picker("Site", selection: $other) {
-                        ForEach(others) { Text($0.name).tag($0.id) }
-                    }
-                    if !collections.isEmpty {
-                        Picker("Collection", selection: $target) {
-                            ForEach(collections, id: \.name) { Text($0.label.isEmpty ? $0.name : $0.label).tag($0.name) }
-                        }
-                    }
+                    SiteCollectionPickers(sites: others, site: $other, collections: collections, collection: $target)
                     TextField("Name", text: $name)
                         .autocorrectionDisabled()
                         #if os(iOS)

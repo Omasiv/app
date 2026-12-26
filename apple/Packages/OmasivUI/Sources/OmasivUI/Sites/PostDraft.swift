@@ -191,8 +191,10 @@ final class PostDraft {
     ///   - save: saves a change to the post's file.
     ///   - create: makes a new post's file on its first save; nil for a post that has one (ADR 0184).
     ///   - needsSlug: whether the collection names a new post's file from its slug.
+    ///   - startingTitle: a new post's title before anything is typed. It alone does not make the post.
     init(
         entry: Entry, fields: [FieldDefinition], file: SiteFile? = nil, needsSlug: Bool = true,
+        startingTitle: String = "",
         create: ((_ slug: String, _ fieldsJSON: String, _ body: String) async throws -> Saved)? = nil,
         save: @escaping (_ path: String, _ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
     ) {
@@ -206,7 +208,8 @@ final class PostDraft {
         let values =
             (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
         self.values = values
-        let title = file?.isData != true && fields.contains { $0.name == "title" } ? (values["title"] as? String ?? "") : nil
+        let title = file?.isData != true && fields.contains { $0.name == "title" }
+            ? (values["title"] as? String ?? startingTitle) : nil
         self.title = title
         text = entry.body
         savedTitle = title
@@ -315,7 +318,8 @@ final class PostDraft {
     func write(_ run: (_ path: String, _ base: String) async throws -> String) async throws {
         pending?.cancel()
         while isSaving || isHeld { try await Task.sleep(for: .milliseconds(40)) }
-        await saveNow()
+        // A new post is made to put it in, also when nothing is typed yet.
+        await saveNow(making: true)
         if case .refused(let why) = state { throw OmasivError(code: "invalid", message: why) }
         guard !isNew, !path.isEmpty else {
             throw OmasivError(code: "invalid", message: "Give the post a title first, so it is saved, then add the picture.")
@@ -332,11 +336,15 @@ final class PostDraft {
     }
 
     /// Sends what changed since the last save. Changes made while it runs wait for the next one.
-    private func saveNow() async {
+    /// - Parameter making: makes a new post in which nothing is typed. Leaving the page, or a sync, does not.
+    private func saveNow(making: Bool = false) async {
         if case .refused = state { return }
         if isHeld { return }
         if isSaving { return schedule() }
-        if isNew { return await createNow() }
+        if isNew {
+            if making || hasUnsaved { await createNow() }
+            return
+        }
         var fields = changed
         if let title, title != savedTitle { fields["title"] = title }
         let newBody = text != savedBody ? text : nil

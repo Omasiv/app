@@ -16,11 +16,11 @@ import (
 )
 
 // Op is one author edit to a map (ADR 0061). Name says which change; each op reads only the fields it needs: Node for
-// addNode and updateNode, Edge for the edge ops, Key for removeNode and updateNode, Key and NewKey for relinkNode, and Text
-// for annotateEdge. Place is where addNode and placeNode put the node (ADR 0145).
+// addNode and updateNode, Edge for the edge ops, Key for removeNode and updateNode, Key and NewKey for relinkNode and draftPlan,
+// and Text for annotateEdge and draftPlan. Place is where addNode and placeNode put the node (ADR 0145).
 //
 // Names: addNode, removeNode, updateNode, addEdge, removeEdge, excludeEdge, restoreEdge, annotateEdge, dismissEdge,
-// relinkNode, placeNode.
+// relinkNode, draftPlan, placeNode.
 type Op struct {
 	Name   string
 	Node   *Node
@@ -328,6 +328,26 @@ func (st *mapEdit) relinkNode(key, newKey string) error {
 	return st.rekeyNode(key, newKey)
 }
 
+// draftPlan turns a planned node into the entry that was just made from it. The node keeps its note, edges, annotations and
+// place; title, when set, becomes its title.
+func (st *mapEdit) draftPlan(key, newKey, title string) error {
+	if typ, ok := TypeOf(key); !ok || typ != Plan {
+		return invalidOp("draftPlan needs a planned node, got %q", key)
+	}
+	if typ, ok := TypeOf(newKey); !ok || typ != Entry {
+		return invalidOp("draftPlan needs an entry to turn it into, got %q", newKey)
+	}
+	if err := st.rekeyNode(key, newKey); err != nil {
+		return err
+	}
+	i := st.manualNodeIndex(newKey)
+	st.m.Nodes[i].Type = Entry
+	if title != "" {
+		st.m.Nodes[i].Title = title
+	}
+	return nil
+}
+
 // rekeyNode moves manual node key to newKey and every reference to it. The callers have checked the keys; this checks only
 // what the move itself needs.
 func (st *mapEdit) rekeyNode(key, newKey string) error {
@@ -466,6 +486,8 @@ func (st *mapEdit) apply(op Op) error {
 		return st.dismissEdge(op.Edge)
 	case "relinkNode":
 		return st.relinkNode(op.Key, op.NewKey)
+	case "draftPlan":
+		return st.draftPlan(op.Key, op.NewKey, op.Text)
 	}
 	return invalidOp("unknown op %q", op.Name)
 }
