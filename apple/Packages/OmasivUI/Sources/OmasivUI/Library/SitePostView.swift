@@ -447,9 +447,11 @@ struct SitePostView: View {
             let author = author(of: site)
             let client = model.client
             var url = ""
+            let storage = await model.storageIdentities(for: try await client.mediaSettings(site).media)
             try await draft.write { path, base in
                 let added = try await client.addPicture(
-                    site, collection: entry.ref.collection, path: path, base: base, data: data, name: name, author: author)
+                    site, storage: storage, collection: entry.ref.collection, path: path, base: base, data: data, name: name,
+                    author: author)
                 url = added.ref.url
                 return added.rev
             }

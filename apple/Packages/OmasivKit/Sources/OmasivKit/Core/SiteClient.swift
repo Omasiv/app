@@ -978,18 +978,22 @@ public actor SiteClient {
     /// Adds a picture to a post, in the post's draft with the post (ADR 0189). `name` is the file's own name; the core
     /// makes it free in the site's media folder. The reply's `rev` is the post's new base. The bytes go through a file in
     /// the app's upload folder, which the core reads only from inside, and which is removed afterwards.
+    ///
+    /// A site whose first media target is a bucket gets the picture there at once, with the keys in `storage`; the post's
+    /// draft is not touched, and `rev` is empty.
     public func addPicture(
-        _ site: Site, collection: String, path: String, base: String, data: Data, name: String,
+        _ site: Site, storage: [MediaS3Identity], collection: String, path: String, base: String, data: Data, name: String,
         author: (name: String, email: String)
     ) async throws -> MediaAdded {
+        let identities = try Self.json(storage)
         let (uploads, file) = try Self.uploadFile(data, name: name)
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         return try await onSite(site) { dir, user, token in
             try CoreReply.value(
                 MediaAdded.self,
                 from: BridgeMediaAddToEntry(
-                    dir, site.branch, site.prefix, user, token, "", uploads.path, file.path, "", collection, path, base,
-                    false, author.name, author.email))
+                    dir, site.branch, site.prefix, user, token, identities, uploads.path, file.path, "", collection, path,
+                    base, false, author.name, author.email))
         }
     }
 

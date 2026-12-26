@@ -1,11 +1,14 @@
 package bridge
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
+	"testing/fstest"
 
+	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/wire"
 )
 
@@ -96,5 +99,37 @@ func TestMediaAddToEntryRefusesAFileOutsideTheUploadFolder(t *testing.T) {
 	mustValue(t, Drafts(dir, "main", "omasiv", "", ""), &drafts)
 	if len(drafts) != 0 {
 		t.Fatalf("a refused upload made a draft: %+v", drafts)
+	}
+}
+
+func TestMediaAddToEntryPutsAPictureInTheSitesBucket(t *testing.T) {
+	ts, seen := storageServer(t, 200, "")
+	dir := cloneFor(t, readSite(t, testgit.New(t), fstest.MapFS{
+		"omasiv.yml": {Data: []byte("version: 1\nmedia:\n  - name: cdn\n    storage: s3\n    s3:\n      bucket: photos\n" +
+			"      publicUrl: https://cdn.example.com\n      prefix: blog\n      endpoint: " + ts.URL + "\n" +
+			"collections:\n  - name: posts\n    path: content/posts\n    filename: \"{slug}.md\"\n    url: /blog/{slug}/\n" +
+			"    fields:\n      - {name: title, type: string}\n")},
+		"content/posts/hello.md": {Data: []byte("---\ntitle: Hello\n---\nText.\n")},
+	}))
+	root, file := uploadFolder(t)
+	add := func(identities string) *Reply {
+		return MediaAddToEntry(dir, "main", "omasiv", "", "", identities, root, file, "", "posts",
+			"content/posts/hello.md", openedBase(t, dir), false, writeName, writeEmail)
+	}
+	if r := add("[]"); r.Code != wire.CodeNoStorage {
+		t.Fatalf("without the bucket's keys: code = %q (%s), want %q", r.Code, r.Message, wire.CodeNoStorage)
+	}
+	var added wire.MediaAdded
+	mustValue(t, add(encode([]wire.MediaS3Identity{{
+		Target: "cdn", Endpoint: ts.URL, Region: "auto", AccessKey: storageKey, Secret: storageSecret,
+	}})), &added)
+	if added.Ref.URL != "https://cdn.example.com/blog/holiday-photo.jpg" || added.Ref.Key != "blog/holiday-photo.jpg" {
+		t.Fatalf("ref = %+v", added.Ref)
+	}
+	if added.Draft != "" || added.Rev != "" {
+		t.Fatalf("added = %+v; an object in storage is in no draft", added)
+	}
+	if len(*seen) != 1 || (*seen)[0].Method != http.MethodPut {
+		t.Fatalf("%d requests; want the one that stores the picture", len(*seen))
 	}
 }
