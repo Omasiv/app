@@ -451,7 +451,7 @@ struct SiteSEOSettings: View {
                 Button {
                     Task { await setUp() }
                 } label: {
-                    Text(busy ? "Publishing…" : "Set Up").padding(.horizontal, 8)
+                    BarActionLabel(title: "Set Up", symbol: "wand.and.stars", running: busy ? "Publishing…" : nil)
                 }
                 .prominentActionStyle()
                 .help("Add what the app can for sharing and SEO, and publish it")
