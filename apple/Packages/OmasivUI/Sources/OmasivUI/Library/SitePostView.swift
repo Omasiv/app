@@ -56,9 +56,13 @@ struct SitePostView: View {
         ZStack {
             if let draft {
                 VStack(alignment: .leading, spacing: 0) {
-                    if draft.title != nil {
-                        titleField(draft).opacity(isFocusing ? 0.32 : 1).animation(.easeOut(duration: 0.2), value: isFocusing)
+                    Group {
+                        if draft.title != nil { titleField(draft) }
+                        // Under the title, as a note's details are.
+                        if !isSplit { phoneState(draft) }
                     }
+                    .opacity(isFocusing ? 0.32 : 1)
+                    .animation(.easeOut(duration: 0.2), value: isFocusing)
                     MarkdownEditor(
                         text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
                         theme: theme, controller: editor,
@@ -68,15 +72,11 @@ struct SitePostView: View {
                             : [EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true }],
                         // Clear of the soft edge's fade, so the first line is read in full.
                         inset: isSplit ? SoftEdges.fade : 8)
-                    .modifier(SoftEdges())
+                    .modifier(SoftEdges(isOn: isSplit))
                 }
-                // The phone has the fields in the post's sheet.
-                .inspector(isPresented: Binding(get: { isSplit && showsFields }, set: { showsFields = $0 })) {
-                    PostFieldsView(draft: draft).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) { status(draft) }
-                .onChange(of: draft.savedAt) { Task { await panel?.refresh(client: model.client) } }
                 .background(Palette.page.ignoresSafeArea())
+                .modifier(SplitChrome(isOn: isSplit, showsFields: $showsFields, draft: draft) { status(draft) })
+                .onChange(of: draft.savedAt) { Task { await panel?.refresh(client: model.client) } }
                 .onDisappear { Task { await draft.flush() } }
                 // Leaving the app saves what is waiting, so nothing typed is lost if it is closed.
                 .onChange(of: scenePhase) { _, phase in
@@ -93,7 +93,7 @@ struct SitePostView: View {
                 NotePreview(
                     note: NoteContent(body: Self.withTitle(entry)), isScratchpad: false,
                     reading: model.appearance.reading, onOpen: { _ in })
-                .modifier(SoftEdges())
+                .modifier(SoftEdges(isOn: isSplit))
                 }
             } else if let problem {
                 ContentUnavailableView(
@@ -102,6 +102,7 @@ struct SitePostView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .background(Palette.page.ignoresSafeArea())
         // The post's own heading is the title; the bar shows none, so it is not said twice.
         .navigationTitle("")
         #if os(macOS)
@@ -318,11 +319,22 @@ struct SitePostView: View {
 
     private var theme: EditorTheme { .app(model.appearance, size: typeSize) }
 
-    /// The words and reading time, and whether the edits are in the draft yet, at the foot of the page, as Pressroom's
-    /// foot had them.
+    /// Whether the edits are in the draft yet, on the phone: where a note has its date and tags.
+    private func phoneState(_ draft: PostDraft) -> some View {
+        saveState(draft)
+            .font(.subheadline)
+            .foregroundStyle(Palette.muted)
+            .padding(.top, 4)
+            .padding(.horizontal, MarkdownEditor.sideMargin)
+            .frame(maxWidth: theme.column + 2 * MarkdownEditor.sideMargin, alignment: .leading)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// The words and reading time, and whether the edits are in the draft yet, at the foot of the page on the Mac and the
+    /// iPad, as Pressroom's foot had them.
     private func status(_ draft: PostDraft) -> some View {
         HStack {
-            if isSplit { Text(PostOutline.stats(draft.text)) }
+            Text(PostOutline.stats(draft.text))
             if isFocusing { Text("· Focus mode") }
             Spacer()
             saveState(draft)
@@ -416,7 +428,7 @@ struct SitePostView: View {
             Button {
                 startPublish()
             } label: {
-                Text("Publish").padding(.horizontal, 8)
+                mainLabel("Publish", symbol: "arrow.up")
             }
             .prominentActionStyle()
             .disabled(!enabled || isWorking)
@@ -426,11 +438,21 @@ struct SitePostView: View {
             Button(role: .destructive) {
                 asking = .publish
             } label: {
-                Text("Publish Deletion").padding(.horizontal, 8)
+                mainLabel("Publish Deletion", symbol: "trash")
             }
             .prominentActionStyle()
             .tint(Palette.red)
             .disabled(isWorking)
+        }
+    }
+
+    /// The Duo's rail takes symbols only: a button in words is put above it, away from the others.
+    @ViewBuilder
+    private func mainLabel(_ title: String, symbol: String) -> some View {
+        if [.duoCover, .duoBook, .duoFull].contains(layoutTarget) {
+            Label(title, systemImage: symbol).labelStyle(.iconOnly)
+        } else {
+            Text(title).padding(.horizontal, 8)
         }
     }
 
@@ -662,15 +684,42 @@ private struct PostPictureChooser: ViewModifier {
 private struct SoftEdges: ViewModifier {
     static let fade: CGFloat = 36
     private var fade: CGFloat { Self.fade }
+    /// Off on the phone, where the text runs to its edges as a note's does.
+    let isOn: Bool
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.mask {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
-                Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: fade)
-            }
-            .ignoresSafeArea()
+        if isOn { content.mask { edges } } else { content }
+    }
+
+    private var edges: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: fade)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// What the Mac and the iPad have round the text: the fields inspector, and a foot. The phone has neither: its fields are in
+/// the post's sheet, and the inspector there covers the page's colour with the system's.
+private struct SplitChrome<Foot: View>: ViewModifier {
+    let isOn: Bool
+    @Binding var showsFields: Bool
+    let draft: PostDraft
+    @ViewBuilder let foot: () -> Foot
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .inspector(isPresented: $showsFields) {
+                    PostFieldsView(draft: draft).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) { foot() }
+        } else {
+            content
         }
     }
 }
