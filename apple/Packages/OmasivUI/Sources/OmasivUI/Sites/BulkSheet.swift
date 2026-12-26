@@ -13,8 +13,6 @@ struct BulkButtons: View {
     let fields: [FieldDefinition]
     /// There is another collection to move to.
     let canMove: Bool
-    /// The smallest a button's label may be, for touch.
-    var minSize: CGFloat?
 
     var body: some View {
         button("Tag…", "tag", .tag).disabled(!fields.contains { $0.type == "list" })
@@ -27,7 +25,7 @@ struct BulkButtons: View {
         Button(role: kind == .delete ? .destructive : nil) {
             bulk = kind
         } label: {
-            Label(title, systemImage: symbol).frame(minWidth: minSize, minHeight: minSize)
+            Label(title, systemImage: symbol)
         }
     }
 }

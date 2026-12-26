@@ -175,7 +175,7 @@ struct EntriesView: View {
 
     private var capsule: some View {
         HStack(spacing: 2) {
-            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1, minSize: 32)
+            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1)
         }
         .buttonStyle(InCapsuleButtonStyle())
         .padding(4)

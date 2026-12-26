@@ -287,17 +287,21 @@ struct LinkRow: View {
     let note: String
     let isBroken: Bool
     let line: Int
+    // They grow with the system's text size (ADR 0218).
+    @ScaledMetric(relativeTo: .footnote) private var titleSize: CGFloat = 13
+    @ScaledMetric(relativeTo: .caption2) private var detailSize: CGFloat = 10.5
+    @ScaledMetric(relativeTo: .caption2) private var noteSize: CGFloat = 11
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: titleSize, weight: .semibold))
                     .foregroundStyle(isPost ? Color.accentColor : Palette.text)
                     .lineLimit(2)
                 if !detail.isEmpty {
                     Text(detail)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: detailSize))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(2)
                         .truncationMode(.middle)
@@ -307,7 +311,7 @@ struct LinkRow: View {
             VStack(alignment: .trailing, spacing: 4) {
                 if !note.isEmpty {
                     Text(note)
-                        .font(.system(size: 11, weight: isBroken ? .semibold : .regular))
+                        .font(.system(size: noteSize, weight: isBroken ? .semibold : .regular))
                         .foregroundStyle(isBroken ? Palette.red : Palette.muted)
                         .padding(.horizontal, isBroken ? 6 : 0)
                         .padding(.vertical, isBroken ? 1 : 0)
@@ -315,7 +319,7 @@ struct LinkRow: View {
                         .lineLimit(1)
                 }
                 Text("Line \(line)")
-                    .font(.system(size: 11))
+                    .font(.system(size: noteSize))
                     .monospacedDigit()
                     .foregroundStyle(Palette.muted)
                     .padding(.horizontal, 6)

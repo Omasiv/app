@@ -136,7 +136,7 @@ struct EntriesTable: View {
             TableColumn("") { row in
                 checkbox(row, shown: shown)
             }
-            .width(28)
+            .width(Self.checkboxWidth)
             TableColumn("Title", sortUsing: EntryColumn(key: "title")) { row in
                 opens(row) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -222,7 +222,7 @@ struct EntriesTable: View {
             Image(systemName: on ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(on ? Palette.accent : Palette.muted)
                 .imageScale(.large)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: Self.checkboxHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -232,6 +232,23 @@ struct EntriesTable: View {
 
     private func toggle(_ id: String) {
         if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+    }
+
+    /// A finger needs 44 points (ADR 0218). The column has the cell's own margins in it.
+    private static var checkboxWidth: CGFloat {
+        #if os(macOS)
+            28
+        #else
+            52
+        #endif
+    }
+
+    private static var checkboxHeight: CGFloat? {
+        #if os(macOS)
+            nil
+        #else
+            44
+        #endif
     }
 
     private static var isShiftDown: Bool {
@@ -301,11 +318,20 @@ struct EntriesTable: View {
 
     // MARK: Selection
 
-    /// The floating pill at the foot of the table while rows are selected, with what can be done to them.
+    /// The floating pill at the foot of the table while rows are selected, with what can be done to them: in words where
+    /// they fit, else as symbols (ADR 0218).
     private func selectionPill(_ shown: [EntryTableRow]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            capsule(shown).labelStyle(.titleOnly)
+            capsule(shown).labelStyle(.iconOnly)
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private func capsule(_ shown: [EntryTableRow]) -> some View {
         HStack(spacing: 6) {
             Text("\(selection.count) selected")
-                .fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                .fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit().fixedSize()
                 .padding(.leading, 10).padding(.trailing, 4)
             if selection.count < shown.count {
                 Button("Select All") { selection = Set(shown.map(\.id)) }
@@ -318,7 +344,6 @@ struct EntriesTable: View {
             }
             .help("Clear Selection (Esc)")
         }
-        .labelStyle(.titleOnly)
         // One glass capsule; the buttons in it are plain, as `PillSegments`' segments are, not pills on the glass.
         .buttonStyle(InCapsuleButtonStyle())
         .padding(4)
@@ -377,6 +402,10 @@ struct InCapsuleButtonStyle: ButtonStyle {
                 .lineLimit(1)
                 .fixedSize()
                 .foregroundStyle(configuration.role == .destructive ? Palette.red : Palette.text)
+                #if !os(macOS)
+                    // 44 points with the padding, for a finger (ADR 0218).
+                    .frame(minHeight: 32)
+                #endif
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background {

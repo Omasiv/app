@@ -8,7 +8,7 @@ import SwiftUI
 #endif
 
 /// The deploy project's recent builds, newest first. A build's log opens beside the list on the Mac and the iPad (ADR
-/// 0191), and in a sheet on the phone (ADR 0217).
+/// 0191), and in a sheet on the phone and a narrow iPad page (ADR 0217, 0218).
 struct DeployHistoryView: View {
     let model: AppModel
     let site: Site
@@ -20,6 +20,8 @@ struct DeployHistoryView: View {
     @State private var busy = false
     @State private var open: String?
     @State private var logs: [String: LogState] = [:]
+    /// The page's width.
+    @State private var width: CGFloat = 0
 
     enum LogState { case loading, loaded(DeployLog), failed(String) }
 
@@ -30,12 +32,18 @@ struct DeployHistoryView: View {
     private var running: Bool { builds?.contains { DeployHistory.state(of: $0) == .building } ?? false }
     private var hostTitle: String { site.deployHost.flatMap(DeployHost.init(rawValue:))?.title ?? "the host" }
     private var selected: DeployBuild? { builds?.first { $0.id == open } }
-    /// The log opens beside the list.
+    /// The Mac and the iPad, where the page is its own; on the phone it is a tab of the site's page.
     private var isSplit: Bool { [.mac, .iPad].contains(layoutTarget) }
+    private var isLogBeside: Bool { DeployHistory.isLogBeside(layoutTarget, width: width) }
 
     var body: some View {
         Group {
-            if isSplit { split } else { alone }
+            if isSplit {
+                pages.pageTitle("Deploys")
+            } else {
+                // The site's title stays.
+                pages.registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
+            }
         }
         .background(Palette.page.ignoresSafeArea())
         .toolbar {
@@ -67,28 +75,23 @@ struct DeployHistoryView: View {
         }
     }
 
-    private var split: some View {
+    /// The list, with the open log beside it where there is room.
+    private var pages: some View {
         HStack(spacing: 0) {
             list
-            if let selected {
+            if isLogBeside, let selected {
                 Divider().overlay(Palette.line)
                 logPane(selected, onClose: { withAnimation(.snappy) { open = nil } })
                     .frame(minWidth: 360, idealWidth: 520)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .pageTitle("Deploys")
-    }
-
-    /// The phone: a tab of the site's page, which keeps the site's title.
-    private var alone: some View {
-        list
-            .registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
-            .sheet(isPresented: Binding(get: { selected != nil }, set: { if !$0 { open = nil } })) {
-                if let selected {
-                    logPane(selected).formSheet(title: "Build Log", height: .half, closeTitle: "Done")
-                }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .sheet(isPresented: Binding(get: { !isLogBeside && selected != nil }, set: { if !$0, !isLogBeside { open = nil } })) {
+            if let selected {
+                logPane(selected).formSheet(title: "Build Log", height: .half, closeTitle: "Done")
             }
+        }
     }
 
     private func logPane(_ build: DeployBuild, onClose: (() -> Void)? = nil) -> some View {
@@ -139,7 +142,7 @@ struct DeployHistoryView: View {
                         Section("Builds, newest first") {
                             ForEach(builds, id: \.id) { build in
                                 BuildRow(
-                                    build: build, shape: !isSplit ? .stacked : open == nil ? .wide : .compact,
+                                    build: build, shape: !isSplit ? .stacked : isLogBeside && open != nil ? .compact : .wide,
                                     isSelected: build.id == open
                                 ) {
                                     select(build)

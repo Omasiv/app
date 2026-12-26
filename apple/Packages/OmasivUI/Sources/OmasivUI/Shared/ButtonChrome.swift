@@ -108,7 +108,9 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
                         .padding(.horizontal, symbol == nil ? (options.count > 3 ? 8 : 14) : 0)
                         .padding(.vertical, symbol == nil ? Self.verticalPadding : 0)
                         // Icons sit in even, fixed segments, as Craft's switcher does, and the rail hugs them.
-                        .frame(width: symbol == nil ? nil : 40, height: symbol == nil ? nil : 24)
+                        .frame(
+                            width: symbol == nil ? nil : Self.symbolSegment.width,
+                            height: symbol == nil ? nil : Self.symbolSegment.height)
                         .frame(maxWidth: symbol == nil ? .infinity : nil)
                         .background {
                             if isSelected {
@@ -123,7 +125,7 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
         }
         // The same gap on every side, so the selected capsule sits evenly inside the rail, its curve following the rail's.
         .padding(symbol == nil ? 4 : 3)
-        .font(symbol == nil ? nil : .system(size: 13, weight: .medium))
+        .font(symbol == nil ? nil : .system(size: Self.symbolSize, weight: .medium))
         .modifier(GlassCapsule())
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selection)
         // VoiceOver and Voice Control get the system's own segmented picker.
@@ -144,6 +146,23 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
         } else {
             Text(label(option))
         }
+    }
+
+    /// A finger needs 44 points (ADR 0218).
+    private static var symbolSegment: CGSize {
+        #if os(macOS)
+            CGSize(width: 40, height: 24)
+        #else
+            CGSize(width: 44, height: 44)
+        #endif
+    }
+
+    private static var symbolSize: CGFloat {
+        #if os(macOS)
+            13
+        #else
+            16
+        #endif
     }
 
     private static var verticalPadding: CGFloat {

@@ -54,6 +54,12 @@ enum DeployHistory {
         .joined(separator: " · ")
     }
 
+    /// Whether a build's log opens beside the list, not in a sheet: always on the Mac, and on an iPad page wide enough for
+    /// both (ADR 0218).
+    static func isLogBeside(_ target: LayoutTarget, width: CGFloat) -> Bool {
+        target == .mac || (target == .iPad && width >= 720)
+    }
+
     static func created(_ build: DeployBuild) -> Date? {
         try? Date(build.created, strategy: .iso8601)
     }

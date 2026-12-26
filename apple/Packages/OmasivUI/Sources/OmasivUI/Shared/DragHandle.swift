@@ -12,7 +12,7 @@ struct DragHandle<Preview: View>: View {
     var body: some View {
         Image(systemName: "line.3.horizontal")
             .foregroundStyle(Palette.muted)
-            .frame(width: 22, height: 22)
+            .frame(width: Self.target, height: Self.target)
             .contentShape(Rectangle())
             .onDrag {
                 ReorderDrag.shared.source = ReorderDrag.Spot(list: list, index: index)
@@ -29,8 +29,20 @@ struct DragHandle<Preview: View>: View {
             }
             .help("Drag to reorder")
             .accessibilityLabel("Reorder")
+            // The target reaches into the space round the handle, so the row keeps its height and its text its place.
+            .padding([.vertical, .leading], (Self.size - Self.target) / 2)
+            .padding(.trailing, Self.size == Self.target ? 0 : -3)
     }
 
+    /// The handle's own size, and what takes the drag: a finger needs 44 points (ADR 0218).
+    private static var size: CGFloat { 22 }
+    private static var target: CGFloat {
+        #if os(macOS)
+            22
+        #else
+            44
+        #endif
+    }
 }
 
 /// The text a dragged row carries, and moving rows.

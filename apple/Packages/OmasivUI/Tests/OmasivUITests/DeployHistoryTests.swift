@@ -34,4 +34,12 @@ struct DeployHistoryTests {
         #expect(DeployHistory.clean(lines[2]) == "Error: missing page")
         #expect(DeployHistory.firstError(["all good", "done"]) == nil)
     }
+
+    @Test func theLogIsBesideTheListWhereThereIsRoom() {
+        #expect(DeployHistory.isLogBeside(.mac, width: 500))
+        #expect(DeployHistory.isLogBeside(.iPad, width: 860) && !DeployHistory.isLogBeside(.iPad, width: 540))
+        for target in [LayoutTarget.iPhone, .duoCover, .duoBook, .duoFull] {
+            #expect(!DeployHistory.isLogBeside(target, width: 900))
+        }
+    }
 }
