@@ -31,7 +31,7 @@ struct PostSidebar: View {
                 case .checklist: checklist
                 case .links: links
                 case .posted: posted
-                case .fields: if let draft = panel.draft { PostFieldsView(draft: draft) }
+                case .fields: if let draft = panel.draft { PostFieldsView(draft: draft, pictures: panel.pictures) }
                 }
             }
             .modifier(SheetLists(isOn: isSheet))

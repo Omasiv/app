@@ -114,7 +114,7 @@ struct SiteMediaGrid: View {
         let name: String
     }
 
-    private static let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 12, alignment: .top)]
+    static let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 12, alignment: .top)]
 
     var body: some View {
         Group {
@@ -208,7 +208,7 @@ struct SiteMediaGrid: View {
             }
             if let shelf = media.shelf {
                 let crumbs = shelf.crumbs(place)
-                if !crumbs.isEmpty { trail(crumbs) }
+                if !crumbs.isEmpty { MediaTrail(crumbs: crumbs, place: $place) }
                 items(shelf)
             } else if media.loadProblem == nil {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 200)
@@ -233,18 +233,7 @@ struct SiteMediaGrid: View {
             .frame(maxWidth: .infinity)
         } else {
             LazyVGrid(columns: Self.columns, spacing: 16) {
-                ForEach(folders) { folder in
-                    Button {
-                        place = folder.place
-                    } label: {
-                        MediaTile(name: folder.name, detail: folder.count == 1 ? "1 file" : "\(folder.count) files") {
-                            MediaSymbolThumb(symbol: "folder.fill", word: "")
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityHint("Opens the folder")
-                }
+                ForEach(folders) { folder in MediaFolderTile(folder: folder) { place = folder.place } }
                 ForEach(files, id: \.id) { file in tile(file) }
             }
         }
@@ -257,16 +246,7 @@ struct SiteMediaGrid: View {
             withAnimation(.snappy) { open = .init(id: file.id) }
         } label: {
             MediaTile(name: MediaShelf.name(file), detail: file.onBranch ? "" : "In a draft") {
-                Group {
-                    if MediaShelf.canDraw(file) {
-                        PictureThumb(store: media.pictures, url: media.pictureURL(file), isUnused: isUnused)
-                    } else {
-                        MediaSymbolThumb(
-                            symbol: MediaShelf.isImage(file) ? "photo" : "doc", word: MediaShelf.format(file)
-                        )
-                        .unusedMark(isUnused)
-                    }
-                }
+                MediaFileThumb(media: media, file: file, isUnused: isUnused)
                 .overlay {
                     if isOpen { RoundedRectangle(cornerRadius: 10).stroke(Palette.accent, lineWidth: 3) }
                 }
@@ -280,8 +260,21 @@ struct SiteMediaGrid: View {
         .accessibilityAddTraits(isOpen ? .isSelected : [])
     }
 
-    /// The way back up through the folders.
-    private func trail(_ crumbs: [MediaShelf.Crumb]) -> some View {
+    private func add(_ file: Picked) async {
+        guard let id = await media.add(file.data, name: file.name, to: place) else { return }
+        // Shown where it went, which the site's settings can decide.
+        filter = .all
+        if let added = media.file(id), let shelf = media.shelf { place = shelf.place(of: added) }
+        open = .init(id: id)
+    }
+}
+
+/// The way back up through the folders.
+struct MediaTrail: View {
+    let crumbs: [MediaShelf.Crumb]
+    @Binding var place: MediaShelf.Place
+
+    var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 ForEach(crumbs) { crumb in
@@ -304,18 +297,43 @@ struct SiteMediaGrid: View {
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
     }
+}
 
-    private func add(_ file: Picked) async {
-        guard let id = await media.add(file.data, name: file.name, to: place) else { return }
-        // Shown where it went, which the site's settings can decide.
-        filter = .all
-        if let added = media.file(id), let shelf = media.shelf { place = shelf.place(of: added) }
-        open = .init(id: id)
+/// A folder in the grid.
+struct MediaFolderTile: View {
+    let folder: MediaShelf.Folder
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            MediaTile(name: folder.name, detail: folder.count == 1 ? "1 file" : "\(folder.count) files") {
+                MediaSymbolThumb(symbol: "folder.fill", word: "")
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens the folder")
+    }
+}
+
+/// The square of a file: its picture, or a symbol for one the system can't draw.
+struct MediaFileThumb: View {
+    let media: SiteMedia
+    let file: MediaAsset
+    var isUnused = false
+
+    var body: some View {
+        if MediaShelf.canDraw(file) {
+            PictureThumb(store: media.pictures, url: media.pictureURL(file), isUnused: isUnused)
+        } else {
+            MediaSymbolThumb(symbol: MediaShelf.isImage(file) ? "photo" : "doc", word: MediaShelf.format(file))
+                .unusedMark(isUnused)
+        }
     }
 }
 
 /// A square with a name under it.
-private struct MediaTile<Thumb: View>: View {
+struct MediaTile<Thumb: View>: View {
     let name: String
     let detail: String
     @ViewBuilder let thumb: Thumb
@@ -337,7 +355,7 @@ private struct MediaTile<Thumb: View>: View {
 }
 
 /// The square of a folder, or of a file that has no picture.
-private struct MediaSymbolThumb: View {
+struct MediaSymbolThumb: View {
     let symbol: String
     let word: String
 

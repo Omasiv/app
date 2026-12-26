@@ -21,6 +21,8 @@ struct SitePostView: View {
 
     @State private var entry: Entry?
     @State private var draft: PostDraft?
+    /// The site's media, to choose the draft's pictures from (ADR 0227).
+    @State private var pictures: PostMedia?
     @State private var problem: String?
     @State private var showsFields = false
     /// The phone's sheet with the sidebar's views (ADR 0205) and the fields (ADR 0215).
@@ -85,7 +87,7 @@ struct SitePostView: View {
                     .modifier(SoftEdges(isOn: isSplit))
                 }
                 .background(Palette.page.ignoresSafeArea())
-                .modifier(SplitChrome(isOn: isSplit, showsFields: $showsFields, draft: draft) { status(draft) })
+                .modifier(SplitChrome(isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures) { status(draft) })
                 .onChange(of: draft.savedAt) { Task { await panel?.refresh(client: model.client) } }
                 .onDisappear { Task { await draft.flush() } }
                 // Leaving the app saves what is waiting, so nothing typed is lost if it is closed.
@@ -207,9 +209,14 @@ struct SitePostView: View {
             editor.slashActions = [.picture]
             editor.onSlashAction = { command in if command == .picture { choosingPicture = true } }
         }
-        .modifier(PostPictureChooser(isPresented: $choosingPicture, isSplit: isSplit) { data, name in
-            Task { await addPicture(data, name: name) }
-        })
+        .sheet(isPresented: $choosingPicture) {
+            if let pictures, let draft {
+                PicturePicker(
+                    pictures: pictures,
+                    target: draft.fields.first { $0.name == "body" && $0.type == "markdown" }?.media ?? ""
+                ) { insert(PostPictures.markdown($0)) }
+            }
+        }
         .task(id: path) {
             await load()
             if startsInFields, !hasShownFields, !Task.isCancelled, draft != nil {
@@ -249,6 +256,7 @@ struct SitePostView: View {
     private func connectPanel(_ site: Site) {
         let panel = self.panel ?? PostPanel(site: site, editor: editor)
         panel.draft = draft
+        panel.pictures = pictures
         panel.entry = entry
         // A post that is no longer edited has no fields to show.
         if panel.view == .fields, draft == nil { panel.view = .outline }
@@ -306,6 +314,11 @@ struct SitePostView: View {
         Task { await panel.refresh(client: model.client) }
     }
 
+    private func opened(_ draft: PostDraft, of site: Site) {
+        model.postOpened(draft, of: site)
+        pictures = PostMedia(model: model, site: site, draft: draft)
+    }
+
     private func open(_ site: Site, path: String) async {
         draft = nil
         do {
@@ -320,7 +333,7 @@ struct SitePostView: View {
                     site, collection: entry.ref.collection, path: path, base: base, fieldsJSON: fieldsJSON,
                     deleteJSON: deleteJSON, body: body, author: author)
             }
-            if let draft { model.postOpened(draft, of: site) }
+            if let draft { opened(draft, of: site) }
         } catch {
             // Gone, as a discarded copy is: its old text is not shown as if it were there.
             entry = nil
@@ -360,7 +373,7 @@ struct SitePostView: View {
                     site, collection: collection, path: path, base: base, fieldsJSON: fieldsJSON,
                     deleteJSON: deleteJSON, body: body, author: author)
             })
-        if let draft { model.postOpened(draft, of: site) }
+        if let draft { opened(draft, of: site) }
     }
 
     /// The title field, above the text as a note's is (ADR 0179).
@@ -456,29 +469,24 @@ struct SitePostView: View {
     /// Adds a picture to the post's draft where the cursor is: a placeholder line at once, the picture's line once it
     /// is in the draft, or nothing if it could not be added.
     private func addPicture(_ data: Data, name: String) async {
-        guard let site, let draft, let entry else { return }
+        guard let draft, let pictures else { return }
         let placeholder = NotePictures.placeholder()
-        if !editor.insertBlock(placeholder) { draft.text += (draft.text.hasSuffix("\n") ? "" : "\n\n") + placeholder + "\n" }
+        insert(placeholder)
         var line = ""
         do {
-            let author = author(of: site)
-            let client = model.client
-            var url = ""
-            let storage = await model.storageIdentities(for: try await client.mediaSettings(site).media)
-            try await draft.write { path, base in
-                let added = try await client.addPicture(
-                    site, storage: storage, collection: entry.ref.collection, path: path, base: base, data: data, name: name,
-                    author: author)
-                url = added.ref.url
-                return added.rev
-            }
-            line = PostPictures.markdown(url: url, name: name)
+            line = PostPictures.markdown(try await pictures.add(data, name: name))
         } catch {
             actionProblem = AppModel.describe(error)
         }
         if !editor.replace(placeholder, with: line) {
             draft.text = NotePictures.swap(placeholder, with: line, in: draft.text)
         }
+    }
+
+    /// Puts a line of its own where the cursor is, or at the end when the text is not on the screen.
+    private func insert(_ line: String) {
+        guard let draft, !editor.insertBlock(line) else { return }
+        draft.text += (draft.text.hasSuffix("\n") ? "" : "\n\n") + line + "\n"
     }
 
     // MARK: The bar (ADR 0186)
@@ -724,41 +732,6 @@ struct SitePostView: View {
     }
 }
 
-/// Asks for pictures for the text: files on the Mac and the iPad (ADR 0189); on the phone the photo library, the camera or
-/// a file, as the Library does (ADR 0215).
-private struct PostPictureChooser: ViewModifier {
-    @Binding var isPresented: Bool
-    let isSplit: Bool
-    let picked: (_ data: Data, _ name: String) -> Void
-    @State private var source: PictureSource?
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if isSplit {
-            content.fileImporter(
-                isPresented: $isPresented, allowedContentTypes: [.image], allowsMultipleSelection: true
-            ) { result in
-                guard case .success(let urls) = result else { return }
-                for url in urls {
-                    let open = url.startAccessingSecurityScopedResource()
-                    let data = try? Data(contentsOf: url)
-                    if open { url.stopAccessingSecurityScopedResource() }
-                    if let data { picked(data, url.lastPathComponent) }
-                }
-            }
-        } else {
-            content
-                .confirmationDialog("Add a picture", isPresented: $isPresented) {
-                    ForEach(PictureSource.available) { choice in
-                        Button(choice.title) { source = choice }
-                    }
-                    Button("Cancel", role: .cancel) {}
-                }
-                .notePicturePicker(source: $source) { picked($0, "picture") }
-        }
-    }
-}
-
 /// The text fades away at its top and bottom edges as it scrolls past them. The system's soft edge draws only under a
 /// bar, and this page has none.
 private struct SoftEdges: ViewModifier {
@@ -788,6 +761,7 @@ private struct SplitChrome<Foot: View>: ViewModifier {
     let isOn: Bool
     @Binding var showsFields: Bool
     let draft: PostDraft
+    let pictures: PostMedia?
     @ViewBuilder let foot: () -> Foot
 
     @ViewBuilder
@@ -795,7 +769,7 @@ private struct SplitChrome<Foot: View>: ViewModifier {
         if isOn {
             content
                 .inspector(isPresented: $showsFields) {
-                    PostFieldsView(draft: draft).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+                    PostFieldsView(draft: draft, pictures: pictures).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { foot() }
         } else {

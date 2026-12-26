@@ -9,14 +9,15 @@ private let cdn = SchemaMedia(
     name: "cdn", storage: "s3",
     s3: SchemaS3(endpoint: "https://s3.example.com", bucket: "b", publicUrl: "https://cdn.example", prefix: "blog/{year}"))
 
-private func asset(
-    _ path: String = "", key: String = "", kind: String = "image", usedBy: [String] = [], size: Int64 = 10
+func asset(
+    _ path: String = "", key: String = "", kind: String = "image", usedBy: [String] = [], size: Int64 = 10,
+    url: String = "/x", onBranch: Bool = true, drafts: [MediaDraftState] = []
 ) -> MediaAsset {
     let isObject = !key.isEmpty
     return MediaAsset(
         id: isObject ? "s3:cdn:\(key)" : "repo:\(path)", source: isObject ? "s3" : "repo",
-        target: isObject ? "cdn" : "images", path: path, key: key, url: "/x", kind: kind, size: size, sizeKnown: true,
-        onBranch: true, drafts: [], usage: usedBy.map { MediaUsage(collection: "posts", path: $0, draft: "") },
+        target: isObject ? "cdn" : "images", path: path, key: key, url: url, kind: kind, size: size, sizeKnown: true,
+        onBranch: onBranch, drafts: drafts, usage: usedBy.map { MediaUsage(collection: "posts", path: $0, draft: "") },
         altSet: false, alt: "", focalSet: false, focalX: 0, focalY: 0, metaBase: "", metaOwner: "")
 }
 

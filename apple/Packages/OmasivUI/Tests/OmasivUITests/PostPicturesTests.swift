@@ -11,7 +11,8 @@ struct PostPicturesTests {
     }
 
     @Test func theLineShowsThePicture() {
-        #expect(PostPictures.markdown(url: "/images/a.jpg", name: "a.jpg") == "![a](/images/a.jpg)")
-        #expect(PostPictures.markdown(url: "/images/a b.jpg", name: "a b.jpg") == "![a b](</images/a b.jpg>)")
+        #expect(PostPictures.markdown(.init(url: "/images/a.jpg", alt: "a")) == "![a](/images/a.jpg)")
+        #expect(PostPictures.markdown(.init(url: "/images/a b.jpg", alt: "a b")) == "![a b](</images/a b.jpg>)")
+        #expect(PostPictures.markdown(.init(url: "/a_(1).jpg", alt: "The [old]\nhill")) == "![The \\[old\\] hill](</a_(1).jpg>)")
     }
 }

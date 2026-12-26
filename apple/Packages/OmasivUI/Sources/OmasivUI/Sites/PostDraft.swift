@@ -39,13 +39,20 @@ enum PostField {
         field.type == "list" && (field.of.isEmpty || field.of == "string")
     }
 
+    static func isPictures(_ field: FieldDefinition) -> Bool { field.type == "list" && field.of == "image" }
+
+    /// Whether any of the fields holds pictures, also inside an object.
+    static func hasPictures(_ fields: [FieldDefinition]) -> Bool {
+        fields.contains { $0.type == "image" || isPictures($0) || isObject($0) && hasPictures($0.fields) }
+    }
+
     static func isObject(_ field: FieldDefinition) -> Bool { field.type == "object" && !field.fields.isEmpty }
 
     /// Whether the inspector edits a field of this kind.
     static func isEditable(_ field: FieldDefinition) -> Bool {
         switch field.type {
-        case "string", "text", "markdown", "number", "boolean", "date", "datetime", "select": return true
-        default: return isWords(field) || isObject(field)
+        case "string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "image": return true
+        default: return isWords(field) || isPictures(field) || isObject(field)
         }
     }
 

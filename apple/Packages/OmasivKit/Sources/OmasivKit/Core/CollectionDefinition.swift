@@ -35,12 +35,14 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
     public let of: String
     /// An object's fields, or a list of objects' item fields.
     public let fields: [FieldDefinition]
+    /// The media target new pictures go to, for a picture or the text; empty for the site's first.
+    public let media: String
 
-    enum CodingKeys: String, CodingKey { case name, label, type, required, options, of, fields }
+    enum CodingKeys: String, CodingKey { case name, label, type, required, options, of, fields, media }
 
     public init(
         name: String, label: String = "", type: String, required: Bool = false, options: [String] = [], of: String = "",
-        fields: [FieldDefinition] = []
+        fields: [FieldDefinition] = [], media: String = ""
     ) {
         self.name = name
         self.label = label
@@ -49,12 +51,14 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
         self.options = options
         self.of = of
         self.fields = fields
+        self.media = media
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        media = try c.decodeIfPresent(String.self, forKey: .media) ?? ""
         type = try c.decodeIfPresent(String.self, forKey: .type) ?? "raw"
         required = try c.decodeIfPresent(Bool.self, forKey: .required) ?? false
         options = try c.decodeIfPresent([String].self, forKey: .options) ?? []

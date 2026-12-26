@@ -88,9 +88,9 @@ func MediaUploadFile(dir, branch, prefix, username, token, identitiesJSON, uploa
 }
 
 // MediaAddToEntry adds the file at filePath (inside uploadRoot) to an entry, such as a picture in its text: committed
-// to the entry's draft with the entry, against base, the entry's Base as the editor opened it (ADR 0189). Value is a
+// to the entry's draft with the entry, against base, the entry's Base as the editor opened it (ADR 0189). It goes in mediaFolder inside the target, "" for the target's own folder. Value is a
 // wire.MediaAdded; its Rev is the entry's new base.
-func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploadRoot, filePath, mediaTarget, collection, path, base string, attachment bool, name, email string) *Reply {
+func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploadRoot, filePath, mediaTarget, mediaFolder, collection, path, base string, attachment bool, name, email string) *Reply {
 	st, c, err := writeTarget(dir, branch, prefix, username, token, collection)
 	if err != nil {
 		return failureReply(err)
@@ -104,7 +104,7 @@ func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploa
 		return failureReply(err)
 	}
 	added, err := media.AddToEntry(context.Background(), st.s, st.snap, c, content.Ref{Collection: collection, Path: path}, base,
-		media.UploadInput{Media: mediaTarget, Name: fileName, Data: data, Attachment: attachment, S3: s3},
+		media.UploadInput{Media: mediaTarget, Folder: mediaFolder, Name: fileName, Data: data, Attachment: attachment, S3: s3},
 		signature(name, email), time.Now())
 	if err != nil {
 		return failureReply(err)

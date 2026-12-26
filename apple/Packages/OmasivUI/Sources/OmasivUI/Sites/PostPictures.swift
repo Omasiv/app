@@ -13,9 +13,11 @@ enum PostPictures {
         return trimmed.isEmpty ? "Picture" : trimmed
     }
 
-    /// The Markdown that shows the picture.
-    static func markdown(url: String, name: String) -> String {
-        let address = url.contains(" ") ? "<\(url)>" : url
-        return "![\(alt(fromName: name))](\(address))"
+    /// The Markdown that shows the picture. Brackets would end its alt text early, and a line has no line break.
+    static func markdown(_ picture: PictureChoice) -> String {
+        let address = picture.url.contains(where: { " ()".contains($0) }) ? "<\(picture.url)>" : picture.url
+        let alt = picture.alt.split(whereSeparator: \.isNewline).joined(separator: " ")
+            .replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+        return "![\(alt)](\(address))"
     }
 }
