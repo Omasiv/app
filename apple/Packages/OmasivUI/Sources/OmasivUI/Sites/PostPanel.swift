@@ -71,11 +71,15 @@ final class PostPanel {
     /// The views the switch offers: Posted only when the collection posts somewhere, and Fields only in the phone's
     /// sheet, for a post that can be edited and has any.
     func views(inSheet: Bool = false) -> [View] {
-        var views: [View] = [.outline, .checklist, .links]
+        // The checklist, the links and the posts are read for a collection's posts.
+        var views: [View] = isFile ? [.outline] : [.outline, .checklist, .links]
         if crossPosts?.isEmpty == false || standardSite?.on == true { views.append(.posted) }
         if inSheet, draft?.fields.isEmpty == false { views.append(.fields) }
         return views
     }
+
+    /// A single file of the site, which has no collection (ADR 0248).
+    private var isFile: Bool { draft?.file != nil || entry?.ref.collection == "" }
 
     /// The post has changes that are not published: posts send the published version, so these wait.
     var hasChanges: Bool {
@@ -99,7 +103,7 @@ final class PostPanel {
     /// Reads the post's links and field problems again. A new post has none until it is made.
     func refresh(client: SiteClient) async {
         self.client = client
-        guard !path.isEmpty else {
+        guard !path.isEmpty, !isFile else {
             links = nil
             issues = nil
             return

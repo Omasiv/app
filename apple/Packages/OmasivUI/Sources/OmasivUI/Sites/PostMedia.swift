@@ -62,7 +62,7 @@ final class PostMedia {
         try await draft.write { path, base in
             let added = try await client.addPicture(
                 site, storage: storage, target: target, folder: folder, collection: draft.entry.ref.collection, path: path,
-                base: base, data: prepared, name: name, isAttachment: isAttachment, author: author)
+                siteFile: draft.file?.name ?? "", base: base, data: prepared, name: name, isAttachment: isAttachment, author: author)
             url = added.ref.url
             return added.rev
         }

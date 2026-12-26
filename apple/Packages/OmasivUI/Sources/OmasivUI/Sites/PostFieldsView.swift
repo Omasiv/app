@@ -2,12 +2,14 @@ import OmasivKit
 import SwiftUI
 
 /// A post's fields in the inspector, as Pressroom's field pane had them (ADR 0179). Text has its label above it, a
-/// list of words or pictures and an object open on their own page, a picture is shown (ADR 0227), a post or data
+/// list of words, pictures or records (ADR 0248) and an object open on their own page, a picture is shown (ADR 0227), a post or data
 /// record is chosen from a list (ADR 0228), and a field the app can't edit yet shows its value. Each change is saved with the text.
 struct PostFieldsView: View {
     let draft: PostDraft
     let pictures: PostMedia?
     let choices: PostChoices?
+    /// What to know about a data file, above its fields.
+    var notes: [String] = []
     /// Where the picture, post or record being chosen goes.
     @State private var choosing: FieldSlot?
     /// The pages open inside the inspector, outermost first; empty is the post's own fields. They are shown in place,
@@ -21,42 +23,54 @@ struct PostFieldsView: View {
                     Button {
                         trail.removeLast()
                     } label: {
-                        Label(trail.count > 1 ? FieldRows.name(trail[trail.count - 2].field(in: draft.fields)) : "Fields",
+                        Label(trail.count > 1 ? title(trail[trail.count - 2]) : "Fields",
                               systemImage: "chevron.backward")
                     }
                 }
                 .listRowBackground(Palette.sunk)
-                if PostField.isWords(field) {
+                if let index = route.index {
+                    fieldRows(field.fields, at: route.path + [route.name, "\(index)"], title: title(route))
+                } else if PostField.isRecords(field) {
+                    FieldListSection(
+                        draft: draft, field: field, path: route.path, title: FieldRows.name(field), noun: "Item",
+                        onOpen: { trail.append(route.record($0)) }
+                    ) { record, index in
+                        OpenRow(label: PostField.recordTitle(record, fields: field.fields, index: index), value: "") {
+                            trail.append(route.record(index))
+                        }
+                    }
+                } else if PostField.isWords(field) {
                     WordsSection(draft: draft, field: field, path: route.path)
                 } else if PostField.isPictures(field) {
                     FieldListSection(
                         draft: draft, field: field, path: route.path, title: FieldRows.name(field), noun: "Picture",
                         canChoose: pictures != nil, onChoose: { choosing = $0 }
-                    ) { FieldPicture(address: $0, pictures: pictures, isSmall: true) }
+                    ) { value, _ in FieldPicture(address: PostField.text(value), pictures: pictures, isSmall: true) }
                 } else if PostField.isChoices(field) {
                     FieldListSection(
                         draft: draft, field: field, path: route.path, title: FieldRows.name(field),
                         noun: field.of == "relation" ? "Post" : "Record", canChoose: choices != nil,
                         onChoose: { choosing = $0 }
-                    ) { value in
+                    ) { item, _ in
+                        let value = PostField.text(item)
                         let choice = choices?.choice(value, in: field) ?? PostChoice(value: value, title: value)
                         PickerRow(title: choice.title, detail: choice.detail, mark: choice.mark)
                     }
                 } else {
-                    Section(FieldRows.name(field)) {
-                        FieldRows(
-                            draft: draft, fields: field.fields, path: route.path + [field.name], pictures: pictures,
-                            choices: choices,
-                            onOpen: { trail.append($0) }, onChoose: { choosing = $0 })
-                    }
-                    .listRowBackground(Palette.sunk)
+                    fieldRows(field.fields, at: route.path + [field.name], title: FieldRows.name(field))
                 }
             } else {
-                let listed = PostField.listed(draft.fields)
-                let others = PostField.others(draft.values, fields: draft.fields)
+                let listed = PostField.listed(draft.fields, isData: draft.isData)
+                let others = PostField.others(draft.values, fields: draft.fields, isData: draft.isData)
+                if !notes.isEmpty {
+                    Section { ForEach(notes, id: \.self) { StatusNote(text: $0) } }.listRowBackground(Palette.sunk)
+                }
                 Section("Fields") {
                     if listed.isEmpty && others.isEmpty {
-                        Text("This collection has no fields to edit.").foregroundStyle(Palette.muted)
+                        Text(
+                            draft.file == nil
+                                ? "This collection has no fields to edit." : "No fields to edit were found in this file.")
+                            .foregroundStyle(Palette.muted)
                     }
                     FieldRows(
                         draft: draft, fields: listed, path: [], pictures: pictures, choices: choices,
@@ -88,6 +102,26 @@ struct PostFieldsView: View {
         }
     }
 
+    /// The fields of an object or a record, on a page of their own.
+    private func fieldRows(_ fields: [FieldDefinition], at path: [String], title: String) -> some View {
+        Section(title) {
+            FieldRows(
+                draft: draft, fields: fields, path: path, pictures: pictures, choices: choices,
+                onOpen: { trail.append($0) }, onChoose: { choosing = $0 })
+        }
+        // Another object's rows are not these: a text row keeps what was typed in it.
+        .id(path)
+        .listRowBackground(Palette.sunk)
+    }
+
+    /// A page's name: its field's, or its record's.
+    private func title(_ route: FieldRoute) -> String {
+        let field = route.field(in: draft.fields)
+        guard let index = route.index else { return FieldRows.name(field) }
+        let record = PostField.object(draft.values, at: route.path + [route.name, "\(index)"])
+        return PostField.recordTitle(record, fields: field?.fields ?? [], index: index)
+    }
+
     private func value(_ slot: FieldSlot) -> Any? { PostField.object(draft.values, at: slot.path)[slot.field.name] }
 
     private func put(_ chosen: String, in slot: FieldSlot) {
@@ -100,17 +134,29 @@ struct PostFieldsView: View {
     }
 }
 
-/// A field opened on its own page: an object, or a list, at a path of object names.
+/// A field opened on its own page: an object, or a list, at a path of object names. A record's number follows the name
+/// of its list in a path.
 struct FieldRoute: Hashable {
     let path: [String]
     let name: String
+    /// The record of the list that is open; nil for the field itself.
+    var index: Int?
+
+    func record(_ index: Int) -> FieldRoute { FieldRoute(path: path, name: name, index: index) }
 
     /// The field, found by walking down the objects of the path.
     func field(in fields: [FieldDefinition]) -> FieldDefinition? {
         var current = fields
+        var isInRecords = false
         for name in path {
+            // A record has its list's fields, whichever one it is.
+            if isInRecords {
+                isInRecords = false
+                continue
+            }
             guard let next = current.first(where: { $0.name == name }) else { return nil }
             current = next.fields
+            isInRecords = PostField.isRecords(next)
         }
         return current.first { $0.name == name }
     }
@@ -145,7 +191,14 @@ private struct FieldRows: View {
     private func row(_ field: FieldDefinition) -> some View {
         let name = Self.name(field) + (field.required ? " *" : "")
         let value = values[field.name]
-        if PostField.isObject(field) {
+        if path.isEmpty, let lock = draft.lock(field.name) {
+            fixed(name, value, why: lock)
+        } else if PostField.isRecords(field) {
+            let count = (value as? [Any])?.count ?? 0
+            OpenRow(label: name, value: count == 0 ? "None" : count == 1 ? "1 item" : "\(count) items") {
+                onOpen(FieldRoute(path: path, name: field.name))
+            }
+        } else if PostField.isObject(field) {
             let count = (value as? [String: Any])?.count ?? 0
             OpenRow(label: name, value: count == 0 ? "Not set" : count == 1 ? "1 field" : "\(count) fields") {
                 onOpen(FieldRoute(path: path, name: field.name))
@@ -175,11 +228,7 @@ private struct FieldRows: View {
                 label: name, field: field, value: PostField.text(value), choices: choices,
                 onChoose: { onChoose(FieldSlot(field: field, path: path)) }, onRemove: { set(field.name, nil) })
         } else if !PostField.isEditable(field) {
-            Caption(name) {
-                let text = PostField.text(value)
-                Text(text.isEmpty ? "Not set" : text).foregroundStyle(text.isEmpty ? Palette.muted : Palette.text)
-                Text("Not editable in the app yet.").font(.footnote).foregroundStyle(Palette.muted)
-            }
+            fixed(name, value, why: "Not editable in the app yet.")
         } else {
             switch field.type {
             case "boolean":
@@ -207,8 +256,17 @@ private struct FieldRows: View {
                 TextRow(
                     label: name, initial: value as? String ?? "",
                     isLong: field.type == "text" || field.type == "markdown"
-                ) { set(field.name, $0.isEmpty ? nil : $0) }
+                ) { set(field.name, $0.isEmpty ? draft.emptied("") : $0) }
             }
+        }
+    }
+
+    /// A value that is shown and not edited, and why.
+    private func fixed(_ name: String, _ value: Any?, why: String) -> some View {
+        Caption(name) {
+            let text = PostField.text(value)
+            Text(text.isEmpty ? "Not set" : text).foregroundStyle(text.isEmpty ? Palette.muted : Palette.text)
+            if !why.isEmpty { Text(why).font(.footnote).foregroundStyle(Palette.muted) }
         }
     }
 }
@@ -331,7 +389,7 @@ private struct WordsSection: View {
         (PostField.object(draft.values, at: path)[field.name] as? [Any] ?? []).map { "\($0)" }
     }
 
-    private func save(_ words: [String]) { draft.set(in: path, field.name, words.isEmpty ? nil : words) }
+    private func save(_ words: [String]) { draft.set(in: path, field.name, words.isEmpty ? draft.emptied([String]()) : words) }
 
     var body: some View {
         Section {

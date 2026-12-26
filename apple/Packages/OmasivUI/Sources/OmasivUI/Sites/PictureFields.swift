@@ -91,7 +91,7 @@ struct PictureRow: View {
 }
 
 /// A list of pictures, posts or records on its own page: each can be changed, moved and removed, and new ones added at
-/// the foot.
+/// the foot. A record with fields of its own opens instead of being chosen again (ADR 0248).
 struct FieldListSection<Row: View>: View {
     let draft: PostDraft
     let field: FieldDefinition
@@ -99,24 +99,26 @@ struct FieldListSection<Row: View>: View {
     let title: String
     /// What one is called, such as "Picture".
     let noun: String
-    let canChoose: Bool
-    let onChoose: (FieldSlot) -> Void
-    @ViewBuilder let row: (String) -> Row
+    var canChoose = true
+    var onChoose: (FieldSlot) -> Void = { _ in }
+    /// Opens an item's own fields, and a new one once it is added.
+    var onOpen: ((Int) -> Void)?
+    @ViewBuilder let row: (Any, Int) -> Row
 
     private var list: [Any] { PostField.object(draft.values, at: path)[field.name] as? [Any] ?? [] }
 
-    private func save(_ list: [Any]) { draft.set(in: path, field.name, list.isEmpty ? nil : list) }
+    private func save(_ list: [Any]) { draft.set(in: path, field.name, list.isEmpty ? draft.emptied([Any]()) : list) }
 
     var body: some View {
         Section {
-            ForEach(Array(list.enumerated()), id: \.offset) { at, value in item(PostField.text(value), at: at) }
+            ForEach(Array(list.enumerated()), id: \.offset) { at, value in item(value, at: at) }
                 .onMove { save(FieldSlot.moved(list, from: $0, to: $1)) }
                 .onDelete { offsets in
                     var next = list
                     next.remove(atOffsets: offsets)
                     save(next)
                 }
-            Button("Add \(noun)…") { onChoose(FieldSlot(field: field, path: path)) }
+            Button(onOpen == nil ? "Add \(noun)…" : "Add \(noun)") { add() }
                 .pillStyle()
                 .disabled(!canChoose)
         } header: {
@@ -125,15 +127,24 @@ struct FieldListSection<Row: View>: View {
         .listRowBackground(Palette.sunk)
     }
 
-    private func item(_ value: String, at index: Int) -> some View {
+    private func add() {
+        guard let onOpen else { return onChoose(FieldSlot(field: field, path: path)) }
+        let next = list + [[String: Any]()]
+        save(next)
+        onOpen(next.count - 1)
+    }
+
+    private func item(_ value: Any, at index: Int) -> some View {
         HStack(spacing: 12) {
-            row(value)
+            row(value, index)
             Spacer(minLength: 8)
             Menu {
-                Button("Change…", systemImage: "arrow.triangle.2.circlepath") {
-                    onChoose(FieldSlot(field: field, path: path, index: index))
+                if onOpen == nil {
+                    Button("Change…", systemImage: "arrow.triangle.2.circlepath") {
+                        onChoose(FieldSlot(field: field, path: path, index: index))
+                    }
+                    .disabled(!canChoose)
                 }
-                .disabled(!canChoose)
                 Button("Move Up", systemImage: "arrow.up") {
                     save(FieldSlot.moved(list, from: [index], to: index - 1))
                 }

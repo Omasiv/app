@@ -7,6 +7,8 @@ enum SiteLayoutScreen: LayoutScreen {
     case overview
     case health
     case deploys
+    /// A data file's fields, which fill the page (ADR 0248).
+    case file
 }
 
 enum SiteLayouts {
@@ -21,6 +23,7 @@ enum SiteLayouts {
         .overview: page,
         .health: page,
         .deploys: page,
+        .file: page,
     ])
 }
 

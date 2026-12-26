@@ -17,7 +17,19 @@ func AddFile(store Store, snap Snapshot, c schema.Collection, ref Ref, base, fil
 	if mdxRefused(p) {
 		return Saved{}, ErrReadOnly
 	}
-	name, src, err := openForSave(store, snap, c, p, base)
+	return addFile(store, snap, draftName(c.Name, Slug(p)), p, base, file, data, author)
+}
+
+// AddToSiteFile is AddFile for a single file of the site (ADR 0248).
+func AddToSiteFile(store Store, snap Snapshot, f schema.File, base, file string, data []byte, author repo.Signature) (Saved, error) {
+	if mdxRefused(f.Path) {
+		return Saved{}, ErrReadOnly
+	}
+	return addFile(store, snap, siteFileDraft(f), f.Path, base, file, data, author)
+}
+
+func addFile(store Store, snap Snapshot, newName, p, base, file string, data []byte, author repo.Signature) (Saved, error) {
+	name, src, err := openForSave(store, snap, newName, p, base)
 	if err != nil {
 		return Saved{}, err
 	}

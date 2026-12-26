@@ -8,7 +8,7 @@ struct PublishReviewTests {
     private func entry(_ path: String, _ fields: String = "{}", body: String = "") -> Entry {
         Entry(
             ref: EntryRef(collection: "posts", path: path), slug: "hello", fieldsJSON: fields, keys: [], body: body,
-            format: "", source: "", base: "", readOnly: false, readOnlyReason: "", pending: "")
+            format: "", source: "", base: "", readOnly: false, readOnlyReason: "", pending: "", locked: [])
     }
 
     private func change(_ path: String, _ kind: String = "changed", size: Int64 = 0, clashes: Bool = false) -> ReviewChange {

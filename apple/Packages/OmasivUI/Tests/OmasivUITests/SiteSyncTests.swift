@@ -103,7 +103,7 @@ struct SiteSyncTests {
     private func post(_ onSave: @escaping @Sendable (String?) -> Void) -> PostDraft {
         let entry = Entry(
             ref: EntryRef(collection: "posts", path: "a.md"), slug: "a", fieldsJSON: "{}", keys: [], body: "old",
-            format: "yaml-frontmatter", source: "draft", base: "1", readOnly: false, readOnlyReason: "", pending: "")
+            format: "yaml-frontmatter", source: "draft", base: "1", readOnly: false, readOnlyReason: "", pending: "", locked: [])
         return PostDraft(entry: entry, fields: []) { _, _, _, _, body in
             onSave(body)
             return Saved(draft: "posts/a", rev: "2", changed: true, path: "")

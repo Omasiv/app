@@ -47,9 +47,26 @@ enum PostField {
         field.type == "list" && ["relation", "ref"].contains(field.of)
     }
 
-    /// Whether any of the fields holds pictures, also inside an object.
+    /// Whether any of the fields holds pictures, also inside an object or a list of records.
     static func hasPictures(_ fields: [FieldDefinition]) -> Bool {
-        fields.contains { $0.type == "image" || isPictures($0) || isObject($0) && hasPictures($0.fields) }
+        fields.contains { $0.type == "image" || isPictures($0) || hasFields($0) && hasPictures($0.fields) }
+    }
+
+    /// A list of records, each with the same fields, such as a menu's links (ADR 0248).
+    static func isRecords(_ field: FieldDefinition) -> Bool {
+        field.type == "list" && field.of == "object" && !field.fields.isEmpty
+    }
+
+    /// Whether the field has fields of its own: an object, or a list of records.
+    static func hasFields(_ field: FieldDefinition) -> Bool { isObject(field) || isRecords(field) }
+
+    /// What a record is called in its list: its title or name, else the first text in it, else its number.
+    static func recordTitle(_ record: Any?, fields: [FieldDefinition], index: Int) -> String {
+        let values = record as? [String: Any] ?? [:]
+        for name in ["title", "name", "label", "text"] + fields.map(\.name) {
+            if let text = (values[name] as? String)?.trimmed, !text.isEmpty { return text }
+        }
+        return "Item \(index + 1)"
     }
 
     static func isObject(_ field: FieldDefinition) -> Bool { field.type == "object" && !field.fields.isEmpty }
@@ -58,19 +75,19 @@ enum PostField {
     static func isEditable(_ field: FieldDefinition) -> Bool {
         switch field.type {
         case "string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "image": return true
-        default: return isWords(field) || isPictures(field) || isObject(field) || isChoice(field) || isChoices(field)
+        default: return isWords(field) || isPictures(field) || hasFields(field) || isChoice(field) || isChoices(field)
         }
     }
 
-    /// The fields the inspector lists at the top: not the ones the app writes itself.
-    static func listed(_ fields: [FieldDefinition]) -> [FieldDefinition] {
-        fields.filter { !owned.contains($0.name) }
+    /// The fields the inspector lists at the top: not the ones the app writes itself. A data file has all of its own.
+    static func listed(_ fields: [FieldDefinition], isData: Bool = false) -> [FieldDefinition] {
+        isData ? fields : fields.filter { !owned.contains($0.name) }
     }
 
     /// The post's keys the schema does not describe, shown as they are.
-    static func others(_ values: [String: Any], fields: [FieldDefinition]) -> [String] {
+    static func others(_ values: [String: Any], fields: [FieldDefinition], isData: Bool = false) -> [String] {
         let named = Set(fields.map(\.name))
-        return values.keys.filter { !named.contains($0) && !owned.contains($0) }.sorted()
+        return values.keys.filter { !named.contains($0) && (isData || !owned.contains($0)) }.sorted()
     }
 
     /// A value as one line of text, for a field shown but not edited.
@@ -88,19 +105,35 @@ enum PostField {
         }
     }
 
-    /// The object at a path of names; empty where there is none.
+    /// The object at a path of names; empty where there is none. In a list of records the name is the record's number.
     static func object(_ values: [String: Any], at path: [String]) -> [String: Any] {
-        path.reduce(values) { current, name in current[name] as? [String: Any] ?? [:] }
+        var current: Any? = values
+        for name in path {
+            if let list = current as? [Any] {
+                current = Int(name).flatMap { list.indices.contains($0) ? list[$0] : nil }
+            } else {
+                current = (current as? [String: Any])?[name]
+            }
+        }
+        return current as? [String: Any] ?? [:]
     }
 
-    /// An object with a value set (nil removes it) at a path inside it, each object on the way copied.
+    /// An object with a value set (nil removes it) at a path inside it, each object and list on the way copied.
     static func setting(_ object: [String: Any], path: [String], key: String, to value: Any?) -> [String: Any] {
         var next = object
         guard let head = path.first else {
             next[key] = value
             return next
         }
-        next[head] = setting(self.object(object, at: [head]), path: Array(path.dropFirst()), key: key, to: value)
+        let rest = Array(path.dropFirst())
+        if var list = object[head] as? [Any], let number = rest.first {
+            // A record that is gone, such as one removed meanwhile, takes nothing.
+            guard let at = Int(number), list.indices.contains(at) else { return object }
+            list[at] = setting(list[at] as? [String: Any] ?? [:], path: Array(rest.dropFirst()), key: key, to: value)
+            next[head] = list
+        } else {
+            next[head] = setting(object[head] as? [String: Any] ?? [:], path: rest, key: key, to: value)
+        }
         return next
     }
 }
@@ -119,6 +152,10 @@ final class PostDraft {
 
     let entry: Entry
     let fields: [FieldDefinition]
+    /// The single file this is, not a post of a collection (ADR 0248).
+    let file: SiteFile?
+    /// A data file: fields only, no title of its own and no text.
+    var isData: Bool { file?.isData ?? false }
     private(set) var state = State.saved
     /// The post's file; empty for a new post until its first save makes it (ADR 0184).
     private(set) var path: String
@@ -155,12 +192,13 @@ final class PostDraft {
     ///   - create: makes a new post's file on its first save; nil for a post that has one (ADR 0184).
     ///   - needsSlug: whether the collection names a new post's file from its slug.
     init(
-        entry: Entry, fields: [FieldDefinition], needsSlug: Bool = true,
+        entry: Entry, fields: [FieldDefinition], file: SiteFile? = nil, needsSlug: Bool = true,
         create: ((_ slug: String, _ fieldsJSON: String, _ body: String) async throws -> Saved)? = nil,
         save: @escaping (_ path: String, _ base: String, _ fieldsJSON: String, _ deleteJSON: String, _ body: String?) async throws -> Saved
     ) {
         self.entry = entry
         self.fields = fields
+        self.file = file
         self.save = save
         self.create = create
         self.needsSlug = needsSlug
@@ -168,7 +206,7 @@ final class PostDraft {
         let values =
             (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
         self.values = values
-        let title = fields.contains { $0.name == "title" } ? (values["title"] as? String ?? "") : nil
+        let title = file?.isData != true && fields.contains { $0.name == "title" } ? (values["title"] as? String ?? "") : nil
         self.title = title
         text = entry.body
         savedTitle = title
@@ -192,7 +230,20 @@ final class PostDraft {
     /// Sets a value inside an object field, at a path of names below it.
     func set(in path: [String], _ key: String, _ value: Any?) {
         guard let top = path.first else { return set(key, value) }
-        set(top, PostField.setting(PostField.object(values, at: [top]), path: Array(path.dropFirst()), key: key, to: value))
+        set(top, PostField.setting(values, path: path, key: key, to: value)[top])
+    }
+
+    /// What a field holds once it is emptied. A post leaves the field out; a data file keeps its key, which the site's
+    /// templates may read, and the key's place in the file.
+    func emptied(_ empty: Any) -> Any? { isData ? empty : nil }
+
+    /// Why a field can't be changed here though the app knows its kind; nil when it can.
+    func lock(_ name: String) -> String? {
+        if entry.readOnly { return "" }
+        guard let locked = entry.locked.first(where: { $0.key == name }) else { return nil }
+        return locked.why == "comments"
+            ? "Not editable here: a change would lose the comments in it."
+            : "Not editable here: a change would rewrite the way it is laid out in the file."
     }
 
     /// Saves what is waiting now, as when the post is closed.
@@ -224,6 +275,7 @@ final class PostDraft {
     func hold() async {
         await settle()
         isHeld = true
+        heldValues = values
     }
 
     /// Goes on saving. After a publish, `published` is the post as it is on the site now: what was typed since is saved
@@ -231,8 +283,15 @@ final class PostDraft {
     func resume(on published: Entry?) {
         isHeld = false
         // Another version was published, so the text here is not a change to it; the page is read again.
-        if let published, published.body == savedBody { base = published.base }
+        if let published, isData ? hasHeldValues(published) : published.body == savedBody { base = published.base }
         if hasUnsaved { schedule() }
+    }
+
+    /// The fields as they were saved when the draft was held.
+    private var heldValues: [String: Any] = [:]
+
+    private func hasHeldValues(_ entry: Entry) -> Bool {
+        NSDictionary(dictionary: SitePostView.fields(entry)).isEqual(to: heldValues)
     }
 
     /// Saves a moment after the last change. A refused draft saves nothing more.

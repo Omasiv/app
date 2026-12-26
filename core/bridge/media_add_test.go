@@ -24,7 +24,7 @@ func TestMediaAddToEntryGoesInThePostsDraft(t *testing.T) {
 	dir := mediaSite(t)
 	root, file := uploadFolder(t)
 	var added wire.MediaAdded
-	mustValue(t, MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md",
+	mustValue(t, MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md", "",
 		openedBase(t, dir), false, writeName, writeEmail), &added)
 	if added.Ref.Path != "static/images/holiday-photo.jpg" || added.Ref.URL != "/images/holiday-photo.jpg" {
 		t.Fatalf("ref = %+v", added.Ref)
@@ -58,12 +58,12 @@ func TestMediaAddToEntryUsesThePostsDraftAndRefusesAStaleBase(t *testing.T) {
 	mustValue(t, SaveEntry(dir, "main", "omasiv", "", "", "posts", "content/posts/hello.md", opened, "{}", "",
 		"Changed.\n", true, writeName, writeEmail), &saved)
 	root, file := uploadFolder(t)
-	if r := MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md", opened,
+	if r := MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md", "", opened,
 		false, writeName, writeEmail); r.Code != wire.CodeEntryConflict {
 		t.Fatalf("a stale base: code = %q (%s), want %q", r.Code, r.Message, wire.CodeEntryConflict)
 	}
 	var added wire.MediaAdded
-	mustValue(t, MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md",
+	mustValue(t, MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md", "",
 		saved.Rev, false, writeName, writeEmail), &added)
 	if added.Draft != saved.Draft {
 		t.Fatalf("the picture went to %q, not the post's draft %q", added.Draft, saved.Draft)
@@ -77,7 +77,7 @@ func TestMediaAddToEntryUsesThePostsDraftAndRefusesAStaleBase(t *testing.T) {
 		t.Fatal(err)
 	}
 	var second wire.MediaAdded
-	mustValue(t, MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md",
+	mustValue(t, MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "", "posts", "content/posts/hello.md", "",
 		added.Rev, false, writeName, writeEmail), &second)
 	if second.Ref.Path == added.Ref.Path {
 		t.Fatalf("the second picture took the first's name %s", second.Ref.Path)
@@ -91,7 +91,7 @@ func TestMediaAddToEntryRefusesAFileOutsideTheUploadFolder(t *testing.T) {
 	if err := os.WriteFile(outside, jpegBytes(t), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if r := MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, outside, "", "", "posts", "content/posts/hello.md",
+	if r := MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, outside, "", "", "posts", "content/posts/hello.md", "",
 		openedBase(t, dir), false, writeName, writeEmail); r.Code != "invalid" {
 		t.Fatalf("code = %q (%s), want invalid", r.Code, r.Message)
 	}
@@ -114,7 +114,7 @@ func TestMediaAddToEntryPutsAPictureInTheSitesBucket(t *testing.T) {
 	root, file := uploadFolder(t)
 	add := func(identities string) *Reply {
 		return MediaAddToEntry(dir, "main", "omasiv", "", "", identities, root, file, "", "", "posts",
-			"content/posts/hello.md", openedBase(t, dir), false, writeName, writeEmail)
+			"content/posts/hello.md", "", openedBase(t, dir), false, writeName, writeEmail)
 	}
 	if r := add("[]"); r.Code != wire.CodeNoStorage {
 		t.Fatalf("without the bucket's keys: code = %q (%s), want %q", r.Code, r.Message, wire.CodeNoStorage)
@@ -139,12 +139,12 @@ func TestMediaAddToEntryPutsAPictureInTheOpenFolder(t *testing.T) {
 	root, file := uploadFolder(t)
 	var added wire.MediaAdded
 	mustValue(t, MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "2026/trip", "posts",
-		"content/posts/hello.md", openedBase(t, dir), false, writeName, writeEmail), &added)
+		"content/posts/hello.md", "", openedBase(t, dir), false, writeName, writeEmail), &added)
 	if added.Ref.Path != "static/images/2026/trip/holiday-photo.jpg" || added.Ref.URL != "/images/2026/trip/holiday-photo.jpg" {
 		t.Fatalf("ref = %+v", added.Ref)
 	}
 	if r := MediaAddToEntry(dir, "main", "omasiv", "", "", "", root, file, "", "../../content", "posts",
-		"content/posts/hello.md", added.Rev, false, writeName, writeEmail); r.Code != "invalid" {
+		"content/posts/hello.md", "", added.Rev, false, writeName, writeEmail); r.Code != "invalid" {
 		t.Fatalf("a folder outside the target: code = %q (%s), want invalid", r.Code, r.Message)
 	}
 }

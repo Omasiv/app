@@ -29,6 +29,46 @@ func inferFiles(site fs.FS) []File {
 	return nil
 }
 
+// configSources are the config files the adapters propose files from, and dataDirs the folders of data files.
+var (
+	configSources = []string{
+		"hugo.toml", "hugo.yaml", "hugo.yml", "config.toml", "config.yaml", "config.yml",
+		"config/_default/params.toml", "config/_default/params.yaml", "config/_default/params.yml",
+		"hugo.json", "config.json",
+		"_config.yml", "_config.yaml", "_config.toml",
+	}
+	dataDirs = []string{"data", "_data", "src/_data", "content/_data", "src/data"}
+)
+
+// FileSources are the files that single files are proposed from, for a caller to fetch before Load when a blob-free clone
+// may not hold them. Only names are read here.
+func FileSources(site fs.FS) []string {
+	var out []string
+	for _, p := range configSources {
+		if anyFile(site, p) != "" {
+			out = append(out, p)
+		}
+	}
+	for _, dir := range dataDirs {
+		ents, err := fs.ReadDir(site, dir)
+		if err != nil {
+			continue
+		}
+		n := 0
+		for _, e := range ents {
+			if e.IsDir() || strings.HasPrefix(e.Name(), ".") || datafile.KindOf(e.Name()) == "" {
+				continue
+			}
+			out = append(out, path.Join(dir, e.Name()))
+			// Some may turn out to be lists, which are not proposed, so more are read than can be shown.
+			if n++; n == 2*maxDataFiles {
+				break
+			}
+		}
+	}
+	return out
+}
+
 // maxDataFiles bounds how many data files of one folder are proposed.
 const maxDataFiles = 30
 

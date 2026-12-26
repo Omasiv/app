@@ -18,11 +18,11 @@ scope:
   seeds: []
 nodes:
   - key: entry:blog:posts/a.md
+    type: entry
     title: First post
-    type: entry
   - key: entry:blog:posts/b.md
-    title: Second post
     type: entry
+    title: Second post
 edges:
   - from: entry:blog:posts/a.md
     to: tag:go

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -262,7 +261,7 @@ func (tomlCodec) encode(key string, v any, old []byte, eol string) ([]byte, erro
 	case isString && literal && !strings.Contains(s, "'") && !needsEscapes(s):
 		tok = "'" + s + "'"
 	default:
-		tok, err = tomlValue(v)
+		tok, err = tomlValue(v, old)
 	}
 	if err != nil {
 		return nil, err
@@ -299,12 +298,15 @@ func tomlIsFloat(s string) bool {
 	return ok
 }
 
-// tomlValue writes a normalized value on one line.
-func tomlValue(v any) (string, error) {
+// tomlValue writes a normalized value on one line, its keys in the order old has them.
+func tomlValue(v any, old []byte) (string, error) {
 	switch v := v.(type) {
 	case nil:
 		return "", fmt.Errorf("%w: TOML has no null value", ErrUnsupported)
 	case string:
+		if bareDate.Match(old) && tomlIsDate(v) {
+			return v, nil // a date in a list or a table stays one
+		}
 		return tomlString(v), nil
 	case Plain:
 		if strings.ContainsAny(string(v), "\r\n") {
@@ -324,7 +326,7 @@ func tomlValue(v any) (string, error) {
 	case []any:
 		toks := make([]string, len(v))
 		for i, e := range v {
-			tok, err := tomlValue(e)
+			tok, err := tomlValue(e, old)
 			if err != nil {
 				return "", err
 			}
@@ -335,14 +337,10 @@ func tomlValue(v any) (string, error) {
 		if len(v) == 0 {
 			return "{}", nil
 		}
-		keys := make([]string, 0, len(v))
-		for k := range v {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
+		keys := keysAsWritten(v, old)
 		toks := make([]string, len(keys))
 		for i, k := range keys {
-			tok, err := tomlValue(v[k])
+			tok, err := tomlValue(v[k], old)
 			if err != nil {
 				return "", err
 			}

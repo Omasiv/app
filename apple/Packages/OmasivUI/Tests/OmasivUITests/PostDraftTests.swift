@@ -33,6 +33,121 @@ struct PostFieldTests {
     }
 }
 
+@Suite("A list of records in the fields")
+struct FieldRecordTests {
+    private let link = [FieldDefinition(name: "href", type: "string"), FieldDefinition(name: "title", type: "string")]
+    private var nav: FieldDefinition {
+        let children = FieldDefinition(name: "children", type: "list", of: "object", fields: link)
+        return FieldDefinition(name: "nav", type: "list", of: "object", fields: link + [children])
+    }
+    private let values: [String: Any] = [
+        "nav": [["title": "Home", "href": "/"], ["title": "Blog", "children": [["title": "Old"], ["title": "New"]]]]
+    ]
+
+    @Test func aRecordIsReadAndSetByItsNumber() {
+        #expect(PostField.isRecords(nav) && PostField.isEditable(nav) && !PostField.isObject(nav))
+        #expect(!PostField.isRecords(FieldDefinition(name: "x", type: "list", of: "object")))
+        #expect(PostField.object(values, at: ["nav", "1"])["title"] as? String == "Blog")
+        #expect(PostField.object(values, at: ["nav", "1", "children", "1"])["title"] as? String == "New")
+        #expect(PostField.object(values, at: ["nav", "7"]).isEmpty && PostField.object(values, at: ["nav", "x"]).isEmpty)
+        let set = PostField.setting(values, path: ["nav", "1", "children", "0"], key: "title", to: "First")
+        #expect(PostField.object(set, at: ["nav", "1", "children", "0"])["title"] as? String == "First")
+        #expect(PostField.object(set, at: ["nav", "1", "children", "1"])["title"] as? String == "New")
+        #expect(PostField.object(set, at: ["nav", "0"])["href"] as? String == "/")
+        // One that is gone takes nothing.
+        let gone = PostField.setting(values, path: ["nav", "7"], key: "title", to: "x")
+        #expect(NSDictionary(dictionary: gone).isEqual(to: values))
+        // An object whose key is a number is still an object.
+        let years = PostField.setting(["years": ["2026": ["a": 1]]], path: ["years", "2026"], key: "a", to: 2)
+        #expect(PostField.object(years, at: ["years", "2026"])["a"] as? Int == 2)
+    }
+
+    @Test func aRecordIsNamedByWhatIsInIt() {
+        #expect(PostField.recordTitle(["href": "/", "title": "Home"], fields: link, index: 0) == "Home")
+        #expect(PostField.recordTitle(["href": "/a", "title": " "], fields: link, index: 0) == "/a")
+        #expect(PostField.recordTitle([String: Any](), fields: link, index: 2) == "Item 3")
+    }
+
+    @Test func aRouteFindsItsFieldInsideARecord() {
+        let list = FieldRoute(path: [], name: "nav")
+        #expect(list.record(1).field(in: [nav])?.name == "nav")
+        let children = FieldRoute(path: ["nav", "1"], name: "children")
+        #expect(children.field(in: [nav])?.name == "children")
+        #expect(FieldRoute(path: ["nav", "1", "children", "0"], name: "title").field(in: [nav])?.type == "string")
+    }
+
+    @Test func picturesInRecordsAreFound() {
+        let pictures = FieldDefinition(
+            name: "team", type: "list", of: "object", fields: [FieldDefinition(name: "photo", type: "image")])
+        #expect(PostField.hasPictures([pictures]) && !PostField.hasPictures([nav]))
+    }
+}
+
+@Suite("A single file's draft")
+@MainActor
+struct SiteFileDraftTests {
+    private final class Calls: @unchecked Sendable {
+        var all: [(base: String, fields: String, gone: String, body: String?)] = []
+    }
+
+    private func entry(_ fields: String, base: String = "b0", readOnly: Bool = false, locked: [Locked] = []) -> Entry {
+        Entry(
+            ref: EntryRef(collection: "", path: "data/nav.yml"), slug: "nav", fieldsJSON: fields, keys: [], body: "",
+            format: "yaml", source: "main", base: base, readOnly: readOnly, readOnlyReason: "", pending: "", locked: locked)
+    }
+
+    private func draft(_ entry: Entry, _ calls: Calls = Calls()) -> PostDraft {
+        PostDraft(
+            entry: entry, fields: [FieldDefinition(name: "title", type: "string")],
+            file: SiteFile(name: "nav", label: "Navigation", path: "data/nav.yml", section: "", isData: true)
+        ) { _, base, fields, gone, body in
+            calls.all.append((base, fields, gone, body))
+            return Saved(draft: "_files/nav", rev: "b\(calls.all.count)", changed: true, path: "")
+        }
+    }
+
+    @Test func aDataFilesTitleIsAFieldLikeAnyOther() async {
+        let calls = Calls()
+        let file = draft(entry(#"{"title":"Menu"}"#), calls)
+        #expect(file.title == nil && PostField.listed(file.fields, isData: file.isData).map(\.name) == ["title"])
+        file.set("title", "Links")
+        await file.flush()
+        #expect(calls.all.count == 1 && calls.all[0].fields == #"{"title":"Links"}"# && calls.all[0].body == nil)
+    }
+
+    @Test func anEmptiedFieldKeepsItsKey() async {
+        let calls = Calls()
+        let file = draft(entry(#"{"title":"Menu"}"#), calls)
+        file.set("title", file.emptied(""))
+        await file.flush()
+        #expect(calls.all[0].fields == #"{"title":""}"# && calls.all[0].gone.isEmpty)
+    }
+
+    @Test func lockedFieldsSayWhy() {
+        let file = draft(entry("{}", locked: [Locked(key: "nav", why: "comments"), Locked(key: "social", why: "layout")]))
+        #expect(file.lock("title") == nil)
+        #expect(file.lock("nav")?.contains("comments") == true && file.lock("social")?.contains("laid out") == true)
+        #expect(draft(entry("{}", readOnly: true)).lock("title") == "")
+    }
+
+    @Test func typingDuringAPublishGoesOnTheVersionPublished() async {
+        let calls = Calls()
+        let file = draft(entry(#"{"title":"Menu"}"#), calls)
+        file.set("title", "Links")
+        await file.hold()
+        file.set("title", "Links 2")
+        file.resume(on: entry(#"{"title":"Links"}"#, base: "m1"))
+        await file.flush()
+        #expect(calls.all.last?.base == "m1")
+        // Another version was published: the save must not go on top of it.
+        await file.hold()
+        file.set("title", "Links 3")
+        file.resume(on: entry(#"{"title":"Theirs"}"#, base: "m2"))
+        await file.flush()
+        #expect(calls.all.last?.base != "m2")
+    }
+}
+
 @Suite("A post's draft")
 @MainActor
 struct PostDraftTests {
@@ -46,7 +161,7 @@ struct PostDraftTests {
         let entry = Entry(
             ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", fieldsJSON: #"{"title":"Owning"}"#,
             keys: ["title"], body: "Hello.", format: "md", source: "published", base: "b0", readOnly: false,
-            readOnlyReason: "", pending: "")
+            readOnlyReason: "", pending: "", locked: [])
         return PostDraft(entry: entry, fields: [FieldDefinition(name: "title", type: "string")]) { _, base, fields, gone, body in
             if calls.refuse { throw OmasivError(code: "entryConflict", message: "changed") }
             calls.removed.append(gone)
@@ -76,7 +191,7 @@ struct PostDraftTests {
         Entry(
             ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", fieldsJSON: #"{"title":"Owning"}"#,
             keys: ["title"], body: body, format: "md", source: "published", base: "main2", readOnly: false,
-            readOnlyReason: "", pending: "")
+            readOnlyReason: "", pending: "", locked: [])
     }
 
     @Test func typingDuringAPublishIsSavedOnThePublishedVersion() async {
@@ -119,7 +234,7 @@ struct PostDraftTests {
     @Test func aPictureNeedsAMadePost() async {
         let blank = Entry(
             ref: EntryRef(collection: "posts", path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "", format: "md",
-            source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "")
+            source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "", locked: [])
         let post = PostDraft(
             entry: blank, fields: [FieldDefinition(name: "title", type: "string")],
             create: { _, _, _ in Saved(draft: "d", rev: "r", changed: true, path: "x.md") },
@@ -173,7 +288,7 @@ struct PostDraftTests {
         var savedPaths: [String] = []
         let blank = Entry(
             ref: EntryRef(collection: "posts", path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "", format: "md",
-            source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "")
+            source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "", locked: [])
         let post = PostDraft(
             entry: blank, fields: [FieldDefinition(name: "title", type: "string")],
             create: { slug, fields, body in

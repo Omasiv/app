@@ -5,7 +5,8 @@ import SwiftUI
 /// A post of one of the user's sites: its text in the editor, its title as the first heading and its fields in an
 /// inspector, saved to its draft as they change (ADR 0172, 0179). A post the core keeps read-only is only read. On the
 /// Mac and the iPad the sidebar becomes the post's (ADR 0185) and the bar publishes it (ADR 0186); the phone has a sheet
-/// and a shorter bar (ADR 0215).
+/// and a shorter bar (ADR 0215). A single file of the site opens here too (ADR 0248): a page as a post is, and a data file
+/// as its fields.
 struct SitePostView: View {
     let model: AppModel
     let siteID: String
@@ -18,6 +19,8 @@ struct SitePostView: View {
     var onOpenPost: ((String) -> Void)?
     /// Shows the fields once the post has loaded: one of them breaks a rule (ADR 0226).
     var startsInFields = false
+    /// The single file to open, in place of a collection's post. Its path is `path`.
+    var file: SiteFile?
 
     @State private var entry: Entry?
     @State private var draft: PostDraft?
@@ -25,6 +28,8 @@ struct SitePostView: View {
     @State private var pictures: PostMedia?
     /// The posts and data records its fields can point at (ADR 0228).
     @State private var choices: PostChoices?
+    /// What to know about a data file.
+    @State private var notes: [String] = []
     @State private var problem: String?
     @State private var showsFields = false
     /// The phone's sheet with the sidebar's views (ADR 0205) and the fields (ADR 0215).
@@ -61,6 +66,9 @@ struct SitePostView: View {
     private var site: Site? { model.sites.first { $0.id.uuidString == siteID } }
     /// The Mac and the iPad: the post's sidebar and the full bar.
     private var isSplit: Bool { [.mac, .iPad].contains(layoutTarget) }
+    private var isData: Bool { file?.isData ?? false }
+    /// What the page calls itself in its questions.
+    private var noun: String { file == nil ? "Post" : "File" }
 
     /// A question the bar asks before it acts.
     enum Ask: Identifiable {
@@ -75,29 +83,35 @@ struct SitePostView: View {
         ZStack {
             if let draft {
                 VStack(alignment: .leading, spacing: 0) {
-                    Group {
-                        if draft.title != nil { titleField(draft) }
-                        // Under the title, as a note's details are.
+                    if isData {
                         if !isSplit { phoneState(draft) }
+                        PostFieldsView(draft: draft, pictures: pictures, choices: choices, notes: notes)
+                            .registryLayout(SiteLayoutScreen.file, in: SiteLayouts.registry)
+                    } else {
+                        Group {
+                            if draft.title != nil { titleField(draft) }
+                            // Under the title, as a note's details are.
+                            if !isSplit { phoneState(draft) }
+                        }
+                        .opacity(isFocusing ? 0.32 : 1)
+                        .animation(.easeOut(duration: 0.2), value: isFocusing)
+                        MarkdownEditor(
+                            text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
+                            theme: theme, controller: editor,
+                            bar: isSplit ? .window : .keyboard,
+                            actions: isSplit
+                                ? []
+                                : [
+                                    EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true },
+                                    EditorAction("Add a file", symbol: "paperclip", needsSelection: false) { choosingFile = true },
+                                    EditorAction("Insert a saved item", symbol: "bookmark", needsSelection: false) {
+                                        choosingSaved = true
+                                    },
+                                ],
+                            // Clear of the soft edge's fade, so the first line is read in full.
+                            inset: isSplit ? SoftEdges.fade : 8)
+                        .modifier(SoftEdges(isOn: isSplit))
                     }
-                    .opacity(isFocusing ? 0.32 : 1)
-                    .animation(.easeOut(duration: 0.2), value: isFocusing)
-                    MarkdownEditor(
-                        text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
-                        theme: theme, controller: editor,
-                        bar: isSplit ? .window : .keyboard,
-                        actions: isSplit
-                            ? []
-                            : [
-                                EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true },
-                                EditorAction("Add a file", symbol: "paperclip", needsSelection: false) { choosingFile = true },
-                                EditorAction("Insert a saved item", symbol: "bookmark", needsSelection: false) {
-                                    choosingSaved = true
-                                },
-                            ],
-                        // Clear of the soft edge's fade, so the first line is read in full.
-                        inset: isSplit ? SoftEdges.fade : 8)
-                    .modifier(SoftEdges(isOn: isSplit))
                 }
                 .background(Palette.page.ignoresSafeArea())
                 .modifier(
@@ -114,9 +128,11 @@ struct SitePostView: View {
                 VStack(spacing: 0) {
                 // A read-only post: the title is the text's first heading (ADR 0178).
                 if entry.pending == "delete" {
-                    Text("This post is deleted from the site when you publish the deletion.")
+                    Text("This \(noun.lowercased()) is deleted from the site when you publish the deletion.")
                         .font(.callout).foregroundStyle(Palette.text)
                         .frame(maxWidth: .infinity).padding(10).background(Palette.sunk)
+                } else if file != nil {
+                    StatusNote(text: "Read-only: \(entry.readOnlyReason).").padding(.horizontal, 20).padding(.top, 12)
                 }
                 NotePreview(
                     note: NoteContent(body: Self.withTitle(entry)), isScratchpad: false,
@@ -125,14 +141,14 @@ struct SitePostView: View {
                 }
             } else if let problem {
                 ContentUnavailableView(
-                    "The post can't be opened", systemImage: "exclamationmark.triangle", description: Text(problem))
+                    "The \(noun.lowercased()) can't be opened", systemImage: "exclamationmark.triangle", description: Text(problem))
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Palette.page.ignoresSafeArea())
         // The post's own heading is the title; the bar shows none, so it is not said twice.
-        .navigationTitle("")
+        .navigationTitle(isData ? file?.title ?? "" : "")
         #if os(macOS)
             // The page's own colour under the bar; nothing scrolls under it here, so the window's grey would show.
             .toolbarBackground(.hidden, for: .windowToolbar)
@@ -154,7 +170,7 @@ struct SitePostView: View {
             if let panel {
                 PostSidebar(panel: panel, onJump: { showsPost = false }, isSheet: true)
                     .padding(.top, 8)
-                    .formSheet(title: "Post", closeTitle: "Done", onClose: { showsPost = false })
+                    .formSheet(title: noun, closeTitle: "Done", onClose: { showsPost = false })
             }
         }
         .sheet(
@@ -297,6 +313,8 @@ struct SitePostView: View {
 
     /// The post's panel, with the post as it is now: the sidebar on the Mac and the iPad, a sheet on the phone (ADR 0205).
     private func connectPanel(_ site: Site) {
+        // A data file has no text to outline, and its fields are the page.
+        guard !isData else { return }
         let panel = self.panel ?? PostPanel(site: site, editor: editor)
         panel.draft = draft
         panel.pictures = pictures
@@ -354,7 +372,8 @@ struct SitePostView: View {
                 author: author(of: site))
         }
         self.panel = panel
-        if isSplit { postSidebar.show(panel) }
+        // A single file is opened from the site's sidebar, which stays, so the next one is a click away.
+        if isSplit, file == nil { postSidebar.show(panel) }
         Task { await panel.refresh(client: model.client) }
     }
 
@@ -366,6 +385,7 @@ struct SitePostView: View {
 
     private func open(_ site: Site, path: String) async {
         draft = nil
+        if let file { return await open(file, of: site) }
         do {
             let entry = try await model.client.entry(site, path: path)
             self.entry = entry
@@ -386,11 +406,38 @@ struct SitePostView: View {
         }
     }
 
+    private func open(_ file: SiteFile, of site: Site) async {
+        do {
+            let found = try await model.client.siteFile(site, name: file.name)
+            let entry = found.entry
+            self.entry = entry
+            notes = (entry.readOnly ? ["Read-only: \(entry.readOnlyReason)."] : []) + found.notes
+            // A data file that can't be changed still shows its fields.
+            guard file.isData || !entry.readOnly else { return }
+            let author = author(of: site)
+            let client = model.client
+            draft = PostDraft(entry: entry, fields: found.definitions, file: file) { _, base, fieldsJSON, deleteJSON, body in
+                try await client.saveSiteFile(
+                    site, name: file.name, base: base, fieldsJSON: fieldsJSON, deleteJSON: deleteJSON, body: body,
+                    author: author)
+            }
+            if let draft { opened(draft, of: site) }
+        } catch {
+            entry = nil
+            problem = AppModel.describe(error)
+        }
+    }
+
+    private func read(_ site: Site, path: String) async throws -> Entry {
+        if let file { return try await model.client.siteFile(site, name: file.name).entry }
+        return try await model.client.entry(site, path: path)
+    }
+
     /// Reads the post again when a sync changed it. One that is being typed in is left alone.
     private func readAfterSync() async {
         guard let site, let entry, !(draft?.isNew ?? false), draft.map({ $0.state == .saved }) ?? true else { return }
         let path = draft?.path ?? entry.ref.path
-        guard let now = try? await model.client.entry(site, path: path), now.base != draft?.base ?? entry.base,
+        guard let now = try? await read(site, path: path), now.base != draft?.base ?? entry.base,
             draft.map({ $0.state == .saved }) ?? true
         else { return }
         await open(site, path: path)
@@ -402,7 +449,7 @@ struct SitePostView: View {
         let fields = (try? await model.client.definitions(site))?.first { $0.name == collection }?.fields ?? []
         let blank = Entry(
             ref: EntryRef(collection: collection, path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "",
-            format: "yaml-frontmatter", source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "")
+            format: "yaml-frontmatter", source: "draft", base: "", readOnly: false, readOnlyReason: "", pending: "", locked: [])
         let author = author(of: site)
         let client = model.client
         let collection = collection
@@ -460,7 +507,7 @@ struct SitePostView: View {
     /// iPad, as Pressroom's foot had them.
     private func status(_ draft: PostDraft) -> some View {
         HStack {
-            Text(PostOutline.stats(draft.text))
+            if !isData { Text(PostOutline.stats(draft.text)) }
             if isFocusing { Text("· Focus mode") }
             Spacer()
             saveState(draft)
@@ -564,7 +611,7 @@ struct SitePostView: View {
             }
             .prominentActionStyle()
             .disabled(isWorking)
-            .help("Publish this post (⇧⌘P)")
+            .help("Publish this \(noun.lowercased()) (⇧⌘P)")
         case .publishDeletion:
             Button(role: .destructive) {
                 startPublish()
@@ -579,15 +626,25 @@ struct SitePostView: View {
 
     /// A post that has been saved.
     private var hasHistory: Bool {
-        guard let entry, !(draft?.isNew ?? false) else { return false }
+        guard file == nil, let entry, !(draft?.isNew ?? false) else { return false }
         return !entry.ref.path.isEmpty || draft != nil
+    }
+
+    /// A single file is part of the site's workings, so it is not deleted here.
+    private var canDelete: Bool {
+        file == nil && PostActions.canDelete(hasDraft: hasDraft, pending: pending, isNew: draft?.isNew ?? false)
+    }
+
+    /// Whether the ⋯ menu has anything in it: for a data file only what a draft gives it.
+    private var hasMore: Bool {
+        !isData || PostActions.canDiscard(hasDraft: hasDraft, pending: pending) || !isSplit && pending == "delete"
     }
 
     /// The Post and Format menus, and Focus Mode (ADR 0236): what the bar and its ⋯ menu can do now.
     private var menuActions: MenuBoard.Actions {
         guard !isWorking, entry != nil else { return [:] }
-        var actions = MenuBoard.formatting(editor)
-        if draft != nil { actions[.focusMode] = { isFocusing.toggle() } }
+        var actions = isData ? [:] : MenuBoard.formatting(editor)
+        if draft != nil, !isData { actions[.focusMode] = { isFocusing.toggle() } }
         if hasMainAction { actions[.publish] = { startPublish() } }
         if hasHistory {
             actions[.history] = { showsHistory = true }
@@ -598,7 +655,7 @@ struct SitePostView: View {
             }
         }
         if PostActions.canDiscard(hasDraft: hasDraft, pending: pending) { actions[.discard] = { asking = .discard } }
-        if PostActions.canDelete(hasDraft: hasDraft, pending: pending, isNew: draft?.isNew ?? false) {
+        if canDelete {
             actions[.delete] = { asking = .delete }
         }
         if let web { actions[.openOnWeb] = { openURL(web) } }
@@ -608,10 +665,10 @@ struct SitePostView: View {
     /// The ⋯ menu. On the phone it also has what the wider bar shows beside it.
     private var moreMenu: some View {
         Menu {
-            if !isSplit {
+            if !isSplit, !isData {
                 ReadingButton(model: model, onProblem: { actionProblem = $0 })
             }
-            if draft != nil {
+            if draft != nil, !isData {
                 Button("Focus Mode", systemImage: "scope") { isFocusing = true }
                 Divider()
             }
@@ -628,12 +685,12 @@ struct SitePostView: View {
                 Divider()
             }
             if !isSplit, pending == "delete" {
-                Button("Keep the Post", systemImage: "arrow.uturn.backward") { asking = .keep }
+                Button("Keep the \(noun)", systemImage: "arrow.uturn.backward") { asking = .keep }
             }
             if PostActions.canDiscard(hasDraft: hasDraft, pending: pending) {
                 Button("Discard Draft", systemImage: "arrow.uturn.backward", role: .destructive) { asking = .discard }
             }
-            if PostActions.canDelete(hasDraft: hasDraft, pending: pending, isNew: draft?.isNew ?? false) {
+            if canDelete {
                 Button("Delete…", systemImage: "trash", role: .destructive) { asking = .delete }
             }
             if let web {
@@ -654,10 +711,12 @@ struct SitePostView: View {
             ToolbarItem(placement: .primaryAction) { mainAction }
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Post Details", systemImage: "list.bullet.rectangle") { showsPost = true }
-                .help("Outline, Checklist, Links, Posts and Fields")
-                .disabled(panel == nil || isWorking)
-            moreMenu
+            if !isData {
+                Button("\(noun) Details", systemImage: "list.bullet.rectangle") { showsPost = true }
+                    .help(file == nil ? "Outline, Checklist, Links, Posts and Fields" : "Outline and Fields")
+                    .disabled(panel == nil || isWorking)
+            }
+            if hasMore { moreMenu }
         }
     }
 
@@ -667,25 +726,29 @@ struct SitePostView: View {
             ToolbarItem(placement: .primaryAction) {
                 HStack {
                     if pending == "delete" {
-                        Button("Keep the Post") { asking = .keep }.disabled(isWorking)
+                        Button("Keep the \(noun)") { asking = .keep }.disabled(isWorking)
                     }
                     mainAction
                 }
             }
         }
-        ToolbarItem(placement: .primaryAction) { moreMenu }
-        ToolbarItemGroup(placement: .primaryAction) {
-            ReadingButton(model: model)
-            if let draft {
-                Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
-                    .help("Fields")
-                    .disabled(draft.fields.isEmpty)
+        if hasMore {
+            ToolbarItem(placement: .primaryAction) { moreMenu }
+        }
+        if !isData {
+            ToolbarItemGroup(placement: .primaryAction) {
+                ReadingButton(model: model)
+                if let draft {
+                    Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
+                        .help("Fields")
+                        .disabled(draft.fields.isEmpty)
+                }
             }
         }
     }
 
     private func alert(_ ask: Ask) -> Alert {
-        let title = panel?.title ?? entry.map(Self.title) ?? "this post"
+        let title = file?.title ?? panel?.title ?? entry.map(Self.title) ?? "this post"
         switch ask {
         case .discard, .keep:
             return Alert(
@@ -693,7 +756,7 @@ struct SitePostView: View {
                 message: Text(
                     ask == .keep
                         ? "The draft that deletes it is discarded." : "Its changes are deleted for every device."),
-                primaryButton: .destructive(Text(ask == .keep ? "Keep the Post" : "Discard Draft")) {
+                primaryButton: .destructive(Text(ask == .keep ? "Keep the \(noun)" : "Discard Draft")) {
                     act { try await discard($0) }
                 },
                 secondaryButton: .cancel())
@@ -728,7 +791,7 @@ struct SitePostView: View {
     private func ownDraft(_ site: Site) async throws -> Draft {
         let target = draft?.path.isEmpty == false ? draft!.path : path
         guard let found = try await model.client.drafts(site).first(where: { $0.touched.contains(target) }) else {
-            throw OmasivError(code: "notFound", message: "This post has no draft to change.")
+            throw OmasivError(code: "notFound", message: "This \(noun.lowercased()) has no draft to change.")
         }
         return found
     }
@@ -747,7 +810,7 @@ struct SitePostView: View {
                 let d = try await ownDraft(site)
                 var previews: [CrossPostPreview] = []
                 var previewProblem: String?
-                if !deletes {
+                if !deletes, file == nil {
                     do {
                         previews = try await model.client.crossPostPreviews(
                             site, draft: d.name, collection: entry.ref.collection, path: target)
@@ -757,7 +820,7 @@ struct SitePostView: View {
                 }
                 crossPublish = CrossPublishRequest(
                     draft: d, collection: entry.ref.collection, path: target,
-                    title: panel?.title ?? Self.title(entry), previews: previews, isDeletion: deletes,
+                    title: file?.title ?? panel?.title ?? Self.title(entry), previews: previews, isDeletion: deletes,
                     previewProblem: previewProblem)
             } catch {
                 actionProblem = AppModel.describe(error)
@@ -846,7 +909,10 @@ private struct SplitChrome<Foot: View>: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if isOn {
+        if isOn, draft.isData {
+            // Its fields are the page.
+            content.safeAreaInset(edge: .bottom, spacing: 0) { foot() }
+        } else if isOn {
             content
                 .inspector(isPresented: $showsFields) {
                     PostFieldsView(draft: draft, pictures: pictures, choices: choices)

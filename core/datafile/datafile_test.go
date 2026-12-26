@@ -1,8 +1,11 @@
 package datafile
 
 import (
+	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/Omasiv/app/core/frontmatter"
 )
 
 type op struct {
@@ -74,6 +77,36 @@ func TestGolden(t *testing.T) {
 			src:  "{\n  \"title\": \"Old\",\n  \"links\": [\n    {\n      \"url\": \"/a\",\n      \"name\": \"A\"\n    }\n  ],\n  \"n\": 3\n}\n",
 			ops:  []op{{key: "title", val: "New <&>"}, {key: "links", val: []any{map[string]any{"name": "A", "url": "/b"}}}, {key: "n", val: float64(4)}},
 			want: "{\n  \"title\": \"New <&>\",\n  \"links\": [\n    {\n      \"url\": \"/b\",\n      \"name\": \"A\"\n    }\n  ],\n  \"n\": 4\n}\n",
+		},
+		{
+			name: "yaml records keep their key order and dates", file: "_data/nav.yml",
+			src: "# top\ntitle: x\nnav:\n  - title: Home\n    href: /\n    since: 2026-01-02\n  - title: Blog\n    href: /blog\nend: 1\n",
+			ops: []op{{key: "nav", val: []any{
+				map[string]any{"href": "/posts", "title": "Posts"},
+				map[string]any{"since": "2026-01-02", "href": "/", "title": "Home"},
+				map[string]any{"href": "/n", "title": "New", "blank": true},
+			}}},
+			want: "# top\ntitle: x\nnav:\n  - title: Posts\n    href: /posts\n  - title: Home\n    href: /\n    since: 2026-01-02\n" +
+				"  - title: New\n    href: /n\n    blank: true\nend: 1\n",
+		},
+		{
+			name: "yaml quoted dates stay quoted", file: "_data/a.yml",
+			src:  "when:\n  - {at: \"2026-01-02\"}\n",
+			ops:  []op{{key: "when", val: []any{map[string]any{"at": "2026-01-03"}}}},
+			want: "when:\n  - at: \"2026-01-03\"\n",
+		},
+		{
+			name: "toml records on one line", file: "a.toml",
+			src:  "nav = [{ title = \"Home\", href = \"/\", since = 2026-01-02 }]\n",
+			ops:  []op{{key: "nav", val: []any{map[string]any{"href": "/a", "since": "2026-01-03", "title": "A"}}}},
+			want: "nav = [{ title = \"A\", href = \"/a\", since = 2026-01-03 }]\n",
+		},
+		{
+			name: "json new record takes the order of the last", file: "a.json",
+			src: "{\n  \"nav\": [\n    {\n      \"title\": \"Home\",\n      \"href\": \"/\"\n    }\n  ]\n}\n",
+			ops: []op{{key: "nav", val: []any{map[string]any{"href": "/", "title": "Home"}, map[string]any{"href": "/n", "title": "New"}}}},
+			want: "{\n  \"nav\": [\n    {\n      \"title\": \"Home\",\n      \"href\": \"/\"\n    },\n    {\n      \"title\": \"New\",\n" +
+				"      \"href\": \"/n\"\n    }\n  ]\n}\n",
 		},
 		{
 			name: "json tabs no final newline", file: "a.json",
@@ -149,5 +182,35 @@ func TestReadOnly(t *testing.T) {
 				t.Fatal("edited a read-only file")
 			}
 		})
+	}
+}
+
+func TestLockedValuesAreNamedAndLeftAlone(t *testing.T) {
+	for _, c := range []struct {
+		file, src string
+		want      map[string]string
+	}{
+		{"a.yml", "title: x\nnav:\n  # home\n  - title: Home\nsocial:\n  a: b\nempty: []\ntags: [a, b] # keep\n", map[string]string{"nav": frontmatter.LockedComments}},
+		{"a.toml", "t = 1\nlist = [1, 2]\n[[nav]]\ntitle = \"Home\"\n\n[social]\na = \"b\"\n", map[string]string{"nav": frontmatter.LockedLayout, "social": frontmatter.LockedLayout}},
+		{"a.json", "{\n  \"nav\": [\n    {\n      \"a\": 1\n    }\n  ],\n  \"o\": {}\n}\n", map[string]string{}},
+		{"b.json", "{\"nav\":   [1]}", map[string]string{}},
+	} {
+		f, err := Open(c.file, []byte(c.src), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := f.Locked(); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: locked = %v, want %v", c.file, got, c.want)
+		}
+		if f.ReadOnly() == "" && string(f.Bytes()) != c.src {
+			t.Errorf("%s: looking for locked values changed the file:\n%s", c.file, f.Bytes())
+		}
+	}
+	f, err := Open("a.yml", []byte("nav:\n  # home\n  - Home\n"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SetPreservingComments("nav", []any{"Blog"}); err == nil {
+		t.Fatal("a value with a comment in it was rewritten")
 	}
 }

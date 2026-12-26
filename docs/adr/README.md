@@ -252,3 +252,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0245](0245-pinned-collections-sync.md) | Pinned collections sync through CloudKit | accepted | 2026-12-26 |
 | [0246](0246-pins-show-in-the-sites-list.md) | Pinned collections show under their site and on their row | accepted | 2026-12-26 |
 | [0247](0247-a-loader-while-the-app-starts.md) | A full-page loader while the app starts | accepted | 2026-12-26 |
+| [0248](0248-single-files.md) | Single files of a site are edited in the app | accepted | 2026-12-26 |

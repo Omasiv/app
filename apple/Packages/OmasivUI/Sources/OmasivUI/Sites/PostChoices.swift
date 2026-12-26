@@ -81,7 +81,7 @@ final class PostChoices {
         }
     }
 
-    /// Reads the choices of every field that has them, also inside an object.
+    /// Reads the choices of every field that has them, also inside an object or a list of records.
     func load(for fields: [FieldDefinition]) async {
         for source in Self.sources(fields) { await load(source) }
     }
@@ -99,7 +99,7 @@ final class PostChoices {
     static func sources(_ fields: [FieldDefinition]) -> Set<Source> {
         fields.reduce(into: []) { all, field in
             if let source = Source(field) { all.insert(source) }
-            if PostField.isObject(field) { all.formUnion(sources(field.fields)) }
+            if PostField.hasFields(field) { all.formUnion(sources(field.fields)) }
         }
     }
 

@@ -48,7 +48,7 @@ func Save(store Store, snap Snapshot, c schema.Collection, e Edit, author repo.S
 	if mdxRefused(p) {
 		return Saved{}, ErrReadOnly
 	}
-	name, src, err := openForSave(store, snap, c, p, e.Base)
+	name, src, err := openForSave(store, snap, draftName(c.Name, Slug(p)), p, e.Base)
 	if err != nil {
 		return Saved{}, err
 	}
@@ -68,8 +68,8 @@ func Save(store Store, snap Snapshot, c schema.Collection, e Edit, author repo.S
 
 // openForSave reads the entry as the editor opened it and decides which draft the save goes to. The draft
 // the entry already has must still be at the revision opened; an entry with no draft must be unchanged on
-// the publish branch since it was opened.
-func openForSave(store Store, snap Snapshot, c schema.Collection, p, base string) (name string, src []byte, err error) {
+// the publish branch since it was opened. newName is the name of the draft it then starts.
+func openForSave(store Store, snap Snapshot, newName, p, base string) (name string, src []byte, err error) {
 	if base == "" {
 		return "", nil, fmt.Errorf("content: the entry's base revision is required; open the entry first: %w", repo.ErrInvalid)
 	}
@@ -98,7 +98,7 @@ func openForSave(store Store, snap Snapshot, c schema.Collection, p, base string
 	if err := sameAt(store, snap, base, p, src); err != nil {
 		return "", nil, err
 	}
-	return uniqueDraftName(draftName(c.Name, Slug(p)), snap.Drafts), src, nil
+	return uniqueDraftName(newName, snap.Drafts), src, nil
 }
 
 // sameAt checks that p at revision base has the bytes src, which the editor has. A base that is the

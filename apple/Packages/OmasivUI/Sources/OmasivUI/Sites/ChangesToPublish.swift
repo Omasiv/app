@@ -328,6 +328,7 @@ struct ChangesToPublishSheet: View {
         if let page = name.split(separator: "/", maxSplits: 1).last, name.hasPrefix("site-files/") {
             return page.replacingOccurrences(of: "-", with: " ").capitalizedFirst + " settings"
         }
+        if isFile(name) { return SiteGeneralSettings.draftTitle(name).replacingOccurrences(of: "-", with: " ").capitalizedFirst }
         return isMediaDetails(name) ? "Alt text" : SiteGeneralSettings.draftTitle(name)
     }
 
@@ -336,9 +337,12 @@ struct ChangesToPublishSheet: View {
         name.wholeMatch(of: /media\/[0-9a-f]{64}/) != nil
     }
 
-    /// The collection, or for settings the files the draft changes.
+    /// A draft of a single file (ADR 0248).
+    nonisolated private static func isFile(_ name: String) -> Bool { name.hasPrefix("_files/") }
+
+    /// The collection, or for settings and single files the files the draft changes.
     nonisolated static func detail(_ d: Draft) -> String {
-        if d.name.hasPrefix("site-files/") { return d.touched.joined(separator: ", ") }
+        if d.name.hasPrefix("site-files/") || isFile(d.name) { return d.touched.joined(separator: ", ") }
         if isMediaDetails(d.name) { return "A file in Media" }
         let collection = d.name.split(separator: "/").first.map(String.init) ?? ""
         return d.touched.count > 1 ? "\(collection) · \(d.touched.count) files" : collection

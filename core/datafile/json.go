@@ -179,8 +179,8 @@ func ordered(v any, old any) (any, error) {
 		out := make([]any, len(v))
 		for i, x := range v {
 			var p any
-			if i < len(prev) {
-				p = prev[i]
+			if len(prev) > 0 {
+				p = prev[min(i, len(prev)-1)] // a new item has its keys in the order of the last one
 			}
 			y, err := ordered(x, p)
 			if err != nil {

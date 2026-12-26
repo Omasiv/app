@@ -3,7 +3,6 @@ package frontmatter
 import (
 	"bytes"
 	"fmt"
-	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -65,7 +64,7 @@ func (yamlCodec) encode(key string, v any, old []byte, eol string) ([]byte, erro
 			}
 		}
 	}
-	return yamlEncodeKey(key, v, o.indent, eol)
+	return yamlEncodeKey(key, v, old, o.indent, eol)
 }
 
 // insertLine puts a new key at the end of the block, or before a closing "..." line.
@@ -82,8 +81,8 @@ func (yamlCodec) insertLine(block []byte) int {
 // yamlEncodeKey writes "key: value" from scratch with yaml.v3's encoder. It
 // is the fallback when there is no old style to keep: new keys, maps, nested
 // lists and multi-line strings.
-func yamlEncodeKey(key string, v any, indent []byte, eol string) ([]byte, error) {
-	val, err := yamlNode(v)
+func yamlEncodeKey(key string, v any, old, indent []byte, eol string) ([]byte, error) {
+	val, err := yamlNode(v, old)
 	if err != nil {
 		return nil, err
 	}
@@ -117,8 +116,8 @@ func yamlKeyNode(key string) *yaml.Node {
 	return n
 }
 
-// yamlNode builds the node tree for a normalized value. Map keys are sorted.
-func yamlNode(v any) (*yaml.Node, error) {
+// yamlNode builds the node tree for a normalized value. Map keys are in the order old has them.
+func yamlNode(v any, old []byte) (*yaml.Node, error) {
 	switch v := v.(type) {
 	case Plain:
 		var doc yaml.Node
@@ -130,7 +129,7 @@ func yamlNode(v any) (*yaml.Node, error) {
 	case []any:
 		n := &yaml.Node{Kind: yaml.SequenceNode}
 		for _, e := range v {
-			c, err := yamlNode(e)
+			c, err := yamlNode(e, old)
 			if err != nil {
 				return nil, err
 			}
@@ -139,13 +138,8 @@ func yamlNode(v any) (*yaml.Node, error) {
 		return n, nil
 	case map[string]any:
 		n := &yaml.Node{Kind: yaml.MappingNode}
-		keys := make([]string, 0, len(v))
-		for k := range v {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			c, err := yamlNode(v[k])
+		for _, k := range keysAsWritten(v, old) {
+			c, err := yamlNode(v[k], old)
 			if err != nil {
 				return nil, err
 			}
@@ -160,6 +154,9 @@ func yamlNode(v any) (*yaml.Node, error) {
 			tag = "!!int"
 		}
 		return &yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: s}, nil
+	}
+	if s, ok := v.(string); ok && yamlDateAsWritten(s, old) {
+		return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!timestamp", Value: s}, nil
 	}
 	if s, ok := v.(string); ok && yamlMisread(s) {
 		return &yaml.Node{

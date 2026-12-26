@@ -3,6 +3,7 @@ package bridge
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/Omasiv/app/core/content"
@@ -184,6 +185,11 @@ func entryValue(e content.Entry) wire.Entry {
 	if fields == nil {
 		fields = map[string]any{}
 	}
+	locked := []wire.Locked{}
+	for k, why := range e.Locked {
+		locked = append(locked, wire.Locked{Key: k, Why: why})
+	}
+	sort.Slice(locked, func(i, j int) bool { return locked[i].Key < locked[j].Key })
 	return wire.Entry{
 		Ref:            entryRef(e.Ref),
 		Slug:           e.Slug,
@@ -196,6 +202,7 @@ func entryValue(e content.Entry) wire.Entry {
 		ReadOnly:       e.ReadOnly,
 		ReadOnlyReason: e.ReadOnlyReason,
 		Pending:        e.Pending,
+		Locked:         locked,
 	}
 }
 

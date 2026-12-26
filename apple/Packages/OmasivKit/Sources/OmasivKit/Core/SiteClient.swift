@@ -502,7 +502,7 @@ public actor SiteClient {
     public static let seoDraft = "site-files/seo"
 
     /// Runs a call on the site's copy with its credentials, off the main actor.
-    private func onSite<T: Sendable>(
+    func onSite<T: Sendable>(
         _ site: Site, _ call: @escaping @Sendable (_ dir: String, _ user: String, _ token: String) throws -> T
     ) async throws -> T {
         let (user, token) = try await auth(for: site)
@@ -1045,7 +1045,7 @@ public actor SiteClient {
     /// once, with the keys in `storage`; the post's draft is not touched, and `rev` is empty.
     public func addPicture(
         _ site: Site, storage: [MediaS3Identity], target: String = "", folder: String = "", collection: String,
-        path: String, base: String, data: Data, name: String, isAttachment: Bool = false,
+        path: String, siteFile: String = "", base: String, data: Data, name: String, isAttachment: Bool = false,
         author: (name: String, email: String)
     ) async throws -> MediaAdded {
         let identities = try Self.json(storage)
@@ -1056,7 +1056,7 @@ public actor SiteClient {
                 MediaAdded.self,
                 from: BridgeMediaAddToEntry(
                     dir, site.branch, site.prefix, user, token, identities, uploads.path, file.path, target, folder,
-                    collection, path,
+                    collection, path, siteFile,
                     base, isAttachment, author.name, author.email))
         }
     }

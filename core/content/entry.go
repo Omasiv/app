@@ -35,6 +35,8 @@ type Entry struct {
 	ReadOnlyReason string `json:"readOnlyReason,omitempty"`
 	// Pending is "delete" when a draft deletes the entry; it is then shown as on the publish branch, read-only.
 	Pending string `json:"pending,omitempty"`
+	// Locked are the lists and mappings that can't be changed safely, and why: frontmatter.LockedComments or LockedLayout.
+	Locked map[string]string `json:"locked,omitempty"`
 }
 
 // Open reads entry p of collection c as the snapshot shows it.
@@ -88,6 +90,7 @@ func readEntry(c schema.Collection, p string, src fs.FS) (Entry, error) {
 		Body:     string(doc.Body()),
 		Format:   entryFormat(doc.Format(), c.Format),
 		ReadOnly: doc.Format() == frontmatter.JSON || mdxRefused(p),
+		Locked:   doc.Locked(),
 	}
 	switch {
 	case doc.Format() == frontmatter.JSON:

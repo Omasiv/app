@@ -72,6 +72,11 @@ extension AppModel {
         }
     }
 
+    private func published(_ post: PostDraft, of site: Site) async -> Entry? {
+        if let file = post.file { return try? await client.siteFile(site, name: file.name).entry }
+        return try? await client.entry(site, path: post.path)
+    }
+
     /// Publishes with the site's open posts held: what is typed in them meanwhile is saved after it, on the version the
     /// site then has (ADR 0221).
     func holdingPosts<T>(of site: Site, _ publish: @MainActor () async throws -> T) async throws -> T {
@@ -81,7 +86,7 @@ extension AppModel {
         do {
             let out = try await publish()
             for post in posts {
-                post.resume(on: post.isNew ? nil : try? await client.entry(site, path: post.path))
+                post.resume(on: post.isNew ? nil : await published(post, of: site))
                 await post.settle()
             }
             return out

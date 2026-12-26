@@ -21,6 +21,8 @@ public struct SitesHome: View {
     enum SiteSection: Hashable {
         case overview
         case collection(String)
+        /// A single file, by its name (ADR 0248).
+        case file(String)
         case media
         case health
         case deploys
@@ -53,6 +55,10 @@ public struct SitesHome: View {
     @SceneStorage("library.section") private var librarySection = LibrarySection.links
     /// The site's collections, for its sidebar sections.
     @State private var collections: [OmasivKit.Collection] = []
+    /// The site's single files, below its collections (ADR 0248).
+    @State private var files: [SiteFile] = []
+    /// The file open on the open Duo, over both panes.
+    @State private var openFile: SiteFile?
     /// The open Duo's way into a site's posts (ADR 0178): the collection whose posts are open, which slides the
     /// collections to the left, and the post open in their place. One back button undoes the last of these.
     @State private var openCollection: String?
@@ -377,7 +383,7 @@ public struct SitesHome: View {
             openSiteID = id
             switch section {
             case .overview, .health, .deploys: siteTab = .overview
-            case .collection: siteTab = .collections
+            case .collection, .file: siteTab = .collections
             case .media: siteTab = .media
             case .settings: siteTab = .settings
             }
@@ -477,6 +483,14 @@ public struct SitesHome: View {
                                 }
                             } header: {
                                 Text(site.name)
+                            }
+                            if !files.isEmpty {
+                                Section("Files") {
+                                    ForEach(files) { file in
+                                        Label(file.title, systemImage: Self.symbol(file))
+                                            .tag(Destination.site(site.id, .file(file.name)))
+                                    }
+                                }
                             }
                             Section("Site") {
                                 Label("Media", systemImage: "photo.on.rectangle")
@@ -761,6 +775,9 @@ public struct SitesHome: View {
                         .id(path)
                         .background(Palette.page.ignoresSafeArea())
                 }
+                .navigationDestination(item: Binding(get: { isSplit ? openFile : nil }, set: { openFile = $0 })) { file in
+                    filePage(site, file)
+                }
                 .navigationDestination(item: Binding(get: { isSplit ? nil : openPin }, set: { openPin = $0 })) { name in
                     EntriesView(
                         model: model, site: site, collection: name,
@@ -861,25 +878,32 @@ public struct SitesHome: View {
             ListPanel(isAtScreenEdge: true) {
                 PanelTitle(title: "Collections") { EmptyView() }
             } content: {
-                List(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
-                    let isOpen = c.name == open
-                    Button {
-                        openPost = nil
-                        openCollection = c.name
-                    } label: {
-                        HStack {
-                            Self.collectionLabel(c)
-                            Spacer(minLength: 8)
-                            PinMark(pin: CollectionPin(c, site: site.id), model: model)
+                List {
+                    ForEach(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
+                        let isOpen = c.name == open
+                        Button {
+                            openPost = nil
+                            openCollection = c.name
+                        } label: {
+                            HStack {
+                                Self.collectionLabel(c)
+                                Spacer(minLength: 8)
+                                PinMark(pin: CollectionPin(c, site: site.id), model: model)
+                            }
+                            .contentShape(Rectangle())
                         }
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        // The open row is a rounded highlight, as the open site's is (ADR 0137).
+                        .listRowInsets(EdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18))
+                        .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : Color.clear)
+                        .accessibilityAddTraits(isOpen ? .isSelected : [])
+                        .pinActions(CollectionPin(c, site: site.id), in: model)
                     }
-                    .buttonStyle(.plain)
-                    // The open row is a rounded highlight, as the open site's is (ADR 0137).
-                    .listRowInsets(EdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18))
-                    .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : Color.clear)
-                    .accessibilityAddTraits(isOpen ? .isSelected : [])
-                    .pinActions(CollectionPin(c, site: site.id), in: model)
+                    filesSection(site) { row in
+                        row
+                            .listRowInsets(EdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18))
+                            .panelRowBackground(.clear)
+                    }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -907,48 +931,96 @@ public struct SitesHome: View {
         }
     }
 
+    private static func symbol(_ file: SiteFile) -> String { file.isData ? "list.bullet.rectangle" : "doc.richtext" }
+
+    /// The site's single files, below its collections in the phone's and the Duo's lists. On the open Duo one opens over
+    /// both panes, as a post does.
+    @ViewBuilder
+    private func filesSection<Row: View>(_ site: Site, @ViewBuilder row: @escaping (AnyView) -> Row) -> some View {
+        if !files.isEmpty {
+            Section("Files") {
+                ForEach(files) { file in
+                    let label = Label {
+                        Text(file.title).foregroundStyle(Palette.text)
+                    } icon: {
+                        Image(systemName: Self.symbol(file)).foregroundStyle(Palette.accent)
+                    }
+                    if isSplit {
+                        row(
+                            AnyView(
+                                Button {
+                                    openFile = file
+                                } label: {
+                                    HStack {
+                                        label
+                                        Spacer(minLength: 8)
+                                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                            .foregroundStyle(Palette.muted)
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)))
+                    } else {
+                        row(AnyView(NavigationLink { filePage(site, file) } label: { label }))
+                    }
+                }
+            }
+        }
+    }
+
+    private func filePage(_ site: Site, _ file: SiteFile) -> some View {
+        SitePostView(model: model, siteID: site.id.uuidString, path: file.path, address: "", file: file)
+            .id(file.name)
+            .background(Palette.page.ignoresSafeArea())
+    }
+
     private static func name(_ c: OmasivKit.Collection) -> String { c.label.isEmpty ? c.name : c.label }
 
     @ViewBuilder
     private func collectionsList(_ site: Site) -> some View {
-        if collections.isEmpty {
+        if collections.isEmpty, files.isEmpty {
             ContentUnavailableView(
                 "No collections", systemImage: "doc.text",
                 description: Text("This site has no collections yet."))
         } else {
-            List(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
-                Group {
-                    if isSplit {
-                        // Beside the sites, a collection slides the collections to the left.
-                        Button {
-                            openPost = nil
-                            openCollection = c.name
-                        } label: {
-                            HStack {
-                                Self.collectionLabel(c)
-                                Spacer(minLength: 8)
-                                PinMark(pin: CollectionPin(c, site: site.id), model: model)
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-                                    .foregroundStyle(Palette.muted)
+            List {
+                ForEach(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
+                    Group {
+                        if isSplit {
+                            // Beside the sites, a collection slides the collections to the left.
+                            Button {
+                                openPost = nil
+                                openCollection = c.name
+                            } label: {
+                                HStack {
+                                    Self.collectionLabel(c)
+                                    Spacer(minLength: 8)
+                                    PinMark(pin: CollectionPin(c, site: site.id), model: model)
+                                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                        .foregroundStyle(Palette.muted)
+                                }
+                                .contentShape(Rectangle())
                             }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        NavigationLink {
-                            EntriesView(model: model, site: site, collection: c.name, title: Self.name(c))
-                        } label: {
-                            HStack {
-                                Self.collectionLabel(c)
-                                Spacer(minLength: 8)
-                                PinMark(pin: CollectionPin(c, site: site.id), model: model)
+                            .buttonStyle(.plain)
+                        } else {
+                            NavigationLink {
+                                EntriesView(model: model, site: site, collection: c.name, title: Self.name(c))
+                            } label: {
+                                HStack {
+                                    Self.collectionLabel(c)
+                                    Spacer(minLength: 8)
+                                    PinMark(pin: CollectionPin(c, site: site.id), model: model)
+                                }
                             }
                         }
                     }
+                    .listRowInsets(PaneRow.insets())
+                    .listRowBackground(Color.clear)
+                    .pinActions(CollectionPin(c, site: site.id), in: model)
                 }
-                .listRowInsets(PaneRow.insets())
-                .listRowBackground(Color.clear)
-                .pinActions(CollectionPin(c, site: site.id), in: model)
+                filesSection(site) { row in
+                    row.listRowInsets(PaneRow.insets()).listRowBackground(Color.clear)
+                }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -1011,6 +1083,8 @@ public struct SitesHome: View {
             healthPost = nil
             mediaFile = nil
             postToFix = nil
+            openFile = nil
+            files = []
             collectionsSiteID = selectedSite?.id
         }
         guard let site = selectedSite else {
@@ -1024,6 +1098,9 @@ public struct SitesHome: View {
             collections = []
         }
         openWaiting(on: site.id)
+        // After the collections: finding them may fetch the site's data files.
+        let found = try? await model.client.siteFiles(site)
+        if let found, collectionsSiteID == site.id { files = found }
     }
 
     @ViewBuilder
@@ -1057,8 +1134,16 @@ public struct SitesHome: View {
         case .site(let id, let section):
             if let site = model.sites.first(where: { $0.id == id }) {
                 NavigationStack {
-                    siteSection(site, section)
-                        .changesToPublish(model: model, site: site, page: String(describing: section), fixing: $postToFix)
+                    Group {
+                        if case .file(let name) = section {
+                            // Its own bar publishes it.
+                            if let file = files.first(where: { $0.name == name }) { filePage(site, file) }
+                        } else {
+                            siteSection(site, section)
+                                .changesToPublish(
+                                    model: model, site: site, page: String(describing: section), fixing: $postToFix)
+                        }
+                    }
                         .toolbar {
                             // The split layout (the Mac and the iPad, ADR 0107) needs a way back to the list. The
                             // phone layout does not show this column.
@@ -1089,6 +1174,9 @@ public struct SitesHome: View {
             EntriesView(
                 model: model, site: site, collection: name,
                 title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
+        case .file:
+            // Shown by `detail`, without the changes to publish.
+            EmptyView()
         case .media:
             SiteMediaPage(model: model, site: site).id(site.id)
         case .health:

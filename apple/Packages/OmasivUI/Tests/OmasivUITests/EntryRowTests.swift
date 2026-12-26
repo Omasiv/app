@@ -39,7 +39,7 @@ struct PostTitleTests {
         Entry(
             ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", fieldsJSON: #"{"title":"\#(title)"}"#,
             keys: ["title"], body: body, format: "md", source: "published", base: "",
-            readOnly: false, readOnlyReason: "", pending: "")
+            readOnly: false, readOnlyReason: "", pending: "", locked: [])
     }
 
     @Test func theTitleIsTheFirstHeading() {

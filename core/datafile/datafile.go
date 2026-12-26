@@ -208,6 +208,32 @@ func (f *File) Set(key string, v any) error {
 	return f.edit(func(d *frontmatter.Doc) error { return d.Set(key, v) })
 }
 
+// SetPreservingComments is Set, but it refuses a value whose lines have comments in them, which a rewrite would drop.
+func (f *File) SetPreservingComments(key string, v any) error {
+	if f.readOnly != "" || f.js != nil {
+		return f.Set(key, v) // JSON has no comments
+	}
+	return f.edit(func(d *frontmatter.Doc) error { return d.SetPreservingComments(key, v) })
+}
+
+// Locked says which top-level lists and mappings can't be edited with SetPreservingComments, and why.
+func (f *File) Locked() map[string]string {
+	if f.readOnly != "" {
+		return map[string]string{}
+	}
+	return frontmatter.Locked(f.fields, func(key string, v any, keepComments bool) error {
+		c := *f // each edit is made to a copy and thrown away
+		if f.js != nil {
+			js := *f.js
+			c.js = &js
+		}
+		if keepComments {
+			return c.SetPreservingComments(key, v)
+		}
+		return c.Set(key, v)
+	})
+}
+
 // Delete removes one top-level key (of the section).
 func (f *File) Delete(key string) error {
 	if f.readOnly != "" {

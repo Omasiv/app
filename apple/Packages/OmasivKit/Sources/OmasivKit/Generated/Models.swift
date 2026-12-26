@@ -1813,8 +1813,9 @@ public struct Entry: Codable, Equatable, Sendable {
     public let readOnly: Bool
     public let readOnlyReason: String
     public let pending: String
+    public let locked: [Locked]
 
-    public init(ref: EntryRef, slug: String, fieldsJSON: String, keys: [String], body: String, format: String, source: String, base: String, readOnly: Bool, readOnlyReason: String, pending: String) {
+    public init(ref: EntryRef, slug: String, fieldsJSON: String, keys: [String], body: String, format: String, source: String, base: String, readOnly: Bool, readOnlyReason: String, pending: String, locked: [Locked]) {
         self.ref = ref
         self.slug = slug
         self.fieldsJSON = fieldsJSON
@@ -1826,6 +1827,7 @@ public struct Entry: Codable, Equatable, Sendable {
         self.readOnly = readOnly
         self.readOnlyReason = readOnlyReason
         self.pending = pending
+        self.locked = locked
     }
 }
 
@@ -2936,6 +2938,46 @@ public struct ConfigFeedDesired: Codable, Equatable, Sendable {
         self.robotsOn = robotsOn
         self.sitemapOn = sitemapOn
         self.limit = limit
+    }
+}
+
+public struct SiteFile: Codable, Equatable, Sendable {
+    public let name: String
+    public let label: String
+    public let path: String
+    public let section: String
+    public let isData: Bool
+
+    public init(name: String, label: String, path: String, section: String, isData: Bool) {
+        self.name = name
+        self.label = label
+        self.path = path
+        self.section = section
+        self.isData = isData
+    }
+}
+
+public struct SiteFileContent: Codable, Equatable, Sendable {
+    public let file: SiteFile
+    public let entry: Entry
+    public let fields: String
+    public let notes: [String]
+
+    public init(file: SiteFile, entry: Entry, fields: String, notes: [String]) {
+        self.file = file
+        self.entry = entry
+        self.fields = fields
+        self.notes = notes
+    }
+}
+
+public struct Locked: Codable, Equatable, Sendable {
+    public let key: String
+    public let why: String
+
+    public init(key: String, why: String) {
+        self.key = key
+        self.why = why
     }
 }
 

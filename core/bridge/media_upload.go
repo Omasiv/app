@@ -87,11 +87,12 @@ func MediaUploadFile(dir, branch, prefix, username, token, identitiesJSON, uploa
 	return &Reply{Value: encode(mediaRefWire(ref))}
 }
 
-// MediaAddToEntry adds the file at filePath (inside uploadRoot) to an entry, such as a picture in its text: committed
+// MediaAddToEntry adds the file at filePath (inside uploadRoot) to an entry, or to the single file named siteFile when that
+// is not "" (ADR 0248), such as a picture in its text: committed
 // to the entry's draft with the entry, against base, the entry's Base as the editor opened it (ADR 0189). It goes in mediaFolder inside the target, "" for the target's own folder. Value is a
 // wire.MediaAdded; its Rev is the entry's new base.
-func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploadRoot, filePath, mediaTarget, mediaFolder, collection, path, base string, attachment bool, name, email string) *Reply {
-	st, c, err := writeTarget(dir, branch, prefix, username, token, collection)
+func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploadRoot, filePath, mediaTarget, mediaFolder, collection, path, siteFile, base string, attachment bool, name, email string) *Reply {
+	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
 	}
@@ -103,9 +104,22 @@ func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploa
 	if err != nil {
 		return failureReply(err)
 	}
-	added, err := media.AddToEntry(context.Background(), st.s, st.snap, c, content.Ref{Collection: collection, Path: path}, base,
-		media.UploadInput{Media: mediaTarget, Folder: mediaFolder, Name: fileName, Data: data, Attachment: attachment, S3: s3},
-		signature(name, email), time.Now())
+	in := media.UploadInput{Media: mediaTarget, Folder: mediaFolder, Name: fileName, Data: data, Attachment: attachment, S3: s3}
+	var added media.Added
+	if siteFile != "" {
+		f, ferr := st.siteFile(siteFile)
+		if ferr != nil {
+			return failureReply(ferr)
+		}
+		added, err = media.AddToSiteFile(context.Background(), st.s, st.snap, f, base, in, signature(name, email), time.Now())
+	} else {
+		c, cerr := content.CollectionNamed(st.sch.Collections, collection)
+		if cerr != nil {
+			return failureReply(cerr)
+		}
+		added, err = media.AddToEntry(context.Background(), st.s, st.snap, c, content.Ref{Collection: collection, Path: path}, base,
+			in, signature(name, email), time.Now())
+	}
 	if err != nil {
 		return failureReply(err)
 	}

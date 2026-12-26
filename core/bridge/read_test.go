@@ -308,3 +308,14 @@ func must(b []byte, err error) []byte {
 	}
 	return b
 }
+
+func TestEntryNamesTheTablesItCannotChange(t *testing.T) {
+	files := readFiles()
+	files["content/posts/toml.md"] = &fstest.MapFile{Data: []byte("+++\ntitle = \"T\"\ntags = [\"a\"]\n[[links]]\nurl = \"/\"\n+++\nx\n")}
+	dir := cloneFor(t, readSite(t, testgit.New(t), files))
+	var got wire.Entry
+	mustValue(t, Entry(dir, "main", "omasiv", "", "", "posts", "content/posts/toml.md"), &got)
+	if len(got.Locked) != 1 || got.Locked[0] != (wire.Locked{Key: "links", Why: "layout"}) {
+		t.Fatalf("locked = %+v", got.Locked)
+	}
+}

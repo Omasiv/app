@@ -43,7 +43,7 @@ struct PostPanelViewsTests {
         func panel(fields: [FieldDefinition]) -> PostPanel {
             let entry = Entry(
                 ref: EntryRef(collection: "posts", path: "a.md"), slug: "a", fieldsJSON: "{}", keys: [], body: "",
-                format: "md", source: "published", base: "b", readOnly: false, readOnlyReason: "", pending: "")
+                format: "md", source: "published", base: "b", readOnly: false, readOnlyReason: "", pending: "", locked: [])
             let panel = PostPanel(
                 site: Site(name: "blog", url: "https://example.com/a/blog.git"), editor: MarkdownEditorController())
             panel.draft = PostDraft(entry: entry, fields: fields) { _, _, _, _, _ in

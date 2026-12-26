@@ -162,6 +162,20 @@ type Added struct {
 // repository file is committed to the entry's draft with the entry's file, which claims the entry, against the base
 // the editor opened. An object-storage target is uploaded at once and no draft is written.
 func AddToEntry(ctx context.Context, store content.Store, snap content.Snapshot, c schema.Collection, ref content.Ref, base string, in UploadInput, author repo.Signature, now time.Time) (Added, error) {
+	return addWith(ctx, snap, in, now, func(p string, data []byte) (content.Saved, error) {
+		return content.AddFile(store, snap, c, ref, base, p, data, author)
+	})
+}
+
+// AddToSiteFile is AddToEntry for a single file of the site (ADR 0248).
+func AddToSiteFile(ctx context.Context, store content.Store, snap content.Snapshot, f schema.File, base string, in UploadInput, author repo.Signature, now time.Time) (Added, error) {
+	return addWith(ctx, snap, in, now, func(p string, data []byte) (content.Saved, error) {
+		return content.AddToSiteFile(store, snap, f, base, p, data, author)
+	})
+}
+
+// addWith processes a file, then uploads it to its target's bucket or commits it with put.
+func addWith(ctx context.Context, snap content.Snapshot, in UploadInput, now time.Time, put func(p string, data []byte) (content.Saved, error)) (Added, error) {
 	sc, err := schema.Load(snap.Main)
 	if err != nil {
 		return Added{}, err
@@ -188,7 +202,7 @@ func AddToEntry(ctx context.Context, store content.Store, snap content.Snapshot,
 	if err := refuseLFS(snap, p); err != nil {
 		return Added{}, err
 	}
-	saved, err := content.AddFile(store, snap, c, ref, base, p, img.Data, author)
+	saved, err := put(p, img.Data)
 	if err != nil {
 		return Added{}, err
 	}

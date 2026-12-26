@@ -8,18 +8,18 @@ created: 2026-11-27T10:30:00Z
 updated: 2026-11-27T12:00:00Z
 # What discovery scans.
 scope:
+  sites:
+    - siteId: blog
+      collections:
+        - posts
   library:
     notes: true
     saved: true
-  seeds:
-    - entry:blog:posts/a.md
-  sites:
-    - collections:
-        - posts
-      siteId: blog
   tags:
     - go
     - hugo
+  seeds:
+    - entry:blog:posts/a.md
 nodes:
   - key: entry:blog:posts/a.md
     type: entry

@@ -74,7 +74,7 @@ func Restore(ctx context.Context, s *site.Site, snap Snapshot, c schema.Collecti
 	if err := s.Fetch(ctx, h, revFiles...); err != nil {
 		return Saved{}, err
 	}
-	name, _, err := openForSave(s, snap, c, p, base)
+	name, _, err := openForSave(s, snap, draftName(c.Name, Slug(p)), p, base)
 	if err != nil {
 		return Saved{}, err
 	}

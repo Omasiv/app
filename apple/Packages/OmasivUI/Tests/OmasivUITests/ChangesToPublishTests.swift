@@ -14,6 +14,7 @@ struct ChangesToPublishTests {
     @Test func aDraftReadsAsItsPageOrPost() {
         #expect(ChangesToPublishSheet.title("site-files/media") == "Media settings")
         #expect(ChangesToPublishSheet.title("site-files/build-marker") == "Build marker settings")
+        #expect(ChangesToPublishSheet.title("_files/data-nav") == "Data nav")
         #expect(ChangesToPublishSheet.title("posts/hello-world") == "hello-world")
         let post = Draft(name: "posts/hello", tip: "", base: "", touched: ["a.md", "b.png"], when: "")
         #expect(ChangesToPublishSheet.detail(post) == "posts · 2 files")

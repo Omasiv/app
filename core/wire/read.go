@@ -77,6 +77,7 @@ type Entry struct {
 	ReadOnly       bool     `json:"readOnly"`
 	ReadOnlyReason string   `json:"readOnlyReason"`
 	Pending        string   `json:"pending"`
+	Locked         []Locked `json:"locked"`
 }
 
 // Draft is one unpublished draft.
