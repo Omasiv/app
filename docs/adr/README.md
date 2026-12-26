@@ -241,3 +241,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0234](0234-feeds-are-exported-as-a-file.md) | The Reader exports its feeds as an OPML file | accepted | 2026-12-26 |
 | [0235](0235-editing-a-sites-pictures.md) | A site's picture is edited on its own page, and saved as a copy, into the posts or over the original | accepted | 2026-12-26 |
 | [0236](0236-menus-and-shortcuts.md) | The menus list every command with its key, and the Mac has one window | accepted | 2026-12-26 |
+| [0237](0237-the-command-palette.md) | ⌘K opens a palette of commands, places and the user's content | accepted | 2026-12-26 |

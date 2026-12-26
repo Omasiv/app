@@ -32,6 +32,8 @@ public final class MenuBoard {
     enum Request: Hashable {
         case newPost(site: UUID, collection: String)
         case newNote, scratchpad, saveLink, newMap
+        /// A note, a link or a map that the palette found (ADR 0237).
+        case open(LibraryPlace)
 
         /// The Library's list it starts from; nil for a post.
         var section: LibrarySection? {
@@ -40,6 +42,11 @@ public final class MenuBoard {
             case .newNote, .scratchpad: .notes
             case .saveLink: .links
             case .newMap: .maps
+            case .open(.link): .links
+            case .open(.note): .notes
+            case .open(.map): .maps
+            case .open(.picture): .media
+            case .open(.post): nil
             }
         }
     }
@@ -53,6 +60,8 @@ public final class MenuBoard {
     private var listed: [Listed] = []
     var pages: [Page] = []
     var request: Request?
+    /// The command palette while it is open (ADR 0237).
+    private(set) var palette: CommandPalette?
     /// A sheet or a question is over the window, so nothing under it may change. Only the Mac tells.
     var isUnderSheet = false
 
@@ -68,13 +77,16 @@ public final class MenuBoard {
     }
 
     /// The offer that runs the command: the furthest in, and the newest of two at the same level.
-    private func source(of command: AppCommand) -> Offer? {
+    private func source(of command: AppCommand) -> Listed? {
         var found: Listed?
         for one in listed where one.commands.contains(command) {
             if found.map({ one.level.rawValue >= $0.level.rawValue }) ?? true { found = one }
         }
-        return found?.offer
+        return found
     }
+
+    /// The cursor is in an editor's text.
+    var isInText: Bool { source(of: .returnToText) != nil }
 
     func canRun(_ command: AppCommand) -> Bool {
         guard !isUnderSheet, source(of: command) != nil else { return false }
@@ -83,19 +95,58 @@ public final class MenuBoard {
 
     func run(_ command: AppCommand) {
         guard canRun(command), !Self.hasSheet else { return }
-        source(of: command)?.actions[command]?()
+        if command != .palette { palette = nil }
+        source(of: command)?.offer.actions[command]?()
+    }
+
+    // MARK: The palette
+
+    /// Opens the palette with what can be done now, or closes it.
+    func togglePalette() {
+        guard palette == nil else { return closePalette() }
+        let commands = AppCommand.all.filter { $0 != .palette && canRun($0) }.map {
+            CommandPalette.Command(
+                command: $0, isOfPage: source(of: $0)?.level != .app, shortcut: shortcut(for: $0))
+        }
+        let text = source(of: .returnToText)?.offer.actions.filter { $0.key.isFormat || $0.key == .returnToText }
+        palette = CommandPalette(commands: commands, textActions: text ?? [:])
+    }
+
+    /// Closes the palette, and puts the cursor back in the text if it was there.
+    func closePalette() {
+        let back = palette?.textActions[.returnToText]
+        palette = nil
+        back?()
+    }
+
+    /// Closes the palette and runs a row: a command here, anything else with `open`.
+    func choose(_ choice: CommandPalette.Choice, else open: (CommandPalette.Choice) -> Void) {
+        let text = palette?.textActions ?? [:]
+        palette = nil
+        guard case .command(let command) = choice else { return open(choice) }
+        // A format puts the cursor back itself, and runs on what was selected.
+        if let format = text[command] { format() } else { run(command) }
     }
 
     /// The command's key. ⇧⌘F is the post's focus mode where there is one, and the search elsewhere, so that two items never
     /// have the same key.
+    ///
+    /// ⌘K is Link while the cursor is in the text, and the palette elsewhere; in the text the palette has ⇧⌘K.
     func shortcut(for command: AppCommand) -> KeyboardShortcut? {
-        let focuses = source(of: .focusMode) != nil
+        Self.shortcut(for: command, focuses: source(of: .focusMode) != nil, isInText: isInText)
+    }
+
+    static func shortcut(for command: AppCommand, focuses: Bool, isInText: Bool) -> KeyboardShortcut? {
         switch command {
-        case .focusMode: return focuses ? command.shortcut : nil
-        case .searchSites: return focuses ? nil : command.shortcut
-        default: return command.shortcut
+        case .focusMode: focuses ? command.shortcut : nil
+        case .searchSites: focuses ? nil : command.shortcut
+        case .format(.link): isInText ? command.shortcut : nil
+        case .palette: isInText ? paletteInText : command.shortcut
+        default: command.shortcut
         }
     }
+
+    static let paletteInText = KeyboardShortcut("k", modifiers: [.command, .shift])
 
     /// On the iPhone and the iPad the menus' keys also work under a sheet, so it is looked for when a command runs.
     private static var hasSheet: Bool {
@@ -112,7 +163,7 @@ public final class MenuBoard {
     /// The Format menu's commands, while the cursor is in the editor's text.
     static func formatting(_ editor: MarkdownEditorController) -> Actions {
         guard editor.isFocused else { return [:] }
-        var actions: Actions = [:]
+        var actions: Actions = [.returnToText: { editor.focus() }]
         for command in MarkdownCommand.textKinds + MarkdownCommand.blockKinds {
             actions[.format(command)] = { editor.run(command) }
         }

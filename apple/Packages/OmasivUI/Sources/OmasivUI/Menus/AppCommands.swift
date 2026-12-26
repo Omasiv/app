@@ -20,7 +20,7 @@ public struct AppCommands: Commands {
             Menu("Turn Into") { MenuItems(commands: AppCommand.blocks, board: board) }
         }
         CommandMenu("Go") {
-            MenuItems(commands: AppCommand.places, board: board)
+            MenuItems(commands: AppCommand.go, board: board)
             SitePages(board: board)
         }
         CommandMenu("Post") { MenuItems(commands: AppCommand.post, board: board) }
@@ -45,7 +45,7 @@ private struct MenuItem: View {
     /// Two items never have the same key, also with no window.
     private var shortcut: KeyboardShortcut? {
         if let board { return board.shortcut(for: command) }
-        return command == .focusMode ? nil : command.shortcut
+        return MenuBoard.shortcut(for: command, focuses: false, isInText: false)
     }
 
     var body: some View {

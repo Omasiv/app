@@ -75,13 +75,10 @@ struct MenuBoardTests {
     }
 
     @Test func noTwoItemsHaveTheSameKey() {
-        let items =
-            [.settings, .searchSites] + AppCommand.file + AppCommand.text + AppCommand.blocks + AppCommand.view
-            + AppCommand.places + AppCommand.post
-        for offered in [[:], [AppCommand.focusMode: {}]] as [MenuBoard.Actions] {
+        for offered in [[:], [AppCommand.focusMode: {}], [.returnToText: {}], [.focusMode: {}, .returnToText: {}]] as [MenuBoard.Actions] {
             let board = MenuBoard()
             board.put(offer(offered), level: .post)
-            let keys = items.compactMap { $0 }.compactMap(board.shortcut)
+            let keys = AppCommand.all.compactMap(board.shortcut)
             #expect(keys.count == Set(keys).count)
         }
     }

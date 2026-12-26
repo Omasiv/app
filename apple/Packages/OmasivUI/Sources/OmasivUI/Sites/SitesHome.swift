@@ -39,7 +39,7 @@ public struct SitesHome: View {
     @State private var clashing: Site?
     @State private var syncForm: SettingsForm?
     @State private var syncProblem: String?
-    /// How often a menu went to the site page that was open already, which closes what is open over it.
+    /// How often a menu or the palette went to a site's page, which closes what is open over it.
     @State private var returns = 0
     @Environment(MenuBoard.self) private var menus: MenuBoard?
     /// Whose posts the Reader's tab shows. The split view has it in its selection.
@@ -155,7 +155,7 @@ public struct SitesHome: View {
         model.postToOpen = nil
         opening = post
         if hasSidebar {
-            selection = .site(post.siteID, .collection(post.collection))
+            show(.site(post.siteID, .collection(post.collection)))
         } else {
             // Beside the list on the open Duo the site may be open already, and then nothing loads it again.
             let isLoaded = openSiteID == post.siteID && collectionsSiteID == post.siteID
@@ -207,6 +207,7 @@ public struct SitesHome: View {
                 }
             }
             .fullPlayer(model.player)
+            .commandPalette(model: model, onChoose: open)
         )
     }
 
@@ -258,6 +259,7 @@ public struct SitesHome: View {
                 go(to: .site(site.id, .collection(first.name)), for: .newPost(site: site.id, collection: first.name))
             }
         }
+        if hasSidebar { actions[.palette] = { menus?.togglePalette() } }
         if canSync { actions[.sync] = { sync() } }
         for page in menuPages { actions[.page(page.destination)] = { go(to: page.destination) } }
         return actions
@@ -295,17 +297,40 @@ public struct SitesHome: View {
             if model.unsavedEdits { leavingTo = .some(destination) } else { show(destination) }
             return
         }
-        if destination == selection, !model.unsavedEdits {
-            postToFix = nil
-            returns += 1
+        if !model.unsavedEdits { show(destination) } else if destination != selection { leavingTo = .some(destination) }
+    }
+
+    /// Opens what the palette found (ADR 0237).
+    private func open(_ choice: CommandPalette.Choice) {
+        switch choice {
+        case .command: break
+        case .site(let id): go(to: .site(id, .overview))
+        case .library(let place):
+            let request = MenuBoard.Request.open(place)
+            if let section = request.section { go(to: .library(section), for: request) }
+        case .post(let site, let collection, let path):
+            Task {
+                // It may be the post that is open, which is read again: what is typed is in its draft first.
+                for post in model.openPosts where post.siteID == site { await post.draft?.settle() }
+                opening = PostToOpen(siteID: site, collection: collection, path: path)
+                go(to: .site(site, .collection(collection)))
+            }
         }
-        guardedSelection.wrappedValue = destination
     }
 
     /// Opens a page: the sidebar's selection, or the tab that has it.
     private func show(_ destination: Destination?) {
         guard !hasSidebar else {
-            selection = destination
+            let isThere = destination == selection
+            if case .site(let id, _)? = destination {
+                // A new stack: nothing stays open over the page.
+                postToFix = nil
+                returns += 1
+                selection = destination
+                if isThere, collectionsSiteID == id { openWaiting(on: id) }
+            } else {
+                selection = destination
+            }
             return
         }
         switch destination {
@@ -465,7 +490,11 @@ public struct SitesHome: View {
                     .navigationTitle("Omasiv")
                     .task(id: selectedSiteID) { await loadCollections() }
                     // The sidebar goes to the page itself, not to the post left open over it.
-                    .onChange(of: selection) { postToFix = nil }
+                    .onChange(of: selection) {
+                        postToFix = nil
+                        // Loading another site opens the waiting post. This site is loaded already.
+                        if let id = selectedSiteID, id == collectionsSiteID { openWaiting(on: id) }
+                    }
                     // The app's Settings sits at the foot of the sidebar, pinned below the list, on the app's own pages only
                     // (ADR 0114). A site's sidebar has that site's Settings.
                     if showsSettingsFoot {
@@ -859,6 +888,7 @@ public struct SitesHome: View {
                 Button("Keep Editing", role: .cancel) {
                     leavingTo = nil
                     menus?.request = nil
+                    opening = nil
                 }
             } message: {
                 Text(LeaveGuardText.message)

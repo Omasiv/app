@@ -217,6 +217,7 @@ struct LibraryView: View {
         case .scratchpad: open = .note(NoteSession.scratchpad)
         case .saveLink: form = .save
         case .newMap: form = .newMap
+        case .open(let place): open = place
         case .newPost: break
         }
     }

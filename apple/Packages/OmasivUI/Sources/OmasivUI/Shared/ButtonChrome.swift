@@ -80,6 +80,19 @@ struct GlassCapsule: ViewModifier {
     }
 }
 
+/// A floating panel, on the same glass.
+struct GlassPanel: ViewModifier {
+    private let shape = RoundedRectangle(cornerRadius: 22)
+
+    func body(content: Content) -> some View {
+        if #available(anyAppleOS 26, *) {
+            content.clipShape(shape).glassEffect(.regular, in: shape)
+        } else {
+            content.background(.regularMaterial, in: shape).clipShape(shape)
+        }
+    }
+}
+
 /// One choice out of a few, as segments in one glass capsule. The selected segment has a soft highlight, as the site's page
 /// tabs do.
 struct PillSegments<Value: Hashable & Identifiable>: View {

@@ -9,10 +9,13 @@ enum AppCommand: Hashable, Sendable {
     case searchSites
     case format(MarkdownCommand)
     case focusMode, refresh
+    case palette
     case sites, activity, library, reader
     /// A page of the open site.
     case page(SitesHome.Destination)
     case publish, history, rename, duplicate, copyToSite, discard, delete, openOnWeb
+    /// Puts the cursor back in the text. In no menu: the palette does it when it closes.
+    case returnToText
 
     var title: String {
         switch self {
@@ -28,12 +31,13 @@ enum AppCommand: Hashable, Sendable {
         case .format(let command): command.title
         case .focusMode: "Focus Mode"
         case .refresh: "Refresh"
+        case .palette: "Command Palette…"
         case .sites: "Sites"
         case .activity: "Activity"
         case .library: "Library"
         case .reader: "Reader"
         // Its title is the page's own, in `MenuBoard.pages`.
-        case .page: ""
+        case .page, .returnToText: ""
         case .publish: "Publish…"
         case .history: "History…"
         case .rename: "Rename or Move…"
@@ -59,11 +63,12 @@ enum AppCommand: Hashable, Sendable {
         case .format(let command): command.symbol
         case .focusMode: "scope"
         case .refresh: "arrow.clockwise"
+        case .palette: "command"
         case .sites: "square.stack"
         case .activity: "clock.arrow.circlepath"
         case .library: "books.vertical"
         case .reader: "newspaper"
-        case .page: ""
+        case .page, .returnToText: ""
         case .publish: "arrow.up"
         case .history: "clock.arrow.circlepath"
         case .rename: "pencil"
@@ -87,6 +92,8 @@ enum AppCommand: Hashable, Sendable {
         case .searchSites, .focusMode: KeyboardShortcut("f", modifiers: [.command, .shift])
         case .format(let command): command.key.map { KeyboardShortcut(KeyEquivalent(Character($0))) }
         case .refresh: KeyboardShortcut("r")
+        // Link's key in the text, where `MenuBoard.shortcut(for:)` gives the palette another.
+        case .palette: KeyboardShortcut("k")
         case .sites: KeyboardShortcut("1")
         case .activity: KeyboardShortcut("2")
         case .library: KeyboardShortcut("3")
@@ -105,8 +112,14 @@ enum AppCommand: Hashable, Sendable {
     ]
     static let blocks: [AppCommand?] = MarkdownCommand.blockKinds.map(AppCommand.format)
     static let view: [AppCommand?] = [.focusMode, .refresh]
-    static let places: [AppCommand?] = [.sites, .activity, .library, .reader]
+    static let go: [AppCommand?] = [.palette, nil, .sites, .activity, .library, .reader]
     static let post: [AppCommand?] = [
         .publish, nil, .history, .rename, .duplicate, .copyToSite, nil, .discard, .delete, nil, .openOnWeb,
     ]
+    /// Every item, as the palette lists them. The open site's pages are in `MenuBoard.pages`.
+    static let all: [AppCommand] =
+        (post + view + file + [.searchSites, .settings] + go + text + blocks).compactMap { $0 }
+
+    var isPlace: Bool { [.sites, .activity, .library, .reader].contains(self) }
+    var isFormat: Bool { if case .format = self { true } else { false } }
 }
