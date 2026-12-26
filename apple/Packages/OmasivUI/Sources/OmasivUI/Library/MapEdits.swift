@@ -27,6 +27,8 @@ extension MapOp {
     static func draft(_ idea: String, as post: String, title: String) -> MapOp {
         op("draftPlan", key: idea, newKey: post, text: title.trimmed)
     }
+    /// The item stands for another note, link or post of its kind. Its lines and its place stay.
+    static func relink(_ key: String, to newKey: String) -> MapOp { op("relinkNode", key: key, newKey: newKey) }
     static func connect(_ from: String, _ to: String) -> MapOp {
         op("addEdge", edge: MapEdge(from: from, to: to, kind: "manual", reason: "", label: ""))
     }
@@ -79,9 +81,14 @@ enum MapAddition: Hashable {
     static func choices(notes: [Note], links: [SavedItemSummary], on picture: MapPicture?, words: String)
         -> [MapAddition]
     {
-        let words = words.trimmed
-        let all =
-            notes.map {
+        matching(library(notes: notes, links: links).filter { picture?.nodes[$0.key] == nil }, words)
+    }
+
+    /// Its key on a map; empty for something that has none yet.
+    var key: String { if case .item(let key, _, _, _) = self { key } else { "" } }
+
+    static func library(notes: [Note], links: [SavedItemSummary]) -> [MapAddition] {
+        notes.map {
                 MapAddition.item(
                     key: "note:\($0.id)", kind: .note, title: $0.title.trimmed.isEmpty ? NoteRow.untitled : $0.title,
                     url: "")
@@ -89,8 +96,21 @@ enum MapAddition: Hashable {
             + links.map {
                 MapAddition.item(key: "saved:\($0.id)", kind: .saved, title: SavedRow($0).title, url: $0.url)
             }
+    }
+
+    /// What a deleted item can stand for now: its kind, and nothing that has its own item put there by the user. One that the
+    /// map found is offered, and the two become one.
+    static func relinks(for item: MapItem, _ all: [MapAddition], on picture: MapPicture) -> [MapAddition] {
+        all.filter { choice in
+            guard case .item(let key, let kind, _, _) = choice else { return false }
+            return kind == item.kind && key != item.id && picture.nodes[key]?.isManual != true
+        }
+    }
+
+    static func matching(_ all: [MapAddition], _ words: String) -> [MapAddition] {
+        let words = words.trimmed
         return all.filter { choice in
-            guard case .item(let key, _, let title, let url) = choice, picture?.nodes[key] == nil else { return false }
+            guard case .item(_, _, let title, let url) = choice else { return false }
             return words.isEmpty || title.localizedStandardContains(words) || url.localizedStandardContains(words)
         }
     }

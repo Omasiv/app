@@ -16,11 +16,15 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var readingWidth: String?
     /// The pins an earlier build kept here (ADR 0244). They move to the synced list and this is cleared (ADR 0245).
     public var collectionPins: [CollectionPin]?
+    /// What each map leaves out on this device, by the map's id (ADR 0252).
+    public var mapFilters: [String: MapFilter]?
+    /// The small map in a map's corner is turned off. Nil shows it.
+    public var hidesMinimap: Bool?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
         readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil,
-        collectionPins: [CollectionPin]? = nil
+        collectionPins: [CollectionPin]? = nil, mapFilters: [String: MapFilter]? = nil, hidesMinimap: Bool? = nil
     ) {
         self.iCloudSync = iCloudSync
         self.theme = theme
@@ -30,7 +34,25 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.readingSpacing = readingSpacing
         self.readingWidth = readingWidth
         self.collectionPins = collectionPins
+        self.mapFilters = mapFilters
+        self.hidesMinimap = hidesMinimap
     }
+}
+
+/// What a map leaves out when it is shown. Kinds are kept as text, so that one this build does not know stays.
+public struct MapFilter: Codable, Equatable, Sendable {
+    public var hiddenItems: Set<String>
+    public var hiddenLines: Set<String>
+    /// Items without a line are left out.
+    public var hidesAlone: Bool
+
+    public init(hiddenItems: Set<String> = [], hiddenLines: Set<String> = [], hidesAlone: Bool = false) {
+        self.hiddenItems = hiddenItems
+        self.hiddenLines = hiddenLines
+        self.hidesAlone = hidesAlone
+    }
+
+    public var isEmpty: Bool { hiddenItems.isEmpty && hiddenLines.isEmpty && !hidesAlone }
 }
 
 /// A collection that is pinned. The label and the icon are as last read, so that it shows without reading its site.

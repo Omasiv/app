@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import OmasivKit
+import OmasivSync
 
 /// The Library's maps (ADR 0141, 0142).
 extension AppModel {
@@ -37,6 +38,7 @@ extension AppModel {
             savedProblem = Self.describe(error)
             throw error
         }
+        setMapFilter(MapFilter(), of: id)
         await mapsChanged()
     }
 
@@ -68,6 +70,34 @@ extension AppModel {
         }
         if !node.key.isEmpty { return node.key }
         return session.picture?.nodes.values.first { $0.isManual && $0.kind == .url && $0.address == node.url }?.id
+    }
+
+    /// What a deleted item can stand for now. A post's are read from its site, on this device.
+    func relinks(for item: MapItem, on picture: MapPicture) async throws -> [MapAddition] {
+        guard item.kind == .entry else {
+            return MapAddition.relinks(
+                for: item, MapAddition.library(notes: notes ?? [], links: savedItems ?? []), on: picture)
+        }
+        guard let site = sites.first(where: { $0.id.uuidString == item.siteID }) else {
+            throw OmasivError(code: "notFound", message: "Its site is no longer on this device.")
+        }
+        var posts: [MapAddition] = []
+        for collection in try await client.collections(site) {
+            posts += try await client.entries(site, collection: collection.name).entries
+                .filter { $0.pending != "delete" }
+                .map {
+                    .item(
+                        key: MapItem.key(site: site.id, path: $0.ref.path), kind: .entry,
+                        title: $0.title.trimmed.isEmpty ? $0.ref.path : $0.title, url: $0.ref.path)
+                }
+        }
+        return MapAddition.relinks(for: item, posts, on: picture)
+    }
+
+    /// Has a deleted item stand for another one, and finds its title and lines.
+    func relink(_ item: MapItem, to key: String, on session: MapSession) async throws {
+        try await edit(session) { $0.nodes[item.id] == nil ? [] : [.relink(item.id, to: key)] }
+        await refresh(session)
     }
 
     func saveMoves(_ session: MapSession) async {

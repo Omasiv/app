@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import OmasivKit
+import OmasivSync
 import SwiftUI
 import Testing
 
@@ -351,6 +352,90 @@ struct MapSessionTests {
         let count = await fake.edits.count
         await #expect(throws: OmasivError.self) { try await model.turn(idea, into: "posts/b.md", title: "") }
         #expect(await fake.edits.count == count)
+    }
+
+    @Test func aDeletedItemStandsForAnotherOne() async throws {
+        let notes = FakeNotes()
+        let (new, here) = (sample("new", "", title: "New"), sample("here", "", title: "Here"))
+        await notes.set { $0.kept = [new, here] }
+        await fake.set {
+            $0.kept = view([
+                node("note:gone", "Old", missing: true, manual: true), node("note:\(here.id)", "Here", manual: true),
+            ])
+        }
+        await keeper.set { $0.kept[.library] = RepositoryStatus(isSet: true) }
+        let model = await Device(repositories: keeper, notes: notes, maps: fake).launch()
+        await model.readLibrary()
+        let session = MapSession("m1", keeper: fake)
+        await model.refresh(session)
+        let picture = try #require(session.picture)
+        let old = try #require(picture.nodes["note:gone"])
+        #expect(old.canRelink && picture.nodes["note:\(here.id)"]?.canRelink == false)
+        #expect(try await model.relinks(for: old, on: picture).map(\.key) == ["note:\(new.id)"], "one of its kind, not there yet")
+        try await model.relink(old, to: "note:\(new.id)", on: session)
+        let op = try #require(await fake.edits.last?.last)
+        #expect(op.name == "relinkNode" && op.key == "note:gone" && op.newKey == "note:\(new.id)")
+    }
+
+    @Test func whatIsHiddenIsKeptByMapAndDevice() async throws {
+        let device = Device(repositories: keeper, notes: FakeNotes(), maps: fake)
+        let model = await device.launch()
+        var filter = MapFilter()
+        filter.show(MapItemKind.tag, false)
+        model.setMapFilter(filter, of: "m1")
+        model.setMinimap(false)
+        let again = await device.launch()
+        #expect(again.mapFilter("m1") == filter && again.mapFilter("m2").isEmpty && !again.showsMinimap)
+        again.setMapFilter(MapFilter(), of: "m1")
+        #expect(await device.launch().mapFilter("m1").isEmpty)
+    }
+
+    @Test func aFilterLeavesOutItemsAndTheirLines() throws {
+        let all = MapPicture(
+            view(
+                [
+                    node("note:a", "A"), node("note:b", "B"), node("tag:x", "x", type: "tag"),
+                    node("saved:c", "C", type: "saved", missing: true),
+                ],
+                [
+                    edge("note:a", "note:b"), edge("note:a", "note:b", kind: "manual", label: "mine"),
+                    edge("note:b", "tag:x", kind: "tag"),
+                ]))
+        let counts = MapCounts(all)
+        #expect(counts.kinds.map(\.kind) == [.note, .saved, .tag] && counts.kinds.map(\.count) == [2, 1, 1])
+        #expect(counts.groups.map(\.group) == [.link, .tag, .drawn] && counts.alone == 1)
+        #expect(counts.hubs.map(\.id) == ["note:b", "note:a", "tag:x"] && counts.hubs.map(\.lines) == [3, 2, 1])
+        #expect(counts.missing.map(\.id) == ["saved:c"])
+        #expect(all.showing(MapFilter()) == all)
+
+        var filter = MapFilter()
+        filter.show(.note, false)
+        #expect(all.showing(filter).lines.isEmpty && Set(all.showing(filter).nodes.keys) == ["tag:x", "saved:c"])
+        filter = MapFilter(hidesAlone: true)
+        filter.show(.link, false)
+        filter.show(MapLineGroup.tag, false)
+        let left = all.showing(filter)
+        #expect(Set(left.nodes.keys) == ["note:a", "note:b"] && left.order.count == 2)
+        #expect(left.connections["note:a"]?.first?.reasons == ["mine"])
+        #expect(left.connections["note:b"]?.map(\.id) == ["note:a"])
+        filter.reveal("saved:c", in: all)
+        #expect(!filter.hidesAlone && all.showing(filter).nodes["saved:c"] != nil && !filter.shows(.tag as MapLineGroup))
+        #expect(MapRow.count(4, shown: 2) == "2 of 4 items" && MapRow.count(4, shown: 4) == "4 items")
+    }
+
+    @Test func theSmallMapShowsWhereTheViewIs() {
+        let places = [CGPoint(x: 0, y: 0), CGPoint(x: 9000, y: 3000)]
+        let small = MapMinimap.camera(places)
+        let box = CGRect(origin: .zero, size: MapMinimap.size)
+        #expect(places.allSatisfy { box.contains(small.screen($0)) }, "also a map larger than the zoom goes")
+        let screen = CGRect(x: 0, y: 0, width: 900, height: 600)
+        var camera = MapCamera()
+        #expect(MapMinimap.isNeeded(places, camera: camera, shown: screen))
+        #expect(!MapMinimap.isNeeded(places, camera: .fitting(places, in: screen), shown: screen))
+        #expect(!MapMinimap.isNeeded(places, camera: camera, shown: CGRect(x: 0, y: 0, width: 500, height: 600)))
+        camera.center(CGPoint(x: 4500, y: 1500), at: CGPoint(x: 450, y: 300))
+        let part = MapMinimap.part(screen, of: camera, in: small)
+        #expect(abs(part.midX - box.midX) < 0.01 && abs(part.midY - box.midY) < 0.01)
     }
 
     @Test func whatAMapShowsIsReadAsAPage() async throws {

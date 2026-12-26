@@ -17,6 +17,9 @@ struct MapCanvasView: View {
     let fits: Int
     /// How much of each side is under something else: the bar, the list, the title and the open item's card.
     let covered: EdgeInsets
+    /// Where the small map in the corner sits: over the bar or the player at the foot, beside the open item's card. Nil
+    /// leaves it out.
+    var minimapEdges: EdgeInsets?
     /// An item, or no item and a place on the map.
     let onPress: (String?, CGPoint) -> Void
     /// A free place of the map was held, or double-clicked on the Mac.
@@ -28,6 +31,8 @@ struct MapCanvasView: View {
     /// Until the user moves the map, it shows everything, also when the space changes.
     @State private var isMoved = false
     @State private var touch: Touch?
+    /// The small map is being dragged in, so it stays.
+    @State private var isInMinimap = false
     /// Each new number is a free place that was held.
     @State private var holds = 0
     /// How far the fingers have zoomed, and where they started. A pinch that the system stopped has no end.
@@ -93,6 +98,29 @@ struct MapCanvasView: View {
             .accessibilityChildren {
                 MapOutline(picture: picture, isConnecting: isConnecting) { onPress($0, .zero) }.equatable()
             }
+            .overlay(alignment: .bottomTrailing) { minimap }
+    }
+
+    @ViewBuilder
+    private var minimap: some View {
+        if let edges = minimapEdges {
+            let area = CGRect(
+                x: 0, y: covered.top, width: max(size.width - edges.trailing, 0),
+                height: max(size.height - covered.top - edges.bottom, 0))
+            if isInMinimap
+                || MapMinimap.isNeeded(picture.order.compactMap { session.place($0) }, camera: camera, shown: area)
+            {
+                MapMinimap(
+                    picture: picture, camera: camera, shown: area, place: session.place,
+                    onMove: {
+                        isMoved = true
+                        camera.center($0, at: CGPoint(x: area.midX, y: area.midY))
+                    }, onDragging: { isInMinimap = $0 }
+                )
+                .padding(.trailing, edges.trailing + 12)
+                .padding(.bottom, edges.bottom + 12)
+            }
+        }
     }
 
     // MARK: The camera

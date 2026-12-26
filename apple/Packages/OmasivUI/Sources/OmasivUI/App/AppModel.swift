@@ -82,6 +82,9 @@ public final class AppModel {
     /// The posts made from ideas since the app started, by where they were started from: a page that is built again, as
     /// when the Duo is opened, opens the post and does not start another (ADR 0251).
     @ObservationIgnored var startedPosts: [IdeaDraft: String] = [:]
+    private var mapFilters: [String: MapFilter] = [:]
+    /// The small map in a map's corner, on the Mac and the iPad.
+    private(set) var showsMinimap = true
     /// The folders among the maps that are not maps.
     var mapProblems: [MapDiagnostic] = []
     /// Goes up whenever the saved links were read, so that an open one is read again.
@@ -233,7 +236,25 @@ public final class AppModel {
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() {
             appearance.show(settings)
+            mapFilters = settings.mapFilters ?? [:]
+            showsMinimap = settings.hidesMinimap != true
         }
+    }
+
+    /// What a map leaves out on this device (ADR 0252).
+    func mapFilter(_ id: String) -> MapFilter { mapFilters[id] ?? MapFilter() }
+
+    /// It shows also when it can't be saved, and is then gone at the next start.
+    func setMapFilter(_ filter: MapFilter, of id: String) {
+        guard filter != mapFilter(id) else { return }
+        mapFilters[id] = filter.isEmpty ? nil : filter
+        let all = mapFilters
+        try? DeviceSettingsStore(file: settingsFile).change { $0.mapFilters = all.isEmpty ? nil : all }
+    }
+
+    func setMinimap(_ shows: Bool) {
+        showsMinimap = shows
+        try? DeviceSettingsStore(file: settingsFile).change { $0.hidesMinimap = shows ? nil : true }
     }
 
     /// Changes the theme on this device (ADR 0127). Nothing changes when it cannot be saved.

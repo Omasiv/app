@@ -247,6 +247,81 @@ struct MapLabelForm: View {
     }
 }
 
+/// Chooses what a deleted item stands for now: the one it was renamed to, or another (ADR 0252).
+struct MapRelinkSheet: View {
+    let model: AppModel
+    let session: MapSession
+    let item: MapItem
+    let onRelinked: (String) -> Void
+
+    @State private var words = ""
+    @State private var all: [MapAddition]?
+    @State private var problem: String?
+    @State private var busy = false
+    @FocusState private var isSearching: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    /// The search finds the others.
+    private static let most = 50
+
+    var body: some View {
+        PickerSheet(
+            title: "Relink", prompt: "Search \(item.kind.plural.lowercased())", words: $words, isSearching: $isSearching
+        ) {
+            if let problem {
+                Section { StatusNote(text: problem, isProblem: true) }.listRowBackground(Palette.sunk)
+            }
+            if let all {
+                let found = MapAddition.matching(all, words)
+                Section {
+                    if found.isEmpty {
+                        Text(words.trimmed.isEmpty ? "There is nothing to choose." : "Nothing matches.")
+                            .foregroundStyle(Palette.muted)
+                    }
+                    ForEach(found.prefix(Self.most), id: \.self) { choice in
+                        if case .item(let key, _, let title, let detail) = choice {
+                            Button {
+                                Task { await relink(to: key) }
+                            } label: {
+                                PickerRow(title: title, detail: detail)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    if found.count > Self.most {
+                        Text("\(found.count - Self.most) more. Search to find them.").foregroundStyle(Palette.muted)
+                    }
+                } footer: {
+                    Text("\u{201C}\(item.title)\u{201D} becomes the one you choose, and keeps its lines and place.")
+                        .foregroundStyle(Palette.muted)
+                }
+                .listRowBackground(Palette.sunk)
+                .disabled(busy)
+            } else if problem == nil {
+                Section { ProgressView().frame(maxWidth: .infinity) }.listRowBackground(Palette.sunk)
+            }
+        }
+        .task {
+            guard let picture = session.picture else { return }
+            do { all = try await model.relinks(for: item, on: picture) } catch { problem = AppModel.describe(error) }
+        }
+    }
+
+    private func relink(to key: String) async {
+        guard !busy else { return }
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            try await model.relink(item, to: key, on: session)
+            dismiss()
+            onRelinked(key)
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+}
+
 /// A form that saves one change to a map.
 private struct MapEditForm<Fields: View>: View {
     let model: AppModel

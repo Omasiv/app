@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import OmasivKit
+import OmasivSync
 
 /// What an item on a map is.
 enum MapItemKind: String, CaseIterable {
@@ -37,6 +38,9 @@ struct MapItem: Equatable, Identifiable {
     let note: String
     let address: String
     let color: String
+
+    /// The user put it there, what it was is gone, and there can be another of its kind.
+    var canRelink: Bool { isManual && isMissing && [.note, .saved, .entry].contains(kind) }
 
     enum Target: Equatable {
         case place(LibraryPlace)
@@ -86,6 +90,17 @@ struct MapConnection: Equatable, Identifiable {
     /// Why they are connected. One for each line between the two.
     var reasons: [String]
     var lines: [MapLine]
+
+    /// The same connection by some of its lines.
+    fileprivate func with(_ kept: [MapLine]) -> MapConnection {
+        guard kept.count < lines.count else { return self }
+        var reasons: [String] = []
+        for line in kept {
+            let why = line.why(from: line.from == id ? line.to : line.from)
+            if !reasons.contains(why) { reasons.append(why) }
+        }
+        return MapConnection(id: id, title: title, reasons: reasons, lines: kept)
+    }
 }
 
 /// A map's items, its lines, and who is connected to whom.
@@ -143,6 +158,41 @@ struct MapPicture: Equatable {
         notices =
             (graph.truncated ? ["This map has room for \(graph.nodes.count) items. The others are left out."] : [])
             + view.diagnostics
+    }
+
+    private init(
+        nodes: [String: MapItem], order: [String], lines: [MapLine], hidden: [MapLine],
+        connections: [String: [MapConnection]], notices: [String]
+    ) {
+        self.nodes = nodes
+        self.order = order
+        self.lines = lines
+        self.hidden = hidden
+        self.connections = connections
+        self.notices = notices
+    }
+
+    /// The map without what the filter leaves out (ADR 0252). A line goes with either of its items. Items without a line are
+    /// the ones with none left.
+    func showing(_ filter: MapFilter) -> MapPicture {
+        guard !filter.isEmpty else { return self }
+        var kept = nodes.filter { filter.shows($0.value.kind) }
+        let lines = lines.filter { filter.shows($0.group) && kept[$0.from] != nil && kept[$0.to] != nil }
+        if filter.hidesAlone {
+            let joined = Set(lines.flatMap { [$0.from, $0.to] })
+            kept = kept.filter { joined.contains($0.key) }
+        }
+        let shown = connections.compactMapValues { all -> [MapConnection]? in
+            let left = all.compactMap { connection -> MapConnection? in
+                guard kept[connection.id] != nil else { return nil }
+                let lines = connection.lines.filter { filter.shows($0.group) }
+                return lines.isEmpty ? nil : connection.with(lines)
+            }
+            return left.isEmpty ? nil : left
+        }.filter { kept[$0.key] != nil }
+        return MapPicture(
+            nodes: kept, order: order.filter { kept[$0] != nil }, lines: lines, hidden: hidden, connections: shown,
+            notices: notices)
     }
 
     func isConnected(_ key: String, to other: String) -> Bool {
@@ -230,12 +280,21 @@ struct MapCamera: Equatable {
         origin.y += min(max(at.y, area.minY), area.maxY) - at.y
     }
 
+    /// Moves a point of the map to a place on the screen.
+    mutating func center(_ point: CGPoint, at place: CGPoint) {
+        origin = CGPoint(x: place.x - point.x * scale, y: place.y - point.y * scale)
+    }
+
+    /// The least box with every point in it.
+    static func box(_ points: [CGPoint]) -> CGRect? {
+        guard let first = points.first else { return nil }
+        return points.reduce(CGRect(origin: first, size: .zero)) { $0.union(CGRect(origin: $1, size: .zero)) }
+    }
+
     /// Shows every point. A few items are not made larger than they are drawn.
     /// - Parameter area: the part of the screen that nothing covers.
     static func fitting(_ points: [CGPoint], in area: CGRect, margin: CGFloat = 60) -> MapCamera {
-        guard let first = points.first, area.width > 0, area.height > 0 else { return MapCamera() }
-        var box = CGRect(origin: first, size: .zero)
-        for point in points { box = box.union(CGRect(origin: point, size: .zero)) }
+        guard let box = box(points), area.width > 0, area.height > 0 else { return MapCamera() }
         let room = CGSize(width: max(area.width - 2 * margin, 40), height: max(area.height - 2 * margin, 40))
         let fit = min(room.width / max(box.width, 1), room.height / max(box.height, 1), 1)
         let scale = max(fit, scales.lowerBound)

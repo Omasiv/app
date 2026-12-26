@@ -40,6 +40,10 @@ struct MapPainter {
         }
     }
 
+    /// A line that was found, and one the user drew.
+    static let foundLine = (width: CGFloat(1), opacity: 0.45)
+    static let drawnLine = (width: CGFloat(2.5), opacity: 0.7)
+
     private func isBright(_ key: String) -> Bool {
         guard let selected, !isConnecting else { return true }
         return key == selected || picture.isConnected(selected, to: key)
@@ -64,9 +68,11 @@ struct MapPainter {
             }
         }
         let isDim = selected != nil && !isConnecting
-        let plain = Palette.muted.opacity(isDim ? 0.15 : 0.45)
-        context.stroke(found, with: .color(plain), lineWidth: 1)
-        context.stroke(drawn, with: .color(Palette.muted.opacity(isDim ? 0.2 : 0.7)), lineWidth: 2.5)
+        let plain = Palette.muted.opacity(isDim ? 0.15 : Self.foundLine.opacity)
+        context.stroke(found, with: .color(plain), lineWidth: Self.foundLine.width)
+        context.stroke(
+            drawn, with: .color(Palette.muted.opacity(isDim ? 0.2 : Self.drawnLine.opacity)),
+            lineWidth: Self.drawnLine.width)
         context.stroke(bright.found, with: .color(Palette.accent), lineWidth: 2)
         context.stroke(bright.drawn, with: .color(Palette.accent), lineWidth: 3.5)
 
@@ -107,25 +113,36 @@ struct MapPainter {
     private func draw(_ mark: Mark, in context: GraphicsContext, opacity: Double) {
         var context = context
         context.opacity = opacity
-        let box = CGRect(
-            x: mark.at.x - mark.radius, y: mark.at.y - mark.radius, width: 2 * mark.radius, height: 2 * mark.radius)
-        let isAddress = [.saved, .url].contains(mark.item.kind)
-        let shape =
-            isAddress
-            ? Path(roundedRect: box, cornerRadius: mark.radius * 0.5)
-            : mark.item.kind == .entry ? Self.diamond(box.insetBy(dx: -1.5, dy: -1.5)) : Path(ellipseIn: box)
-        let color = isAddress ? Palette.muted : Palette.accent
-        let isOutline = mark.item.isMissing || [.url, .tag, .plan].contains(mark.item.kind)
         if mark.item.id == selected || mark.item.id == moving {
-            let halo = box.insetBy(dx: -5, dy: -5)
-            let path = isAddress ? Path(roundedRect: halo, cornerRadius: mark.radius * 0.5 + 5) : Path(ellipseIn: halo)
+            let halo = Self.box(mark.at, mark.radius + 5)
+            let path = Self.isAddress(mark.item.kind) ? Path(roundedRect: halo, cornerRadius: mark.radius * 0.5 + 5) : Path(ellipseIn: halo)
             context.fill(path, with: .color(Palette.accent.opacity(0.3)))
         }
+        Self.draw(mark.item.kind, isMissing: mark.item.isMissing, at: mark.at, radius: mark.radius, in: context)
+    }
+
+    private static func box(_ center: CGPoint, _ radius: CGFloat) -> CGRect {
+        CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)
+    }
+
+    private static func isAddress(_ kind: MapItemKind) -> Bool { [.saved, .url].contains(kind) }
+
+    /// The shape of an item, on the map and where the shapes are explained.
+    static func draw(
+        _ kind: MapItemKind, isMissing: Bool, at center: CGPoint, radius: CGFloat, in context: GraphicsContext
+    ) {
+        let box = box(center, radius)
+        let shape =
+            isAddress(kind)
+            ? Path(roundedRect: box, cornerRadius: radius * 0.5)
+            : kind == .entry ? diamond(box.insetBy(dx: -1.5, dy: -1.5)) : Path(ellipseIn: box)
+        let color = isAddress(kind) ? Palette.muted : Palette.accent
+        let isOutline = isMissing || [.url, .tag, .plan].contains(kind)
         context.fill(shape, with: .color(isOutline ? Palette.page : color))
         context.stroke(
             shape, with: .color(isOutline ? color : Palette.page),
             style: StrokeStyle(
-                lineWidth: isOutline ? 2 : 1, dash: mark.item.isMissing || mark.item.kind == .plan ? [3, 3] : []))
+                lineWidth: isOutline ? 2 : 1, dash: isMissing || kind == .plan ? [3, 3] : []))
     }
 
     private static func diamond(_ box: CGRect) -> Path {

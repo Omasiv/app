@@ -1,4 +1,5 @@
 import OmasivKit
+import OmasivSync
 import SwiftUI
 
 /// What opens over a map.
@@ -10,6 +11,10 @@ private enum MapPageForm: Identifiable {
     case label(MapLine)
     /// A post that starts from an idea.
     case start(MapItem)
+    /// What a deleted item stands for now.
+    case relink(MapItem)
+    /// What the shapes mean, how many there are, and which show.
+    case kinds
 
     var id: String {
         switch self {
@@ -18,6 +23,8 @@ private enum MapPageForm: Identifiable {
         case .edit(let item): item.id
         case .label(let line): line.id
         case .start(let item): "start " + item.id
+        case .relink(let item): "relink " + item.id
+        case .kinds: "kinds"
         }
     }
 }
@@ -47,6 +54,7 @@ struct MapPage: View {
     @State private var isExporting = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
+    @Environment(\.layoutTarget) private var layoutTarget
 
     init(
         model: AppModel, id: String, fillsEdges: Bool, onOpen: @escaping (LibraryPlace) -> Void,
@@ -60,8 +68,13 @@ struct MapPage: View {
         _session = State(initialValue: MapSession(id, keeper: model.mapKeeper))
     }
 
-    /// Nil when a refresh took the chosen item away.
-    private var chosen: MapItem? { selected.flatMap { session.picture?.nodes[$0] } }
+    private var filter: MapFilter { model.mapFilter(id) }
+    /// Nil when a refresh took the chosen item away, or it is hidden.
+    private var chosen: MapItem? {
+        selected.flatMap { session.picture?.nodes[$0] }.flatMap { shown?.nodes[$0.id] }
+    }
+    /// The map without what is hidden.
+    private var shown: MapPicture? { session.picture?.showing(filter) }
     private var origin: MapItem? { connecting.flatMap { session.picture?.nodes[$0] } }
 
     var body: some View {
@@ -69,7 +82,7 @@ struct MapPage: View {
             if session.isGone {
                 ContentUnavailableView("This map was deleted", systemImage: LibrarySection.maps.symbol)
             } else if let picture = session.picture {
-                page(picture)
+                page(picture.showing(filter), of: picture.nodes.count)
             } else if let problem = session.problem {
                 ContentUnavailableView(
                     "This map can't be shown", systemImage: LibrarySection.maps.symbol, description: Text(problem))
@@ -86,7 +99,7 @@ struct MapPage: View {
             case .add(let place, let origin):
                 MapAddForm(model: model, session: session, place: place, origin: origin) { key in
                     connecting = nil
-                    selected = key
+                    show(key)
                 }
             case .edit(let item): MapIdeaForm(model: model, session: session, item: item)
             case .label(let line): MapLabelForm(model: model, session: session, line: line)
@@ -94,6 +107,8 @@ struct MapPage: View {
                 StartPostSheet(
                     model: model, mapID: id, idea: item, mapSites: session.scope?.sites.map(\.site) ?? []
                 ) { starting = $0 }
+            case .relink(let item): MapRelinkSheet(model: model, session: session, item: item) { show($0) }
+            case .kinds: MapKindsSheet(model: model, session: session) { show($0) }
             }
         }
         .confirmationDialog(
@@ -113,10 +128,27 @@ struct MapPage: View {
         .task(id: model.savedRevision) { await model.refresh(session) }
     }
 
-    private func page(_ picture: MapPicture) -> some View {
+    /// Chooses an item, and shows it if it is hidden.
+    private func show(_ key: String?) {
+        if let key, let picture = session.picture {
+            var new = filter
+            if picture.showing(new).nodes[key] == nil { new.reveal(key, in: picture) }
+            model.setMapFilter(new, of: id)
+        }
+        selected = key
+    }
+
+    /// - Parameter all: how many items the map has, with the hidden ones.
+    private func page(_ picture: MapPicture, of all: Int) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                if picture.nodes.isEmpty {
+                if picture.nodes.isEmpty, all > 0 {
+                    ContentUnavailableView {
+                        Label("Everything is hidden", systemImage: LibrarySection.maps.symbol)
+                    } actions: {
+                        Button("Show everything") { model.setMapFilter(MapFilter(), of: id) }.pillStyle()
+                    }
+                } else if picture.nodes.isEmpty {
                     ContentUnavailableView(
                         "Nothing on this map yet", systemImage: LibrarySection.maps.symbol,
                         description: Text("Add an idea, or choose which notes, links and sites it shows.")
@@ -126,6 +158,8 @@ struct MapPage: View {
                         session: session, picture: picture,
                         selected: origin?.id ?? chosen?.id, isConnecting: origin != nil, fits: fits,
                         covered: covered(fillsEdges ? proxy.safeAreaInsets : EdgeInsets()),
+                        minimapEdges: layoutTarget.hasWideBar && model.showsMinimap
+                            ? (fillsEdges ? proxy.safeAreaInsets : EdgeInsets()) : nil,
                         onPress: press, onAdd: { form = .add(at: $0, origin: nil) }
                     ) {
                         Task { await model.saveMoves(session) }
@@ -134,7 +168,7 @@ struct MapPage: View {
                     .padding(.top, Self.isNameOverMap ? 0 : headerHeight)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    header(picture).background { heightReader { headerHeight = $0 } }
+                    header(picture, of: all).background { heightReader { headerHeight = $0 } }
                     if let origin {
                         MapConnectBar(
                             title: origin.title, onNew: { form = .add(at: nil, origin: origin.id) },
@@ -184,6 +218,7 @@ struct MapPage: View {
         case .connect: connecting = item.id
         case .edit: form = .edit(item)
         case .start: form = .start(item)
+        case .relink: form = .relink(item)
         // An idea is nowhere else. Everything else can be added again.
         case .remove: if item.kind == .plan { removing = item } else { edit { _ in [.remove(item.id)] } }
         case .label(let line): form = .label(line)
@@ -203,6 +238,13 @@ struct MapPage: View {
                 .disabled(session.isRefreshing)
             Button("What it shows", systemImage: "slider.horizontal.3") { form = .scope }
                 .disabled(session.picture == nil)
+            Button("Kinds and counts", systemImage: "line.3.horizontal.decrease") { form = .kinds }
+                .disabled(session.picture?.nodes.isEmpty != false)
+            if layoutTarget.hasWideBar {
+                Toggle(
+                    "Small map in the corner", systemImage: "map",
+                    isOn: Binding(get: { model.showsMinimap }, set: model.setMinimap))
+            }
             Menu("Export", systemImage: "square.and.arrow.up") {
                 ForEach(MapExportKind.allCases) { kind in
                     Button(kind.title, systemImage: kind.symbol) { export(kind) { exported = $0 } }
@@ -235,14 +277,14 @@ struct MapPage: View {
     }
 
     /// The map's name over the map.
-    private func header(_ picture: MapPicture) -> some View {
+    private func header(_ picture: MapPicture, of all: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(session.title)
                 .font(.title2.weight(.bold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
-            Text(MapRow.count(picture.nodes.count)).font(.subheadline).foregroundStyle(Palette.muted)
+            Text(MapRow.count(all, shown: picture.nodes.count)).font(.subheadline).foregroundStyle(Palette.muted)
             if let problem = session.problem { Text(problem).font(.subheadline).foregroundStyle(Palette.red) }
             ForEach(picture.notices, id: \.self) {
                 Text($0).font(.subheadline).foregroundStyle(Palette.muted)
@@ -312,7 +354,7 @@ struct MapPage: View {
 
 /// What the user can do with an item and its lines.
 private enum MapItemAction {
-    case connect, edit, remove, start
+    case connect, edit, remove, start, relink
     case label(MapLine)
     case takeAway(MapLine)
 }
@@ -423,6 +465,7 @@ private struct MapItemCard: View {
     private var buttons: some View {
         if let target = item.target { Button("Open") { onOpen(target) }.pillStyle() }
         if item.kind == .plan, canStart { Button("Start post") { onAct(.start, item) }.pillStyle() }
+        if item.canRelink { Button("Relink") { onAct(.relink, item) }.pillStyle() }
         Button("Connect") { onAct(.connect, item) }.pillStyle()
         if item.isManual {
             if item.kind == .plan { Button("Edit") { onAct(.edit, item) }.pillStyle() }
@@ -431,7 +474,7 @@ private struct MapItemCard: View {
     }
 
     private var details: String {
-        let parts = [item.kind.title, site ?? "", item.isMissing ? "Deleted from your Library" : ""]
+        let parts = [item.kind.title, site ?? "", item.isMissing ? (item.kind == .entry ? "No longer on its site" : "Deleted from your Library") : ""]
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
@@ -524,6 +567,10 @@ struct MapRow: Equatable, Identifiable {
     }
 
     static func count(_ items: Int) -> String { items == 1 ? "1 item" : "\(items) items" }
+    /// "20 of 28 items" while some are hidden.
+    static func count(_ items: Int, shown: Int) -> String {
+        shown == items ? count(items) : "\(shown) of \(count(items))"
+    }
 }
 
 /// A map the user asked to delete.
