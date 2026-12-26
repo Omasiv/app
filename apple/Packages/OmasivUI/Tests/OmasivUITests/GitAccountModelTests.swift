@@ -64,6 +64,90 @@ private actor FlakyCloud: StateBacking {
     }
 }
 
+/// iCloud that does not answer until it is let go.
+private actor SlowCloud: StateBacking {
+    private let inner = MemoryStateBacking()
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var answers = false
+
+    var isAsked: Bool { !waiting.isEmpty }
+
+    func answer() {
+        answers = true
+        for one in waiting { one.resume() }
+        waiting = []
+    }
+
+    func hold(_ state: DeviceState) async throws {
+        _ = try await inner.replace(state, key: "omasiv.device-state.test.v2", ifVersion: nil)
+    }
+
+    func fetch(key: String) async throws -> StoredState {
+        if !answers { await withCheckedContinuation { waiting.append($0) } }
+        return try await inner.fetch(key: key)
+    }
+
+    func replace(_ state: DeviceState, key: String, ifVersion: String?) async throws -> Bool {
+        try await inner.replace(state, key: key, ifVersion: ifVersion)
+    }
+}
+
+@Suite("The app opens while iCloud is slow", .timeLimit(.minutes(1)))
+@MainActor
+struct SlowICloudTests {
+    /// A model that is loading and has asked iCloud.
+    private func opening(_ cloud: SlowCloud, sites: [SyncedSite]) async throws -> (AppModel, Task<Void, Never>) {
+        let device = Device(cloud: cloud)
+        try device.seed(DeviceState(sites: sites))
+        let model = AppModel(
+            dataDir: device.dir, credentials: device.store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: cloud, namespace: "test")
+        let load = Task { await model.load() }
+        while await !cloud.isAsked { await Task.yield() }
+        return (model, load)
+    }
+
+    private func derived(_ name: String) -> SyncedSite {
+        let url = "https://github.com/a/\(name).git"
+        return SyncedSite(
+            id: SiteIdentity.id(url: url, branch: SyncedSite.defaultBranch, prefix: SyncedSite.defaultPrefix),
+            name: name, url: url, updatedAt: Date(timeIntervalSince1970: 1_000))
+    }
+
+    @Test func savedSitesShowFirstAndTheOthersFollow() async throws {
+        let cloud = SlowCloud()
+        try await cloud.hold(DeviceState(sites: [derived("docs")]))
+        let (model, load) = try await opening(cloud, sites: [derived("blog")])
+        #expect(model.loaded && model.isSyncing)
+        #expect(model.sites.map(\.name) == ["blog"])
+        await cloud.answer()
+        await load.value
+        #expect(model.sites.map(\.name) == ["blog", "docs"])
+        #expect(!model.isSyncing)
+    }
+
+    @Test func withNoSavedSitesTheLoaderWaits() async throws {
+        let cloud = SlowCloud()
+        try await cloud.hold(DeviceState(sites: [derived("docs")]))
+        let (model, load) = try await opening(cloud, sites: [])
+        #expect(!model.loaded)
+        await cloud.answer()
+        await load.value
+        #expect(model.loaded && model.sites.map(\.name) == ["docs"])
+    }
+
+    @Test func aSiteThatMovesToANewIDIsNotShownUnderItsOldOne() async throws {
+        let cloud = SlowCloud()
+        var old = derived("blog")
+        old = SyncedSite(id: UUID(), name: old.name, url: old.url, updatedAt: old.updatedAt)
+        let (model, load) = try await opening(cloud, sites: [old])
+        #expect(!model.loaded)
+        await cloud.answer()
+        await load.value
+        #expect(model.loaded && model.sites.map(\.id) == [derived("blog").id])
+    }
+}
+
 @MainActor
 struct Device {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

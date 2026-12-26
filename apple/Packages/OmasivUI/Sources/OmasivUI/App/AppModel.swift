@@ -140,6 +140,8 @@ public final class AppModel {
     public private(set) var lastSynced: Date?
     /// True while a sync with iCloud is running, so the settings page can show progress (ADR 0122).
     public private(set) var isSyncing = false
+    /// The first merge with iCloud since the app started is running. The saved sites may already show.
+    private var isOpening = false
     /// The accounts whose own sign-in has been found on this device, so it is not looked for again (ADR 0125).
     private var ownSignIns: Set<UUID> = []
     /// The hosts whose old deploy token has its record, so it is not looked for again (ADR 0126).
@@ -289,12 +291,18 @@ public final class AppModel {
         try store.change { $0.collectionPins = nil }
     }
 
-    /// Reads this device's copy, merges it with iCloud and publishes the result. A list written by an earlier shell
-    /// build is brought over the first time, if it exists.
+    /// Reads this device's copy and shows it, then merges it with iCloud and publishes the result (ADR 0122). A list
+    /// written by an earlier shell build is brought over the first time, if it exists.
     public func load() async {
+        isOpening = true
+        defer {
+            isOpening = false
+            isSyncing = false
+        }
         loggedActivity = (try? activityLog.load()) ?? []
         recordsWaiting = readRecordsWaiting()
         loadICloudSetting()
+        isSyncing = iCloudSync
         // With sync on, the sign-ins move after the first merge (see shareSignIns).
         if !iCloudSync { try? await credentials.setSynchronizable(false) }
         do {
@@ -309,6 +317,10 @@ public final class AppModel {
         do {
             try movePinsFromSettings()
             try migrateLegacyState()
+            try await settle()
+            // With no sites here, iCloud may still have some, and the onboarding is for a person with none. A site that is
+            // about to move to a new id is not opened under its old one.
+            loaded = !sites.isEmpty && state.migratingSiteIDs(now: Date()).moves.isEmpty
             try await syncNow()
             try await migrateSiteIDs()
             problem = nil
@@ -322,7 +334,8 @@ public final class AppModel {
     /// to the foreground (ADR 0109).
     public func refresh() async {
         // Until the list has been read there is nothing to merge, and saving would replace it with an empty one.
-        guard loaded else { return }
+        // While the app opens, its own merge with iCloud is running.
+        guard loaded, !isOpening else { return }
         guard !stateUnreadable else { return await load() }
         isSyncing = true
         defer { isSyncing = false }
@@ -946,10 +959,7 @@ public final class AppModel {
     /// Writes this device's copy and publishes the list, then merges with iCloud when this device syncs (ADR 0110). The
     /// device's copy comes first, so its sites work without a network or an iCloud account.
     private func syncNow() async throws {
-        await moveDeployTokens()
-        try writeLocal()
-        publish()
-        await moveSignIns()
+        try await settle()
         guard iCloudSync else { return }
         let firstSync = !FileManager.default.fileExists(atPath: previousListMarker.path)
         let synced =
@@ -965,6 +975,14 @@ public final class AppModel {
         await moveSignIns()
         await deleteRemovedSecrets()
         await shareSignIns()
+    }
+
+    /// Writes this device's copy and publishes it, with the sign-ins its sites use. It needs no network.
+    private func settle() async throws {
+        await moveDeployTokens()
+        try writeLocal()
+        publish()
+        await moveSignIns()
     }
 
     /// Keeps a change the user made. It has succeeded once it is on this device, so an iCloud failure is the model's
