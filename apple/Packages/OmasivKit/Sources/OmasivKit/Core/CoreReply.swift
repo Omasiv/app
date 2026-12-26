@@ -8,13 +8,32 @@ public struct OmasivError: Error, Equatable, Sendable {
     public let path: String
     public let ref: String
     public let draft: String
+    /// The error's fields as JSON, for the codes that have some, such as the versions of a "conflict".
+    public let detail: String
 
-    public init(code: String, message: String, path: String = "", ref: String = "", draft: String = "") {
+    public init(
+        code: String, message: String, path: String = "", ref: String = "", draft: String = "", detail: String = ""
+    ) {
         self.code = code
         self.message = message
         self.path = path
         self.ref = ref
         self.draft = draft
+        self.detail = detail
+    }
+
+    /// The files to choose a version of, each with both versions, when a publish or a sync needs a choice (ADR 0220).
+    public var versionsToChoose: [DraftDetail]? {
+        let data = Data(detail.utf8)
+        switch code {
+        case "conflict":
+            guard let found = try? JSONDecoder().decode(ConflictDetail.self, from: data) else { return nil }
+            return [DraftDetail(draft: draft, paths: found.paths)]
+        case "syncConflict":
+            return try? JSONDecoder().decode(SyncDetail.self, from: data).drafts
+        default:
+            return nil
+        }
     }
 }
 
@@ -48,7 +67,8 @@ enum CoreReply {
         }
         if !reply.code.isEmpty {
             throw OmasivError(
-                code: reply.code, message: reply.message, path: reply.path, ref: reply.ref, draft: reply.draft)
+                code: reply.code, message: reply.message, path: reply.path, ref: reply.ref, draft: reply.draft,
+                detail: reply.detailJSON)
         }
         return reply
     }

@@ -34,10 +34,15 @@ extension AppModel {
 
     /// Publishes a draft that holds posts, with the Bluesky sign-in for their Standard.site records: the tokens it hands
     /// back are kept, and each post whose record is waiting is noted for its card.
-    func publishPost(_ site: Site, draft: String, expectTip: String, author: (name: String, email: String)) async throws {
+    /// resolve gives the version chosen for each file that changed on both sides (ADR 0220).
+    func publishPost(
+        _ site: Site, draft: String, expectTip: String, author: (name: String, email: String),
+        resolve: [String: VersionChoice] = [:]
+    ) async throws {
         let signIn = await blueskySignIn()
         let out = try await client.publishPost(
-            site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""), author: author)
+            site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""), author: author,
+            resolve: resolve)
         guard let records = out.records else { return }
         if let account = signIn?.account {
             await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)

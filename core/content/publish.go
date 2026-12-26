@@ -56,12 +56,12 @@ func Publish(
 }
 
 // checkDraft returns the rule issues of the entries draft v changes, read as the draft would publish them.
-func checkDraft(snap Snapshot, sch schema.Schema, v site.View, resolve map[string]site.Side) ([]EntryIssues, error) {
+func checkDraft(snap Snapshot, sch schema.Schema, v site.View, resolve map[string]site.Choice) ([]EntryIssues, error) {
 	one := snap
 	one.Drafts = []site.View{v}
 	var out []EntryIssues
 	for _, p := range v.Touched {
-		if resolve[p] == site.Theirs {
+		if resolve[p].Side == site.Theirs {
 			continue
 		}
 		for _, c := range sch.Collections {
@@ -103,7 +103,7 @@ func PublishBatch(
 			if v.Name != name {
 				continue
 			}
-			var resolve map[string]site.Side
+			var resolve map[string]site.Choice
 			if i < len(opts) {
 				resolve = opts[i].Resolve
 			}

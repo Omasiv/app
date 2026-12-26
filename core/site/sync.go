@@ -15,8 +15,8 @@ type SyncOptions struct {
 	// Author signs the replay commits a sync writes when a draft diverged. It is not used when
 	// a draft only fast-forwards.
 	Author repo.Signature
-	// Resolve gives a side for each clashing path, keyed by draft name and then by path (ADR 0013).
-	Resolve map[string]map[string]Side
+	// Resolve gives a choice for each clashing path, keyed by draft name and then by path (ADR 0013).
+	Resolve map[string]map[string]Choice
 }
 
 // SyncConflict is returned by Sync when a draft has a path changed on both devices and the caller
@@ -39,7 +39,7 @@ func (e *SyncConflict) Error() string {
 // the local changes to paths origin did not change are written on top of origin's copy. A path
 // both sides changed is a clash, and Sync returns a *SyncConflict unless opts.Resolve gives it a
 // side. A draft that origin has deleted is created again. Sent drafts lose their local ref, since
-// origin now holds them.
+// origin now holds them; one saved again during the push keeps it, for the next sync (ADR 0220).
 func (s *Site) Sync(ctx context.Context, opts SyncOptions) error {
 	if err := s.r.Fetch(ctx); err != nil {
 		return err
@@ -55,12 +55,10 @@ func (s *Site) Sync(ctx context.Context, opts SyncOptions) error {
 	sort.Strings(names)
 
 	var updates []repo.Update
-	var done []string // local refs to remove once the push has landed
 	var conflicts []Conflict
 	for _, name := range names {
 		ref := s.draftRef(name)
 		local := locals[ref]
-		done = append(done, ref)
 
 		origin, has, err := s.trackingTip(s.remoteDraftRef(name))
 		if err != nil {
@@ -106,8 +104,8 @@ func (s *Site) Sync(ctx context.Context, opts SyncOptions) error {
 			return fmt.Errorf("site: sync drafts: %w", err)
 		}
 	}
-	for _, ref := range done {
-		if err := s.r.DeleteRef(ref); err != nil {
+	for ref, sent := range locals {
+		if err := s.r.DeleteRefAt(ref, sent); err != nil {
 			return err
 		}
 	}
@@ -150,7 +148,10 @@ func (s *Site) replay(ctx context.Context, name string, local, origin, base plum
 	var changes []repo.Change
 	for _, p := range localPaths {
 		if originChanged[p] {
-			side, ok := resolve[p]
+			side, ok, err := s.chosen(resolve, local, origin, p)
+			if err != nil {
+				return plumbing.ZeroHash, nil, err
+			}
 			if !ok {
 				pc, err := s.conflictFor(ctx, local, origin, p)
 				if err != nil {

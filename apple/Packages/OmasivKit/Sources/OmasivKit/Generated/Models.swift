@@ -2829,11 +2829,23 @@ public struct PathChoice: Codable, Equatable, Sendable {
     public let path: String
     public let mine: PathVersion
     public let theirs: PathVersion
+    public let token: String
 
-    public init(path: String, mine: PathVersion, theirs: PathVersion) {
+    public init(path: String, mine: PathVersion, theirs: PathVersion, token: String) {
         self.path = path
         self.mine = mine
         self.theirs = theirs
+        self.token = token
+    }
+}
+
+public struct VersionChoice: Codable, Equatable, Sendable {
+    public let side: String
+    public let token: String
+
+    public init(side: String, token: String) {
+        self.side = side
+        self.token = token
     }
 }
 

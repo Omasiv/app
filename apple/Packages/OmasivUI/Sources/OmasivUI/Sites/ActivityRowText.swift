@@ -8,8 +8,8 @@ struct ActivityRowText: Equatable {
 
     init(_ row: ActivityGroups.Row) {
         switch row {
-        case .run(let name, let count, _):
-            title = "Fetched \(count) times"
+        case .run(let name, let count, let newest):
+            title = "\(newest.action == .sync ? "Synced" : "Fetched") \(count) times"
             siteName = name
             error = nil
         case .event(let event):
@@ -24,6 +24,7 @@ struct ActivityRowText: Equatable {
         case .add: "Added"
         case .remove: "Removed from this device"
         case .fetch: "Fetched"
+        case .sync: "Synced"
         case nil: event.message
         }
     }
@@ -33,7 +34,7 @@ struct ActivityRowText: Equatable {
         case .add: "Could not add"
         case .remove: "Could not remove"
         case .fetch: "Fetch failed"
-        case nil: "Sync failed"
+        case .sync, nil: "Sync failed"
         }
     }
 }

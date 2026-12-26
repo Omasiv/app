@@ -22,6 +22,8 @@ struct SyncGlance: Equatable {
     var justSynced = false
     var failed = false
     var hasConflicts = false
+    /// What is sent: a change of the Library, or a site's draft.
+    var noun = "change"
 
     var symbol: String {
         if isWorking { return "arrow.triangle.2.circlepath" }
@@ -46,8 +48,8 @@ struct SyncGlance: Equatable {
         let sending =
             switch pending {
             case 0: ""
-            case 1: "1 change to send"
-            default: "\(pending) changes to send"
+            case 1: "1 \(noun) to send"
+            default: "\(pending) \(noun)s to send"
             }
         switch (sending.isEmpty, incoming) {
         case (true, true): return "Changes from another device"
@@ -55,6 +57,49 @@ struct SyncGlance: Equatable {
         case (false, false): return sending
         case (true, false): return "Up to date"
         }
+    }
+}
+
+/// The sync button of a bar: a tap syncs, a long press (the arrow on the Mac) shows when it last synced and what waits
+/// (ADR 0169, 0220).
+struct SyncMenu: View {
+    let glance: SyncGlance
+    let lastSync: String
+    let problem: String?
+    let onChoose: () -> Void
+    let onSync: () -> Void
+
+    var body: some View {
+        Menu {
+            Section(lastSync) {
+                if let problem { Text(problem) }
+                if glance.hasConflicts {
+                    Button("Choose Versions", systemImage: "doc.on.doc", action: onChoose)
+                }
+                Text(glance.waiting)
+            }
+            Button("Sync Now", systemImage: "arrow.triangle.2.circlepath", action: onSync)
+                .disabled(glance.isWorking)
+        } label: {
+            label
+        } primaryAction: {
+            onSync()
+        }
+        .menuIndicator(.hidden)
+        .help(glance.title)
+    }
+
+    /// The Mac turns the arrows while it syncs. On iOS the bar shows a still symbol, and the sync's bubble at the foot of
+    /// the list says what happens, as in Mail.
+    @ViewBuilder
+    private var label: some View {
+        #if os(iOS)
+            Label(glance.title, systemImage: glance.symbol)
+        #else
+            Label(glance.title, systemImage: glance.symbol)
+                .contentTransition(.symbolEffect(.replace))
+                .modifier(Turning(isOn: glance.isWorking))
+        #endif
     }
 }
 
@@ -81,23 +126,10 @@ struct RepositorySyncButton: View {
 
     var body: some View {
         if let status, status.isLinked {
-            Menu {
-                Section(lastSync(status.lastSync)) {
-                    if let problem { Text(problem) }
-                    if hasConflicts {
-                        Button("Choose Versions", systemImage: "doc.on.doc") { form = .repositoryConflicts(kind) }
-                    }
-                    Text(glance.waiting)
-                }
-                Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") { Task { await run() } }
-                    .disabled(isWorking)
-            } label: {
-                label
-            } primaryAction: {
-                Task { await run() }
-            }
-            .menuIndicator(.hidden)
-            .help(glance.title)
+            SyncMenu(
+                glance: glance, lastSync: lastSync(status.lastSync), problem: problem,
+                onChoose: { form = .repositoryConflicts(kind) }, onSync: { Task { await run() } }
+            )
             .settingsFormSheet(model: model, form: $form)
             .onChange(of: isWorking) { was, now in
                 guard was, !now, problem == nil, !hasConflicts else { return }
@@ -110,19 +142,6 @@ struct RepositorySyncButton: View {
             }
             .task { await model.checkIncoming(kind) }
         }
-    }
-
-    /// The Mac turns the arrows while it syncs. On iOS the bar shows a still symbol, and the sync's bubble at the foot of
-    /// the list says what happens, as in Mail.
-    @ViewBuilder
-    private var label: some View {
-        #if os(iOS)
-            Label(glance.title, systemImage: glance.symbol)
-        #else
-            Label(glance.title, systemImage: glance.symbol)
-                .contentTransition(.symbolEffect(.replace))
-                .modifier(Turning(isOn: isWorking))
-        #endif
     }
 
     private func lastSync(_ date: Date?) -> String {
@@ -141,7 +160,19 @@ extension View {
     /// On iOS, a bubble at the foot of a list while its repository syncs, then for a moment how it ended (ADR 0169).
     func syncBubble(model: AppModel, kind: AccountRepository) -> some View {
         #if os(iOS)
-            overlay(alignment: .bottom) { SyncBubble(model: model, kind: kind) }
+            syncBubble(isWorking: model.repositoryWork[kind] != nil) {
+                if model.repositoryProblems[kind] != nil { return "Couldn't sync" }
+                return model.repositoryConflicts[kind] != nil ? "Choose versions to finish" : "Updated just now"
+            }
+        #else
+            self
+        #endif
+    }
+
+    /// The same bubble for any sync. `ending` says how it went, once it stops.
+    func syncBubble(isWorking: Bool, ending: @escaping () -> String) -> some View {
+        #if os(iOS)
+            overlay(alignment: .bottom) { SyncBubble(isWorking: isWorking, ending: ending) }
         #else
             self
         #endif
@@ -150,11 +181,9 @@ extension View {
 
 #if os(iOS)
     private struct SyncBubble: View {
-        let model: AppModel
-        let kind: AccountRepository
+        let isWorking: Bool
+        let ending: () -> String
         @State private var ended: String?
-
-        private var isWorking: Bool { model.repositoryWork[kind] != nil }
 
         var body: some View {
             Group {
@@ -171,13 +200,7 @@ extension View {
             .animation(.smooth, value: ended)
             .onChange(of: isWorking) { was, now in
                 guard was, !now else { return }
-                if model.repositoryProblems[kind] != nil {
-                    ended = "Couldn't sync"
-                } else if model.repositoryConflicts[kind] != nil {
-                    ended = "Choose versions to finish"
-                } else {
-                    ended = "Updated just now"
-                }
+                ended = ending()
             }
             .task(id: ended) {
                 guard ended != nil else { return }

@@ -22,14 +22,22 @@ const (
 	Theirs
 )
 
+// Choice is the side the caller chose for one conflicting path.
+type Choice struct {
+	Side Side
+	// Token is the PathConflict's: the choice counts only while both versions are the ones it was made about (ADR 0220).
+	// Empty is a choice about whatever versions there are.
+	Token string
+}
+
 // PublishOptions are the caller's choices for one publish.
 type PublishOptions struct {
 	// Message is the squash commit's message. Empty means "Publish <name>".
 	Message string
 	Author  repo.Signature
-	// Resolve gives a side for each conflicting path, keyed by path. Paths that do not conflict
+	// Resolve gives a choice for each conflicting path, keyed by path. Paths that do not conflict
 	// need no entry.
-	Resolve map[string]Side
+	Resolve map[string]Choice
 	// Override replaces the draft's content for a path the draft touches, in the publish commit
 	// (the draft itself is unchanged). A path that is not touched by the draft is an error.
 	Override map[string][]byte
@@ -53,6 +61,8 @@ type PathConflict struct {
 	MineExists   bool
 	Theirs       []byte
 	TheirsExists bool
+	// Token names the two versions, for the Choice about them.
+	Token string
 }
 
 // Conflict is returned by Publish when a path needs a choice that the caller did not give.
@@ -145,7 +155,10 @@ func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing
 			return plumbing.ZeroHash, nil, err
 		}
 		if changed {
-			side, ok := opts.Resolve[p]
+			side, ok, err := s.chosen(opts.Resolve, tip, host, p)
+			if err != nil {
+				return plumbing.ZeroHash, nil, err
+			}
 			if !ok {
 				pc, err := s.conflictFor(ctx, tip, host, p)
 				if err != nil {
@@ -322,6 +335,35 @@ func (s *Site) draftChange(ctx context.Context, draft, host plumbing.Hash, path 
 	return repo.Change{}, false, nil
 }
 
+// conflictToken names the versions of path at draft and host.
+func (s *Site) conflictToken(draft, host plumbing.Hash, path string) (string, error) {
+	var names [2]string
+	for i, rev := range []plumbing.Hash{draft, host} {
+		h, ok, err := s.r.PathHash(rev.String(), path)
+		if err != nil {
+			return "", err
+		}
+		names[i] = "none"
+		if ok {
+			names[i] = h.String()
+		}
+	}
+	return names[0] + ":" + names[1], nil
+}
+
+// chosen is the side resolve gives path. ok is false when it gives none, or one about versions that have changed.
+func (s *Site) chosen(resolve map[string]Choice, draft, host plumbing.Hash, path string) (side Side, ok bool, err error) {
+	c, ok := resolve[path]
+	if !ok || c.Token == "" {
+		return c.Side, ok, nil
+	}
+	token, err := s.conflictToken(draft, host, path)
+	if err != nil {
+		return 0, false, err
+	}
+	return c.Side, token == c.Token, nil
+}
+
 // conflictFor builds the two versions of a conflicting path, for the caller to show.
 func (s *Site) conflictFor(ctx context.Context, draft, host plumbing.Hash, path string) (PathConflict, error) {
 	pc := PathConflict{Path: path}
@@ -331,6 +373,9 @@ func (s *Site) conflictFor(ctx context.Context, draft, host plumbing.Hash, path 
 	}
 	if pc.Theirs, pc.TheirsExists, err = s.version(ctx, host, path); err != nil {
 		return pc, fmt.Errorf("site: read publish version of %s: %w", path, err)
+	}
+	if pc.Token, err = s.conflictToken(draft, host, path); err != nil {
+		return pc, err
 	}
 	return pc, nil
 }

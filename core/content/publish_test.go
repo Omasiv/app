@@ -97,7 +97,7 @@ func TestPathsResolvedToThePublishBranchAreNotChecked(t *testing.T) {
 	if err != nil || len(broken) != 1 {
 		t.Fatalf("unresolved: %+v, %v; want the one broken entry", broken, err)
 	}
-	kept, err := checkDraft(snap, sch, v, map[string]site.Side{"content/posts/new.md": site.Theirs})
+	kept, err := checkDraft(snap, sch, v, map[string]site.Choice{"content/posts/new.md": {Side: site.Theirs}})
 	if err != nil || len(kept) != 0 {
 		t.Fatalf("resolved to the publish branch: %+v, %v; want nothing checked", kept, err)
 	}

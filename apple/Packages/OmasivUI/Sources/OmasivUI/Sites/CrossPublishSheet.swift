@@ -4,15 +4,15 @@ import SwiftUI
 
 /// An entry to publish whose collection cross-posts: its draft, and what each destination would send (ADR 0199).
 struct CrossPublishRequest: Identifiable {
-    let draft: String
-    let tip: String
+    /// The draft to publish; nil when the published entry is only posted.
+    let draft: Draft?
     let collection: String
     let path: String
     let title: String
     let previews: [CrossPostPreview]
     /// False posts the published entry without publishing: Post in the sidebar (ADR 0200).
-    var publishes = true
-    var id: String { draft + previews.map(\.dest).joined() }
+    var publishes: Bool { draft != nil }
+    var id: String { (draft?.name ?? "") + previews.map(\.dest).joined() }
 }
 
 /// Publish, with a row per destination the entry's collection posts to. The entry publishes first, then the chosen
@@ -32,6 +32,8 @@ struct CrossPublishSheet: View {
     @State private var phase = Phase.loading
     @State private var published = false
     @State private var problem: String?
+    /// The entry also changed on the site, and a version has to be chosen (ADR 0220).
+    @State private var choosing: DraftVersionsRequest?
 
     var body: some View {
         Form {
@@ -72,6 +74,12 @@ struct CrossPublishSheet: View {
             }
         )
         .task { await load() }
+        .sheet(item: $choosing) { versions in
+            DraftVersionsSheet(model: model, site: site, draft: versions.draft, found: versions.found) { outcome in
+                // With the draft discarded there is nothing new to post.
+                if outcome == .published { Task { await send() } } else { onClose(true) }
+            }
+        }
     }
 
     // MARK: A destination
@@ -201,16 +209,25 @@ struct CrossPublishSheet: View {
 
     private func run() async {
         problem = nil
-        if request.publishes {
+        if let draft = request.draft {
             phase = .publishing
             do {
-                try await model.publishPost(site, draft: request.draft, expectTip: request.tip, author: author)
+                try await model.publishPost(site, draft: draft.name, expectTip: draft.tip, author: author)
+            } catch let error as OmasivError where error.versionsToChoose != nil {
+                choosing = DraftVersionsRequest(draft: draft, found: error.versionsToChoose ?? [])
+                phase = .ready
+                return
             } catch {
                 problem = AppModel.describe(error)
                 phase = .ready
                 return
             }
         }
+        await send()
+    }
+
+    /// Sends the chosen posts, once the entry is published.
+    private func send() async {
         published = true
         guard !plan.chosen.isEmpty else {
             onClose(true)

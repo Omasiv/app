@@ -94,6 +94,21 @@ public actor SiteClient {
         }.value
     }
 
+    /// Fetches the site and sends its drafts in one push (ADR 0220). A file changed on two devices is a "syncConflict",
+    /// and nothing is sent, unless choices gives a version for it, by draft and then by path.
+    public func sync(
+        _ site: Site, choices: [String: [String: VersionChoice]] = [:], author: (name: String, email: String)
+    ) async throws {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        let resolve = choices.isEmpty ? "" : try Self.json(choices)
+        try await Task.detached {
+            try CoreReply.empty(
+                BridgeSync(dir, site.branch, site.prefix, user, token, resolve, author.name, author.email))
+        }.value
+        Self.draftsChanged(site.id)
+    }
+
     /// The site's status as this device sees it. Makes no network calls.
     public func overview(_ site: Site) async throws -> SiteOverview {
         let (user, token) = try await auth(for: site)
@@ -387,19 +402,22 @@ public actor SiteClient {
     }
 
     /// Publishes a draft that holds posts, with the Bluesky sign-in for their Standard.site records (ADR 0207).
+    /// resolve gives the version chosen for each file that changed on both sides (ADR 0220).
     /// records is nil when the site writes none; its outcomes carry the account's tokens as they are now.
     public func publishPost(
         _ site: Site, draft: String, message: String, expectTip: String,
-        session: (metadata: String, credentials: String), author: (name: String, email: String)
+        session: (metadata: String, credentials: String), author: (name: String, email: String),
+        resolve: [String: VersionChoice] = [:]
     ) async throws -> (commit: String, records: PublishRecords?) {
         let (user, token) = try await auth(for: site)
         let dir = folder(for: site).path
+        let choices = resolve.isEmpty ? "" : try Self.json(resolve)
         // The reply is read inside the task: it does not cross back, only its strings.
         let (commit, detail) = try await Task.detached {
             let reply = try CoreReply.check(
                 BridgePublish(
                     dir, site.branch, site.prefix, user, token, session.metadata, session.credentials, draft, message,
-                    expectTip, "", author.name, author.email))
+                    expectTip, choices, author.name, author.email))
             return (reply.value, reply.detailJSON)
         }.value
         Self.draftsChanged(site.id)

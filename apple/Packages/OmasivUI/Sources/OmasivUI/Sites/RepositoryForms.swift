@@ -146,34 +146,13 @@ struct RepositoryConflictForm: View {
     }
 
     private func version(_ conflict: SyncConflict, local: Bool) -> some View {
-        let isChosen = keepingLocal[conflict.path] == local
-        return Button {
-            keepingLocal[conflict.path] = local
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(local ? "This device" : "The repository")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Palette.text)
-                    Text(
-                        local
-                            ? ConflictExcerpt.text(
-                                conflict.local, isDeleted: conflict.localDeleted, other: conflict.remote)
-                            : ConflictExcerpt.text(
-                                conflict.remote, isDeleted: conflict.remoteDeleted, other: conflict.local)
-                    )
-                    .font(.footnote.monospaced())
-                    .foregroundStyle(Palette.muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isChosen ? Palette.accent : Palette.muted)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        VersionButton(
+            title: local ? "This device" : "The repository",
+            excerpt: local
+                ? ConflictExcerpt.text(conflict.local, isDeleted: conflict.localDeleted, other: conflict.remote)
+                : ConflictExcerpt.text(conflict.remote, isDeleted: conflict.remoteDeleted, other: conflict.local),
+            isChosen: keepingLocal[conflict.path] == local
+        ) { keepingLocal[conflict.path] = local }
     }
 
     private func save() async {
@@ -185,5 +164,35 @@ struct RepositoryConflictForm: View {
         } catch {
             problem = AppModel.describe(error)
         }
+    }
+}
+
+/// One version of a file changed on both sides: where it is from, where it differs, and whether it is the one kept.
+struct VersionButton: View {
+    let title: String
+    let excerpt: String
+    let isChosen: Bool
+    let onChoose: () -> Void
+
+    var body: some View {
+        Button(action: onChoose) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Palette.text)
+                    Text(excerpt)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(Palette.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isChosen ? Palette.accent : Palette.muted)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }

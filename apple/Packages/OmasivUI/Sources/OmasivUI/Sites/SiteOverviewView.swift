@@ -12,11 +12,9 @@ public struct SiteOverviewView: View {
     private var inSidebarLayout: Bool { layoutTarget == .iPad }
 
     @State private var overview: SiteOverview?
-    @State private var progress: SyncProgress?
     @State private var problem: String?
-    @State private var busy = false
-    /// The remote has something a fetch would bring (ADR 0177). Only then is Fetch in the bar.
-    @State private var hasIncoming = false
+    /// The sheet that asks which version of a file to keep, after a sync found it changed on two devices (ADR 0220).
+    @State private var choosing = false
     /// Whether the site's clone is on this device. Until it is, the pages cannot be read.
     @State private var cloned = true
     @State private var showingActivity = false
@@ -80,20 +78,37 @@ public struct SiteOverviewView: View {
             .navigationBarTitleDisplayMode(inSidebarLayout ? .large : .inline)
         #endif
         .toolbar {
-            // Deploys has its own refresh, so Fetch is offered only on the overview page, and only when the remote has
-            // something new. Pulling the page down fetches at any time.
-            if page == .overview, hasIncoming || busy {
+            // Deploys has its own refresh, so Sync is offered only on the overview page, and only when it would do
+            // something (ADR 0177, 0220). Pulling the page down syncs at any time.
+            if page == .overview, cloned, sync.showsButton {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(busy ? "Fetching…" : "Fetch", systemImage: "arrow.down.to.line") { Task { await fetch() } }
-                        .disabled(busy)
+                    SyncMenu(
+                        glance: sync.glance, lastSync: "Last synced: \(syncedText)", problem: sync.problem,
+                        onChoose: { choosing = true }, onSync: { Task { await runSync() } })
                 }
             }
         }
+        .syncBubble(isWorking: sync.isWorking) { [model, site] in
+            let ended = model.siteSyncs[site.id] ?? SiteSync()
+            if ended.problem != nil { return "Couldn't sync" }
+            return ended.clashes.isEmpty ? "Updated just now" : "Choose versions to finish"
+        }
+        .sheet(isPresented: $choosing) {
+            DraftVersionsSheet(model: model, site: site, draft: nil, found: sync.clashes) { _ in Task { await load() } }
+        }
         .task {
             await load()
-            await checkIncoming()
+            guard cloned else { return }
+            await model.readUnsent(site)
+            await model.checkSiteIncoming(site)
         }
-        .refreshable { await fetch() }
+        .onReceive(
+            NotificationCenter.default.publisher(for: SiteClient.draftsChangedNotification).receive(on: RunLoop.main)
+        ) { note in
+            let id = note.object as? UUID
+            if id == nil || id == site.id { Task { await model.readUnsent(site) } }
+        }
+        .refreshable { await runSync() }
     }
 
     #if os(iOS)
@@ -137,20 +152,16 @@ public struct SiteOverviewView: View {
             Section {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    if let progress {
-                        Text(progress.total > 0 ? "\(progress.phase): \(progress.done) of \(progress.total)" : progress.phase)
-                            .foregroundStyle(.secondary)
-                    }
                     if let overview { counts(overview) }
                 }
                 .padding(.bottom, 4)
                 .listRowBackground(Color.clear)
             }
-            if let problem {
+            if let problem = problem ?? sync.problem {
                 Section { Text(problem).foregroundStyle(Palette.red) }
             }
             Section("Status") {
-                LabeledContent("Last fetched", value: fetchedText)
+                LabeledContent("Last synced", value: syncedText)
                 LabeledContent("Last deploy", value: deployText)
                 if overview?.unmeasured ?? 0 > 0, let overview {
                     LabeledContent("Images not on this device", value: "\(overview.unmeasured)")
@@ -159,13 +170,13 @@ public struct SiteOverviewView: View {
             .listRowBackground(Palette.sunk)
             Section("Activity") {
                 if recent.isEmpty {
-                    Text("Fetching this site's changes appears here.").foregroundStyle(.secondary)
+                    Text("This site's syncs appear here.").foregroundStyle(.secondary)
                 }
                 let retryable = ActivityGroups.retryable(model.activity, listed: [site.id])
                 ForEach(recent) { event in
                     ActivityRow(
                         row: .event(event), isFetching: model.fetching.contains(site.id),
-                        onFetchAgain: retryable.contains(event.id) ? { Task { await fetch() } } : nil)
+                        onFetchAgain: retryable.contains(event.id) ? { Task { await fetchAgain() } } : nil)
                 }
                 #if os(iOS)
                     if !inSidebarLayout, eventCount > recent.count { allActivity }
@@ -247,9 +258,11 @@ public struct SiteOverviewView: View {
     /// How many events of this site the device keeps.
     private var eventCount: Int { model.activity.count { $0.siteID == site.id } }
 
-    private var fetchedText: String {
+    private var sync: SiteSync { model.siteSyncs[site.id] ?? SiteSync() }
+
+    private var syncedText: String {
         guard let last = model.activity.last(where: { $0.siteID == site.id && $0.kind == .sync && $0.ok }) else {
-            return "Not fetched on this device yet"
+            return "Not synced on this device yet"
         }
         return last.at.formatted(.relative(presentation: .named))
     }
@@ -280,26 +293,17 @@ public struct SiteOverviewView: View {
         }
     }
 
-    /// Asks the remote, without fetching. Offline or signed out, Fetch stays hidden and pulling down still fetches.
-    private func checkIncoming() async {
+    private func runSync() async {
         guard cloned else { return }
-        hasIncoming = (try? await model.client.incoming(site)) ?? false
+        await model.syncSite(site)
+        if !sync.clashes.isEmpty { choosing = true }
+        await load()
     }
 
-    private func fetch() async {
-        busy = true
-        problem = nil
-        defer { busy = false }
-        do {
-            try await model.fetch(site) { p in
-                Task { @MainActor in progress = p }
-            }
-            progress = nil
-            hasIncoming = false
-            await load()
-        } catch {
-            problem = AppModel.describe(error)
-        }
+    /// A fetch that failed, tried again from its row.
+    private func fetchAgain() async {
+        await model.fetchSite(site)
+        await load()
     }
 }
 

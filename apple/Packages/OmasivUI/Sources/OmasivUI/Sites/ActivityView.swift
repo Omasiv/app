@@ -125,14 +125,14 @@ public struct ActivityView: View {
         if let name = model.sites.first(where: { $0.id == filter })?.name {
             ContentUnavailableView(
                 "No activity for \(name)", systemImage: "clock.arrow.circlepath",
-                description: Text("Fetching this site's changes appears here."))
+                description: Text("This site's syncs appear here."))
         } else {
             ContentUnavailableView(
                 "No activity yet", systemImage: "clock.arrow.circlepath",
                 description: Text(
                     site == nil
-                        ? "Adding a site and fetching its changes appear here."
-                        : "Fetching this site's changes appears here."))
+                        ? "Adding a site and syncing it appear here."
+                        : "This site's syncs appear here."))
         }
     }
 

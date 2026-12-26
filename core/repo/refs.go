@@ -3,6 +3,7 @@ package repo
 import (
 	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -31,11 +32,17 @@ func (r *Repo) Refs(prefix string) (map[string]plumbing.Hash, error) {
 	return out, nil
 }
 
+// refMu serialises the writes of local refs, so that DeleteRefAt does not remove a ref that was just moved. It is for the
+// whole package: each call from a shell opens its own Repo on the same clone.
+var refMu sync.Mutex
+
 // SetRef points a local ref at h. It is for local state only; it never talks to origin.
 func (r *Repo) SetRef(name string, h plumbing.Hash) error {
 	if !strings.HasPrefix(name, "refs/") {
 		return &Error{Code: CodeInvalid, Ref: name, Err: errors.New("ref must start with refs/")}
 	}
+	refMu.Lock()
+	defer refMu.Unlock()
 	if err := r.git.Storer.SetReference(plumbing.NewHashReference(plumbing.ReferenceName(name), h)); err != nil {
 		return &Error{Code: CodeNotFound, Ref: name, Err: err}
 	}
@@ -51,6 +58,20 @@ func (r *Repo) DeleteRef(name string) error {
 		return &Error{Code: CodeNotFound, Ref: name, Err: err}
 	}
 	return nil
+}
+
+// DeleteRefAt removes a local ref only while it points at h. A ref that has moved, or is not there, is left as it is.
+func (r *Repo) DeleteRefAt(name string, h plumbing.Hash) error {
+	refMu.Lock()
+	defer refMu.Unlock()
+	refs, err := r.Refs(name)
+	if err != nil {
+		return err
+	}
+	if at, ok := refs[name]; !ok || at != h {
+		return nil
+	}
+	return r.DeleteRef(name)
 }
 
 // Message returns the full message of the commit at rev, from local objects only.

@@ -73,7 +73,7 @@ func TestPublishConflictShowsBothVersionsUntilAChoiceIsGiven(t *testing.T) {
 	}
 
 	// Choosing the draft's version publishes it.
-	ok := Publish(a, "main", "omasiv", "", "", "", "", sa.Draft, "", "", `{"`+helloPath+`":"mine"}`, writeName, writeEmail)
+	ok := Publish(a, "main", "omasiv", "", "", "", "", sa.Draft, "", "", `{"`+helloPath+`":{"side":"mine","token":"`+p.Token+`"}}`, writeName, writeEmail)
 	if ok.Code != "" {
 		t.Fatalf("publish with a choice: %s %s", ok.Code, ok.Message)
 	}
@@ -148,8 +148,23 @@ func TestSyncClashNeedsAChoiceAndCarriesBothDrafts(t *testing.T) {
 		t.Fatalf("clash = %+v", got)
 	}
 
-	choice := `{"` + sa.Draft + `":{"` + helloPath + `":"mine"}}`
+	choice := `{"` + sa.Draft + `":{"` + helloPath + `":{"side":"mine","token":"` + d.Drafts[0].Paths[0].Token + `"}}}`
 	if ok := Sync(b, "main", "omasiv", "", "", choice, writeName, writeEmail); ok.Code != "" {
 		t.Fatalf("sync with a choice: %s %s", ok.Code, ok.Message)
+	}
+}
+
+// A choice has to say which versions it is about (ADR 0220).
+func TestAChoiceWithoutItsTokenIsInvalid(t *testing.T) {
+	srv := testgit.New(t)
+	dir := cloneFor(t, readSite(t, srv, readFiles()))
+	d := editHello(t, dir, "text\n").Draft
+	for _, choice := range []string{`{"side":"mine"}`, `{"side":"both","token":"a:b"}`, `"mine"`} {
+		if r := Publish(dir, "main", "omasiv", "", "", "", "", d, "", "", `{"`+helloPath+`":`+choice+`}`, writeName, writeEmail); r.Code != "invalid" {
+			t.Errorf("publish with %s: code %q", choice, r.Code)
+		}
+		if r := Sync(dir, "main", "omasiv", "", "", `{"`+d+`":{"`+helloPath+`":`+choice+`}}`, writeName, writeEmail); r.Code != "invalid" {
+			t.Errorf("sync with %s: code %q", choice, r.Code)
+		}
 	}
 }

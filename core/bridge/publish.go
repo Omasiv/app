@@ -16,58 +16,56 @@ import (
 )
 
 // Publish and sync push (ADR 0045). They take the username and token that the origin needs. A path that changed on
-// both sides needs a choice: resolveJSON gives it as a JSON object from path to "mine" or "theirs". Sync takes one
+// both sides needs a choice: resolveJSON gives it as a JSON object from path to a wire.VersionChoice. Sync takes one
 // such object per draft, keyed by draft name.
 
-// parseSide reads a side name from the wire.
-func parseSide(s string) (site.Side, error) {
-	switch s {
-	case wire.SideMine:
-		return site.Mine, nil
-	case wire.SideTheirs:
-		return site.Theirs, nil
-	}
-	return 0, repo.ErrInvalid
-}
-
-// decodeResolve reads the side for each path; "" is no choices.
-func decodeResolve(s string) (map[string]site.Side, error) {
-	if s == "" {
-		return nil, nil
-	}
-	var raw map[string]string
-	if err := json.Unmarshal([]byte(s), &raw); err != nil {
-		return nil, repo.ErrInvalid
-	}
-	out := make(map[string]site.Side, len(raw))
-	for p, side := range raw {
-		sd, err := parseSide(side)
-		if err != nil {
-			return nil, err
+// choices reads the sides of a draft's paths from the wire.
+func choices(raw map[string]wire.VersionChoice) (map[string]site.Choice, error) {
+	out := make(map[string]site.Choice, len(raw))
+	for p, c := range raw {
+		var side site.Side
+		switch c.Side {
+		case wire.SideMine:
+			side = site.Mine
+		case wire.SideTheirs:
+			side = site.Theirs
+		default:
+			return nil, repo.ErrInvalid
 		}
-		out[p] = sd
+		if c.Token == "" {
+			return nil, repo.ErrInvalid
+		}
+		out[p] = site.Choice{Side: side, Token: c.Token}
 	}
 	return out, nil
 }
 
-// decodeSyncResolve reads the choices for each draft: a draft name to its path choices.
-func decodeSyncResolve(s string) (map[string]map[string]site.Side, error) {
+// decodeResolve reads the choice for each path; "" is no choices.
+func decodeResolve(s string) (map[string]site.Choice, error) {
 	if s == "" {
 		return nil, nil
 	}
-	var nested map[string]map[string]string
+	var raw map[string]wire.VersionChoice
+	if err := json.Unmarshal([]byte(s), &raw); err != nil {
+		return nil, repo.ErrInvalid
+	}
+	return choices(raw)
+}
+
+// decodeSyncResolve reads the choices for each draft: a draft name to its path choices.
+func decodeSyncResolve(s string) (map[string]map[string]site.Choice, error) {
+	if s == "" {
+		return nil, nil
+	}
+	var nested map[string]map[string]wire.VersionChoice
 	if err := json.Unmarshal([]byte(s), &nested); err != nil {
 		return nil, repo.ErrInvalid
 	}
-	out := make(map[string]map[string]site.Side, len(nested))
+	out := make(map[string]map[string]site.Choice, len(nested))
 	for draft, paths := range nested {
-		m := make(map[string]site.Side, len(paths))
-		for p, side := range paths {
-			sd, err := parseSide(side)
-			if err != nil {
-				return nil, err
-			}
-			m[p] = sd
+		m, err := choices(paths)
+		if err != nil {
+			return nil, err
 		}
 		out[draft] = m
 	}
@@ -114,6 +112,7 @@ func Publish(dir, branch, prefix, username, token, metadataJSON, credentialsJSON
 		if opts.ExpectTip.IsZero() {
 			opts.ExpectTip = p.Tip
 		}
+		p.LeavePublished(resolve)
 		opts.Override = p.Overrides
 		plan = &p
 	}

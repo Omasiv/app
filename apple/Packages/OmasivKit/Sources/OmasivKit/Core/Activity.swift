@@ -12,6 +12,8 @@ public enum ActivityAction: String, Codable, CaseIterable, Sendable {
     case add
     case remove
     case fetch
+    /// A site fetched, and its drafts sent (ADR 0220).
+    case sync
 }
 
 /// One save, publish or sync the shell made on this device, successful or not (ADR 0104).

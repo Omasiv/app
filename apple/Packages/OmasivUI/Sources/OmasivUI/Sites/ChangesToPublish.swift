@@ -68,6 +68,9 @@ struct ChangesToPublishSheet: View {
     @State private var discardingAll = false
     /// The draft whose Discard was chosen, until the person confirms.
     @State private var discarding: Draft?
+    /// The draft that held a publish back because its file also changed on the site, with the versions (ADR 0220).
+    @State private var blocked: DraftVersionsRequest?
+    @State private var choosing: DraftVersionsRequest?
 
     var body: some View {
         Form {
@@ -113,6 +116,15 @@ struct ChangesToPublishSheet: View {
         #endif
         .formSheet(title: "Changes to publish", state: FormSheetState(isSaving: running != nil), closeTitle: "Done")
         .task { await load() }
+        .sheet(item: $choosing) { request in
+            DraftVersionsSheet(model: model, site: site, draft: request.draft, found: request.found) { _ in
+                blocked = nil
+                Task {
+                    await load()
+                    if drafts?.isEmpty == true { dismiss() }
+                }
+            }
+        }
         .confirmationDialog(
             "Discard every waiting change?", isPresented: $discardingAll, titleVisibility: .visible
         ) {
@@ -142,8 +154,12 @@ struct ChangesToPublishSheet: View {
         } actions: {
             Button("Discard…", role: .destructive) { discarding = d }
                 .disabled(running != nil)
-            Button(running == d.name ? "Publishing…" : "Publish") { Task { await publish([d]) } }
-                .disabled(running != nil)
+            if let blocked, blocked.draft == d {
+                Button("Choose Versions") { choosing = blocked }.disabled(running != nil)
+            } else {
+                Button(running == d.name ? "Publishing…" : "Publish") { Task { await publish([d]) } }
+                    .disabled(running != nil)
+            }
         }
     }
 
@@ -184,25 +200,44 @@ struct ChangesToPublishSheet: View {
     private func publish(_ batch: [Draft], key: String? = nil) async {
         running = key ?? batch.first?.name
         problem = nil
+        blocked = nil
         defer { running = nil }
         do {
             try await model.publishBatch(site, drafts: batch, author: SitePostView.author(of: site, in: model))
             await load()
             if drafts?.isEmpty == true { dismiss() }
         } catch let error as OmasivError {
-            problem = Self.why(error)
             await load()
+            if let request = Self.versions(error, in: batch) {
+                blocked = request
+                // Published alone, it can be chosen at once. A batch names it first.
+                if batch.count == 1 { choosing = request }
+            }
+            problem = Self.why(error, alone: blocked == nil)
         } catch {
             problem = AppModel.describe(error)
         }
     }
 
+    /// The versions to choose from when the error is a file that also changed on the site. Nil when the file clashes with
+    /// another draft of the batch, whose version is not on the site yet.
+    nonisolated static func versions(_ error: OmasivError, in batch: [Draft]) -> DraftVersionsRequest? {
+        guard error.code == "conflict", let found = error.versionsToChoose, let draft = batch.first(where: { $0.name == error.draft })
+        else { return nil }
+        let others = Set(batch.filter { $0.name != draft.name }.flatMap(\.touched))
+        guard !found.flatMap(\.paths).contains(where: { others.contains($0.path) }) else { return nil }
+        return DraftVersionsRequest(draft: draft, found: found)
+    }
+
     /// Why a publish didn't go, naming the change that held it back.
-    static func why(_ error: OmasivError) -> String {
+    /// - Parameter alone: the change clashes with another one that waits, not with the site.
+    static func why(_ error: OmasivError, alone: Bool = false) -> String {
         let who = error.draft.isEmpty ? "" : "“\(title(error.draft))” "
         switch error.code {
         case "conflict":
-            return "\(who)changes a file that changed since it was started. Open it and publish it alone to choose."
+            return alone
+                ? "\(who)changes the same file as another change here. Publish them one at a time."
+                : "\(who)changes a file that also changed on the site. Choose a version to publish it."
         case "draftMoved":
             return "\(who)changed while publishing. Nothing was published; try again."
         case "rulesFailed":

@@ -242,6 +242,26 @@ func TestPublishWritesTheLinkAndTheRecord(t *testing.T) {
 	}
 }
 
+// A file that keeps the published version gets no link, and its record is not written (ADR 0220).
+func TestAFileKeptAsPublishedLeavesThePlan(t *testing.T) {
+	srv := testgit.New(t)
+	s := open(t, seedOrigin(t, srv, true))
+	var tids atproto.TIDClock
+	editHello(t, s, "Edited hello")
+	plan, err := Prepare(current(t, s), "posts/hello", now, &tids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan.LeavePublished(map[string]site.Choice{"content/posts/hello.md": {Side: site.Mine}})
+	if len(plan.Puts) != 1 || len(plan.Overrides) != 1 {
+		t.Fatalf("the draft's version left the plan: %+v", plan)
+	}
+	plan.LeavePublished(map[string]site.Choice{"content/posts/hello.md": {Side: site.Theirs}})
+	if len(plan.Puts) != 0 || len(plan.Overrides) != 0 {
+		t.Fatalf("plan = %+v", plan)
+	}
+}
+
 func TestSignedOutEntriesPublishAndRetryLater(t *testing.T) {
 	srv := testgit.New(t)
 	s := open(t, seedOrigin(t, srv, true))

@@ -27,6 +27,8 @@ struct SitePostView: View {
     @State private var panel: PostPanel?
     @State private var asking: Ask?
     @State private var crossPublish: CrossPublishRequest?
+    /// The post also changed on the site, and a version has to be chosen (ADR 0220).
+    @State private var choosing: DraftVersionsRequest?
     @State private var isWorking = false
     @State private var actionProblem: String?
     /// The picture chooser is open (ADR 0189).
@@ -141,6 +143,18 @@ struct SitePostView: View {
                 }
             }
         }
+        .sheet(item: $choosing) { request in
+            if let site {
+                DraftVersionsSheet(model: model, site: site, draft: request.draft, found: request.found) { _ in
+                    Task {
+                        await open(site, path: draft?.path.isEmpty == false ? draft!.path : path)
+                        connectPanel(site)
+                    }
+                }
+            }
+        }
+        // A sync may have brought another version of the post.
+        .onChange(of: site.flatMap { model.siteSyncs[$0.id]?.syncedAt }) { Task { await readAfterSync() } }
         .alert(
             "That didn't work", isPresented: Binding(get: { actionProblem != nil }, set: { if !$0 { actionProblem = nil } })
         ) {
@@ -211,8 +225,8 @@ struct SitePostView: View {
             guard let entry else { return }
             showsPost = false
             crossPublish = CrossPublishRequest(
-                draft: "", tip: "", collection: entry.ref.collection, path: entry.ref.path,
-                title: panel.title, previews: [preview], publishes: false)
+                draft: nil, collection: entry.ref.collection, path: entry.ref.path,
+                title: panel.title, previews: [preview])
         }
         panel.recordWaiting = { [model] in
             guard let entry = panel.entry ?? panel.draft?.entry else { return nil }
@@ -267,9 +281,21 @@ struct SitePostView: View {
                     site, collection: entry.ref.collection, path: path, base: base, fieldsJSON: fieldsJSON,
                     deleteJSON: deleteJSON, body: body, author: author)
             }
+            if let draft { model.postOpened(draft, of: site) }
         } catch {
             problem = AppModel.describe(error)
         }
+    }
+
+    /// Reads the post again when a sync changed it. One that is being typed in is left alone.
+    private func readAfterSync() async {
+        guard let site, let entry, !(draft?.isNew ?? false), draft.map({ $0.state == .saved }) ?? true else { return }
+        let path = draft?.path ?? entry.ref.path
+        guard let now = try? await model.client.entry(site, path: path), now.base != draft?.base ?? entry.base,
+            draft.map({ $0.state == .saved }) ?? true
+        else { return }
+        await open(site, path: path)
+        connectPanel(site)
     }
 
     /// A blank post of the collection, made on its first save (ADR 0184).
@@ -293,6 +319,7 @@ struct SitePostView: View {
                     site, collection: collection, path: path, base: base, fieldsJSON: fieldsJSON,
                     deleteJSON: deleteJSON, body: body, author: author)
             })
+        if let draft { model.postOpened(draft, of: site) }
     }
 
     /// The title field, above the text as a note's is (ADR 0179).
@@ -596,7 +623,7 @@ struct SitePostView: View {
                     asking = .publish
                 } else {
                     crossPublish = CrossPublishRequest(
-                        draft: d.name, tip: d.tip, collection: entry.ref.collection, path: target,
+                        draft: d, collection: entry.ref.collection, path: target,
                         title: panel?.title ?? Self.title(entry), previews: previews)
                 }
             } catch {
@@ -608,7 +635,11 @@ struct SitePostView: View {
 
     private func publish(_ site: Site) async throws {
         let d = try await ownDraft(site)
-        try await model.publishPost(site, draft: d.name, expectTip: d.tip, author: author(of: site))
+        do {
+            try await model.publishPost(site, draft: d.name, expectTip: d.tip, author: author(of: site))
+        } catch let error as OmasivError where error.versionsToChoose != nil {
+            choosing = DraftVersionsRequest(draft: d, found: error.versionsToChoose ?? [])
+        }
     }
 
     private func discard(_ site: Site) async throws {

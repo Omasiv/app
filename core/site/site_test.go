@@ -320,7 +320,7 @@ func TestPublishCases(t *testing.T) {
 		}
 		upstream(t, url, "posts/hello.md", "theirs")
 		if _, err := s.Publish(context.Background(), draft, PublishOptions{Author: who,
-			Resolve: map[string]Side{"posts/hello.md": Mine}}); err != nil {
+			Resolve: map[string]Choice{"posts/hello.md": {Side: Mine}}}); err != nil {
 			t.Fatalf("Publish resolved mine: %v", err)
 		}
 		if got := originShow(t, srv, "posts/hello.md"); got != "mine" {
@@ -337,7 +337,7 @@ func TestPublishCases(t *testing.T) {
 		}
 		upstream(t, url, "posts/hello.md", "theirs")
 		if _, err := s.Publish(context.Background(), draft, PublishOptions{Author: who,
-			Resolve: map[string]Side{"posts/hello.md": Theirs}}); err != nil {
+			Resolve: map[string]Choice{"posts/hello.md": {Side: Theirs}}}); err != nil {
 			t.Fatalf("Publish resolved theirs: %v", err)
 		}
 		if got := originShow(t, srv, "posts/hello.md"); got != "theirs" {
@@ -450,7 +450,7 @@ func TestSyncClashNeedsAChoice(t *testing.T) {
 			}
 
 			err = b.Sync(context.Background(), SyncOptions{Author: who,
-				Resolve: map[string]map[string]Side{draft: {"posts/hello.md": tc.side}}})
+				Resolve: map[string]map[string]Choice{draft: {"posts/hello.md": {Side: tc.side}}}})
 			if err != nil {
 				t.Fatalf("Sync resolved %s: %v", tc.name, err)
 			}

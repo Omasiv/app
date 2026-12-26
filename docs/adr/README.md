@@ -224,3 +224,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0217](0217-the-phone-has-the-build-history-and-logs.md) | The phone has the build history, with a build's log in a sheet | accepted | 2026-12-26 |
 | [0218](0218-touch-sizes-and-narrow-widths-on-the-ipad.md) | Site pages on the iPad have touch-sized controls, and fit its portrait width | accepted | 2026-12-26 |
 | [0219](0219-publish-shows-only-with-something-to-publish.md) | A post's bar shows Publish only when there is something to publish | accepted | 2026-12-26 |
+| [0220](0220-sync-sends-a-sites-drafts-and-clashes-are-chosen.md) | A site's Sync sends its drafts, and a file changed on both sides is chosen | accepted | 2026-12-26 |

@@ -127,7 +127,7 @@ final class PostDraft {
     /// The field values, changed ones included.
     private(set) var values: [String: Any]
 
-    private var base: String
+    private(set) var base: String
     private var savedTitle: String?
     private var savedBody: String
     private var changed: [String: Any] = [:]
@@ -185,6 +185,13 @@ final class PostDraft {
     /// Saves what is waiting now, as when the post is closed.
     func flush() async {
         pending?.cancel()
+        await saveNow()
+    }
+
+    /// Saves what is waiting now, after a save already running: when it returns, everything typed so far is in the draft.
+    func settle() async {
+        pending?.cancel()
+        while isSaving { try? await Task.sleep(for: .milliseconds(40)) }
         await saveNow()
     }
 

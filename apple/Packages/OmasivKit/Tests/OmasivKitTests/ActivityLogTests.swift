@@ -43,7 +43,7 @@ struct ActivityLogTests {
             try log.append(
                 ActivityEvent(kind: .sync, siteID: UUID(), siteName: "blog", ok: true, message: "", action: action))
         }
-        #expect(try log.load().map(\.action) == [.add, .remove, .fetch])
+        #expect(try log.load().map(\.action) == [.add, .remove, .fetch, .sync])
     }
 
     /// Writes one event per action string, as another version of the app would. Nil leaves the key out.

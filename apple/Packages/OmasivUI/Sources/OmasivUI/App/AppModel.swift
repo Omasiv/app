@@ -95,7 +95,11 @@ public final class AppModel {
     /// True when this device's own list could not be read. A failed iCloud sync does not set it.
     public private(set) var stateUnreadable = false
     /// The sites being fetched now, so every screen can hold back a second fetch (ADR 0123).
-    public private(set) var fetching: Set<UUID> = []
+    public internal(set) var fetching: Set<UUID> = []
+    /// Each site's sync, as its button shows it (ADR 0220).
+    var siteSyncs: [UUID: SiteSync] = [:]
+    /// The posts open for editing, saved before their site syncs.
+    @ObservationIgnored var openPosts: [OpenPost] = []
 
     public let credentials: CredentialStore
     public let signIn: SignInClient
@@ -708,7 +712,7 @@ public final class AppModel {
     }
 
     /// Adds a save, publish or sync to the device's log. A log that cannot be written is kept in memory for this run.
-    private func record(_ kind: ActivityKind, _ action: ActivityAction, site: Site, ok: Bool, message: String) {
+    func record(_ kind: ActivityKind, _ action: ActivityAction, site: Site, ok: Bool, message: String) {
         let event = ActivityEvent(
             kind: kind, siteID: site.id, siteName: site.name, ok: ok, message: message, action: action)
         if let kept = try? activityLog.append(event) {
@@ -1039,6 +1043,9 @@ public final class AppModel {
 
     nonisolated static func describe(_ error: Error) -> String {
         if let e = error as? OmasivError {
+            if e.code == "conflict", e.versionsToChoose != nil {
+                return "The file also changed on the site. Choose a version under “Changes to publish”."
+            }
             return e.message.isEmpty ? "Something went wrong (\(e.code))." : e.message
         }
         return error.localizedDescription

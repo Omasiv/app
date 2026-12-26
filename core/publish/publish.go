@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"sort"
 	"time"
 
@@ -149,6 +150,19 @@ func Prepare(snap content.Snapshot, draft string, now time.Time, tids *atproto.T
 		plan.Puts = append(plan.Puts, Put{Entry: ref, RKey: lp.RKey, Record: record, Err: err})
 	}
 	return plan, nil
+}
+
+// LeavePublished takes the files that keep the publish branch's version out of the plan (ADR 0220): they get no link, and
+// their records stay as they are.
+func (p *Plan) LeavePublished(resolve map[string]site.Choice) {
+	kept := func(path string) bool { return resolve[path].Side == site.Theirs }
+	for path := range p.Overrides {
+		if kept(path) {
+			delete(p.Overrides, path)
+		}
+	}
+	p.Puts = slices.DeleteFunc(p.Puts, func(x Put) bool { return kept(x.Entry.Path) })
+	p.Deletes = slices.DeleteFunc(p.Deletes, func(x Delete) bool { return kept(x.Entry.Path) })
 }
 
 // Publish publishes the plan: the draft on the publish branch (with the links in its entries), then the

@@ -37,6 +37,14 @@ type PathChoice struct {
 	Path   string      `json:"path"`
 	Mine   PathVersion `json:"mine"`   // the draft's version
 	Theirs PathVersion `json:"theirs"` // the version on the publish branch (publish) or origin's draft (sync)
+	Token  string      `json:"token"`  // names the two versions; the choice about them carries it back (ADR 0220)
+}
+
+// VersionChoice is what the shell sends back for a path: "mine" or "theirs", and the PathChoice's token. A choice about
+// versions that have changed since does not count, and the path is a conflict again.
+type VersionChoice struct {
+	Side  string `json:"side"`
+	Token string `json:"token"`
 }
 
 // PathVersion is one side of a conflicting path. Text is empty for a binary file, and Truncated says a long text

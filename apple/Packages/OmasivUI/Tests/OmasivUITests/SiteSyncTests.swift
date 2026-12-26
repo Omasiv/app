@@ -1,0 +1,123 @@
+import Foundation
+import OmasivKit
+import OmasivSync
+import Testing
+
+@testable import OmasivUI
+
+@Suite("A site's sync and its versions")
+@MainActor
+struct SiteSyncTests {
+    private func version(_ text: String, exists: Bool = true, binary: Bool = false, size: Int64 = 0) -> PathVersion {
+        PathVersion(exists: exists, binary: binary, size: size, text: text, truncated: false)
+    }
+
+    private func file(_ path: String, _ token: String) -> PathChoice {
+        PathChoice(path: path, mine: version("a\nmine"), theirs: version("a\ntheirs"), token: token)
+    }
+
+    private func draft(_ name: String, _ touched: [String]) -> Draft {
+        Draft(name: name, tip: "t", base: "", touched: touched, when: "")
+    }
+
+    private func conflict(_ draft: String, _ paths: [String]) throws -> OmasivError {
+        let detail = try JSONEncoder().encode(ConflictDetail(paths: paths.map { file($0, "1") }))
+        return OmasivError(code: "conflict", message: "", draft: draft, detail: String(decoding: detail, as: UTF8.self))
+    }
+
+    @Test func theButtonShowsOnlyWithSomethingToDo() {
+        #expect(!SiteSync().showsButton)
+        #expect(SiteSync(unsent: 1).showsButton)
+        #expect(SiteSync(incoming: true).showsButton)
+        #expect(SiteSync(isWorking: true).showsButton)
+        #expect(SiteSync(problem: "No").showsButton)
+        #expect(SiteSync(clashes: [DraftDetail(draft: "posts/a", paths: [])]).showsButton)
+        #expect(SiteSync(unsent: 2).glance.waiting == "2 drafts to send")
+        #expect(SiteSync(unsent: 1, incoming: true).glance.symbol == "arrow.up.arrow.down")
+    }
+
+    @Test func anErrorCarriesTheVersionsToChoose() throws {
+        #expect(try conflict("posts/a", ["a.md"]).versionsToChoose == [DraftDetail(draft: "posts/a", paths: [file("a.md", "1")])])
+        let detail = try JSONEncoder().encode(SyncDetail(drafts: [DraftDetail(draft: "posts/b", paths: [file("b.md", "2")])]))
+        let sync = OmasivError(code: "syncConflict", message: "", detail: String(decoding: detail, as: UTF8.self))
+        #expect(sync.versionsToChoose?.first?.draft == "posts/b")
+        // The Library's own conflict has no versions, and a refused sign-in is not one.
+        #expect(OmasivError(code: "conflict", message: "").versionsToChoose == nil)
+        #expect(OmasivError(code: "auth", message: "", detail: "{}").versionsToChoose == nil)
+    }
+
+    @Test func everyFileNeedsAChoiceThatCarriesItsToken() {
+        var picks = VersionPicks([DraftDetail(draft: "posts/a", paths: [file("a.md", "1"), file("b.png", "2")])])
+        #expect(!picks.isComplete)
+        picks.choose(picks.rows[0].id, mine: true)
+        #expect(picks.hasChoice && !picks.isComplete)
+        picks.choose(picks.rows[1].id, mine: false)
+        #expect(picks.isComplete)
+        #expect(
+            picks.choices == [
+                "posts/a": ["a.md": VersionChoice(side: "mine", token: "1"), "b.png": VersionChoice(side: "theirs", token: "2")]
+            ])
+    }
+
+    @Test func aFileThatChangedAgainLosesOnlyItsOwnChoice() {
+        var picks = VersionPicks([DraftDetail(draft: "posts/a", paths: [file("a.md", "1"), file("b.md", "2")])])
+        for row in picks.rows { picks.choose(row.id, mine: true) }
+        picks.take([DraftDetail(draft: "posts/a", paths: [file("b.md", "3")])])
+        #expect(picks.rows.map(\.keepsMine) == [true, nil])
+        #expect(picks.rows[1].file.token == "3")
+    }
+
+    @Test func aDraftIsDiscardedOnlyWhenNoneOfItIsKept() {
+        var picks = VersionPicks([DraftDetail(draft: "posts/a", paths: [file("a.md", "1")])])
+        picks.choose(picks.rows[0].id, mine: false)
+        #expect(picks.keepsNothing(of: draft("posts/a", ["a.md"])))
+        // The picture did not clash, so it still goes on the site.
+        #expect(!picks.keepsNothing(of: draft("posts/a", ["a.md", "new.png"])))
+        picks.choose(picks.rows[0].id, mine: true)
+        #expect(!picks.keepsNothing(of: draft("posts/a", ["a.md"])))
+    }
+
+    @Test func aVersionSaysWhatItIs() {
+        #expect(VersionPicks.excerpt(version("a\nb"), other: version("a\nc")) == "b")
+        #expect(VersionPicks.excerpt(version("", exists: false), other: version("a")) == "Deleted")
+        #expect(VersionPicks.excerpt(version("", binary: true, size: 2000), other: version("")).hasPrefix("Not a text file"))
+    }
+
+    @Test func aBatchOffersVersionsOnlyForAClashWithTheSite() throws {
+        let a = draft("posts/a", ["a.md"])
+        let b = draft("posts/b", ["b.md"])
+        #expect(ChangesToPublishSheet.versions(try conflict("posts/a", ["a.md"]), in: [a, b])?.draft == a)
+        // The same file in two waiting drafts: the other version is not on the site yet.
+        let same = draft("posts/c", ["a.md"])
+        #expect(ChangesToPublishSheet.versions(try conflict("posts/a", ["a.md"]), in: [a, same]) == nil)
+        #expect(ChangesToPublishSheet.versions(OmasivError(code: "auth", message: ""), in: [a]) == nil)
+    }
+
+    @Test func aSyncSavesTheOpenPostFirstAndKeepsWhatWentWrong() async throws {
+        let model = AppModel(
+            dataDir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
+            credentials: MemoryCredentialStore(), signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
+            cloud: MemoryStateBacking(), namespace: "test")
+        let site = Site(id: UUID(), name: "blog", url: "https://github.com/a/blog.git")
+        var saved: [String?] = []
+        let entry = Entry(
+            ref: EntryRef(collection: "posts", path: "a.md"), slug: "a", fieldsJSON: "{}", keys: [], body: "old",
+            format: "yaml-frontmatter", source: "draft", base: "1", readOnly: false, readOnlyReason: "", pending: "")
+        let post = PostDraft(entry: entry, fields: []) { _, _, _, _, body in
+            saved.append(body)
+            return Saved(draft: "posts/a", rev: "2", changed: true, path: "")
+        }
+        model.postOpened(post, of: site)
+        post.text = "typed"
+
+        // There is no clone and no sign-in, so the sync itself fails.
+        await model.syncSite(site)
+
+        #expect(saved == ["typed"])
+        #expect(post.state == .saved && post.base == "2")
+        let state = try #require(model.siteSyncs[site.id])
+        #expect(state.problem != nil && !state.isWorking && !state.justSynced && state.syncedAt == nil)
+        #expect(model.fetching.isEmpty)
+        #expect(model.activity.last?.action == .sync && model.activity.last?.ok == false)
+    }
+}

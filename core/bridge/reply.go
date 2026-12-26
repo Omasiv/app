@@ -110,6 +110,7 @@ func pathChoices(ps []site.PathConflict) []wire.PathChoice {
 			Path:   p.Path,
 			Mine:   versionOf(p.Mine, p.MineExists),
 			Theirs: versionOf(p.Theirs, p.TheirsExists),
+			Token:  p.Token,
 		})
 	}
 	return out
