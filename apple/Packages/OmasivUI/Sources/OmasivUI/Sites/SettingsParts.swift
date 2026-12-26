@@ -28,7 +28,8 @@ struct NameAndBadge: View {
     }
 }
 
-/// A row's text with its buttons at the end, or under the text when the row is too narrow for both.
+/// A row's text with its buttons at the end, or under the text when the row is too narrow for both. Two or more buttons
+/// in one form row need this, or a style of their own: on iOS, plain ones all run on one tap.
 struct RowWithActions<Content: View, Actions: View>: View {
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions

@@ -88,17 +88,9 @@ struct DeployCheckSection: View {
                 }
             }
             if let waiting {
-                LabeledContent {
-                    HStack(spacing: 8) {
-                        Button("Discard") { Task { await discard() } }
-                            .rowActionStyle()
-                        Button("Publish") { Task { await publish(waiting) } }
-                            .rowActionStyle()
-                    }
-                    .disabled(busy)
-                } label: {
-                    Text("A change to the build marker is waiting to be published.")
-                }
+                WaitingDraftRow(
+                    what: "the build marker", busy: busy, onPublish: { Task { await publish(waiting) } },
+                    onDiscard: { Task { await discard() } })
             }
             if let problem {
                 Text(problem).foregroundStyle(Palette.red)

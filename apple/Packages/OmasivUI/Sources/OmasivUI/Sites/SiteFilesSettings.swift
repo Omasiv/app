@@ -56,14 +56,11 @@ struct WaitingDraftRow: View {
     let onDiscard: () -> Void
 
     var body: some View {
-        LabeledContent {
-            HStack(spacing: 8) {
-                Button("Discard", action: onDiscard).rowActionStyle()
-                Button("Publish", action: onPublish).rowActionStyle()
-            }
-            .disabled(busy)
-        } label: {
+        RowWithActions {
             Text("A change to \(what) is waiting to be published.")
+        } actions: {
+            Button("Discard", action: onDiscard).disabled(busy)
+            Button("Publish", action: onPublish).disabled(busy)
         }
     }
 }

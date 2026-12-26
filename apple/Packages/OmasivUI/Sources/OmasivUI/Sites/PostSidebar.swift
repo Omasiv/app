@@ -5,7 +5,7 @@ import SwiftUI
 /// state and last save, a switch between its outline, checklist and links, and the chosen one below.
 struct PostSidebar: View {
     @Bindable var panel: PostPanel
-    /// Called after a heading is chosen and the text moves to it: the phone's sheet closes so the text shows.
+    /// Called after a heading or a link is chosen and the text moves to it: the phone's sheet closes so the text shows.
     var onJump: () -> Void = {}
 
     var body: some View {
@@ -138,6 +138,12 @@ struct PostSidebar: View {
 
     // MARK: Links
 
+    /// Moves the text to a link's line, and the phone's sheet out of its way.
+    private func show(_ link: OmasivKit.Link) {
+        panel.editor.reveal(line: Int(link.bodyLine))
+        onJump()
+    }
+
     @ViewBuilder
     private var links: some View {
         if let links = panel.links {
@@ -146,7 +152,7 @@ struct PostSidebar: View {
                     if links.outgoing.isEmpty { empty("No links in this post") }
                     ForEach(Array(links.outgoing.enumerated()), id: \.offset) { _, link in
                         Button {
-                            panel.editor.reveal(line: Int(link.bodyLine))
+                            show(link)
                         } label: {
                             LinkRow(
                                 title: link.text.isEmpty ? link.url : link.text,
@@ -160,7 +166,7 @@ struct PostSidebar: View {
                             if link.linked {
                                 Button("Open Post") { panel.openPost(link.target.path) }
                             }
-                            Button("Show in the Text") { panel.editor.reveal(line: Int(link.bodyLine)) }
+                            Button("Show in the Text") { show(link) }
                         }
                     }
                 }

@@ -152,7 +152,9 @@ struct EntriesView: View {
     }
 
     private func post(_ path: String) -> some View {
-        SitePostView(model: model, siteID: site.id.uuidString, path: path, address: "").id(path)
+        SitePostView(
+            model: model, siteID: site.id.uuidString, path: path, address: "", onOpenPost: { open = $0 }
+        ).id(path)
     }
 
     private func load() async {

@@ -165,26 +165,22 @@ struct SiteGeneralSettings: View {
 
     /// The site's icon, and the button that fetches it from the live address (ADR 0193).
     private var iconRow: some View {
-        LabeledContent {
-            HStack(spacing: 10) {
-                if model.siteIcons.image(for: site.id) != nil {
-                    Button("Remove") { model.siteIcons.remove(for: site.id) }
-                        .rowActionStyle()
-                }
-                Button(fetchingIcon ? "Fetching…" : model.siteIcons.image(for: site.id) == nil ? "Fetch Icon" : "Refresh") {
-                    Task { await fetchIcon() }
-                }
-                .rowActionStyle()
-                .disabled(fetchingIcon || (site.liveURL ?? "").isEmpty)
-                .help(
-                    (site.liveURL ?? "").isEmpty
-                        ? "Save a live site address first" : "Fetch the icon of \(site.liveURL ?? "")")
-            }
-        } label: {
+        RowWithActions {
             HStack(spacing: 10) {
                 SiteBadge(name: site.name, size: 28, siteID: site.id)
                 Text("Icon")
             }
+        } actions: {
+            if model.siteIcons.image(for: site.id) != nil {
+                Button("Remove") { model.siteIcons.remove(for: site.id) }
+            }
+            Button(fetchingIcon ? "Fetching…" : model.siteIcons.image(for: site.id) == nil ? "Fetch Icon" : "Refresh") {
+                Task { await fetchIcon() }
+            }
+            .disabled(fetchingIcon || (site.liveURL ?? "").isEmpty)
+            .help(
+                (site.liveURL ?? "").isEmpty
+                    ? "Save a live site address first" : "Fetch the icon of \(site.liveURL ?? "")")
         }
     }
 
@@ -313,45 +309,42 @@ private struct IconChoiceSheet: View {
     let onCancel: () -> Void
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    ForEach(choices) { choice in
-                        HStack(spacing: 12) {
-                            Image(decorative: choice.image, scale: 1)
-                                .resizable()
-                                .interpolation(.high)
-                                .aspectRatio(contentMode: .fit)
-                                .frame(width: 40, height: 40)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(choice.icon.url.replacing(/^https?:\/\//, with: ""))
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                Text(
-                                    "\(choice.image.width)×\(choice.image.height) · \(ByteCountFormatter.string(fromByteCount: Int64(choice.icon.size), countStyle: .file))"
-                                        + (choice.icon.tooLarge ? " · Large" : "")
-                                )
-                                .font(.subheadline)
-                                .foregroundStyle(choice.icon.tooLarge ? Color.orange : Palette.muted)
-                            }
-                            Spacer()
-                            Button("Use") { onChoose(choice) }
-                                .rowActionStyle()
+        Form {
+            Section {
+                ForEach(choices) { choice in
+                    HStack(spacing: 12) {
+                        Image(decorative: choice.image, scale: 1)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 40, height: 40)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(choice.icon.url.replacing(/^https?:\/\//, with: ""))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text(
+                                "\(choice.image.width)×\(choice.image.height) · \(ByteCountFormatter.string(fromByteCount: Int64(choice.icon.size), countStyle: .file))"
+                                    + (choice.icon.tooLarge ? " · Large" : "")
+                            )
+                            .font(.subheadline)
+                            .foregroundStyle(choice.icon.tooLarge ? Color.orange : Palette.muted)
                         }
+                        Spacer()
+                        Button("Use") { onChoose(choice) }
+                            .rowActionStyle()
                     }
-                    .listRowBackground(Palette.sunk)
-                } footer: {
-                    Text("A large icon is kept on this device as it is, and can make the sites list slower to open.")
                 }
-            }
-            .settingsForm()
-            .navigationTitle("Choose an Icon")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                .listRowBackground(Palette.sunk)
+            } footer: {
+                Text("A large icon is kept on this device as it is, and can make the sites list slower to open.")
             }
         }
-        .frame(minWidth: 460, minHeight: 320)
+        .settingsForm()
+        #if os(macOS)
+            .frame(height: 320)
+        #endif
+        .formSheet(title: "Choose an Icon", onClose: onCancel)
     }
 }
 

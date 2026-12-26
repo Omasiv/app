@@ -361,8 +361,9 @@ private struct PostTextEditor: View {
             HStack(spacing: 6) {
                 Text(label).font(.caption).foregroundStyle(Palette.muted)
                 ForEach(names, id: \.self) { name in
+                    // A style of its own on every target: plain buttons that share a form row all run on one tap.
                     Button("{\(name)}") { insert("{\(name)}") }
-                        .rowActionStyle()
+                        .pillStyle()
                         .controlSize(.small)
                         .help("Insert {\(name)}")
                 }

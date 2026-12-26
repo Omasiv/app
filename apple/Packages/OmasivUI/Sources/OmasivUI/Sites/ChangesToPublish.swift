@@ -66,6 +66,8 @@ struct ChangesToPublishSheet: View {
     @State private var running: String?
     @State private var problem: String?
     @State private var discardingAll = false
+    /// The draft whose Discard was chosen, until the person confirms.
+    @State private var discarding: Draft?
 
     var body: some View {
         Form {
@@ -119,20 +121,29 @@ struct ChangesToPublishSheet: View {
         } message: {
             Text("The changes are deleted here and on the host. Nothing published changes.")
         }
+        .alert(
+            "Discard “\(discarding.map { Self.title($0.name) } ?? "")”?",
+            isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } }),
+            presenting: discarding
+        ) { d in
+            Button("Discard", role: .destructive) { Task { await discard(d) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Its changes are deleted for every device. Nothing published changes.")
+        }
     }
 
     private func row(_ d: Draft) -> some View {
-        LabeledContent {
-            HStack(spacing: 8) {
-                Button("Discard", role: .destructive) { Task { await discard(d) } }.rowActionStyle()
-                Button(running == d.name ? "Publishing…" : "Publish") { Task { await publish([d]) } }.rowActionStyle()
-            }
-            .disabled(running != nil)
-        } label: {
+        RowWithActions {
             VStack(alignment: .leading, spacing: 2) {
                 Text(Self.title(d.name))
                 Text(Self.detail(d)).font(.caption).foregroundStyle(Palette.muted)
             }
+        } actions: {
+            Button("Discard…", role: .destructive) { discarding = d }
+                .disabled(running != nil)
+            Button(running == d.name ? "Publishing…" : "Publish") { Task { await publish([d]) } }
+                .disabled(running != nil)
         }
     }
 

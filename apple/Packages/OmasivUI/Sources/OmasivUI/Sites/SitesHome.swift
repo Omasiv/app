@@ -446,7 +446,11 @@ public struct SitesHome: View {
                 // On the stack's root, not inside the branch above: a destination declared in a branch that is put in
                 // after the stack exists pops back on its first push.
                 .navigationDestination(item: Binding(get: { isSplit ? openPost : nil }, set: { openPost = $0 })) { path in
-                    SitePostView(model: model, siteID: site.id.uuidString, path: path, address: "")
+                    SitePostView(
+                        model: model, siteID: site.id.uuidString, path: path, address: "",
+                        onOpenPost: { openPost = $0 }
+                    )
+                        .id(path)
                         .background(Palette.page.ignoresSafeArea())
                 }
                 .toolbar {
@@ -650,7 +654,8 @@ public struct SitesHome: View {
                             // phone layout does not show this column.
                             ToolbarItem(placement: .navigation) {
                                 Button {
-                                    selection = .sites
+                                    // Asks first when the page has unsaved edits, as the sidebar does (ADR 0213).
+                                    guardedSelection.wrappedValue = .sites
                                 } label: {
                                     Label("All sites", systemImage: "chevron.backward")
                                 }
