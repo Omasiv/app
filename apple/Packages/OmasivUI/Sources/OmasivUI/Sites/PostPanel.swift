@@ -3,7 +3,7 @@ import OmasivEditor
 import OmasivKit
 import Observation
 
-/// What an open post shares with the sidebar while it is open on the Mac and the iPad (ADR 0185): its draft, its editor,
+/// What an open post shares with its sidebar on the Mac and the iPad (ADR 0185), or its sheet on the phone (ADR 0205): its draft, its editor,
 /// and its links and field problems, read again after each save.
 @MainActor @Observable
 final class PostPanel {
@@ -12,6 +12,8 @@ final class PostPanel {
         case checklist = "Checklist"
         case links = "Links"
         case posted = "Posted"
+        /// In the phone's sheet only (ADR 0215); the Mac and the iPad have the inspector.
+        case fields = "Fields"
         var id: Self { self }
 
         var symbol: String {
@@ -20,6 +22,7 @@ final class PostPanel {
             case .checklist: "checklist"
             case .links: "link"
             case .posted: "paperplane"
+            case .fields: "slider.horizontal.3"
             }
         }
     }
@@ -32,7 +35,7 @@ final class PostPanel {
     var view = View.outline
     private(set) var links: EntryLinks?
     private(set) var issues: [ValidationIssue]?
-    /// Opens the fields inspector, for a checklist item about the fields.
+    /// Opens the fields, for a checklist item about the fields.
     var showFields: () -> Void = {}
     /// Opens a post that links to this one.
     var openPost: (String) -> Void = { _ in }
@@ -61,9 +64,13 @@ final class PostPanel {
     /// marking's value while a Standard.site change is written.
     static let standardSiteMark = "standardsite"
 
-    /// The views the switch offers: Posted only when the collection posts somewhere.
-    var views: [View] {
-        crossPosts?.isEmpty == false || standardSite?.on == true ? View.allCases : [.outline, .checklist, .links]
+    /// The views the switch offers: Posted only when the collection posts somewhere, and Fields only in the phone's
+    /// sheet, for a post that can be edited and has any.
+    func views(inSheet: Bool = false) -> [View] {
+        var views: [View] = [.outline, .checklist, .links]
+        if crossPosts?.isEmpty == false || standardSite?.on == true { views.append(.posted) }
+        if inSheet, draft?.fields.isEmpty == false { views.append(.fields) }
+        return views
     }
 
     /// The post has changes that are not published: posts send the published version, so these wait.
@@ -146,7 +153,7 @@ final class PostPanel {
             crossPosts = []
         }
         standardSite = unpublished ? nil : try? await client.standardSiteEntry(site, collection: collection, path: path)
-        if view == .posted, !views.contains(.posted) { view = .outline }
+        if view == .posted, !views().contains(.posted) { view = .outline }
     }
 
     /// The values the check reads: a Markdown field named body is the post's text, as the core saves it, so the text

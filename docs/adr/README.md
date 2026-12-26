@@ -219,3 +219,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0212](0212-batch-publish.md) | A site's waiting drafts publish together, in one push | accepted | 2026-12-22 |
 | [0213](0213-leave-guard.md) | Leaving a site page with unsaved edits asks first | accepted | 2026-12-22 |
 | [0214](0214-the-phones-site-pages-share-the-grouped-form.md) | The phone's site pages share the grouped form | accepted | 2026-12-26 |
+| [0215](0215-the-phone-writes-and-publishes-posts.md) | The phone writes and publishes posts, from a bar of three | accepted | 2026-12-26 |

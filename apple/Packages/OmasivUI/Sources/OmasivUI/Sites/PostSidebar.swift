@@ -20,7 +20,7 @@ struct PostSidebar: View {
                 .padding(.top, 8)
                 .padding(.bottom, 12)
             PillSegments(
-                title: "View", options: panel.views, label: \.rawValue, selection: $panel.view,
+                title: "View", options: panel.views(inSheet: isSheet), label: \.rawValue, selection: $panel.view,
                 symbol: \.symbol)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 12)
@@ -31,6 +31,7 @@ struct PostSidebar: View {
                 case .checklist: checklist
                 case .links: links
                 case .posted: posted
+                case .fields: if let draft = panel.draft { PostFieldsView(draft: draft) }
                 }
             }
             .modifier(SheetLists(isOn: isSheet))

@@ -448,7 +448,7 @@ public struct SitesHome: View {
                 .navigationDestination(item: Binding(get: { isSplit ? openPost : nil }, set: { openPost = $0 })) { path in
                     SitePostView(
                         model: model, siteID: site.id.uuidString, path: path, address: "",
-                        onOpenPost: { openPost = $0 }
+                        collection: openCollection ?? "", onOpenPost: { openPost = $0 }
                     )
                         .id(path)
                         .background(Palette.page.ignoresSafeArea())

@@ -4,7 +4,8 @@ import SwiftUI
 
 /// A post of one of the user's sites: its text in the editor, its title as the first heading and its fields in an
 /// inspector, saved to its draft as they change (ADR 0172, 0179). A post the core keeps read-only is only read. On the
-/// Mac and the iPad the sidebar becomes the post's (ADR 0185) and the bar publishes it (ADR 0186).
+/// Mac and the iPad the sidebar becomes the post's (ADR 0185) and the bar publishes it (ADR 0186); the phone has a sheet
+/// and a shorter bar (ADR 0215).
 struct SitePostView: View {
     let model: AppModel
     let siteID: String
@@ -20,7 +21,7 @@ struct SitePostView: View {
     @State private var draft: PostDraft?
     @State private var problem: String?
     @State private var showsFields = false
-    /// The phone's sheet with the post's outline, checklist, links and posts: the sidebar's views (ADR 0205).
+    /// The phone's sheet with the sidebar's views (ADR 0205) and the fields (ADR 0215).
     @State private var showsPost = false
     @State private var editor = MarkdownEditorController()
     @State private var panel: PostPanel?
@@ -62,11 +63,15 @@ struct SitePostView: View {
                         text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
                         theme: theme, controller: editor,
                         bar: isSplit ? .window : .keyboard,
+                        actions: isSplit
+                            ? []
+                            : [EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true }],
                         // Clear of the soft edge's fade, so the first line is read in full.
                         inset: isSplit ? SoftEdges.fade : 8)
                     .modifier(SoftEdges())
                 }
-                .inspector(isPresented: $showsFields) {
+                // The phone has the fields in the post's sheet.
+                .inspector(isPresented: Binding(get: { isSplit && showsFields }, set: { showsFields = $0 })) {
                     PostFieldsView(draft: draft).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { status(draft) }
@@ -109,30 +114,9 @@ struct SitePostView: View {
             .toolbarBackground(.automatic, for: .navigationBar)
         #endif
         .toolbar {
-            if isSplit {
-                // The bar's buttons go in focus mode; only the way out stays.
-                if !isFocusing { splitBar }
-            } else {
-                if panel != nil {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Outline, Checklist, Links and Posts", systemImage: "list.bullet.rectangle") {
-                            showsPost = true
-                        }
-                        .help("Outline, Checklist, Links and Posts")
-                    }
-                }
-                if let draft {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
-                            .help("Fields")
-                            .disabled(draft.fields.isEmpty)
-                    }
-                }
-                if let web {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Open on the Web", systemImage: "safari") { openURL(web) }.help("Open on the Web")
-                    }
-                }
+            // The bar's buttons go in focus mode; only the way out stays.
+            if !isFocusing {
+                if isSplit { splitBar } else { phoneBar }
             }
         }
         .alert(item: $asking) { ask in alert(ask) }
@@ -181,15 +165,9 @@ struct SitePostView: View {
             editor.slashActions = [.picture]
             editor.onSlashAction = { command in if command == .picture { choosingPicture = true } }
         }
-        .fileImporter(isPresented: $choosingPicture, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
-            guard case .success(let urls) = result else { return }
-            for url in urls {
-                let open = url.startAccessingSecurityScopedResource()
-                let data = try? Data(contentsOf: url)
-                if open { url.stopAccessingSecurityScopedResource() }
-                if let data { Task { await addPicture(data, name: url.lastPathComponent) } }
-            }
-        }
+        .modifier(PostPictureChooser(isPresented: $choosingPicture, isSplit: isSplit) { data, name in
+            Task { await addPicture(data, name: name) }
+        })
         .task(id: path) { await load() }
     }
 
@@ -218,11 +196,12 @@ struct SitePostView: View {
         let panel = self.panel ?? PostPanel(site: site, editor: editor)
         panel.draft = draft
         panel.entry = entry
-        // On the phone these leave the post's sheet first.
+        // A post that is no longer edited has no fields to show.
+        if panel.view == .fields, draft == nil { panel.view = .outline }
         panel.showFields = {
-            showsPost = false
-            showsFields = true
+            if isSplit { showsFields = true } else { panel.view = .fields }
         }
+        // On the phone these leave the post's sheet first.
         panel.openPost = { path in
             showsPost = false
             onOpenPost?(path)
@@ -429,57 +408,86 @@ struct SitePostView: View {
     }
     private var pending: String { entry?.pending ?? "" }
 
+    /// The one main pill: Publish, or Publish Deletion when a draft deletes the post.
+    @ViewBuilder
+    private var mainAction: some View {
+        switch PostActions.main(hasDraft: hasDraft, pending: pending) {
+        case .publish(let enabled):
+            Button {
+                startPublish()
+            } label: {
+                Text("Publish").padding(.horizontal, 8)
+            }
+            .prominentActionStyle()
+            .disabled(!enabled || isWorking)
+            .help(enabled ? "Publish this post (⇧⌘P)" : "Nothing to publish: the post has no changes")
+            .keyboardShortcut("p", modifiers: [.command, .shift])
+        case .publishDeletion:
+            Button(role: .destructive) {
+                asking = .publish
+            } label: {
+                Text("Publish Deletion").padding(.horizontal, 8)
+            }
+            .prominentActionStyle()
+            .tint(Palette.red)
+            .disabled(isWorking)
+        }
+    }
+
+    /// The ⋯ menu. On the phone it also has what the wider bar shows beside it.
+    private var moreMenu: some View {
+        Menu {
+            if !isSplit {
+                ReadingButton(model: model, onProblem: { actionProblem = $0 })
+            }
+            if draft != nil {
+                Button("Focus Mode", systemImage: "scope") { isFocusing = true }
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
+                Divider()
+            }
+            if !isSplit, pending == "delete" {
+                Button("Keep the Post", systemImage: "arrow.uturn.backward") { asking = .keep }
+            }
+            if PostActions.canDiscard(hasDraft: hasDraft, pending: pending) {
+                Button("Discard Draft", systemImage: "arrow.uturn.backward") { asking = .discard }
+            }
+            if PostActions.canDelete(hasDraft: hasDraft, pending: pending, isNew: draft?.isNew ?? false) {
+                Button("Delete…", systemImage: "trash", role: .destructive) { asking = .delete }
+            }
+            if let web {
+                Button("Open on the Web", systemImage: "safari") { openURL(web) }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .help("More")
+        .disabled(isWorking)
+    }
+
+    /// The phone's bar (ADR 0215): the main action, the post's sheet and the ⋯ menu.
+    @ToolbarContentBuilder
+    private var phoneBar: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) { mainAction }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button("Post Details", systemImage: "list.bullet.rectangle") { showsPost = true }
+                .help("Outline, Checklist, Links, Posts and Fields")
+                .disabled(panel == nil || isWorking)
+            moreMenu
+        }
+    }
+
     @ToolbarContentBuilder
     private var splitBar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            switch PostActions.main(hasDraft: hasDraft, pending: pending) {
-            case .publish(let enabled):
-                Button {
-                    startPublish()
-                } label: {
-                    Text("Publish").padding(.horizontal, 8)
-                }
-                .prominentActionStyle()
-                .disabled(!enabled || isWorking)
-                .help(enabled ? "Publish this post (⇧⌘P)" : "Nothing to publish: the post has no changes")
-                .keyboardShortcut("p", modifiers: [.command, .shift])
-            case .publishDeletion:
-                HStack {
+            HStack {
+                if pending == "delete" {
                     Button("Keep the Post") { asking = .keep }.disabled(isWorking)
-                    Button(role: .destructive) {
-                        asking = .publish
-                    } label: {
-                        Text("Publish Deletion").padding(.horizontal, 8)
-                    }
-                    .prominentActionStyle()
-                    .tint(Palette.red)
-                    .disabled(isWorking)
                 }
+                mainAction
             }
         }
-        ToolbarItem(placement: .primaryAction) {
-            Menu {
-                if draft != nil {
-                    Button("Focus Mode", systemImage: "scope") { isFocusing = true }
-                        .keyboardShortcut("f", modifiers: [.command, .shift])
-                    Divider()
-                }
-                if PostActions.canDiscard(hasDraft: hasDraft, pending: pending) {
-                    Button("Discard Draft", systemImage: "arrow.uturn.backward") { asking = .discard }
-                }
-                if PostActions.canDelete(hasDraft: hasDraft, pending: pending, isNew: draft?.isNew ?? false) {
-                    Button("Delete…", systemImage: "trash", role: .destructive) { asking = .delete }
-                }
-                if let web {
-                    Button("Open on the Web", systemImage: "safari") { openURL(web) }
-                }
-            } label: {
-                Label("More", systemImage: "ellipsis")
-            }
-            .menuIndicator(.hidden)
-            .help("More")
-            .disabled(isWorking)
-        }
+        ToolbarItem(placement: .primaryAction) { moreMenu }
         ToolbarItemGroup(placement: .primaryAction) {
             ReadingButton(model: model)
             if let draft {
@@ -611,6 +619,41 @@ struct SitePostView: View {
 
     private static func fields(_ entry: Entry) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
+    }
+}
+
+/// Asks for pictures for the text: files on the Mac and the iPad (ADR 0189); on the phone the photo library, the camera or
+/// a file, as the Library does (ADR 0215).
+private struct PostPictureChooser: ViewModifier {
+    @Binding var isPresented: Bool
+    let isSplit: Bool
+    let picked: (_ data: Data, _ name: String) -> Void
+    @State private var source: PictureSource?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isSplit {
+            content.fileImporter(
+                isPresented: $isPresented, allowedContentTypes: [.image], allowsMultipleSelection: true
+            ) { result in
+                guard case .success(let urls) = result else { return }
+                for url in urls {
+                    let open = url.startAccessingSecurityScopedResource()
+                    let data = try? Data(contentsOf: url)
+                    if open { url.stopAccessingSecurityScopedResource() }
+                    if let data { picked(data, url.lastPathComponent) }
+                }
+            }
+        } else {
+            content
+                .confirmationDialog("Add a picture", isPresented: $isPresented) {
+                    ForEach(PictureSource.available) { choice in
+                        Button(choice.title) { source = choice }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                }
+                .notePicturePicker(source: $source) { picked($0, "picture") }
+        }
     }
 }
 

@@ -10,7 +10,7 @@ struct EntriesView: View {
     /// The collection's name in the schema, and the title a person sees.
     let collection: String
     let title: String
-    /// The open post's path, kept by the open Duo's page, which has the one back button (ADR 0178).
+    /// The open post's path, empty for a new post, kept by the open Duo's page, which has the one back button (ADR 0178).
     var openPost: Binding<String?>?
 
     @State private var list: EntryList?
@@ -54,7 +54,10 @@ struct EntriesView: View {
             entries
         }
         .pageTitle(title)
-        .toolbar { ToolbarItem(placement: .primaryAction) { sortMenu } }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { sortMenu }
+            ToolbarItem(placement: .primaryAction) { newPost }
+        }
         .background(Palette.page.ignoresSafeArea())
         .task { await load() }
         .task(id: words) { await search() }
@@ -70,6 +73,7 @@ struct EntriesView: View {
         .searchable(text: $words, prompt: "Search \(title)")
         .toolbar {
             ToolbarItem(placement: .primaryAction) { sortMenu }
+            ToolbarItem(placement: .primaryAction) { newPost }
         }
         .task { await load() }
         .task(id: words) { await search() }
@@ -98,6 +102,21 @@ struct EntriesView: View {
         .background(Palette.page.ignoresSafeArea())
         .overlay { if list != nil, shown.isEmpty { empty } }
         .refreshable { await load() }
+        // Back at the list, it shows what the post changed.
+        .onChange(of: open) { _, now in
+            if now == nil { Task { await load() } }
+        }
+    }
+
+    /// Starts a blank post of the collection (ADR 0184, 0215).
+    private var newPost: some View {
+        Button {
+            open = ""
+        } label: {
+            Label("New Post", systemImage: "plus")
+        }
+        .keyboardShortcut("n")
+        .help("New Post")
     }
 
     /// In the middle of the page, as the Library's empty lists are.
@@ -106,8 +125,13 @@ struct EntriesView: View {
         if found != nil {
             ContentUnavailableView.search(text: words.trimmed)
         } else if filter == .all {
-            ContentUnavailableView(
-                "No posts yet", systemImage: "doc.text", description: Text("Posts in \(title) show here."))
+            ContentUnavailableView {
+                Label("No posts yet", systemImage: "doc.text")
+            } description: {
+                Text("Posts in \(title) show here.")
+            } actions: {
+                Button("New Post") { open = "" }.prominentPillStyle()
+            }
         } else {
             ContentUnavailableView(
                 filter == .drafts ? "No drafts" : "No published posts", systemImage: "line.3.horizontal.decrease",
@@ -153,7 +177,8 @@ struct EntriesView: View {
 
     private func post(_ path: String) -> some View {
         SitePostView(
-            model: model, siteID: site.id.uuidString, path: path, address: "", onOpenPost: { open = $0 }
+            model: model, siteID: site.id.uuidString, path: path, address: "", collection: collection,
+            onOpenPost: { open = $0 }
         ).id(path)
     }
 

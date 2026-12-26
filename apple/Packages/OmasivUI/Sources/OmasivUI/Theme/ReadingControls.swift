@@ -122,6 +122,8 @@ struct ReadingOptions: View {
 /// Mac menu closes after every choice, so the Mac has a popover.
 struct ReadingButton: View {
     let model: AppModel
+    /// Told why a change was not saved, where the button is in another menu, which can show no alert of its own.
+    var onProblem: ((String) -> Void)? = nil
     #if os(macOS)
         @State private var isOpen = false
     #else
@@ -186,7 +188,7 @@ struct ReadingButton: View {
                 }
                 if style != ReadingStyle() {
                     Button("Reset reading options", systemImage: "arrow.counterclockwise") {
-                        problem = AppModel.problem { try model.resetReading() }
+                        note(AppModel.problem { try model.resetReading() })
                     }
                 }
             }
@@ -195,12 +197,12 @@ struct ReadingButton: View {
                     "Theme", "circle.lefthalf.filled", ThemeMode.allCases, \.title,
                     Binding(
                         get: { model.appearance.theme },
-                        set: { new in problem = AppModel.problem { try model.setTheme(new) } }))
+                        set: { new in note(AppModel.problem { try model.setTheme(new) }) }))
                 picker(
                     "Palette", "paintpalette", PaletteName.allCases, \.title,
                     Binding(
                         get: { model.appearance.palette },
-                        set: { new in problem = AppModel.problem { try model.setPalette(new) } }))
+                        set: { new in note(AppModel.problem { try model.setPalette(new) }) }))
             }
         }
 
@@ -224,7 +226,11 @@ struct ReadingButton: View {
         private func change(_ edit: (inout ReadingStyle) -> Void) {
             var new = style
             edit(&new)
-            problem = AppModel.problem { try model.setReading(new) }
+            note(AppModel.problem { try model.setReading(new) })
+        }
+
+        private func note(_ why: String?) {
+            if let onProblem, let why { onProblem(why) } else { problem = why }
         }
     #endif
 }

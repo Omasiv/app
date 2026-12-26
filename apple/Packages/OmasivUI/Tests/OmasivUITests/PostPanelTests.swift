@@ -1,4 +1,5 @@
 import Foundation
+import OmasivEditor
 import OmasivKit
 import Testing
 
@@ -32,6 +33,31 @@ struct PostPanelTests {
         #expect(items[1].fix == .links && items[1].detail == "1 broken link")
         let pending = PostChecklist.items(issues: nil, links: nil, saved: true)
         #expect(pending.map(\.passed) == [nil, nil, true] && pending.allSatisfy { $0.fix == nil })
+    }
+}
+
+@Suite("An open post's views")
+@MainActor
+struct PostPanelViewsTests {
+    @Test func onlyThePhonesSheetOffersFieldsAndOnlyWhenThereAreAny() {
+        func panel(fields: [FieldDefinition]) -> PostPanel {
+            let entry = Entry(
+                ref: EntryRef(collection: "posts", path: "a.md"), slug: "a", fieldsJSON: "{}", keys: [], body: "",
+                format: "md", source: "published", base: "b", readOnly: false, readOnlyReason: "", pending: "")
+            let panel = PostPanel(
+                site: Site(name: "blog", url: "https://example.com/a/blog.git"), editor: MarkdownEditorController())
+            panel.draft = PostDraft(entry: entry, fields: fields) { _, _, _, _, _ in
+                Saved(draft: "d", rev: "b", changed: true, path: "")
+            }
+            return panel
+        }
+        let post = panel(fields: [FieldDefinition(name: "tags", type: "list", of: "string")])
+        #expect(post.views() == [.outline, .checklist, .links])
+        #expect(post.views(inSheet: true) == [.outline, .checklist, .links, .fields])
+        #expect(!panel(fields: []).views(inSheet: true).contains(.fields))
+        // A post that is only read has no draft to edit.
+        post.draft = nil
+        #expect(!post.views(inSheet: true).contains(.fields))
     }
 }
 
