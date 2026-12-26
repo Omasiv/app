@@ -477,10 +477,13 @@ struct SitePostView: View {
         .disabled(isWorking)
     }
 
-    /// The phone's bar (ADR 0215): the main action, the post's sheet and the ⋯ menu.
+    /// The phone's bar (ADR 0215): the main action while there is something to publish, the post's sheet and the ⋯ menu.
     @ToolbarContentBuilder
     private var phoneBar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) { mainAction }
+        // With nothing to publish it would only take room.
+        if PostActions.main(hasDraft: hasDraft, pending: pending) != .publish(enabled: false) {
+            ToolbarItem(placement: .primaryAction) { mainAction }
+        }
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Post Details", systemImage: "list.bullet.rectangle") { showsPost = true }
                 .help("Outline, Checklist, Links, Posts and Fields")
