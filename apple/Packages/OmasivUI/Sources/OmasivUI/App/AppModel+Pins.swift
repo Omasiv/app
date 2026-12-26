@@ -2,7 +2,7 @@ import Foundation
 import OmasivKit
 import OmasivSync
 
-/// Pinned collections, on this device only (ADR 0244).
+/// Pinned collections (ADR 0244), the same on every device that syncs (ADR 0245).
 extension AppModel {
     /// The pins whose sites are on this device, with the site.
     var pinnedCollections: [(pin: CollectionPin, site: Site)] {
@@ -10,21 +10,30 @@ extension AppModel {
     }
 
     func isPinned(_ pin: CollectionPin) -> Bool {
-        collectionPins.contains { $0.siteID == pin.siteID && $0.collection == pin.collection }
+        collectionPins.contains { $0.id == pin.id }
     }
 
     /// Pins a collection after the others, or takes its pin away.
     func togglePin(_ pin: CollectionPin) {
-        let others = collectionPins.filter { $0.siteID != pin.siteID || $0.collection != pin.collection }
-        setPins(others.count == collectionPins.count ? others + [pin] : others)
+        let here = state.activePins.filter { $0.id == pin.id }
+        let now = Date()
+        keepPins(here.isEmpty ? [SyncedPin(pin: pin, pinnedAt: now, updatedAt: now)] : unpinned(here))
     }
 
-    /// Brings a site's pins up to date with its collections, which were just read: a pin of one that is gone goes.
+    /// The same pins, taken away. The records stay, so that the other devices take them away too.
+    func unpinned(_ pins: [SyncedPin]) -> [SyncedPin] {
+        pins.map { SyncedPin(pin: $0.pin, pinnedAt: $0.pinnedAt, updatedAt: Date(), removed: true) }
+    }
+
+    /// Brings the labels and icons of a site's pins up to date with its collections, which were just read. A pin of one
+    /// that is not there stays: this device's copy of the site may be older than the one it was pinned in (ADR 0245).
     func updatePins(of site: UUID, with collections: [OmasivKit.Collection]) {
-        setPins(
-            collectionPins.compactMap { pin in
-                guard pin.siteID == site else { return pin }
-                return collections.first { $0.name == pin.collection }.map { CollectionPin($0, site: site) }
+        keepPins(
+            state.activePins.compactMap { old in
+                guard old.pin.siteID == site, let now = collections.first(where: { $0.name == old.pin.collection })
+                else { return nil }
+                let pin = CollectionPin(now, site: site)
+                return pin == old.pin ? nil : SyncedPin(pin: pin, pinnedAt: old.pinnedAt, updatedAt: Date())
             })
     }
 }

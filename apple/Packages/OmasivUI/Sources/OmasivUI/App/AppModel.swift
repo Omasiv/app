@@ -228,7 +228,6 @@ public final class AppModel {
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() {
             appearance.show(settings)
-            collectionPins = settings.collectionPins ?? []
         }
     }
 
@@ -258,15 +257,36 @@ public final class AppModel {
         appearance.show(try store.load())
     }
 
-    /// Keeps the pinned collections (ADR 0244). Nothing changes when they cannot be saved.
-    func setPins(_ pins: [CollectionPin]) {
-        guard pins != collectionPins else { return }
+    /// Keeps changed pins on this device at once, then sends them to the user's other devices (ADR 0245). Nothing changes
+    /// when they cannot be saved.
+    func keepPins(_ changed: [SyncedPin]) {
+        guard !changed.isEmpty else { return }
+        let before = state
+        for pin in changed { state.upsert(pin) }
         do {
-            try DeviceSettingsStore(file: settingsFile).change { $0.collectionPins = pins }
-            collectionPins = pins
+            try writeLocal()
         } catch {
+            state = before
             problem = Self.describe(error)
+            return
         }
+        publish()
+        Task {
+            do { try await syncNow() } catch { problem = Self.describe(error) }
+        }
+    }
+
+    /// Moves the pins an earlier build kept in this device's settings to the synced list, once (ADR 0245). They leave the
+    /// settings only when the list is saved.
+    private func movePinsFromSettings() throws {
+        let store = DeviceSettingsStore(file: settingsFile)
+        guard let old = (try? store.load())?.collectionPins else { return }
+        let now = Date()
+        for (place, pin) in old.enumerated() where !state.pins.contains(where: { $0.id == pin.id }) {
+            state.upsert(SyncedPin(pin: pin, pinnedAt: now.addingTimeInterval(Double(place) / 1000), updatedAt: now))
+        }
+        try writeLocal()
+        try store.change { $0.collectionPins = nil }
     }
 
     /// Reads this device's copy, merges it with iCloud and publishes the result. A list written by an earlier shell
@@ -287,6 +307,7 @@ public final class AppModel {
             return
         }
         do {
+            try movePinsFromSettings()
             try migrateLegacyState()
             try await syncNow()
             try await migrateSiteIDs()
@@ -717,12 +738,12 @@ public final class AppModel {
             return
         }
         siteIcons.remove(for: site.id)
-        setPins(collectionPins.filter { $0.siteID != site.id })
         linkChecks.removeValue(forKey: site.id)?.forget()
         var removed = current
         removed.removed = true
         removed.updatedAt = Date()
         state.upsert(removed)
+        for pin in unpinned(state.activePins.filter { $0.pin.siteID == site.id }) { state.upsert(pin) }
         record(.sync, .remove, site: site, ok: true, message: "Removed \(site.name) from this device")
         do {
             try await syncNow()
@@ -994,6 +1015,7 @@ public final class AppModel {
         deployTokens = state.activeDeployTokens
         services = state.activeServices
         repositoryChoices = state.repositories
+        collectionPins = state.activePins.map(\.pin)
         sites = state.activeSites.map {
             Self.site($0, account: state.accountID(for: $0), deployToken: state.deployTokenID(for: $0))
         }

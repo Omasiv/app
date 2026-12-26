@@ -139,19 +139,22 @@ public struct DeviceState: Codable, Equatable, Sendable {
     public private(set) var services: [SyncedServiceAccount]
     /// Where the Library and the Reader are kept, at most one record for each.
     public private(set) var repositories: [SyncedRepository]
+    /// One record per pinned collection, sorted by ID.
+    public private(set) var pins: [SyncedPin]
 
     public init(
         accounts: [SyncedAccount] = [], sites: [SyncedSite] = [], deployTokens: [SyncedDeployToken] = [],
-        services: [SyncedServiceAccount] = [], repositories: [SyncedRepository] = []
+        services: [SyncedServiceAccount] = [], repositories: [SyncedRepository] = [], pins: [SyncedPin] = []
     ) {
         self.accounts = Self.normalized(accounts, key: \.id)
         self.sites = Self.normalized(sites, key: \.id)
         self.deployTokens = Self.normalized(deployTokens, key: \.id)
         self.services = Self.normalized(services, key: \.id)
         self.repositories = Self.normalized(repositories, key: \.id)
+        self.pins = Self.normalized(pins, key: \.id)
     }
 
-    /// A list written before deploy tokens, services or repositories had records has none.
+    /// A list written before deploy tokens, services, repositories or pins had records has none.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -159,7 +162,8 @@ public struct DeviceState: Codable, Equatable, Sendable {
             sites: try c.decode([SyncedSite].self, forKey: .sites),
             deployTokens: try c.decodeIfPresent([SyncedDeployToken].self, forKey: .deployTokens) ?? [],
             services: try c.decodeIfPresent([SyncedServiceAccount].self, forKey: .services) ?? [],
-            repositories: try c.decodeIfPresent([SyncedRepository].self, forKey: .repositories) ?? [])
+            repositories: try c.decodeIfPresent([SyncedRepository].self, forKey: .repositories) ?? [],
+            pins: try c.decodeIfPresent([SyncedPin].self, forKey: .pins) ?? [])
     }
 
     /// The accounts that are still signed in, sorted by host, then username.
@@ -233,6 +237,16 @@ public struct DeviceState: Codable, Equatable, Sendable {
         sites.filter { !$0.removed }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
+    /// The collections that are pinned, in the order they were pinned.
+    public var activePins: [SyncedPin] {
+        pins.filter { !$0.removed }.sorted { ($0.pinnedAt, $0.id) < ($1.pinnedAt, $1.id) }
+    }
+
+    /// Records a change to a pin, newer than anything already here.
+    public mutating func upsert(_ pin: SyncedPin) {
+        pins = Self.normalized(pins.filter { $0.id != pin.id } + [pin], key: \.id)
+    }
+
     /// Records a change to an account, newer than anything already here.
     public mutating func upsert(_ account: SyncedAccount) {
         accounts = Self.normalized(accounts.filter { $0.id != account.id } + [account], key: \.id)
@@ -293,7 +307,8 @@ public struct DeviceState: Codable, Equatable, Sendable {
             sites: pickLatest(a.sites + b.sites, key: \.id, precedes: sitePrecedes),
             deployTokens: pickLatest(a.deployTokens + b.deployTokens, key: \.id, precedes: deployTokenPrecedes),
             services: pickLatest(a.services + b.services, key: \.id, precedes: servicePrecedes),
-            repositories: pickLatest(a.repositories + b.repositories, key: \.id, precedes: repositoryPrecedes))
+            repositories: pickLatest(a.repositories + b.repositories, key: \.id, precedes: repositoryPrecedes),
+            pins: pickLatest(a.pins + b.pins, key: \.id, precedes: pinPrecedes))
     }
 
     // MARK: - Ordering
@@ -319,6 +334,11 @@ public struct DeviceState: Codable, Equatable, Sendable {
         (x.updatedAt, rest(of: x)) < (y.updatedAt, rest(of: y))
     }
 
+    private static func pinPrecedes(_ x: SyncedPin, _ y: SyncedPin) -> Bool {
+        (x.updatedAt, x.removed ? 1 : 0, x.pinnedAt, rest(of: x))
+            < (y.updatedAt, y.removed ? 1 : 0, y.pinnedAt, rest(of: y))
+    }
+
     /// Every other field in a fixed order, so records that differ in any of them have one order on every device.
     private static func rest(of a: SyncedAccount) -> String {
         [a.provider, a.username, a.host, a.label, a.authorName, a.authorEmail].joined(separator: "\u{1}")
@@ -334,6 +354,10 @@ public struct DeviceState: Codable, Equatable, Sendable {
 
     private static func rest(of r: SyncedRepository) -> String {
         [r.url, r.branch, r.accountID?.uuidString ?? ""].joined(separator: "\u{1}")
+    }
+
+    private static func rest(of p: SyncedPin) -> String {
+        [p.pin.label, p.pin.icon].joined(separator: "\u{1}")
     }
 
     private static func rest(of s: SyncedSite) -> String {

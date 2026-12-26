@@ -14,7 +14,7 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var readingFont: String?
     public var readingSpacing: String?
     public var readingWidth: String?
-    /// The collections pinned on this device, in the order they were pinned (ADR 0244).
+    /// The pins an earlier build kept here (ADR 0244). They move to the synced list and this is cleared (ADR 0245).
     public var collectionPins: [CollectionPin]?
 
     public init(
