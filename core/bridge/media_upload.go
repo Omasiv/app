@@ -184,6 +184,11 @@ func MediaConvert(dir, branch, prefix, username, token, target, toExt, name, ema
 	if err != nil {
 		return failureReply(err)
 	}
+	return &Reply{Value: encode(convertResultWire(res))}
+}
+
+// convertResultWire is the wire shape of a new file and the entries that now use it.
+func convertResultWire(res media.ConvertResult) wire.MediaConvertResult {
 	out := wire.MediaConvertResult{Ref: mediaRefWire(res.Ref), Entries: []wire.MediaUsage{}, Skipped: []wire.MediaUsage{}}
 	for _, u := range res.Entries {
 		out.Entries = append(out.Entries, wire.MediaUsage{Collection: u.Collection, Path: u.Path, Draft: u.Draft})
@@ -191,5 +196,5 @@ func MediaConvert(dir, branch, prefix, username, token, target, toExt, name, ema
 	for _, u := range res.Skipped {
 		out.Skipped = append(out.Skipped, wire.MediaUsage{Collection: u.Collection, Path: u.Path, Draft: u.Draft})
 	}
-	return &Reply{Value: encode(out)}
+	return out
 }

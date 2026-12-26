@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -179,5 +180,44 @@ func TestMetadataSaveFromAStaleBaseIsRefused(t *testing.T) {
 	_, err := SaveMetadata(liveSnap(t, s), Target{Site: s}, MetadataEdit{ID: id, Base: "", Metadata: Metadata{Alt: &second}}, author)
 	if err == nil || !strings.Contains(fmt.Sprint(err), "reload") {
 		t.Fatalf("err = %v; a save from an old base is refused, and says to reload", err)
+	}
+}
+
+func TestSaveEditInEntriesPointsThePostsAtTheCopy(t *testing.T) {
+	s := baseSite(t, map[string][]byte{
+		"static/images/logo.png": pngFile(t),
+		"content/posts/hello.md": []byte("---\ntitle: Hello\n---\n![a](/images/logo.png)\n"),
+	})
+	res, err := SaveEditInEntries(context.Background(), Target{Site: s}, liveSnap(t, s), "static/images/logo.png",
+		Edit{Rotate: 90, Format: "png"}, author)
+	if err != nil || res.Ref.Path != "static/images/logo-edited.png" || len(res.Entries) != 1 {
+		t.Fatalf("res = %+v, err %v", res, err)
+	}
+	for _, d := range liveSnap(t, s).Drafts {
+		if b, _ := fs.ReadFile(d.FS, "content/posts/hello.md"); !strings.Contains(string(b), "(/images/logo-edited.png)") {
+			t.Fatalf("the draft has:\n%s", b)
+		}
+	}
+	if b, _ := fs.ReadFile(liveSnap(t, s).Main, "content/posts/hello.md"); !strings.Contains(string(b), "(/images/logo.png)") {
+		t.Fatalf("the published post changed:\n%s", b)
+	}
+}
+
+func TestReplaceWithEditKeepsTheNameAndTheFormat(t *testing.T) {
+	const p = "static/images/logo.png"
+	s := baseSite(t, map[string][]byte{p: pngFile(t)})
+	before, _, err := Decode(pngFile(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref, err := ReplaceWithEdit(context.Background(), Target{Site: s}, liveSnap(t, s), p, Edit{Rotate: 90, Format: "png"}, author)
+	if err != nil || ref.Path != p || ref.Width != before.Bounds().Dy() || ref.Height != before.Bounds().Dx() {
+		t.Fatalf("ref = %+v, err %v", ref, err)
+	}
+	if b, _ := fs.ReadFile(liveSnap(t, s).Main, p); Sniff(b) != "png" {
+		t.Fatalf("the file is %s", Sniff(b))
+	}
+	if _, err := ReplaceWithEdit(context.Background(), Target{Site: s}, liveSnap(t, s), p, Edit{Format: "webp"}, author); err == nil {
+		t.Fatal("a WebP went into a .png file")
 	}
 }

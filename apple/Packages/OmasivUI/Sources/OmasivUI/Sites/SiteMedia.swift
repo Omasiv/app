@@ -135,6 +135,25 @@ final class SiteMedia {
         return result
     }
 
+    /// Saves an edited picture. A copy gets the original's alt text.
+    func saveEdit(
+        of file: MediaAsset, _ edit: MediaEdit, as how: SiteClient.MediaEditSave
+    ) async throws -> MediaConvertResult {
+        let result = try await model.client.saveMediaEdit(
+            site, storage: storage, asset: file, edit: edit, as: how, author: author)
+        if how == .replace { await pictures.forget(pictureURL(file)) }
+        await load()
+        if how != .replace, !file.alt.isEmpty {
+            saveAlt(file.key.isEmpty ? "repo:\(result.ref.path)" : "s3:\(file.target):\(result.ref.key)", file.alt)
+        }
+        return result
+    }
+
+    /// A file's own bytes, not the picture made for the screen.
+    func original(_ file: MediaAsset) async throws -> Data {
+        try await bytes((path: file.path, target: file.target, key: file.key))
+    }
+
     /// Saves a file's alt text as a draft, one save after the other, each on what the last one left.
     func saveAlt(_ id: String, _ text: String) {
         let text = text.trimmed

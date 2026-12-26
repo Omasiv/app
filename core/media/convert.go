@@ -3,7 +3,6 @@ package media
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"path"
 	"slices"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
-	"github.com/go-git/go-git/v5/plumbing"
 )
 
 // ErrConvertTo: a conversion goes to a format the app can write.
@@ -49,14 +47,6 @@ func sameFormat(a, b string) bool {
 // original is kept. Each entry that refers to the image gets a draft that refers to the copy instead: the entries are
 // not changed on the publish branch.
 func Convert(ctx context.Context, t Target, snap content.Snapshot, p, toExt string, author repo.Signature, now time.Time) (ConvertResult, error) {
-	sc, err := schema.Load(snap.Main)
-	if err != nil {
-		return ConvertResult{}, err
-	}
-	m, ok := repoTargetFor(sc.Media, p)
-	if !ok {
-		return ConvertResult{}, invalid(ErrNotInMedia)
-	}
 	toExt = strings.ToLower(toExt)
 	format, ok := writable[toExt]
 	if !ok {
@@ -65,32 +55,31 @@ func Convert(ctx context.Context, t Target, snap content.Snapshot, p, toExt stri
 	if sameFormat(path.Ext(p), toExt) {
 		return ConvertResult{}, invalid(ErrSameFormat)
 	}
-	if err := snap.Ensure(p); err != nil {
+	return copyInto(ctx, t, snap, p, Edit{Format: format}, "Convert media", author)
+}
+
+// SaveEditInEntries applies e to the repository image at p, saves the result beside it as SaveEdit does, and drafts each
+// entry that refers to the image so it refers to the copy, as Convert does (ADR 0235).
+func SaveEditInEntries(ctx context.Context, t Target, snap content.Snapshot, p string, e Edit, author repo.Signature) (ConvertResult, error) {
+	return copyInto(ctx, t, snap, p, e, "Edit media", author)
+}
+
+// copyInto saves an edit of the repository image at p as a copy beside it, and drafts the entries that refer to the image.
+func copyInto(ctx context.Context, t Target, snap content.Snapshot, p string, edit Edit, verb string, author repo.Signature) (ConvertResult, error) {
+	sc, err := schema.Load(snap.Main)
+	if err != nil {
 		return ConvertResult{}, err
 	}
-	data, err := fs.ReadFile(snap.Main, p)
-	if err != nil {
+	m, ok := repoTargetFor(sc.Media, p)
+	if !ok {
 		return ConvertResult{}, invalid(ErrNotInMedia)
 	}
-	out, err := Apply(data, Edit{Format: format})
+	ref, err := saveCopy(ctx, t, snap, m, p, edit, verb, author)
 	if err != nil {
-		return ConvertResult{}, invalid(err)
-	}
-	dir := path.Dir(p)
-	file := FileName(path.Base(p), out.Ext, func(n string) bool { return taken(snap, path.Join(dir, n)) })
-	np := path.Join(dir, file)
-	if err := refuseLFS(snap, np); err != nil {
 		return ConvertResult{}, err
 	}
-	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev),
-		[]repo.Change{{Path: np, Content: out.Data}}, "Convert media "+p+" to "+np, author); err != nil {
-		return ConvertResult{}, err
-	}
-	res := ConvertResult{
-		Ref:     Ref{URL: pageURL(m, np), Path: np, Width: out.Width, Height: out.Height, Warnings: warnings(m)},
-		Entries: []Usage{},
-		Skipped: []Usage{},
-	}
+	np, file := ref.Path, path.Base(ref.Path)
+	res := ConvertResult{Ref: ref, Entries: []Usage{}, Skipped: []Usage{}}
 	// The entries are read again after the copy is committed, so each draft starts from the publish branch that holds it.
 	oldURL, newURL := pageURL(m, p), pageURL(m, np)
 	snap, err = content.Current(ctx, t.Site)

@@ -392,6 +392,7 @@ struct SiteMediaFileView: View {
     @State private var source: PictureSource?
     @State private var replacement: PictureReplacement?
     @State private var isConverting = false
+    @State private var isEditing = false
 
     /// What is asked before the file is deleted, with the posts that use it as last read.
     private struct Question {
@@ -441,6 +442,11 @@ struct SiteMediaFileView: View {
         .sheet(isPresented: $isConverting) {
             if let file { ConvertPictureSheet(media: media, file: file) }
         }
+        #if os(macOS)
+            .sheet(isPresented: $isEditing) { editor }
+        #else
+            .fullScreenCover(isPresented: $isEditing) { editor }
+        #endif
         .onChange(of: file?.alt, initial: true) { _, saved in
             guard let saved, !isEditingAlt else { return }
             alt = saved
@@ -448,6 +454,13 @@ struct SiteMediaFileView: View {
         }
         .onChange(of: isEditingAlt) { _, now in if !now { saveAlt() } }
         .onDisappear { saveAlt() }
+    }
+
+    @ViewBuilder
+    private var editor: some View {
+        if let file, let format = PictureChange.editFormat(of: file) {
+            PictureEditor(media: media, file: file, format: format)
+        }
     }
 
     private func details(_ file: MediaAsset) -> some View {
@@ -485,7 +498,7 @@ struct SiteMediaFileView: View {
                     asking = Question(file: file, uses: media.isUsageIncomplete && file.usage.isEmpty ? nil : file.usage)
                 }
                 .disabled(!file.onBranch || media.isDeleting)
-                if PictureChange.canReplace(file) { more(file) }
+                if PictureChange.canReplace(file) || PictureChange.editFormat(of: file) != nil { more(file) }
             }
             .pillStyle()
             if !file.onBranch {
@@ -497,9 +510,14 @@ struct SiteMediaFileView: View {
 
     private func more(_ file: MediaAsset) -> some View {
         Menu {
-            Menu("Replace…", systemImage: "arrow.triangle.2.circlepath") {
-                ForEach(PictureSource.available) { choice in
-                    Button(choice.title, systemImage: choice.symbol) { source = choice }
+            if PictureChange.editFormat(of: file) != nil {
+                Button("Edit…", systemImage: "slider.horizontal.3") { isEditing = true }
+            }
+            if PictureChange.canReplace(file) {
+                Menu("Replace…", systemImage: "arrow.triangle.2.circlepath") {
+                    ForEach(PictureSource.available) { choice in
+                        Button(choice.title, systemImage: choice.symbol) { source = choice }
+                    }
                 }
             }
             if !PictureChange.formats(for: file).isEmpty {

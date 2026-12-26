@@ -25,6 +25,38 @@ enum PictureChange {
         MediaShelf.isImage(file) && file.source == "repo" && file.onBranch
     }
 
+    /// The format of a picture that can be edited, or nil. An SVG or a GIF can't be, nor one that is only in a draft.
+    static func editFormat(of file: MediaAsset) -> Format? {
+        guard MediaShelf.isImage(file), file.onBranch else { return nil }
+        return Format.allCases.first { $0.rawValue.uppercased() == MediaShelf.format(file) }
+    }
+
+    /// The posts that would get a draft, and those that have one already.
+    static func users(_ file: MediaAsset) -> (fresh: Int, drafted: Int) {
+        (
+            Set(file.usage.filter { $0.draft.isEmpty }.map(\.path)).count,
+            Set(file.usage.filter { !$0.draft.isEmpty }.map(\.path)).count
+        )
+    }
+
+    /// What each way to save an edited picture does, before one is chosen (ADR 0235).
+    static func saveMessage(_ file: MediaAsset, format: Format, isIncomplete: Bool) -> String {
+        var lines = ["A copy keeps the original, and no post changes."]
+        guard canReplace(file) else { return lines[0] }
+        let (fresh, drafted) = users(file)
+        if fresh > 0 { lines.append("Updating posts makes a copy too, and \(posts(fresh, "gets", "get")) a draft that uses it.") }
+        if drafted > 0 {
+            lines.append(
+                "\(posts(drafted, "already has", "already have")) a draft and \(drafted == 1 ? "keeps" : "keep") the original.")
+        }
+        if isIncomplete { lines.append("Some posts couldn't be read.") }
+        lines.append(
+            editFormat(of: file) == format
+                ? "Replacing changes the published site at once, in every post."
+                : "To replace the original, keep its format, \(MediaShelf.format(file)).")
+        return lines.joined(separator: "\n")
+    }
+
     /// Why a picture of format `new` can't take a file's place; nil when it can. The app writes no SVG and no GIF, and
     /// reads no SVG.
     static func refusal(of new: String, for file: MediaAsset) -> String? {
@@ -71,6 +103,15 @@ enum PictureChange {
                     + result.skipped.map(MediaShelf.postName).joined(separator: ", ") + ".")
         }
         return lines
+    }
+
+    /// What saving an edited picture as a new file did.
+    static func savedMessage(_ result: MediaConvertResult) -> String {
+        guard result.entries.isEmpty, result.skipped.isEmpty else {
+            return convertedMessage(result).joined(separator: "\n")
+        }
+        let name = ((result.ref.path.isEmpty ? result.ref.key : result.ref.path) as NSString).lastPathComponent
+        return "The copy is \(name). It is on the published site, and no post uses it yet."
     }
 
     private static func posts(_ count: Int, _ one: String, _ many: String) -> String {

@@ -1169,6 +1169,35 @@ public actor SiteClient {
         return result
     }
 
+    /// What saving an edited picture does to the original and to the posts (ADR 0235).
+    public enum MediaEditSave: String, Sendable {
+        /// A new file beside the original. No post changes.
+        case copy
+        /// A new file, and a draft for each post that uses the original so it uses the new one.
+        case update
+        /// The edit takes the original's place, in its format, on the published site at once.
+        case replace
+    }
+
+    /// Edits a picture of the library and saves the result. A picture in a bucket is only saved as a copy.
+    public func saveMediaEdit(
+        _ site: Site, storage: [MediaS3Identity], asset: MediaAsset, edit: MediaEdit, as how: MediaEditSave,
+        author: (name: String, email: String)
+    ) async throws -> MediaConvertResult {
+        let identities = try Self.json(storage)
+        let json = try Self.json(edit)
+        try await fetch(site)
+        let result = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                MediaConvertResult.self,
+                from: BridgeMediaSaveEdit(
+                    dir, site.branch, site.prefix, user, token, identities, asset.path, asset.target, asset.key, json,
+                    how.rawValue, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+        return result
+    }
+
     /// Deletes one library file from the published site. A file that posts use is refused with the code "inUse", whose
     /// `mediaInUse` names them, unless `force` is set.
     public func deleteMedia(

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/Omasiv/app/core/media"
@@ -68,8 +70,13 @@ func MediaEditPreview(dir, branch, prefix, username, token, path, editJSON strin
 
 // MediaSaveEdit saves an edit of an image as a new file beside it. A repository image is named by path; an object is named
 // by target and key, and needs the device's storage for the target in identitiesJSON (a JSON array of
-// wire.MediaS3Identity). Value is a wire.MediaRef.
-func MediaSaveEdit(dir, branch, prefix, username, token, identitiesJSON, path, target, key, editJSON, name, email string) *Reply {
+// wire.MediaS3Identity).
+//
+// how says what the edit does to the original and to the posts (ADR 0235). "copy" changes neither. "update" also drafts each
+// post that uses the original so it uses the new file. "replace" puts the edit in the original's place, in its format.
+// The last two are for a repository image only. Value is a wire.MediaConvertResult, whose lists are empty except after
+// "update".
+func MediaSaveEdit(dir, branch, prefix, username, token, identitiesJSON, path, target, key, editJSON, how, name, email string) *Reply {
 	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
 		return failureReply(err)
@@ -78,6 +85,12 @@ func MediaSaveEdit(dir, branch, prefix, username, token, identitiesJSON, path, t
 	if err != nil {
 		return failureReply(err)
 	}
+	if how != "copy" && how != "update" && how != "replace" {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: fmt.Errorf("media: unknown way to save an edit %q", how)})
+	}
+	if how != "copy" && key != "" {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("media: an edit of an object is saved as a copy")})
+	}
 	src := media.EditSource{Path: path, Target: target, Key: key}
 	if key != "" {
 		src.S3, err = s3IdentityFor(st.snap, identitiesJSON, target)
@@ -85,11 +98,20 @@ func MediaSaveEdit(dir, branch, prefix, username, token, identitiesJSON, path, t
 			return failureReply(err)
 		}
 	}
-	ref, err := media.SaveEdit(context.Background(), media.Target{Site: st.s}, st.snap, src, e, signature(name, email), time.Now())
+	ctx, to, author := context.Background(), media.Target{Site: st.s}, signature(name, email)
+	var res media.ConvertResult
+	switch how {
+	case "update":
+		res, err = media.SaveEditInEntries(ctx, to, st.snap, path, e, author)
+	case "replace":
+		res.Ref, err = media.ReplaceWithEdit(ctx, to, st.snap, path, e, author)
+	default:
+		res.Ref, err = media.SaveEdit(ctx, to, st.snap, src, e, author, time.Now())
+	}
 	if err != nil {
 		return failureReply(err)
 	}
-	return &Reply{Value: encode(mediaRefWire(ref))}
+	return &Reply{Value: encode(convertResultWire(res))}
 }
 
 // MediaSaveMetadata saves an asset's alt text and focal point in a draft. id is the asset's ID; base is the MetaBase the

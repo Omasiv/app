@@ -46,8 +46,9 @@ func TestMediaEditPreviewReturnsTheResultAndSavesNothing(t *testing.T) {
 
 func TestMediaSaveEditAndMetadataOverTheBridge(t *testing.T) {
 	dir := editSite(t)
-	var ref wire.MediaRef
-	mustValue(t, MediaSaveEdit(dir, "main", "omasiv", "", "", "", "static/images/logo.png", "", "", `{"width":4,"format":"png"}`, writeName, writeEmail), &ref)
+	var got wire.MediaConvertResult
+	mustValue(t, MediaSaveEdit(dir, "main", "omasiv", "", "", "", "static/images/logo.png", "", "", `{"width":4,"format":"png"}`, "copy", writeName, writeEmail), &got)
+	ref := got.Ref
 	if ref.Path != "static/images/logo-edited.png" {
 		t.Fatalf("ref = %+v", ref)
 	}
@@ -72,5 +73,19 @@ func TestMediaSaveEditAndMetadataOverTheBridge(t *testing.T) {
 	if r := MediaSaveMetadata(dir, "main", "omasiv", "", "", "repo:static/images/logo.png", "",
 		`{"altSet":true,"alt":"Again"}`, writeName, writeEmail); r.Code != "stale" {
 		t.Fatalf("code = %q (%s), want stale", r.Code, r.Message)
+	}
+}
+
+func TestMediaSaveEditRefusesWhatItCannotDo(t *testing.T) {
+	dir := editSite(t)
+	for _, c := range []struct{ key, edit, how string }{
+		{"", `{"format":"png"}`, "elsewhere"},
+		{"", `{"format":"webp"}`, "replace"},
+		{"a.png", `{"format":"png"}`, "replace"},
+		{"a.png", `{"format":"png"}`, "update"},
+	} {
+		if r := MediaSaveEdit(dir, "main", "omasiv", "", "", "", "static/images/logo.png", "", c.key, c.edit, c.how, writeName, writeEmail); r.Code != "invalid" {
+			t.Errorf("%+v: code %q (%s), want invalid", c, r.Code, r.Message)
+		}
 	}
 }
