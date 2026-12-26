@@ -20,6 +20,8 @@ struct ReaderView: View {
     @State private var isManaging = false
     @State private var isExporting = false
     @State private var isMarkingAll = false
+    @State private var isSelecting = false
+    @State private var selection: Set<PostID> = []
     @State private var settingsForm: SettingsForm?
     @State private var size = CGSize.zero
     /// Where the page starts in the window, for a split on the crease.
@@ -64,17 +66,15 @@ struct ReaderView: View {
                 }
             }
             .onChange(of: listWidth, initial: true) { _, width in openPane?.lead = width ?? 0 }
-            .navigationTitle(hasFeeds ? reader.title : "Reader")
+            .navigationTitle(pageTitle)
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true && hasFeeds ? listWidth : nil,
                 textEdge: PaneRow.textEdge(mark: Self.mark), subtitle: unreadCount, showsButtons: status?.isSet == true
             ) {
                 // The Mac chooses in the sidebar.
-                if layoutTarget == .mac { Text(reader.title) } else { titleMenu }
+                if layoutTarget == .mac || isSelecting { Text(pageTitle) } else { titleMenu }
             } buttons: {
-                RepositorySyncButton(model: model, kind: .reader)
-                addButton
-                if hasFeeds { moreMenu }
+                barButtons
             }
             #if os(iOS)
                 .modifier(TitleMenu(isOn: choosesPlace && !isSplit && hasFeeds) { places })
@@ -120,7 +120,10 @@ struct ReaderView: View {
                 if !words.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
                 if !Task.isCancelled { await reader.search(words) }
             }
-            .onChange(of: place) { open = nil }
+            .onChange(of: place) {
+                open = nil
+                endSelecting()
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active, status?.isSet == true { Task { await reader.refreshIfOld() } }
             }
@@ -182,7 +185,7 @@ struct ReaderView: View {
                     if isOpenDuo {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 0) {
-                                titleMenu
+                                Group { if isSelecting { Text(pageTitle) } else { titleMenu } }
                                     .font(.title2.weight(.bold))
                                     .foregroundStyle(Palette.text)
                                     .accessibilityAddTraits(.isHeader)
@@ -265,6 +268,49 @@ struct ReaderView: View {
         #endif
         .scrollContentBackground(.hidden)
         .syncBubble(model: model, kind: .reader)
+        // Outside the bubble, which is then above it.
+        .selectionCapsule(isShown: !selection.isEmpty) { selectionButtons }
+        // Only posts in sight are changed.
+        .onChange(of: reader.posts?.map { PostID($0) }) { _, shown in selection.formIntersection(shown ?? []) }
+    }
+
+    // MARK: Selecting
+
+    private var pageTitle: String {
+        guard isSelecting else { return hasFeeds ? reader.title : "Reader" }
+        return selection.isEmpty ? "Select posts" : "\(selection.count) selected"
+    }
+
+    /// Those of people the user follows have no read marks.
+    private var canSelect: Bool { reader.shownFollowing == nil && reader.posts?.isEmpty == false }
+
+    @ViewBuilder
+    private var selectionButtons: some View {
+        let picked = (reader.posts ?? []).filter { selection.contains(PostID($0)) }
+        Button("Mark as read", systemImage: "checkmark") { markSelected(true) }
+            .disabled(picked.allSatisfy(\.read))
+        Button("Mark as unread", systemImage: "circle.fill") { markSelected(false) }
+            .disabled(!picked.contains(where: \.read))
+    }
+
+    private func markSelected(_ read: Bool) {
+        let posts = Array(selection)
+        endSelecting()
+        Task { await reader.setRead(posts, read) }
+    }
+
+    private func startSelecting(_ posts: Set<PostID> = []) {
+        isSelecting = true
+        selection = posts
+    }
+
+    private func toggle(_ post: PostID) {
+        if selection.contains(post) { selection.remove(post) } else { selection.insert(post) }
+    }
+
+    private func endSelecting() {
+        isSelecting = false
+        selection = []
     }
 
     @ViewBuilder
@@ -340,8 +386,14 @@ struct ReaderView: View {
 
     private func row(_ row: PostRow, feed: ReaderSource?) -> some View {
         let isFollowing = feed?.isFollowing == true
-        return OpeningRow(isOpen: open == row.post, isSplit: isSplit, mark: Self.mark, onOpen: { open = row.post }) {
+        let isPicked = selection.contains(row.post)
+        // The open post can be picked too, so it is not the open row meanwhile.
+        return OpeningRow(
+            isOpen: open == row.post && !isSelecting, isSplit: isSplit, mark: Self.mark,
+            onOpen: { if isSelecting { toggle(row.post) } else { open = row.post } }
+        ) {
             HStack(alignment: .top, spacing: 8) {
+                if isSelecting { SelectionMark(isPicked: isPicked) }
                 Circle()
                     .fill(row.isRead || isFollowing ? Color.clear : Palette.accent)
                     .frame(width: 8, height: 8)
@@ -387,15 +439,21 @@ struct ReaderView: View {
                 }
             }
         }
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
         .contextMenu {
-            if !isFollowing { markButton(row) }
-            if let post = reader.posts?.first(where: { $0.id == row.id }), let url = SavedRow.webURL(post.url) {
-                Button("Open the page", systemImage: "safari") { openURL(url) }
-                Button("Copy link", systemImage: "link") { copyToPasteboard(post.url) }
+            if !isSelecting {
+                if !isFollowing { markButton(row) }
+                if let post = reader.posts?.first(where: { $0.id == row.id }), let url = SavedRow.webURL(post.url) {
+                    Button("Open the page", systemImage: "safari") { openURL(url) }
+                    Button("Copy link", systemImage: "link") { copyToPasteboard(post.url) }
+                }
+                if !isFollowing {
+                    Button("Select", systemImage: "checkmark.circle") { startSelecting([row.post]) }
+                }
             }
         }
         .swipeActions(edge: .leading) {
-            if !isFollowing { markButton(row).tint(Palette.neutralFill) }
+            if !isFollowing, !isSelecting { markButton(row).tint(Palette.neutralFill) }
         }
     }
 
@@ -499,6 +557,22 @@ struct ReaderView: View {
         return unread == 0 ? "" : "\(unread) unread"
     }
 
+    @ViewBuilder
+    private var barButtons: some View {
+        if isSelecting {
+            let all = Set((reader.posts ?? []).map { PostID($0) })
+            let title = selection == all ? "Deselect all" : "Select all"
+            Button(title, systemImage: "checklist") { selection = selection == all ? [] : all }
+                .help(title)
+                .disabled(all.isEmpty)
+            Button("Done", systemImage: "checkmark") { endSelecting() }.help("Done")
+        } else {
+            RepositorySyncButton(model: model, kind: .reader)
+            addButton
+            if hasFeeds { moreMenu }
+        }
+    }
+
     private var addButton: some View {
         Button {
             isAdding = true
@@ -517,7 +591,9 @@ struct ReaderView: View {
                     "Show read posts", systemImage: "eye",
                     isOn: Binding(get: { reader.showsRead }, set: { show(place, showsRead: $0) }))
                 Divider()
-                Button("Mark all read", systemImage: "checkmark.circle") { isMarkingAll = true }
+                Button("Select posts", systemImage: "checkmark.circle") { startSelecting() }
+                    .disabled(!canSelect)
+                Button("Mark all read", systemImage: "checkmark") { isMarkingAll = true }
                     .disabled(reader.unread(place) == 0)
             }
             Divider()

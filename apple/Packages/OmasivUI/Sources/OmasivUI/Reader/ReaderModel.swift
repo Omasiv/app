@@ -181,18 +181,28 @@ final class ReaderModel {
     // MARK: Read marks
 
     /// Marks a post at once in the list, where it stays.
-    func setRead(_ post: PostID, _ read: Bool) async {
-        guard mark(post, read) != false else { return }
-        marks[post.id] = (read, nil)
-        do {
-            try await keeper.setRead([post.id], feed: post.feed, read: read)
-            if marks[post.id]?.read == read { marks[post.id]?.savedDuring = reading }
-            feeds = try await keeper.feeds()
-        } catch {
-            marks[post.id] = nil
-            _ = mark(post, !read)
-            problem = AppModel.describe(error)
+    func setRead(_ post: PostID, _ read: Bool) async { await setRead([post], read) }
+
+    /// Marks several posts. The core takes one feed's at a time; a feed that refuses has its posts put back, and the
+    /// others stay marked.
+    func setRead(_ posts: [PostID], _ read: Bool) async {
+        let changed = posts.filter { mark($0, read) != false }
+        guard !changed.isEmpty else { return }
+        for post in changed { marks[post.id] = (read, nil) }
+        for (feed, posts) in Dictionary(grouping: changed, by: \.feed) {
+            do {
+                try await keeper.setRead(posts.map(\.id), feed: feed, read: read)
+                for post in posts where marks[post.id]?.read == read { marks[post.id]?.savedDuring = reading }
+            } catch {
+                // One that was marked the other way meanwhile is not this change's to put back.
+                for post in posts where marks[post.id]?.read == read {
+                    marks[post.id] = nil
+                    _ = mark(post, !read)
+                }
+                problem = AppModel.describe(error)
+            }
         }
+        do { feeds = try await keeper.feeds() } catch { problem = AppModel.describe(error) }
     }
 
     /// - Returns: whether it changed, or nil when the post is not in the list.

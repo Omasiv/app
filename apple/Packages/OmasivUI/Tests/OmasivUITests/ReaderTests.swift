@@ -47,6 +47,8 @@ actor FakeReader: ReaderKeeper {
     /// The directory's pages by cursor; each says the cursor of the next.
     var directory: [String: ExplorePage] = [:]
     var refusal: OmasivError?
+    /// The one feed whose posts can't be marked.
+    var refusing = ""
     var thread: HNThread?
     let gate = Gate()
     /// Holds a list that was read already, as a slow device does.
@@ -88,6 +90,7 @@ actor FakeReader: ReaderKeeper {
     }
     func setRead(_ ids: [String], feed: String, read: Bool) async throws {
         try ask("\(read ? "read" : "unread") \(ids.joined(separator: " "))")
+        if feed == refusing { throw OmasivError(code: "unknown", message: "The disk is full") }
         kept = kept.map { ids.contains($0.id) ? $0.marked(read) : $0 }
     }
     func markRead(_ query: ReaderPostQuery) async throws {
@@ -464,6 +467,25 @@ struct ReaderTests {
         await fake.set { $0.refusal = OmasivError(code: "unknown", message: "The disk is full") }
         await reader.setRead(PostID(post("1")), true)
         #expect(reader.posts?.first?.read == false && reader.problem == "The disk is full")
+    }
+
+    @Test func severalPostsAreMarkedAFeedAtATime() async {
+        let reader = await reader([feed("a"), feed("b")], [post("1"), post("2"), post("3", "b"), post("4", "b")])
+        await reader.setRead(["1", "2"].map { PostID(post($0)) } + [PostID(post("3", "b"))], true)
+        #expect(await Set(fake.asked) == ["read 1 2", "read 3"])
+        #expect(ids(reader).count == 4 && reader.unread(.everything) == 1, "they stay in the list")
+
+        // One that is unread already is not asked for again.
+        await reader.setRead([PostID(post("3", "b")), PostID(post("4", "b"))], false)
+        #expect(await fake.asked.last == "unread 3" && reader.unread(.everything) == 2)
+    }
+
+    @Test func aFeedThatRefusesPutsBackOnlyItsOwnPosts() async {
+        let reader = await reader([feed("a"), feed("b")], [post("1"), post("2", "b")])
+        await fake.set { $0.refusing = "b" }
+        await reader.setRead([PostID(post("1")), PostID(post("2", "b"))], true)
+        #expect(reader.posts?.first { $0.id == "1" }?.read == true && reader.posts?.first { $0.id == "2" }?.read == false)
+        #expect(reader.problem == "The disk is full" && reader.unread(.everything) == 1)
     }
 
     @Test func aRefreshOfAFolderAsksItsFeedsOnly() async {

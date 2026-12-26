@@ -126,12 +126,9 @@ struct EntriesView: View {
         .onChange(of: open) { _, now in
             if now == nil { Task { await load() } }
         }
-        .safeAreaInset(edge: .bottom) {
-            if !selection.isEmpty {
-                bulkPill.padding(.bottom, 12).transition(.move(edge: .bottom).combined(with: .opacity))
-            }
+        .selectionCapsule(isShown: !selection.isEmpty) {
+            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1)
         }
-        .animation(.snappy(duration: 0.2), value: selection.isEmpty)
         // Only posts in sight are changed.
         .onChange(of: filters) { selection = [] }
         .onChange(of: found) { selection = [] }
@@ -167,26 +164,6 @@ struct EntriesView: View {
     }
 
     // MARK: Selecting
-
-    /// What can be done to the selected posts, floating at the foot as on the iPad: in words where they fit, else as
-    /// symbols.
-    private var bulkPill: some View {
-        ViewThatFits(in: .horizontal) {
-            capsule.labelStyle(.titleOnly)
-            capsule.labelStyle(.iconOnly)
-        }
-        .padding(.horizontal, 12)
-    }
-
-    private var capsule: some View {
-        HStack(spacing: 2) {
-            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1)
-        }
-        .buttonStyle(InCapsuleButtonStyle())
-        .padding(4)
-        .modifier(GlassCapsule())
-        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
-    }
 
     private var selectedRefs: [EntryRef] { rows.filter { selection.contains($0.ref.path) }.map(\.ref) }
 
@@ -260,12 +237,7 @@ struct EntriesView: View {
             if isSelecting { toggle(row.id) } else { open = row.id }
         } label: {
             HStack(spacing: 12) {
-                if isSelecting {
-                    Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isPicked ? Palette.accent : Palette.muted)
-                        .imageScale(.large)
-                        .accessibilityHidden(true)
-                }
+                if isSelecting { SelectionMark(isPicked: isPicked) }
                 rowText(row, line: line)
             }
             .contentShape(Rectangle())

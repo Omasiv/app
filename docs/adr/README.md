@@ -254,3 +254,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0247](0247-a-loader-while-the-app-starts.md) | A full-page loader while the app starts | accepted | 2026-12-26 |
 | [0248](0248-single-files.md) | Single files of a site are edited in the app | accepted | 2026-12-26 |
 | [0249](0249-words-offered-while-typing-tags.md) | A list of words offers what the collection already uses | accepted | 2026-12-26 |
+| [0250](0250-several-reader-posts-are-marked-together.md) | Several posts of the Reader are selected and marked together | accepted | 2026-12-26 |
