@@ -75,7 +75,7 @@ struct PublishingSaveButton: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button(action: action) {
-                Text(busy ? "Publishing…" : "Save").padding(.horizontal, 8)
+                BarActionLabel(title: "Save", symbol: "checkmark", running: busy ? "Publishing…" : nil)
             }
             .prominentActionStyle()
             .help(help)

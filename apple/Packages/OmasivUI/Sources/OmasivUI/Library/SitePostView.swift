@@ -428,7 +428,7 @@ struct SitePostView: View {
             Button {
                 startPublish()
             } label: {
-                mainLabel("Publish", symbol: "arrow.up")
+                BarActionLabel(title: "Publish", symbol: "arrow.up")
             }
             .prominentActionStyle()
             .disabled(!enabled || isWorking)
@@ -438,21 +438,11 @@ struct SitePostView: View {
             Button(role: .destructive) {
                 asking = .publish
             } label: {
-                mainLabel("Publish Deletion", symbol: "trash")
+                BarActionLabel(title: "Publish Deletion", symbol: "trash")
             }
             .prominentActionStyle()
             .tint(Palette.red)
             .disabled(isWorking)
-        }
-    }
-
-    /// The Duo's rail takes symbols only: a button in words is put above it, away from the others.
-    @ViewBuilder
-    private func mainLabel(_ title: String, symbol: String) -> some View {
-        if [.duoCover, .duoBook, .duoFull].contains(layoutTarget) {
-            Label(title, systemImage: symbol).labelStyle(.iconOnly)
-        } else {
-            Text(title).padding(.horizontal, 8)
         }
     }
 

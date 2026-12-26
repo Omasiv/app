@@ -50,7 +50,7 @@ struct SiteSettingsView: View {
                 Button {
                     Task { await save() }
                 } label: {
-                    Text(busy ? "Saving…" : "Save").padding(.horizontal, 8)
+                    BarActionLabel(title: "Save", symbol: "checkmark", running: busy ? "Saving…" : nil)
                 }
                 .prominentActionStyle()
                 .help("Save the site's deploy")
