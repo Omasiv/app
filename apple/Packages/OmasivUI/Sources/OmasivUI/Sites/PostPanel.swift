@@ -32,6 +32,8 @@ final class PostPanel {
     var draft: PostDraft?
     /// The site's media, for the draft's picture fields.
     var pictures: PostMedia?
+    /// What the draft's fields can point at.
+    var choices: PostChoices?
     /// The post when it is read-only, or waiting on a delete: shown, not edited.
     var entry: Entry?
     var view = View.outline

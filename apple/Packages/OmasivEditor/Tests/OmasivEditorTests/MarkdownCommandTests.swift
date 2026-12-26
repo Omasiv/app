@@ -183,6 +183,18 @@ struct MarkdownCommandTests {
         return apply(MarkdownEditing.block("![](p.png)", in: text, selection: selection), to: text)
     }
 
+    @Test func aLinkGoesInTheLine() {
+        func put(_ marked: String) -> String? {
+            let (text, selection) = read(marked)
+            return apply(MarkdownEditing.inline("[a](b)", in: text, selection: selection), to: text)
+        }
+        #expect(put("|") == "[a](b)|")
+        #expect(put("See | now") == "See [a](b)| now")
+        #expect(put("See|.") == "See [a](b)|.")
+        #expect(put("(|)") == "([a](b)|)")
+        #expect(put("A ‹word› here") == "A word [a](b)| here")
+    }
+
     @Test func aBlockIsAParagraphOfItsOwn() {
         #expect(put("|") == "![](p.png)\n|")
         #expect(put("One|") == "One\n\n![](p.png)\n|")

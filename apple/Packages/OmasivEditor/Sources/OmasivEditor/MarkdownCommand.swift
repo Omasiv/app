@@ -86,6 +86,18 @@ enum MarkdownEditing {
             selection: NSRange(location: cursor, length: 0))
     }
 
+    /// Puts text in the line after the selection, such as a link, with a space before it when it would touch a word. The
+    /// cursor goes after it.
+    static func inline(_ insert: String, in text: String, selection: NSRange) -> TextEdit {
+        let all = text as NSString
+        let at = min(max(NSMaxRange(selection), 0), all.length)
+        let touches = all.substring(to: at).last.map { $0.isLetter || $0.isNumber } ?? false
+        let inserted = (touches ? " " : "") + insert
+        return TextEdit(
+            range: NSRange(location: at, length: 0), text: inserted,
+            selection: NSRange(location: at + (inserted as NSString).length, length: 0))
+    }
+
     /// Puts `new` in the place of the first `old`, such as a picture's line for its placeholder. An empty `new` takes the
     /// line break after `old` too. The cursor stays where the user left it, moved by the change when it is after it.
     /// - Returns: nil when the text has no `old`.

@@ -232,3 +232,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0225](0225-publish-review.md) | Publish shows what changes first, and the waiting changes are ticked | accepted | 2026-12-26 |
 | [0226](0226-broken-rules-open-their-post.md) | A broken rule in Changes to publish opens its post | accepted | 2026-12-26 |
 | [0227](0227-choosing-a-posts-pictures.md) | A post's pictures are chosen from the site's media, for its text and its fields | accepted | 2026-12-26 |
+| [0228](0228-relation-fields-and-saved-items-in-a-post.md) | A post's fields point at posts and data records, and its text takes saved items | accepted | 2026-12-26 |

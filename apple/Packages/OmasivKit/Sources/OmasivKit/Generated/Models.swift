@@ -1725,6 +1725,16 @@ public struct EntryList: Codable, Equatable, Sendable {
     }
 }
 
+public struct DataRecord: Codable, Equatable, Sendable {
+    public let value: String
+    public let label: String
+
+    public init(value: String, label: String) {
+        self.value = value
+        self.label = label
+    }
+}
+
 public struct Entry: Codable, Equatable, Sendable {
     public let ref: EntryRef
     public let slug: String

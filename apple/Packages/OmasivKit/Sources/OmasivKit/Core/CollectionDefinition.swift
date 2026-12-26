@@ -37,12 +37,17 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
     public let fields: [FieldDefinition]
     /// The media target new pictures go to, for a picture or the text; empty for the site's first.
     public let media: String
+    /// A relation's collection.
+    public let to: String
+    /// A reference's data file, and the top-level key that holds its records.
+    public let file: String
+    public let key: String
 
-    enum CodingKeys: String, CodingKey { case name, label, type, required, options, of, fields, media }
+    enum CodingKeys: String, CodingKey { case name, label, type, required, options, of, fields, media, to, file, key }
 
     public init(
         name: String, label: String = "", type: String, required: Bool = false, options: [String] = [], of: String = "",
-        fields: [FieldDefinition] = [], media: String = ""
+        fields: [FieldDefinition] = [], media: String = "", to: String = "", file: String = "", key: String = ""
     ) {
         self.name = name
         self.label = label
@@ -52,6 +57,9 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
         self.of = of
         self.fields = fields
         self.media = media
+        self.to = to
+        self.file = file
+        self.key = key
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +67,9 @@ public struct FieldDefinition: Decodable, Equatable, Sendable {
         name = try c.decode(String.self, forKey: .name)
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
         media = try c.decodeIfPresent(String.self, forKey: .media) ?? ""
+        to = try c.decodeIfPresent(String.self, forKey: .to) ?? ""
+        file = try c.decodeIfPresent(String.self, forKey: .file) ?? ""
+        key = try c.decodeIfPresent(String.self, forKey: .key) ?? ""
         type = try c.decodeIfPresent(String.self, forKey: .type) ?? "raw"
         required = try c.decodeIfPresent(Bool.self, forKey: .required) ?? false
         options = try c.decodeIfPresent([String].self, forKey: .options) ?? []

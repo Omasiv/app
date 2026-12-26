@@ -23,6 +23,8 @@ struct SitePostView: View {
     @State private var draft: PostDraft?
     /// The site's media, to choose the draft's pictures from (ADR 0227).
     @State private var pictures: PostMedia?
+    /// The posts and data records its fields can point at (ADR 0228).
+    @State private var choices: PostChoices?
     @State private var problem: String?
     @State private var showsFields = false
     /// The phone's sheet with the sidebar's views (ADR 0205) and the fields (ADR 0215).
@@ -43,6 +45,7 @@ struct SitePostView: View {
     @State private var actionProblem: String?
     /// The picture chooser is open (ADR 0189).
     @State private var choosingPicture = false
+    @State private var choosingSaved = false
     /// Focus mode, as Pressroom's (ADR 0188).
     @State private var isFocusing = false
     @Environment(\.postSidebar) private var postSidebar
@@ -81,13 +84,21 @@ struct SitePostView: View {
                         bar: isSplit ? .window : .keyboard,
                         actions: isSplit
                             ? []
-                            : [EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true }],
+                            : [
+                                EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true },
+                                EditorAction("Insert a saved item", symbol: "bookmark", needsSelection: false) {
+                                    choosingSaved = true
+                                },
+                            ],
                         // Clear of the soft edge's fade, so the first line is read in full.
                         inset: isSplit ? SoftEdges.fade : 8)
                     .modifier(SoftEdges(isOn: isSplit))
                 }
                 .background(Palette.page.ignoresSafeArea())
-                .modifier(SplitChrome(isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures) { status(draft) })
+                .modifier(
+                    SplitChrome(
+                        isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures, choices: choices
+                    ) { status(draft) })
                 .onChange(of: draft.savedAt) { Task { await panel?.refresh(client: model.client) } }
                 .onDisappear { Task { await draft.flush() } }
                 // Leaving the app saves what is waiting, so nothing typed is lost if it is closed.
@@ -206,8 +217,19 @@ struct SitePostView: View {
             editor.onEscape = { isFocusing = false }
             // Pictures pasted or dropped into the text, or chosen from the `/` menu (ADR 0189).
             editor.onPicture = { data in Task { await addPicture(data, name: "picture") } }
-            editor.slashActions = [.picture]
-            editor.onSlashAction = { command in if command == .picture { choosingPicture = true } }
+            editor.slashActions = [.picture, .savedItem]
+            editor.onSlashAction = { command in
+                if command == .picture { choosingPicture = true }
+                if command == .savedItem { choosingSaved = true }
+            }
+        }
+        .sheet(isPresented: $choosingSaved) {
+            SavedItemPicker(model: model) { chosen in
+                switch chosen {
+                case .link(let link): insertLink(link)
+                case .quote(let quote): insert(quote.trimmed)
+                }
+            }
         }
         .sheet(isPresented: $choosingPicture) {
             if let pictures, let draft {
@@ -257,6 +279,7 @@ struct SitePostView: View {
         let panel = self.panel ?? PostPanel(site: site, editor: editor)
         panel.draft = draft
         panel.pictures = pictures
+        panel.choices = choices
         panel.entry = entry
         // A post that is no longer edited has no fields to show.
         if panel.view == .fields, draft == nil { panel.view = .outline }
@@ -317,6 +340,7 @@ struct SitePostView: View {
     private func opened(_ draft: PostDraft, of site: Site) {
         model.postOpened(draft, of: site)
         pictures = PostMedia(model: model, site: site, draft: draft)
+        choices = PostChoices(client: model.client, site: site)
     }
 
     private func open(_ site: Site, path: String) async {
@@ -487,6 +511,12 @@ struct SitePostView: View {
     private func insert(_ line: String) {
         guard let draft, !editor.insertBlock(line) else { return }
         draft.text += (draft.text.hasSuffix("\n") ? "" : "\n\n") + line + "\n"
+    }
+
+    /// Puts a link in the line at the cursor, or at the end when the text is not on the screen.
+    private func insertLink(_ link: String) {
+        guard let draft, !editor.insertInline(link) else { return }
+        draft.text += (draft.text.isEmpty || draft.text.hasSuffix("\n") ? "" : " ") + link
     }
 
     // MARK: The bar (ADR 0186)
@@ -762,6 +792,7 @@ private struct SplitChrome<Foot: View>: ViewModifier {
     @Binding var showsFields: Bool
     let draft: PostDraft
     let pictures: PostMedia?
+    let choices: PostChoices?
     @ViewBuilder let foot: () -> Foot
 
     @ViewBuilder
@@ -769,7 +800,8 @@ private struct SplitChrome<Foot: View>: ViewModifier {
         if isOn {
             content
                 .inspector(isPresented: $showsFields) {
-                    PostFieldsView(draft: draft, pictures: pictures).inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+                    PostFieldsView(draft: draft, pictures: pictures, choices: choices)
+                        .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { foot() }
         } else {

@@ -32,6 +32,10 @@ public struct SlashCommand: Identifiable, Hashable, Sendable {
     public static let picture = SlashCommand(
         name: "Picture…", detail: "image", symbol: "photo", keywords: "image picture photo media upload", text: "")
 
+    /// A saved item of the Library, as a link or a quote (ADR 0228). The host runs it, as it does a picture.
+    public static let savedItem = SlashCommand(
+        name: "Saved item…", detail: "link, quote", symbol: "bookmark", keywords: "library reference cite link quote", text: "")
+
     /// It is run by the host rather than inserted.
     public var isAction: Bool { text.isEmpty }
 

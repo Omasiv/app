@@ -55,9 +55,20 @@ enum SavedCopy {
 
     /// A passage as a Markdown quote that names where it is from.
     static func quote(_ text: String, title: String, url: String) -> String {
-        let lines = text.trimmed.split(whereSeparator: \.isNewline).map { "> \($0)" }
-        let name = title.isEmpty ? url : title
-        return lines.joined(separator: "\n>\n") + "\n>\n> — [\(name)](\(url))\n"
+        let lines = text.trimmed.split(whereSeparator: \.isNewline).map { line in
+            // At a line's start these make a heading, a quote inside the quote, or a heading of the line above.
+            let starts = line.hasPrefix("#") || line.hasPrefix(">") || Set(line).isSubset(of: ["-"]) || Set(line).isSubset(of: ["="])
+            return "> " + (starts ? "\\" : "") + line
+        }
+        return lines.joined(separator: "\n>\n") + "\n>\n> — \(link(title, url: url))\n"
+    }
+
+    /// A Markdown link. Brackets would end its text early, and a space or a bracket its address.
+    static func link(_ title: String, url: String) -> String {
+        let name = (title.trimmed.isEmpty ? url : title).split(whereSeparator: \.isNewline).joined(separator: " ")
+            .replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+        let address = url.contains(where: { " ()".contains($0) }) ? "<\(url)>" : url
+        return "[\(name)](\(address))"
     }
 
     /// A picture's title is often only the name of its file, which says nothing.

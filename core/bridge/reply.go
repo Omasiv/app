@@ -82,6 +82,10 @@ func failureReply(err error) *Reply {
 		r.Code = wire.CodeDraftMoved
 		return r
 	}
+	if errors.Is(err, content.ErrNoDataFile) {
+		r.Code = wire.CodeNotFound
+		return r
+	}
 	if errors.Is(err, content.ErrReadOnly) {
 		r.Code = wire.CodeReadOnly
 		return r

@@ -41,6 +41,12 @@ enum PostField {
 
     static func isPictures(_ field: FieldDefinition) -> Bool { field.type == "list" && field.of == "image" }
 
+    /// A field that points at a post or a data record, and a list of them (ADR 0228).
+    static func isChoice(_ field: FieldDefinition) -> Bool { ["relation", "ref"].contains(field.type) }
+    static func isChoices(_ field: FieldDefinition) -> Bool {
+        field.type == "list" && ["relation", "ref"].contains(field.of)
+    }
+
     /// Whether any of the fields holds pictures, also inside an object.
     static func hasPictures(_ fields: [FieldDefinition]) -> Bool {
         fields.contains { $0.type == "image" || isPictures($0) || isObject($0) && hasPictures($0.fields) }
@@ -52,7 +58,7 @@ enum PostField {
     static func isEditable(_ field: FieldDefinition) -> Bool {
         switch field.type {
         case "string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "image": return true
-        default: return isWords(field) || isPictures(field) || isObject(field)
+        default: return isWords(field) || isPictures(field) || isObject(field) || isChoice(field) || isChoices(field)
         }
     }
 

@@ -227,6 +227,14 @@ public actor SiteClient {
         }.value
     }
 
+    /// The records of a data file that a field can point at (ADR 0228), under a top-level key, or of the file itself.
+    public func dataRecords(_ site: Site, file: String, key: String) async throws -> [DataRecord] {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                [DataRecord].self, from: BridgeDataRecords(dir, site.branch, site.prefix, user, token, file, key))
+        }
+    }
+
     /// One entry: its draft when it has one, else the published one. An empty collection is the one whose folder holds
     /// `path`, for a post known by its path alone, as on a map (ADR 0172).
     public func entry(_ site: Site, collection: String = "", path: String) async throws -> Entry {

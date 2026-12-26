@@ -17,7 +17,7 @@ struct PostFieldTests {
     @Test func theInspectorListsTheFieldsItShould() {
         let fields = [
             FieldDefinition(name: "title", type: "string"), FieldDefinition(name: "body", type: "markdown"),
-            FieldDefinition(name: "tags", type: "list", of: "string"), FieldDefinition(name: "other", type: "relation"),
+            FieldDefinition(name: "tags", type: "list", of: "string"), FieldDefinition(name: "other", type: "raw"),
         ]
         #expect(PostField.listed(fields).map(\.name) == ["tags", "other"])
         #expect(PostField.isEditable(fields[2]) && !PostField.isEditable(fields[3]))

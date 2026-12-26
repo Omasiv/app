@@ -57,6 +57,13 @@ type EntryList struct {
 	Truncated bool           `json:"truncated"`
 }
 
+// DataRecord is one record of a data file, which DataRecords lists for a ref field: the key the field stores, and the
+// record's name.
+type DataRecord struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
 // Entry is Value for Entry.
 type Entry struct {
 	Ref            EntryRef `json:"ref"`

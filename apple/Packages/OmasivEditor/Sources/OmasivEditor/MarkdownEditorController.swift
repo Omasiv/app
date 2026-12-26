@@ -84,6 +84,15 @@ public final class MarkdownEditorController {
         return true
     }
 
+    /// Puts text, such as a link, in the line at the cursor. Selected text stays.
+    /// - Returns: false when there is no text view to put it in.
+    @discardableResult
+    public func insertInline(_ insert: String) -> Bool {
+        guard let (text, selection) = state else { return false }
+        view?.make(MarkdownEditing.inline(insert, in: text, selection: selection))
+        return true
+    }
+
     /// Puts `new` in the place of `old`, such as a picture's line for its placeholder; an empty `new` removes `old`'s line.
     /// - Returns: false when there is no text view, or `old` is not in its text.
     @discardableResult

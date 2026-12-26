@@ -93,6 +93,10 @@ struct SavedCopyTests {
         #expect(
             SavedCopy.quote(" a\n\nb ", title: "T", url: "https://x.dev")
                 == "> a\n>\n> b\n>\n> — [T](https://x.dev)\n")
+        #expect(
+            SavedCopy.quote("# a\n---", title: "T [1]", url: "https://x.dev/a_(b)")
+                == "> \\# a\n>\n> \\---\n>\n> — [T \\[1\\]](<https://x.dev/a_(b)>)\n")
+        #expect(SavedCopy.link("", url: "https://x.dev") == "[https://x.dev](https://x.dev)")
     }
 
     @Test func aLongCopyIsCutBetweenParagraphs() {

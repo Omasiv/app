@@ -54,19 +54,19 @@ struct PictureFieldTests {
     }
 
     @Test func aChosenPictureGoesInItsPlace() {
-        let one = PictureSlot(field: FieldDefinition(name: "cover", type: "image"), path: [])
+        let one = FieldSlot(field: FieldDefinition(name: "cover", type: "image"), path: [])
         #expect(one.value("/old.jpg", with: "/new.jpg") as? String == "/new.jpg")
         let many = FieldDefinition(name: "photos", type: "list", of: "image")
         let list = ["/a.jpg", "/b.jpg"]
-        #expect(PictureSlot(field: many, path: []).value(list, with: "/c.jpg") as? [String] == ["/a.jpg", "/b.jpg", "/c.jpg"])
-        #expect(PictureSlot(field: many, path: [], index: 0).value(list, with: "/c.jpg") as? [String] == ["/c.jpg", "/b.jpg"])
-        #expect(PictureSlot(field: many, path: []).value(nil, with: "/c.jpg") as? [String] == ["/c.jpg"])
+        #expect(FieldSlot(field: many, path: []).value(list, with: "/c.jpg") as? [String] == ["/a.jpg", "/b.jpg", "/c.jpg"])
+        #expect(FieldSlot(field: many, path: [], index: 0).value(list, with: "/c.jpg") as? [String] == ["/c.jpg", "/b.jpg"])
+        #expect(FieldSlot(field: many, path: []).value(nil, with: "/c.jpg") as? [String] == ["/c.jpg"])
     }
 
     @MainActor @Test func picturesMoveInTheirList() {
         let list = ["a", "b", "c"]
-        #expect(PicturesSection.moved(list, from: [1], to: 0) as? [String] == ["b", "a", "c"])
-        #expect(PicturesSection.moved(list, from: [1], to: 3) as? [String] == ["a", "c", "b"])
+        #expect(FieldSlot.moved(list, from: [1], to: 0) as? [String] == ["b", "a", "c"])
+        #expect(FieldSlot.moved(list, from: [1], to: 3) as? [String] == ["a", "c", "b"])
     }
 
     @Test func pictureFieldsAreEdited() {

@@ -2,13 +2,14 @@ import OmasivKit
 import SwiftUI
 
 /// A post's fields in the inspector, as Pressroom's field pane had them (ADR 0179). Text has its label above it, a
-/// list of words or pictures and an object open on their own page, a picture is shown (ADR 0227), and a field the app
-/// can't edit yet shows its value. Each change is saved with the text.
+/// list of words or pictures and an object open on their own page, a picture is shown (ADR 0227), a post or data
+/// record is chosen from a list (ADR 0228), and a field the app can't edit yet shows its value. Each change is saved with the text.
 struct PostFieldsView: View {
     let draft: PostDraft
     let pictures: PostMedia?
-    /// Where the picture being chosen goes.
-    @State private var choosing: PictureSlot?
+    let choices: PostChoices?
+    /// Where the picture, post or record being chosen goes.
+    @State private var choosing: FieldSlot?
     /// The pages open inside the inspector, outermost first; empty is the post's own fields. They are shown in place,
     /// with a back row, as Pressroom's pane did: a navigation stack in here takes over the post's own and pops it.
     @State private var trail: [FieldRoute] = []
@@ -28,13 +29,24 @@ struct PostFieldsView: View {
                 if PostField.isWords(field) {
                     WordsSection(draft: draft, field: field, path: route.path)
                 } else if PostField.isPictures(field) {
-                    PicturesSection(
-                        draft: draft, field: field, path: route.path, title: FieldRows.name(field), pictures: pictures,
-                        onChoose: { choosing = $0 })
+                    FieldListSection(
+                        draft: draft, field: field, path: route.path, title: FieldRows.name(field), noun: "Picture",
+                        canChoose: pictures != nil, onChoose: { choosing = $0 }
+                    ) { FieldPicture(address: $0, pictures: pictures, isSmall: true) }
+                } else if PostField.isChoices(field) {
+                    FieldListSection(
+                        draft: draft, field: field, path: route.path, title: FieldRows.name(field),
+                        noun: field.of == "relation" ? "Post" : "Record", canChoose: choices != nil,
+                        onChoose: { choosing = $0 }
+                    ) { value in
+                        let choice = choices?.choice(value, in: field) ?? PostChoice(value: value, title: value)
+                        PickerRow(title: choice.title, detail: choice.detail, mark: choice.mark)
+                    }
                 } else {
                     Section(FieldRows.name(field)) {
                         FieldRows(
                             draft: draft, fields: field.fields, path: route.path + [field.name], pictures: pictures,
+                            choices: choices,
                             onOpen: { trail.append($0) }, onChoose: { choosing = $0 })
                     }
                     .listRowBackground(Palette.sunk)
@@ -47,8 +59,8 @@ struct PostFieldsView: View {
                         Text("This collection has no fields to edit.").foregroundStyle(Palette.muted)
                     }
                     FieldRows(
-                        draft: draft, fields: listed, path: [], pictures: pictures, onOpen: { trail.append($0) },
-                        onChoose: { choosing = $0 })
+                        draft: draft, fields: listed, path: [], pictures: pictures, choices: choices,
+                        onOpen: { trail.append($0) }, onChoose: { choosing = $0 })
                 }
                 .listRowBackground(Palette.sunk)
                 if !others.isEmpty {
@@ -63,19 +75,32 @@ struct PostFieldsView: View {
         }
         .fieldsForm()
         .task { if PostField.hasPictures(draft.fields) { await pictures?.load() } }
+        .task { await choices?.load(for: draft.fields) }
         // On the form: a row that scrolls away would close it.
         .sheet(item: $choosing) { slot in
-            if let pictures {
-                PicturePicker(pictures: pictures, target: slot.field.media) { picture in
-                    let old = PostField.object(draft.values, at: slot.path)[slot.field.name]
-                    draft.set(in: slot.path, slot.field.name, slot.value(old, with: picture.url))
+            if let source = PostChoices.Source(slot.field) {
+                if let choices {
+                    ChoicePicker(choices: choices, source: source, taken: taken(slot)) { put($0, in: slot) }
                 }
+            } else if let pictures {
+                PicturePicker(pictures: pictures, target: slot.field.media) { put($0.url, in: slot) }
             }
         }
     }
+
+    private func value(_ slot: FieldSlot) -> Any? { PostField.object(draft.values, at: slot.path)[slot.field.name] }
+
+    private func put(_ chosen: String, in slot: FieldSlot) {
+        draft.set(in: slot.path, slot.field.name, slot.value(value(slot), with: chosen))
+    }
+
+    /// A post does not point at itself, and a list has each one once.
+    private func taken(_ slot: FieldSlot) -> Set<String> {
+        Set((value(slot) as? [Any] ?? []).map { PostField.text($0) } + [draft.path])
+    }
 }
 
-/// A field opened on its own page: an object, or a list of words or pictures, at a path of object names.
+/// A field opened on its own page: an object, or a list, at a path of object names.
 struct FieldRoute: Hashable {
     let path: [String]
     let name: String
@@ -98,9 +123,10 @@ private struct FieldRows: View {
     /// The object names above these fields; empty for the post's own.
     let path: [String]
     let pictures: PostMedia?
+    let choices: PostChoices?
     /// Opens an object or a list on its own page.
     let onOpen: (FieldRoute) -> Void
-    let onChoose: (PictureSlot) -> Void
+    let onChoose: (FieldSlot) -> Void
 
     static func name(_ field: FieldDefinition?) -> String {
         guard let field else { return "Back" }
@@ -137,7 +163,17 @@ private struct FieldRows: View {
         } else if field.type == "image" {
             PictureRow(
                 label: name, address: PostField.text(value), pictures: pictures,
-                onChoose: { onChoose(PictureSlot(field: field, path: path)) }, onRemove: { set(field.name, nil) })
+                onChoose: { onChoose(FieldSlot(field: field, path: path)) }, onRemove: { set(field.name, nil) })
+        } else if PostField.isChoices(field) {
+            let chosen = value as? [Any] ?? []
+            let first = chosen.first.map { PostField.text($0) }.map { choices?.choice($0, in: field).title ?? $0 }
+            OpenRow(label: name, value: chosen.count > 1 ? "\(chosen.count) chosen" : first ?? "None") {
+                onOpen(FieldRoute(path: path, name: field.name))
+            }
+        } else if PostField.isChoice(field) {
+            ChoiceRow(
+                label: name, field: field, value: PostField.text(value), choices: choices,
+                onChoose: { onChoose(FieldSlot(field: field, path: path)) }, onRemove: { set(field.name, nil) })
         } else if !PostField.isEditable(field) {
             Caption(name) {
                 let text = PostField.text(value)

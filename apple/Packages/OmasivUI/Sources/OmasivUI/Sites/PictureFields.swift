@@ -1,26 +1,32 @@
 import OmasivKit
 import SwiftUI
 
-/// Where a chosen picture goes: a field, or one place in a list of pictures (ADR 0227).
-struct PictureSlot: Identifiable, Equatable {
+/// Where a chosen picture, post or record goes: a field, or one place in its list (ADR 0227, 0228).
+struct FieldSlot: Identifiable, Equatable {
     let field: FieldDefinition
     /// The object names above the field.
     let path: [String]
-    /// The picture to change in a list; nil for a new one, and for a field with one picture.
+    /// The item to change in a list; nil for a new one, and for a field with one value.
     var index: Int?
     var id: String { (path + [field.name, "\(index ?? -1)"]).joined(separator: "\n") }
 
-    /// The field's value with the picture in it.
-    func value(_ old: Any?, with url: String) -> Any {
-        guard PostField.isPictures(field) else { return url }
+    /// The field's value with the chosen one in it.
+    func value(_ old: Any?, with chosen: String) -> Any {
+        guard field.type == "list" else { return chosen }
         var list = old as? [Any] ?? []
-        if let index, list.indices.contains(index) { list[index] = url } else { list.append(url) }
+        if let index, list.indices.contains(index) { list[index] = chosen } else { list.append(chosen) }
         return list
+    }
+
+    static func moved(_ list: [Any], from: IndexSet, to: Int) -> [Any] {
+        var next = list
+        next.move(fromOffsets: from, toOffset: to)
+        return next
     }
 }
 
 /// A picture as a post's field has it: shown when the site's media has it, else its address as written.
-private struct FieldPicture: View {
+struct FieldPicture: View {
     let address: String
     let pictures: PostMedia?
     let isSmall: Bool
@@ -84,14 +90,18 @@ struct PictureRow: View {
     }
 }
 
-/// A list of pictures on its own page: each can be changed, moved and removed, and new ones added at the foot.
-struct PicturesSection: View {
+/// A list of pictures, posts or records on its own page: each can be changed, moved and removed, and new ones added at
+/// the foot.
+struct FieldListSection<Row: View>: View {
     let draft: PostDraft
     let field: FieldDefinition
     let path: [String]
     let title: String
-    let pictures: PostMedia?
-    let onChoose: (PictureSlot) -> Void
+    /// What one is called, such as "Picture".
+    let noun: String
+    let canChoose: Bool
+    let onChoose: (FieldSlot) -> Void
+    @ViewBuilder let row: (String) -> Row
 
     private var list: [Any] { PostField.object(draft.values, at: path)[field.name] as? [Any] ?? [] }
 
@@ -99,37 +109,37 @@ struct PicturesSection: View {
 
     var body: some View {
         Section {
-            ForEach(Array(list.enumerated()), id: \.offset) { at, value in row(PostField.text(value), at: at) }
-                .onMove { save(Self.moved(list, from: $0, to: $1)) }
+            ForEach(Array(list.enumerated()), id: \.offset) { at, value in item(PostField.text(value), at: at) }
+                .onMove { save(FieldSlot.moved(list, from: $0, to: $1)) }
                 .onDelete { offsets in
                     var next = list
                     next.remove(atOffsets: offsets)
                     save(next)
                 }
-            Button("Add Picture…") { onChoose(PictureSlot(field: field, path: path)) }
+            Button("Add \(noun)…") { onChoose(FieldSlot(field: field, path: path)) }
                 .pillStyle()
-                .disabled(pictures == nil)
+                .disabled(!canChoose)
         } header: {
             Text(title)
         }
         .listRowBackground(Palette.sunk)
     }
 
-    private func row(_ address: String, at index: Int) -> some View {
+    private func item(_ value: String, at index: Int) -> some View {
         HStack(spacing: 12) {
-            FieldPicture(address: address, pictures: pictures, isSmall: true)
+            row(value)
             Spacer(minLength: 8)
             Menu {
-                Button("Change…", systemImage: "photo") {
-                    onChoose(PictureSlot(field: field, path: path, index: index))
+                Button("Change…", systemImage: "arrow.triangle.2.circlepath") {
+                    onChoose(FieldSlot(field: field, path: path, index: index))
                 }
-                .disabled(pictures == nil)
+                .disabled(!canChoose)
                 Button("Move Up", systemImage: "arrow.up") {
-                    save(Self.moved(list, from: [index], to: index - 1))
+                    save(FieldSlot.moved(list, from: [index], to: index - 1))
                 }
                 .disabled(index == 0)
                 Button("Move Down", systemImage: "arrow.down") {
-                    save(Self.moved(list, from: [index], to: index + 2))
+                    save(FieldSlot.moved(list, from: [index], to: index + 2))
                 }
                 .disabled(index == list.count - 1)
                 Button("Remove", systemImage: "trash", role: .destructive) {
@@ -147,13 +157,7 @@ struct PicturesSection: View {
             .menuIndicator(.hidden)
             .buttonStyle(.plain)
             .fixedSize()
-            .accessibilityLabel("Picture \(index + 1)")
+            .accessibilityLabel("\(noun) \(index + 1)")
         }
-    }
-
-    static func moved(_ list: [Any], from: IndexSet, to: Int) -> [Any] {
-        var next = list
-        next.move(fromOffsets: from, toOffset: to)
-        return next
     }
 }
