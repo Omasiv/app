@@ -120,6 +120,21 @@ final class SiteMedia {
         }
     }
 
+    /// Puts a new picture in a file's place on the published site.
+    func replace(_ file: MediaAsset, with data: Data) async throws {
+        try await model.client.replaceMedia(site, path: file.path, data: data, author: author)
+        await pictures.forget(pictureURL(file))
+        await load()
+    }
+
+    /// Adds a copy of a picture in another format, with its alt text, and drafts the posts that use the picture.
+    func convert(_ file: MediaAsset, to format: PictureChange.Format) async throws -> MediaConvertResult {
+        let result = try await model.client.convertMedia(site, path: file.path, to: format.ending, author: author)
+        await load()
+        if !file.alt.isEmpty { saveAlt("repo:\(result.ref.path)", file.alt) }
+        return result
+    }
+
     /// Saves a file's alt text as a draft, one save after the other, each on what the last one left.
     func saveAlt(_ id: String, _ text: String) {
         let text = text.trimmed

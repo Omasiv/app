@@ -27,8 +27,8 @@ var (
 	ErrLFS = errors.New("media: this folder is tracked by Git LFS, which this app cannot write; add the file another way")
 	// ErrReplaceS3: an object in storage is not replaced in place.
 	ErrReplaceS3 = errors.New("media: an object in storage is not replaced; upload the new file under a new name")
-	// ErrFormat: a replacement must keep the file's format; a change of format is a convert.
-	ErrFormat = errors.New("media: a replacement keeps the file's format; convert the file to change its format")
+	// ErrFormat: a replacement keeps the file's format, and the app cannot write that one from another.
+	ErrFormat = errors.New("media: this file can only be replaced by one of the same format")
 	// ErrNotInMedia: the path is not a file in a repository media folder.
 	ErrNotInMedia = errors.New("media: the file is not in a media folder of this site")
 )
@@ -232,7 +232,8 @@ func uploadS3(ctx context.Context, m schema.Media, folder, original string, img 
 const maxNames = 50
 
 // Replace stores a new file over the one at p in the repository, on the publish branch. The new file keeps the old one's
-// format. An object in storage is not replaced in place.
+// name, so a picture in another format is converted to the old one's (ADR 0229); an SVG or a GIF, which the app cannot
+// write, is replaced only by its own kind. An object in storage is not replaced in place.
 func Replace(ctx context.Context, t Target, snap content.Snapshot, p string, in UploadInput, author repo.Signature, now time.Time) (Ref, error) {
 	sc, err := schema.Load(snap.Main)
 	if err != nil {
@@ -249,8 +250,14 @@ func Replace(ctx context.Context, t Target, snap content.Snapshot, p string, in 
 	if err != nil {
 		return Ref{}, invalid(err)
 	}
-	if !strings.EqualFold(path.Ext(p), img.Ext) {
-		return Ref{}, invalid(ErrFormat)
+	if !sameFormat(path.Ext(p), img.Ext) {
+		format, ok := writable[strings.ToLower(path.Ext(p))]
+		if !ok || in.Attachment {
+			return Ref{}, invalid(ErrFormat)
+		}
+		if img, err = Apply(in.Data, Edit{Format: format, Width: max(maxWidth(m), 0)}); err != nil {
+			return Ref{}, invalid(err)
+		}
 	}
 	if err := refuseLFS(snap, p); err != nil {
 		return Ref{}, err

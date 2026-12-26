@@ -1246,10 +1246,12 @@ public struct MediaAdded: Codable, Equatable, Sendable {
 public struct MediaConvertResult: Codable, Equatable, Sendable {
     public let ref: MediaRef
     public let entries: [MediaUsage]
+    public let skipped: [MediaUsage]
 
-    public init(ref: MediaRef, entries: [MediaUsage]) {
+    public init(ref: MediaRef, entries: [MediaUsage], skipped: [MediaUsage]) {
         self.ref = ref
         self.entries = entries
+        self.skipped = skipped
     }
 }
 

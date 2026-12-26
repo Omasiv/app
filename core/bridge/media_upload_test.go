@@ -106,7 +106,7 @@ func TestMediaConvertDraftsTheEntriesThatUseTheImage(t *testing.T) {
 	dir := cloneFor(t, readSite(t, testgit.New(t), files))
 	var res wire.MediaConvertResult
 	mustValue(t, MediaConvert(dir, "main", "omasiv", "", "", "static/images/logo.png", ".jpg", writeName, writeEmail), &res)
-	if res.Ref.Path != "static/images/logo.jpg" || len(res.Entries) != 1 || res.Entries[0].Draft == "" {
+	if res.Ref.Path != "static/images/logo.jpg" || len(res.Entries) != 1 || res.Entries[0].Draft == "" || res.Skipped == nil {
 		t.Fatalf("result = %+v", res)
 	}
 	if r := MediaConvert(dir, "main", "omasiv", "", "", "static/images/logo.jpg", ".jpg", writeName, writeEmail); r.Code != "invalid" {

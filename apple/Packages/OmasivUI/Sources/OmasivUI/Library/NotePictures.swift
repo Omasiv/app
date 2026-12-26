@@ -28,6 +28,28 @@ enum NotePictures {
         return CGImageDestinationFinalize(target) ? out as Data : nil
     }
 
+    /// A picture's format from its bytes, as `MediaShelf.format` names one: "JPEG", "WEBP", "SVG". Empty for anything else.
+    static func kind(_ data: Data) -> String {
+        if let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) })
+        {
+            if type.conforms(to: .jpeg) { return "JPEG" }
+            return type.preferredFilenameExtension?.uppercased() ?? ""
+        }
+        return String(decoding: data.prefix(1024), as: UTF8.self).contains("<svg") ? "SVG" : ""
+    }
+
+    /// The picture at a size for the screen.
+    static func image(_ data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 800,
+            ] as CFDictionary)
+    }
+
     /// The line a note gets for a picture. The scratchpad is at the Library's root, and a note is in `notes/`.
     /// The line that holds a picture's place while it is kept. Its link is empty, so no editor shows a broken picture. The
     /// tag tells it apart from any other, also one left in a note before.

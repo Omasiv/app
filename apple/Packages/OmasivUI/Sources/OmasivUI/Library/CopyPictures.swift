@@ -62,6 +62,9 @@ actor CopyPictures {
         return found(image, file, url)
     }
 
+    /// Drops the kept copy of a picture that has changed where it is from.
+    func forget(_ url: URL) { try? FileManager.default.removeItem(at: folder.appending(path: Self.name(url))) }
+
     /// A picture for a row of a list.
     func thumbnail(_ url: URL) async throws -> CGImage {
         let file = folder.appending(path: Self.name(url))

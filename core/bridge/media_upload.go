@@ -113,7 +113,7 @@ func MediaAddToEntry(dir, branch, prefix, username, token, identitiesJSON, uploa
 }
 
 // MediaReplaceFile stores the file at filePath (inside uploadRoot) over the repository file at target. The new file keeps
-// the old one's format. Value is a wire.MediaRef.
+// the old one's name, and is converted to its format when it has another. Value is a wire.MediaRef.
 func MediaReplaceFile(dir, branch, prefix, username, token, uploadRoot, filePath, target, name, email string) *Reply {
 	st, err := loadState(dir, branch, prefix, username, token)
 	if err != nil {
@@ -172,7 +172,7 @@ func mediaRefWire(r media.Ref) wire.MediaRef {
 	return out
 }
 
-// MediaConvert writes a copy of the repository image at target in another format (".jpg" or ".png") on the publish
+// MediaConvert writes a copy of the repository image at target in another format (".jpg", ".png", ".webp" or ".avif") on the publish
 // branch, and drafts each entry that refers to the image so it refers to the copy. The original is kept. Value is a
 // wire.MediaConvertResult.
 func MediaConvert(dir, branch, prefix, username, token, target, toExt, name, email string) *Reply {
@@ -184,9 +184,12 @@ func MediaConvert(dir, branch, prefix, username, token, target, toExt, name, ema
 	if err != nil {
 		return failureReply(err)
 	}
-	out := wire.MediaConvertResult{Ref: mediaRefWire(res.Ref), Entries: []wire.MediaUsage{}}
+	out := wire.MediaConvertResult{Ref: mediaRefWire(res.Ref), Entries: []wire.MediaUsage{}, Skipped: []wire.MediaUsage{}}
 	for _, u := range res.Entries {
 		out.Entries = append(out.Entries, wire.MediaUsage{Collection: u.Collection, Path: u.Path, Draft: u.Draft})
+	}
+	for _, u := range res.Skipped {
+		out.Skipped = append(out.Skipped, wire.MediaUsage{Collection: u.Collection, Path: u.Path, Draft: u.Draft})
 	}
 	return &Reply{Value: encode(out)}
 }

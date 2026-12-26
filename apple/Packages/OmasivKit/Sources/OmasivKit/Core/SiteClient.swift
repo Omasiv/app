@@ -1093,6 +1093,39 @@ public actor SiteClient {
         return added
     }
 
+    /// Puts a new picture in the place of the one at `path`, on the published site at once. It keeps the old one's name, and
+    /// is converted to its format when it has another (ADR 0229).
+    public func replaceMedia(
+        _ site: Site, path: String, data: Data, author: (name: String, email: String)
+    ) async throws {
+        try await fetch(site)
+        let (uploads, file) = try Self.uploadFile(data, name: (path as NSString).lastPathComponent)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        _ = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                MediaRef.self,
+                from: BridgeMediaReplaceFile(
+                    dir, site.branch, site.prefix, user, token, uploads.path, file.path, path, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+    }
+
+    /// Adds a copy of the picture at `path` in another format, such as ".webp", to the published site, and drafts the posts
+    /// that use it so they use the copy. The posts that had a draft already are in the result's `skipped`.
+    public func convertMedia(
+        _ site: Site, path: String, to ending: String, author: (name: String, email: String)
+    ) async throws -> MediaConvertResult {
+        try await fetch(site)
+        let result = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                MediaConvertResult.self,
+                from: BridgeMediaConvert(
+                    dir, site.branch, site.prefix, user, token, path, ending, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+        return result
+    }
+
     /// Deletes one library file from the published site. A file that posts use is refused with the code "inUse", whose
     /// `mediaInUse` names them, unless `force` is set.
     public func deleteMedia(

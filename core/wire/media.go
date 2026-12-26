@@ -89,8 +89,10 @@ type MediaAdded struct {
 	Rev   string   `json:"rev"`
 }
 
-// MediaConvertResult is a conversion: the copy that was made, and the entries whose drafts now point at it.
+// MediaConvertResult is a conversion: the copy that was made, the entries whose drafts now point at it, and the entries
+// that keep the original because they already had a draft.
 type MediaConvertResult struct {
 	Ref     MediaRef     `json:"ref"`
 	Entries []MediaUsage `json:"entries"`
+	Skipped []MediaUsage `json:"skipped"`
 }

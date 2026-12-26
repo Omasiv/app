@@ -1,10 +1,7 @@
 package media
 
 import (
-	"bytes"
 	"context"
-	"image"
-	"image/png"
 	"io/fs"
 	"strings"
 	"testing"
@@ -15,27 +12,6 @@ import (
 
 // entryWithLogo is a post whose cover and body use a PNG logo.
 const entryWithLogo = "---\ntitle: Hello\ncover: /images/logo.png\n---\nSee ![logo](/images/logo.png) and [the page](/blog/other/).\n"
-
-func TestTranscodeWritesJPEGAndPNG(t *testing.T) {
-	var b bytes.Buffer
-	if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 5, 3))); err != nil {
-		t.Fatal(err)
-	}
-	out, w, h, err := Transcode(b.Bytes(), ".jpg")
-	if err != nil || w != 5 || h != 3 || Sniff(out) != "jpeg" {
-		t.Fatalf("jpeg: sniff %q, %dx%d, err %v", Sniff(out), w, h, err)
-	}
-	out, _, _, err = Transcode(out, ".png")
-	if err != nil || Sniff(out) != "png" {
-		t.Fatalf("png: sniff %q, err %v", Sniff(out), err)
-	}
-	if _, _, _, err := Transcode([]byte("not an image"), ".jpg"); err == nil {
-		t.Fatal("text was transcoded")
-	}
-	if _, _, _, err := Transcode(b.Bytes(), ".gif"); err != ErrConvertTo {
-		t.Fatalf("to gif: err = %v, want ErrConvertTo", err)
-	}
-}
 
 func TestConvertKeepsTheOriginalAndDraftsTheEntriesThatUseIt(t *testing.T) {
 	s := baseSite(t, map[string][]byte{
@@ -96,13 +72,61 @@ func TestConvertLeavesAnEntryThatHasADraftAlone(t *testing.T) {
 	}
 }
 
-func TestConvertRefusesAnotherFormatAndTheSameOne(t *testing.T) {
-	s := baseSite(t, map[string][]byte{"static/images/logo.png": pngFile(t)})
+func TestConvertWritesEachFormatAndRefusesOthers(t *testing.T) {
+	s := baseSite(t, map[string][]byte{"static/images/logo.png": pngFile(t), "static/images/photo.jpeg": jpegOf(t, 6, 4)})
 	ctx := context.Background()
-	if _, err := Convert(ctx, Target{Site: s}, liveSnap(t, s), "static/images/logo.png", ".webp", author, time.Now()); err == nil {
-		t.Fatal("a conversion to WebP was accepted; the app cannot write WebP")
+	for _, ext := range []string{".jpg", ".webp", ".avif"} {
+		res, err := Convert(ctx, Target{Site: s}, liveSnap(t, s), "static/images/logo.png", ext, author, time.Now())
+		if err != nil {
+			t.Fatalf("to %s: %v", ext, err)
+		}
+		data, err := fs.ReadFile(liveSnap(t, s).Main, "static/images/logo"+ext)
+		if err != nil || !sameFormat("."+Sniff(data), ext) || res.Ref.Width != 3 {
+			t.Fatalf("to %s: %s, %+v, err %v", ext, Sniff(data), res.Ref, err)
+		}
 	}
-	if _, err := Convert(ctx, Target{Site: s}, liveSnap(t, s), "static/images/logo.png", ".png", author, time.Now()); err == nil {
-		t.Fatal("a conversion to the same format was accepted")
+	for p, ext := range map[string]string{"static/images/logo.png": ".gif", "static/images/photo.jpeg": ".jpg"} {
+		if _, err := Convert(ctx, Target{Site: s}, liveSnap(t, s), p, ext, author, time.Now()); err == nil {
+			t.Fatalf("%s to %s was accepted", p, ext)
+		}
+	}
+}
+
+func TestConvertFollowsEveryFormOfReference(t *testing.T) {
+	s := baseSite(t, map[string][]byte{
+		"omasiv.yml": []byte(mediaYAML +
+			"      - {name: cover, type: image}\n      - {name: photos, type: list, of: image}\n"),
+		"static/images/a (1).png": pngFile(t),
+		"content/posts/hello.md": []byte("---\ntitle: Hello\ncover: /images/a (1).png?w=9\nphotos: [/images/b.png, /images/a%20(1).png]\n---\n" +
+			"![a](</images/a (1).png>) ![b](/images/a%20%281%29.png \"T\") ![c](/images/b.png)\n"),
+	})
+	res, err := Convert(context.Background(), Target{Site: s}, liveSnap(t, s), "static/images/a (1).png", ".jpg", author, time.Now())
+	if err != nil || len(res.Entries) != 1 {
+		t.Fatalf("entries = %+v, err %v", res.Entries, err)
+	}
+	var text string
+	for _, d := range liveSnap(t, s).Drafts {
+		if d.Name == res.Entries[0].Draft {
+			b, _ := fs.ReadFile(d.FS, "content/posts/hello.md")
+			text = string(b)
+		}
+	}
+	if strings.Contains(text, "a%20(1)") {
+		t.Errorf("the list keeps the original:\n%s", text)
+	}
+	for _, want := range []string{"cover: /images/a-1.jpg?w=9", "/images/b.png", "![a](</images/a-1.jpg>)", "![b](/images/a-1.jpg \"T\")", "![c](/images/b.png)"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %s in:\n%s", want, text)
+		}
+	}
+}
+
+func TestAReferenceIsRenamedInItsPlace(t *testing.T) {
+	for ref, want := range map[string]string{
+		"logo.png": "new.webp", "./img/logo.png#x/y": "./img/new.webp#x/y", "/images/logo.png?v=a/b": "/images/new.webp?v=a/b",
+	} {
+		if got := renamed(ref, "new.webp"); got != want {
+			t.Errorf("%s = %s, want %s", ref, got, want)
+		}
 	}
 }

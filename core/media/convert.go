@@ -1,18 +1,11 @@
 package media
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"fmt"
-	"image"
-	"image/color"
-	"image/draw"
-	"image/gif"
-	"image/jpeg"
-	"image/png"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,11 +13,10 @@ import (
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/go-git/go-git/v5/plumbing"
-	"golang.org/x/image/webp"
 )
 
-// ErrConvertTo: a conversion goes to JPEG or PNG; those are the formats the app can write.
-var ErrConvertTo = errors.New("media: convert to JPEG or PNG")
+// ErrConvertTo: a conversion goes to a format the app can write.
+var ErrConvertTo = errors.New("media: convert to JPEG, PNG, WebP or AVIF")
 
 // ErrSameFormat: the file is already in that format.
 var ErrSameFormat = errors.New("media: the file is already in that format")
@@ -37,49 +29,23 @@ type ConvertResult struct {
 	Skipped []Usage `json:"skipped"`
 }
 
-// Transcode decodes an image and encodes it as JPEG or PNG. A transparent picture goes onto white for JPEG, which has no
-// transparency. Its EXIF orientation is applied, as Process does.
-func Transcode(data []byte, ext string) ([]byte, int, int, error) {
-	var img image.Image
-	var err error
-	switch Sniff(data) {
-	case "jpeg":
-		img, err = jpeg.Decode(bytes.NewReader(data))
-		if err == nil {
-			img = orient(img, jpegOrientation(data))
-		}
-	case "png":
-		img, err = png.Decode(bytes.NewReader(data))
-	case "gif":
-		img, err = gif.Decode(bytes.NewReader(data))
-	case "webp":
-		img, err = webp.Decode(bytes.NewReader(data))
-	default:
-		return nil, 0, 0, fmt.Errorf("%w: this image cannot be converted", ErrUnsupported)
-	}
-	if err != nil {
-		return nil, 0, 0, fmt.Errorf("%w: %v", ErrUnsupported, err)
-	}
-	b := img.Bounds()
-	var out bytes.Buffer
-	switch ext {
-	case ".jpg":
-		white := image.NewRGBA(b)
-		draw.Draw(white, b, image.NewUniform(color.White), image.Point{}, draw.Src)
-		draw.Draw(white, b, img, b.Min, draw.Over)
-		err = jpeg.Encode(&out, white, &jpeg.Options{Quality: 85})
-	case ".png":
-		err = png.Encode(&out, img)
-	default:
-		return nil, 0, 0, ErrConvertTo
-	}
-	if err != nil {
-		return nil, 0, 0, fmt.Errorf("media: encode: %w", err)
-	}
-	return out.Bytes(), b.Dx(), b.Dy(), nil
+// writable are the formats the app can write, by a file's extension.
+var writable = map[string]string{
+	".jpg": FormatJPEG, ".jpeg": FormatJPEG, ".png": FormatPNG, ".webp": FormatWebP, ".avif": FormatAVIF,
 }
 
-// Convert writes a copy of the repository image at p in another format (JPEG or PNG) on the publish branch. The
+// sameFormat reports whether two extensions name one format: ".jpg" and ".jpeg" do.
+func sameFormat(a, b string) bool {
+	norm := func(ext string) string {
+		if ext = strings.ToLower(ext); ext == ".jpeg" {
+			return ".jpg"
+		}
+		return ext
+	}
+	return norm(a) == norm(b)
+}
+
+// Convert writes a copy of the repository image at p in another format (JPEG, PNG, WebP or AVIF) on the publish branch. The
 // original is kept. Each entry that refers to the image gets a draft that refers to the copy instead: the entries are
 // not changed on the publish branch.
 func Convert(ctx context.Context, t Target, snap content.Snapshot, p, toExt string, author repo.Signature, now time.Time) (ConvertResult, error) {
@@ -92,10 +58,11 @@ func Convert(ctx context.Context, t Target, snap content.Snapshot, p, toExt stri
 		return ConvertResult{}, invalid(ErrNotInMedia)
 	}
 	toExt = strings.ToLower(toExt)
-	if toExt != ".jpg" && toExt != ".png" {
+	format, ok := writable[toExt]
+	if !ok {
 		return ConvertResult{}, invalid(ErrConvertTo)
 	}
-	if strings.EqualFold(path.Ext(p), toExt) {
+	if sameFormat(path.Ext(p), toExt) {
 		return ConvertResult{}, invalid(ErrSameFormat)
 	}
 	if err := snap.Ensure(p); err != nil {
@@ -105,22 +72,22 @@ func Convert(ctx context.Context, t Target, snap content.Snapshot, p, toExt stri
 	if err != nil {
 		return ConvertResult{}, invalid(ErrNotInMedia)
 	}
-	out, w, h, err := Transcode(data, toExt)
+	out, err := Apply(data, Edit{Format: format})
 	if err != nil {
 		return ConvertResult{}, invalid(err)
 	}
 	dir := path.Dir(p)
-	file := FileName(path.Base(p), toExt, func(n string) bool { return taken(snap, path.Join(dir, n)) })
+	file := FileName(path.Base(p), out.Ext, func(n string) bool { return taken(snap, path.Join(dir, n)) })
 	np := path.Join(dir, file)
 	if err := refuseLFS(snap, np); err != nil {
 		return ConvertResult{}, err
 	}
 	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev),
-		[]repo.Change{{Path: np, Content: out}}, "Convert media "+p+" to "+np, author); err != nil {
+		[]repo.Change{{Path: np, Content: out.Data}}, "Convert media "+p+" to "+np, author); err != nil {
 		return ConvertResult{}, err
 	}
 	res := ConvertResult{
-		Ref:     Ref{URL: pageURL(m, np), Path: np, Width: w, Height: h, Warnings: warnings(m)},
+		Ref:     Ref{URL: pageURL(m, np), Path: np, Width: out.Width, Height: out.Height, Warnings: warnings(m)},
 		Entries: []Usage{},
 		Skipped: []Usage{},
 	}
@@ -141,8 +108,18 @@ func Convert(ctx context.Context, t Target, snap content.Snapshot, p, toExt stri
 				continue
 			}
 			fields := cloneFields(e.Fields)
+			// The copy is beside the original, so a reference in another form, such as a relative one, changes its name only.
+			rename := func(ref string) (string, bool) {
+				if !slices.Contains(resolve(sc.Media, e.Ref.Path, ref), repoID(p)) {
+					return ref, false
+				}
+				return renamed(ref, file), true
+			}
 			changedFields := rewriteValues(fields, oldURL, newURL)
+			changedFields = renameFields(c.Fields, fields, rename) || changedFields
 			body, changedBody := rewriteBody(e.Body, oldURL, newURL)
+			body, renamedBody := renameBody(body, rename)
+			changedBody = changedBody || renamedBody
 			if !changedFields && !changedBody {
 				continue
 			}
@@ -215,4 +192,70 @@ func rewriteBody(body, old, new string) (string, bool) {
 	out := strings.ReplaceAll(body, "]("+old+")", "]("+new+")")
 	out = strings.ReplaceAll(out, "]("+old+" ", "]("+new+" ")
 	return out, out != body
+}
+
+// renamed is a reference with its file name changed. Its folders, and a query or fragment after it, stay.
+func renamed(ref, name string) string {
+	end := len(ref)
+	if i := strings.IndexAny(ref, "?#"); i >= 0 {
+		end = i
+	}
+	return ref[:strings.LastIndex(ref[:end], "/")+1] + name + ref[end:]
+}
+
+// renameFields applies rename to every image reference in the declared fields, as fieldRefs finds them.
+func renameFields(fields []schema.Field, values map[string]any, rename func(string) (string, bool)) bool {
+	changed := false
+	one := func(v any) (any, bool) {
+		if s, ok := v.(string); ok {
+			return rename(s)
+		}
+		return v, false
+	}
+	for _, f := range fields {
+		switch f.Type {
+		case schema.Image:
+			if v, ok := one(values[f.Name]); ok {
+				values[f.Name], changed = v, true
+			}
+		case schema.Object:
+			if m, ok := values[f.Name].(map[string]any); ok {
+				changed = renameFields(f.Fields, m, rename) || changed
+			}
+		case schema.List:
+			items, _ := values[f.Name].([]any)
+			for i, item := range items {
+				if f.Of == schema.Image {
+					if v, ok := one(item); ok {
+						items[i], changed = v, true
+					}
+				} else if m, ok := item.(map[string]any); ok && f.Of == schema.Object {
+					changed = renameFields(f.Fields, m, rename) || changed
+				}
+			}
+		}
+	}
+	return changed
+}
+
+// renameBody applies rename to the destination of every link and image in a Markdown body.
+func renameBody(body string, rename func(string) (string, bool)) (string, bool) {
+	var out strings.Builder
+	last := 0
+	for _, m := range markdownDest.FindAllStringSubmatchIndex(body, -1) {
+		start, end := m[2], m[3]
+		if start < 0 {
+			start, end = m[4], m[5]
+		}
+		if ref, ok := rename(body[start:end]); ok {
+			out.WriteString(body[last:start])
+			out.WriteString(ref)
+			last = end
+		}
+	}
+	if last == 0 {
+		return body, false
+	}
+	out.WriteString(body[last:])
+	return out.String(), true
 }

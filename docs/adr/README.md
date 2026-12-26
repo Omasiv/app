@@ -233,3 +233,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0226](0226-broken-rules-open-their-post.md) | A broken rule in Changes to publish opens its post | accepted | 2026-12-26 |
 | [0227](0227-choosing-a-posts-pictures.md) | A post's pictures are chosen from the site's media, for its text and its fields | accepted | 2026-12-26 |
 | [0228](0228-relation-fields-and-saved-items-in-a-post.md) | A post's fields point at posts and data records, and its text takes saved items | accepted | 2026-12-26 |
+| [0229](0229-replacing-and-converting-a-sites-pictures.md) | A site's picture can be replaced and converted from its page | accepted | 2026-12-26 |

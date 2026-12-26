@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -222,8 +223,11 @@ func TestUploadFromAStaleSnapshotIsRefused(t *testing.T) {
 	}
 }
 
-func TestReplaceKeepsTheFormatAndRefusesAChange(t *testing.T) {
-	s := baseSite(t, map[string][]byte{"static/images/a.jpg": jpegOf(t, 10, 10)})
+func TestReplaceKeepsTheNameAndTheFormat(t *testing.T) {
+	s := baseSite(t, map[string][]byte{
+		"static/images/a.jpg": jpegOf(t, 10, 10), "static/images/b.webp": []byte("old"),
+		"static/images/c.jpeg": jpegOf(t, 10, 10), "static/images/d.svg": []byte("<svg/>"),
+	})
 	ctx := context.Background()
 	ref, err := Replace(ctx, Target{Site: s}, liveSnap(t, s), "static/images/a.jpg",
 		UploadInput{Name: "new.jpg", Data: jpegOf(t, 12, 12)}, author, time.Now())
@@ -233,9 +237,23 @@ func TestReplaceKeepsTheFormatAndRefusesAChange(t *testing.T) {
 	if ref.Path != "static/images/a.jpg" || ref.Width != 12 {
 		t.Fatalf("ref = %+v", ref)
 	}
-	if _, err := Replace(ctx, Target{Site: s}, liveSnap(t, s), "static/images/a.jpg",
+	for _, p := range []string{"static/images/a.jpg", "static/images/b.webp", "static/images/c.jpeg"} {
+		if _, err := Replace(ctx, Target{Site: s}, liveSnap(t, s), p,
+			UploadInput{Name: "x.png", Data: pngFile(t)}, author, time.Now()); err != nil {
+			t.Fatalf("a PNG over %s: %v", p, err)
+		}
+		data, err := fs.ReadFile(liveSnap(t, s).Main, p)
+		if err != nil || !sameFormat("."+Sniff(data), path.Ext(p)) {
+			t.Fatalf("%s holds %s, err %v; want its own format", p, Sniff(data), err)
+		}
+	}
+	if _, err := Replace(ctx, Target{Site: s}, liveSnap(t, s), "static/images/c.jpeg",
+		UploadInput{Name: "x.jpg", Data: jpegOf(t, 4, 4)}, author, time.Now()); err != nil {
+		t.Fatalf("a JPEG over a .jpeg: %v", err)
+	}
+	if _, err := Replace(ctx, Target{Site: s}, liveSnap(t, s), "static/images/d.svg",
 		UploadInput{Name: "x.png", Data: pngFile(t)}, author, time.Now()); !errors.Is(err, ErrFormat) {
-		t.Fatalf("a PNG over a JPEG: err = %v, want ErrFormat", err)
+		t.Fatalf("a PNG over an SVG: err = %v, want ErrFormat", err)
 	}
 	if _, err := Replace(ctx, Target{Site: s}, liveSnap(t, s), "content/posts/hello.md",
 		UploadInput{Name: "a.jpg", Data: jpegOf(t, 4, 4)}, author, time.Now()); !errors.Is(err, ErrNotInMedia) {

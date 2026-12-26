@@ -388,6 +388,10 @@ struct SiteMediaFileView: View {
     @FocusState private var isEditingAlt: Bool
     @State private var asking: Question?
     @State private var copied = false
+    /// Where the picture that replaces this one comes from, and then the picture.
+    @State private var source: PictureSource?
+    @State private var replacement: PictureReplacement?
+    @State private var isConverting = false
 
     /// What is asked before the file is deleted, with the posts that use it as last read.
     private struct Question {
@@ -420,6 +424,22 @@ struct SiteMediaFileView: View {
             Button("Cancel", role: .cancel) {}
         } message: { question in
             Text(MediaShelf.deleteMessage(question.file, uses: question.uses))
+        }
+        .filePicker(source: $source, types: [.image]) { data, _ in
+            Task {
+                let new = await Task.detached { PictureReplacement(data: data) }.value
+                // The camera and the photo picker are still closing, and a sheet opened meanwhile is not shown.
+                #if os(iOS)
+                    try? await Task.sleep(for: .milliseconds(600))
+                #endif
+                replacement = new
+            }
+        }
+        .sheet(item: $replacement) { new in
+            if let file { ReplacePictureSheet(media: media, file: file, new: new) }
+        }
+        .sheet(isPresented: $isConverting) {
+            if let file { ConvertPictureSheet(media: media, file: file) }
         }
         .onChange(of: file?.alt, initial: true) { _, saved in
             guard let saved, !isEditingAlt else { return }
@@ -465,6 +485,7 @@ struct SiteMediaFileView: View {
                     asking = Question(file: file, uses: media.isUsageIncomplete && file.usage.isEmpty ? nil : file.usage)
                 }
                 .disabled(!file.onBranch || media.isDeleting)
+                if PictureChange.canReplace(file) { more(file) }
             }
             .pillStyle()
             if !file.onBranch {
@@ -472,6 +493,26 @@ struct SiteMediaFileView: View {
                     .font(.subheadline).foregroundStyle(Palette.muted)
             }
         }
+    }
+
+    private func more(_ file: MediaAsset) -> some View {
+        Menu {
+            Menu("Replace…", systemImage: "arrow.triangle.2.circlepath") {
+                ForEach(PictureSource.available) { choice in
+                    Button(choice.title, systemImage: choice.symbol) { source = choice }
+                }
+            }
+            if !PictureChange.formats(for: file).isEmpty {
+                Button("Convert…", systemImage: "photo.badge.arrow.down") { isConverting = true }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .labelStyle(.iconOnly)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("More")
+        .disabled(media.isDeleting)
     }
 
     private func altText(_ file: MediaAsset) -> some View {
