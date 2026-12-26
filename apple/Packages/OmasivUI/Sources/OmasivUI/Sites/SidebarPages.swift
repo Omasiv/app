@@ -26,7 +26,8 @@ struct SidebarPages<Site: View, Post: View>: View {
             }
             .frame(width: width, alignment: .leading)
             .offset(x: Swipe.offset(page: swipe.page, drag: swipe.drag, width: width))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            // The pages are as wide as the sidebar was last. Without a least width of its own, it could then only get wider.
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .clipped()
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
                 width = $0.width
