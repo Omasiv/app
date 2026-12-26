@@ -50,7 +50,7 @@ struct HealthReport: Equatable {
     let notes: [String]
 
     /// The core's checks (ADR 0063, 0080) in the order the page shows them. One not listed here goes under "Other".
-    private static let order = ["missingImage", "brokenLink", "validation", "seo", "largeImage", "draft"]
+    private static let order = ["missingImage", "brokenLink", "relation", "validation", "seo", "largeImage", "draft"]
 
     /// The most links one list shows, as the core caps its other checks.
     static let maxLinks = 500
@@ -123,6 +123,7 @@ struct HealthReport: Equatable {
         switch issue.check {
         case "missingImage": "Missing images"
         case "brokenLink": "Broken links"
+        case "relation": "Missing related posts"
         case "validation": issue.detail
         case "seo": "No description"
         case "largeImage": "Large images"
@@ -146,7 +147,7 @@ struct HealthReport: Equatable {
             id: id, title: issue.title.isEmpty ? file : issue.title,
             reason: titleSaysWhy || issue.detail.isEmpty ? nil : issue.detail, place: place,
             post: issue.hasRef && !issue.ref.path.isEmpty
-                ? HealthPost(path: issue.ref.path, inFields: titleSaysWhy && issue.field != "body") : nil,
+                ? HealthPost(path: issue.ref.path, inFields: (titleSaysWhy && issue.field != "body") || issue.check == "relation") : nil,
             action: action)
     }
 

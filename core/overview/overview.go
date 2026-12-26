@@ -29,6 +29,7 @@ const (
 	CheckSEO          = "seo"          // an entry whose description field is empty
 	CheckValidation   = "validation"   // an entry a field rule rejects: required, min, max, pattern or unique (ADR 0080)
 	CheckMissingImage = "missingImage" // an image an entry refers to that is not in the site (ADR 0080)
+	CheckRelation     = "relation"     // a relation field that names an entry its collection does not have (ADR 0242)
 	CheckLargeImage   = "largeImage"   // an image in a repository media folder over LargeImageBytes
 	CheckBrokenLink   = "brokenLink"   // an internal link to an entry that does not exist
 )
@@ -50,7 +51,7 @@ type Issue struct {
 	Title  string
 	Detail string
 	Draft  string // the draft's name, for draft
-	// Field is the dotted path of the field, for validation and for an image in a field ("" for the body).
+	// Field is the dotted path of the field, for validation, for relation and for an image in a field ("" for the body).
 	Field string
 	// Size is a large image's size in bytes.
 	Size int64
@@ -98,7 +99,7 @@ func Build(s *site.Site, snap content.Snapshot, now time.Time) (Overview, error)
 		return Overview{}, err
 	}
 	out.Issues = append(out.Issues, capped(oldDrafts(snap.Drafts, sch, now))...)
-	seo, validation, missing, entries, skipped, truncated, err := entryChecks(snap, sch)
+	seo, validation, missing, relations, entries, skipped, truncated, err := entryChecks(snap, sch)
 	if err != nil {
 		return Overview{}, err
 	}
@@ -107,6 +108,7 @@ func Build(s *site.Site, snap content.Snapshot, now time.Time) (Overview, error)
 	out.Issues = append(out.Issues, capped(seo)...)
 	out.Issues = append(out.Issues, capped(validation)...)
 	out.Issues = append(out.Issues, capped(missing)...)
+	out.Issues = append(out.Issues, capped(relations)...)
 
 	images, unmeasured := largeImages(snap.Main, sch.Media)
 	out.Unmeasured = unmeasured

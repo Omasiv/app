@@ -30,11 +30,12 @@ struct HealthReportTests {
     @Test func brokenThingsComeFirst() {
         let groups = report([
             issue("draft"), issue("seo", detail: "No description"), issue("validation", detail: "Draft is required"),
-            issue("missingImage"), issue("largeImage"), issue("brokenLink"),
+            issue("missingImage"), issue("largeImage"), issue("relation"), issue("brokenLink"),
         ]).groups
         #expect(
             groups.map(\.title) == [
-                "Missing images", "Broken links", "Draft is required", "No description", "Large images", "Old drafts",
+                "Missing images", "Broken links", "Missing related posts", "Draft is required", "No description",
+                "Large images", "Old drafts",
             ])
     }
 
@@ -62,7 +63,7 @@ struct HealthReportTests {
 
     @Test func aRowOpensItsPost() {
         let post = "src/content/writing/a.md"
-        for check in ["missingImage", "brokenLink", "validation", "seo", "draft"] {
+        for check in ["missingImage", "brokenLink", "relation", "validation", "seo", "draft"] {
             #expect(report([issue(check)]).groups.first?.rows.first?.post?.path == post)
         }
         // A large image, and a draft of the site's settings, are in no post.
@@ -71,7 +72,7 @@ struct HealthReportTests {
     }
 
     @Test func aProblemInAFieldOpensThePostsFields() {
-        for check in ["validation", "seo"] {
+        for check in ["validation", "seo", "relation"] {
             #expect(report([issue(check)]).groups.first?.rows.first?.post?.inFields == true)
         }
         #expect(report([issue("missingImage")]).groups.first?.rows.first?.post?.inFields == false)
@@ -91,7 +92,7 @@ struct HealthReportTests {
         #expect(report([issue(check, detail: "Why")]).groups.first?.rows.first?.reason == nil)
     }
 
-    @Test(arguments: ["missingImage", "brokenLink", "largeImage", "draft"])
+    @Test(arguments: ["missingImage", "brokenLink", "relation", "largeImage", "draft"])
     func otherRowsGiveTheirReason(check: String) {
         #expect(report([issue(check, detail: "Why")]).groups.first?.rows.first?.reason == "Why")
     }

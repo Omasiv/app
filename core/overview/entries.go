@@ -15,15 +15,30 @@ import (
 )
 
 // entryChecks reads each entry of each collection once, and reports what it finds: a missing description (seo), a value the
-// collection's rules reject (validation, ADR 0080) and an image the entry refers to that is not in the site (missingImage). It
-// counts the entries it listed, and the ones it could not open, which are skipped.
-func entryChecks(snap content.Snapshot, sch schema.Schema) (seo, validation, missing []Issue, entries, skipped int, truncated bool, err error) {
-	seo, validation, missing = []Issue{}, []Issue{}, []Issue{}
-	for _, c := range sch.Collections {
+// collection's rules reject (validation, ADR 0080) an image the entry refers to that is not in the site (missingImage),
+// and a relation to an entry that is not in its collection (relation, ADR 0242). It counts the entries it listed, and the
+// ones it could not open, which are skipped.
+func entryChecks(snap content.Snapshot, sch schema.Schema) (seo, validation, missing, relations []Issue, entries, skipped int, truncated bool, err error) {
+	seo, validation, missing, relations = []Issue{}, []Issue{}, []Issue{}, []Issue{}
+	// Every collection is listed before any entry is checked, since a relation can point at a later one.
+	lists := make([]content.List, len(sch.Collections))
+	known := map[string]map[string]bool{}
+	for i, c := range sch.Collections {
 		list, err := content.Entries(snap, c, content.MaxEntries)
 		if err != nil {
-			return nil, nil, nil, 0, 0, false, err
+			return nil, nil, nil, nil, 0, 0, false, err
 		}
+		lists[i] = list
+		// An entry missing from a list that was cut short may still exist, so such a collection is not checked against.
+		if !list.Truncated {
+			known[c.Name] = map[string]bool{}
+			for _, sum := range list.Entries {
+				known[c.Name][sum.Ref.Path] = true
+			}
+		}
+	}
+	for i, c := range sch.Collections {
+		list := lists[i]
 		truncated = truncated || list.Truncated
 		entries += len(list.Entries)
 
@@ -59,7 +74,7 @@ func entryChecks(snap content.Snapshot, sch schema.Schema) (seo, validation, mis
 
 			rules, err := validate.Entry(c.Fields, withBody(c, e), ix, e.Ref.Path)
 			if err != nil {
-				return nil, nil, nil, 0, 0, false, fmt.Errorf("overview: %s: %w", e.Ref.Path, err)
+				return nil, nil, nil, nil, 0, 0, false, fmt.Errorf("overview: %s: %w", e.Ref.Path, err)
 			}
 			for _, r := range rules {
 				validation = append(validation, Issue{
@@ -69,15 +84,19 @@ func entryChecks(snap content.Snapshot, sch schema.Schema) (seo, validation, mis
 
 			imgs, err := missingImages(snap.Main, sch, c, e)
 			if err != nil {
-				return nil, nil, nil, 0, 0, false, err
+				return nil, nil, nil, nil, 0, 0, false, err
 			}
 			for _, is := range imgs {
 				is.Ref, is.Title = ref, title
 				missing = append(missing, is)
 			}
+			for _, is := range brokenRelations(known, c, e) {
+				is.Ref, is.Title = ref, title
+				relations = append(relations, is)
+			}
 		}
 	}
-	return seo, validation, missing, entries, skipped, truncated, nil
+	return seo, validation, missing, relations, entries, skipped, truncated, nil
 }
 
 // withBody returns the entry's fields with its file body under "body" when the collection has a markdown field named
@@ -95,9 +114,10 @@ func withBody(c schema.Collection, e content.Entry) map[string]any {
 	return out
 }
 
-// imageRef is an image an entry refers to: the field it is in, "" for the body, and the reference as written.
-type imageRef struct {
-	field, src string
+// fieldRef is an image or an entry that an entry refers to: the field it is in, "" for the body, and the reference as
+// written. to is a relation's collection.
+type fieldRef struct {
+	field, src, to string
 }
 
 var (
@@ -108,14 +128,14 @@ var (
 
 // missingImages reports the images an entry refers to, in its body or in an image field, that resolve to no file in the site.
 func missingImages(site fs.FS, sch schema.Schema, c schema.Collection, e content.Entry) ([]Issue, error) {
-	var refs []imageRef
+	var refs []fieldRef
 	for _, m := range markdownImage.FindAllStringSubmatch(e.Body, -1) {
-		refs = append(refs, imageRef{src: m[1] + m[2]}) // only one of the two matches
+		refs = append(refs, fieldRef{src: m[1] + m[2]}) // only one of the two matches
 	}
 	for _, m := range htmlImage.FindAllStringSubmatch(e.Body, -1) {
-		refs = append(refs, imageRef{src: m[1]})
+		refs = append(refs, fieldRef{src: m[1]})
 	}
-	refs = imageFields(c.Fields, e.Fields, "", refs)
+	refs = fieldRefs(schema.Image, c.Fields, e.Fields, "", refs)
 
 	out := []Issue{}
 	for _, r := range refs {
@@ -130,27 +150,39 @@ func missingImages(site fs.FS, sch schema.Schema, c schema.Collection, e content
 	return out, nil
 }
 
-// imageFields adds the image values of fields (and of objects) to refs.
-func imageFields(fields []schema.Field, values map[string]any, prefix string, refs []imageRef) []imageRef {
+// brokenRelations reports the relation values of an entry that name no entry of the field's collection. known has the paths
+// of each collection that was listed in full; a relation to any other is not checked.
+func brokenRelations(known map[string]map[string]bool, c schema.Collection, e content.Entry) []Issue {
+	var out []Issue
+	for _, r := range fieldRefs(schema.Relation, c.Fields, e.Fields, "", nil) {
+		if paths, ok := known[r.to]; ok && !paths[r.src] {
+			out = append(out, Issue{Check: CheckRelation, Field: r.field, Detail: r.src + " is not in " + r.to})
+		}
+	}
+	return out
+}
+
+// fieldRefs adds the values of the fields of a type (and of lists of it, and inside objects) to refs.
+func fieldRefs(typ schema.FieldType, fields []schema.Field, values map[string]any, prefix string, refs []fieldRef) []fieldRef {
 	for _, f := range fields {
 		path := prefix + f.Name
 		v := values[f.Name]
 		switch {
-		case f.Type == schema.Image:
+		case f.Type == typ:
 			if s, ok := v.(string); ok && s != "" {
-				refs = append(refs, imageRef{field: path, src: s})
+				refs = append(refs, fieldRef{field: path, src: s, to: f.To})
 			}
-		case f.Type == schema.List && f.Of == schema.Image:
+		case f.Type == schema.List && f.Of == typ:
 			if items, ok := v.([]any); ok {
 				for _, it := range items {
 					if s, ok := it.(string); ok && s != "" {
-						refs = append(refs, imageRef{field: path, src: s})
+						refs = append(refs, fieldRef{field: path, src: s, to: f.To})
 					}
 				}
 			}
 		case f.Type == schema.Object:
 			sub, _ := v.(map[string]any)
-			refs = imageFields(f.Fields, sub, path+".", refs)
+			refs = fieldRefs(typ, f.Fields, sub, path+".", refs)
 		}
 	}
 	return refs

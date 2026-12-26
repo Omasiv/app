@@ -1,10 +1,12 @@
 package overview
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/schema"
 )
 
@@ -167,5 +169,56 @@ func TestAnImagePathInAngleBracketsKeepsItsSpaces(t *testing.T) {
 	want := []string{"/images/Two Words/gone.png", "/images/titled.png", "/images/plain.png", "/images/a<b.png"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("missing images = %q, want %q", got, want)
+	}
+}
+
+func TestOverviewReportsRelationsToEntriesThatAreGone(t *testing.T) {
+	s := open(t, seed(t, map[string][]byte{
+		"omasiv.yml": []byte(`version: 1
+collections:
+  - name: posts
+    path: content/posts
+    fields:
+      - {name: title, type: string}
+      - {name: series, type: relation, to: series}
+      - {name: related, type: list, of: relation, to: posts}
+      - name: extra
+        type: object
+        fields:
+          - {name: part, type: relation, to: series}
+  - name: series
+    path: content/series
+    fields:
+      - {name: title, type: string}
+`),
+		"content/series/go.md": []byte("---\ntitle: Go\n---\n"),
+		"content/posts/a.md":   []byte("---\ntitle: A\nseries: content/series/go.md\nrelated:\n  - content/posts/b.md\n  - content/posts/gone.md\nextra:\n  part: content/series/old.md\n---\n"),
+		"content/posts/b.md":   []byte("---\ntitle: B\nseries: content/posts/a.md\n---\n"),
+		"content/posts/c.md":   []byte("---\ntitle: C\nseries: \"\"\n---\n"),
+	}))
+	o, err := Build(s, snapOf(t, s), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, is := range byCheck(o.Issues, CheckRelation) {
+		got[is.Title+" "+is.Field] = is.Detail
+	}
+	want := map[string]string{
+		"A related":    "content/posts/gone.md is not in posts",
+		"A extra.part": "content/series/old.md is not in series",
+		// An entry of another collection is not what the field asks for.
+		"B series": "content/posts/a.md is not in series",
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("relations = %v, want %v", got, want)
+	}
+}
+
+func TestARelationToAListThatWasCutShortIsNotReported(t *testing.T) {
+	c := schema.Collection{Fields: []schema.Field{{Name: "series", Type: schema.Relation, To: "series"}}}
+	e := content.Entry{Fields: map[string]any{"series": "content/series/x.md"}}
+	if got := brokenRelations(map[string]map[string]bool{}, c, e); len(got) != 0 {
+		t.Errorf("reported %+v with no full list of the collection", got)
 	}
 }
