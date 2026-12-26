@@ -310,7 +310,7 @@ struct EntriesTable: View {
             if selection.count < shown.count {
                 Button("Select All") { selection = Set(shown.map(\.id)) }
             }
-            bulkButtons
+            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1)
             Button {
                 selection = []
             } label: {
@@ -318,22 +318,12 @@ struct EntriesTable: View {
             }
             .help("Clear Selection (Esc)")
         }
+        .labelStyle(.titleOnly)
         // One glass capsule; the buttons in it are plain, as `PillSegments`' segments are, not pills on the glass.
         .buttonStyle(InCapsuleButtonStyle())
         .padding(4)
         .modifier(GlassCapsule())
         .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
-    }
-
-    @ViewBuilder
-    private var bulkButtons: some View {
-        Button("Tag…") { bulk = .tag }
-            .disabled(!fields.contains { $0.type == "list" })
-        Button("Set Field…") { bulk = .set }
-            .disabled(BulkSheet.settable(fields).isEmpty)
-        Button("Move…") { bulk = .move }
-            .disabled(collections.count < 2)
-        Button("Delete…", role: .destructive) { bulk = .delete }
     }
 
     private var selectedRefs: [EntryRef] {
@@ -371,7 +361,7 @@ struct EntriesTable: View {
 
 /// A button inside a glass capsule: its words alone, with the soft highlight `PillSegments` gives its selected segment
 /// while it is pressed or under the pointer. A destructive one is red.
-private struct InCapsuleButtonStyle: ButtonStyle {
+struct InCapsuleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Chrome(configuration: configuration)
     }

@@ -64,6 +64,31 @@ struct EntryQueryTests {
         #expect(!EntryQuery.isSortable("tags", view: view(sort: ["title"])))
     }
 
+    @Test func thePhonesListSortsByWhatTheSettingsAllow() {
+        let newest = EntryQuery.Order(key: "date", descending: true)
+        #expect(EntryQuery.opening(view: view(), otherwise: newest) == newest)
+        #expect(EntryQuery.opening(view: view(by: "title"), otherwise: newest) == .init(key: "title", descending: false))
+        #expect(
+            EntryQuery.sortKeys(view: view(), columns: ["tags", "date"]) == ["title", "date", "state", "saved", "tags"])
+        #expect(EntryQuery.sortKeys(view: view(sort: ["tags", "title"]), columns: ["tags"]) == ["title", "tags"])
+        // The one in use turns round; another starts newest first or A to Z.
+        #expect(EntryQuery.choosing("date", from: newest) == .init(key: "date", descending: false))
+        #expect(EntryQuery.choosing("saved", from: newest) == .init(key: "saved", descending: true))
+        #expect(EntryQuery.choosing("tags", from: newest) == .init(key: "tags", descending: false))
+    }
+
+    @Test func aRowOnThePhoneHasTheColumnsValuesButNotTheDate() {
+        let post = entry("a.md", title: "A", date: "2026-01-02", fields: ["tags": ["go", "swift"], "mood": [], "pinned": ["true"]])
+        #expect(EntryQuery.line(post, columns: ["tags", "date", "mood", "pinned"]) == "go, swift · yes")
+        #expect(EntryQuery.line(post, columns: ["date"]).isEmpty)
+    }
+
+    @Test func aPostWithNoTitleSortsByTheSlugItShows() {
+        let posts = [entry("m.md", title: ""), entry("z.md", title: "Alpha"), entry("b.md", title: "Zed")]
+        let sorted = EntryQuery.apply(posts, filters: .init(), order: .init(key: "title", descending: false))
+        #expect(sorted.map(\.ref.path) == ["z.md", "m.md", "b.md"])
+    }
+
     @Test func filtersMatchTextStatesFieldsAndDates() {
         let rows = [
             entry("hello.md", title: "Hello", date: "2026-03-04", fields: ["tags": ["Go"]]),

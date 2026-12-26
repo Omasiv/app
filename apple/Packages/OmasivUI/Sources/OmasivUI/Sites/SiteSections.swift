@@ -3,7 +3,8 @@ import OmasivSync
 import SwiftUI
 
 /// One collection's posts: searched, sorted, filtered, and opened to read (ADR 0043, 0178). The Mac and the iPad show the
-/// collection as a table with the post opening over it (ADR 0181, 0182); elsewhere it is this list, and a post is pushed.
+/// collection as a table with the post opening over it (ADR 0181, 0182); elsewhere it is this list, with the same rules and
+/// bulk changes (ADR 0216), and a post is pushed.
 struct EntriesView: View {
     let model: AppModel
     let site: Site
@@ -18,8 +19,14 @@ struct EntriesView: View {
     @State private var words = ""
     /// The paths a search found in this collection; nil without a search.
     @State private var found: Set<String>?
-    @State private var sort = EntrySort.newest
-    @State private var filter = EntryFilter.all
+    @State private var info: Collection?
+    @State private var collections: [Collection] = []
+    @State private var fields: [FieldDefinition] = []
+    @State private var filters = EntryQuery.Filters()
+    @State private var order = Self.newest
+    @State private var isSelecting = false
+    @State private var selection: Set<String> = []
+    @State private var bulk: BulkKind?
     /// The open post's path, when the page above does not keep it.
     @State private var ownOpen: String?
     private var open: String? {
@@ -53,11 +60,8 @@ struct EntriesView: View {
                 .padding(.bottom, 6)
             entries
         }
-        .pageTitle(title)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) { sortMenu }
-            ToolbarItem(placement: .primaryAction) { newPost }
-        }
+        .pageTitle(pageTitle)
+        .toolbar { bar }
         .background(Palette.page.ignoresSafeArea())
         .task { await load() }
         .task(id: words) { await search() }
@@ -66,28 +70,42 @@ struct EntriesView: View {
     /// The phone's list; a post is pushed over it.
     private var alone: some View {
         entries
-        .navigationTitle(title)
+        .navigationTitle(pageTitle)
         .navigationDestination(item: Binding(get: { open }, set: { open = $0 })) {
             post($0)
         }
         .searchable(text: $words, prompt: "Search \(title)")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) { sortMenu }
-            ToolbarItem(placement: .primaryAction) { newPost }
-        }
+        .toolbar { bar }
         .task { await load() }
         .task(id: words) { await search() }
     }
 
+    /// The order without one in the collection's settings.
+    private static let newest = EntryQuery.Order(key: "date", descending: true)
+    private var view: ListView { info?.view ?? ListView(fields: [], sort: [], search: [], defaultSort: "", defaultOrder: "") }
+    private var columns: [String] { EntryQuery.columns(view: view, fields: fields) }
+    private var rows: [EntrySummary] { list?.entries ?? [] }
+    private var isFiltered: Bool { EntryFilterMenu.isFiltered(filters) }
+    /// The posts the search found, or all of them, filtered and in order.
+    private var shown: [EntrySummary] {
+        EntryQuery.apply(rows.filter { found?.contains($0.ref.path) ?? true }, filters: filters, order: order)
+    }
+    private var pageTitle: String {
+        guard isSelecting else { return title }
+        return selection.isEmpty ? "Select Posts" : "\(selection.count) Selected"
+    }
+
     private var entries: some View {
-        let shown = list.map { EntryListing.apply($0.entries, filter: filter, sort: sort, found: found) } ?? []
+        let shown = shown
+        let columns = columns
         return List {
             if let problem {
                 Section { Text(problem).foregroundStyle(Palette.red) }
             }
+            if isFiltered { filterLine }
             if let list {
                 Section {
-                    ForEach(shown, id: \.ref.path) { row(EntryRow($0)) }
+                    ForEach(shown, id: \.ref.path) { row(EntryRow($0), line: EntryQuery.line($0, columns: columns)) }
                 } footer: {
                     if list.truncated, found == nil {
                         Text("Showing the first \(list.entries.count) posts. Search finds any of them.")
@@ -106,6 +124,96 @@ struct EntriesView: View {
         .onChange(of: open) { _, now in
             if now == nil { Task { await load() } }
         }
+        .safeAreaInset(edge: .bottom) {
+            if !selection.isEmpty {
+                bulkPill.padding(.bottom, 12).transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: selection.isEmpty)
+        // Only posts in sight are changed.
+        .onChange(of: filters) { selection = [] }
+        .onChange(of: found) { selection = [] }
+        .sheet(item: $bulk) { kind in
+            BulkSheet(
+                kind: kind, refs: selectedRefs, fields: fields,
+                collections: collections.filter { $0.name != collection }
+            ) { action in
+                try await model.client.bulkEntries(
+                    site, action: action, refs: selectedRefs, author: SitePostView.author(of: site, in: model))
+            } onDone: {
+                endSelecting()
+                Task { await load() }
+            }
+        }
+    }
+
+    /// The filters in use, above the posts, with Clear.
+    private var filterLine: some View {
+        HStack(spacing: 8) {
+            Text(EntryQuery.summary(filters, fields: fields)).foregroundStyle(Palette.text)
+            Spacer(minLength: 0)
+            Button("Clear") { filters = EntryQuery.Filters() }
+                .buttonStyle(.borderless)
+                .foregroundStyle(Palette.accent)
+        }
+        .font(.footnote)
+        .listRowInsets(PaneRow.insets())
+        .listRowBackground(Color.clear)
+    }
+
+    // MARK: Selecting
+
+    /// What can be done to the selected posts, floating at the foot as on the iPad: in words where they fit, else as
+    /// symbols.
+    private var bulkPill: some View {
+        ViewThatFits(in: .horizontal) {
+            capsule.labelStyle(.titleOnly)
+            capsule.labelStyle(.iconOnly)
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private var capsule: some View {
+        HStack(spacing: 2) {
+            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1, minSize: 32)
+        }
+        .buttonStyle(InCapsuleButtonStyle())
+        .padding(4)
+        .modifier(GlassCapsule())
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+    }
+
+    private var selectedRefs: [EntryRef] { rows.filter { selection.contains($0.ref.path) }.map(\.ref) }
+
+    private func toggle(_ id: String) {
+        if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+    }
+
+    private func endSelecting() {
+        isSelecting = false
+        selection = []
+    }
+
+    // MARK: The bar
+
+    @ToolbarContentBuilder
+    private var bar: some ToolbarContent {
+        if isSelecting {
+            ToolbarItem(placement: .primaryAction) {
+                let all = Set(shown.map(\.ref.path))
+                Button(selection == all ? "Deselect All" : "Select All", systemImage: "checklist") {
+                    selection = selection == all ? [] : all
+                }
+                .help(selection == all ? "Deselect All" : "Select All")
+                .disabled(all.isEmpty)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Done", systemImage: "checkmark") { endSelecting() }.help("Done")
+            }
+        } else {
+            ToolbarItem(placement: .primaryAction) { listMenu }
+            ToolbarItem(placement: .primaryAction) { newPost }
+        }
     }
 
     /// Starts a blank post of the collection (ADR 0184, 0215).
@@ -122,9 +230,15 @@ struct EntriesView: View {
     /// In the middle of the page, as the Library's empty lists are.
     @ViewBuilder
     private var empty: some View {
-        if found != nil {
+        if isFiltered {
+            ContentUnavailableView {
+                Label("No posts match", systemImage: "line.3.horizontal.decrease")
+            } actions: {
+                Button("Clear Filters") { filters = EntryQuery.Filters() }.pillStyle()
+            }
+        } else if found != nil {
             ContentUnavailableView.search(text: words.trimmed)
-        } else if filter == .all {
+        } else {
             ContentUnavailableView {
                 Label("No posts yet", systemImage: "doc.text")
             } description: {
@@ -132,47 +246,83 @@ struct EntriesView: View {
             } actions: {
                 Button("New Post") { open = "" }.prominentPillStyle()
             }
-        } else {
-            ContentUnavailableView(
-                filter == .drafts ? "No drafts" : "No published posts", systemImage: "line.3.horizontal.decrease",
-                description: Text("Choose All in the menu to see every post."))
         }
     }
 
-    private func row(_ row: EntryRow) -> some View {
-        Button {
-            open = row.id
+    /// A post: a tap opens it, or picks it while selecting.
+    private func row(_ row: EntryRow, line: String) -> some View {
+        let isPicked = selection.contains(row.id)
+        return Button {
+            if isSelecting { toggle(row.id) } else { open = row.id }
         } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(row.title).fontWeight(.semibold).foregroundStyle(Palette.text).lineLimit(2)
-                    EntryBadge(badge: row.badge)
-                    Spacer(minLength: 0)
-                    Text(row.day).font(.footnote).foregroundStyle(Palette.muted).fixedSize()
+            HStack(spacing: 12) {
+                if isSelecting {
+                    Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isPicked ? Palette.accent : Palette.muted)
+                        .imageScale(.large)
+                        .accessibilityHidden(true)
                 }
-                if !row.edited.isEmpty {
-                    Text(row.edited).font(.footnote).foregroundStyle(Palette.muted)
-                }
+                rowText(row, line: line)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            if !isSelecting {
+                Button("Open", systemImage: "doc.text") { open = row.id }
+                Button("Select", systemImage: "checkmark.circle") {
+                    isSelecting = true
+                    selection = [row.id]
+                }
+            }
+        }
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
         .listRowInsets(PaneRow.insets())
         .listRowBackground(Color.clear)
     }
 
-    private var sortMenu: some View {
-        Menu {
-            Picker("Sort", selection: $sort) {
-                ForEach(EntrySort.allCases) { Text($0.rawValue).tag($0) }
+    private func rowText(_ row: EntryRow, line: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(row.title).fontWeight(.semibold).foregroundStyle(Palette.text).lineLimit(2)
+                EntryBadge(badge: row.badge)
+                Spacer(minLength: 0)
+                Text(row.day).font(.footnote).foregroundStyle(Palette.muted).fixedSize()
             }
-            Picker("Show", selection: $filter) {
-                ForEach(EntryFilter.allCases) { Text($0.rawValue).tag($0) }
+            if !line.isEmpty {
+                Text(line).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
             }
-        } label: {
-            Label("Sort and Filter", systemImage: "line.3.horizontal.decrease")
+            if !row.edited.isEmpty {
+                Text(row.edited).font(.footnote).foregroundStyle(Palette.muted)
+            }
         }
-        .help("Sort and Filter")
+    }
+
+    /// The list's one menu: Select Posts, the order, and the table's filters (ADR 0216).
+    private var listMenu: some View {
+        Menu {
+            Button("Select Posts", systemImage: "checkmark.circle") { isSelecting = true }
+            Menu("Sort By", systemImage: "arrow.up.arrow.down") {
+                ForEach(EntryQuery.sortKeys(view: view, columns: columns), id: \.self) { key in
+                    Toggle(isOn: Binding(get: { order.key == key }, set: { _ in order = EntryQuery.choosing(key, from: order) })) {
+                        Text(EntryQuery.heading(key, fields: fields))
+                        if order.key == key { Text(orderWords) }
+                    }
+                }
+            }
+            EntryFilterItems(filters: $filters, rows: rows, fields: fields, columns: columns)
+        } label: {
+            Label("Sort, Filter and Select", systemImage: "line.3.horizontal.decrease")
+                .symbolVariant(isFiltered ? .circle.fill : .none)
+        }
+        .help("Sort, Filter and Select")
+        .accessibilityValue(isFiltered ? EntryQuery.summary(filters, fields: fields) : "All posts")
+        .disabled(rows.isEmpty)
+    }
+
+    private var orderWords: String {
+        if ["date", "saved"].contains(order.key) { return order.descending ? "Newest First" : "Oldest First" }
+        return order.descending ? "Descending" : "Ascending"
     }
 
     private func post(_ path: String) -> some View {
@@ -185,7 +335,17 @@ struct EntriesView: View {
     private func load() async {
         problem = nil
         do {
-            list = try await model.client.entries(site, collection: collection)
+            async let entries = model.client.entries(site, collection: collection)
+            async let all = model.client.collections(site)
+            async let definitions = model.client.definitions(site)
+            let (loaded, cs, defs) = try await (entries, all, definitions)
+            let first = info == nil
+            collections = cs
+            info = cs.first { $0.name == collection }
+            fields = defs.first { $0.name == collection }?.fields ?? []
+            if first { order = EntryQuery.opening(view: view, otherwise: Self.newest) }
+            list = loaded
+            selection = selection.intersection(loaded.entries.map(\.ref.path))
         } catch {
             problem = AppModel.describe(error)
         }

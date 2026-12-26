@@ -30,21 +30,6 @@ struct EntryRowTests {
         #expect(EntryRow(entry("p/d.md", draft: true, pending: "delete"), now: now).badge == .deleting)
         #expect(EntryRow(entry("p/e.md", date: "2024-01-02"), now: now, locale: en, timeZone: utc).day == "2 Jan 2024")
     }
-
-    @Test func theListIsFilteredAndSorted() {
-        let all = [
-            entry("a", title: "Beta", date: "2026-01-02", edited: "2026-06-01T00:00:00Z"),
-            entry("b", title: "alpha", date: "2026-05-01", edited: "2026-02-01T00:00:00Z", draft: true),
-            entry("c", title: "Gamma", only: true),
-        ]
-        let paths = { (list: [EntrySummary]) in list.map(\.ref.path) }
-        #expect(paths(EntryListing.apply(all, filter: .all, sort: .newest)) == ["b", "a", "c"])
-        #expect(paths(EntryListing.apply(all, filter: .all, sort: .edited)) == ["a", "b", "c"])
-        #expect(paths(EntryListing.apply(all, filter: .all, sort: .title)) == ["b", "a", "c"])
-        #expect(paths(EntryListing.apply(all, filter: .drafts, sort: .newest)) == ["b", "c"])
-        #expect(paths(EntryListing.apply(all, filter: .published, sort: .newest)) == ["b", "a"])
-        #expect(paths(EntryListing.apply(all, filter: .all, sort: .newest, found: ["a", "c"])) == ["a", "c"])
-    }
 }
 
 @Suite("A post's title")

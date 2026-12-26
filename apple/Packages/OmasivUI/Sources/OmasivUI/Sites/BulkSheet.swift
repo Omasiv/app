@@ -7,6 +7,31 @@ enum BulkKind: String, Identifiable {
     var id: Self { self }
 }
 
+/// The bulk changes as buttons, for the capsule at the foot of the table or the list.
+struct BulkButtons: View {
+    @Binding var bulk: BulkKind?
+    let fields: [FieldDefinition]
+    /// There is another collection to move to.
+    let canMove: Bool
+    /// The smallest a button's label may be, for touch.
+    var minSize: CGFloat?
+
+    var body: some View {
+        button("Tag…", "tag", .tag).disabled(!fields.contains { $0.type == "list" })
+        button("Set Field…", "slider.horizontal.3", .set).disabled(BulkSheet.settable(fields).isEmpty)
+        button("Move…", "folder", .move).disabled(!canMove)
+        button("Delete…", "trash", .delete)
+    }
+
+    private func button(_ title: String, _ symbol: String, _ kind: BulkKind) -> some View {
+        Button(role: kind == .delete ? .destructive : nil) {
+            bulk = kind
+        } label: {
+            Label(title, systemImage: symbol).frame(minWidth: minSize, minHeight: minSize)
+        }
+    }
+}
+
 /// The dialog for one change to many posts, as Pressroom's bulk flow had it: what to change, then what happened to
 /// each post. The core does the work, each post in its own draft.
 struct BulkSheet: View {
@@ -60,16 +85,18 @@ struct BulkSheet: View {
 
     var body: some View {
         Form {
-            if let outcomes {
-                results(outcomes)
-            } else {
-                form
+            Group {
+                if let outcomes {
+                    results(outcomes)
+                } else {
+                    form
+                }
+                if let problem {
+                    Section { Text(problem).foregroundStyle(Palette.red) }
+                }
             }
-            if let problem {
-                Section { Text(problem).foregroundStyle(Palette.red) }
-            }
+            .listRowBackground(Palette.sunk)
         }
-        .listRowBackground(Palette.sunk)
         .settingsForm()
         .disabled(busy)
         .formSheet(

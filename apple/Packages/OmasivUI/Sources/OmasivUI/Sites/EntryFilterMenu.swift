@@ -12,6 +12,33 @@ struct EntryFilterMenu: View {
 
     var body: some View {
         Menu {
+            EntryFilterItems(filters: $filters, rows: rows, fields: fields, columns: columns)
+        } label: {
+            Label("Filter", systemImage: "line.3.horizontal.decrease")
+                .labelStyle(.iconOnly)
+                .symbolVariant(isFiltered ? .circle.fill : .none)
+        }
+        .menuIndicator(.hidden)
+        .help("Filter the posts")
+        .accessibilityLabel("Filter")
+        .accessibilityValue(isFiltered ? EntryQuery.summary(filters, fields: fields) : "All posts")
+    }
+
+    /// A filter set from the menu; the search text does not count.
+    private var isFiltered: Bool { Self.isFiltered(filters) }
+
+    static func isFiltered(_ f: EntryQuery.Filters) -> Bool { !f.states.isEmpty || !f.fields.isEmpty || f.within != nil }
+}
+
+/// The filters in the menu, also in the phone's one menu (ADR 0216).
+struct EntryFilterItems: View {
+    @Binding var filters: EntryQuery.Filters
+    let rows: [EntrySummary]
+    let fields: [FieldDefinition]
+    let columns: [String]
+
+    var body: some View {
+        Group {
             Section("State") {
                 ForEach(EntryQuery.State.allCases) { state in
                     Toggle(state.rawValue, isOn: member(state))
@@ -40,21 +67,8 @@ struct EntryFilterMenu: View {
                 Divider()
                 Button("Clear Filters") { filters = EntryQuery.Filters(text: filters.text) }
             }
-        } label: {
-            Label("Filter", systemImage: "line.3.horizontal.decrease")
-                .labelStyle(.iconOnly)
-                .symbolVariant(isFiltered ? .circle.fill : .none)
         }
-        .menuIndicator(.hidden)
-        .help("Filter the posts")
-        .accessibilityLabel("Filter")
-        .accessibilityValue(isFiltered ? EntryQuery.summary(filters, fields: fields) : "All posts")
     }
-
-    /// A filter set from the menu; the search text does not count.
-    private var isFiltered: Bool { Self.isFiltered(filters) }
-
-    static func isFiltered(_ f: EntryQuery.Filters) -> Bool { !f.states.isEmpty || !f.fields.isEmpty || f.within != nil }
 
     private func member(_ state: EntryQuery.State) -> Binding<Bool> {
         Binding(

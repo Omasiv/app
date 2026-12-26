@@ -1,8 +1,8 @@
 import Foundation
 import OmasivKit
 
-/// The table's rules on the Mac and the iPad: its columns, filters and order, as Pressroom's `content/list/query.ts` had
-/// them (ADR 0182).
+/// A collection's rules, for the table on the Mac and the iPad and the list on the phone: its columns, filters and order,
+/// as Pressroom's `content/list/query.ts` had them (ADR 0182, 0216).
 enum EntryQuery {
     /// Where a post is: only in a draft so far, published with a draft, or published.
     enum State: String, CaseIterable, Identifiable, Comparable {
@@ -105,10 +105,26 @@ enum EntryQuery {
         view.sort.isEmpty || view.sort.contains(key)
     }
 
-    /// The order a list opens in: the view's default, else the title, A to Z.
-    static func opening(view: ListView) -> Order {
-        view.defaultSort.isEmpty
-            ? Order(key: "title", descending: false) : Order(key: view.defaultSort, descending: view.defaultOrder == "desc")
+    /// The order a list opens in: the view's default, else the title, A to Z, or the order the caller gives.
+    static func opening(view: ListView, otherwise: Order = Order(key: "title", descending: false)) -> Order {
+        view.defaultSort.isEmpty ? otherwise : Order(key: view.defaultSort, descending: view.defaultOrder == "desc")
+    }
+
+    /// What the phone's menu sorts by: the table's columns that may be sorted.
+    static func sortKeys(view: ListView, columns: [String]) -> [String] {
+        let fixed = ["title", "date", "state", "saved"]
+        return (fixed + columns.filter { !fixed.contains($0) }).filter { isSortable($0, view: view) }
+    }
+
+    /// The order after a key is chosen in the menu: the one in use turns round, another starts in its natural order.
+    static func choosing(_ key: String, from order: Order) -> Order {
+        order.key == key
+            ? Order(key: key, descending: !order.descending) : EntryColumn.order(EntryColumn(key: key), startingNew: true)
+    }
+
+    /// The columns' values as one line under a title in the phone's list; its date is elsewhere in the row.
+    static func line(_ e: EntrySummary, columns: [String]) -> String {
+        columns.filter { $0 != "date" }.map { cell(e, $0) }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// The values a field takes across the rows, most used first, then A to Z.
@@ -144,7 +160,8 @@ enum EntryQuery {
             }
             return true
         }
-        let title = { (e: EntrySummary) in e.title.lowercased() }
+        // What the row shows: a post with no title shows its slug.
+        let title = { (e: EntrySummary) in (e.title.trimmed.isEmpty ? e.slug : e.title.trimmed).lowercased() }
         let byDate = { (a: EntrySummary, b: EntrySummary) -> Bool in
             if a.date == b.date { return title(a) < title(b) }
             if a.date.isEmpty { return false }
