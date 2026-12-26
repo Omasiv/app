@@ -30,6 +30,12 @@ enum LayoutInset {
         if case .centred = shape { return 24 }
         return 0
     }
+
+    /// Beside a panel the system gives a form no side margin, so a full-width column's cards would touch the line between
+    /// them. This lines them up with the site's tabs. Nil keeps the system's margin.
+    static func scrollContent(for shape: LayoutShape, isBesidePanel: Bool) -> CGFloat? {
+        isBesidePanel && shape == .single ? 16 : nil
+    }
 }
 
 private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModifier {
@@ -37,6 +43,7 @@ private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModi
     let registry: LayoutRegistry<Screen>
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.inSplitColumn) private var inSplitColumn
+    @Environment(\.isBesidePanel) private var isBesidePanel
     @State private var isLandscape = false
 
     @ViewBuilder
@@ -48,7 +55,10 @@ private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModi
         } else {
             let shape = registry.shape(for: screen, target: layoutTarget, isLandscape: isLandscape) ?? .single
             AdaptiveScreen(shape: shape) {
-                content.padding(.horizontal, LayoutInset.horizontal(for: shape))
+                content
+                    .contentMargins(
+                        .horizontal, LayoutInset.scrollContent(for: shape, isBesidePanel: isBesidePanel), for: .scrollContent)
+                    .padding(.horizontal, LayoutInset.horizontal(for: shape))
             }
             .background(Palette.page.ignoresSafeArea())
             .background {
