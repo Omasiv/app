@@ -40,9 +40,11 @@ extension AppModel {
         resolve: [String: VersionChoice] = [:]
     ) async throws {
         let signIn = await blueskySignIn()
-        let out = try await client.publishPost(
-            site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""), author: author,
-            resolve: resolve)
+        let out = try await holdingPosts(of: site) {
+            try await self.client.publishPost(
+                site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""),
+                author: author, resolve: resolve)
+        }
         guard let records = out.records else { return }
         if let account = signIn?.account {
             await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
@@ -57,14 +59,38 @@ extension AppModel {
     /// publishPost does.
     func publishBatch(_ site: Site, drafts: [Draft], author: (name: String, email: String)) async throws {
         let signIn = await blueskySignIn()
-        let out = try await client.publishBatch(
-            site, drafts: drafts.map { ($0.name, $0.tip) }, session: signIn?.session ?? ("", ""), author: author)
+        let out = try await holdingPosts(of: site) {
+            try await self.client.publishBatch(
+                site, drafts: drafts.map { ($0.name, $0.tip) }, session: signIn?.session ?? ("", ""), author: author)
+        }
         guard let records = out.records else { return }
         if let account = signIn?.account {
             await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
         }
         for o in records.outcomes {
             recordsWaiting[Self.recordKey(site, o.path)] = Self.recordWaiting(o)
+        }
+    }
+
+    /// Publishes with the site's open posts held: what is typed in them meanwhile is saved after it, on the version the
+    /// site then has (ADR 0221).
+    func holdingPosts<T>(of site: Site, _ publish: @MainActor () async throws -> T) async throws -> T {
+        // Held here too, so a post closed meanwhile still saves.
+        let posts = openPosts.filter { $0.siteID == site.id }.compactMap(\.draft)
+        for post in posts { await post.hold() }
+        do {
+            let out = try await publish()
+            for post in posts {
+                post.resume(on: post.isNew ? nil : try? await client.entry(site, path: post.path))
+                await post.settle()
+            }
+            return out
+        } catch {
+            for post in posts {
+                post.resume(on: nil)
+                await post.settle()
+            }
+            throw error
         }
     }
 

@@ -168,3 +168,22 @@ func TestAChoiceWithoutItsTokenIsInvalid(t *testing.T) {
 		}
 	}
 }
+
+// What is typed during a publish is saved on the version it published (ADR 0221): the text reads back as it was saved,
+// and a save on its base is a new draft that publishes without a conflict.
+func TestAPostIsEditedOnFromItsPublishedVersion(t *testing.T) {
+	srv := testgit.New(t)
+	url := readSite(t, srv, readFiles())
+	dir := cloneFor(t, url)
+	for _, body := range []string{"No newline at the end", "\nOne before, two after\n\n"} {
+		d := editHello(t, dir, body)
+		if r := Publish(dir, "main", "omasiv", "", "", "", "", d.Draft, "", d.Rev, "", writeName, writeEmail); r.Code != "" {
+			t.Fatalf("publish: %s %s", r.Code, r.Message)
+		}
+		var e wire.Entry
+		mustValue(t, Entry(dir, "main", "omasiv", "", "", "posts", helloPath), &e)
+		if e.Body != body || e.Source != "main" {
+			t.Fatalf("after the publish: %q (%s), want %q", e.Body, e.Source, body)
+		}
+	}
+}

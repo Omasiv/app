@@ -98,10 +98,9 @@ type onEvent func(repo.Event)
 
 func (f onEvent) OnEvent(e repo.Event) { f(e) }
 
-// A save made while the drafts are being pushed is kept for the next sync (ADR 0220).
-func TestASaveDuringASyncIsKept(t *testing.T) {
-	srv := testgit.New(t)
-	url := seedSite(t, srv)
+// typing returns a device where text is saved to the draft as its first push starts.
+func typing(t *testing.T, url, text string) *Site {
+	t.Helper()
 	var s *Site
 	typed := false
 	r, err := repo.Clone(context.Background(), url, filepath.Join(t.TempDir(), "clone.git"), repo.Options{
@@ -110,7 +109,7 @@ func TestASaveDuringASyncIsKept(t *testing.T) {
 				return
 			}
 			typed = true
-			if _, err := s.Save(draft, []repo.Change{put("posts/hello.md", "two")}, who); err != nil {
+			if _, err := s.Save(draft, []repo.Change{put("posts/hello.md", text)}, who); err != nil {
 				t.Errorf("save during the push: %v", err)
 			}
 		})})
@@ -120,6 +119,45 @@ func TestASaveDuringASyncIsKept(t *testing.T) {
 	if s, err = New(r, cfg); err != nil {
 		t.Fatal(err)
 	}
+	return s
+}
+
+// A save made while a draft is being published stays (ADR 0221).
+func TestASaveDuringAPublishIsKept(t *testing.T) {
+	for name, publish := range map[string]func(*Site) error{
+		"one": func(s *Site) error {
+			_, err := s.Publish(context.Background(), draft, PublishOptions{Author: who})
+			return err
+		},
+		"batch": func(s *Site) error {
+			_, err := s.PublishBatch(context.Background(), []string{draft}, []PublishOptions{{Author: who}})
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := testgit.New(t)
+			s := typing(t, seedSite(t, srv), "two")
+			if _, err := s.Save(draft, []repo.Change{put("posts/hello.md", "one")}, who); err != nil {
+				t.Fatal(err)
+			}
+			if err := publish(s); err != nil {
+				t.Fatal(err)
+			}
+			if got := originShow(t, srv, "posts/hello.md"); got != "one" {
+				t.Fatalf("published = %q", got)
+			}
+			if got, err := s.ReadDraft(context.Background(), draft, "posts/hello.md"); err != nil || string(got) != "two" {
+				t.Fatalf("draft = %q, %v", got, err)
+			}
+		})
+	}
+}
+
+// A save made while the drafts are being pushed is kept for the next sync (ADR 0220).
+func TestASaveDuringASyncIsKept(t *testing.T) {
+	srv := testgit.New(t)
+	url := seedSite(t, srv)
+	s := typing(t, url, "two")
 	if _, err := s.Save(draft, []repo.Change{put("posts/hello.md", "one")}, who); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +171,7 @@ func TestASaveDuringASyncIsKept(t *testing.T) {
 		}
 	}
 	sync("one")
-	if got, err := s.ReadDraft(context.Background(), draft, "posts/hello.md"); err != nil || string(got) != "two" || !typed {
+	if got, err := s.ReadDraft(context.Background(), draft, "posts/hello.md"); err != nil || string(got) != "two" {
 		t.Fatalf("draft = %q, %v", got, err)
 	}
 	sync("two")

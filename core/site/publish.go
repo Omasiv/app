@@ -85,22 +85,22 @@ func (c *Conflict) Error() string {
 // the publish branch since the draft's base is a conflict (ADR 0006), and Publish returns a
 // *Conflict unless opts.Resolve gives a side for it. Paths that did not change upstream are
 // applied as the draft has them. A publish that loses a race with another publish is retried
-// against the new tip.
+// against the new tip. A draft saved again during the push keeps its local branch (ADR 0221).
 func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (plumbing.Hash, error) {
 	if err := checkName(name); err != nil {
 		return plumbing.ZeroHash, err
 	}
-	var published plumbing.Hash
+	var published, sent plumbing.Hash
 	build := func(tips map[string]plumbing.Hash) ([]repo.Update, error) {
 		host, ok := tips[s.publishRef()]
 		if !ok {
 			return nil, ErrNoPublishBranch
 		}
-		c, del, err := s.squash(ctx, name, tips, host, opts)
+		c, tip, del, err := s.squash(ctx, name, tips, host, opts)
 		if err != nil {
 			return nil, err
 		}
-		published = c
+		published, sent = c, tip
 		updates := []repo.Update{{Ref: s.publishRef(), Old: host, New: c}}
 		if del != nil {
 			updates = append(updates, *del)
@@ -111,31 +111,31 @@ func (s *Site) Publish(ctx context.Context, name string, opts PublishOptions) (p
 	if err := s.r.PushWithRetry(ctx, build); err != nil {
 		return plumbing.ZeroHash, err
 	}
-	if err := s.dropLocal(name); err != nil {
+	if err := s.r.DeleteRefAt(s.draftRef(name), sent); err != nil {
 		return published, err
 	}
 	return published, nil
 }
 
-// squash commits draft name's changes on parent, as Publish would, and returns the commit with the update that deletes
+// squash commits draft name's changes on parent, as Publish would, and returns the commit, the draft's tip that it holds, and the update that deletes
 // the draft's branch on origin (nil when it has none there). A path that changed between the draft's base and parent
 // is a conflict unless opts.Resolve gives a side.
-func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing.Hash, parent plumbing.Hash, opts PublishOptions) (plumbing.Hash, *repo.Update, error) {
+func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing.Hash, parent plumbing.Hash, opts PublishOptions) (commit, tip plumbing.Hash, del *repo.Update, err error) {
 	host := parent
 	tip, remote, err := s.draftTipsFor(name, tips)
 	if err != nil {
-		return plumbing.ZeroHash, nil, err
+		return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 	}
 	if !opts.ExpectTip.IsZero() && tip != opts.ExpectTip {
-		return plumbing.ZeroHash, nil, ErrDraftMoved
+		return plumbing.ZeroHash, plumbing.ZeroHash, nil, ErrDraftMoved
 	}
 	msg, err := s.r.Message(tip.String())
 	if err != nil {
-		return plumbing.ZeroHash, nil, err
+		return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 	}
 	meta, err := parseDraftMessage(msg)
 	if err != nil {
-		return plumbing.ZeroHash, nil, err
+		return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 	}
 
 	touched := map[string]bool{}
@@ -144,7 +144,7 @@ func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing
 	}
 	for p := range opts.Override {
 		if !touched[p] {
-			return plumbing.ZeroHash, nil, fmt.Errorf("site: override for %s, which the draft does not change", p)
+			return plumbing.ZeroHash, plumbing.ZeroHash, nil, fmt.Errorf("site: override for %s, which the draft does not change", p)
 		}
 	}
 	var changes []repo.Change
@@ -152,17 +152,17 @@ func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing
 	for _, p := range meta.Touched {
 		changed, err := s.changedUpstream(meta.Base, host, p)
 		if err != nil {
-			return plumbing.ZeroHash, nil, err
+			return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 		}
 		if changed {
 			side, ok, err := s.chosen(opts.Resolve, tip, host, p)
 			if err != nil {
-				return plumbing.ZeroHash, nil, err
+				return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 			}
 			if !ok {
 				pc, err := s.conflictFor(ctx, tip, host, p)
 				if err != nil {
-					return plumbing.ZeroHash, nil, err
+					return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 				}
 				conflicts = append(conflicts, pc)
 				continue
@@ -170,7 +170,7 @@ func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing
 			if side == Theirs {
 				if _, linked := opts.Override[p]; linked {
 					// The override is what makes the record's link true on the publish branch.
-					return plumbing.ZeroHash, nil, fmt.Errorf("site: %s has a planned link that must go in; choose the draft's version", p)
+					return plumbing.ZeroHash, plumbing.ZeroHash, nil, fmt.Errorf("site: %s has a planned link that must go in; choose the draft's version", p)
 				}
 				continue // keep the publish branch's version of the path
 			}
@@ -181,7 +181,7 @@ func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing
 		}
 		ch, ok, err := s.draftChange(ctx, tip, host, p)
 		if err != nil {
-			return plumbing.ZeroHash, nil, err
+			return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 		}
 		if ok {
 			changes = append(changes, ch)
@@ -189,7 +189,7 @@ func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing
 	}
 	if len(conflicts) > 0 {
 		sort.Slice(conflicts, func(i, j int) bool { return conflicts[i].Path < conflicts[j].Path })
-		return plumbing.ZeroHash, nil, &Conflict{Draft: name, Paths: conflicts}
+		return plumbing.ZeroHash, plumbing.ZeroHash, nil, &Conflict{Draft: name, Paths: conflicts}
 	}
 	for _, ex := range opts.Extra {
 		changes = withChange(changes, ex)
@@ -201,21 +201,12 @@ func (s *Site) squash(ctx context.Context, name string, tips map[string]plumbing
 	}
 	c, err := s.r.Commit(host, changes, message, opts.Author)
 	if err != nil {
-		return plumbing.ZeroHash, nil, err
+		return plumbing.ZeroHash, plumbing.ZeroHash, nil, err
 	}
 	if remote == plumbing.ZeroHash {
-		return c, nil, nil
+		return c, tip, nil, nil
 	}
-	return c, &repo.Update{Ref: s.draftRef(name), Old: remote}, nil
-}
-
-// dropLocal deletes draft name's local branch, once it is published.
-func (s *Site) dropLocal(name string) error {
-	_, hasLocal, err := s.localTip(name)
-	if err != nil || !hasLocal {
-		return err
-	}
-	return s.r.DeleteRef(s.draftRef(name))
+	return c, tip, &repo.Update{Ref: s.draftRef(name), Old: remote}, nil
 }
 
 // PublishBatch publishes several drafts in one push (ADR 0212): one squash commit per draft, in the order given, each
@@ -236,21 +227,21 @@ func (s *Site) PublishBatch(ctx context.Context, names []string, opts []PublishO
 		}
 		seen[n] = true
 	}
-	var published []plumbing.Hash
+	var published, sent []plumbing.Hash
 	build := func(tips map[string]plumbing.Hash) ([]repo.Update, error) {
 		host, ok := tips[s.publishRef()]
 		if !ok {
 			return nil, ErrNoPublishBranch
 		}
-		published = published[:0]
+		published, sent = published[:0], sent[:0]
 		head := host
 		var deletes []repo.Update
 		for i, n := range names {
-			c, del, err := s.squash(ctx, n, tips, head, opts[i])
+			c, tip, del, err := s.squash(ctx, n, tips, head, opts[i])
 			if err != nil {
 				return nil, err
 			}
-			published = append(published, c)
+			published, sent = append(published, c), append(sent, tip)
 			head = c
 			if del != nil {
 				deletes = append(deletes, *del)
@@ -261,8 +252,8 @@ func (s *Site) PublishBatch(ctx context.Context, names []string, opts []PublishO
 	if err := s.r.PushWithRetry(ctx, build); err != nil {
 		return nil, err
 	}
-	for _, n := range names {
-		if err := s.dropLocal(n); err != nil {
+	for i, n := range names {
+		if err := s.r.DeleteRefAt(s.draftRef(n), sent[i]); err != nil {
 			return published, err
 		}
 	}

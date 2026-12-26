@@ -72,6 +72,50 @@ struct PostDraftTests {
         #expect(calls.all.last?.0 == "pic1")
     }
 
+    private func published(_ body: String) -> Entry {
+        Entry(
+            ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", fieldsJSON: #"{"title":"Owning"}"#,
+            keys: ["title"], body: body, format: "md", source: "published", base: "main2", readOnly: false,
+            readOnlyReason: "", pending: "")
+    }
+
+    @Test func typingDuringAPublishIsSavedOnThePublishedVersion() async {
+        let calls = Calls()
+        let post = draft(calls)
+        post.text = "One."
+        await post.hold()
+        #expect(calls.all.map(\.body) == ["One."])
+        post.text = "One. Two."
+        await post.flush()
+        #expect(calls.all.count == 1 && post.hasUnsaved)
+
+        post.resume(on: published("One."))
+        await post.settle()
+        #expect(calls.all.count == 2 && calls.all[1].base == "main2" && calls.all[1].body == "One. Two.")
+        #expect(!post.hasUnsaved && post.state == .saved)
+    }
+
+    @Test func aFailedPublishGoesOnWithTheDraft() async {
+        let calls = Calls()
+        let post = draft(calls)
+        post.text = "One."
+        await post.hold()
+        post.text = "One. Two."
+        post.resume(on: nil)
+        await post.settle()
+        #expect(calls.all.last?.base == "b1" && calls.all.last?.body == "One. Two.")
+    }
+
+    @Test func nothingTypedDuringAPublishSavesNothing() async {
+        let calls = Calls()
+        let post = draft(calls)
+        await post.hold()
+        // The version chosen was the site's, so the old text here is not a change to it.
+        post.resume(on: published("Theirs."))
+        await post.settle()
+        #expect(calls.all.isEmpty && post.state == .saved)
+    }
+
     @Test func aPictureNeedsAMadePost() async {
         let blank = Entry(
             ref: EntryRef(collection: "posts", path: ""), slug: "", fieldsJSON: "{}", keys: [], body: "", format: "md",

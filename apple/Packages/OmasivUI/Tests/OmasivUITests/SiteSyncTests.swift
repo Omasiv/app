@@ -93,27 +93,64 @@ struct SiteSyncTests {
         #expect(ChangesToPublishSheet.versions(OmasivError(code: "auth", message: ""), in: [a]) == nil)
     }
 
-    @Test func aSyncSavesTheOpenPostFirstAndKeepsWhatWentWrong() async throws {
-        let model = AppModel(
+    private func model() -> AppModel {
+        AppModel(
             dataDir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
             credentials: MemoryCredentialStore(), signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
             cloud: MemoryStateBacking(), namespace: "test")
-        let site = Site(id: UUID(), name: "blog", url: "https://github.com/a/blog.git")
-        var saved: [String?] = []
+    }
+
+    private func post(_ onSave: @escaping @Sendable (String?) -> Void) -> PostDraft {
         let entry = Entry(
             ref: EntryRef(collection: "posts", path: "a.md"), slug: "a", fieldsJSON: "{}", keys: [], body: "old",
             format: "yaml-frontmatter", source: "draft", base: "1", readOnly: false, readOnlyReason: "", pending: "")
-        let post = PostDraft(entry: entry, fields: []) { _, _, _, _, body in
-            saved.append(body)
+        return PostDraft(entry: entry, fields: []) { _, _, _, _, body in
+            onSave(body)
             return Saved(draft: "posts/a", rev: "2", changed: true, path: "")
         }
+    }
+
+    private final class Bodies: @unchecked Sendable { var all: [String?] = [] }
+
+    @Test func aPublishHoldsTheOpenPostsOfItsSite() async throws {
+        let model = model()
+        let site = Site(id: UUID(), name: "blog", url: "https://github.com/a/blog.git")
+        let other = Site(id: UUID(), name: "notes", url: "https://github.com/a/notes.git")
+        let (mine, theirs) = (Bodies(), Bodies())
+        let (open, elsewhere) = (post { mine.all.append($0) }, post { theirs.all.append($0) })
+        model.postOpened(open, of: site)
+        model.postOpened(elsewhere, of: other)
+
+        try await model.holdingPosts(of: site) {
+            open.text = "typed"
+            elsewhere.text = "typed"
+            await open.flush()
+            await elsewhere.flush()
+            #expect(mine.all.isEmpty && theirs.all == ["typed"])
+        }
+        #expect(mine.all == ["typed"])
+
+        await #expect(throws: OmasivError.self) {
+            try await model.holdingPosts(of: site) {
+                open.text = "typed more"
+                throw OmasivError(code: "auth", message: "")
+            }
+        }
+        #expect(mine.all == ["typed", "typed more"])
+    }
+
+    @Test func aSyncSavesTheOpenPostFirstAndKeepsWhatWentWrong() async throws {
+        let model = model()
+        let site = Site(id: UUID(), name: "blog", url: "https://github.com/a/blog.git")
+        let saved = Bodies()
+        let post = post { saved.all.append($0) }
         model.postOpened(post, of: site)
         post.text = "typed"
 
         // There is no clone and no sign-in, so the sync itself fails.
         await model.syncSite(site)
 
-        #expect(saved == ["typed"])
+        #expect(saved.all == ["typed"])
         #expect(post.state == .saved && post.base == "2")
         let state = try #require(model.siteSyncs[site.id])
         #expect(state.problem != nil && !state.isWorking && !state.justSynced && state.syncedAt == nil)

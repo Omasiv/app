@@ -190,9 +190,33 @@ final class PostDraft {
 
     /// Saves what is waiting now, after a save already running: when it returns, everything typed so far is in the draft.
     func settle() async {
-        pending?.cancel()
-        while isSaving { try? await Task.sleep(for: .milliseconds(40)) }
-        await saveNow()
+        // Typing goes on while a save runs, so it takes a few; more than that waits for the next save.
+        for _ in 0..<5 {
+            pending?.cancel()
+            while isSaving || isHeld { try? await Task.sleep(for: .milliseconds(40)) }
+            await saveNow()
+            // Typed while that save ran. A new post with no title yet, or a refused one, has nowhere to go.
+            guard hasUnsaved, !isNew else { return }
+            if case .refused = state { return }
+        }
+    }
+
+    /// Something typed is not in the draft yet.
+    var hasUnsaved: Bool { text != savedBody || title != savedTitle || !changed.isEmpty || !removed.isEmpty }
+
+    /// Saves what is typed so far, then keeps the rest back until `resume`, as while the post is published (ADR 0221).
+    func hold() async {
+        await settle()
+        isHeld = true
+    }
+
+    /// Goes on saving. After a publish, `published` is the post as it is on the site now: what was typed since is saved
+    /// on that version.
+    func resume(on published: Entry?) {
+        isHeld = false
+        // Another version was published, so the text here is not a change to it; the page is read again.
+        if let published, published.body == savedBody { base = published.base }
+        if hasUnsaved { schedule() }
     }
 
     /// Saves a moment after the last change. A refused draft saves nothing more.
@@ -208,13 +232,14 @@ final class PostDraft {
     }
 
     private var isSaving = false
+    private var isHeld = false
 
     /// Runs a write that goes in the post's draft beside its own saves, such as adding a picture (ADR 0189): after what
     /// is waiting has been saved, with the post's path and base, taking the new base it returns. A post not yet made has
     /// no draft to write to.
     func write(_ run: (_ path: String, _ base: String) async throws -> String) async throws {
         pending?.cancel()
-        while isSaving { try await Task.sleep(for: .milliseconds(40)) }
+        while isSaving || isHeld { try await Task.sleep(for: .milliseconds(40)) }
         await saveNow()
         if case .refused(let why) = state { throw OmasivError(code: "invalid", message: why) }
         guard !isNew, !path.isEmpty else {
@@ -234,6 +259,7 @@ final class PostDraft {
     /// Sends what changed since the last save. Changes made while it runs wait for the next one.
     private func saveNow() async {
         if case .refused = state { return }
+        if isHeld { return }
         if isSaving { return schedule() }
         if isNew { return await createNow() }
         var fields = changed

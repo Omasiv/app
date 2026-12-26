@@ -555,8 +555,8 @@ struct SitePostView: View {
                     pending == "delete"
                         ? "It is taken off the site when the host builds it." : "It goes on the site when the host builds it."),
                 primaryButton: pending == "delete"
-                    ? .destructive(Text("Publish Deletion")) { act { try await publish($0) } }
-                    : .default(Text("Publish")) { act { try await publish($0) } },
+                    ? .destructive(Text("Publish Deletion")) { act(keepsTyping: true) { try await publish($0) } }
+                    : .default(Text("Publish")) { act(keepsTyping: true) { try await publish($0) } },
                 secondaryButton: .cancel())
         case .discard, .keep:
             return Alert(
@@ -578,17 +578,19 @@ struct SitePostView: View {
     }
 
     /// Runs a bar action on the site, then reads the post again.
-    private func act(_ run: @escaping (Site) async throws -> Void) {
+    /// - Parameter keepsTyping: does not read it over text that could not be saved, whose state says why (ADR 0221).
+    private func act(keepsTyping: Bool = false, _ run: @escaping (Site) async throws -> Void) {
         guard let site else { return }
         Task {
             isWorking = true
             defer { isWorking = false }
             do {
-                await draft?.flush()
+                await draft?.settle()
                 try await run(site)
             } catch {
                 actionProblem = AppModel.describe(error)
             }
+            if keepsTyping, draft?.hasUnsaved == true { return }
             await open(site, path: draft?.path.isEmpty == false ? draft!.path : path)
             connectPanel(site)
         }
@@ -613,7 +615,7 @@ struct SitePostView: View {
         Task {
             isWorking = true
             defer { isWorking = false }
-            await draft?.flush()
+            await draft?.settle()
             do {
                 let d = try await ownDraft(site)
                 let target = draft?.path.isEmpty == false ? draft!.path : entry.ref.path

@@ -225,3 +225,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0218](0218-touch-sizes-and-narrow-widths-on-the-ipad.md) | Site pages on the iPad have touch-sized controls, and fit its portrait width | accepted | 2026-12-26 |
 | [0219](0219-publish-shows-only-with-something-to-publish.md) | A post's bar shows Publish only when there is something to publish | accepted | 2026-12-26 |
 | [0220](0220-sync-sends-a-sites-drafts-and-clashes-are-chosen.md) | A site's Sync sends its drafts, and a file changed on both sides is chosen | accepted | 2026-12-26 |
+| [0221](0221-typing-during-a-publish-is-kept.md) | What is typed during a publish is kept, as a new draft of the published post | accepted | 2026-12-26 |
