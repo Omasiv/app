@@ -35,6 +35,8 @@ struct MarkdownSyntaxTests {
 
     @Test func theColumnIsCentred() {
         #expect(MarkdownTextView.margin(for: 390, column: 720) == 20)
-        #expect(MarkdownTextView.margin(for: 1000, column: 720) == 160)
+        // Where the title starts: a column with a margin of 20 at each side, centred.
+        #expect(MarkdownTextView.margin(for: 750, column: 720) == 20)
+        #expect(MarkdownTextView.margin(for: 1000, column: 720) == 140)
     }
 }

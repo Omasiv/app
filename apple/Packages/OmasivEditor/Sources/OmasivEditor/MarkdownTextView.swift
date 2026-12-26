@@ -97,8 +97,9 @@ struct MarkdownTextView {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     /// The space at each side of a column that is no wider than the user's line width.
+    /// The title and the prompt over the text start at the same place.
     static func margin(for width: CGFloat, column: CGFloat) -> CGFloat {
-        max(0, ((width - column) / 2).rounded(.down)) + MarkdownEditor.sideMargin
+        max(MarkdownEditor.sideMargin, ((width - column) / 2).rounded(.down))
     }
 }
 
