@@ -352,6 +352,7 @@ private struct IconChoiceSheet: View {
 struct SiteSettingsList: View {
     let model: AppModel
     let site: Site
+    @Environment(\.isBesidePanel) private var isBesidePanel
 
     var body: some View {
         List {
@@ -365,6 +366,9 @@ struct SiteSettingsList: View {
             }
         }
         .settingsForm()
+        // Beside the sites list, the same side margin as the site's other tabs.
+        .contentMargins(
+            .horizontal, LayoutInset.scrollContent(for: .single, isBesidePanel: isBesidePanel), for: .scrollContent)
         .pageTitle("Settings")
     }
 }
