@@ -102,6 +102,7 @@ This is a hard rule. It has been broken many times, and each time the user had t
 | Main action in a bar | `BarActionLabel` with `prominentActionStyle()` | words in the Duo's rail |
 | Buttons | `pillStyle()`, `prominentPillStyle()`, `rowActionStyle()`; `role: .destructive` for discard, delete, remove, sign out | `.bordered`, `.glass`, a destructive action in the accent colour |
 | Several buttons in a row | `WrappingButtons`, `RowWithActions` | an `HStack` that squeezes them |
+| A pill in a form's row | words only: `Button("Check Again")` | `systemImage:`; on iOS the pill shrinks to the symbol and stretches tall |
 | Choosing a mode | `PillSegments` | `.pickerStyle(.segmented)` |
 | Forms | `settingsForm()` with `listRowBackground(Palette.sunk)` | the system's grey rows |
 | A form's side margin | `registryLayout` or `marginBesidePanel`: space around the form | `contentMargins` on a form: cards go square or under the Duo's rail |

@@ -200,11 +200,12 @@ struct HealthView: View {
                 }
                 .accessibilityElement(children: .contain)
             } else {
+                // Words only, as every pill in a form's row: on iOS a symbol there leaves the words no width.
                 WrappingButtons {
                     if !found.toCheck.isEmpty {
-                        Button("Check Links", systemImage: "network") { links.start() }
+                        Button("Check Links") { links.start() }
                     } else if found.external > 0 {
-                        Button("Check Again", systemImage: "arrow.clockwise") { links.start(again: true) }
+                        Button("Check Again") { links.start(again: true) }
                     }
                     if !report.ignored.isEmpty {
                         Button(showsIgnored ? "Hide Ignored" : "Show \(report.ignored.count) Ignored") {
