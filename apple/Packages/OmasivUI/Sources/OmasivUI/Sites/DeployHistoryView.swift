@@ -7,12 +7,13 @@ import SwiftUI
     import UIKit
 #endif
 
-/// The deploy project's recent builds, newest first, with a build's log beside the list (ADR 0191). The Mac and the
-/// iPad; the phone keeps the newest build's status.
+/// The deploy project's recent builds, newest first. A build's log opens beside the list on the Mac and the iPad (ADR
+/// 0191), and in a sheet on the phone (ADR 0217).
 struct DeployHistoryView: View {
     let model: AppModel
     let site: Site
     @Environment(\.isBesidePanel) private var isBesidePanel
+    @Environment(\.layoutTarget) private var layoutTarget
 
     @State private var builds: [DeployBuild]?
     @State private var problem: String?
@@ -24,27 +25,19 @@ struct DeployHistoryView: View {
 
     /// Seconds between reads while a build runs, as Pressroom.
     private static let runningEvery: Duration = .seconds(15)
+    private static let checking = "Checking every 15 s while a build runs"
 
     private var running: Bool { builds?.contains { DeployHistory.state(of: $0) == .building } ?? false }
     private var hostTitle: String { site.deployHost.flatMap(DeployHost.init(rawValue:))?.title ?? "the host" }
     private var selected: DeployBuild? { builds?.first { $0.id == open } }
+    /// The log opens beside the list.
+    private var isSplit: Bool { [.mac, .iPad].contains(layoutTarget) }
 
     var body: some View {
-        HStack(spacing: 0) {
-            list
-            if let selected {
-                Divider().overlay(Palette.line)
-                DeployLogPane(
-                    build: selected, hostTitle: hostTitle, log: logs[selected.id],
-                    onLoadAgain: { Task { await readLog(selected.id) } },
-                    onClose: { withAnimation(.snappy) { open = nil } }
-                )
-                .frame(minWidth: 360, idealWidth: 520)
-                .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
+        Group {
+            if isSplit { split } else { alone }
         }
         .background(Palette.page.ignoresSafeArea())
-        .pageTitle("Deploys")
         .toolbar {
             if !isBesidePanel, site.deployHost != nil {
                 ToolbarItem(placement: .primaryAction) {
@@ -74,6 +67,36 @@ struct DeployHistoryView: View {
         }
     }
 
+    private var split: some View {
+        HStack(spacing: 0) {
+            list
+            if let selected {
+                Divider().overlay(Palette.line)
+                logPane(selected, onClose: { withAnimation(.snappy) { open = nil } })
+                    .frame(minWidth: 360, idealWidth: 520)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .pageTitle("Deploys")
+    }
+
+    /// The phone: a tab of the site's page, which keeps the site's title.
+    private var alone: some View {
+        list
+            .registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
+            .sheet(isPresented: Binding(get: { selected != nil }, set: { if !$0 { open = nil } })) {
+                if let selected {
+                    logPane(selected).formSheet(title: "Build Log", height: .half, closeTitle: "Done")
+                }
+            }
+    }
+
+    private func logPane(_ build: DeployBuild, onClose: (() -> Void)? = nil) -> some View {
+        DeployLogPane(
+            build: build, hostTitle: hostTitle, log: logs[build.id],
+            onLoadAgain: { Task { await readLog(build.id) } }, onClose: onClose)
+    }
+
     /// The project, then the builds, in the site pages' grouped form (ADR 0190).
     private var list: some View {
         Form {
@@ -85,15 +108,17 @@ struct DeployHistoryView: View {
             } else {
                 Section {
                 } footer: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "cloud")
-                        Text(hostTitle)
-                        if let name = site.deployProjectName ?? site.deployProject, !name.isEmpty {
-                            Text(name).fontWeight(.semibold)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "cloud")
+                            Text(hostTitle)
+                            if let name = site.deployProjectName ?? site.deployProject, !name.isEmpty {
+                                Text(name).fontWeight(.semibold)
+                            }
+                            if running, isSplit { Text("· \(Self.checking)") }
                         }
-                        if running {
-                            Text("· Checking every 15 s while a build runs")
-                        }
+                        // A phone's line is too short for it.
+                        if running, !isSplit { Text(Self.checking) }
                     }
                     .foregroundStyle(Palette.muted)
                 }
@@ -113,7 +138,10 @@ struct DeployHistoryView: View {
                     } else {
                         Section("Builds, newest first") {
                             ForEach(builds, id: \.id) { build in
-                                BuildRow(build: build, compact: open != nil, isSelected: build.id == open) {
+                                BuildRow(
+                                    build: build, shape: !isSplit ? .stacked : open == nil ? .wide : .compact,
+                                    isSelected: build.id == open
+                                ) {
                                     select(build)
                                 }
                                 .listRowBackground(build.id == open ? Palette.accent.opacity(0.18) : Palette.sunk)
@@ -193,59 +221,102 @@ private struct StateMark: View {
 
 /// One build: its state, its commit message, its detail line, and how long ago.
 private struct BuildRow: View {
+    enum Shape {
+        /// The state and the time have columns of their own.
+        case wide
+        /// The log is open beside the list: the state's word and the time column give way.
+        case compact
+        /// The phone: the state and the time are a line above the message.
+        case stacked
+    }
+
     let build: DeployBuild
-    /// The log is open beside the list: the state's word and the time column give way.
-    let compact: Bool
+    let shape: Shape
     let isSelected: Bool
     let onSelect: () -> Void
 
     var body: some View {
-        let state = DeployHistory.state(of: build)
-        let created = DeployHistory.created(build)
         Button(action: onSelect) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                StateMark(state: state, showsWord: !compact)
-                    .frame(width: compact ? 18 : 88, alignment: .leading)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(DeployHistory.title(of: build))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Palette.text)
-                        .lineLimit(1)
-                    HStack(spacing: 4) {
-                        Text(DeployHistory.detail(of: build))
-                        if compact, let created {
-                            Text("· \(created.formatted(.relative(presentation: .named)))")
-                        }
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                if !compact, let created {
-                    Text(created.formatted(.relative(presentation: .named)))
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.muted)
-                        .help(created.formatted(date: .abbreviated, time: .shortened))
-                }
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(Palette.muted)
+            Group {
+                if shape == .stacked { stacked } else { line(compact: shape == .compact) }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
+
+    private var stacked: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    StateMark(state: DeployHistory.state(of: build))
+                    Spacer(minLength: 8)
+                    if let created = DeployHistory.created(build) {
+                        Text(created.formatted(.relative(presentation: .named)))
+                            .font(.footnote)
+                            .foregroundStyle(Palette.muted)
+                    }
+                }
+                Text(DeployHistory.title(of: build))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(2)
+                Text(DeployHistory.detail(of: build))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+            }
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(Palette.muted)
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    private func line(compact: Bool) -> some View {
+        let state = DeployHistory.state(of: build)
+        let created = DeployHistory.created(build)
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+            StateMark(state: state, showsWord: !compact)
+                .frame(width: compact ? 18 : 88, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(DeployHistory.title(of: build))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(DeployHistory.detail(of: build))
+                    if compact, let created {
+                        Text("· \(created.formatted(.relative(presentation: .named)))")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(Palette.muted)
+                .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if !compact, let created {
+                Text(created.formatted(.relative(presentation: .named)))
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.muted)
+                    .help(created.formatted(date: .abbreviated, time: .shortened))
+            }
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(Palette.muted)
+        }
+    }
 }
 
-/// The open build's log, beside the list: its state and message, a link to it on the host, and the numbered lines.
+/// The open build's log, beside the list or in the phone's sheet: its state and message, a link to it on the host, and the numbered lines.
 private struct DeployLogPane: View {
     let build: DeployBuild
     let hostTitle: String
     let log: DeployHistoryView.LogState?
     let onLoadAgain: () -> Void
-    let onClose: () -> Void
+    /// Closes the pane. Nil in a sheet, which has its own Done and is narrow.
+    let onClose: (() -> Void)?
 
     @State private var wrap = true
     @State private var copied = false
@@ -260,24 +331,24 @@ private struct DeployLogPane: View {
                     Text(DeployHistory.detail(of: build)).font(.subheadline).foregroundStyle(Palette.muted)
                 }
                 Spacer()
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
+                if let onClose {
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Close the log")
+                    .accessibilityLabel("Close the log")
+                    .keyboardShortcut(.cancelAction)
                 }
-                .buttonStyle(.borderless)
-                .help("Close the log")
-                .accessibilityLabel("Close the log")
-                .keyboardShortcut(.cancelAction)
             }
-            HStack(spacing: 8) {
-                if let url = URL(string: build.url), !build.url.isEmpty {
-                    Link("View this build in \(hostTitle)", destination: url).font(.subheadline)
-                }
-                Spacer()
-                if case .loaded(let l) = log, !l.lines.isEmpty {
-                    Button(wrap ? "Wrap lines: On" : "Wrap lines: Off") { wrap.toggle() }
-                        .rowActionStyle()
-                    Button(copied ? "Copied" : "Copy log") { copy(l.lines) }
-                        .rowActionStyle()
+            if onClose == nil {
+                hostLink
+                WrappingButtons { logButtons }.pillStyle()
+            } else {
+                HStack(spacing: 8) {
+                    hostLink
+                    Spacer()
+                    logButtons.rowActionStyle()
                 }
             }
             if state == .building {
@@ -288,7 +359,22 @@ private struct DeployLogPane: View {
             content
         }
         .padding(16)
-        .background(Palette.page)
+        .background(Palette.page.ignoresSafeArea())
+    }
+
+    @ViewBuilder
+    private var hostLink: some View {
+        if let url = URL(string: build.url), !build.url.isEmpty {
+            Link("View this build in \(hostTitle)", destination: url).font(.subheadline)
+        }
+    }
+
+    @ViewBuilder
+    private var logButtons: some View {
+        if case .loaded(let l) = log, !l.lines.isEmpty {
+            Button(wrap ? "Wrap lines: On" : "Wrap lines: Off") { wrap.toggle() }
+            Button(copied ? "Copied" : "Copy log") { copy(l.lines) }
+        }
     }
 
     @ViewBuilder

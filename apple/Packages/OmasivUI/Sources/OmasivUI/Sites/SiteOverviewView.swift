@@ -123,7 +123,7 @@ public struct SiteOverviewView: View {
             case .health:
                 HealthView(model: model, site: site)
             case .deploys:
-                DeploysView(model: model, site: site)
+                DeployHistoryView(model: model, site: site)
             }
         #else
             overviewForm
