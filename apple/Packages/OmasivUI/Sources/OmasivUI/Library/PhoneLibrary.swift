@@ -23,7 +23,7 @@ struct PhoneLibrary: View {
                 }
             }
             .navigationDestination(for: LibrarySection.self) { shown in
-                LibraryView(model: model, section: Binding(get: { shown }, set: { section = $0 }))
+                LibraryView(model: model, section: $section[showing: shown])
                     #if os(iOS)
                         .toolbar(.hidden, for: .tabBar)
                     #endif
@@ -80,5 +80,13 @@ struct LibraryLists: View {
         case .maps: model.maps?.count
         case .media: model.libraryPictures?.count
         }
+    }
+}
+
+extension LibrarySection {
+    /// The list a page was opened with. Not a binding made from closures: see `SitesHome`'s.
+    fileprivate subscript(showing shown: LibrarySection) -> LibrarySection {
+        get { shown }
+        set { self = newValue }
     }
 }

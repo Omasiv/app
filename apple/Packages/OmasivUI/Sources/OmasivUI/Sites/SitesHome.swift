@@ -1119,12 +1119,12 @@ public struct SitesHome: View {
             }
         case .library(let section):
             NavigationStack {
-                LibraryView(model: model, section: Binding(get: { section }, set: { selection = .library($0) }))
+                LibraryView(model: model, section: $selection[library: section])
             }
             .onChange(of: section, initial: true) { _, new in librarySection = new }
         case .reader(let place):
             NavigationStack {
-                ReaderView(model: model, place: Binding(get: { place }, set: { selection = .reader($0) }))
+                ReaderView(model: model, place: $selection[reader: place])
             }
         case .appSettings(let route):
             NavigationStack {
@@ -1304,4 +1304,18 @@ enum AppTab: String {
 /// An open site's tabs on the phone and the Duo.
 enum SiteTab {
     case overview, collections, media, settings
+}
+
+/// The page that shows, for a page's binding to it. A binding made from closures is a new one each time. A page with one is
+/// drawn again whenever its stack is, and a page pushed over it draws the stack again, without end.
+extension Optional where Wrapped == SitesHome.Destination {
+    fileprivate subscript(library shown: LibrarySection) -> LibrarySection {
+        get { shown }
+        set { self = .library(newValue) }
+    }
+
+    fileprivate subscript(reader shown: ReaderPlace) -> ReaderPlace {
+        get { shown }
+        set { self = .reader(newValue) }
+    }
 }
