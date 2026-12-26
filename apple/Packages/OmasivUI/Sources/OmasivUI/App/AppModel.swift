@@ -39,6 +39,8 @@ public final class AppModel {
         return made
     }
 
+    /// The collections pinned on this device, also those of sites that are not on it now (ADR 0244).
+    private(set) var collectionPins: [CollectionPin] = []
     /// A post of another site to go to: the copy just made there (ADR 0230). The main screen opens it and clears this.
     var postToOpen: PostToOpen?
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
@@ -224,7 +226,10 @@ public final class AppModel {
         self.legacyKeyValues = legacyKeyValues
         readerModel.readFollowing = { [weak self] feed in try await self?.refreshFollowing(feed) ?? true }
         // Read here and not in load(), so that the first screen already has the user's look.
-        if let settings = try? DeviceSettingsStore(file: settingsFile).load() { appearance.show(settings) }
+        if let settings = try? DeviceSettingsStore(file: settingsFile).load() {
+            appearance.show(settings)
+            collectionPins = settings.collectionPins ?? []
+        }
     }
 
     /// Changes the theme on this device (ADR 0127). Nothing changes when it cannot be saved.
@@ -251,6 +256,17 @@ public final class AppModel {
         let store = DeviceSettingsStore(file: settingsFile)
         try store.change(edit)
         appearance.show(try store.load())
+    }
+
+    /// Keeps the pinned collections (ADR 0244). Nothing changes when they cannot be saved.
+    func setPins(_ pins: [CollectionPin]) {
+        guard pins != collectionPins else { return }
+        do {
+            try DeviceSettingsStore(file: settingsFile).change { $0.collectionPins = pins }
+            collectionPins = pins
+        } catch {
+            problem = Self.describe(error)
+        }
     }
 
     /// Reads this device's copy, merges it with iCloud and publishes the result. A list written by an earlier shell
@@ -701,6 +717,7 @@ public final class AppModel {
             return
         }
         siteIcons.remove(for: site.id)
+        setPins(collectionPins.filter { $0.siteID != site.id })
         linkChecks.removeValue(forKey: site.id)?.forget()
         var removed = current
         removed.removed = true

@@ -1,4 +1,5 @@
 import OmasivKit
+import OmasivSync
 import SwiftUI
 
 /// The app's main screen, in Apple's split-view layout. The sidebar has the app's destinations, a row of site badges to
@@ -62,6 +63,10 @@ public struct SitesHome: View {
     @State private var postToFix: PostToFix?
     /// The copy to open once its site's page is ready (ADR 0230).
     @State private var opening: PostToOpen?
+    /// The pinned collection to open once its site's collections are read (ADR 0244).
+    @State private var openingPin: CollectionPin?
+    /// The pinned collection that is open on the phone, over its site's list of collections.
+    @State private var openPin: String?
     /// The search over all sites, kept while a post it found is open (ADR 0233).
     @State private var search = SitesSearch()
     /// The open site's tab on the phone and the Duo.
@@ -132,8 +137,13 @@ public struct SitesHome: View {
         }
         .onChange(of: model.sites.map(\.id)) { _, ids in closeRemovedSite(listed: ids) }
         // A site opened from the list starts at its overview; one opened beside the list keeps the tab.
-        .onChange(of: openSiteID) { old, _ in
-            if old == nil { siteTab = .overview }
+        .onChange(of: openSiteID) { old, new in
+            if old == nil { siteTab = openingPin == nil ? .overview : .collections }
+            if new == nil { openPin = nil }
+        }
+        // The Duo was opened: a collection that covered the page is beside the list instead.
+        .onChange(of: isSplit) { _, now in
+            if now, let name = openPin { (openCollection, openPin) = (name, nil) }
         }
         .onChange(of: model.postToOpen) { _, post in
             if let post { goTo(post) }
@@ -169,8 +179,25 @@ public struct SitesHome: View {
         }
     }
 
-    /// Opens the copy that was waiting for its site.
+    /// Opens a pinned collection from the phone's or the Duo's list of sites. The sidebar selects its page itself.
+    private func open(_ pin: CollectionPin) {
+        openingPin = pin
+        let isLoaded = openSiteID == pin.siteID && collectionsSiteID == pin.siteID
+        openSiteID = pin.siteID
+        siteTab = .collections
+        if isLoaded { openWaiting(on: pin.siteID) }
+    }
+
+    /// Opens the pinned collection or the copy that was waiting for its site.
     private func openWaiting(on site: UUID) {
+        if let pin = openingPin, pin.siteID == site {
+            openingPin = nil
+            // One that is gone leaves the list of collections, which no longer has it.
+            if collections.contains(where: { $0.name == pin.collection }) {
+                openPost = nil
+                if isSplit { openCollection = pin.collection } else { openPin = pin.collection }
+            }
+        }
         guard let post = opening, post.siteID == site else { return }
         opening = nil
         let page = hasSidebar ? String(describing: SiteSection.collection(post.collection)) : "overview"
@@ -442,6 +469,7 @@ public struct SitesHome: View {
                                 ForEach(collections, id: \.name) { c in
                                     Label(c.label.isEmpty ? c.name : c.label, systemImage: CollectionIcon.symbol(c.icon))
                                         .tag(Destination.site(site.id, .collection(c.name)))
+                                        .pinActions(CollectionPin(c, site: site.id), in: model)
                                 }
                             } header: {
                                 Text(site.name)
@@ -485,6 +513,15 @@ public struct SitesHome: View {
                                     }
                                 }
                             } else {
+                                if !model.pinnedCollections.isEmpty {
+                                    Section("Pinned") {
+                                        ForEach(model.pinnedCollections, id: \.pin) { pin, site in
+                                            PinnedRow(pin: pin, site: site)
+                                                .tag(Destination.site(site.id, .collection(pin.collection)))
+                                                .pinActions(pin, in: model)
+                                        }
+                                    }
+                                }
                                 Section("Sites") {
                                     ForEach(model.sites) { site in
                                         Label {
@@ -566,7 +603,7 @@ public struct SitesHome: View {
         paneSplit {
             SiteListView(
                 model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 }, search: search,
-                panel: SiteListView.Panel(openID: openSiteID))
+                panel: SiteListView.Panel(openID: openSiteID), onOpenPin: { open($0) })
         } detail: {
             detail()
         }
@@ -633,7 +670,8 @@ public struct SitesHome: View {
                     }
                 } else {
                     SiteListView(
-                        model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 }, search: search)
+                        model: model, onAdd: { adding = true }, onOpen: { openSiteID = $0 }, search: search,
+                        onOpenPin: { open($0) })
                 }
             }
             #if os(iOS)
@@ -718,6 +756,11 @@ public struct SitesHome: View {
                     )
                         .id(path)
                         .background(Palette.page.ignoresSafeArea())
+                }
+                .navigationDestination(item: Binding(get: { isSplit ? nil : openPin }, set: { openPin = $0 })) { name in
+                    EntriesView(
+                        model: model, site: site, collection: name,
+                        title: collections.first { $0.name == name }.map { Self.name($0) } ?? name)
                 }
                 .toolbar {
                     if isSplit, openCollection != nil {
@@ -831,6 +874,7 @@ public struct SitesHome: View {
                     .listRowInsets(EdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18))
                     .panelRowBackground(isOpen ? Palette.accent.opacity(0.18) : Color.clear)
                     .accessibilityAddTraits(isOpen ? .isSelected : [])
+                    .pinActions(CollectionPin(c, site: site.id), in: model)
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -894,6 +938,7 @@ public struct SitesHome: View {
                 }
                 .listRowInsets(PaneRow.insets())
                 .listRowBackground(Color.clear)
+                .pinActions(CollectionPin(c, site: site.id), in: model)
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -952,6 +997,7 @@ public struct SitesHome: View {
         if selectedSite?.id != collectionsSiteID {
             openCollection = nil
             openPost = nil
+            openPin = nil
             healthPost = nil
             mediaFile = nil
             postToFix = nil
@@ -961,7 +1007,12 @@ public struct SitesHome: View {
             collections = []
             return
         }
-        collections = (try? await model.client.collections(site)) ?? []
+        do {
+            collections = try await model.client.collections(site)
+            model.updatePins(of: site.id, with: collections)
+        } catch {
+            collections = []
+        }
         openWaiting(on: site.id)
     }
 

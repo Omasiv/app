@@ -14,10 +14,13 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var readingFont: String?
     public var readingSpacing: String?
     public var readingWidth: String?
+    /// The collections pinned on this device, in the order they were pinned (ADR 0244).
+    public var collectionPins: [CollectionPin]?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
-        readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil
+        readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil,
+        collectionPins: [CollectionPin]? = nil
     ) {
         self.iCloudSync = iCloudSync
         self.theme = theme
@@ -26,6 +29,22 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.readingFont = readingFont
         self.readingSpacing = readingSpacing
         self.readingWidth = readingWidth
+        self.collectionPins = collectionPins
+    }
+}
+
+/// A collection that is pinned. The label and the icon are as last read, so that it shows without reading its site.
+public struct CollectionPin: Codable, Hashable, Sendable {
+    public var siteID: UUID
+    public var collection: String
+    public var label: String
+    public var icon: String
+
+    public init(siteID: UUID, collection: String, label: String, icon: String) {
+        self.siteID = siteID
+        self.collection = collection
+        self.label = label
+        self.icon = icon
     }
 }
 

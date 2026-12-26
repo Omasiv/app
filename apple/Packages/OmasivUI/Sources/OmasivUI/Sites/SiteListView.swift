@@ -1,4 +1,5 @@
 import OmasivKit
+import OmasivSync
 import SwiftUI
 
 /// The sites on this device, as the detail column of the sites home. Sites are grouped by attention (ADR 0102), and
@@ -8,6 +9,8 @@ public struct SiteListView: View {
     let onAdd: () -> Void
     /// Opens a site: the sidebar selects its overview.
     let onOpen: (UUID) -> Void
+    /// Opens a pinned collection. Nil where the sidebar has the pins.
+    let onOpenPin: ((CollectionPin) -> Void)?
 
     /// The list beside an open site, on a panel. Its buttons are in the rail, as the Library's are (ADR 0176).
     struct Panel {
@@ -31,8 +34,9 @@ public struct SiteListView: View {
 
     init(
         model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void, search: SitesSearch,
-        panel: Panel? = nil
+        panel: Panel? = nil, onOpenPin: ((CollectionPin) -> Void)? = nil
     ) {
+        self.onOpenPin = onOpenPin
         self.search = search
         self.model = model
         self.onAdd = onAdd
@@ -282,6 +286,20 @@ public struct SiteListView: View {
     /// The column titles once, then one section per attention group.
     @ViewBuilder
     private func content(_ groups: [SiteGroups.Group]) -> some View {
+        if let onOpenPin, !model.pinnedCollections.isEmpty {
+            Section("Pinned") {
+                ForEach(model.pinnedCollections, id: \.pin) { pin, site in
+                    Button {
+                        onOpenPin(pin)
+                    } label: {
+                        PinnedRow(pin: pin, site: site).padding(.vertical, 4)
+                    }
+                    .buttonStyle(.plain)
+                    .modifier(SiteRowPlace(isOnPanel: panel != nil, isOpen: false))
+                    .pinActions(pin, in: model)
+                }
+            }
+        }
         if !compact {
             Section {
                 ColumnTitles()
