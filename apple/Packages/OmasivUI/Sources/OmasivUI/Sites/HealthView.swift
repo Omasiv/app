@@ -1,11 +1,13 @@
 import OmasivKit
 import SwiftUI
 
-/// What needs fixing on a site, a section per problem in the site pages' grouped form (ADR 0124, 0190, 0214). Rows have no
-/// actions until the pages they would open are in the app.
+/// What needs fixing on a site, a section per problem in the site pages' grouped form (ADR 0124, 0190, 0214). A row
+/// opens its post (ADR 0223).
 struct HealthView: View {
     let model: AppModel
     let site: Site
+    /// The post a row opened. The page's owner shows it, from its stack's root.
+    @Binding var openPost: String?
     /// Beside the sites list on the open Duo, whose Refresh checks this page too (ADR 0176).
     @Environment(\.isBesidePanel) private var isBesidePanel
 
@@ -50,6 +52,16 @@ struct HealthView: View {
         }
         .task(id: site.id) { await check() }
         .onChange(of: model.healthRefreshes) { Task { await check() } }
+        // Back from a post, the page shows what was fixed in it, also by a save that ends after the page is back.
+        .onChange(of: openPost) { _, now in
+            if now == nil { Task { await check() } }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: SiteClient.draftsChangedNotification).receive(on: RunLoop.main)
+        ) { note in
+            let id = note.object as? UUID
+            if openPost == nil, id == nil || id == site.id { Task { await check() } }
+        }
         .onChange(of: model.fetching.contains(site.id)) { _, isFetching in
             if !isFetching { Task { await check() } }
         }
@@ -107,7 +119,26 @@ struct HealthView: View {
             }
             ForEach(report?.groups ?? []) { group in
                 Section {
-                    ForEach(group.rows) { row in HealthRow(row: row) }
+                    ForEach(group.rows) { row in
+                        if let post = row.post {
+                            Button {
+                                openPost = post
+                            } label: {
+                                HStack(spacing: 12) {
+                                    HealthRow(row: row)
+                                    Image(systemName: "chevron.forward")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(Palette.muted)
+                                        .accessibilityHidden(true)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the post")
+                        } else {
+                            HealthRow(row: row)
+                        }
+                    }
                 } header: {
                     GroupHeader(group: group)
                 }
@@ -142,6 +173,27 @@ struct HealthView: View {
                 problem = AppModel.describe(error)
             }
         } while checkAgain
+    }
+}
+
+/// Health as a page of its own on the Mac and the iPad: a post opens over it, with the sidebar turned into the post's, as
+/// from a collection's table.
+struct HealthPage: View {
+    let model: AppModel
+    let site: Site
+    @State private var openPost: String?
+    @Environment(\.postSidebar) private var postSidebar
+
+    var body: some View {
+        HealthView(model: model, site: site, openPost: $openPost)
+            .navigationDestination(item: $openPost) { path in
+                SitePostView(
+                    model: model, siteID: site.id.uuidString, path: path, address: "", onOpenPost: { openPost = $0 }
+                )
+                .id(path)
+                // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
+                .environment(\.postSidebar, postSidebar)
+            }
     }
 }
 

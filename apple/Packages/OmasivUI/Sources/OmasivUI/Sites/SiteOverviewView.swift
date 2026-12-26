@@ -6,6 +6,8 @@ import SwiftUI
 public struct SiteOverviewView: View {
     let model: AppModel
     let site: Site
+    /// The post opened from Health on the phone (ADR 0223). The stack that holds this page shows it.
+    @Binding private var openPost: String?
     @Environment(\.layoutTarget) private var layoutTarget
     /// The iPad's sidebar layout (ADR 0107, 0108): the sidebar holds Health and Deploys, so the page switch is not
     /// shown and the title is large and left-aligned.
@@ -21,9 +23,10 @@ public struct SiteOverviewView: View {
     /// The site's newest event when the activity sheet opened.
     @State private var newestBeforeSheet: UUID?
 
-    public init(model: AppModel, site: Site) {
+    public init(model: AppModel, site: Site, openPost: Binding<String?> = .constant(nil)) {
         self.model = model
         self.site = site
+        _openPost = openPost
     }
 
     /// The pages in the overview. On a phone they are the segments of a control at the top; the Mac shows only the overview,
@@ -136,7 +139,7 @@ public struct SiteOverviewView: View {
             case .overview:
                 overviewForm.registryLayout(SiteLayoutScreen.overview, in: SiteLayouts.registry)
             case .health:
-                HealthView(model: model, site: site)
+                HealthView(model: model, site: site, openPost: $openPost)
             case .deploys:
                 DeployHistoryView(model: model, site: site)
             }

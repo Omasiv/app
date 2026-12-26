@@ -43,6 +43,8 @@ public struct SitesHome: View {
     /// collections to the left, and the post open in their place. One back button undoes the last of these.
     @State private var openCollection: String?
     @State private var openPost: String?
+    /// The post opened from the Health tab of the site's overview, on the phone and the Duo (ADR 0223).
+    @State private var healthPost: String?
     /// The site whose collections are loaded, so a load for the same site keeps what is open.
     @State private var collectionsSiteID: UUID?
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
@@ -421,7 +423,15 @@ public struct SitesHome: View {
         TabView {
             NavigationStack {
                 sitePage {
-                    SiteOverviewView(model: model, site: site)
+                    SiteOverviewView(model: model, site: site, openPost: $healthPost)
+                }
+                // On the stack's root, as the collections' is below. On the open Duo it covers both panes.
+                .navigationDestination(item: $healthPost) { path in
+                    SitePostView(
+                        model: model, siteID: site.id.uuidString, path: path, address: "", onOpenPost: { healthPost = $0 }
+                    )
+                    .id(path)
+                    .background(Palette.page.ignoresSafeArea())
                 }
                 .toolbar { backToSites }
                 .toolbar { ChangesToPublishItem(model: model, site: site, page: "overview") }
@@ -608,6 +618,7 @@ public struct SitesHome: View {
         if selectedSite?.id != collectionsSiteID {
             openCollection = nil
             openPost = nil
+            healthPost = nil
             collectionsSiteID = selectedSite?.id
         }
         guard let site = selectedSite else {
@@ -680,7 +691,7 @@ public struct SitesHome: View {
                 model: model, site: site, collection: name,
                 title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
         case .health:
-            HealthView(model: model, site: site)
+            HealthPage(model: model, site: site).id(site.id)
         case .deploys:
             DeployHistoryView(model: model, site: site)
         case .settings(let page):

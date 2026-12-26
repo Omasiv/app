@@ -236,3 +236,38 @@ func TestOverviewWithNothingWrongIsEmptyNotNil(t *testing.T) {
 		t.Fatal("no revision")
 	}
 }
+
+// An old draft names the entry it changes, so it can be opened (ADR 0223).
+func TestAnOldDraftNamesItsEntry(t *testing.T) {
+	const path = "content/posts/new.md"
+	text := []byte("---\ntitle: New\ndescription: x\n---\nText.\n")
+	for name, tc := range map[string]struct {
+		changes []repo.Change
+		want    string
+	}{
+		"an edit":      {[]repo.Change{{Path: path, Content: text}}, path},
+		"a rename":     {[]repo.Change{{Path: "content/posts/hello.md", Delete: true}, {Path: path, Content: text}}, path},
+		"a deletion":   {[]repo.Change{{Path: "content/posts/hello.md", Delete: true}}, "content/posts/hello.md"},
+		"not an entry": {[]repo.Change{{Path: "README.md", Content: []byte("Hi\n")}}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := open(t, seed(t, baseFiles()))
+			if _, err := s.Save("posts/draft", tc.changes, author); err != nil {
+				t.Fatal(err)
+			}
+			o, err := Build(s, snapOf(t, s), time.Now().Add((OldDraftDays+5)*24*time.Hour))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, i := range o.Issues {
+				if i.Check == CheckDraft {
+					got = append(got, i.Ref.Path)
+				}
+			}
+			if len(got) != 1 || got[0] != tc.want {
+				t.Fatalf("draft issues' entries = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

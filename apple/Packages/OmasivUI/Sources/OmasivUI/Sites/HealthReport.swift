@@ -12,6 +12,8 @@ struct HealthReport: Equatable {
         let reason: String?
         /// Where it is: the collection and the file, or an image's path.
         let place: String?
+        /// The post to open for it; nil when the problem is not in a post (ADR 0223).
+        let post: String?
     }
 
     struct Group: Identifiable, Equatable {
@@ -82,7 +84,8 @@ struct HealthReport: Equatable {
         }
         return Row(
             id: id, title: issue.title.isEmpty ? file : issue.title,
-            reason: titleSaysWhy || issue.detail.isEmpty ? nil : issue.detail, place: place)
+            reason: titleSaysWhy || issue.detail.isEmpty ? nil : issue.detail, place: place,
+            post: issue.hasRef && !issue.ref.path.isEmpty ? issue.ref.path : nil)
     }
 
     private static func summary(_ overview: SiteOverview, timeZone: TimeZone, locale: Locale) -> String {

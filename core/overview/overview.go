@@ -45,7 +45,7 @@ const (
 // Issue is one thing on the site that needs attention.
 type Issue struct {
 	Check  string
-	Ref    content.Ref // the entry, for seo and brokenLink; zero otherwise
+	Ref    content.Ref // the entry; zero for largeImage, and for a draft that changes no entry
 	File   string      // the image's path, for largeImage
 	Title  string
 	Detail string
@@ -93,12 +93,11 @@ func Build(s *site.Site, snap content.Snapshot, now time.Time) (Overview, error)
 		}
 		return is
 	}
-	out.Issues = append(out.Issues, capped(oldDrafts(snap.Drafts, now))...)
-
 	sch, err := schema.Load(snap.Main)
 	if err != nil {
 		return Overview{}, err
 	}
+	out.Issues = append(out.Issues, capped(oldDrafts(snap.Drafts, sch, now))...)
 	seo, validation, missing, entries, skipped, truncated, err := entryChecks(snap, sch)
 	if err != nil {
 		return Overview{}, err
@@ -155,7 +154,7 @@ func draftConflicts(s *site.Site, snap content.Snapshot) ([]string, error) {
 }
 
 // oldDrafts reports drafts last saved more than OldDraftDays before now, oldest first.
-func oldDrafts(ds []site.View, now time.Time) []Issue {
+func oldDrafts(ds []site.View, sch schema.Schema, now time.Time) []Issue {
 	out := []Issue{}
 	cutoff := now.Add(-OldDraftDays * 24 * time.Hour)
 	ds = append([]site.View(nil), ds...)
@@ -166,11 +165,32 @@ func oldDrafts(ds []site.View, now time.Time) []Issue {
 		}
 		days := int(now.Sub(d.When).Hours() / 24)
 		out = append(out, Issue{
-			Check: CheckDraft, Title: d.Name, Draft: d.Name,
+			Check: CheckDraft, Ref: draftEntry(d, sch), Title: d.Name, Draft: d.Name,
 			Detail: fmt.Sprintf("Last saved %d days ago", days),
 		})
 	}
 	return out
+}
+
+// draftEntry is the entry a draft changes, so it can be opened (ADR 0223): one the draft still has before one it deletes,
+// as a rename does both. It is zero when the draft changes no entry, such as the site's settings.
+func draftEntry(d site.View, sch schema.Schema) content.Ref {
+	var deleted content.Ref
+	for _, p := range d.Touched {
+		for _, c := range sch.Collections {
+			if _, err := content.CheckPath(c, p); err != nil {
+				continue
+			}
+			ref := content.Ref{Collection: c.Name, Path: p}
+			if _, err := fs.Stat(d.FS, p); err == nil {
+				return ref
+			}
+			if deleted == (content.Ref{}) {
+				deleted = ref
+			}
+		}
+	}
+	return deleted
 }
 
 // descriptionField is the collection's description-like field, "" when it has none.

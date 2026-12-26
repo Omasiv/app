@@ -60,6 +60,16 @@ struct HealthReportTests {
         #expect(draft.groups.first?.rows.first?.place == nil)
     }
 
+    @Test func aRowOpensItsPost() {
+        let post = "src/content/writing/a.md"
+        for check in ["missingImage", "brokenLink", "validation", "seo", "draft"] {
+            #expect(report([issue(check)]).groups.first?.rows.first?.post == post)
+        }
+        // A large image, and a draft of the site's settings, are in no post.
+        #expect(report([issue("largeImage", path: "", file: "a.png")]).groups.first?.rows.first?.post == nil)
+        #expect(report([issue("draft", path: "")]).groups.first?.rows.first?.post == nil)
+    }
+
     @Test(arguments: ["validation", "seo"])
     func aReasonThatIsTheTitleIsNotRepeated(check: String) {
         #expect(report([issue(check, detail: "Why")]).groups.first?.rows.first?.reason == nil)
