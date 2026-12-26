@@ -24,6 +24,8 @@ type Edit struct {
 	Fields map[string]any
 	Delete []string // fields to remove
 	Body   *string  // nil leaves the body as it is
+	// KeepComments refuses, with frontmatter.ErrUnsupported, to rewrite a field's value that has comments in it.
+	KeepComments bool
 }
 
 // Saved says where a change went: its draft, the draft's new tip, and whether anything changed.
@@ -125,7 +127,11 @@ func applyEdit(src []byte, c schema.Collection, e Edit) ([]byte, error) {
 	if doc.Format() == frontmatter.JSON {
 		return nil, ErrReadOnly
 	}
-	if err := patchFields(doc, c.Fields, e.Fields, e.Delete, true); err != nil {
+	var set fieldDoc = doc
+	if e.KeepComments {
+		set = keepComments{doc}
+	}
+	if err := patchFields(set, c.Fields, e.Fields, e.Delete, true); err != nil {
 		return nil, err
 	}
 	if e.Body != nil {
@@ -140,6 +146,11 @@ type fieldDoc interface {
 	Set(key string, v any) error
 	Delete(key string) error
 }
+
+// keepComments is a file whose values with comments are not rewritten.
+type keepComments struct{ *frontmatter.Doc }
+
+func (d keepComments) Set(key string, v any) error { return d.SetPreservingComments(key, v) }
 
 // patchFields sets the edited fields and deletes the deleted ones, skipping values unchanged as the editor
 // saw them. hasBody: a markdown field named body is the file body, not a key.

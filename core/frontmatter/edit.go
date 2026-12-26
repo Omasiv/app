@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Plain is a value written unquoted, exactly as given. Use it for dates:
@@ -65,7 +66,7 @@ func (d *Doc) Set(key string, value any) error {
 	return d.set(key, value, false)
 }
 
-// SetPreservingComments refuses multiline values that may contain comments.
+// SetPreservingComments refuses a multiline value that has comments. A "#" that is part of the value is not one.
 func (d *Doc) SetPreservingComments(key string, value any) error {
 	return d.set(key, value, true)
 }
@@ -113,7 +114,7 @@ func (d *Doc) set(key string, value any, preserveComments bool) error {
 		}
 		start, end = s.start, s.end
 		old = bytes.Join(lines[start:end], nil)
-		if preserveComments && end-start > 1 && bytes.ContainsRune(old, '#') {
+		if preserveComments && end-start > 1 && bytes.Count(old, []byte("#")) != hashes(d.fields[key]) {
 			return fmt.Errorf(
 				"%w: %q has a multiline value that may contain comments",
 				ErrUnsupported,
@@ -133,6 +134,27 @@ func (d *Doc) set(key string, value any, preserveComments bool) error {
 	want := d.Fields()
 	want[key] = unplain(v)
 	return d.commit(d.p, splice(lines, start, end, enc), want)
+}
+
+// hashes counts the "#" in a value's own text.
+func hashes(v any) int {
+	switch x := v.(type) {
+	case string:
+		return strings.Count(x, "#")
+	case []any:
+		n := 0
+		for _, it := range x {
+			n += hashes(it)
+		}
+		return n
+	case map[string]any:
+		n := 0
+		for k, it := range x {
+			n += strings.Count(k, "#") + hashes(it)
+		}
+		return n
+	}
+	return 0
 }
 
 // Delete removes one top-level key and its lines. Deleting a key the file

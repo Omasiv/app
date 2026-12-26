@@ -55,13 +55,24 @@ func (s *Site) Draft(name string) (v View, ok bool, err error) {
 }
 
 // Drafts returns every draft this device sees, local or on origin, sorted by name.
-func (s *Site) Drafts() ([]View, error) {
+func (s *Site) Drafts() ([]View, error) { return s.DraftsAfter(nil) }
+
+// DraftsAfter is Drafts for a caller that read them before: a draft whose tip has not moved is not read again.
+func (s *Site) DraftsAfter(before []View) ([]View, error) {
+	known := make(map[string]View, len(before))
+	for _, v := range before {
+		known[v.Name] = v
+	}
 	infos, err := s.ListDrafts()
 	if err != nil {
 		return nil, err
 	}
 	out := make([]View, 0, len(infos))
 	for _, d := range infos {
+		if v, ok := known[d.Name]; ok && v.Tip == d.tip {
+			out = append(out, v)
+			continue
+		}
 		v, ok, err := s.Draft(d.Name)
 		if err != nil {
 			return nil, err

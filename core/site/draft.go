@@ -16,6 +16,7 @@ type DraftInfo struct {
 	Name   string // <collection>/<slug>
 	Local  bool   // has saves not yet synced to origin
 	Remote bool   // exists on origin (as of the last fetch)
+	tip    plumbing.Hash
 }
 
 // Save records changes to a draft as one local commit. It moves no remote ref: Sync sends it.
@@ -97,12 +98,7 @@ func (s *Site) draftBase(name string) (plumbing.Hash, draftMeta, error) {
 
 // trackingTip returns the origin copy of a ref as of the last fetch.
 func (s *Site) trackingTip(ref string) (plumbing.Hash, bool, error) {
-	refs, err := s.r.Refs(ref)
-	if err != nil {
-		return plumbing.ZeroHash, false, err
-	}
-	h, ok := refs[ref]
-	return h, ok, nil
+	return s.r.Ref(ref)
 }
 
 // ReadDraft returns path as the draft has it: the local draft if there is one, else origin's.
@@ -152,15 +148,20 @@ func (s *Site) ListDrafts() ([]DraftInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	for ref := range locals {
-		get(strings.TrimPrefix(ref, s.localDraftPrefix())).Local = true
+	for ref, tip := range locals {
+		d := get(strings.TrimPrefix(ref, s.localDraftPrefix()))
+		d.Local, d.tip = true, tip
 	}
 	remotes, err := s.r.Refs(s.remoteDraftPrefix())
 	if err != nil {
 		return nil, err
 	}
-	for ref := range remotes {
-		get(strings.TrimPrefix(ref, s.remoteDraftPrefix())).Remote = true
+	for ref, tip := range remotes {
+		d := get(strings.TrimPrefix(ref, s.remoteDraftPrefix()))
+		d.Remote = true
+		if !d.Local {
+			d.tip = tip // the local draft wins, as in draftTip
+		}
 	}
 	out := make([]DraftInfo, 0, len(byName))
 	for _, d := range byName {

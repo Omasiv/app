@@ -1286,6 +1286,29 @@ public actor SiteClient {
         }.value
     }
 
+    /// The tags, categories or other values a field has over a collection, with drafts applied (ADR 0232).
+    public func terms(_ site: Site, collection: String, field: String) async throws -> TermList {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                TermList.self, from: BridgeTerms(dir, site.branch, site.prefix, user, token, collection, field))
+        }
+    }
+
+    /// Puts one value in the place of others on every post that has them, each in its own draft (ADR 0232).
+    public func changeTerms(
+        _ site: Site, collection: String, field: String, from: [String], to: String, author: (name: String, email: String)
+    ) async throws -> [BulkOutcome] {
+        let json = try Self.json(from)
+        let outcomes = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                [BulkOutcome].self,
+                from: BridgeChangeTerms(
+                    dir, site.branch, site.prefix, user, token, collection, field, json, to, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+        return outcomes
+    }
+
     /// Finds entries whose title, text or tags have the words, with drafts applied (ADR 0178).
     public func search(_ site: Site, text: String, limit: Int = 0) async throws -> SearchPage {
         let (user, token) = try await auth(for: site)

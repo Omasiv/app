@@ -236,3 +236,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0229](0229-replacing-and-converting-a-sites-pictures.md) | A site's picture can be replaced and converted from its page | accepted | 2026-12-26 |
 | [0230](0230-copying-a-post-to-another-site.md) | A post is copied to another site from its ⋯ menu, with its pictures | accepted | 2026-12-26 |
 | [0231](0231-checking-and-fixing-links.md) | Health checks links to other sites when asked, and fixes links in a draft | accepted | 2026-12-26 |
+| [0232](0232-renaming-and-merging-tags.md) | A collection's tags are renamed and merged from one sheet, each post in its own draft | accepted | 2026-12-26 |

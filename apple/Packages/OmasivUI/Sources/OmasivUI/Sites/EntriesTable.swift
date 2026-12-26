@@ -29,6 +29,7 @@ struct EntriesTable: View {
     @State private var anchor: String?
     @State private var open: OpenPost?
     @State private var bulk: BulkKind?
+    @State private var showsTerms = false
     @Environment(\.postSidebar) private var postSidebar
 
     /// What is open over the table: a post, or a new one.
@@ -77,6 +78,12 @@ struct EntriesTable: View {
                     .help("Clear Filters")
                 }
             }
+            if !TermFields.of(fields).isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(TermFields.title(fields), systemImage: "tag") { showsTerms = true }
+                        .help("Rename and Merge \(TermFields.name(fields))")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     open = .new
@@ -110,6 +117,9 @@ struct EntriesTable: View {
                 selection = []
                 Task { await load() }
             }
+        }
+        .sheet(isPresented: $showsTerms, onDismiss: { Task { await load() } }) {
+            TermsSheet(model: model, site: site, collection: collection, fields: fields)
         }
         .task { await load() }
     }

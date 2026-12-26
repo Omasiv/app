@@ -32,6 +32,25 @@ func (r *Repo) Refs(prefix string) (map[string]plumbing.Hash, error) {
 	return out, nil
 }
 
+// Ref returns the hash one ref points to, by its full name. ok is false when there is no such ref. It reads only that ref,
+// so its cost does not grow with the number of refs, as that of Refs does.
+func (r *Repo) Ref(name string) (h plumbing.Hash, ok bool, err error) {
+	ref, err := r.git.Storer.Reference(plumbing.ReferenceName(name))
+	switch {
+	case err == nil && ref.Type() == plumbing.HashReference:
+		return ref.Hash(), true, nil
+	case err == nil || errors.Is(err, plumbing.ErrReferenceNotFound):
+		return plumbing.ZeroHash, false, nil
+	}
+	// A folder of refs has this name, or the file cannot be read: the listing tells which.
+	refs, err := r.Refs(name)
+	if err != nil {
+		return plumbing.ZeroHash, false, err
+	}
+	h, ok = refs[name]
+	return h, ok, nil
+}
+
 // refMu serialises the writes of local refs, so that DeleteRefAt does not remove a ref that was just moved. It is for the
 // whole package: each call from a shell opens its own Repo on the same clone.
 var refMu sync.Mutex

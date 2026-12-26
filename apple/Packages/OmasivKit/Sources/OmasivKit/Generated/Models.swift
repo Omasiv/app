@@ -1899,6 +1899,28 @@ public struct BulkAction: Codable, Equatable, Sendable {
     }
 }
 
+public struct TermList: Codable, Equatable, Sendable {
+    public let terms: [Term]
+    public let unreadable: Int64
+    public let truncated: Bool
+
+    public init(terms: [Term], unreadable: Int64, truncated: Bool) {
+        self.terms = terms
+        self.unreadable = unreadable
+        self.truncated = truncated
+    }
+}
+
+public struct Term: Codable, Equatable, Sendable {
+    public let value: String
+    public let paths: [String]
+
+    public init(value: String, paths: [String]) {
+        self.value = value
+        self.paths = paths
+    }
+}
+
 public struct BulkOutcome: Codable, Equatable, Sendable {
     public let path: String
     public let title: String

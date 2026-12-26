@@ -47,6 +47,19 @@ func Current(ctx context.Context, s *site.Site) (Snapshot, error) {
 	}, nil
 }
 
+// Refresh is Current for a caller that writes many times: only what has changed since the snapshot is read.
+func (s Snapshot) Refresh(ctx context.Context, st *site.Site) (Snapshot, error) {
+	rev, _, err := st.Published()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if rev.String() != s.Rev {
+		return Current(ctx, st)
+	}
+	s.Drafts, err = st.DraftsAfter(s.Drafts)
+	return s, err
+}
+
 // Ensure makes files of the publish branch readable before they are read. A blob-free clone lists every
 // file but holds the contents of only the ones fetched, so a read of an entry fetches it first. Listing does
 // not fetch: it reads names, and titles from the entries that are already local.

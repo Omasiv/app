@@ -96,3 +96,48 @@ func TestPublishedNeedsAPublishBranch(t *testing.T) {
 		t.Fatalf("Published on a missing branch = %v", err)
 	}
 }
+
+func TestDraftsAfterSeesWhatChanged(t *testing.T) {
+	s := device(t, seedSite(t, testgit.New(t)))
+	save := func(name, path, text string) {
+		t.Helper()
+		if _, err := s.Save(name, []repo.Change{put(path, text)}, who); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(draft, "posts/hello.md", "v2")
+	save("posts/about", "about.md", "new about")
+	save("posts/gone", "gone.md", "x")
+	before, err := s.Drafts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	save(draft, "posts/hello.md", "v3")
+	save("posts/new", "new.md", "new")
+	if err := s.Discard(context.Background(), "posts/gone"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.DraftsAfter(before)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := s.Drafts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || len(want) != 3 {
+		t.Fatalf("drafts = %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if got[i].Name != want[i].Name || got[i].Tip != want[i].Tip || !reflect.DeepEqual(got[i].Touched, want[i].Touched) {
+			t.Errorf("draft %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+	for _, v := range got {
+		if v.Name == draft {
+			if b, err := fs.ReadFile(v.FS, "posts/hello.md"); err != nil || string(b) != "v3" {
+				t.Errorf("the changed draft reads %q, %v", b, err)
+			}
+		}
+	}
+}

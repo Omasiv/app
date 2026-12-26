@@ -27,6 +27,7 @@ struct EntriesView: View {
     @State private var isSelecting = false
     @State private var selection: Set<String> = []
     @State private var bulk: BulkKind?
+    @State private var showsTerms = false
     /// The open post's path, when the page above does not keep it.
     @State private var ownOpen: String?
     private var open: String? {
@@ -144,6 +145,9 @@ struct EntriesView: View {
                 endSelecting()
                 Task { await load() }
             }
+        }
+        .sheet(isPresented: $showsTerms, onDismiss: { Task { await load() } }) {
+            TermsSheet(model: model, site: site, collection: collection, fields: fields)
         }
     }
 
@@ -302,6 +306,9 @@ struct EntriesView: View {
     private var listMenu: some View {
         Menu {
             Button("Select Posts", systemImage: "checkmark.circle") { isSelecting = true }
+            if !TermFields.of(fields).isEmpty {
+                Button(TermFields.title(fields), systemImage: "tag") { showsTerms = true }
+            }
             Menu("Sort By", systemImage: "arrow.up.arrow.down") {
                 ForEach(EntryQuery.sortKeys(view: view, columns: columns), id: \.self) { key in
                     Toggle(isOn: Binding(get: { order.key == key }, set: { _ in order = EntryQuery.choosing(key, from: order) })) {

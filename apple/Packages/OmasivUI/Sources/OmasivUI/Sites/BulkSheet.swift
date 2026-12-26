@@ -85,7 +85,7 @@ struct BulkSheet: View {
         Form {
             Group {
                 if let outcomes {
-                    results(outcomes)
+                    BulkResults(outcomes: outcomes)
                 } else {
                     form
                 }
@@ -182,9 +182,29 @@ struct BulkSheet: View {
         }
     }
 
-    /// How it went: a count of each result, then each post that was skipped or failed, with why.
-    @ViewBuilder
-    private func results(_ outcomes: [BulkOutcome]) -> some View {
+    private func go() async {
+        guard let action else { return }
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            outcomes = try await run(action)
+        } catch {
+            problem = AppModel.describe(error)
+        }
+    }
+
+    private func finish() {
+        onDone()
+        dismiss()
+    }
+}
+
+/// How it went: a count of each result, then each post that was skipped or failed, with why.
+struct BulkResults: View {
+    let outcomes: [BulkOutcome]
+
+    var body: some View {
         let done = outcomes.filter { $0.result == "done" }.count
         let skipped = outcomes.filter { $0.result == "skipped" }.count
         let failed = outcomes.filter { $0.result == "failed" }.count
@@ -202,22 +222,5 @@ struct BulkSheet: View {
                 }
             }
         }
-    }
-
-    private func go() async {
-        guard let action else { return }
-        busy = true
-        problem = nil
-        defer { busy = false }
-        do {
-            outcomes = try await run(action)
-        } catch {
-            problem = AppModel.describe(error)
-        }
-    }
-
-    private func finish() {
-        onDone()
-        dismiss()
     }
 }

@@ -84,10 +84,5 @@ func (s *Site) remoteDraftPrefix() string {
 
 // localTip returns the local draft's tip, and whether a local draft exists.
 func (s *Site) localTip(name string) (plumbing.Hash, bool, error) {
-	refs, err := s.r.Refs(s.draftRef(name))
-	if err != nil {
-		return plumbing.ZeroHash, false, err
-	}
-	h, ok := refs[s.draftRef(name)]
-	return h, ok, nil
+	return s.r.Ref(s.draftRef(name))
 }

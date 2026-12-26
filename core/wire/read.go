@@ -120,6 +120,20 @@ type BulkAction struct {
 	Collection string `json:"collection"`
 }
 
+// TermList is the values of one field over a collection, with drafts applied, by name (ADR 0232). Unreadable counts the
+// posts that could not be read; Truncated says that there are more posts than were read.
+type TermList struct {
+	Terms      []Term `json:"terms"`
+	Unreadable int    `json:"unreadable"`
+	Truncated  bool   `json:"truncated"`
+}
+
+// Term is one tag, category or other value, as written, and the paths of the posts that have it.
+type Term struct {
+	Value string   `json:"value"`
+	Paths []string `json:"paths"`
+}
+
 // BulkOutcome is what BulkEntries did to one entry. Result is "done", "skipped" or "failed"; Detail says why it was
 // skipped, or the failure's message, and Code is the failure's reply code.
 type BulkOutcome struct {
