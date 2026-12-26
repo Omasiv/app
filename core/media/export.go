@@ -2,6 +2,7 @@ package media
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"mime"
@@ -19,8 +20,8 @@ type Exported struct {
 	Data []byte
 }
 
-// Export returns the whole bytes of one library file: a repository file from the publish branch, or an object through its
-// target's storage. Both are bounded by MaxInput, the limit an upload has, so anything that can be uploaded can be saved back.
+// Export returns the whole bytes of one library file: a repository file from the publish branch, or from the draft that
+// adds it (ADR 0224), or an object through its target's storage. Both are bounded by MaxInput, the limit an upload has, so anything that can be uploaded can be saved back.
 func Export(ctx context.Context, snap content.Snapshot, src EditSource) (Exported, error) {
 	if src.Key != "" {
 		return exportObject(ctx, snap, src)
@@ -32,21 +33,38 @@ func Export(ctx context.Context, snap content.Snapshot, src EditSource) (Exporte
 	if _, ok := repoTargetFor(sc.Media, src.Path); !ok {
 		return Exported{}, invalid(ErrNotInMedia)
 	}
-	if err := snap.Ensure(src.Path); err != nil {
+	from, err := holderOf(snap, src.Path)
+	if err != nil {
 		return Exported{}, err
 	}
-	info, err := fs.Stat(snap.Main, src.Path)
+	info, err := fs.Stat(from, src.Path)
 	if err != nil {
 		return Exported{}, invalid(ErrNotInMedia)
 	}
 	if err := sizeOK(info); err != nil {
 		return Exported{}, err
 	}
-	data, err := fs.ReadFile(snap.Main, src.Path)
+	data, err := fs.ReadFile(from, src.Path)
 	if err != nil {
 		return Exported{}, err
 	}
 	return Exported{Name: path.Base(src.Path), MIME: mimeOf(src.Path, data), Data: data}, nil
+}
+
+// holderOf is the tree to read a repository file from: the publish branch's, or that of a draft that adds it when
+// the publish branch has no such file.
+func holderOf(snap content.Snapshot, p string) (fs.FS, error) {
+	if _, err := fs.Stat(snap.Main, p); errors.Is(err, fs.ErrNotExist) {
+		for _, d := range snap.Drafts {
+			if !touches(d.Touched, p) {
+				continue
+			}
+			if _, err := fs.Stat(d.FS, p); err == nil {
+				return d.FS, nil
+			}
+		}
+	}
+	return snap.Main, snap.Ensure(p)
 }
 
 // exportObject reads an object of an object-storage target through the device's storage.

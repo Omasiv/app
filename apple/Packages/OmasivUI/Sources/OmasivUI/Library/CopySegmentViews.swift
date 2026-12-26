@@ -5,6 +5,8 @@ import SwiftUI
 struct CopyPictureView: View {
     let picture: CopyPicture
     var store = CopyPictures.shared
+    /// The address to copy when `picture.url` is only the store's own name for it, which no browser opens (ADR 0224).
+    var address: String?
 
     private enum Stage {
         case loading(CGSize?)
@@ -57,9 +59,11 @@ struct CopyPictureView: View {
                     Button("Open its link", systemImage: "safari") { openURL(link) }
                 }
                 Button("Copy the picture's address", systemImage: "link") {
-                    copyToPasteboard(picture.url.absoluteString)
+                    copyToPasteboard(address ?? picture.url.absoluteString)
                 }
             }
+        case .failed where address != nil:
+            Label("The picture can't be shown", systemImage: "photo").foregroundStyle(Palette.muted)
         case .failed:
             Button {
                 openURL(picture.url)

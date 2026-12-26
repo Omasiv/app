@@ -20,6 +20,7 @@ public struct SitesHome: View {
     enum SiteSection: Hashable {
         case overview
         case collection(String)
+        case media
         case health
         case deploys
         case settings(SiteSettingsPage)
@@ -202,6 +203,8 @@ public struct SitesHome: View {
                                 Text(site.name)
                             }
                             Section("Site") {
+                                Label("Media", systemImage: "photo.on.rectangle")
+                                    .tag(Destination.site(site.id, .media))
                                 Label("Health", systemImage: "waveform.path.ecg")
                                     .tag(Destination.site(site.id, .health))
                                 Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
@@ -276,7 +279,7 @@ public struct SitesHome: View {
 
     /// The iPhone's bottom tabs are contextual. With no site open they are the app's: Sites, Activity, Library, Reader and
     /// Settings.
-    /// Opening a site replaces them with that site's: Overview, Collections and Settings.
+    /// Opening a site replaces them with that site's: Overview, Collections, Media and Settings.
     private var phoneBody: some View {
         withSheets(
             Group {
@@ -473,6 +476,15 @@ public struct SitesHome: View {
                 .toolbar { ChangesToPublishItem(model: model, site: site, page: "collections") }
             }
             .tabItem { Label("Collections", systemImage: "doc.text") }
+
+            NavigationStack {
+                SiteMediaPage(model: model, site: site) { grid in sitePage { grid } }
+                    .toolbar { backToSites }
+                    .toolbar { ChangesToPublishItem(model: model, site: site, page: "media") }
+            }
+            // Its files are the site's, so another site beside the list starts a new page.
+            .id(site.id)
+            .tabItem { Label("Media", systemImage: "photo.on.rectangle") }
 
             NavigationStack {
                 sitePage {
@@ -690,6 +702,8 @@ public struct SitesHome: View {
             EntriesView(
                 model: model, site: site, collection: name,
                 title: collections.first { $0.name == name }.map { $0.label.isEmpty ? $0.name : $0.label } ?? name)
+        case .media:
+            SiteMediaPage(model: model, site: site).id(site.id)
         case .health:
             HealthPage(model: model, site: site).id(site.id)
         case .deploys:

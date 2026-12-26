@@ -22,6 +22,13 @@ public struct OmasivError: Error, Equatable, Sendable {
         self.detail = detail
     }
 
+    /// The posts that use a file whose deletion was refused for them (ADR 0224).
+    public var mediaInUse: [MediaUsage]? {
+        guard code == "inUse", let found = try? JSONDecoder().decode(MediaInUseDetail.self, from: Data(detail.utf8))
+        else { return nil }
+        return found.files.flatMap(\.uses)
+    }
+
     /// The files to choose a version of, each with both versions, when a publish or a sync needs a choice (ADR 0220).
     public var versionsToChoose: [DraftDetail]? {
         let data = Data(detail.utf8)

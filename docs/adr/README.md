@@ -228,3 +228,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0221](0221-typing-during-a-publish-is-kept.md) | What is typed during a publish is kept, as a new draft of the published post | accepted | 2026-12-26 |
 | [0222](0222-post-history-rename-and-duplicate.md) | A post's history, rename and duplicate are in its ⋯ menu, and a restore keeps its cross-post links | accepted | 2026-12-26 |
 | [0223](0223-health-rows-open-their-post.md) | A Health row opens its post | accepted | 2026-12-26 |
+| [0224](0224-site-media-library.md) | A site's media library is a page of the site, and adds and deletes on the published site | accepted | 2026-12-26 |

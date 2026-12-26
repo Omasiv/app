@@ -173,12 +173,18 @@ struct ChangesToPublishSheet: View {
         if let page = name.split(separator: "/", maxSplits: 1).last, name.hasPrefix("site-files/") {
             return page.replacingOccurrences(of: "-", with: " ").capitalizedFirst + " settings"
         }
-        return SiteGeneralSettings.draftTitle(name)
+        return isMediaDetails(name) ? "Alt text" : SiteGeneralSettings.draftTitle(name)
+    }
+
+    /// A draft of a media file's alt text (ADR 0224). The core names it by a hash of the file.
+    nonisolated private static func isMediaDetails(_ name: String) -> Bool {
+        name.wholeMatch(of: /media\/[0-9a-f]{64}/) != nil
     }
 
     /// The collection, or for settings the files the draft changes.
     nonisolated static func detail(_ d: Draft) -> String {
         if d.name.hasPrefix("site-files/") { return d.touched.joined(separator: ", ") }
+        if isMediaDetails(d.name) { return "A file in Media" }
         let collection = d.name.split(separator: "/").first.map(String.init) ?? ""
         return d.touched.count > 1 ? "\(collection) · \(d.touched.count) files" : collection
     }

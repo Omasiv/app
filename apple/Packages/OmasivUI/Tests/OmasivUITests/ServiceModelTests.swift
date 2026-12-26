@@ -286,6 +286,24 @@ struct StorageModelTests {
         #expect(model.services.isEmpty)
     }
 
+    @Test func aSitesBucketGetsTheKeysOfTheStorageWithItsEndpoint() async throws {
+        var device = Device()
+        device.services = FakeServices()
+        let model = await device.launch()
+        _ = try await added(device, model)
+        func bucket(_ name: String, _ endpoint: String) -> SchemaMedia {
+            SchemaMedia(name: name, storage: "s3", s3: SchemaS3(endpoint: endpoint, bucket: "b"))
+        }
+        let found = await model.storageIdentities(for: [
+            bucket("cdn", " https://ABC.r2.cloudflarestorage.com/ "), bucket("other", "https://s3.example.com"),
+            bucket("none", ""), SchemaMedia(name: "images", input: "public/images"),
+        ])
+        #expect(
+            found == [
+                MediaS3Identity(target: "cdn", endpoint: endpoint, region: "auto", accessKey: "AK", secret: "SK")
+            ], "the keys go to the storage they were entered for, and to no other bucket")
+    }
+
     @Test func aStorageKeepsItsKeysInTheKeychain() async throws {
         var device = Device()
         device.services = FakeServices()

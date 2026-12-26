@@ -216,6 +216,26 @@ extension AppModel {
             bucket: bucket)
     }
 
+    /// This device's keys for a site's buckets: each target gets the storage account whose endpoint is the target's (ADR
+    /// 0202). The keys go to the account's own endpoint, whatever the site's settings say beyond the match. A target
+    /// without an account, or whose keys are not on this device, has none.
+    func storageIdentities(for media: [SchemaMedia]) async -> [MediaS3Identity] {
+        let accounts = services.filter { $0.service == Service.storage.rawValue && !$0.removed }
+        var found: [MediaS3Identity] = []
+        for target in media where target.storage == "s3" {
+            guard let endpoint = target.s3?.endpoint.trimmed, !endpoint.isEmpty else { continue }
+            for account in accounts where Self.origin(account.address) == Self.origin(endpoint) {
+                guard let keys = await serviceSecret(account) else { continue }
+                found.append(
+                    MediaS3Identity(
+                        target: target.name, endpoint: account.address, region: account.region,
+                        accessKey: keys.username, secret: keys.token))
+                break
+            }
+        }
+        return found
+    }
+
     private static func storage(
         _ id: UUID, label: String, endpoint: String, region: String
     ) throws -> SyncedServiceAccount {

@@ -982,21 +982,127 @@ public actor SiteClient {
         _ site: Site, collection: String, path: String, base: String, data: Data, name: String,
         author: (name: String, email: String)
     ) async throws -> MediaAdded {
-        let (user, token) = try await auth(for: site)
-        let dir = folder(for: site).path
-        let uploads = FileManager.default.temporaryDirectory.appendingPathComponent("PostPictures", isDirectory: true)
-        let holder = uploads.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: holder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: holder) }
-        let file = holder.appendingPathComponent(name.isEmpty ? "picture" : name)
-        try data.write(to: file)
-        return try await Task.detached {
+        let (uploads, file) = try Self.uploadFile(data, name: name)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        return try await onSite(site) { dir, user, token in
             try CoreReply.value(
                 MediaAdded.self,
                 from: BridgeMediaAddToEntry(
                     dir, site.branch, site.prefix, user, token, "", uploads.path, file.path, "", collection, path, base,
                     false, author.name, author.email))
-        }.value
+        }
+    }
+
+    /// Writes bytes to a file of their own in the app's upload folder. The caller removes the file's folder afterwards.
+    private static func uploadFile(_ data: Data, name: String) throws -> (uploads: URL, file: URL) {
+        let uploads = FileManager.default.temporaryDirectory.appendingPathComponent("PostPictures", isDirectory: true)
+        let holder = uploads.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: holder, withIntermediateDirectories: true)
+        let file = holder.appendingPathComponent(name.isEmpty ? "picture" : name)
+        do {
+            try data.write(to: file)
+        } catch {
+            try? FileManager.default.removeItem(at: holder)
+            throw error
+        }
+        return (uploads, file)
+    }
+
+    // MARK: - The media library (ADR 0224)
+
+    /// Every file in the site's media folders and buckets, with the posts that use each. `storage` has this device's keys
+    /// for the buckets; one without them is reported in `statuses`.
+    public func mediaLibrary(_ site: Site, storage: [MediaS3Identity]) async throws -> MediaLibraryPage {
+        let identities = try Self.json(storage)
+        return try await onSite(site) { dir, user, token in
+            var assets: [MediaAsset] = []
+            var cursor = ""
+            while true {
+                let page = try CoreReply.value(
+                    MediaLibraryPage.self,
+                    from: BridgeMediaLibrary(
+                        dir, site.branch, site.prefix, user, token, identities, "", "", cursor, 5000))
+                assets += page.assets
+                guard !page.nextCursor.isEmpty else {
+                    return MediaLibraryPage(
+                        assets: assets, statuses: page.statuses, incomplete: page.incomplete, nextCursor: "")
+                }
+                cursor = page.nextCursor
+            }
+        }
+    }
+
+    /// A library file's bytes: a repository file by its path, or an object by its target and key.
+    public func mediaFile(
+        _ site: Site, storage: [MediaS3Identity], path: String, target: String, key: String
+    ) async throws -> Data {
+        let identities = try Self.json(storage)
+        return try await onSite(site) { dir, user, token in
+            let file = try CoreReply.value(
+                MediaExport.self,
+                from: BridgeMediaExport(dir, site.branch, site.prefix, user, token, identities, path, target, key))
+            guard let data = Data(base64Encoded: file.dataBase64) else {
+                throw OmasivError(code: "invalid", message: "The file could not be read.")
+            }
+            return data
+        }
+    }
+
+    /// Adds a file to a media target, straight to the published site. The site is fetched first, because the core
+    /// refuses a change to a publish branch that has moved.
+    public func addMedia(
+        _ site: Site, storage: [MediaS3Identity], data: Data, name: String, target: String, folder: String,
+        isAttachment: Bool, author: (name: String, email: String)
+    ) async throws -> MediaRef {
+        let identities = try Self.json(storage)
+        try await fetch(site)
+        let (uploads, file) = try Self.uploadFile(data, name: name)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let added = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                MediaRef.self,
+                from: BridgeMediaUploadFile(
+                    dir, site.branch, site.prefix, user, token, identities, uploads.path, file.path, target, folder,
+                    isAttachment, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+        return added
+    }
+
+    /// Deletes one library file from the published site. A file that posts use is refused with the code "inUse", whose
+    /// `mediaInUse` names them, unless `force` is set.
+    public func deleteMedia(
+        _ site: Site, storage: [MediaS3Identity], path: String, target: String, key: String, force: Bool,
+        author: (name: String, email: String)
+    ) async throws {
+        let identities = try Self.json(storage)
+        let paths = try Self.json(path.isEmpty ? [] : [path])
+        let keys = try Self.json(key.isEmpty ? [] : [key])
+        try await fetch(site)
+        try await onSite(site) { dir, user, token in
+            try CoreReply.empty(
+                BridgeMediaDelete(
+                    dir, site.branch, site.prefix, user, token, identities, paths, target, keys, force, author.name,
+                    author.email))
+        }
+        Self.draftsChanged(site.id)
+    }
+
+    /// Saves a file's alt text as a draft. The file's focal point is kept. An empty text removes it.
+    public func saveMediaAlt(
+        _ site: Site, _ asset: MediaAsset, alt: String, author: (name: String, email: String)
+    ) async throws {
+        let json = try Self.json(
+            MediaMetadata(
+                altSet: !alt.isEmpty, alt: alt, focalSet: asset.focalSet, focalX: asset.focalX, focalY: asset.focalY))
+        let saved = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                MediaMetadataSaved.self,
+                from: BridgeMediaSaveMetadata(
+                    dir, site.branch, site.prefix, user, token, asset.id, asset.metaBase, json, author.name,
+                    author.email))
+        }
+        if saved.changed { Self.draftsChanged(site.id) }
     }
 
     /// The links in an entry and the links to it from other entries (ADR 0185).

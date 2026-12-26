@@ -56,13 +56,21 @@ struct PictureSourceMenu<Label: View>: View {
 extension View {
     /// Asks for a picture from the chosen source, and gives its bytes as they are.
     func notePicturePicker(source: Binding<PictureSource?>, picked: @escaping (Data) -> Void) -> some View {
-        modifier(NotePicturePicker(source: source, picked: picked))
+        filePicker(source: source, types: [.image]) { data, _ in picked(data) }
+    }
+
+    /// Asks for a file from the chosen source, and gives its bytes and its name. Photos does not say a photo's name.
+    func filePicker(
+        source: Binding<PictureSource?>, types: [UTType], picked: @escaping (_ data: Data, _ name: String) -> Void
+    ) -> some View {
+        modifier(NotePicturePicker(source: source, types: types, picked: picked))
     }
 }
 
 private struct NotePicturePicker: ViewModifier {
     @Binding var source: PictureSource?
-    let picked: (Data) -> Void
+    let types: [UTType]
+    let picked: (Data, String) -> Void
     @State private var item: PhotosPickerItem?
 
     private func isShowing(_ shown: PictureSource) -> Binding<Bool> {
@@ -75,19 +83,19 @@ private struct NotePicturePicker: ViewModifier {
             .onChange(of: item) { _, new in
                 guard let new else { return }
                 item = nil
-                Task { if let data = try? await new.loadTransferable(type: Data.self) { picked(data) } }
+                Task { if let data = try? await new.loadTransferable(type: Data.self) { picked(data, "picture") } }
             }
-            .fileImporter(isPresented: isShowing(.file), allowedContentTypes: [.image]) { result in
+            .fileImporter(isPresented: isShowing(.file), allowedContentTypes: types) { result in
                 guard case .success(let url) = result else { return }
                 let opened = url.startAccessingSecurityScopedResource()
                 defer { if opened { url.stopAccessingSecurityScopedResource() } }
-                if let data = try? Data(contentsOf: url) { picked(data) }
+                if let data = try? Data(contentsOf: url) { picked(data, url.lastPathComponent) }
             }
             #if os(iOS)
                 .fullScreenCover(isPresented: isShowing(.camera)) {
                     CameraPicker { data in
                         source = nil
-                        if let data { picked(data) }
+                        if let data { picked(data, "photo") }
                     }
                     .ignoresSafeArea()
                 }

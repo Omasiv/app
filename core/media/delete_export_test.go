@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/storage"
 )
 
@@ -92,5 +93,20 @@ func TestExportReturnsTheWholeFileWithItsType(t *testing.T) {
 	}
 	if _, err := Export(ctx, liveSnap(t, s), EditSource{Path: "content/posts/hello.md"}); err == nil {
 		t.Fatal("a post was exported as a media file")
+	}
+}
+
+func TestExportReadsAFileThatOnlyADraftHas(t *testing.T) {
+	ctx := context.Background()
+	s := baseSite(t, map[string][]byte{"static/images/logo.png": pngFile(t)})
+	if _, err := s.Save("posts/hello", []repo.Change{{Path: "static/images/new.png", Content: pngFile(t)}}, author); err != nil {
+		t.Fatal(err)
+	}
+	ex, err := Export(ctx, liveSnap(t, s), EditSource{Path: "static/images/new.png"})
+	if err != nil || ex.Name != "new.png" || ex.MIME != "image/png" {
+		t.Fatalf("export = %q %q, %v; a post's new picture is only in its draft", ex.Name, ex.MIME, err)
+	}
+	if _, err := Export(ctx, liveSnap(t, s), EditSource{Path: "static/images/none.png"}); !errors.Is(err, ErrNotInMedia) {
+		t.Fatalf("err = %v; a file nothing has is refused", err)
 	}
 }

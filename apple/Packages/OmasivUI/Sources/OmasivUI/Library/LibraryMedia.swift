@@ -37,10 +37,21 @@ extension AppModel {
 /// A picture as a square in the grid. One that no note links to is marked.
 struct PictureThumb: View {
     let store: CopyPictures
-    let link: String
+    let url: URL
     var isUnused = false
     @State private var image: CGImage?
     @State private var failed = false
+
+    init(store: CopyPictures, url: URL, isUnused: Bool = false) {
+        self.store = store
+        self.url = url
+        self.isUnused = isUnused
+    }
+
+    /// A picture of the Library's.
+    init(store: CopyPictures, link: String, isUnused: Bool = false) {
+        self.init(store: store, url: AppModel.pictureURL(link), isUnused: isUnused)
+    }
 
     var body: some View {
         RoundedRectangle(cornerRadius: 10)
@@ -56,24 +67,31 @@ struct PictureThumb: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(alignment: .bottomLeading) {
-                if isUnused {
-                    Text("Unused")
-                        .font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.black.opacity(0.6), in: Capsule())
-                        .foregroundStyle(.white)
-                        .padding(6)
-                }
-            }
-            .task(id: link) {
+            .unusedMark(isUnused)
+            .task(id: url) {
                 do {
-                    image = try await store.thumbnail(AppModel.pictureURL(link))
+                    image = try await store.thumbnail(url)
                 } catch {
                     failed = true
                 }
             }
+    }
+}
+
+extension View {
+    /// Marks a file in a grid that nothing uses.
+    func unusedMark(_ isUnused: Bool) -> some View {
+        overlay(alignment: .bottomLeading) {
+            if isUnused {
+                Text("Unused")
+                    .font(.caption2.weight(.semibold))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.black.opacity(0.6), in: Capsule())
+                    .foregroundStyle(.white)
+                    .padding(6)
+            }
+        }
     }
 }
 

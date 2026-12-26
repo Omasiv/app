@@ -15,4 +15,11 @@ struct SchemaMediaTests {
         #expect(back == media)
         #expect(media[0].maxWidth == 1600 && media[1].s3?.prefix == "{year}/{month}" && media[1].inferred)
     }
+
+    @Test func aRefusedDeletionNamesThePostsThatUseTheFile() {
+        let detail = #"{"files":[{"path":"a.png","uses":[{"collection":"posts","path":"posts/a.md","draft":""}]}]}"#
+        let error = OmasivError(code: "inUse", message: "in use", detail: detail)
+        #expect(error.mediaInUse == [MediaUsage(collection: "posts", path: "posts/a.md", draft: "")])
+        #expect(OmasivError(code: "invalid", message: "", detail: detail).mediaInUse == nil)
+    }
 }

@@ -29,7 +29,7 @@ const (
 
 // MaxPageSize bounds one page of the library; the default is DefaultPageSize.
 const (
-	MaxPageSize     = 500
+	MaxPageSize     = 5000 // a page lists the whole library again, buckets included, so a shell asks for few of them
 	DefaultPageSize = 100
 	// maxS3Pages bounds one target's listing. A target with more objects is listed in part, and says so.
 	maxS3Pages = 50
