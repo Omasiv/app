@@ -155,13 +155,15 @@ struct WorkBubble: View {
     var body: some View {
         HStack(spacing: 8) {
             if isWorking { ProgressView().controlSize(.small) }
-            Text(text)
+            // A file's name can be longer than the page is wide.
+            Text(text).lineLimit(1).truncationMode(.middle)
         }
         .font(.footnote)
         .foregroundStyle(Palette.text)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .modifier(GlassCapsule())
+        .padding(.horizontal, 12)
         .padding(.bottom, 12)
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .accessibilityElement(children: .combine)

@@ -143,6 +143,9 @@ struct SiteMediaGrid: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.page.ignoresSafeArea())
+        .syncBubble(isWorking: media.adding != nil, working: "Adding \(media.adding ?? "the file")…") { [media] in
+            media.problem == nil ? "Added" : "Couldn't add it"
+        }
         .modifier(MediaTitle(isOn: !isOnPanel))
         .toolbar { if !isOnPanel { bar } }
         .filePicker(source: $source, types: [.image] + MediaShelf.attachmentTypes) { data, name in
@@ -206,12 +209,6 @@ struct SiteMediaGrid: View {
     @ViewBuilder
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if let name = media.adding {
-                HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
-                    Text("Adding \(name)…").foregroundStyle(Palette.muted)
-                }
-            }
             if let problem = media.loadProblem { StatusNote(text: problem, isProblem: true) }
             ForEach(media.notes, id: \.self) { StatusNote(text: $0) }
             if filter == .unused, media.isUsageIncomplete {

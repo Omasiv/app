@@ -49,12 +49,6 @@ struct PicturePicker: View {
                         .help("Add a new \(kind.one)")
                         .disabled(shelf?.destination(place) == nil)
                 }
-                if let adding {
-                    HStack(spacing: 10) {
-                        ProgressView().controlSize(.small)
-                        Text("Adding \(adding)…").foregroundStyle(Palette.muted)
-                    }
-                }
                 if let problem = problem ?? pictures.media.loadProblem { StatusNote(text: problem, isProblem: true) }
                 ForEach(pictures.media.notes, id: \.self) { StatusNote(text: $0) }
                 if let shelf {
@@ -71,6 +65,10 @@ struct PicturePicker: View {
         #if os(macOS)
             .frame(height: 520)
         #endif
+        // The sheet closes once the file is added, so only a failure stays to be read.
+        .syncBubble(isWorking: adding != nil, working: "Adding \(adding ?? "the \(kind.one)")…") {
+            problem == nil ? "Added" : "Couldn't add it"
+        }
         .formSheet(title: "Choose a \(kind.one)", state: FormSheetState(isSaving: adding != nil))
         .filePicker(source: $source, types: kind.types) { data, name in
             Task {
