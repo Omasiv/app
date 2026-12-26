@@ -2117,6 +2117,68 @@ public struct RepoList: Codable, Equatable, Sendable {
     }
 }
 
+public struct DraftReview: Codable, Equatable, Sendable {
+    public let draft: String
+    public let tip: String
+    public let entries: [ReviewEntry]
+    public let files: [ReviewFile]
+    public let rules: [RulesEntry]
+
+    public init(draft: String, tip: String, entries: [ReviewEntry], files: [ReviewFile], rules: [RulesEntry]) {
+        self.draft = draft
+        self.tip = tip
+        self.entries = entries
+        self.files = files
+        self.rules = rules
+    }
+}
+
+public struct ReviewChange: Codable, Equatable, Sendable {
+    public let path: String
+    public let kind: String
+    public let size: Int64
+    public let clashes: Bool
+
+    public init(path: String, kind: String, size: Int64, clashes: Bool) {
+        self.path = path
+        self.kind = kind
+        self.size = size
+        self.clashes = clashes
+    }
+}
+
+public struct ReviewEntry: Codable, Equatable, Sendable {
+    public let change: ReviewChange
+    public let title: String
+    public let hasWas: Bool
+    public let was: Entry
+    public let hasNow: Bool
+    public let now: Entry
+
+    public init(change: ReviewChange, title: String, hasWas: Bool, was: Entry, hasNow: Bool, now: Entry) {
+        self.change = change
+        self.title = title
+        self.hasWas = hasWas
+        self.was = was
+        self.hasNow = hasNow
+        self.now = now
+    }
+}
+
+public struct ReviewFile: Codable, Equatable, Sendable {
+    public let change: ReviewChange
+    public let isText: Bool
+    public let was: String
+    public let now: String
+
+    public init(change: ReviewChange, isText: Bool, was: String, now: String) {
+        self.change = change
+        self.isText = isText
+        self.was = was
+        self.now = now
+    }
+}
+
 public struct RulesFailed: Codable, Equatable, Sendable {
     public let draft: String
     public let entries: [RulesEntry]

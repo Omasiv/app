@@ -157,26 +157,7 @@ struct PostHistorySheet: View {
                     if changed.fields.isEmpty, changed.lines.isEmpty {
                         Text("Nothing has changed since this version").foregroundStyle(Palette.muted)
                     }
-                    ForEach(changed.fields) { field in
-                        Text(field.name).font(.footnote).foregroundStyle(Palette.muted).padding(.top, 6)
-                        if !field.was.isEmpty { line(field.was, mark: "−", tint: Palette.red, spoken: "Removed") }
-                        if !field.now.isEmpty { line(field.now, mark: "+", tint: .green, spoken: "Added") }
-                    }
-                    if !changed.fields.isEmpty, !changed.lines.isEmpty {
-                        Text("Text").font(.footnote).foregroundStyle(Palette.muted).padding(.top, 6)
-                    }
-                    ForEach(Array(changed.lines.enumerated()), id: \.offset) { _, change in
-                        switch change {
-                        case .same(let text): line(text, mark: "", tint: nil, spoken: "")
-                        case .added(let text): line(text, mark: "+", tint: .green, spoken: "Added")
-                        case .removed(let text): line(text, mark: "−", tint: Palette.red, spoken: "Removed")
-                        case .gap(let count):
-                            Text(count == 1 ? "1 unchanged line" : "\(count) unchanged lines")
-                                .font(.footnote)
-                                .foregroundStyle(Palette.muted)
-                                .padding(.vertical, 4)
-                        }
-                    }
+                    ChangeLines(fields: changed.fields, lines: changed.lines)
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
                 }
@@ -184,21 +165,6 @@ struct PostHistorySheet: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
         }
-    }
-
-    private func line(_ text: String, mark: String, tint: Color?, spoken: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(mark).monospaced().foregroundStyle(Palette.muted).frame(width: 12)
-            Text(text.isEmpty ? " " : text)
-                .foregroundStyle(Palette.text)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background((tint ?? .clear).opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken.isEmpty ? text : "\(spoken): \(text)")
     }
 
     // MARK: Actions

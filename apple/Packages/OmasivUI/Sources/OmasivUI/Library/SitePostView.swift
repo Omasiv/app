@@ -27,8 +27,8 @@ struct SitePostView: View {
     @State private var panel: PostPanel?
     @State private var asking: Ask?
     @State private var crossPublish: CrossPublishRequest?
-    /// The post also changed on the site, and a version has to be chosen (ADR 0220).
-    @State private var choosing: DraftVersionsRequest?
+    /// Show the fields once the publish sheet has closed: one of them breaks a rule.
+    @State private var fixesFields = false
     /// Rename or Duplicate, and History (ADR 0222).
     @State private var naming: PostNameSheet.Kind?
     @State private var showsHistory = false
@@ -52,7 +52,7 @@ struct SitePostView: View {
 
     /// A question the bar asks before it acts.
     enum Ask: Identifiable {
-        case publish, discard, delete, keep
+        case discard, delete, keep
         var id: Self { self }
     }
     private var web: URL? { SavedRow.webURL(address) }
@@ -135,26 +135,29 @@ struct SitePostView: View {
                     .formSheet(title: "Post", closeTitle: "Done", onClose: { showsPost = false })
             }
         }
-        .sheet(item: $crossPublish) { request in
+        .sheet(
+            item: $crossPublish,
+            onDismiss: {
+                guard fixesFields else { return }
+                fixesFields = false
+                panel?.showFields()
+                if !isSplit { showsPost = true }
+            }
+        ) { request in
             if let site {
                 CrossPublishSheet(model: model, site: site, request: request, author: author(of: site)) { published in
                     crossPublish = nil
-                    if published {
+                    // Not over text that could not be saved, whose state says why (ADR 0221).
+                    if published, draft?.hasUnsaved != true {
                         Task {
                             await open(site, path: request.path)
                             connectPanel(site)
                         }
                     }
-                }
-            }
-        }
-        .sheet(item: $choosing) { request in
-            if let site {
-                DraftVersionsSheet(model: model, site: site, draft: request.draft, found: request.found) { _ in
-                    Task {
-                        await open(site, path: draft?.path.isEmpty == false ? draft!.path : path)
-                        connectPanel(site)
-                    }
+                } onFix: { fix in
+                    // The text's own problems are fixed in the text.
+                    fixesFields = draft != nil && fix.field != "body"
+                    crossPublish = nil
                 }
             }
         }
@@ -493,7 +496,7 @@ struct SitePostView: View {
             .keyboardShortcut("p", modifiers: [.command, .shift])
         case .publishDeletion:
             Button(role: .destructive) {
-                asking = .publish
+                startPublish()
             } label: {
                 BarActionLabel(title: "Publish Deletion", symbol: "trash")
             }
@@ -583,16 +586,6 @@ struct SitePostView: View {
     private func alert(_ ask: Ask) -> Alert {
         let title = panel?.title ?? entry.map(Self.title) ?? "this post"
         switch ask {
-        case .publish:
-            return Alert(
-                title: Text(pending == "delete" ? "Publish the deletion of “\(title)”?" : "Publish “\(title)”?"),
-                message: Text(
-                    pending == "delete"
-                        ? "It is taken off the site when the host builds it." : "It goes on the site when the host builds it."),
-                primaryButton: pending == "delete"
-                    ? .destructive(Text("Publish Deletion")) { act(keepsTyping: true) { try await publish($0) } }
-                    : .default(Text("Publish")) { act(keepsTyping: true) { try await publish($0) } },
-                secondaryButton: .cancel())
         case .discard, .keep:
             return Alert(
                 title: Text(ask == .keep ? "Keep “\(title)”?" : "Discard this draft?"),
@@ -613,8 +606,7 @@ struct SitePostView: View {
     }
 
     /// Runs a bar action on the site, then reads the post again.
-    /// - Parameter keepsTyping: does not read it over text that could not be saved, whose state says why (ADR 0221).
-    private func act(keepsTyping: Bool = false, _ run: @escaping (Site) async throws -> Void) {
+    private func act(_ run: @escaping (Site) async throws -> Void) {
         guard let site else { return }
         Task {
             isWorking = true
@@ -625,7 +617,7 @@ struct SitePostView: View {
             } catch {
                 actionProblem = AppModel.describe(error)
             }
-            if isLeaving || keepsTyping && draft?.hasUnsaved == true { return }
+            if isLeaving { return }
             await open(site, path: draft?.path.isEmpty == false ? draft!.path : path)
             connectPanel(site)
         }
@@ -640,42 +632,35 @@ struct SitePostView: View {
         return found
     }
 
-    /// Publish: the sheet with the entry's cross-posts when its collection posts anywhere, else the plain alert
-    /// (ADR 0199). Previews that cannot be read leave the alert, with the reason.
+    /// Publish: the sheet with what the draft changes and the entry's cross-posts (ADR 0199, 0225). A deletion is not
+    /// posted anywhere.
     private func startPublish() {
-        guard let site, let entry else {
-            asking = .publish
-            return
-        }
+        guard let site, let entry else { return }
+        let deletes = pending == "delete"
         Task {
             isWorking = true
             defer { isWorking = false }
             await draft?.settle()
+            let target = draft?.path.isEmpty == false ? draft!.path : entry.ref.path
             do {
                 let d = try await ownDraft(site)
-                let target = draft?.path.isEmpty == false ? draft!.path : entry.ref.path
-                let previews = try await model.client.crossPostPreviews(
-                    site, draft: d.name, collection: entry.ref.collection, path: target)
-                if previews.isEmpty {
-                    asking = .publish
-                } else {
-                    crossPublish = CrossPublishRequest(
-                        draft: d, collection: entry.ref.collection, path: target,
-                        title: panel?.title ?? Self.title(entry), previews: previews)
+                var previews: [CrossPostPreview] = []
+                var previewProblem: String?
+                if !deletes {
+                    do {
+                        previews = try await model.client.crossPostPreviews(
+                            site, draft: d.name, collection: entry.ref.collection, path: target)
+                    } catch {
+                        previewProblem = "The cross-posts could not be read: \(AppModel.describe(error))"
+                    }
                 }
+                crossPublish = CrossPublishRequest(
+                    draft: d, collection: entry.ref.collection, path: target,
+                    title: panel?.title ?? Self.title(entry), previews: previews, isDeletion: deletes,
+                    previewProblem: previewProblem)
             } catch {
-                actionProblem = "The cross-posts could not be read: \(AppModel.describe(error))"
-                asking = .publish
+                actionProblem = AppModel.describe(error)
             }
-        }
-    }
-
-    private func publish(_ site: Site) async throws {
-        let d = try await ownDraft(site)
-        do {
-            try await model.publishPost(site, draft: d.name, expectTip: d.tip, author: author(of: site))
-        } catch let error as OmasivError where error.versionsToChoose != nil {
-            choosing = DraftVersionsRequest(draft: d, found: error.versionsToChoose ?? [])
         }
     }
 
@@ -720,7 +705,7 @@ struct SitePostView: View {
         return title.isEmpty ? entry.slug : title
     }
 
-    static func fields(_ entry: Entry) -> [String: Any] {
+    nonisolated static func fields(_ entry: Entry) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(entry.fieldsJSON.utf8)) as? [String: Any]) ?? [:]
     }
 }

@@ -20,6 +20,15 @@ struct ChangesToPublishTests {
         #expect(ChangesToPublishSheet.detail(media) == "omasiv.yml")
     }
 
+    @Test func onlyTheTickedChangesArePublished() {
+        let drafts = ["posts/a", "posts/b", "posts/c"].map { Draft(name: $0, tip: "", base: "", touched: [], when: "") }
+        #expect(ChangesToPublishSheet.chosen(drafts, without: []).count == 3)
+        #expect(ChangesToPublishSheet.chosen(drafts, without: ["posts/b"]).map(\.name) == ["posts/a", "posts/c"])
+        #expect(ChangesToPublishSheet.publishTitle(3, of: 3) == "Publish All")
+        #expect(ChangesToPublishSheet.publishTitle(2, of: 3) == "Publish 2")
+        #expect(ChangesToPublishSheet.publishTitle(1, of: 1) == "Publish")
+    }
+
     @MainActor @Test func aRefusedBatchNamesTheChangeThatHeldItBack() {
         let error = OmasivError(code: "conflict", message: "", draft: "site-files/media")
         #expect(ChangesToPublishSheet.why(error).hasPrefix("“Media settings” changes a file"))

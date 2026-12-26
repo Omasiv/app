@@ -54,15 +54,19 @@ private struct ChangesToPublishPill: View {
     }
 }
 
-/// The site's waiting drafts, each to publish or discard alone, or all at once (ADR 0212). Publish All sends them in
-/// one push, one commit each; a draft that holds the batch back is named, to publish alone.
+/// The site's waiting drafts (ADR 0212). The ticked ones are published in one push, one commit each; a draft that holds
+/// the batch back is named. A change opens in the same sheet as its review, to publish or discard alone (ADR 0225).
 struct ChangesToPublishSheet: View {
     let model: AppModel
     let site: Site
 
     @Environment(\.dismiss) private var dismiss
     @State private var drafts: [Draft]?
-    /// The draft being published or discarded, or "*" for all of them.
+    /// The names of the drafts the person left out.
+    @State private var skipped: Set<String> = []
+    @State private var viewing: Draft?
+    @State private var review: PublishReview?
+    /// The draft being published or discarded, or "*" for several.
     @State private var running: String?
     @State private var problem: String?
     @State private var discardingAll = false
@@ -72,57 +76,40 @@ struct ChangesToPublishSheet: View {
     @State private var blocked: DraftVersionsRequest?
     @State private var choosing: DraftVersionsRequest?
 
+    private var chosen: [Draft] { Self.chosen(drafts ?? [], without: skipped) }
+
     var body: some View {
         Form {
-            if let drafts {
-                if drafts.isEmpty {
-                    Section {
-                        Text("Everything is published.").foregroundStyle(Palette.muted)
-                    }
-                    .listRowBackground(Palette.sunk)
-                } else {
-                    Section {
-                        ForEach(drafts, id: \.name) { row($0) }
-                    } header: {
-                        Text(Self.pillTitle(drafts.count).capitalizedFirst)
-                    } footer: {
-                        Text(
-                            "Publish All sends every change in one push, each as its own commit. If one can't go, none do; publish that one alone."
-                        )
-                    }
-                    .listRowBackground(Palette.sunk)
-                    Section {
-                        HStack(spacing: 8) {
-                            Button("Discard All…", role: .destructive) { discardingAll = true }
-                                .pillStyle()
-                            Spacer()
-                            Button(running == "*" ? "Publishing…" : "Publish All") { Task { await publishAll() } }
-                                .prominentPillStyle()
-                        }
-                        .disabled(running != nil)
-                    }
-                    .listRowBackground(Color.clear)
+            if let problem {
+                Section {
+                    Text(problem).foregroundStyle(Palette.red)
+                    if let blocked { Button("Choose Versions") { choosing = blocked }.pillStyle() }
                 }
+                .listRowBackground(Palette.sunk)
+            }
+            if let viewing {
+                one(viewing)
+            } else if let drafts {
+                list(drafts)
             } else if problem == nil {
                 ProgressView().frame(maxWidth: .infinity)
             }
-            if let problem {
-                Section { Text(problem).foregroundStyle(Palette.red) }.listRowBackground(Palette.sunk)
-            }
         }
         .settingsForm()
+        .disabled(running != nil)
         #if os(macOS)
-            .frame(minWidth: 420, minHeight: 320)
+            .frame(height: 480)
         #endif
-        .formSheet(title: "Changes to publish", state: FormSheetState(isSaving: running != nil), closeTitle: "Done")
+        .formSheet(
+            title: viewing.map { Self.title($0.name) } ?? "Changes to publish",
+            state: FormSheetState(isSaving: running != nil), closeTitle: viewing == nil ? "Done" : "Changes",
+            onClose: { if viewing == nil { dismiss() } else { showList() } }, action: action)
         .task { await load() }
+        .task(id: viewing) { await open() }
         .sheet(item: $choosing) { request in
             DraftVersionsSheet(model: model, site: site, draft: request.draft, found: request.found) { _ in
-                blocked = nil
-                Task {
-                    await load()
-                    if drafts?.isEmpty == true { dismiss() }
-                }
+                showList()
+                Task { await loadOrLeave() }
             }
         }
         .confirmationDialog(
@@ -145,22 +132,127 @@ struct ChangesToPublishSheet: View {
         }
     }
 
-    private func row(_ d: Draft) -> some View {
-        RowWithActions {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.title(d.name))
-                Text(Self.detail(d)).font(.caption).foregroundStyle(Palette.muted)
+    // MARK: The list
+
+    @ViewBuilder
+    private func list(_ drafts: [Draft]) -> some View {
+        if drafts.isEmpty {
+            Section {
+                Text("Everything is published.").foregroundStyle(Palette.muted)
             }
-        } actions: {
-            Button("Discard…", role: .destructive) { discarding = d }
-                .disabled(running != nil)
-            if let blocked, blocked.draft == d {
-                Button("Choose Versions") { choosing = blocked }.disabled(running != nil)
-            } else {
-                Button(running == d.name ? "Publishing…" : "Publish") { Task { await publish([d]) } }
-                    .disabled(running != nil)
+            .listRowBackground(Palette.sunk)
+        } else {
+            Section {
+                ForEach(drafts, id: \.name) { row($0) }
+            } header: {
+                Text(Self.pillTitle(drafts.count).capitalizedFirst)
+            } footer: {
+                Text(
+                    "The ticked changes go in one push, each as its own commit. If one can't go, none do; untick it or open it."
+                )
             }
+            .listRowBackground(Palette.sunk)
+            Section {
+                Button("Discard All…", role: .destructive) { discardingAll = true }
+                    .pillStyle()
+            }
+            .listRowBackground(Color.clear)
         }
+    }
+
+    private func row(_ d: Draft) -> some View {
+        let isChosen = !skipped.contains(d.name)
+        return HStack(spacing: 12) {
+            Button {
+                if isChosen { skipped.insert(d.name) } else { skipped.remove(d.name) }
+            } label: {
+                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isChosen ? Palette.accent : Palette.muted)
+                    .frame(minWidth: 28, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Publish \(Self.title(d.name))")
+            .accessibilityAddTraits(isChosen ? .isSelected : [])
+            Button {
+                problem = nil
+                blocked = nil
+                viewing = d
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Self.title(d.name)).foregroundStyle(Palette.text)
+                        Text(Self.detail(d)).font(.caption).foregroundStyle(Palette.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Palette.muted)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityHint("Shows what changes")
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: One change
+
+    @ViewBuilder
+    private func one(_ d: Draft) -> some View {
+        if let review {
+            PublishReviewSections(review: review)
+            if !review.fixes.isEmpty {
+                Section { Text("Open the post to fix it.").foregroundStyle(Palette.muted) }
+                    .listRowBackground(Palette.sunk)
+            }
+        } else if problem == nil {
+            ProgressView().frame(maxWidth: .infinity)
+        }
+        Section {
+            Button("Discard…", role: .destructive) { discarding = d }
+                .pillStyle()
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    private var action: FormSheetAction? {
+        if let viewing {
+            return FormSheetAction(
+                title: "Publish", isEnabled: review?.fixes.isEmpty ?? (problem != nil), isRunning: running != nil
+            ) { Task { await publish([viewing.at(review?.tip)]) } }
+        }
+        guard let drafts, !drafts.isEmpty else { return nil }
+        return FormSheetAction(
+            title: Self.publishTitle(chosen.count, of: drafts.count), isEnabled: !chosen.isEmpty, isRunning: running != nil
+        ) { Task { await publish(chosen) } }
+    }
+
+    private func showList() {
+        viewing = nil
+        problem = nil
+        blocked = nil
+    }
+
+    private func open() async {
+        review = nil
+        guard let viewing else { return }
+        do {
+            let found = try await PublishReview.read(model.client, site, draft: viewing.name)
+            if !Task.isCancelled { review = found }
+        } catch {
+            if !Task.isCancelled { problem = AppModel.describe(error) }
+        }
+    }
+
+    nonisolated static func chosen(_ drafts: [Draft], without skipped: Set<String>) -> [Draft] {
+        drafts.filter { !skipped.contains($0.name) }
+    }
+
+    /// "Publish All", or "Publish 2" once some are left out.
+    nonisolated static func publishTitle(_ n: Int, of total: Int) -> String {
+        n == 0 || total == 1 ? "Publish" : n == total ? "Publish All" : "Publish \(n)"
     }
 
     /// "1 change to publish", "3 changes to publish".
@@ -198,22 +290,26 @@ struct ChangesToPublishSheet: View {
         }
     }
 
-    private func publishAll() async {
-        guard let drafts, !drafts.isEmpty else { return }
-        await publish(drafts, key: "*")
+    /// Reads the drafts again, and closes the sheet when none is left.
+    private func loadOrLeave() async {
+        await load()
+        if drafts?.isEmpty == true { dismiss() }
     }
 
-    private func publish(_ batch: [Draft], key: String? = nil) async {
-        running = key ?? batch.first?.name
+    private func publish(_ batch: [Draft]) async {
+        guard let first = batch.first else { return }
+        running = batch.count == 1 ? first.name : "*"
         problem = nil
         blocked = nil
         defer { running = nil }
         do {
             try await model.publishBatch(site, drafts: batch, author: SitePostView.author(of: site, in: model))
-            await load()
-            if drafts?.isEmpty == true { dismiss() }
+            showList()
+            await loadOrLeave()
         } catch let error as OmasivError {
             await load()
+            // The draft may have changed since its review was read.
+            if viewing != nil { await open() }
             if let request = Self.versions(error, in: batch) {
                 blocked = request
                 // Published alone, it can be chosen at once. A batch names it first.
@@ -258,6 +354,7 @@ struct ChangesToPublishSheet: View {
         defer { running = nil }
         do {
             try await model.client.discardDraft(site, draft: d.name)
+            showList()
         } catch {
             problem = AppModel.describe(error)
         }

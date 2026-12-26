@@ -2,7 +2,7 @@ import OmasivKit
 import OmasivSync
 import SwiftUI
 
-/// An entry to publish whose collection cross-posts: its draft, and what each destination would send (ADR 0199).
+/// An entry to publish: its draft, and what each destination its collection posts to would send (ADR 0199, 0225).
 struct CrossPublishRequest: Identifiable {
     /// The draft to publish; nil when the published entry is only posted.
     let draft: Draft?
@@ -10,13 +10,28 @@ struct CrossPublishRequest: Identifiable {
     let path: String
     let title: String
     let previews: [CrossPostPreview]
+    /// The draft deletes the entry.
+    var isDeletion = false
+    /// Why the cross-posts could not be read; the entry can still be published.
+    var previewProblem: String?
     /// False posts the published entry without publishing: Post in the sidebar (ADR 0200).
     var publishes: Bool { draft != nil }
     var id: String { (draft?.name ?? "") + previews.map(\.dest).joined() }
 }
 
-/// Publish, with a row per destination the entry's collection posts to. The entry publishes first, then the chosen
-/// posts are sent one after another, and each row shows how it went (ADR 0199).
+extension CrossPublishRequest {
+    /// What the sheet's button does.
+    var summary: String {
+        if isDeletion { return "“\(title)” is taken off the site when the host builds it." }
+        if !publishes { return "Posts “\(title)” as it is on the site." }
+        let goes = "“\(title)” goes on the site when the host builds it."
+        return previews.isEmpty ? goes : goes + " Then the posts switched on below are sent."
+    }
+}
+
+/// Publish: what to fix first, what changes and the draft's files (ADR 0225), then a row per destination the entry's
+/// collection posts to. The entry publishes first, then the chosen posts are sent one after another, and each row shows
+/// how it went (ADR 0199).
 struct CrossPublishSheet: View {
     let model: AppModel
     let site: Site
@@ -24,12 +39,15 @@ struct CrossPublishSheet: View {
     let author: (name: String, email: String)
     /// Called when the sheet closes; true when the entry was published.
     let onClose: (Bool) -> Void
+    /// Goes to the field that breaks a rule, once the sheet has closed.
+    var onFix: ((PublishReview.Fix) -> Void)?
 
     private enum Phase { case loading, ready, publishing, sending, done }
 
     @State private var plan = CrossPublishPlan(previews: [], hasAccount: { _ in false })
     @State private var statuses: [CrossPostDestination: CrossPostStatus] = [:]
     @State private var phase = Phase.loading
+    @State private var review: PublishReview?
     @State private var published = false
     @State private var problem: String?
     /// The entry also changed on the site, and a version has to be chosen (ADR 0220).
@@ -38,12 +56,8 @@ struct CrossPublishSheet: View {
     var body: some View {
         Form {
             Section {
-                Text(
-                    request.publishes
-                        ? "“\(request.title)” goes on the site when the host builds it. Then the posts switched on below are sent."
-                        : "Posts “\(request.title)” as it is on the site."
-                )
-                .foregroundStyle(Palette.muted)
+                Text(request.summary).foregroundStyle(Palette.muted)
+                if let why = request.previewProblem { Text(why).foregroundStyle(.orange) }
                 if let problem {
                     Text(problem).foregroundStyle(Palette.red)
                 }
@@ -52,6 +66,7 @@ struct CrossPublishSheet: View {
             if phase == .loading {
                 Section { ProgressView().frame(maxWidth: .infinity) }.listRowBackground(Palette.sunk)
             }
+            if let review { PublishReviewSections(review: review, onFix: phase == .ready ? onFix : nil) }
             ForEach($plan.rows) { $row in
                 rowSection($row)
             }
@@ -61,13 +76,13 @@ struct CrossPublishSheet: View {
             .frame(height: 560)
         #endif
         .formSheet(
-            title: request.publishes ? "Publish" : "Post",
+            title: request.isDeletion ? "Publish deletion" : request.publishes ? "Publish" : "Post",
             state: FormSheetState(hasInput: phase != .loading, isSaving: phase == .publishing || phase == .sending),
             closeTitle: phase == .done ? "Close" : "Cancel",
             onClose: { onClose(published) },
             action: FormSheetAction(
                 title: phase == .done ? "Done" : request.publishes ? "Publish" : "Post",
-                isEnabled: phase == .done || (phase == .ready && plan.canPublish),
+                isEnabled: phase == .done || (phase == .ready && plan.canPublish && review?.fixes.isEmpty != false),
                 isRunning: phase == .publishing || phase == .sending
             ) {
                 if phase == .done { onClose(true) } else { Task { await run() } }
@@ -190,16 +205,30 @@ struct CrossPublishSheet: View {
     // MARK: Loading, publishing and posting
 
     private func load() async {
-        do {
-            statuses = try await model.crossPostStatuses(site)
-        } catch {
-            problem = AppModel.describe(error)
+        await readReview()
+        if !request.previews.isEmpty {
+            do {
+                statuses = try await model.crossPostStatuses(site)
+            } catch {
+                problem = AppModel.describe(error)
+            }
         }
         plan = CrossPublishPlan(previews: request.previews) { d in account(d) != nil }
         if !request.publishes {
             for i in plan.rows.indices { plan.rows[i].on = plan.rows[i].canTurnOn }
         }
         phase = .ready
+    }
+
+    /// Reads what the draft changes. Without it the entry can still be published: the core checks the draft again.
+    private func readReview() async {
+        guard let draft = request.draft else { return }
+        do {
+            review = try await PublishReview.read(model.client, site, draft: draft.name)
+        } catch {
+            review = nil
+            problem = "The changes could not be read: \(AppModel.describe(error))"
+        }
     }
 
     private func account(_ d: CrossPostDestination) -> SyncedServiceAccount? {
@@ -209,7 +238,7 @@ struct CrossPublishSheet: View {
 
     private func run() async {
         problem = nil
-        if let draft = request.draft {
+        if let draft = request.draft?.at(review?.tip) {
             phase = .publishing
             do {
                 try await model.publishPost(site, draft: draft.name, expectTip: draft.tip, author: author)
@@ -218,7 +247,13 @@ struct CrossPublishSheet: View {
                 phase = .ready
                 return
             } catch {
-                problem = AppModel.describe(error)
+                // The draft or the site may have changed since the review was read.
+                await readReview()
+                if let error = error as? OmasivError, ["draftMoved", "rulesFailed"].contains(error.code) {
+                    problem = ChangesToPublishSheet.why(error)
+                } else {
+                    problem = AppModel.describe(error)
+                }
                 phase = .ready
                 return
             }

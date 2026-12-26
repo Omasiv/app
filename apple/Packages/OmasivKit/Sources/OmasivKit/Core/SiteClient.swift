@@ -390,6 +390,17 @@ public actor SiteClient {
         }.value
     }
 
+    /// What publishing a draft would change, and the field rules that stop it (ADR 0225). It is compared with the site as
+    /// of the last sync, and changes nothing.
+    public func draftReview(_ site: Site, draft: String) async throws -> DraftReview {
+        let (user, token) = try await auth(for: site)
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value(
+                DraftReview.self, from: BridgeDraftReview(dir, site.branch, site.prefix, user, token, draft))
+        }.value
+    }
+
     /// Publishes a draft: squashes it onto the publish branch and pushes it, deleting the draft (ADR 0045, 0186).
     /// `expectTip` refuses a draft that moved since it was read. Returns the new publish commit.
     @discardableResult

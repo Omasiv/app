@@ -152,15 +152,20 @@ func recordOutcome(o publish.Outcome) wire.RecordOutcome {
 
 // rulesReply refuses a publish whose draft breaks field rules, with each entry and its issues as the detail (ADR 0081).
 func rulesReply(re *content.RulesError) *Reply {
-	detail := wire.RulesFailed{Draft: re.Draft, Entries: []wire.RulesEntry{}}
-	for _, e := range re.Entries {
+	detail := wire.RulesFailed{Draft: re.Draft, Entries: rulesRows(re.Entries)}
+	return &Reply{Code: wire.CodeRulesFailed, Message: re.Error(), Draft: re.Draft, DetailJSON: encode(detail)}
+}
+
+func rulesRows(entries []content.EntryIssues) []wire.RulesEntry {
+	out := []wire.RulesEntry{}
+	for _, e := range entries {
 		row := wire.RulesEntry{Collection: e.Ref.Collection, Path: e.Ref.Path, Title: e.Title, Issues: []wire.ValidationIssue{}}
 		for _, is := range e.Issues {
 			row.Issues = append(row.Issues, wire.ValidationIssue{Field: is.Field, Rule: is.Rule, Message: is.Message})
 		}
-		detail.Entries = append(detail.Entries, row)
+		out = append(out, row)
 	}
-	return &Reply{Code: wire.CodeRulesFailed, Message: re.Error(), Draft: re.Draft, DetailJSON: encode(detail)}
+	return out
 }
 
 // Sync sends every local draft to origin in one push, replaying drafts that origin has moved past. resolveJSON is
