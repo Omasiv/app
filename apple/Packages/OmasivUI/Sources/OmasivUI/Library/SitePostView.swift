@@ -420,19 +420,23 @@ struct SitePostView: View {
     }
     private var pending: String { entry?.pending ?? "" }
 
-    /// The one main pill: Publish, or Publish Deletion when a draft deletes the post.
+    /// With nothing to publish the main pill would only take room.
+    private var hasMainAction: Bool { PostActions.main(hasDraft: hasDraft, pending: pending) != .publish(enabled: false) }
+
+    /// The one main pill, shown while there is something to publish: Publish, or Publish Deletion when a draft deletes the
+    /// post.
     @ViewBuilder
     private var mainAction: some View {
         switch PostActions.main(hasDraft: hasDraft, pending: pending) {
-        case .publish(let enabled):
+        case .publish:
             Button {
                 startPublish()
             } label: {
                 BarActionLabel(title: "Publish", symbol: "arrow.up")
             }
             .prominentActionStyle()
-            .disabled(!enabled || isWorking)
-            .help(enabled ? "Publish this post (⇧⌘P)" : "Nothing to publish: the post has no changes")
+            .disabled(isWorking)
+            .help("Publish this post (⇧⌘P)")
             .keyboardShortcut("p", modifiers: [.command, .shift])
         case .publishDeletion:
             Button(role: .destructive) {
@@ -480,8 +484,7 @@ struct SitePostView: View {
     /// The phone's bar (ADR 0215): the main action while there is something to publish, the post's sheet and the ⋯ menu.
     @ToolbarContentBuilder
     private var phoneBar: some ToolbarContent {
-        // With nothing to publish it would only take room.
-        if PostActions.main(hasDraft: hasDraft, pending: pending) != .publish(enabled: false) {
+        if hasMainAction {
             ToolbarItem(placement: .primaryAction) { mainAction }
         }
         ToolbarItemGroup(placement: .primaryAction) {
@@ -494,12 +497,14 @@ struct SitePostView: View {
 
     @ToolbarContentBuilder
     private var splitBar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            HStack {
-                if pending == "delete" {
-                    Button("Keep the Post") { asking = .keep }.disabled(isWorking)
+        if hasMainAction {
+            ToolbarItem(placement: .primaryAction) {
+                HStack {
+                    if pending == "delete" {
+                        Button("Keep the Post") { asking = .keep }.disabled(isWorking)
+                    }
+                    mainAction
                 }
-                mainAction
             }
         }
         ToolbarItem(placement: .primaryAction) { moreMenu }
