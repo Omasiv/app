@@ -96,7 +96,7 @@ This is a hard rule. It has been broken many times, and each time the user had t
 
 | For | Use | Never |
 |---|---|---|
-| Sync or refresh in a bar | `SyncMenu`, or `SyncLabel` with `SyncGlance`: the arrows turn in place (Mac) | a `ProgressView` in place of a symbol |
+| Sync or refresh in a bar | `SyncMenu` with `SyncGlance`, its symbol still, and `syncBubble` on the page, on every device | a `ProgressView` in place of a symbol, or a turning symbol: a bar draws a menu's label still, on the Mac too |
 | Refresh (reads again, sends nothing) | `arrow.clockwise`, and `.refreshable` on the list for touch | the two sync arrows, or a button with no pull to refresh |
 | Work over a list or page | `syncBubble` or `WorkBubble` | a new overlay, or a row that pushes content |
 | Main action in a bar | `BarActionLabel` with `prominentActionStyle()` | words in the Duo's rail |

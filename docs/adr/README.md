@@ -245,3 +245,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0238](0238-fixes-from-the-first-test-of-the-desktop-round.md) | ⌘K is always the palette, and media and the picture editor split on the open Duo | accepted | 2026-12-26 |
 | [0239](0239-the-sites-list-syncs-every-site.md) | The sites list syncs every site | accepted | 2026-12-26 |
 | [0240](0240-a-pictures-fill-is-its-own-tool.md) | A picture's fill is its own tool, with every kind of gradient | accepted | 2026-12-26 |
+| [0241](0241-the-mac-shows-a-sync-as-the-iphone-does.md) | The Mac shows a sync as the iPhone does | accepted | 2026-12-26 |

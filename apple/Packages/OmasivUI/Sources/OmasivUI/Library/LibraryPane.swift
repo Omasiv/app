@@ -1,19 +1,6 @@
 import OmasivKit
 import SwiftUI
 
-/// Turns a symbol while something runs. Before iOS 18 and macOS 15 the button is only dimmed.
-private struct Turning: ViewModifier {
-    let isOn: Bool
-
-    func body(content: Content) -> some View {
-        if #available(iOS 18, macOS 15, *) {
-            content.symbolEffect(.rotate, options: .repeat(.continuous), isActive: isOn)
-        } else {
-            content
-        }
-    }
-}
-
 /// What the sync button shows (ADR 0169).
 struct SyncGlance: Equatable {
     var pending = 0
@@ -81,7 +68,7 @@ struct SyncMenu: View {
             Button("Sync Now", systemImage: "arrow.triangle.2.circlepath", action: onSync)
                 .disabled(glance.isWorking)
         } label: {
-            SyncLabel(glance: glance, title: glance.title)
+            Label(glance.title, systemImage: glance.symbol)
         } primaryAction: {
             onSync()
         }
@@ -90,27 +77,10 @@ struct SyncMenu: View {
     }
 }
 
-/// The symbol of a button that syncs or refreshes, the same on every page. The Mac turns the arrows in place while it works.
-/// On iOS the bar shows a still symbol, and the sync's bubble at the foot of the list says what happens, as in Mail.
-struct SyncLabel: View {
-    let glance: SyncGlance
-    let title: String
-
-    var body: some View {
-        #if os(iOS)
-            Label(title, systemImage: glance.symbol)
-        #else
-            Label(title, systemImage: glance.symbol)
-                .contentTransition(.symbolEffect(.replace))
-                .modifier(Turning(isOn: glance.isWorking))
-        #endif
-    }
-}
-
 /// Syncs a repository of the account, from the bar of its page, so nothing has to be opened first (ADR 0169).
 ///
-/// Its symbol says what waits: arrows up for changes to send, down for changes from another device, both for both. Its
-/// arrows turn while it syncs, a check shows for a moment when it is done, and a mark stays after a failure. A tap
+/// Its symbol says what waits: arrows up for changes to send, down for changes from another device, both for both. A
+/// bubble at the foot of the list shows the sync, a check shows for a moment when it is done, and a mark stays after a failure. A tap
 /// syncs; a long press (a click on the menu on the Mac) shows when it last synced and what waits.
 struct RepositorySyncButton: View {
     let model: AppModel
@@ -161,27 +131,19 @@ struct RepositorySyncButton: View {
 }
 
 extension View {
-    /// On iOS, a bubble at the foot of a list while its repository syncs, then for a moment how it ended (ADR 0169).
+    /// A bubble at the foot of a list while its repository syncs, then for a moment how it ended (ADR 0169, 0241).
     func syncBubble(model: AppModel, kind: AccountRepository) -> some View {
-        #if os(iOS)
-            syncBubble(isWorking: model.repositoryWork[kind] != nil) {
-                if model.repositoryProblems[kind] != nil { return "Couldn't sync" }
-                return model.repositoryConflicts[kind] != nil ? "Choose versions to finish" : "Updated just now"
-            }
-        #else
-            self
-        #endif
+        syncBubble(isWorking: model.repositoryWork[kind] != nil) {
+            if model.repositoryProblems[kind] != nil { return "Couldn't sync" }
+            return model.repositoryConflicts[kind] != nil ? "Choose versions to finish" : "Updated just now"
+        }
     }
 
     /// The same bubble for any sync or refresh. `ending` says how it went, once it stops.
     func syncBubble(
         isWorking: Bool, working: String = "Syncing…", ending: @escaping () -> String
     ) -> some View {
-        #if os(iOS)
-            overlay(alignment: .bottom) { SyncBubble(isWorking: isWorking, working: working, ending: ending) }
-        #else
-            self
-        #endif
+        overlay(alignment: .bottom) { SyncBubble(isWorking: isWorking, working: working, ending: ending) }
     }
 }
 
@@ -207,32 +169,30 @@ struct WorkBubble: View {
     }
 }
 
-#if os(iOS)
-    private struct SyncBubble: View {
-        let isWorking: Bool
-        let working: String
-        let ending: () -> String
-        @State private var ended: String?
+private struct SyncBubble: View {
+    let isWorking: Bool
+    let working: String
+    let ending: () -> String
+    @State private var ended: String?
 
-        var body: some View {
-            Group {
-                if isWorking {
-                    WorkBubble(text: working, isWorking: true)
-                } else if let ended {
-                    WorkBubble(text: ended)
-                }
-            }
-            .animation(.smooth, value: isWorking)
-            .animation(.smooth, value: ended)
-            .onChange(of: isWorking) { was, now in
-                guard was, !now else { return }
-                ended = ending()
-            }
-            .task(id: ended) {
-                guard ended != nil else { return }
-                try? await Task.sleep(for: .seconds(2))
-                ended = nil
+    var body: some View {
+        Group {
+            if isWorking {
+                WorkBubble(text: working, isWorking: true)
+            } else if let ended {
+                WorkBubble(text: ended)
             }
         }
+        .animation(.smooth, value: isWorking)
+        .animation(.smooth, value: ended)
+        .onChange(of: isWorking) { was, now in
+            guard was, !now else { return }
+            ended = ending()
+        }
+        .task(id: ended) {
+            guard ended != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            ended = nil
+        }
     }
-#endif
+}
