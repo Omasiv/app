@@ -1,19 +1,71 @@
 import OmasivKit
 import SwiftUI
 
-/// The site's waiting drafts, as a pill in its toolbar (ADR 0212): "3 to publish". It opens ChangesToPublishSheet, and
-/// shows nothing when no draft waits. It reads the drafts when it appears, when the page changes and whenever the
-/// app saves, publishes or discards one.
-struct ChangesToPublishItem: ToolbarContent {
+/// A post opened from Changes to publish to fix a field rule (ADR 0226), and the page it opened over.
+struct PostToFix: Hashable {
+    let siteID: UUID
+    let page: String
+    let path: String
+    /// Starts in the fields: the rule is about one of them, not the text.
+    var inFields = false
+
+    init(siteID: UUID, page: String, path: String, inFields: Bool = false) {
+        self.siteID = siteID
+        self.page = page
+        self.path = path
+        self.inFields = inFields
+    }
+
+    init(_ fix: PublishReview.Fix, siteID: UUID, page: String) {
+        self.init(siteID: siteID, page: page, path: fix.path, inFields: fix.field != "body")
+    }
+}
+
+extension View {
+    /// The site's waiting drafts, as a pill in the page's toolbar (ADR 0212): "3 changes to publish". It opens
+    /// ChangesToPublishSheet, and shows nothing when no draft waits. It reads the drafts when it appears, when the page
+    /// changes and whenever the app saves, publishes or discards one. A post to fix is pushed over the page (ADR 0226), so
+    /// this goes on the root of a navigation stack.
+    /// - Parameter page: the page on screen: the drafts are read again when it changes.
+    func changesToPublish(model: AppModel, site: Site, page: String, fixing: Binding<PostToFix?>) -> some View {
+        modifier(ChangesToPublishModifier(model: model, site: site, page: page, fixing: fixing))
+    }
+}
+
+private struct ChangesToPublishModifier: ViewModifier {
     let model: AppModel
     let site: Site
-    /// The page on screen: the drafts are read again when it changes.
-    var page: String = ""
+    let page: String
+    /// Kept above the stacks, which are built again when the Duo folds.
+    @Binding var fixing: PostToFix?
+    @Environment(\.postSidebar) private var postSidebar
 
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            ChangesToPublishPill(model: model, site: site, page: page)
-        }
+    /// Only this page's post: the other tabs have the same binding.
+    private var here: Binding<PostToFix?> {
+        Binding(
+            get: { fixing?.siteID == site.id && fixing?.page == page ? fixing : nil }, set: { fixing = $0 })
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    ChangesToPublishPill(model: model, site: site, page: page) {
+                        fixing = PostToFix($0, siteID: site.id, page: page)
+                    }
+                }
+            }
+            .navigationDestination(item: here) { post in
+                SitePostView(
+                    model: model, siteID: site.id.uuidString, path: post.path, address: "",
+                    onOpenPost: { fixing = PostToFix(siteID: site.id, page: page, path: $0) },
+                    startsInFields: post.inFields
+                )
+                .id(post.path)
+                // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
+                .environment(\.postSidebar, postSidebar)
+                .background(Palette.page.ignoresSafeArea())
+            }
     }
 }
 
@@ -21,7 +73,10 @@ private struct ChangesToPublishPill: View {
     let model: AppModel
     let site: Site
     let page: String
+    let onFix: (PublishReview.Fix) -> Void
 
+    /// The problem whose post opens once the sheet has closed.
+    @State private var fix: PublishReview.Fix?
     @State private var drafts: [Draft] = []
     @State private var showing = false
 
@@ -44,8 +99,18 @@ private struct ChangesToPublishPill: View {
             let id = note.object as? UUID
             if id == nil || id == site.id { Task { await load() } }
         }
-        .sheet(isPresented: $showing) {
-            ChangesToPublishSheet(model: model, site: site)
+        .sheet(
+            isPresented: $showing,
+            onDismiss: {
+                guard let found = fix else { return }
+                fix = nil
+                onFix(found)
+            }
+        ) {
+            ChangesToPublishSheet(model: model, site: site) {
+                fix = $0
+                showing = false
+            }
         }
     }
 
@@ -59,6 +124,8 @@ private struct ChangesToPublishPill: View {
 struct ChangesToPublishSheet: View {
     let model: AppModel
     let site: Site
+    /// Opens the post of a broken rule, once the sheet has closed.
+    let onFix: (PublishReview.Fix) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var drafts: [Draft]?
@@ -202,11 +269,7 @@ struct ChangesToPublishSheet: View {
     @ViewBuilder
     private func one(_ d: Draft) -> some View {
         if let review {
-            PublishReviewSections(review: review)
-            if !review.fixes.isEmpty {
-                Section { Text("Open the post to fix it.").foregroundStyle(Palette.muted) }
-                    .listRowBackground(Palette.sunk)
-            }
+            PublishReviewSections(review: review, onFix: onFix)
         } else if problem == nil {
             ProgressView().frame(maxWidth: .infinity)
         }

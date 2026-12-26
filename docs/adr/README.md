@@ -230,3 +230,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0223](0223-health-rows-open-their-post.md) | A Health row opens its post | accepted | 2026-12-26 |
 | [0224](0224-site-media-library.md) | A site's media library is a page of the site, and adds and deletes on the published site | accepted | 2026-12-26 |
 | [0225](0225-publish-review.md) | Publish shows what changes first, and the waiting changes are ticked | accepted | 2026-12-26 |
+| [0226](0226-broken-rules-open-their-post.md) | A broken rule in Changes to publish opens its post | accepted | 2026-12-26 |

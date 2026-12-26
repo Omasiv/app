@@ -105,7 +105,7 @@ struct PublishReview: Equatable, Sendable {
 /// A review's sections of a form: what to fix first, what changes, then the files (ADR 0225).
 struct PublishReviewSections: View {
     let review: PublishReview
-    /// Goes to a problem's field; nil where the post is not open to fix.
+    /// Goes to a problem's field; nil while that is not possible.
     var onFix: ((PublishReview.Fix) -> Void)?
 
     var body: some View {

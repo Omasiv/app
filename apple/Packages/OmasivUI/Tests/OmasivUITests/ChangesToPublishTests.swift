@@ -1,3 +1,4 @@
+import Foundation
 import OmasivKit
 import Testing
 
@@ -27,6 +28,15 @@ struct ChangesToPublishTests {
         #expect(ChangesToPublishSheet.publishTitle(3, of: 3) == "Publish All")
         #expect(ChangesToPublishSheet.publishTitle(2, of: 3) == "Publish 2")
         #expect(ChangesToPublishSheet.publishTitle(1, of: 1) == "Publish")
+    }
+
+    @Test func aBrokenFieldOpensThePostInItsFieldsAndTheTextDoesNot() {
+        let id = UUID()
+        func post(_ field: String) -> PostToFix {
+            PostToFix(PublishReview.Fix(path: "p/a.md", field: field, message: ""), siteID: id, page: "media")
+        }
+        #expect(post("title") == PostToFix(siteID: id, page: "media", path: "p/a.md", inFields: true))
+        #expect(!post("body").inFields)
     }
 
     @MainActor @Test func aRefusedBatchNamesTheChangeThatHeldItBack() {

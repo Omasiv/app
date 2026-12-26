@@ -46,6 +46,8 @@ public struct SitesHome: View {
     @State private var openPost: String?
     /// The post opened from the Health tab of the site's overview, on the phone and the Duo (ADR 0223).
     @State private var healthPost: String?
+    /// The post opened from Changes to publish to fix it (ADR 0226).
+    @State private var postToFix: PostToFix?
     /// The site whose collections are loaded, so a load for the same site keeps what is open.
     @State private var collectionsSiteID: UUID?
     /// The target the root view resolved, and whether the screen is wider than it is tall (ADR 0105).
@@ -256,6 +258,8 @@ public struct SitesHome: View {
                     }
                     .navigationTitle("Omasiv")
                     .task(id: selectedSiteID) { await loadCollections() }
+                    // The sidebar goes to the page itself, not to the post left open over it.
+                    .onChange(of: selection) { postToFix = nil }
                     // The app's Settings sits at the foot of the sidebar, pinned below the list, on the app's own pages only
                     // (ADR 0114). A site's sidebar has that site's Settings.
                     if showsSettingsFoot {
@@ -437,7 +441,7 @@ public struct SitesHome: View {
                     .background(Palette.page.ignoresSafeArea())
                 }
                 .toolbar { backToSites }
-                .toolbar { ChangesToPublishItem(model: model, site: site, page: "overview") }
+                .changesToPublish(model: model, site: site, page: "overview", fixing: $postToFix)
             }
             .id(isSplit)
             .tabItem { Label("Overview", systemImage: "square.grid.2x2") }
@@ -473,14 +477,14 @@ public struct SitesHome: View {
                         backToSites
                     }
                 }
-                .toolbar { ChangesToPublishItem(model: model, site: site, page: "collections") }
+                .changesToPublish(model: model, site: site, page: "collections", fixing: $postToFix)
             }
             .tabItem { Label("Collections", systemImage: "doc.text") }
 
             NavigationStack {
                 SiteMediaPage(model: model, site: site) { grid in sitePage { grid } }
                     .toolbar { backToSites }
-                    .toolbar { ChangesToPublishItem(model: model, site: site, page: "media") }
+                    .changesToPublish(model: model, site: site, page: "media", fixing: $postToFix)
             }
             // Its files are the site's, so another site beside the list starts a new page.
             .id(site.id)
@@ -491,7 +495,7 @@ public struct SitesHome: View {
                     SiteSettingsList(model: model, site: site)
                 }
                 .toolbar { backToSites }
-                .toolbar { ChangesToPublishItem(model: model, site: site, page: "settings") }
+                .changesToPublish(model: model, site: site, page: "settings", fixing: $postToFix)
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }
@@ -631,6 +635,7 @@ public struct SitesHome: View {
             openCollection = nil
             openPost = nil
             healthPost = nil
+            postToFix = nil
             collectionsSiteID = selectedSite?.id
         }
         guard let site = selectedSite else {
@@ -671,7 +676,7 @@ public struct SitesHome: View {
             if let site = model.sites.first(where: { $0.id == id }) {
                 NavigationStack {
                     siteSection(site, section)
-                        .toolbar { ChangesToPublishItem(model: model, site: site, page: String(describing: section)) }
+                        .changesToPublish(model: model, site: site, page: String(describing: section), fixing: $postToFix)
                         .toolbar {
                             // The split layout (the Mac and the iPad, ADR 0107) needs a way back to the list. The
                             // phone layout does not show this column.

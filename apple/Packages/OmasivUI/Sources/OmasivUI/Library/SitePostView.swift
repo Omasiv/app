@@ -16,6 +16,8 @@ struct SitePostView: View {
     var collection = ""
     /// Opens another post of the site, from a link to this one.
     var onOpenPost: ((String) -> Void)?
+    /// Shows the fields once the post has loaded: one of them breaks a rule (ADR 0226).
+    var startsInFields = false
 
     @State private var entry: Entry?
     @State private var draft: PostDraft?
@@ -29,6 +31,7 @@ struct SitePostView: View {
     @State private var crossPublish: CrossPublishRequest?
     /// Show the fields once the publish sheet has closed: one of them breaks a rule.
     @State private var fixesFields = false
+    @State private var hasShownFields = false
     /// Rename or Duplicate, and History (ADR 0222).
     @State private var naming: PostNameSheet.Kind?
     @State private var showsHistory = false
@@ -140,8 +143,7 @@ struct SitePostView: View {
             onDismiss: {
                 guard fixesFields else { return }
                 fixesFields = false
-                panel?.showFields()
-                if !isSplit { showsPost = true }
+                openFields()
             }
         ) { request in
             if let site {
@@ -208,7 +210,19 @@ struct SitePostView: View {
         .modifier(PostPictureChooser(isPresented: $choosingPicture, isSplit: isSplit) { data, name in
             Task { await addPicture(data, name: name) }
         })
-        .task(id: path) { await load() }
+        .task(id: path) {
+            await load()
+            if startsInFields, !hasShownFields, !Task.isCancelled, draft != nil {
+                hasShownFields = true
+                openFields()
+            }
+        }
+    }
+
+    /// The fields, in the inspector or in the phone's sheet.
+    private func openFields() {
+        panel?.showFields()
+        if !isSplit { showsPost = true }
     }
 
     /// The text with the title as its first `#` heading, unless the text already starts with one.
