@@ -25,6 +25,20 @@ public final class AppModel {
     }
     /// A page on screen has edits not yet saved (ADR 0213): leaving it asks first. Set by `.leaveGuard`.
     var unsavedEdits = false
+    /// The check of each site's links to other sites (ADR 0231). Kept here, so that one goes on when its page closes.
+    @ObservationIgnored private var linkChecks: [UUID: SiteLinkCheck] = [:]
+
+    func linkCheck(for site: Site) -> SiteLinkCheck {
+        if let found = linkChecks[site.id] { return found }
+        let made = SiteLinkCheck(
+            file: shellFolder.appendingPathComponent("link-checks", isDirectory: true)
+                .appendingPathComponent("\(site.id.uuidString).json"),
+            read: { [client] in try await client.siteLinks(site, results: $0, ignored: $1) },
+            ask: { [client] in try await client.checkLinks($0) }, isOnline: isOnline)
+        linkChecks[site.id] = made
+        return made
+    }
+
     /// A post of another site to go to: the copy just made there (ADR 0230). The main screen opens it and clears this.
     var postToOpen: PostToOpen?
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
@@ -680,6 +694,7 @@ public final class AppModel {
             return
         }
         siteIcons.remove(for: site.id)
+        linkChecks.removeValue(forKey: site.id)?.forget()
         var removed = current
         removed.removed = true
         removed.updatedAt = Date()

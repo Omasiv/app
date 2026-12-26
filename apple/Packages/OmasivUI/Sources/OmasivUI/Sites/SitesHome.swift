@@ -45,7 +45,7 @@ public struct SitesHome: View {
     @State private var openCollection: String?
     @State private var openPost: String?
     /// The post opened from the Health tab of the site's overview, on the phone and the Duo (ADR 0223).
-    @State private var healthPost: String?
+    @State private var healthPost: HealthPost?
     /// The post opened from Changes to publish to fix it (ADR 0226).
     @State private var postToFix: PostToFix?
     /// The copy to open once its site's page is ready (ADR 0230).
@@ -474,11 +474,12 @@ public struct SitesHome: View {
                     SiteOverviewView(model: model, site: site, openPost: $healthPost)
                 }
                 // On the stack's root, as the collections' is below. On the open Duo it covers both panes.
-                .navigationDestination(item: $healthPost) { path in
+                .navigationDestination(item: $healthPost) { post in
                     SitePostView(
-                        model: model, siteID: site.id.uuidString, path: path, address: "", onOpenPost: { healthPost = $0 }
+                        model: model, siteID: site.id.uuidString, path: post.path, address: "",
+                        onOpenPost: { healthPost = HealthPost(path: $0) }, startsInFields: post.inFields
                     )
-                    .id(path)
+                    .id(post.path)
                     .background(Palette.page.ignoresSafeArea())
                 }
                 .toolbar { backToSites }

@@ -775,6 +775,70 @@ public struct LibraryStatus: Codable, Equatable, Sendable {
     }
 }
 
+public struct LinkResult: Codable, Equatable, Sendable {
+    public let url: String
+    public let status: String
+    public let detail: String
+    public let to: String
+    public let checked: String
+
+    public init(url: String, status: String, detail: String, to: String, checked: String) {
+        self.url = url
+        self.status = status
+        self.detail = detail
+        self.to = to
+        self.checked = checked
+    }
+}
+
+public struct LinkProblem: Codable, Equatable, Sendable {
+    public let ref: EntryRef
+    public let title: String
+    public let line: Int64
+    public let bodyLine: Int64
+    public let col: Int64
+    public let text: String
+    public let url: String
+    public let kind: String
+    public let status: String
+    public let detail: String
+    public let ignored: Bool
+    public let fix: String
+    public let fixTitle: String
+    public let fixed: Bool
+
+    public init(ref: EntryRef, title: String, line: Int64, bodyLine: Int64, col: Int64, text: String, url: String, kind: String, status: String, detail: String, ignored: Bool, fix: String, fixTitle: String, fixed: Bool) {
+        self.ref = ref
+        self.title = title
+        self.line = line
+        self.bodyLine = bodyLine
+        self.col = col
+        self.text = text
+        self.url = url
+        self.kind = kind
+        self.status = status
+        self.detail = detail
+        self.ignored = ignored
+        self.fix = fix
+        self.fixTitle = fixTitle
+        self.fixed = fixed
+    }
+}
+
+public struct SiteLinks: Codable, Equatable, Sendable {
+    public let problems: [LinkProblem]
+    public let toCheck: [String]
+    public let external: Int64
+    public let unknown: Int64
+
+    public init(problems: [LinkProblem], toCheck: [String], external: Int64, unknown: Int64) {
+        self.problems = problems
+        self.toCheck = toCheck
+        self.external = external
+        self.unknown = unknown
+    }
+}
+
 public struct MapSiteScope: Codable, Equatable, Sendable {
     public let site: String
     public let collections: [String]

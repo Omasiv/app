@@ -34,6 +34,7 @@ type Index struct {
 	entries  map[string]content.Ref
 	outgoing map[string][]Link
 	incoming map[string][]Link
+	scanned  map[string]*scanEntry
 }
 
 // Scan reads every entry of every collection on the publish branch and indexes its links. Drafts are not scanned: a
@@ -115,6 +116,7 @@ func Scan(snap content.Snapshot) (*Index, error) {
 		entries:  map[string]content.Ref{},
 		outgoing: map[string][]Link{},
 		incoming: map[string][]Link{},
+		scanned:  byPath,
 	}
 	for _, e := range entries {
 		idx.entries[e.ref.Path] = e.ref

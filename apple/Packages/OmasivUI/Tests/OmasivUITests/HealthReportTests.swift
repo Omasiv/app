@@ -63,11 +63,27 @@ struct HealthReportTests {
     @Test func aRowOpensItsPost() {
         let post = "src/content/writing/a.md"
         for check in ["missingImage", "brokenLink", "validation", "seo", "draft"] {
-            #expect(report([issue(check)]).groups.first?.rows.first?.post == post)
+            #expect(report([issue(check)]).groups.first?.rows.first?.post?.path == post)
         }
         // A large image, and a draft of the site's settings, are in no post.
         #expect(report([issue("largeImage", path: "", file: "a.png")]).groups.first?.rows.first?.post == nil)
         #expect(report([issue("draft", path: "")]).groups.first?.rows.first?.post == nil)
+    }
+
+    @Test func aProblemInAFieldOpensThePostsFields() {
+        for check in ["validation", "seo"] {
+            #expect(report([issue(check)]).groups.first?.rows.first?.post?.inFields == true)
+        }
+        #expect(report([issue("missingImage")]).groups.first?.rows.first?.post?.inFields == false)
+    }
+
+    @Test func aLargePictureOpensAndAnOldDraftCanBeDiscarded() {
+        #expect(
+            report([issue("largeImage", path: "", file: "a.png")]).groups.first?.rows.first?.action == .picture("a.png"))
+        let old = OverviewIssue(
+            check: "draft", hasRef: false, ref: EntryRef(collection: "", path: ""), file: "", field: "", title: "Old",
+            detail: "", draft: "posts/old", size: 0)
+        #expect(report([old]).groups.first?.rows.first?.action == .discard(draft: "posts/old"))
     }
 
     @Test(arguments: ["validation", "seo"])

@@ -7,7 +7,7 @@ public struct SiteOverviewView: View {
     let model: AppModel
     let site: Site
     /// The post opened from Health on the phone (ADR 0223). The stack that holds this page shows it.
-    @Binding private var openPost: String?
+    @Binding private var openPost: HealthPost?
     @Environment(\.layoutTarget) private var layoutTarget
     /// The iPad's sidebar layout (ADR 0107, 0108): the sidebar holds Health and Deploys, so the page switch is not
     /// shown and the title is large and left-aligned.
@@ -23,7 +23,7 @@ public struct SiteOverviewView: View {
     /// The site's newest event when the activity sheet opened.
     @State private var newestBeforeSheet: UUID?
 
-    public init(model: AppModel, site: Site, openPost: Binding<String?> = .constant(nil)) {
+    init(model: AppModel, site: Site, openPost: Binding<HealthPost?> = .constant(nil)) {
         self.model = model
         self.site = site
         _openPost = openPost

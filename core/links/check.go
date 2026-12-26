@@ -168,10 +168,11 @@ func checkURL(ctx context.Context, c *http.Client, raw string, allowLocal bool, 
 	done := func(status, detail, to string) (Result, bool) {
 		return Result{URL: raw, Status: status, Detail: detail, To: to, Checked: now()}, true
 	}
-	if strings.HasPrefix(raw, "//") {
-		raw = "https:" + raw
+	full := raw // the result keeps the address as the link has it
+	if strings.HasPrefix(full, "//") {
+		full = "https:" + full
 	}
-	u, err := url.Parse(raw)
+	u, err := url.Parse(full)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return done("unknown", "Can't tell", "")
 	}
@@ -198,7 +199,7 @@ func checkURL(ctx context.Context, c *http.Client, raw string, allowLocal bool, 
 			if errors.Is(ctx.Err(), context.Canceled) {
 				return Result{}, false
 			}
-			return failedCheck(err, now), true
+			return done(failedCheck(err))
 		}
 		_ = resp.Body.Close()
 		code := resp.StatusCode
@@ -246,21 +247,19 @@ func doCheckRequest(ctx context.Context, c *http.Client, method, u string) (*htt
 	return c.Do(req)
 }
 
-func failedCheck(err error, now func() time.Time) Result {
-	res := func(status, detail string) Result {
-		return Result{Status: status, Detail: detail, Checked: now()}
-	}
+// failedCheck says why a request got no answer: a status and a detail, and no new address.
+func failedCheck(err error) (status, detail, to string) {
 	var ne net.Error
 	var dns *net.DNSError
 	switch {
 	case errors.Is(err, errLocalAddress):
-		return res("unknown", "Skipped: local address")
+		return "unknown", "Skipped: local address", ""
 	case errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()):
-		return res("unreachable", "Timed out")
+		return "unreachable", "Timed out", ""
 	case errors.As(err, &dns):
-		return res("unreachable", "Couldn't find the server")
+		return "unreachable", "Couldn't find the server", ""
 	default:
-		return res("unreachable", "Couldn't connect")
+		return "unreachable", "Couldn't connect", ""
 	}
 }
 
@@ -285,6 +284,18 @@ func Apply(ls []Link, results map[string]Result, ignored map[string]bool, now ti
 		l.Stale = now.Sub(r.Checked) > StaleAfter
 	}
 	return out
+}
+
+// ToCheck lists the external URLs a check should ask now: the ones with no result, or an old one. Neighbours are on
+// different hosts where possible, so a check made in parts does not ask one host for a whole part.
+func (x *Index) ToCheck(results map[string]Result, ignored map[string]bool, now time.Time) []string {
+	var out []string
+	for _, u := range x.ExternalURLs(ignored) {
+		if r, ok := results[u]; !ok || now.Sub(r.Checked) > StaleAfter {
+			out = append(out, u)
+		}
+	}
+	return interleaveByHost(out)
 }
 
 // ExternalURLs lists each distinct external URL in the index, sorted, skipping the ones marked ignored.

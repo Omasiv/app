@@ -1214,6 +1214,49 @@ public actor SiteClient {
         }.value
     }
 
+    /// The links on the published site that need a look, with what this device knows of the other sites (ADR 0231). It asks
+    /// no other site.
+    public func siteLinks(_ site: Site, results: [LinkResult], ignored: [String]) async throws -> SiteLinks {
+        let (known, skipped) = (try Self.json(results), try Self.json(ignored))
+        return try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                SiteLinks.self, from: BridgeSiteLinks(dir, site.branch, site.prefix, user, token, known, skipped))
+        }
+    }
+
+    /// Asks each address whether it is alive (ADR 0231).
+    public func checkLinks(_ addresses: [String]) async throws -> [LinkResult] {
+        let json = try Self.json(addresses)
+        return try await Task.detached { try CoreReply.value([LinkResult].self, from: BridgeCheckLinks(json)) }.value
+    }
+
+    /// Changes the address of one link in a post, in the post's draft (ADR 0231).
+    public func fixLink(
+        _ site: Site, _ link: LinkProblem, to address: String, author: (name: String, email: String)
+    ) async throws {
+        _ = try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                Saved.self,
+                from: BridgeFixLink(
+                    dir, site.branch, site.prefix, user, token, link.ref.collection, link.ref.path, Int(link.bodyLine),
+                    Int(link.col), link.url, address, author.name, author.email))
+        }
+        Self.draftsChanged(site.id)
+    }
+
+    /// The address a link to a post has on its own site (ADR 0231).
+    public func postAddress(_ site: Site, collection: String, path: String) async throws -> String {
+        try await onSite(site) { dir, user, token in
+            try CoreReply.value(
+                String.self, from: BridgePostAddress(dir, site.branch, site.prefix, user, token, collection, path))
+        }
+    }
+
+    /// The Internet Archive's latest copy of a page. The page's address is sent to the archive (ADR 0231).
+    public func archivedCopy(of page: String) async throws -> String {
+        try await Task.detached { try CoreReply.value(String.self, from: BridgeArchivedCopy(page)) }.value
+    }
+
     /// The field rules an entry breaks with these values (ADR 0185).
     public func validateEntry(_ site: Site, collection: String, path: String, fieldsJSON: String) async throws
         -> [ValidationIssue]
