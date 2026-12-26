@@ -48,6 +48,7 @@ struct SitePostView: View {
     @State private var actionProblem: String?
     /// The picture chooser is open (ADR 0189).
     @State private var choosingPicture = false
+    @State private var choosingFile = false
     @State private var choosingSaved = false
     /// Focus mode, as Pressroom's (ADR 0188).
     @State private var isFocusing = false
@@ -89,6 +90,7 @@ struct SitePostView: View {
                             ? []
                             : [
                                 EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true },
+                                EditorAction("Add a file", symbol: "paperclip", needsSelection: false) { choosingFile = true },
                                 EditorAction("Insert a saved item", symbol: "bookmark", needsSelection: false) {
                                     choosingSaved = true
                                 },
@@ -226,9 +228,10 @@ struct SitePostView: View {
             editor.onEscape = { isFocusing = false }
             // Pictures pasted or dropped into the text, or chosen from the `/` menu (ADR 0189).
             editor.onPicture = { data in Task { await addPicture(data, name: "picture") } }
-            editor.slashActions = [.picture, .savedItem]
+            editor.slashActions = [.picture, .file, .savedItem]
             editor.onSlashAction = { command in
                 if command == .picture { choosingPicture = true }
+                if command == .file { choosingFile = true }
                 if command == .savedItem { choosingSaved = true }
             }
         }
@@ -242,10 +245,14 @@ struct SitePostView: View {
         }
         .sheet(isPresented: $choosingPicture) {
             if let pictures, let draft {
-                PicturePicker(
-                    pictures: pictures,
-                    target: draft.fields.first { $0.name == "body" && $0.type == "markdown" }?.media ?? ""
-                ) { insert(PostPictures.markdown($0)) }
+                PicturePicker(pictures: pictures, target: bodyMedia(draft)) { insert(PostPictures.markdown($0)) }
+            }
+        }
+        .sheet(isPresented: $choosingFile) {
+            if let pictures, let draft {
+                PicturePicker(pictures: pictures, kind: .files, target: bodyMedia(draft)) {
+                    insertLink(SavedCopy.link($0.alt, url: $0.url))
+                }
             }
         }
         .task(id: path) {
@@ -255,6 +262,11 @@ struct SitePostView: View {
                 openFields()
             }
         }
+    }
+
+    /// The media folder the text's own pictures and files go to; empty for the site's first.
+    private func bodyMedia(_ draft: PostDraft) -> String {
+        draft.fields.first { $0.name == "body" && $0.type == "markdown" }?.media ?? ""
     }
 
     /// The fields, in the inspector or in the phone's sheet.

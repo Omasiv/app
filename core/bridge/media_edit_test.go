@@ -59,6 +59,11 @@ func TestMediaMeasureEditIsTheSizeOfThePreview(t *testing.T) {
 	if r := MediaMeasureEdit([]byte("no picture"), edit); r.Code == "" {
 		t.Fatal("measured what is no picture")
 	}
+	var applied wire.MediaPreview
+	mustValue(t, MediaApplyEdit(b.Bytes(), edit), &applied)
+	if applied.DataBase64 == "" || applied.DataBase64 != pv.DataBase64 || applied.Ext != ".jpg" {
+		t.Fatalf("applied = %+v, which is not the preview", applied)
+	}
 }
 
 func TestMediaSaveEditAndMetadataOverTheBridge(t *testing.T) {

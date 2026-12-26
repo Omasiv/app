@@ -82,8 +82,7 @@ final class SiteMedia {
         do {
             let isAttachment = MediaShelf.isAttachment(name)
             // A photo in HEIC becomes a JPEG, as in a note. What the system cannot read is left to the core.
-            let prepared =
-                isAttachment ? data : await Task.detached { NotePictures.prepared(data) ?? data }.value
+            let prepared = isAttachment ? data : await Task.detached { NotePictures.forSite(data) }.value
             let ref = try await model.client.addMedia(
                 site, storage: storage, data: prepared, name: name, target: target.name, folder: folder,
                 isAttachment: isAttachment, author: author)

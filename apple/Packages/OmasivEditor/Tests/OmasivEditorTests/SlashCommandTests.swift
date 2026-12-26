@@ -25,6 +25,7 @@ struct SlashCommandTests {
         #expect(SlashCommand.matching("li").map(\.name).contains("Link"))
         #expect(SlashCommand.matching("").count == SlashCommand.all.count)
         #expect(SlashCommand.matching("zzz").isEmpty)
+        #expect(SlashCommand.matching("pdf", extra: [.picture, .file]) == [.file])
     }
 
     @Test func anInsertPutsTheCursorAtItsMark() throws {

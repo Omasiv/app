@@ -247,3 +247,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0240](0240-a-pictures-fill-is-its-own-tool.md) | A picture's fill is its own tool, with every kind of gradient | accepted | 2026-12-26 |
 | [0241](0241-the-mac-shows-a-sync-as-the-iphone-does.md) | The Mac shows a sync as the iPhone does | accepted | 2026-12-26 |
 | [0242](0242-health-lists-related-posts-that-are-gone.md) | Health lists related posts that are gone | accepted | 2026-12-26 |
+| [0243](0243-files-in-posts-and-editing-before-adding.md) | A post links to files, a picture is edited before it is added, and a PDF shows its first page | accepted | 2026-12-26 |

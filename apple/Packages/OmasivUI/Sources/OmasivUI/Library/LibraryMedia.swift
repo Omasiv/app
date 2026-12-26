@@ -39,13 +39,16 @@ struct PictureThumb: View {
     let store: CopyPictures
     let url: URL
     var isUnused = false
+    /// The first page of a PDF: its top shows, and not its middle.
+    var isPage = false
     @State private var image: CGImage?
     @State private var failed = false
 
-    init(store: CopyPictures, url: URL, isUnused: Bool = false) {
+    init(store: CopyPictures, url: URL, isUnused: Bool = false, isPage: Bool = false) {
         self.store = store
         self.url = url
         self.isUnused = isUnused
+        self.isPage = isPage
     }
 
     /// A picture of the Library's.
@@ -57,11 +60,11 @@ struct PictureThumb: View {
         RoundedRectangle(cornerRadius: 10)
             .fill(Palette.sunk)
             .aspectRatio(1, contentMode: .fit)
-            .overlay {
+            .overlay(alignment: isPage && image != nil ? .top : .center) {
                 if let image {
                     Image(decorative: image, scale: 1).resizable().scaledToFill()
                 } else if failed {
-                    Image(systemName: "photo").foregroundStyle(Palette.muted)
+                    Image(systemName: isPage ? "doc" : "photo").foregroundStyle(Palette.muted)
                 } else {
                     ProgressView().controlSize(.small)
                 }

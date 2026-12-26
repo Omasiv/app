@@ -76,7 +76,8 @@ actor CopyPictures {
     /// A copy of a picture's file with the ending its kind has, for the system's viewer.
     func preview(_ picture: Picture, name: String) throws -> URL {
         let source = CGImageSourceCreateWithURL(picture.file as CFURL, nil)
-        let type = source.flatMap(CGImageSourceGetType).flatMap { UTType($0 as String) } ?? .png
+        let type =
+            Self.isPDF(picture.file) ? .pdf : source.flatMap(CGImageSourceGetType).flatMap { UTType($0 as String) } ?? .png
         let folder = FileManager.default.temporaryDirectory.appending(path: "omasiv-preview")
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -140,6 +141,39 @@ actor CopyPictures {
         (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
     }
 
+    private static func isPDF(_ file: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return false }
+        defer { try? handle.close() }
+        return (try? handle.read(upToCount: 5)) == Data("%PDF-".utf8)
+    }
+
+    /// A PDF's first page on white, or nil for one that is locked, damaged or empty (ADR 0243).
+    private static func firstPage(_ file: URL, side: Int) -> CGImage? {
+        guard let document = CGPDFDocument(file as CFURL), document.isUnlocked, let page = document.page(at: 1) else {
+            return nil
+        }
+        let box = page.getBoxRect(.cropBox)
+        let isTurned = page.rotationAngle % 180 != 0
+        let size = isTurned ? CGSize(width: box.height, height: box.width) : box.size
+        guard size.width >= 1, size.height >= 1 else { return nil }
+        let scale = CGFloat(side) / max(size.width, size.height)
+        let (width, height) = (max(1, Int(size.width * scale)), max(1, Int(size.height * scale)))
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.interpolationQuality = .high
+        // The page's own transform only makes a page smaller, so a small one is scaled here.
+        context.scaleBy(x: scale, y: scale)
+        context.concatenate(
+            page.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size), rotate: 0, preserveAspectRatio: true))
+        context.drawPDFPage(page)
+        return context.makeImage()
+    }
+
     /// An icon file has the same picture in several sizes, and the first can be the smallest.
     private static func largest(_ source: CGImageSource) -> Int {
         guard CGImageSourceGetType(source) as String? == UTType.ico.identifier else { return 0 }
@@ -172,6 +206,7 @@ actor CopyPictures {
 
     /// Reads a picture at the size it is shown, so that a huge one does not fill the memory.
     private static func read(_ file: URL, side: Int = largestSide) -> CGImage? {
+        if isPDF(file) { return firstPage(file, side: side) }
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
         let index = largest(source)
         return CGImageSourceCreateThumbnailAtIndex(

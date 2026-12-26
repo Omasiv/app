@@ -127,7 +127,7 @@ struct PictureReplacement: Identifiable {
     let format: String
 
     init(data: Data) {
-        self.data = NotePictures.kind(data) == "AVIF" ? data : NotePictures.prepared(data) ?? data
+        self.data = NotePictures.forSite(data)
         format = NotePictures.kind(self.data)
     }
 }

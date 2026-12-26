@@ -1045,7 +1045,8 @@ public actor SiteClient {
     /// once, with the keys in `storage`; the post's draft is not touched, and `rev` is empty.
     public func addPicture(
         _ site: Site, storage: [MediaS3Identity], target: String = "", folder: String = "", collection: String,
-        path: String, base: String, data: Data, name: String, author: (name: String, email: String)
+        path: String, base: String, data: Data, name: String, isAttachment: Bool = false,
+        author: (name: String, email: String)
     ) async throws -> MediaAdded {
         let identities = try Self.json(storage)
         let (uploads, file) = try Self.uploadFile(data, name: name)
@@ -1056,7 +1057,7 @@ public actor SiteClient {
                 from: BridgeMediaAddToEntry(
                     dir, site.branch, site.prefix, user, token, identities, uploads.path, file.path, target, folder,
                     collection, path,
-                    base, false, author.name, author.email))
+                    base, isAttachment, author.name, author.email))
         }
     }
 
@@ -1184,6 +1185,18 @@ public actor SiteClient {
         let json = try Self.json(edit)
         return try await Task.detached(priority: .userInitiated) {
             try CoreReply.value(MediaPreview.self, from: BridgeMediaMeasureEdit(data, json))
+        }.value
+    }
+
+    /// The edited picture's bytes and its format's ending, such as ".jpg". Nothing is read from the site or saved.
+    public nonisolated static func applyMediaEdit(_ data: Data, _ edit: MediaEdit) async throws -> (data: Data, ending: String) {
+        let json = try Self.json(edit)
+        return try await Task.detached(priority: .userInitiated) {
+            let made = try CoreReply.value(MediaPreview.self, from: BridgeMediaApplyEdit(data, json))
+            guard let bytes = Data(base64Encoded: made.dataBase64) else {
+                throw OmasivError(code: "invalid", message: "The edited picture could not be read.")
+            }
+            return (bytes, made.ext)
         }.value
     }
 

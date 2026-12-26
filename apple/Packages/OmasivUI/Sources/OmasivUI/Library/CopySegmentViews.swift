@@ -7,6 +7,8 @@ struct CopyPictureView: View {
     var store = CopyPictures.shared
     /// The address to copy when `picture.url` is only the store's own name for it, which no browser opens (ADR 0224).
     var address: String?
+    /// What it is called: a PDF is shown as its first page (ADR 0243).
+    var kind = "picture"
 
     private enum Stage {
         case loading(CGSize?)
@@ -51,19 +53,19 @@ struct CopyPictureView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(name)
-            .accessibilityHint(picture.link == nil ? "Opens the picture" : "Opens its link")
+            .accessibilityHint(picture.link == nil ? "Opens the \(kind)" : "Opens its link")
             .accessibilityAddTraits(.isImage)
             .contextMenu {
-                Button("Open the picture", systemImage: "photo") { open(found) }
+                Button("Open the \(kind)", systemImage: kind == "picture" ? "photo" : "doc") { open(found) }
                 if let link = picture.link {
                     Button("Open its link", systemImage: "safari") { openURL(link) }
                 }
-                Button("Copy the picture's address", systemImage: "link") {
+                Button("Copy the \(kind)'s address", systemImage: "link") {
                     copyToPasteboard(address ?? picture.url.absoluteString)
                 }
             }
         case .failed where address != nil:
-            Label("The picture can't be shown", systemImage: "photo").foregroundStyle(Palette.muted)
+            Label("The \(kind) can't be shown", systemImage: kind == "picture" ? "photo" : "doc").foregroundStyle(Palette.muted)
         case .failed:
             Button {
                 openURL(picture.url)

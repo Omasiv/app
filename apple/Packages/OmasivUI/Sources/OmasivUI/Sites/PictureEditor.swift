@@ -26,8 +26,10 @@ enum PictureEditorLayouts {
 /// Edits a picture of the site: the picture, the open tool's controls, and the tools (ADR 0235). It fills the screen, and is
 /// a large sheet on the Mac.
 struct PictureEditor: View {
-    let media: SiteMedia
-    let file: MediaAsset
+    /// The picture in the site's media; nil for one that is not on the site yet.
+    private let saved: (media: SiteMedia, file: MediaAsset)?
+    /// The picture that is about to be added, and what adds it (ADR 0243).
+    private let new: (file: PickedFile, add: (Data, String) -> Void)?
     /// The picture's own format.
     let format: PictureChange.Format
 
@@ -63,8 +65,16 @@ struct PictureEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     init(media: SiteMedia, file: MediaAsset, format: PictureChange.Format) {
-        self.media = media
-        self.file = file
+        saved = (media, file)
+        new = nil
+        self.format = format
+        _edit = State(initialValue: PictureEdit(format: format))
+    }
+
+    /// Edits a picture before it is added. `onAdd` gets the edited one with its name.
+    init(new file: PickedFile, format: PictureChange.Format, onAdd: @escaping (Data, String) -> Void) {
+        saved = nil
+        new = (file, onAdd)
         self.format = format
         _edit = State(initialValue: PictureEdit(format: format))
     }
@@ -133,7 +143,7 @@ struct PictureEditor: View {
         }
     #endif
 
-    private var title: String { "Edit \(MediaShelf.name(file))" }
+    private var title: String { "Edit \(saved.map { MediaShelf.name($0.file) } ?? new?.file.name ?? "")" }
 
     private var cancelButton: some View {
         Button("Cancel") { if hasChanges { isAskingDiscard = true } else { dismiss() } }
@@ -148,8 +158,23 @@ struct PictureEditor: View {
     @ViewBuilder
     private var saveButton: some View {
         if isSaving {
-            ProgressView().controlSize(.small).accessibilityLabel("Saving")
-        } else {
+            ProgressView().controlSize(.small).accessibilityLabel(new == nil ? "Saving" : "Adding")
+        } else if let new {
+            Button {
+                add(new.file, with: new.add)
+            } label: {
+                #if os(macOS)
+                    FilledPillLabel(title: "Add")
+                #else
+                    Text("Add")
+                #endif
+            }
+            #if os(macOS)
+                .prominentPillStyle()
+            #endif
+            .keyboardShortcut("s")
+            .disabled(picture == nil)
+        } else if let (media, file) = saved {
             Button {
                 isAskingSave = true
             } label: {
@@ -422,7 +447,8 @@ struct PictureEditor: View {
     private func load() async {
         guard picture == nil else { return }
         do {
-            let data = try await media.original(file)
+            let data: Data
+            if let (media, file) = saved { data = try await media.original(file) } else { data = new?.file.data ?? Data() }
             picture = try await Task.detached { try EditablePicture.read(data) }.value
             original = data
         } catch is CancellationError {
@@ -431,8 +457,30 @@ struct PictureEditor: View {
         }
     }
 
-    private func save(_ how: SiteClient.MediaEditSave) {
+    /// Makes the edited picture and hands it over. One that was not changed is added as it is.
+    private func add(_ file: PickedFile, with add: @escaping (Data, String) -> Void) {
         guard let picture, !isSaving else { return }
+        guard hasChanges else {
+            dismiss()
+            return add(file.data, file.name)
+        }
+        isSaving = true
+        problem = nil
+        let wire = edit.wire(picture.size)
+        Task {
+            defer { isSaving = false }
+            do {
+                let made = try await SiteClient.applyMediaEdit(file.data, wire)
+                dismiss()
+                add(made.data, PickedFile.name(file.name, ending: made.ending))
+            } catch {
+                problem = AppModel.describe(error)
+            }
+        }
+    }
+
+    private func save(_ how: SiteClient.MediaEditSave) {
+        guard let picture, let (media, file) = saved, !isSaving else { return }
         isSaving = true
         problem = nil
         let wire = edit.wire(picture.size)

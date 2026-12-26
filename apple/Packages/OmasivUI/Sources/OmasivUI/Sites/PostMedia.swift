@@ -2,7 +2,7 @@ import Foundation
 import OmasivKit
 import Observation
 
-/// A picture chosen for a post: the address a page uses, and its alt text (ADR 0227).
+/// A picture or a file chosen for a post: the address a page uses, and its alt text or its link's words (ADR 0227, 0243).
 struct PictureChoice: Equatable {
     let url: String
     let alt: String
@@ -37,6 +37,9 @@ final class PostMedia {
     /// The site's pictures as folders; nil until they are read.
     var shelf: MediaShelf? { media.shelf?.pictures }
 
+    /// The files a post can offer to download, as folders.
+    var files: MediaShelf? { media.shelf?.attachments }
+
     func load() async {
         if !draft.path.isEmpty, let drafts = try? await model.client.drafts(media.site) {
             draftName = drafts.first { $0.touched.contains(draft.path) }?.name ?? ""
@@ -47,18 +50,19 @@ final class PostMedia {
     /// The picture a post's address is for; nil for another website's, or one that is not in the site's media.
     func file(at address: String) -> MediaAsset? { media.shelf?.file(at: address, from: draft.path) }
 
-    /// Adds a picture to the post's draft with the post (ADR 0189), and gives its address.
+    /// Adds a picture, or a file to download, to the post's draft with the post (ADR 0189), and gives its address.
     func add(_ data: Data, name: String, target: String = "", folder: String = "") async throws -> PictureChoice {
         let (site, client, draft) = (media.site, model.client, draft)
         let author = SitePostView.author(of: site, in: model)
         // A photo in HEIC becomes a JPEG, as in a note. What the system cannot read is left to the core.
-        let prepared = await Task.detached { NotePictures.prepared(data) ?? data }.value
+        let isAttachment = MediaShelf.isAttachment(name)
+        let prepared = isAttachment ? data : await Task.detached { NotePictures.forSite(data) }.value
         let storage = await model.storageIdentities(for: try await client.mediaSettings(site).media)
         var url = ""
         try await draft.write { path, base in
             let added = try await client.addPicture(
                 site, storage: storage, target: target, folder: folder, collection: draft.entry.ref.collection, path: path,
-                base: base, data: prepared, name: name, author: author)
+                base: base, data: prepared, name: name, isAttachment: isAttachment, author: author)
             url = added.ref.url
             return added.rev
         }
@@ -69,6 +73,9 @@ final class PostMedia {
 extension MediaShelf {
     /// The shelf with its pictures only.
     var pictures: MediaShelf { MediaShelf(files.filter(Self.isImage), targets: targets) }
+
+    /// The shelf with only the files a page links to, such as a PDF.
+    var attachments: MediaShelf { MediaShelf(files.filter { Self.isAttachment(Self.name($0)) }, targets: targets) }
 
     /// Every file whose name has the words, by name, whatever folder it is in.
     func search(_ words: String) -> [MediaAsset] {

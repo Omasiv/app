@@ -1,5 +1,6 @@
 import Foundation
 import OmasivKit
+import UniformTypeIdentifiers
 
 /// A site's media files as folders to browse (ADR 0224). A media folder or bucket is a target; with several, the first
 /// level is the targets themselves.
@@ -143,6 +144,9 @@ struct MediaShelf: Equatable {
         return folder.isEmpty ? root : "\(root)/\(folder)"
     }
 
+    /// What the system's file picker offers for them.
+    static let attachmentTypes: [UTType] = [.pdf, .plainText, .commaSeparatedText, .zip]
+
     /// The kinds the core stores as they are; anything else has to be a picture.
     static func isAttachment(_ name: String) -> Bool {
         ["pdf", "txt", "csv", "zip"].contains((name as NSString).pathExtension.lowercased())
@@ -157,7 +161,10 @@ struct MediaShelf: Equatable {
     static func isImage(_ file: MediaAsset) -> Bool { file.kind == "image" }
 
     /// Whether the system can draw it. It has no reader for SVG.
-    static func canDraw(_ file: MediaAsset) -> Bool { isImage(file) && format(file) != "SVG" }
+    static func canDraw(_ file: MediaAsset) -> Bool { (isImage(file) && format(file) != "SVG") || isPDF(file) }
+
+    /// Drawn as its first page (ADR 0243).
+    static func isPDF(_ file: MediaAsset) -> Bool { format(file) == "PDF" }
 
     static func format(_ file: MediaAsset) -> String {
         let ending = (name(file) as NSString).pathExtension.uppercased()

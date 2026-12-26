@@ -28,6 +28,10 @@ enum NotePictures {
         return CGImageDestinationFinalize(target) ? out as Data : nil
     }
 
+    /// The picture as a site keeps it: an AVIF stays one, which a note would not keep, and what the system cannot read is
+    /// left to the core.
+    static func forSite(_ data: Data) -> Data { kind(data) == "AVIF" ? data : prepared(data) ?? data }
+
     /// A picture's format from its bytes, as `MediaShelf.format` names one: "JPEG", "WEBP", "SVG". Empty for anything else.
     static func kind(_ data: Data) -> String {
         if let source = CGImageSourceCreateWithData(data as CFData, nil),

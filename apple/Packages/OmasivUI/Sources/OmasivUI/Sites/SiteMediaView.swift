@@ -126,14 +126,9 @@ struct SiteMediaGrid: View {
     let isCovered: Bool
 
     @State private var source: PictureSource?
-    @State private var picked: Picked?
-    @Environment(\.layoutTarget) private var layoutTarget
-
     /// A file chosen to be added, until the person confirms.
-    private struct Picked {
-        let data: Data
-        let name: String
-    }
+    @State private var picked: PickedFile?
+    @Environment(\.layoutTarget) private var layoutTarget
 
     static let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 12, alignment: .top)]
 
@@ -150,26 +145,21 @@ struct SiteMediaGrid: View {
         .background(Palette.page.ignoresSafeArea())
         .modifier(MediaTitle(isOn: !isOnPanel))
         .toolbar { if !isOnPanel { bar } }
-        .filePicker(source: $source, types: [.image, .pdf, .plainText, .commaSeparatedText, .zip]) { data, name in
+        .filePicker(source: $source, types: [.image] + MediaShelf.attachmentTypes) { data, name in
             Task {
                 // The camera and the photo picker are still closing, and a question asked meanwhile is not shown.
                 #if os(iOS)
                     try? await Task.sleep(for: .milliseconds(600))
                 #endif
-                picked = Picked(data: data, name: name)
+                picked = await Task.detached { PickedFile(data: data, name: name) }.value
             }
         }
-        // Not a confirmation dialog: with no button to point to, that floats over the grid.
-        .alert(
-            picked.map { "Add \($0.name) to the site?" } ?? "",
-            isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }), presenting: picked
-        ) { file in
-            Button("Add") { Task { await add(file) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            if let to = media.shelf?.destination(place) {
-                Text("It goes to \(MediaShelf.describe(to.target, folder: to.folder)) and is on the published site at once.")
-            }
+        .asksBeforeAdding($picked) { "Add \($0.name) to the site?" } message: {
+            media.shelf?.destination(place).map {
+                "It goes to \(MediaShelf.describe($0.target, folder: $0.folder)) and is on the published site at once."
+            } ?? ""
+        } add: { data, name in
+            await add(data, name: name)
         }
         .task { await media.load() }
         .onChange(of: media.shelf) { _, shelf in if let shelf { place = shelf.nearest(place) } }
@@ -281,8 +271,8 @@ struct SiteMediaGrid: View {
         .accessibilityAddTraits(isOpen ? .isSelected : [])
     }
 
-    private func add(_ file: Picked) async {
-        guard let id = await media.add(file.data, name: file.name, to: place) else { return }
+    private func add(_ data: Data, name: String) async {
+        guard let id = await media.add(data, name: name, to: place) else { return }
         // Shown where it went, which the site's settings can decide.
         filter = .all
         if let added = media.file(id), let shelf = media.shelf { place = shelf.place(of: added) }
@@ -354,7 +344,8 @@ struct MediaFileThumb: View {
 
     var body: some View {
         if MediaShelf.canDraw(file) {
-            PictureThumb(store: media.pictures, url: media.pictureURL(file), isUnused: isUnused)
+            PictureThumb(
+                store: media.pictures, url: media.pictureURL(file), isUnused: isUnused, isPage: MediaShelf.isPDF(file))
         } else {
             MediaSymbolThumb(symbol: MediaShelf.isImage(file) ? "photo" : "doc", word: MediaShelf.format(file))
                 .unusedMark(isUnused)
@@ -512,7 +503,9 @@ struct SiteMediaFileView: View {
             if MediaShelf.canDraw(file) {
                 CopyPictureView(
                     picture: CopyPicture(url: media.pictureURL(file), name: MediaShelf.name(file), link: nil),
-                    store: media.pictures, address: file.url)
+                    store: media.pictures, address: file.url, kind: MediaShelf.isPDF(file) ? "PDF" : "picture")
+                    // A page is tall, and would push the rest of the file's details off the screen.
+                    .frame(maxWidth: MediaShelf.isPDF(file) ? 320 : nil, alignment: .leading)
             } else {
                 MediaSymbolThumb(symbol: MediaShelf.isImage(file) ? "photo" : "doc", word: MediaShelf.format(file))
                     .frame(maxWidth: 180)

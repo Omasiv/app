@@ -32,6 +32,11 @@ public struct SlashCommand: Identifiable, Hashable, Sendable {
     public static let picture = SlashCommand(
         name: "Picture…", detail: "image", symbol: "photo", keywords: "image picture photo media upload", text: "")
 
+    /// A file to download, such as a PDF, as a link (ADR 0243). The host runs it, as it does a picture.
+    public static let file = SlashCommand(
+        name: "File…", detail: "PDF, ZIP", symbol: "paperclip", keywords: "attachment download document pdf csv zip text",
+        text: "")
+
     /// A saved item of the Library, as a link or a quote (ADR 0228). The host runs it, as it does a picture.
     public static let savedItem = SlashCommand(
         name: "Saved item…", detail: "link, quote", symbol: "bookmark", keywords: "library reference cite link quote", text: "")
