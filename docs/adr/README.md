@@ -250,3 +250,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0243](0243-files-in-posts-and-editing-before-adding.md) | A post links to files, a picture is edited before it is added, and a PDF shows its first page | accepted | 2026-12-26 |
 | [0244](0244-pinned-collections.md) | Collections are pinned on the device | accepted | 2026-12-26 |
 | [0245](0245-pinned-collections-sync.md) | Pinned collections sync through CloudKit | accepted | 2026-12-26 |
+| [0246](0246-pins-show-in-the-sites-list.md) | Pinned collections show under their site and on their row | accepted | 2026-12-26 |

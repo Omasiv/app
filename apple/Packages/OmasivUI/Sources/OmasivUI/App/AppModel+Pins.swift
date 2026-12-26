@@ -13,6 +13,14 @@ extension AppModel {
         collectionPins.contains { $0.id == pin.id }
     }
 
+    /// A site's collections with the pinned ones first, in the order they were pinned (ADR 0246). The rest keep theirs.
+    func pinnedFirst(_ collections: [OmasivKit.Collection], of site: UUID) -> [OmasivKit.Collection] {
+        let pinned = collectionPins.filter { $0.siteID == site }.compactMap { pin in
+            collections.first { $0.name == pin.collection }
+        }
+        return pinned + collections.filter { c in !pinned.contains { $0.name == c.name } }
+    }
+
     /// Pins a collection after the others, or takes its pin away.
     func togglePin(_ pin: CollectionPin) {
         let here = state.activePins.filter { $0.id == pin.id }

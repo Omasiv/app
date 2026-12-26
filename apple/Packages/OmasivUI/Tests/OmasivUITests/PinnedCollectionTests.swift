@@ -38,6 +38,14 @@ struct PinnedCollectionTests {
         #expect(await device.launch().collectionPins.map(\.collection) == ["notes"])
     }
 
+    @Test func pinnedCollectionsComeFirstInTheOrderTheyWerePinned() async {
+        let model = await device.launch()
+        let all = ["a", "b", "c", "d"].map { collection($0, label: $0) }
+        #expect(model.pinnedFirst(all, of: site).map(\.name) == ["a", "b", "c", "d"])
+        for pin in [pin("d"), pin("b"), pin("gone"), pin("a", site: UUID())] { model.togglePin(pin) }
+        #expect(model.pinnedFirst(all, of: site).map(\.name) == ["d", "b", "a", "c"])
+    }
+
     @Test func aPinAndItsRemovalReachTheOtherDevice() async throws {
         let cloud = MemoryStateBacking()
         let (mac, phone) = (try await syncing(cloud), try await syncing(cloud))

@@ -9,7 +9,7 @@ public struct SiteListView: View {
     let onAdd: () -> Void
     /// Opens a site: the sidebar selects its overview.
     let onOpen: (UUID) -> Void
-    /// Opens a pinned collection. Nil where the sidebar has the pins.
+    /// Opens a pinned collection.
     let onOpenPin: ((CollectionPin) -> Void)?
 
     /// The list beside an open site, on a panel. Its buttons are in the rail, as the Library's are (ADR 0176).
@@ -250,6 +250,9 @@ public struct SiteListView: View {
                             }
                             .buttonStyle(.plain)
                             .contextMenu { siteMenu(site) }
+                            if let onOpenPin {
+                                PinnedPills(site: site, model: model, onOpen: onOpenPin)
+                            }
                         }
                     }
                     .padding(.vertical, 6)

@@ -466,10 +466,14 @@ public struct SitesHome: View {
                             Section {
                                 Label("Overview", systemImage: "square.grid.2x2")
                                     .tag(Destination.site(site.id, .overview))
-                                ForEach(collections, id: \.name) { c in
-                                    Label(c.label.isEmpty ? c.name : c.label, systemImage: CollectionIcon.symbol(c.icon))
-                                        .tag(Destination.site(site.id, .collection(c.name)))
-                                        .pinActions(CollectionPin(c, site: site.id), in: model)
+                                ForEach(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
+                                    HStack(spacing: 8) {
+                                        Label(Self.name(c), systemImage: CollectionIcon.symbol(c.icon))
+                                        Spacer(minLength: 0)
+                                        PinMark(pin: CollectionPin(c, site: site.id), model: model)
+                                    }
+                                    .tag(Destination.site(site.id, .collection(c.name)))
+                                    .pinActions(CollectionPin(c, site: site.id), in: model)
                                 }
                             } header: {
                                 Text(site.name)
@@ -857,7 +861,7 @@ public struct SitesHome: View {
             ListPanel(isAtScreenEdge: true) {
                 PanelTitle(title: "Collections") { EmptyView() }
             } content: {
-                List(collections, id: \.name) { c in
+                List(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
                     let isOpen = c.name == open
                     Button {
                         openPost = nil
@@ -866,6 +870,7 @@ public struct SitesHome: View {
                         HStack {
                             Self.collectionLabel(c)
                             Spacer(minLength: 8)
+                            PinMark(pin: CollectionPin(c, site: site.id), model: model)
                         }
                         .contentShape(Rectangle())
                     }
@@ -911,7 +916,7 @@ public struct SitesHome: View {
                 "No collections", systemImage: "doc.text",
                 description: Text("This site has no collections yet."))
         } else {
-            List(collections, id: \.name) { c in
+            List(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
                 Group {
                     if isSplit {
                         // Beside the sites, a collection slides the collections to the left.
@@ -922,6 +927,7 @@ public struct SitesHome: View {
                             HStack {
                                 Self.collectionLabel(c)
                                 Spacer(minLength: 8)
+                                PinMark(pin: CollectionPin(c, site: site.id), model: model)
                                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
                                     .foregroundStyle(Palette.muted)
                             }
@@ -932,7 +938,11 @@ public struct SitesHome: View {
                         NavigationLink {
                             EntriesView(model: model, site: site, collection: c.name, title: Self.name(c))
                         } label: {
-                            Self.collectionLabel(c)
+                            HStack {
+                                Self.collectionLabel(c)
+                                Spacer(minLength: 8)
+                                PinMark(pin: CollectionPin(c, site: site.id), model: model)
+                            }
                         }
                     }
                 }
@@ -1023,7 +1033,8 @@ public struct SitesHome: View {
             NavigationStack {
                 SiteListView(
                     model: model, onAdd: { adding = true },
-                    onOpen: { id in selection = .site(id, .overview) }, search: search)
+                    onOpen: { id in selection = .site(id, .overview) }, search: search,
+                    onOpenPin: { selection = .site($0.siteID, .collection($0.collection)) })
             }
         case .activity:
             NavigationStack {
