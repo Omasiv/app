@@ -175,23 +175,68 @@ func Post(
 	now time.Time,
 	tids *atproto.TIDClock,
 ) (Posted, error) {
-	ent, err := load(snap, collection, p)
+	ent, out, err := send(ctx, t, snap, collection, p, in, now)
 	if err != nil {
 		return Posted{}, err
 	}
+	key := ent.settings.Key
+	if err := ent.doc.Set(key, map[string]any{"uri": out.URI, "cid": out.CID}); err != nil {
+		return out, ErrReadOnly
+	}
+	// The reference goes on the publish branch on top of the revision the post was planned from. If the branch
+	// moved, the post exists but is not linked: posting again links it, since the post's key does not change.
+	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev),
+		[]repo.Change{{Path: ent.path, Content: ent.doc.Bytes()}},
+		"Link the entry to its Bluesky post", author); err != nil {
+		if errors.Is(err, site.ErrPublishMoved) {
+			return Posted{}, fmt.Errorf("bluesky: the post is made but the entry is not linked yet: %w; post again to link it", err)
+		}
+		return Posted{}, err
+	}
+	// A published entry's document record carries the reference too: write it again from the new file.
+	fresh, err := content.Current(ctx, t.Site)
+	if err != nil {
+		return out, err
+	}
+	out.Document, _, err = Rerecord(ctx, t, fresh, collection, ent.path, now, tids)
+	return out, err
+}
+
+// Send writes the post for a published entry and does not link the entry to it: the Outbox saves the links of many
+// posts together (ADR 0253). The post's key is derived from the account and the entry, so sending again replaces it.
+func Send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in Input, now time.Time) (Posted, error) {
+	_, out, err := send(ctx, t, snap, collection, p, in, now)
+	return out, err
+}
+
+// Rerecord writes a linked entry's document record again, with the reference its file now has. applies is false for an
+// entry that has no record.
+func Rerecord(ctx context.Context, t Target, snap content.Snapshot, collection, p string, now time.Time, tids *atproto.TIDClock) (o publish.Outcome, applies bool, err error) {
+	if !linked(snap, p) {
+		return publish.Outcome{}, false, nil
+	}
+	o, err = publish.Retry(ctx, t, snap, content.Ref{Collection: collection, Path: p}, now, tids)
+	return o, true, err
+}
+
+func send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in Input, now time.Time) (entry, Posted, error) {
+	ent, err := load(snap, collection, p)
+	if err != nil {
+		return entry{}, Posted{}, err
+	}
 	if draftTouches(snap, ent.path) {
-		return Posted{}, ErrDraft
+		return entry{}, Posted{}, ErrDraft
 	}
 	key := ent.settings.Key
 	if standardsite.ReadLink(ent.doc.Fields(), key).URI != "" {
-		return Posted{}, ErrAlreadyPosted
+		return entry{}, Posted{}, ErrAlreadyPosted
 	}
 	if t.Session == nil || t.Client == nil {
-		return Posted{}, ErrSignedOut
+		return entry{}, Posted{}, ErrSignedOut
 	}
 	did := t.Session.Metadata().Identity.DID
 	if did != ent.settings.DID {
-		return Posted{}, ErrWrongAccount
+		return entry{}, Posted{}, ErrWrongAccount
 	}
 	// Check that the reference can be written before the post exists: a post that is not linked is a mess.
 	probe, err := frontmatter.Parse(ent.data)
@@ -199,7 +244,7 @@ func Post(
 		err = probe.Set(key, map[string]any{"uri": "", "cid": ""})
 	}
 	if err != nil {
-		return Posted{}, ErrReadOnly
+		return entry{}, Posted{}, ErrReadOnly
 	}
 	d := standardsite.DocumentFromEntry(content.Slug(ent.path), ent.doc.Fields(), string(ent.doc.Body()), now, "")
 	link := ent.link(d.Published)
@@ -210,7 +255,7 @@ func Post(
 	if in.Images {
 		images, leftOut, err = attachImages(ctx, t, snap, ent)
 		if err != nil {
-			return Posted{}, err
+			return entry{}, Posted{}, err
 		}
 	}
 	switch {
@@ -225,41 +270,15 @@ func Post(
 	}
 	record, err := standardsite.PostRecord(text, now, card, images)
 	if err != nil {
-		return Posted{}, err
+		return entry{}, Posted{}, err
 	}
 	rkey := postKey(did, ent.path)
 	res, sess, err := standardsite.PutPost(ctx, t.Client, *t.Session, rkey, record)
 	*t.Session = sess
 	if err != nil {
-		return Posted{}, fmt.Errorf("bluesky: write the post: %w", err)
+		return entry{}, Posted{}, fmt.Errorf("bluesky: write the post: %w", err)
 	}
-	if err := ent.doc.Set(key, map[string]any{"uri": res.URI, "cid": res.CID}); err != nil {
-		return Posted{URI: res.URI, CID: res.CID, LeftOut: leftOut}, ErrReadOnly
-	}
-	// The reference goes on the publish branch on top of the revision the post was planned from. If the branch
-	// moved, the post exists but is not linked: posting again links it, since the post's key does not change.
-	if _, err := t.Site.CommitPublished(ctx, plumbing.NewHash(snap.Rev),
-		[]repo.Change{{Path: ent.path, Content: ent.doc.Bytes()}},
-		"Link the entry to its Bluesky post", author); err != nil {
-		if errors.Is(err, site.ErrPublishMoved) {
-			return Posted{}, fmt.Errorf("bluesky: the post is made but the entry is not linked yet: %w; post again to link it", err)
-		}
-		return Posted{}, err
-	}
-	out := Posted{URI: res.URI, CID: res.CID, LeftOut: leftOut}
-	// A published entry's document record carries the reference too: write it again from the new file.
-	fresh, err := content.Current(ctx, t.Site)
-	if err != nil {
-		return out, err
-	}
-	if linked(fresh, ent.path) {
-		o, err := publish.Retry(ctx, t, fresh, content.Ref{Collection: collection, Path: ent.path}, now, tids)
-		if err != nil {
-			return out, err
-		}
-		out.Document = o
-	}
-	return out, nil
+	return ent, Posted{URI: res.URI, CID: res.CID, LeftOut: leftOut}, nil
 }
 
 // entry is an entry on the snapshot, ready to post.

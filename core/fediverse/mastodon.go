@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Omasiv/app/core/posterr"
 	"github.com/Omasiv/app/core/repo"
 )
 
@@ -74,7 +75,7 @@ func (m *mastodon) call(ctx context.Context, method, path string, body any, hdr 
 	}
 	if out != nil {
 		if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(out); err != nil {
-			return resp.StatusCode, &repo.Error{Code: repo.CodeNetwork, Err: fmt.Errorf("%s %s: invalid answer", method, path)}
+			return resp.StatusCode, &repo.Error{Code: repo.CodeNetwork, Err: fmt.Errorf("%s %s: invalid answer: %w", method, path, posterr.ErrAnswer)}
 		}
 	}
 	return resp.StatusCode, nil
@@ -95,8 +96,8 @@ func statusError(resp *http.Response, method, path string) error {
 		return nil
 	}
 	msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-	return &repo.Error{Code: repo.CodeNetwork,
-		Err: fmt.Errorf("%s %s: %s: %s", method, path, resp.Status, bytes.TrimSpace(msg))}
+	return posterr.FromResponse(resp, time.Now(), &repo.Error{Code: repo.CodeNetwork,
+		Err: fmt.Errorf("%s %s: %s: %s", method, path, resp.Status, bytes.TrimSpace(msg))})
 }
 
 func networkError(ctx context.Context, method, path string, err error) error {
@@ -171,6 +172,23 @@ func (m *mastodon) Post(ctx context.Context, in PostInput) (Post, error) {
 		return Post{}, err
 	}
 	return Post{ID: v.ID, URL: v.URL}, nil
+}
+
+func (m *mastodon) Own(ctx context.Context, accountID string) ([]OwnPost, error) {
+	var v []struct {
+		ID      string `json:"id"`
+		URL     string `json:"url"`
+		Content string `json:"content"`
+	}
+	path := "/api/v1/accounts/" + url.PathEscape(accountID) + "/statuses?limit=40&exclude_reblogs=true"
+	if _, err := m.call(ctx, http.MethodGet, path, nil, nil, &v); err != nil {
+		return nil, err
+	}
+	out := make([]OwnPost, 0, len(v))
+	for _, p := range v {
+		out = append(out, OwnPost{Post: Post{ID: p.ID, URL: p.URL}, HTML: p.Content})
+	}
+	return out, nil
 }
 
 func (m *mastodon) Home(ctx context.Context, q url.Values, out any) error {

@@ -23,6 +23,8 @@ type Provider interface {
 	Instance(ctx context.Context) (InstanceInfo, error)
 	Verify(ctx context.Context) (Account, error)
 	Post(ctx context.Context, in PostInput) (Post, error)
+	// Own reads the account's newest posts, without its boosts, to find one that was made already.
+	Own(ctx context.Context, accountID string) ([]OwnPost, error)
 	// UploadMedia uploads one image and returns its id, for PostInput.MediaIDs.
 	UploadMedia(ctx context.Context, m Media) (string, error)
 	Replies(ctx context.Context, id string) (Thread, error)
@@ -55,6 +57,12 @@ type Media struct {
 	Data []byte
 	MIME string
 	Alt  string
+}
+
+// OwnPost is a post of the signed-in account. HTML is the server's markup of its text.
+type OwnPost struct {
+	Post
+	HTML string
 }
 
 // Post is a post on the instance.

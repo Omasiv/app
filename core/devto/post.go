@@ -11,6 +11,7 @@ import (
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/frontmatter"
 	"github.com/Omasiv/app/core/longform"
+	"github.com/Omasiv/app/core/posterr"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/standardsite"
@@ -150,53 +151,11 @@ func Suggest(snap content.Snapshot, collection, p string, now time.Time) (Previe
 // If the article is made and the link cannot be written, Post returns ErrNotLinked with the article; see
 // PostInput.Remembered.
 func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in PostInput, author repo.Signature, now time.Time) (Posted, error) {
-	ent, err := load(snap, collection, p, now)
+	ent, out, err := send(ctx, t, snap, collection, p, in, now)
 	if err != nil {
 		return Posted{}, err
 	}
-	if snap.Touched(ent.path) {
-		return Posted{}, ErrDraft
-	}
 	key := ent.settings.Key
-	if content.LinkField(ent.fields, key, "url") != "" {
-		return Posted{}, ErrAlreadyPosted
-	}
-	probe, err := frontmatter.Parse(ent.data)
-	if err == nil {
-		err = probe.Set(key, map[string]any{"url": "", "id": ""})
-	}
-	if err != nil {
-		return Posted{}, ErrReadOnly
-	}
-
-	var out Posted
-	if in.Remembered.URL != "" {
-		out = in.Remembered // dev.to has the article; only its link is missing
-	} else {
-		if t.Client == nil {
-			return Posted{}, ErrSignedOut
-		}
-		me, err := t.Client.Me(ctx)
-		if err != nil {
-			return Posted{}, fmt.Errorf("devto: check the account: %w", err)
-		}
-		if !strings.EqualFold(me, ent.settings.Account) {
-			return Posted{}, ErrWrongAccount
-		}
-		art, err := ent.article()
-		if err != nil {
-			return Posted{}, err
-		}
-		made, err := t.Client.Create(ctx, art, ent.coll.Publish)
-		if err != nil {
-			if errors.Is(err, ErrNoURL) {
-				return Posted{}, fmt.Errorf("devto: posted, but %w", err)
-			}
-			return Posted{}, fmt.Errorf("devto: post: %w", err)
-		}
-		out = Posted{URL: made.URL, ID: made.ID}
-	}
-
 	if err := ent.doc.Set(key, map[string]any{"url": out.URL, "id": out.ID}); err != nil {
 		return out, ErrReadOnly
 	}
@@ -206,6 +165,84 @@ func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 		return out, fmt.Errorf("%w (%s): %v", ErrNotLinked, out.URL, err)
 	}
 	return out, nil
+}
+
+// Find looks for the entry's article on dev.to, by its canonical address, so that one an earlier try or another device
+// made is not made again (ADR 0253). A nil result is none found.
+func Find(ctx context.Context, t Target, snap content.Snapshot, collection, p string, now time.Time) (*Posted, error) {
+	ent, err := load(snap, collection, p, now)
+	if err != nil {
+		return nil, err
+	}
+	if t.Client == nil {
+		return nil, ErrSignedOut
+	}
+	art, err := ent.article()
+	if err != nil {
+		return nil, err
+	}
+	made, ok, err := t.Client.Find(ctx, art.CanonicalURL)
+	if err != nil || !ok {
+		return nil, err
+	}
+	return &Posted{URL: made.URL, ID: made.ID}, nil
+}
+
+// Send makes the post and does not link the entry to it: the Outbox saves the links of many posts together (ADR 0253).
+// An error that is a posterr.MaybeSent may have made the post.
+func Send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in PostInput, now time.Time) (Posted, error) {
+	_, out, err := send(ctx, t, snap, collection, p, in, now)
+	return out, err
+}
+
+func send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in PostInput, now time.Time) (entry, Posted, error) {
+	ent, err := load(snap, collection, p, now)
+	if err != nil {
+		return entry{}, Posted{}, err
+	}
+	if snap.Touched(ent.path) {
+		return entry{}, Posted{}, ErrDraft
+	}
+	key := ent.settings.Key
+	if content.LinkField(ent.fields, key, "url") != "" {
+		return entry{}, Posted{}, ErrAlreadyPosted
+	}
+	probe, err := frontmatter.Parse(ent.data)
+	if err == nil {
+		err = probe.Set(key, map[string]any{"url": "", "id": ""})
+	}
+	if err != nil {
+		return entry{}, Posted{}, ErrReadOnly
+	}
+
+	var out Posted
+	if in.Remembered.URL != "" {
+		out = in.Remembered // dev.to has the article; only its link is missing
+	} else {
+		if t.Client == nil {
+			return entry{}, Posted{}, ErrSignedOut
+		}
+		me, err := t.Client.Me(ctx)
+		if err != nil {
+			return entry{}, Posted{}, fmt.Errorf("devto: check the account: %w", err)
+		}
+		if !strings.EqualFold(me, ent.settings.Account) {
+			return entry{}, Posted{}, ErrWrongAccount
+		}
+		art, err := ent.article()
+		if err != nil {
+			return entry{}, Posted{}, err
+		}
+		made, err := t.Client.Create(ctx, art, ent.coll.Publish)
+		if err != nil {
+			if errors.Is(err, ErrNoURL) {
+				return entry{}, Posted{}, &posterr.MaybeSent{Err: fmt.Errorf("devto: posted, but %w", err)}
+			}
+			return entry{}, Posted{}, fmt.Errorf("devto: post: %w", posterr.Making(err))
+		}
+		out = Posted{URL: made.URL, ID: made.ID}
+	}
+	return ent, out, nil
 }
 
 // entryCover is the entry's first image field with a value, as a path on the site.

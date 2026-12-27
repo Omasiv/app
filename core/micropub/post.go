@@ -14,6 +14,7 @@ import (
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/frontmatter"
+	"github.com/Omasiv/app/core/posterr"
 	"github.com/Omasiv/app/core/postmedia"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
@@ -151,72 +152,11 @@ func Suggest(snap content.Snapshot, collection, p string, now time.Time) (Previe
 // Post creates the entry's Micropub post and writes its address into the entry as one publish-branch commit. If the
 // post is made and the link cannot be written, Post returns ErrNotLinked with the post's address; see PostInput.Remembered.
 func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in PostInput, author repo.Signature, now time.Time) (Posted, error) {
-	ent, err := load(snap, collection, p, now)
+	ent, out, err := send(ctx, t, snap, collection, p, in, now)
 	if err != nil {
 		return Posted{}, err
 	}
-	if snap.Touched(ent.path) {
-		return Posted{}, ErrDraft
-	}
 	key := ent.settings.Key
-	if l := content.LinkField(ent.fields, key, "url"); l != "" {
-		return Posted{}, ErrAlreadyPosted
-	}
-	// The reference must be writable before the post exists: a post nothing points to is a mess.
-	probe, err := frontmatter.Parse(ent.data)
-	if err == nil {
-		err = probe.Set(key, map[string]any{"url": ""})
-	}
-	if err != nil {
-		return Posted{}, ErrReadOnly
-	}
-	if t.Client == nil {
-		return Posted{}, ErrSignedOut
-	}
-	if t.Client.Endpoint() != ent.settings.Endpoint {
-		return Posted{}, ErrWrongEndpoint
-	}
-
-	var out Posted
-	if in.Remembered != "" {
-		out.URL = in.Remembered // the server has the post already; only its link is missing
-	} else {
-		text := strings.TrimSpace(in.Text)
-		switch {
-		case text == "":
-			return Posted{}, errors.New("write something to post")
-		case !utf8.ValidString(text):
-			return Posted{}, errors.New("the post is not valid text")
-		}
-		entry := Entry{Content: text}
-		if ent.coll.Title {
-			entry.Name = ent.d.Title
-		}
-		if ent.coll.Tags {
-			entry.Categories = ent.d.Tags
-		}
-		if !in.NoImages {
-			var skipped []string
-			for _, im := range postmedia.Images(ent.doc.Body()) {
-				u := photoURL(ent.settings.URL, ent.link, im.Src)
-				if u == "" {
-					skipped = append(skipped, path.Base(im.Src))
-					continue
-				}
-				entry.Photos = append(entry.Photos, Photo{URL: u, Alt: im.Alt})
-			}
-			out.LeftOut = postmedia.LeftOut(skipped)
-		}
-		loc, err := t.Client.Create(ctx, entry)
-		if err != nil {
-			if errors.Is(err, ErrNoLocation) {
-				return Posted{}, fmt.Errorf("micropub: posted, but %w", err)
-			}
-			return Posted{}, fmt.Errorf("micropub: post: %w", err)
-		}
-		out.URL = loc
-	}
-
 	if err := ent.doc.Set(key, map[string]any{"url": out.URL}); err != nil {
 		return out, ErrReadOnly
 	}
@@ -226,6 +166,82 @@ func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 		return out, fmt.Errorf("%w (%s): %v", ErrNotLinked, out.URL, err)
 	}
 	return out, nil
+}
+
+// Send makes the post and does not link the entry to it: the Outbox saves the links of many posts together (ADR 0253).
+// An error that is a posterr.MaybeSent may have made the post.
+func Send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in PostInput, now time.Time) (Posted, error) {
+	_, out, err := send(ctx, t, snap, collection, p, in, now)
+	return out, err
+}
+
+func send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in PostInput, now time.Time) (entry, Posted, error) {
+	ent, err := load(snap, collection, p, now)
+	if err != nil {
+		return entry{}, Posted{}, err
+	}
+	if snap.Touched(ent.path) {
+		return entry{}, Posted{}, ErrDraft
+	}
+	key := ent.settings.Key
+	if l := content.LinkField(ent.fields, key, "url"); l != "" {
+		return entry{}, Posted{}, ErrAlreadyPosted
+	}
+	// The reference must be writable before the post exists: a post nothing points to is a mess.
+	probe, err := frontmatter.Parse(ent.data)
+	if err == nil {
+		err = probe.Set(key, map[string]any{"url": ""})
+	}
+	if err != nil {
+		return entry{}, Posted{}, ErrReadOnly
+	}
+	if t.Client == nil {
+		return entry{}, Posted{}, ErrSignedOut
+	}
+	if t.Client.Endpoint() != ent.settings.Endpoint {
+		return entry{}, Posted{}, ErrWrongEndpoint
+	}
+
+	var out Posted
+	if in.Remembered != "" {
+		out.URL = in.Remembered // the server has the post already; only its link is missing
+	} else {
+		text := strings.TrimSpace(in.Text)
+		switch {
+		case text == "":
+			return entry{}, Posted{}, errors.New("write something to post")
+		case !utf8.ValidString(text):
+			return entry{}, Posted{}, errors.New("the post is not valid text")
+		}
+		post := Entry{Content: text}
+		if ent.coll.Title {
+			post.Name = ent.d.Title
+		}
+		if ent.coll.Tags {
+			post.Categories = ent.d.Tags
+		}
+		if !in.NoImages {
+			var skipped []string
+			for _, im := range postmedia.Images(ent.doc.Body()) {
+				u := photoURL(ent.settings.URL, ent.link, im.Src)
+				if u == "" {
+					skipped = append(skipped, path.Base(im.Src))
+					continue
+				}
+				post.Photos = append(post.Photos, Photo{URL: u, Alt: im.Alt})
+			}
+			out.LeftOut = postmedia.LeftOut(skipped)
+		}
+		loc, err := t.Client.Create(ctx, post)
+		if err != nil {
+			if errors.Is(err, ErrNoLocation) {
+				return entry{}, Posted{}, &posterr.MaybeSent{Err: fmt.Errorf("micropub: posted, but %w", err)}
+			}
+			return entry{}, Posted{}, fmt.Errorf("micropub: post: %w", posterr.Making(err))
+		}
+		out.URL = loc
+	}
+	return ent, out, nil
 }
 
 // photoURL is the address the server fetches an image from: an absolute address as it is, a site-root path on the

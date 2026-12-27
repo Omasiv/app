@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -21,6 +22,7 @@ const devtoKey = "devto-key"
 func devtoServer(t *testing.T) (*httptest.Server, *atomic.Int64) {
 	t.Helper()
 	var articles atomic.Int64
+	var canonical atomic.Value // the last article's
 	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("api-key") != devtoKey {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -30,11 +32,24 @@ func devtoServer(t *testing.T) (*httptest.Server, *atomic.Int64) {
 		case r.Method == http.MethodGet && r.URL.Path == "/api/users/me":
 			_, _ = fmt.Fprint(w, `{"username":"sid"}`)
 		case r.Method == http.MethodPost && r.URL.Path == "/api/articles":
-			_, _ = io.Copy(io.Discard, r.Body)
+			b, _ := io.ReadAll(r.Body)
+			var in struct {
+				Article struct {
+					Canonical string `json:"canonical_url"`
+				} `json:"article"`
+			}
+			_ = json.Unmarshal(b, &in)
 			n := articles.Add(1)
+			canonical.Store(in.Article.Canonical)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusCreated)
 			_, _ = fmt.Fprintf(w, `{"id":%d,"url":"https://dev.to/sid/hello-%d"}`, n, n)
+		case r.Method == http.MethodGet && r.URL.Path == "/api/articles/me/all":
+			if c, _ := canonical.Load().(string); c != "" {
+				_, _ = fmt.Fprintf(w, `[{"id":1,"url":"https://dev.to/sid/hello-1","canonical_url":%q}]`, c)
+				return
+			}
+			_, _ = fmt.Fprint(w, `[]`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

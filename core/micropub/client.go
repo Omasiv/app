@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/Omasiv/app/core/posterr"
 )
 
 var (
@@ -72,8 +74,8 @@ func (c *Client) do(ctx context.Context, req *http.Request) (*http.Response, []b
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return resp, body, ErrUnauthorized
 	case resp.StatusCode/100 != 2:
-		return resp, body, fmt.Errorf("micropub %s: %s: %s", req.Method, resp.Status,
-			bytes.TrimSpace(body[:min(len(body), 300)]))
+		return resp, body, posterr.FromResponse(resp, time.Now(), fmt.Errorf("micropub %s: %s: %s", req.Method, resp.Status,
+			bytes.TrimSpace(body[:min(len(body), 300)])))
 	}
 	return resp, body, nil
 }

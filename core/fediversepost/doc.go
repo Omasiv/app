@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"html"
 	"io/fs"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/Omasiv/app/core/content"
 	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/frontmatter"
+	"github.com/Omasiv/app/core/posterr"
 	"github.com/Omasiv/app/core/postmedia"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
@@ -175,83 +177,11 @@ func Suggest(ctx context.Context, provider fediverse.Provider, snap content.Snap
 // with the same text and visibility returns the same post on the server, so a post whose link was not saved is
 // linked by posting again.
 func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in Input, author repo.Signature, now time.Time) (Posted, error) {
-	ent, err := load(snap, collection, p, now)
+	ent, out, err := send(ctx, t, snap, collection, p, in, now)
 	if err != nil {
 		return Posted{}, err
 	}
-	if snap.Touched(ent.path) {
-		return Posted{}, ErrDraft
-	}
 	key := ent.settings.Key
-	if l := linkOfEntry(ent.fields, key); l.URL != "" {
-		return Posted{}, ErrAlreadyPosted
-	}
-	// The reference must be writable before the post exists: a post nothing points to is a mess.
-	probe, err := frontmatter.Parse(ent.data)
-	if err == nil {
-		err = probe.Set(key, map[string]any{"url": "", "id": "", "instance": ""})
-	}
-	if err != nil {
-		return Posted{}, ErrReadOnly
-	}
-	if t.Provider == nil {
-		return Posted{}, ErrSignedOut
-	}
-	text := strings.TrimSpace(in.Text)
-	switch {
-	case text == "":
-		return Posted{}, errors.New("write something to post")
-	case !utf8.ValidString(text):
-		return Posted{}, errors.New("the post is not valid text")
-	}
-	vis := in.Visibility
-	if vis == "" {
-		vis = ent.coll.Visibility
-	}
-	if vis != schema.VisibilityPublic && vis != schema.VisibilityUnlisted {
-		return Posted{}, fmt.Errorf("the visibility must be %s or %s", schema.VisibilityPublic, schema.VisibilityUnlisted)
-	}
-	acct, err := t.Provider.Verify(ctx)
-	if err != nil {
-		return Posted{}, fmt.Errorf("fediversepost: check the account: %w", err)
-	}
-	if acct.Acct != ent.settings.Acct {
-		return Posted{}, ErrWrongAccount
-	}
-	info, err := t.Provider.Instance(ctx)
-	if err != nil {
-		return Posted{}, fmt.Errorf("fediversepost: ask the instance: %w", err)
-	}
-	if used := fediverse.CountChars(text, info.URLChars); used > info.MaxChars {
-		return Posted{}, fmt.Errorf("the post is too long: %d of %d characters", used, info.MaxChars)
-	}
-
-	var mediaIDs []string
-	var leftOut string
-	if !in.NoImages {
-		fetched, skipped, err := postmedia.Fetch(ctx, nil, snap.Main, snap.Ensure, ent.path,
-			postmedia.Images(ent.doc.Body()), postmedia.MaxFediverseImage)
-		if err != nil {
-			return Posted{}, err
-		}
-		leftOut = postmedia.LeftOut(skipped)
-		for _, f := range fetched {
-			id, err := t.Provider.UploadMedia(ctx, fediverse.Media{Data: f.Data, MIME: f.MIME, Alt: f.Alt})
-			if err != nil {
-				return Posted{}, fmt.Errorf("fediversepost: upload an image: %w", err)
-			}
-			mediaIDs = append(mediaIDs, id)
-		}
-	}
-	post, err := t.Provider.Post(ctx, fediverse.PostInput{
-		Text: text, Visibility: vis, Language: language(ent.fields),
-		IdempotencyKey: idempotencyKey(ent.settings.Instance+"/"+acct.ID, ent.path, vis, text),
-		MediaIDs:       mediaIDs,
-	})
-	if err != nil {
-		return Posted{}, fmt.Errorf("fediversepost: post: %w", err)
-	}
-	out := Posted{URL: post.URL, ID: post.ID, Instance: ent.settings.Instance, LeftOut: leftOut}
 	if err := ent.doc.Set(key, map[string]any{"url": out.URL, "id": out.ID, "instance": out.Instance}); err != nil {
 		return out, ErrReadOnly
 	}
@@ -264,6 +194,131 @@ func Post(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 		return out, err
 	}
 	return out, nil
+}
+
+// Link is the entry's address on the site, as its post names it.
+func Link(snap content.Snapshot, collection, p string, now time.Time) (string, error) {
+	ent, err := load(snap, collection, p, now)
+	return ent.link, err
+}
+
+// Find looks for the entry's post among the account's newest ones, by the entry's address, so that a post an earlier try
+// or another device made is not made again (ADR 0253). A nil result is none found.
+func Find(ctx context.Context, t Target, snap content.Snapshot, collection, p string, now time.Time) (*Posted, error) {
+	ent, err := load(snap, collection, p, now)
+	if err != nil {
+		return nil, err
+	}
+	if t.Provider == nil {
+		return nil, ErrSignedOut
+	}
+	acct, err := t.Provider.Verify(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fediversepost: check the account: %w", err)
+	}
+	if acct.Acct != ent.settings.Acct {
+		return nil, ErrWrongAccount
+	}
+	own, err := t.Provider.Own(ctx, acct.ID)
+	if err != nil {
+		return nil, fmt.Errorf("fediversepost: read the account's posts: %w", err)
+	}
+	// The server makes the address a link, with the whole of it in the attribute.
+	href := `href="` + html.EscapeString(ent.link) + `"`
+	for _, o := range own {
+		if strings.Contains(o.HTML, href) {
+			return &Posted{URL: o.URL, ID: o.ID, Instance: ent.settings.Instance}, nil
+		}
+	}
+	return nil, nil
+}
+
+// Send makes the post and does not link the entry to it: the Outbox saves the links of many posts together (ADR 0253).
+// An error that is a posterr.MaybeSent may have made the post.
+func Send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in Input, now time.Time) (Posted, error) {
+	_, out, err := send(ctx, t, snap, collection, p, in, now)
+	return out, err
+}
+
+func send(ctx context.Context, t Target, snap content.Snapshot, collection, p string, in Input, now time.Time) (entry, Posted, error) {
+	ent, err := load(snap, collection, p, now)
+	if err != nil {
+		return entry{}, Posted{}, err
+	}
+	if snap.Touched(ent.path) {
+		return entry{}, Posted{}, ErrDraft
+	}
+	key := ent.settings.Key
+	if l := linkOfEntry(ent.fields, key); l.URL != "" {
+		return entry{}, Posted{}, ErrAlreadyPosted
+	}
+	// The reference must be writable before the post exists: a post nothing points to is a mess.
+	probe, err := frontmatter.Parse(ent.data)
+	if err == nil {
+		err = probe.Set(key, map[string]any{"url": "", "id": "", "instance": ""})
+	}
+	if err != nil {
+		return entry{}, Posted{}, ErrReadOnly
+	}
+	if t.Provider == nil {
+		return entry{}, Posted{}, ErrSignedOut
+	}
+	text := strings.TrimSpace(in.Text)
+	switch {
+	case text == "":
+		return entry{}, Posted{}, errors.New("write something to post")
+	case !utf8.ValidString(text):
+		return entry{}, Posted{}, errors.New("the post is not valid text")
+	}
+	vis := in.Visibility
+	if vis == "" {
+		vis = ent.coll.Visibility
+	}
+	if vis != schema.VisibilityPublic && vis != schema.VisibilityUnlisted {
+		return entry{}, Posted{}, fmt.Errorf("the visibility must be %s or %s", schema.VisibilityPublic, schema.VisibilityUnlisted)
+	}
+	acct, err := t.Provider.Verify(ctx)
+	if err != nil {
+		return entry{}, Posted{}, fmt.Errorf("fediversepost: check the account: %w", err)
+	}
+	if acct.Acct != ent.settings.Acct {
+		return entry{}, Posted{}, ErrWrongAccount
+	}
+	info, err := t.Provider.Instance(ctx)
+	if err != nil {
+		return entry{}, Posted{}, fmt.Errorf("fediversepost: ask the instance: %w", err)
+	}
+	if used := fediverse.CountChars(text, info.URLChars); used > info.MaxChars {
+		return entry{}, Posted{}, fmt.Errorf("the post is too long: %d of %d characters", used, info.MaxChars)
+	}
+
+	var mediaIDs []string
+	var leftOut string
+	if !in.NoImages {
+		fetched, skipped, err := postmedia.Fetch(ctx, nil, snap.Main, snap.Ensure, ent.path,
+			postmedia.Images(ent.doc.Body()), postmedia.MaxFediverseImage)
+		if err != nil {
+			return entry{}, Posted{}, err
+		}
+		leftOut = postmedia.LeftOut(skipped)
+		for _, f := range fetched {
+			id, err := t.Provider.UploadMedia(ctx, fediverse.Media{Data: f.Data, MIME: f.MIME, Alt: f.Alt})
+			if err != nil {
+				return entry{}, Posted{}, fmt.Errorf("fediversepost: upload an image: %w", err)
+			}
+			mediaIDs = append(mediaIDs, id)
+		}
+	}
+	post, err := t.Provider.Post(ctx, fediverse.PostInput{
+		Text: text, Visibility: vis, Language: language(ent.fields),
+		IdempotencyKey: idempotencyKey(ent.settings.Instance+"/"+acct.ID, ent.path, vis, text),
+		MediaIDs:       mediaIDs,
+	})
+	if err != nil {
+		return entry{}, Posted{}, fmt.Errorf("fediversepost: post: %w", posterr.Making(err))
+	}
+	out := Posted{URL: post.URL, ID: post.ID, Instance: ent.settings.Instance, LeftOut: leftOut}
+	return ent, out, nil
 }
 
 // Read returns an entry's status: its post, and the post's replies and counts when the provider is signed in to

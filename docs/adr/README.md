@@ -257,3 +257,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0250](0250-several-reader-posts-are-marked-together.md) | Several posts of the Reader are selected and marked together | accepted | 2026-12-26 |
 | [0251](0251-posts-start-from-map-ideas.md) | A post starts from an idea on a map | accepted | 2026-12-26 |
 | [0252](0252-map-kinds-relink-and-small-map.md) | A map's kinds are explained and hidden in one sheet, deleted items are relinked, and large screens have a small map | accepted | 2026-12-26 |
+| [0253](0253-the-outbox.md) | Cross-posts go through one Outbox, at the top of Activity, and go on in the background | accepted | 2026-12-27 |

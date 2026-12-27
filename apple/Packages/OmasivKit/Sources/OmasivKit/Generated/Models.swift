@@ -1651,6 +1651,180 @@ public struct LibraryPictureUse: Codable, Equatable, Sendable {
     }
 }
 
+public struct OutboxItem: Codable, Equatable, Sendable {
+    public let site: String
+    public let collection: String
+    public let path: String
+    public let title: String
+    public let dest: String
+    public let account: String
+    public let text: String
+    public let anyway: Bool
+
+    public init(site: String, collection: String, path: String, title: String, dest: String, account: String, text: String, anyway: Bool) {
+        self.site = site
+        self.collection = collection
+        self.path = path
+        self.title = title
+        self.dest = dest
+        self.account = account
+        self.text = text
+        self.anyway = anyway
+    }
+}
+
+public struct OutboxJob: Codable, Equatable, Sendable {
+    public let id: String
+    public let site: String
+    public let collection: String
+    public let path: String
+    public let title: String
+    public let dest: String
+    public let account: String
+    public let text: String
+    public let state: String
+    public let code: String
+    public let reason: String
+    public let url: String
+    public let device: String
+    public let holder: String
+    public let linkProblem: String
+    public let at: String
+
+    public init(id: String, site: String, collection: String, path: String, title: String, dest: String, account: String, text: String, state: String, code: String, reason: String, url: String, device: String, holder: String, linkProblem: String, at: String) {
+        self.id = id
+        self.site = site
+        self.collection = collection
+        self.path = path
+        self.title = title
+        self.dest = dest
+        self.account = account
+        self.text = text
+        self.state = state
+        self.code = code
+        self.reason = reason
+        self.url = url
+        self.device = device
+        self.holder = holder
+        self.linkProblem = linkProblem
+        self.at = at
+    }
+}
+
+public struct Outbox: Codable, Equatable, Sendable {
+    public let jobs: [OutboxJob]
+    public let seconds: Int64
+
+    public init(jobs: [OutboxJob], seconds: Int64) {
+        self.jobs = jobs
+        self.seconds = seconds
+    }
+}
+
+public struct OutboxDue: Codable, Equatable, Sendable {
+    public let jobs: [OutboxJob]
+    public let links: [String]
+    public let wait: Int64
+
+    public init(jobs: [OutboxJob], links: [String], wait: Int64) {
+        self.jobs = jobs
+        self.links = links
+        self.wait = wait
+    }
+}
+
+public struct OutboxSent: Codable, Equatable, Sendable {
+    public let jobs: [OutboxJob]
+    public let found: Bool
+    public let leftOut: String
+    public let metadata: String
+    public let credentials: String
+
+    public init(jobs: [OutboxJob], found: Bool, leftOut: String, metadata: String, credentials: String) {
+        self.jobs = jobs
+        self.found = found
+        self.leftOut = leftOut
+        self.metadata = metadata
+        self.credentials = credentials
+    }
+}
+
+public struct OutboxLinked: Codable, Equatable, Sendable {
+    public let saved: Int64
+    public let held: Int64
+    public let records: [String]
+    public let metadata: String
+    public let credentials: String
+
+    public init(saved: Int64, held: Int64, records: [String], metadata: String, credentials: String) {
+        self.saved = saved
+        self.held = held
+        self.records = records
+        self.metadata = metadata
+        self.credentials = credentials
+    }
+}
+
+public struct OutboxRecord: Codable, Equatable, Sendable {
+    public let id: String
+    public let rev: Int64
+    public let payload: String
+
+    public init(id: String, rev: Int64, payload: String) {
+        self.id = id
+        self.rev = rev
+        self.payload = payload
+    }
+}
+
+public struct OutboxReviewPost: Codable, Equatable, Sendable {
+    public let collection: String
+    public let path: String
+    public let title: String
+    public let dest: String
+    public let account: String
+    public let text: String
+    public let count: Int64
+    public let limit: Int64
+    public let images: Int64
+    public let whole: Bool
+    public let draft: Bool
+    public let warnings: [String]
+
+    public init(collection: String, path: String, title: String, dest: String, account: String, text: String, count: Int64, limit: Int64, images: Int64, whole: Bool, draft: Bool, warnings: [String]) {
+        self.collection = collection
+        self.path = path
+        self.title = title
+        self.dest = dest
+        self.account = account
+        self.text = text
+        self.count = count
+        self.limit = limit
+        self.images = images
+        self.whole = whole
+        self.draft = draft
+        self.warnings = warnings
+    }
+}
+
+public struct OutboxReview: Codable, Equatable, Sendable {
+    public let posts: [OutboxReviewPost]
+    public let posted: Int64
+    public let queued: Int64
+    public let skipped: Int64
+    public let drafts: Int64
+    public let tooLong: Int64
+
+    public init(posts: [OutboxReviewPost], posted: Int64, queued: Int64, skipped: Int64, drafts: Int64, tooLong: Int64) {
+        self.posts = posts
+        self.posted = posted
+        self.queued = queued
+        self.skipped = skipped
+        self.drafts = drafts
+        self.tooLong = tooLong
+    }
+}
+
 public struct OverviewIssue: Codable, Equatable, Sendable {
     public let check: String
     public let hasRef: Bool

@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"github.com/Omasiv/app/core/longform"
+	"github.com/Omasiv/app/core/posterr"
 )
 
 const defaultBase = "https://dev.to"
@@ -76,7 +77,8 @@ func (c *Client) do(ctx context.Context, method, path string, body any) ([]byte,
 	case resp.StatusCode == http.StatusUnauthorized:
 		return nil, ErrUnauthorized
 	case resp.StatusCode/100 != 2:
-		return nil, fmt.Errorf("devto %s: %s: %s", method, resp.Status, bytes.TrimSpace(data[:min(len(data), 300)]))
+		return nil, posterr.FromResponse(resp, time.Now(),
+			fmt.Errorf("devto %s: %s: %s", method, resp.Status, bytes.TrimSpace(data[:min(len(data), 300)])))
 	}
 	return data, nil
 }
@@ -130,6 +132,34 @@ func (c *Client) Create(ctx context.Context, a longform.Article, publish bool) (
 		return Created{ID: out.ID}, ErrNoURL
 	}
 	return Created{ID: out.ID, URL: out.URL}, nil
+}
+
+// Find looks for the account's article with this canonical address, published or not. ok is false when there is none.
+func (c *Client) Find(ctx context.Context, canonicalURL string) (made Created, ok bool, err error) {
+	const perPage, maxPages = 100, 10
+	for page := 1; page <= maxPages; page++ {
+		data, err := c.do(ctx, http.MethodGet, fmt.Sprintf("/api/articles/me/all?per_page=%d&page=%d", perPage, page), nil)
+		if err != nil {
+			return Created{}, false, err
+		}
+		var rows []struct {
+			ID        int64  `json:"id"`
+			URL       string `json:"url"`
+			Canonical string `json:"canonical_url"`
+		}
+		if err := json.Unmarshal(data, &rows); err != nil {
+			return Created{}, false, errors.New("devto: the account's articles: unexpected answer")
+		}
+		for _, r := range rows {
+			if r.Canonical == canonicalURL && r.URL != "" {
+				return Created{ID: r.ID, URL: r.URL}, true, nil
+			}
+		}
+		if len(rows) < perPage {
+			break
+		}
+	}
+	return Created{}, false, nil
 }
 
 // CleanTags makes tags dev.to accepts: lower case, letters and digits only, no empties or repeats, the first four.

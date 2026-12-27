@@ -44,13 +44,21 @@ func CrossPostPreviews(dir, branch, prefix, username, token, draft, collection, 
 	if err != nil {
 		return failureReply(err)
 	}
-	now := time.Now()
+	out, err := previewsOf(snap, sc, collection, cp, fields, "", time.Now())
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// previewsOf is what each destination of the entry's collection, or only the one named, would be sent.
+func previewsOf(snap content.Snapshot, sc schema.Schema, collection, cp string, fields map[string]any, only string, now time.Time) ([]wire.CrossPostPreview, error) {
 	out := []wire.CrossPostPreview{}
 
-	if s := sc.Bluesky; s != nil && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
+	if s := sc.Bluesky; s != nil && (only == "" || only == "bluesky") && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
 		p, err := bluesky.Suggest(snap, collection, cp, now)
 		if err != nil {
-			return failureReply(err)
+			return nil, err
 		}
 		var imageProblems []string
 		for _, im := range p.Images {
@@ -62,10 +70,10 @@ func CrossPostPreviews(dir, branch, prefix, username, token, draft, collection, 
 			Posted: content.LinkField(fields, s.Key, "url"),
 		})
 	}
-	if s := sc.Fediverse; s != nil && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
+	if s := sc.Fediverse; s != nil && (only == "" || only == "fediverse") && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
 		p, err := fediversepost.Suggest(context.Background(), nil, snap, collection, cp, now)
 		if err != nil {
-			return failureReply(err)
+			return nil, err
 		}
 		out = append(out, wire.CrossPostPreview{
 			Dest: "fediverse", Mode: s.Collections[collection].Post, Text: p.Text, Link: p.Link,
@@ -73,10 +81,10 @@ func CrossPostPreviews(dir, branch, prefix, username, token, draft, collection, 
 			Posted: content.LinkField(fields, s.Key, "url"),
 		})
 	}
-	if s := sc.Micropub; s != nil && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
+	if s := sc.Micropub; s != nil && (only == "" || only == "micropub") && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
 		p, err := micropub.Suggest(snap, collection, cp, now)
 		if err != nil {
-			return failureReply(err)
+			return nil, err
 		}
 		out = append(out, wire.CrossPostPreview{
 			Dest: "micropub", Mode: s.Collections[collection].Post, Text: p.Text, Link: p.Link,
@@ -84,10 +92,10 @@ func CrossPostPreviews(dir, branch, prefix, username, token, draft, collection, 
 			Posted: content.LinkField(fields, s.Key, "url"),
 		})
 	}
-	if s := sc.Devto; s != nil && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
+	if s := sc.Devto; s != nil && (only == "" || only == "devto") && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
 		p, err := devto.Suggest(snap, collection, cp, now)
 		if err != nil {
-			return failureReply(err)
+			return nil, err
 		}
 		out = append(out, wire.CrossPostPreview{
 			Dest: "devto", Mode: s.Collections[collection].Post, Text: p.Title, Link: p.CanonicalURL, Whole: true,
@@ -99,7 +107,7 @@ func CrossPostPreviews(dir, branch, prefix, username, token, draft, collection, 
 	for i := range out {
 		out[i].Skipped = skips[out[i].Dest]
 	}
-	return &Reply{Value: encode(out)}
+	return out, nil
 }
 
 // CrossPostCount counts text edited for one entry as dest counts it: Bluesky in graphemes, the Fediverse with each

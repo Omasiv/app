@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
+	"github.com/Omasiv/app/core/posterr"
 	"github.com/Omasiv/app/core/repo"
 )
 
@@ -109,7 +111,7 @@ func (c *Client) do(ctx context.Context, s Session, r Request, out any, nonceRet
 			}
 			return c.do(ctx, updated, r, out, false, true)
 		}
-		return s, xe
+		return s, posterr.FromResponse(resp, time.Now(), xe)
 	}
 	if nonce != "" {
 		s.DPoPNonce = nonce

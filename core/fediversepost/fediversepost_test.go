@@ -49,6 +49,7 @@ var png = []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 64))
 
 // fake is a signed-in Mastodon-like account, in memory. It records what it was asked to post.
 type fake struct {
+	own     []fediverse.OwnPost
 	acct    string
 	posts   map[string]fediverse.Post // by idempotency key
 	media   []string
@@ -60,6 +61,8 @@ type fake struct {
 func newFake(account string) *fake {
 	return &fake{acct: account, posts: map[string]fediverse.Post{}, replies: map[string]fediverse.Thread{}}
 }
+
+func (f *fake) Own(context.Context, string) ([]fediverse.OwnPost, error) { return f.own, nil }
 
 func (f *fake) Instance(context.Context) (fediverse.InstanceInfo, error) {
 	return fediverse.InstanceInfo{MaxChars: 500, URLChars: 23}, nil
