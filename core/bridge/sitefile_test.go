@@ -98,3 +98,24 @@ func TestSiteFilesAreFetchedToBeFound(t *testing.T) {
 		t.Fatalf("files = %+v", list)
 	}
 }
+
+// A file the config names and the site does not have is made by its first save, and is on the site once published.
+func TestAMissingSiteFileIsMadeAndPublished(t *testing.T) {
+	files := siteFileSite()
+	delete(files, "content/about.md")
+	dir := cloneFor(t, readSite(t, testgit.New(t), files))
+	var about wire.SiteFileContent
+	mustValue(t, SiteFile(dir, "main", "omasiv", "", "", "about"), &about)
+	if about.Entry.ReadOnly || about.Entry.Source != "" || len(about.Notes) != 1 {
+		t.Fatalf("about = %+v", about)
+	}
+	saved := savedOf(t, SaveSiteFile(dir, "main", "omasiv", "", "", "about", about.Entry.Base, `{"title":"About"}`, "", "Me.\n", true, writeName, writeEmail))
+	saved = savedOf(t, SaveSiteFile(dir, "main", "omasiv", "", "", "about", saved.Rev, "", "", "You.\n", true, writeName, writeEmail))
+	if p := Publish(dir, "main", "omasiv", "", "", "", "", saved.Draft, "Add the page", "", "", writeName, writeEmail); p.Code != "" {
+		t.Fatalf("publish: %s %s", p.Code, p.Message)
+	}
+	mustValue(t, SiteFile(dir, "main", "omasiv", "", "", "about"), &about)
+	if about.Entry.Source != "main" || about.Entry.Body != "You.\n" || !strings.Contains(about.Entry.FieldsJSON, "About") {
+		t.Fatalf("after publishing: %+v", about.Entry)
+	}
+}

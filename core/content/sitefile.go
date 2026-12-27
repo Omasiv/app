@@ -17,6 +17,8 @@ type SiteFile struct {
 	Entry
 	// Notes are what the person should know, such as tables left out of a section.
 	Notes []string
+	// missing: the site does not have the file.
+	missing bool
 }
 
 // SiteFiles returns the site's single files. A blob-free clone may not hold the files they are found from and take their
@@ -50,7 +52,7 @@ func SiteFileNamed(files []schema.File, name string) (schema.File, error) {
 }
 
 // OpenSiteFile reads f as the snapshot shows it: its draft's version when a draft changes it. A file the site does not
-// have opens read-only, and says so.
+// have opens empty, with no Source, and its first save makes it (ADR 0256).
 func OpenSiteFile(snap Snapshot, f schema.File) (SiteFile, error) {
 	src, source, base := snap.Main, "main", snap.Rev
 	if err := snap.Ensure(f.Path); err != nil {
@@ -68,7 +70,10 @@ func OpenSiteFile(snap Snapshot, f schema.File) (SiteFile, error) {
 	if err != nil {
 		return SiteFile{}, err
 	}
-	out.Source, out.Base = source, base
+	out.Base = base
+	if !out.missing {
+		out.Source = source
+	}
 	if pending {
 		out.Pending, out.ReadOnly, out.ReadOnlyReason = "delete", true, "a draft deletes this file"
 	}
@@ -79,9 +84,15 @@ func readSiteFile(f schema.File, src fs.FS) (SiteFile, error) {
 	out := SiteFile{Notes: []string{}}
 	data, err := fs.ReadFile(src, f.Path)
 	if errors.Is(err, fs.ErrNotExist) {
-		out.Entry = Entry{
-			Ref: Ref{Path: f.Path}, Slug: Slug(f.Path), Fields: map[string]any{}, Keys: []string{}, Format: f.Format,
-			ReadOnly: true, ReadOnlyReason: "the site does not have this file yet",
+		out.missing = true
+		out.Entry = Entry{Ref: Ref{Path: f.Path}, Slug: Slug(f.Path), Fields: map[string]any{}, Keys: []string{}, Format: f.Format}
+		switch {
+		case mdxRefused(f.Path):
+			out.ReadOnly, out.ReadOnlyReason = true, "the site does not have this file yet, and MDX is not edited here"
+		case f.IsData() && len(f.Fields) == 0:
+			out.ReadOnly, out.ReadOnlyReason = true, "the site does not have this file yet, and its config names no fields for it"
+		default:
+			out.Notes = []string{"The site does not have this file yet. The first thing you write makes it, in a draft."}
 		}
 		return out, nil
 	}
@@ -110,7 +121,7 @@ func SaveSiteFile(store Store, snap Snapshot, f schema.File, e Edit, author repo
 	if mdxRefused(f.Path) {
 		return Saved{}, ErrReadOnly
 	}
-	name, src, err := openForSave(store, snap, siteFileDraft(f), f.Path, e.Base)
+	name, src, err := openSiteFileForSave(store, snap, f, e.Base)
 	if err != nil {
 		return Saved{}, err
 	}
@@ -126,6 +137,34 @@ func SaveSiteFile(store Store, snap Snapshot, f schema.File, e Edit, author repo
 		return Saved{}, err
 	}
 	return Saved{Draft: name, Rev: rev.String(), Changed: true}, nil
+}
+
+// openSiteFileForSave is openForSave for a single file. One that the site does not have yet starts empty, unless the site had it
+// when it was opened.
+func openSiteFileForSave(store Store, snap Snapshot, f schema.File, base string) (name string, src []byte, err error) {
+	name, src, err = openForSave(store, snap, siteFileDraft(f), f.Path, base)
+	if !errors.Is(err, repo.ErrNotFound) {
+		return name, src, err
+	}
+	if _, gone := fs.Stat(snap.Main, f.Path); !errors.Is(gone, fs.ErrNotExist) {
+		return "", nil, err
+	}
+	if base != snap.Rev {
+		then, err := store.Revision(base)
+		if err == nil {
+			_, err = fs.Stat(then, f.Path)
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return "", nil, &ConflictError{Kind: ConflictPath, Path: f.Path, Msg: f.Path + " is no longer on the publish branch"}
+		}
+	}
+	switch {
+	case !f.IsData():
+		src = []byte(newEntryTemplate)
+	case f.Format == schema.JSONData:
+		src = []byte("{}\n")
+	}
+	return uniqueDraftName(siteFileDraft(f), snap.Drafts), src, nil
 }
 
 func applySiteFileEdit(src []byte, f schema.File, e Edit) ([]byte, error) {

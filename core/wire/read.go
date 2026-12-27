@@ -72,7 +72,7 @@ type Entry struct {
 	Keys           []string `json:"keys"`
 	Body           string   `json:"body"`
 	Format         string   `json:"format"`
-	Source         string   `json:"source"` // "main" or "draft"
+	Source         string   `json:"source"` // "main" or "draft"; "" for a single file the site does not have yet
 	Base           string   `json:"base"`
 	ReadOnly       bool     `json:"readOnly"`
 	ReadOnlyReason string   `json:"readOnlyReason"`

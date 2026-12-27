@@ -623,7 +623,9 @@ struct SitePostView: View {
                 if let at = draft.savedAt {
                     Text("Saved to the draft at \(at.formatted(date: .omitted, time: .shortened))")
                 } else {
-                    Text(draft.entry.source == "draft" ? "Draft" : "Published")
+                    // A single file that the site does not have has no source (ADR 0256).
+                    Text(
+                        draft.entry.source == "draft" ? "Draft" : draft.entry.source.isEmpty ? "Not on the site yet" : "Published")
                 }
             case .refused(let why): Text(why).foregroundStyle(Palette.red)
             }

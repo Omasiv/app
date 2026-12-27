@@ -260,3 +260,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0253](0253-the-outbox.md) | Cross-posts go through one Outbox, at the top of Activity, and go on in the background | accepted | 2026-12-27 |
 | [0254](0254-conversations-on-bluesky-and-the-fediverse.md) | Replies and likes on Bluesky and the Fediverse are one conversation, read and answered in the app | accepted | 2026-12-27 |
 | [0255](0255-my-posts-in-the-reader.md) | My Posts in the Reader lists what the user's accounts posted, with one row for a cross-posted entry | accepted | 2026-12-27 |
+| [0256](0256-missing-single-files-are-made-by-their-first-edit.md) | A single file the site does not have is made by its first edit | accepted | 2026-12-27 |

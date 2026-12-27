@@ -51,6 +51,9 @@ func (f *File) openJSON(src []byte) error {
 		rest := src[i+1:]
 		j.indent = string(rest[:len(rest)-len(bytes.TrimLeft(rest, " \t"))])
 	}
+	if len(root.members) == 0 {
+		j.indent = "  " // an empty file has no style of its own to keep
+	}
 	f.fields, f.keys = plain(root).(map[string]any), keysOf(root)
 	if !bytes.Equal(j.bytes(), src) {
 		f.readOnly = f.name + " is formatted in a way the app can't keep, so it's shown but not edited"

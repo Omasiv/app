@@ -25,7 +25,11 @@ func AddToSiteFile(store Store, snap Snapshot, f schema.File, base, file string,
 	if mdxRefused(f.Path) {
 		return Saved{}, ErrReadOnly
 	}
-	return addFile(store, snap, siteFileDraft(f), f.Path, base, file, data, author)
+	name, src, err := openSiteFileForSave(store, snap, f, base)
+	if err != nil {
+		return Saved{}, err
+	}
+	return saveWithFile(store, name, f.Path, src, file, data, author)
 }
 
 func addFile(store Store, snap Snapshot, newName, p, base, file string, data []byte, author repo.Signature) (Saved, error) {
@@ -33,6 +37,11 @@ func addFile(store Store, snap Snapshot, newName, p, base, file string, data []b
 	if err != nil {
 		return Saved{}, err
 	}
+	return saveWithFile(store, name, p, src, file, data, author)
+}
+
+// saveWithFile puts a file in draft name beside p, whose text stays src.
+func saveWithFile(store Store, name, p string, src []byte, file string, data []byte, author repo.Signature) (Saved, error) {
 	rev, err := store.Save(name, []repo.Change{{Path: file, Content: data}, {Path: p, Content: src}}, author)
 	if err != nil {
 		return Saved{}, err

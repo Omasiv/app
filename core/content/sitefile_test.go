@@ -2,11 +2,11 @@ package content
 
 import (
 	"errors"
+	"io/fs"
 	"testing"
 	"testing/fstest"
 
 	"github.com/Omasiv/app/core/frontmatter"
-	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 )
 
@@ -46,9 +46,17 @@ func TestOpenSiteFileReadsPagesAndData(t *testing.T) {
 	if nav.Body != "" || nav.Fields["title"] != "Blog" || nav.ReadOnly || len(nav.Locked) != 0 {
 		t.Fatalf("nav = %+v", nav)
 	}
-	gone, err := OpenSiteFile(snap, schema.File{Name: "x", Path: "data/x.yml", Format: schema.YAMLData})
-	if err != nil || !gone.ReadOnly || gone.ReadOnlyReason == "" {
+	gone, err := OpenSiteFile(snapOf(blog()), navFile)
+	if err != nil || gone.ReadOnly || gone.Source != "" || gone.Base != revMain || len(gone.Notes) != 1 {
 		t.Fatalf("a missing file = %+v, %v", gone, err)
+	}
+	for _, f := range []schema.File{
+		{Name: "x", Path: "data/x.yml", Format: schema.YAMLData}, // no fields to fill in
+		{Name: "x", Path: "x.mdx", Format: schema.YAMLFrontmatter},
+	} {
+		if got, err := OpenSiteFile(snap, f); err != nil || !got.ReadOnly || got.ReadOnlyReason == "" {
+			t.Fatalf("%s = %+v, %v", f.Path, got, err)
+		}
 	}
 }
 
@@ -110,9 +118,6 @@ func TestSaveSiteFileRefusals(t *testing.T) {
 	if _, err := SaveSiteFile(store, snapOf(fileSite(), draft), navFile, edit, author); !errors.As(err, &conflict) || conflict.Kind != ConflictStale {
 		t.Fatalf("an old base: %v", err)
 	}
-	if _, err := SaveSiteFile(store, snapOf(blog()), navFile, edit, author); !errors.Is(err, repo.ErrNotFound) {
-		t.Fatalf("a missing file: %v", err)
-	}
 	odd := fileSite()
 	odd["data/nav.json"] = &fstest.MapFile{Data: []byte("{\"title\":   \"x\", \"a\": 1 }")}
 	js := schema.File{Name: "nav", Path: "data/nav.json", Format: schema.JSONData}
@@ -130,5 +135,55 @@ func TestSaveSiteFileRefusals(t *testing.T) {
 	}
 	if len(store.calls) != 0 {
 		t.Fatalf("something was written: %+v", store.calls)
+	}
+}
+
+func TestTheFirstSaveMakesAMissingSiteFile(t *testing.T) {
+	body := "Me.\n"
+	params := schema.File{Name: "params", Path: "config.toml", Section: "params", Format: schema.TOMLData}
+	js := schema.File{Name: "site", Path: "data/site.json", Format: schema.JSONData}
+	for _, c := range []struct {
+		name string
+		file schema.File
+		edit Edit
+		want string
+	}{
+		{"page", aboutFile, Edit{Fields: map[string]any{"title": "About"}, Body: &body}, "---\ntitle: About\n---\nMe.\n"},
+		{"page with a body only", aboutFile, Edit{Body: &body}, "---\n---\nMe.\n"},
+		{"yaml", navFile, Edit{Fields: map[string]any{"title": "Menu", "nav": []any{map[string]any{"title": "Home"}}}}, "title: Menu\nnav:\n  - title: Home\n"},
+		{"toml section", params, Edit{Fields: map[string]any{"author": "Ana"}}, "[params]\nauthor = \"Ana\"\n"},
+		{"json", js, Edit{Fields: map[string]any{"title": "Site"}}, "{\n  \"title\": \"Site\"\n}\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			store := &fakeStore{}
+			c.edit.Base = revMain
+			saved, err := SaveSiteFile(store, snapOf(blog()), c.file, c.edit, author)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !saved.Changed || saved.Draft != siteFileDraft(c.file) || len(store.calls) != 1 {
+				t.Fatalf("saved = %+v, calls = %+v", saved, store.calls)
+			}
+			if ch := store.calls[0].changes[0]; ch.Path != c.file.Path || string(ch.Content) != c.want {
+				t.Fatalf("wrote %s:\n%s", ch.Path, ch.Content)
+			}
+		})
+	}
+	store := &fakeStore{}
+	if s, err := SaveSiteFile(store, snapOf(blog()), navFile, Edit{Base: revMain}, author); err != nil || s.Changed || len(store.calls) != 0 {
+		t.Fatalf("nothing written makes nothing: %+v, %v", s, err)
+	}
+	if _, err := AddToSiteFile(store, snapOf(blog()), aboutFile, revMain, "images/a.png", []byte("png"), author); err != nil || len(store.calls[0].changes) != 2 {
+		t.Fatalf("a picture in a missing page: %+v, %v", store.calls, err)
+	}
+}
+
+// A file that was there when it was opened, and is gone now, is not made again without a word.
+func TestSaveSiteFileOfOneThatWasDeletedMeanwhile(t *testing.T) {
+	store := &fakeStore{revs: map[string]fs.FS{revOld: fileSite()}}
+	var conflict *ConflictError
+	_, err := SaveSiteFile(store, snapOf(blog()), navFile, Edit{Base: revOld, Fields: map[string]any{"title": "x"}}, author)
+	if !errors.As(err, &conflict) || len(store.calls) != 0 {
+		t.Fatalf("err = %v, calls = %+v", err, store.calls)
 	}
 }
