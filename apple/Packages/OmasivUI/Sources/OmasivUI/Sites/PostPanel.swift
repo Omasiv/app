@@ -48,6 +48,12 @@ final class PostPanel {
     var model: AppModel?
     private(set) var links: EntryLinks?
     private(set) var issues: [ValidationIssue]?
+    /// Leaves the preview, so that a line of the text can be shown.
+    var showText: () -> Void = {}
+    func reveal(line: Int) {
+        showText()
+        editor.reveal(line: line)
+    }
     /// Opens the fields, for a checklist item about the fields.
     var showFields: () -> Void = {}
     /// Opens a post that links to this one.

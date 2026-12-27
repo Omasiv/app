@@ -39,6 +39,16 @@
             window.contentView = view
         }
 
+        /// The outline asks for a line while the preview is in the text's place.
+        @Test func aLineAskedForBeforeTheTextIsThereIsShownThen() async {
+            let controller = MarkdownEditorController()
+            controller.reveal(line: 3)
+            view.string = "one\ntwo\nthree"
+            controller.attach(view)
+            await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+            #expect(view.selectedRange().location == 8)
+        }
+
         private func type(_ text: String, at place: Int? = nil) {
             let end = (view.string as NSString).length
             view.insertText(text, replacementRange: NSRange(location: place ?? end, length: 0))

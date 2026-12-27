@@ -21,6 +21,8 @@ public final class MarkdownEditorController {
         @ObservationIgnored private weak var view: MarkdownUITextView?
     #endif
     @ObservationIgnored private var wantsFocus = false
+    /// The line to show once there is a view.
+    @ObservationIgnored private var wantsLine: Int?
 
     /// Some text is selected.
     public private(set) var hasSelection = false
@@ -104,8 +106,12 @@ public final class MarkdownEditorController {
     }
 
     /// Moves the cursor to the start of a line, counted from 1, and scrolls it into view. A line past the end goes to
-    /// the end.
+    /// the end. Without its view yet, it is done once there is one.
     public func reveal(line: Int) {
+        guard view != nil else {
+            wantsLine = line
+            return
+        }
         guard let (text, _) = state else { return }
         let range = NSRange(location: Self.offset(ofLine: line, in: text), length: 0)
         #if os(macOS)
@@ -420,9 +426,10 @@ public final class MarkdownEditorController {
     #endif
 
     private func attached() {
-        guard wantsFocus else { return }
-        wantsFocus = false
+        guard wantsFocus || wantsLine != nil else { return }
+        let line = wantsLine
+        (wantsFocus, wantsLine) = (false, nil)
         // The view is in its window only after this update.
-        DispatchQueue.main.async { self.focus() }
+        DispatchQueue.main.async { if let line { self.reveal(line: line) } else { self.focus() } }
     }
 }

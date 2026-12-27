@@ -59,6 +59,8 @@ struct SitePostView: View {
     @State private var choosingSaved = false
     /// Focus mode, as Pressroom's (ADR 0188).
     @State private var isFocusing = false
+    /// The finished page is shown, not the text.
+    @State private var isPreview = false
     @Environment(\.postSidebar) private var postSidebar
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.layoutTarget) private var layoutTarget
@@ -97,21 +99,15 @@ struct SitePostView: View {
                         }
                         .opacity(isFocusing ? 0.32 : 1)
                         .animation(.easeOut(duration: 0.2), value: isFocusing)
-                        MarkdownEditor(
-                            text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
-                            theme: theme, controller: editor,
-                            bar: isSplit ? .window : .keyboard,
-                            actions: isSplit
-                                ? []
-                                : [
-                                    EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true },
-                                    EditorAction("Add a file", symbol: "paperclip", needsSelection: false) { choosingFile = true },
-                                    EditorAction("Insert a saved item", symbol: "bookmark", needsSelection: false) {
-                                        choosingSaved = true
-                                    },
-                                ],
-                            // Clear of the soft edge's fade, so the first line is read in full.
-                            inset: isSplit ? SoftEdges.fade : 8)
+                        Group {
+                            if isPreview {
+                                NotePreview(
+                                    note: NoteContent(body: draft.text), isScratchpad: false, page: web,
+                                    reading: model.appearance.reading, onOpen: { _ in })
+                            } else {
+                                writing(draft)
+                            }
+                        }
                         .modifier(SoftEdges(isOn: isSplit))
                     }
                 }
@@ -365,6 +361,7 @@ struct SitePostView: View {
         panel.model = model
         // A post that is no longer edited has no fields to show.
         if panel.view == .fields, draft == nil { panel.view = .outline }
+        panel.showText = { isPreview = false }
         panel.showFields = {
             if isSplit { showsFields = true } else { panel.view = .fields }
         }
@@ -532,6 +529,7 @@ struct SitePostView: View {
         .foregroundStyle(Palette.text)
         .submitLabel(.next)
         .onSubmit { editor.focus() }
+        .disabled(isPreview)
         .padding(.top, isSplit ? 36 : 12)
         .padding(.bottom, isSplit ? 10 : 0)
         // A hairline under the title, as Craft's page has (ADR 0185).
@@ -540,6 +538,30 @@ struct SitePostView: View {
         // The same column as the text, so the title starts where the text does.
         .frame(maxWidth: theme.column + 2 * MarkdownEditor.sideMargin, alignment: .leading)
         .frame(maxWidth: .infinity)
+    }
+
+    private func writing(_ draft: PostDraft) -> some View {
+        MarkdownEditor(
+            text: Binding(get: { draft.text }, set: { draft.text = $0 }), prompt: "Start writing…",
+            theme: theme, controller: editor,
+            bar: isSplit ? .window : .keyboard,
+            actions: isSplit
+                ? []
+                : [
+                    EditorAction("Add a picture", symbol: "photo", needsSelection: false) { choosingPicture = true },
+                    EditorAction("Add a file", symbol: "paperclip", needsSelection: false) { choosingFile = true },
+                    EditorAction("Insert a saved item", symbol: "bookmark", needsSelection: false) {
+                        choosingSaved = true
+                    },
+                ],
+            // Clear of the soft edge's fade, so the first line is read in full.
+            inset: isSplit ? SoftEdges.fade : 8)
+    }
+
+    /// The finished page in place of the text, as a note has it, and back.
+    private var previewButton: some View {
+        Button(isPreview ? "Edit" : "Preview", systemImage: isPreview ? "pencil" : "eye") { isPreview.toggle() }
+            .help(isPreview ? "Go back to writing" : "See the finished page")
     }
 
     private var theme: EditorTheme { .app(model.appearance, size: typeSize) }
@@ -695,8 +717,8 @@ struct SitePostView: View {
     /// The Post and Format menus, and Focus Mode (ADR 0236): what the bar and its ⋯ menu can do now.
     private var menuActions: MenuBoard.Actions {
         guard !isWorking, entry != nil else { return [:] }
-        var actions = isData ? [:] : MenuBoard.formatting(editor)
-        if draft != nil, !isData { actions[.focusMode] = { isFocusing.toggle() } }
+        var actions = isData || isPreview ? [:] : MenuBoard.formatting(editor)
+        if draft != nil, !isData, !isPreview { actions[.focusMode] = { isFocusing.toggle() } }
         if hasMainAction { actions[.publish] = { startPublish() } }
         if hasHistory {
             actions[.history] = { showsHistory = true }
@@ -721,7 +743,8 @@ struct SitePostView: View {
                 ReadingButton(model: model, onProblem: { actionProblem = $0 })
             }
             if draft != nil, !isData {
-                Button("Focus Mode", systemImage: "scope") { isFocusing = true }
+                if !isSplit { previewButton }
+                Button("Focus Mode", systemImage: "scope") { isFocusing = true }.disabled(isPreview)
                 Divider()
             }
             if hasHistory {
@@ -789,6 +812,7 @@ struct SitePostView: View {
         }
         if !isData {
             ToolbarItemGroup(placement: .primaryAction) {
+                if draft != nil { previewButton }
                 ReadingButton(model: model)
                 if let draft {
                     Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }

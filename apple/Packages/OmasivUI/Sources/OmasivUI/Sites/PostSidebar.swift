@@ -97,7 +97,7 @@ struct PostSidebar: View {
                 get: { current?.id },
                 set: { line in
                     if let line {
-                        panel.editor.reveal(line: line)
+                        panel.reveal(line: line)
                         onJump()
                     }
                 })
@@ -168,7 +168,7 @@ struct PostSidebar: View {
 
     /// Moves the text to a link's line, and the phone's sheet out of its way.
     private func show(_ link: OmasivKit.Link) {
-        panel.editor.reveal(line: Int(link.bodyLine))
+        panel.reveal(line: Int(link.bodyLine))
         onJump()
     }
 
