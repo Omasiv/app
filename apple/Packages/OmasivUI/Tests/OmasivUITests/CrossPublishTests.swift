@@ -11,7 +11,7 @@ struct CrossPublishTests {
     ) -> CrossPostPreview {
         CrossPostPreview(
             dest: dest, mode: mode, text: text, count: count, limit: limit, link: "https://x.example/a/", images: 0,
-            whole: whole, draft: false, posted: posted, skipped: skipped, warnings: [])
+            whole: whole, draft: false, posted: posted, postId: "", postElsewhere: "", skipped: skipped, warnings: [])
     }
 
     @Test func aSkippedDestinationStartsOffButCanBeTicked() {

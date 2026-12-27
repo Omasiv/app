@@ -189,7 +189,7 @@ func fediversePage(ctx context.Context, ask Ask, from string) (timelinePage, err
 
 func fediverseItem(p fediversePost) Item {
 	address := webAddress(firstNonEmpty(p.URL, p.URI))
-	it := Item{ID: p.URI, URL: address, Author: p.Account.name(), Published: parseTime(p.CreatedAt)}
+	it := Item{ID: p.URI, Ref: p.ID, URL: address, Author: p.Account.name(), Published: parseTime(p.CreatedAt)}
 	fillBody(&it, p.Content, true, address, "")
 	var media []string
 	about := ""

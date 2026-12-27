@@ -387,3 +387,12 @@ func postKey(did, p string) string {
 	h := sha256.Sum256([]byte(did + "\x00" + p))
 	return "omasiv-" + hex.EncodeToString(h[:12])
 }
+
+// PostAddress is a post's page on bsky.app, from its at:// address; "" when it is not one.
+func PostAddress(uri string) string {
+	did, collection, rkey, err := atproto.ParseRecordURI(uri)
+	if err != nil || collection != standardsite.PostCollection {
+		return ""
+	}
+	return "https://bsky.app/profile/" + did + "/post/" + rkey
+}

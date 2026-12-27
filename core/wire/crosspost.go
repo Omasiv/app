@@ -14,6 +14,10 @@ type CrossPostPreview struct {
 	Whole  bool   `json:"whole"`
 	Draft  bool   `json:"draft"`
 	Posted string `json:"posted"`
+	// PostID names that post to its network, for its conversation (ADR 0254); "" where there are none. PostElsewhere is the
+	// fediverse server it is on, when the site's settings name another one now.
+	PostID        string `json:"postId"`
+	PostElsewhere string `json:"postElsewhere"`
 	// Skipped: the entry says not to post it here (`crosspost: {dest: false}`, ADR 0056, 0204).
 	Skipped  bool     `json:"skipped"`
 	Warnings []string `json:"warnings"`

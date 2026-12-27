@@ -17,6 +17,8 @@ const (
 	CapabilityBlueskyReactions Capability = "bluesky-reactions"
 	// CapabilityBlueskyTimeline: reading the posts of the accounts that the user follows.
 	CapabilityBlueskyTimeline Capability = "bluesky-timeline"
+	// CapabilityBlueskyThreads: reading a post's replies as the user, with what they liked (ADR 0254).
+	CapabilityBlueskyThreads Capability = "bluesky-threads"
 )
 
 const (
@@ -27,6 +29,7 @@ const (
 	scopeLike        = "repo:app.bsky.feed.like?action=create&action=update&action=delete"
 	// The service that may be asked through the account's server is named, with its "#" encoded.
 	scopeTimeline = "rpc:app.bsky.feed.getTimeline?aud=did:web:api.bsky.app%23bsky_appview"
+	scopeThreads  = "rpc:app.bsky.feed.getPostThread?aud=did:web:api.bsky.app%23bsky_appview"
 )
 
 // ScopesFor returns the OAuth scope string for the capabilities, base scope first, sorted after it.
@@ -44,6 +47,8 @@ func ScopesFor(capabilities ...Capability) string {
 			seen[scopeLike] = true
 		case CapabilityBlueskyTimeline:
 			seen[scopeTimeline] = true
+		case CapabilityBlueskyThreads:
+			seen[scopeThreads] = true
 		case CapabilityBlobs:
 			seen[scopeBlobs] = true
 		}
@@ -68,6 +73,16 @@ func ScopeAllowsLikes(granted string) bool {
 		}
 		rest, ok := strings.CutPrefix(f, "repo:app.bsky.feed.like")
 		if ok && (rest == "" || strings.Contains(rest, "action=create") && strings.Contains(rest, "action=delete")) {
+			return true
+		}
+	}
+	return false
+}
+
+// ScopeAllowsThreads reports whether a granted scope string lets the app read a post's replies as the user.
+func ScopeAllowsThreads(granted string) bool {
+	for _, f := range strings.Fields(granted) {
+		if f == "transition:generic" || strings.HasPrefix(f, "rpc:app.bsky.feed.getPostThread") {
 			return true
 		}
 	}

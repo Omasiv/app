@@ -20,6 +20,7 @@ import (
 	"github.com/Omasiv/app/core/bluesky"
 	"github.com/Omasiv/app/core/clip"
 	"github.com/Omasiv/app/core/content"
+	"github.com/Omasiv/app/core/conversation"
 	"github.com/Omasiv/app/core/devto"
 	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/fediversepost"
@@ -157,6 +158,16 @@ func encode(v any) string {
 // productCode maps the sentinel errors of the product layers (Bluesky, sign-in) to their codes, "" for none.
 func productCode(err error) string {
 	switch {
+	case errors.Is(err, conversation.ErrLikes):
+		return wire.CodeLikesNotAllowed
+	case errors.Is(err, conversation.ErrClosed):
+		return wire.CodeRepliesOff
+	case errors.Is(err, conversation.ErrGone):
+		return wire.CodeNotFound
+	case errors.Is(err, conversation.ErrInvalid):
+		return wire.CodeInvalid
+	case errors.Is(err, conversation.ErrSignedOut):
+		return wire.CodeSignedOut
 	case errors.Is(err, bluesky.ErrSignedOut), errors.Is(err, atprotosite.ErrSignedOut), errors.Is(err, atproto.ErrSessionRefused):
 		return wire.CodeSignedOut
 	case errors.Is(err, bluesky.ErrWrongAccount):

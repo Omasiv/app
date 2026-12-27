@@ -1,5 +1,5 @@
-// Package fediversepost posts a published entry to the fediverse on the user's explicit action, and reads the
-// post's replies and counts (ADR 0031). The post is made through a signed-in fediverse.Provider, which the shell
+// Package fediversepost posts a published entry to the fediverse on the user's explicit action (ADR 0031).
+// Its replies are read by core/conversation (ADR 0254). The post is made through a signed-in fediverse.Provider, which the shell
 // supplies: the core never holds a token. The post's reference (url, id and instance) is committed to the entry
 // under the site's fediverse key, with the same base check as every publish-branch write.
 package fediversepost
@@ -74,19 +74,6 @@ type Posted struct {
 	URL, ID, Instance string
 	// LeftOut says which of the body's images the post went without; "" when none were left out.
 	LeftOut string
-}
-
-// Status is an entry's fediverse state: "off" (no settings or collection), "ready" (signed in, not posted),
-// "posted", or "signedout" (no signed-in account on this device).
-type Status struct {
-	State string
-	Post  *Posted
-	// The post's counts, and its replies. A reply's HTML is the server's, and must be sanitized before it is shown.
-	ReplyCount, Favourites, Boosts int
-	Replies                        []fediverse.Reply
-	Gone                           bool   // the server no longer has the post
-	Elsewhere                      bool   // the post is on another instance than the one signed in
-	Error                          string // the server could not be asked; the rest is what is known
 }
 
 // Target is where a post goes: the site, and the signed-in provider for the account the settings name.
@@ -319,51 +306,6 @@ func send(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 	}
 	out := Posted{URL: post.URL, ID: post.ID, Instance: ent.settings.Instance, LeftOut: leftOut}
 	return ent, out, nil
-}
-
-// Read returns an entry's status: its post, and the post's replies and counts when the provider is signed in to
-// the account that made it.
-func Read(ctx context.Context, provider fediverse.Provider, snap content.Snapshot, collection, p string, now time.Time) (Status, error) {
-	sc, err := schema.Load(snap.Main)
-	if err != nil {
-		return Status{}, err
-	}
-	if sc.Fediverse == nil {
-		return Status{State: "off"}, nil
-	}
-	if c, ok := sc.Fediverse.Collections[collection]; !ok || c.Post == schema.PostOff {
-		return Status{State: "off"}, nil
-	}
-	ent, err := load(snap, collection, p, now)
-	if err != nil {
-		return Status{}, err
-	}
-	out := Status{State: "ready"}
-	if l := linkOfEntry(ent.fields, ent.settings.Key); l.URL != "" {
-		out.State, out.Post = "posted", &l
-	}
-	if out.Post == nil {
-		return out, nil
-	}
-	if provider == nil {
-		out.State = "signedout"
-		return out, nil
-	}
-	if out.Post.Instance != "" && out.Post.Instance != ent.settings.Instance {
-		out.Elsewhere = true
-		return out, nil
-	}
-	thread, err := provider.Replies(ctx, out.Post.ID)
-	switch {
-	case errors.Is(err, fediverse.ErrNotFound):
-		out.Gone = true
-	case err != nil:
-		out.Error = "the server could not be reached: " + err.Error()
-	default:
-		out.ReplyCount, out.Favourites, out.Boosts = thread.ReplyCount, thread.Favourites, thread.Boosts
-		out.Replies = thread.Replies
-	}
-	return out, nil
 }
 
 // idempotencyKey is the post's key on the server: stable for the account, the entry, the visibility and the text,

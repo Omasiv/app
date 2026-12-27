@@ -39,6 +39,8 @@ type ReaderItem struct {
 	Tags      []string `json:"tags"`
 	Image     string   `json:"image"`
 	Read      bool     `json:"read"`
+	// Ref names the post on Bluesky (an at:// address) or on the account's fediverse server, for its conversation (ADR 0254).
+	Ref string `json:"ref"`
 	// Enclosure is the episode of a podcast. Its URL is "" when the post has none.
 	Enclosure ReaderEnclosure `json:"enclosure"`
 }

@@ -2,6 +2,7 @@ package fediverse
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -69,26 +70,47 @@ func TestUploadMediaWaitsForProcessing(t *testing.T) {
 	}
 }
 
-func TestRepliesReadCountsAndThread(t *testing.T) {
+func TestAPostAndItsThreadAreReadAsTheServerGivesThem(t *testing.T) {
 	_, srv := newFakeMasto(t)
-	th, err := NewMastodon(srv.URL, testToken, nil).Replies(context.Background(), "42")
-	if err != nil {
-		t.Fatal(err)
+	p := NewMastodon(srv.URL, testToken, nil)
+	var post struct {
+		Favourites int `json:"favourites_count"`
 	}
-	if th.ReplyCount != 1 || th.Favourites != 3 || th.Boosts != 2 || len(th.Replies) != 1 ||
-		th.Replies[0].AuthorAcct != "bob@other.example" {
-		t.Fatalf("thread = %+v", th)
+	var thread struct {
+		Descendants []json.RawMessage `json:"descendants"`
+	}
+	if err := p.Status(context.Background(), "42", &post); err != nil || post.Favourites != 3 {
+		t.Fatalf("status = %+v, %v", post, err)
+	}
+	if err := p.Context(context.Background(), "42", &thread); err != nil || len(thread.Descendants) != 1 {
+		t.Fatalf("context = %+v, %v", thread, err)
+	}
+	err := p.Status(context.Background(), "nope", &post)
+	if !errors.Is(err, ErrNotFound) || repo.CodeOf(err) != repo.CodeNotFound {
+		t.Fatalf("an unknown post = %v, want ErrNotFound", err)
 	}
 }
 
-func TestUnknownPostIsNotFound(t *testing.T) {
-	_, srv := newFakeMasto(t)
-	_, err := NewMastodon(srv.URL, testToken, nil).Replies(context.Background(), "nope")
-	if !errors.Is(err, ErrNotFound) {
-		t.Fatalf("Replies(unknown) = %v, want ErrNotFound", err)
+func TestAnOldSignInCannotLike(t *testing.T) {
+	var asked []string
+	status := http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Method+" "+r.URL.Path)
+		w.WriteHeader(status)
+	}))
+	t.Cleanup(srv.Close)
+	p := NewMastodon(srv.URL, testToken, nil)
+	for _, on := range []bool{true, false} {
+		if err := p.Favourite(context.Background(), "42", on); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if repo.CodeOf(err) != repo.CodeNotFound {
-		t.Fatalf("code = %q", repo.CodeOf(err))
+	if len(asked) != 2 || asked[0] != "POST /api/v1/statuses/42/favourite" || asked[1] != "POST /api/v1/statuses/42/unfavourite" {
+		t.Fatalf("asked = %v", asked)
+	}
+	status = http.StatusForbidden
+	if err := p.Favourite(context.Background(), "42", true); !errors.Is(err, ErrNoLikeScope) {
+		t.Fatalf("without the permission = %v", err)
 	}
 }
 

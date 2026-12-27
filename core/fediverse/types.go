@@ -3,7 +3,6 @@ package fediverse
 import (
 	"context"
 	"net/url"
-	"time"
 
 	"github.com/Omasiv/app/core/repo"
 )
@@ -16,6 +15,8 @@ var (
 	ErrNotFound = &repo.Error{Code: repo.CodeNotFound}
 	// ErrNoMediaScope: the account was signed in before images were requested. Signing in again asks.
 	ErrNoMediaScope = &repo.Error{Code: repo.CodeAuth, Err: errNoMedia}
+	// ErrNoLikeScope: the account was signed in before likes were requested. Signing in again asks.
+	ErrNoLikeScope = &repo.Error{Code: repo.CodeAuth, Err: errNoLikes}
 )
 
 // Provider is one signed-in account on one instance.
@@ -27,7 +28,13 @@ type Provider interface {
 	Own(ctx context.Context, accountID string) ([]OwnPost, error)
 	// UploadMedia uploads one image and returns its id, for PostInput.MediaIDs.
 	UploadMedia(ctx context.Context, m Media) (string, error)
-	Replies(ctx context.Context, id string) (Thread, error)
+	// Status and Context read a post, and the posts before and after it in its thread, into out as the server gives them.
+	Status(ctx context.Context, id string, out any) error
+	Context(ctx context.Context, id string, out any) error
+	// Favourite likes a post, or takes the like back. Doing either twice changes nothing.
+	Favourite(ctx context.Context, id string, on bool) error
+	// Reply answers a post, and reads the reply into out as the server gives it.
+	Reply(ctx context.Context, in ReplyInput, out any) error
 	// Home reads a page of the posts of who the account follows into out, as the server gives them. q has its "limit" and "max_id".
 	Home(ctx context.Context, q url.Values, out any) error
 }
@@ -70,14 +77,7 @@ type Post struct {
 	ID, URL string
 }
 
-// Reply is one reply to a post. HTML is the server's markup and must be sanitized before display.
-type Reply struct {
-	ID, URL, AuthorAcct, AuthorName, Avatar, HTML string
-	At                                            time.Time
-}
-
-// Thread is a post's replies and counts.
-type Thread struct {
-	Replies                        []Reply
-	ReplyCount, Favourites, Boosts int
+// ReplyInput answers the post To. Its IdempotencyKey makes a retry return the same reply.
+type ReplyInput struct {
+	To, Text, Visibility, Warning, IdempotencyKey string
 }

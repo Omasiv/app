@@ -12,13 +12,15 @@ import (
 // them. The shell keeps the sign-in's pending state from the first call until the second, and the core keeps nothing.
 
 // blueskyScopes is what the app asks for: the publication and its documents, posts, images (the blob
-// scope), and the timeline of who the user follows.
+// scope), the timeline of who the user follows, and a post's replies and likes.
 var blueskyScopes = atproto.ScopesFor(
 	atproto.CapabilityStandardSitePublication,
 	atproto.CapabilityStandardSiteDocuments,
 	atproto.CapabilityBlueskyPosting,
 	atproto.CapabilityBlobs,
 	atproto.CapabilityBlueskyTimeline,
+	atproto.CapabilityBlueskyReactions,
+	atproto.CapabilityBlueskyThreads,
 )
 
 // BlueskyBeginSignIn resolves the handle, pushes the sign-in request to the account's server, and returns the page the

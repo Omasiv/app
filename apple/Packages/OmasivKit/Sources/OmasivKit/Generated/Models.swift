@@ -12,6 +12,8 @@ public enum ReplyCode: String, Codable, CaseIterable, Equatable, Sendable {
     case featureOff = "featureOff"
     case collectionOff = "collectionOff"
     case invalidSettings = "invalidSettings"
+    case likesNotAllowed = "likesNotAllowed"
+    case repliesOff = "repliesOff"
     case alreadyExists = "alreadyExists"
     case lfsRefused = "lfsRefused"
     case noStorage = "noStorage"
@@ -159,6 +161,96 @@ public struct BuildMarkerStatus: Codable, Equatable, Sendable {
     }
 }
 
+public struct Conversation: Codable, Equatable, Sendable {
+    public let post: ConversationPost
+    public let replies: [ConversationPost]
+    public let trimmed: Bool
+    public let limit: Int64
+    public let signIn: Bool
+    public let allowLikes: Bool
+    public let account: String
+    public let secret: String
+
+    public init(post: ConversationPost, replies: [ConversationPost], trimmed: Bool, limit: Int64, signIn: Bool, allowLikes: Bool, account: String, secret: String) {
+        self.post = post
+        self.replies = replies
+        self.trimmed = trimmed
+        self.limit = limit
+        self.signIn = signIn
+        self.allowLikes = allowLikes
+        self.account = account
+        self.secret = secret
+    }
+}
+
+public struct ConversationPost: Codable, Equatable, Sendable {
+    public let id: String
+    public let url: String
+    public let name: String
+    public let handle: String
+    public let mention: String
+    public let at: String
+    public let text: String
+    public let warning: String
+    public let visibility: String
+    public let hidden: String
+    public let like: String
+    public let likes: Int64
+    public let replies: Int64
+    public let boosts: Int64
+    public let mine: Bool
+    public let closed: Bool
+    public let depth: Int64
+
+    public init(id: String, url: String, name: String, handle: String, mention: String, at: String, text: String, warning: String, visibility: String, hidden: String, like: String, likes: Int64, replies: Int64, boosts: Int64, mine: Bool, closed: Bool, depth: Int64) {
+        self.id = id
+        self.url = url
+        self.name = name
+        self.handle = handle
+        self.mention = mention
+        self.at = at
+        self.text = text
+        self.warning = warning
+        self.visibility = visibility
+        self.hidden = hidden
+        self.like = like
+        self.likes = likes
+        self.replies = replies
+        self.boosts = boosts
+        self.mine = mine
+        self.closed = closed
+        self.depth = depth
+    }
+}
+
+public struct ConversationLiked: Codable, Equatable, Sendable {
+    public let like: String
+    public let account: String
+    public let secret: String
+
+    public init(like: String, account: String, secret: String) {
+        self.like = like
+        self.account = account
+        self.secret = secret
+    }
+}
+
+public struct ConversationSent: Codable, Equatable, Sendable {
+    public let post: ConversationPost
+    public let earlier: Bool
+    public let unanswered: Bool
+    public let account: String
+    public let secret: String
+
+    public init(post: ConversationPost, earlier: Bool, unanswered: Bool, account: String, secret: String) {
+        self.post = post
+        self.earlier = earlier
+        self.unanswered = unanswered
+        self.account = account
+        self.secret = secret
+    }
+}
+
 public struct CrossPostPreview: Codable, Equatable, Sendable {
     public let dest: String
     public let mode: String
@@ -170,10 +262,12 @@ public struct CrossPostPreview: Codable, Equatable, Sendable {
     public let whole: Bool
     public let draft: Bool
     public let posted: String
+    public let postId: String
+    public let postElsewhere: String
     public let skipped: Bool
     public let warnings: [String]
 
-    public init(dest: String, mode: String, text: String, count: Int64, limit: Int64, link: String, images: Int64, whole: Bool, draft: Bool, posted: String, skipped: Bool, warnings: [String]) {
+    public init(dest: String, mode: String, text: String, count: Int64, limit: Int64, link: String, images: Int64, whole: Bool, draft: Bool, posted: String, postId: String, postElsewhere: String, skipped: Bool, warnings: [String]) {
         self.dest = dest
         self.mode = mode
         self.text = text
@@ -184,6 +278,8 @@ public struct CrossPostPreview: Codable, Equatable, Sendable {
         self.whole = whole
         self.draft = draft
         self.posted = posted
+        self.postId = postId
+        self.postElsewhere = postElsewhere
         self.skipped = skipped
         self.warnings = warnings
     }
@@ -2115,9 +2211,10 @@ public struct ReaderItem: Codable, Equatable, Sendable {
     public let tags: [String]
     public let image: String
     public let read: Bool
+    public let ref: String
     public let enclosure: ReaderEnclosure
 
-    public init(id: String, sourceId: String, title: String, url: String, author: String, boostedBy: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool, enclosure: ReaderEnclosure) {
+    public init(id: String, sourceId: String, title: String, url: String, author: String, boostedBy: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool, ref: String, enclosure: ReaderEnclosure) {
         self.id = id
         self.sourceId = sourceId
         self.title = title
@@ -2131,6 +2228,7 @@ public struct ReaderItem: Codable, Equatable, Sendable {
         self.tags = tags
         self.image = image
         self.read = read
+        self.ref = ref
         self.enclosure = enclosure
     }
 }

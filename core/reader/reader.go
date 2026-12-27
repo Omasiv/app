@@ -81,6 +81,9 @@ type Item struct {
 	Replies int `json:"replies,omitempty"`
 	// Image is the first picture in the post ("" = none): its thumbnail in a list.
 	Image string `json:"image,omitempty"`
+	// Ref names the post on its network, to ask for its replies: an at:// address on Bluesky, or the ID that the account's own
+	// fediverse server has for it. "" for other posts, and for ones read before ADR 0254.
+	Ref string `json:"ref,omitempty"`
 	// Enclosure is the audio or video file a podcast or media feed attaches to the post.
 	Enclosure *Enclosure `json:"enclosure,omitempty"`
 }

@@ -23,6 +23,8 @@ type Request struct {
 	Body         any
 	Raw          []byte
 	RawType      string
+	// MaxAnswer is the most bytes that are read of the answer; 0 is 4 MiB.
+	MaxAnswer int64
 }
 
 // XRPCError is a failed XRPC answer. Code is the PDS's error name ("RecordNotFound", "ExpiredToken").
@@ -90,7 +92,11 @@ func (c *Client) do(ctx context.Context, s Session, r Request, out any, nonceRet
 		return s, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("could not reach the PDS")}
 	}
 	defer func() { _ = resp.Body.Close() }()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	most := r.MaxAnswer
+	if most <= 0 {
+		most = 4 << 20
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, most))
 	if err != nil {
 		return s, &repo.Error{Code: repo.CodeNetwork, Err: errors.New("could not read the PDS's answer")}
 	}

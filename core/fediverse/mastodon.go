@@ -23,6 +23,8 @@ const (
 	uploadTimeout  = 60 * time.Second
 	// mediaPolls is how many seconds to wait for a processing image (about 20 s).
 	mediaPolls = 20
+	// maxAnswer bounds an answer. A long thread is several MiB.
+	maxAnswer = 32 << 20
 )
 
 type mastodon struct {
@@ -74,7 +76,7 @@ func (m *mastodon) call(ctx context.Context, method, path string, body any, hdr 
 		return resp.StatusCode, err
 	}
 	if out != nil {
-		if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(out); err != nil {
+		if err := json.NewDecoder(io.LimitReader(resp.Body, maxAnswer)).Decode(out); err != nil {
 			return resp.StatusCode, &repo.Error{Code: repo.CodeNetwork, Err: fmt.Errorf("%s %s: invalid answer: %w", method, path, posterr.ErrAnswer)}
 		}
 	}
@@ -196,36 +198,39 @@ func (m *mastodon) Home(ctx context.Context, q url.Values, out any) error {
 	return err
 }
 
-func (m *mastodon) Replies(ctx context.Context, id string) (Thread, error) {
-	seg := url.PathEscape(id)
-	var st struct {
-		Replies    int `json:"replies_count"`
-		Favourites int `json:"favourites_count"`
-		Boosts     int `json:"reblogs_count"`
+func (m *mastodon) Status(ctx context.Context, id string, out any) error {
+	_, err := m.call(ctx, http.MethodGet, "/api/v1/statuses/"+url.PathEscape(id), nil, nil, out)
+	return err
+}
+
+func (m *mastodon) Context(ctx context.Context, id string, out any) error {
+	_, err := m.call(ctx, http.MethodGet, "/api/v1/statuses/"+url.PathEscape(id)+"/context", nil, nil, out)
+	return err
+}
+
+func (m *mastodon) Favourite(ctx context.Context, id string, on bool) error {
+	action := "/unfavourite"
+	if on {
+		action = "/favourite"
 	}
-	if _, err := m.call(ctx, http.MethodGet, "/api/v1/statuses/"+seg, nil, nil, &st); err != nil {
-		return Thread{}, err
+	status, err := m.call(ctx, http.MethodPost, "/api/v1/statuses/"+url.PathEscape(id)+action, nil, nil, nil)
+	if status == http.StatusForbidden {
+		return ErrNoLikeScope
 	}
-	var c struct {
-		Descendants []struct {
-			ID        string     `json:"id"`
-			URL       string     `json:"url"`
-			Content   string     `json:"content"`
-			CreatedAt time.Time  `json:"created_at"`
-			Account   apiAccount `json:"account"`
-		} `json:"descendants"`
+	return err
+}
+
+func (m *mastodon) Reply(ctx context.Context, in ReplyInput, out any) error {
+	body := map[string]any{"status": in.Text, "in_reply_to_id": in.To, "visibility": in.Visibility}
+	if in.Warning != "" {
+		body["spoiler_text"] = in.Warning
 	}
-	if _, err := m.call(ctx, http.MethodGet, "/api/v1/statuses/"+seg+"/context", nil, nil, &c); err != nil {
-		return Thread{}, err
+	hdr := map[string]string{}
+	if in.IdempotencyKey != "" {
+		hdr["Idempotency-Key"] = in.IdempotencyKey
 	}
-	th := Thread{ReplyCount: st.Replies, Favourites: st.Favourites, Boosts: st.Boosts}
-	for _, d := range c.Descendants {
-		th.Replies = append(th.Replies, Reply{
-			ID: d.ID, URL: d.URL, AuthorAcct: d.Account.Acct, AuthorName: d.Account.DisplayName,
-			Avatar: d.Account.Avatar, HTML: d.Content, At: d.CreatedAt,
-		})
-	}
-	return th, nil
+	_, err := m.call(ctx, http.MethodPost, "/api/v1/statuses", body, hdr, out)
+	return err
 }
 
 // UploadMedia sends one image and waits, for up to mediaPolls seconds, while the server processes

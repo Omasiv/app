@@ -49,17 +49,16 @@ var png = []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 64))
 
 // fake is a signed-in Mastodon-like account, in memory. It records what it was asked to post.
 type fake struct {
-	own     []fediverse.OwnPost
-	acct    string
-	posts   map[string]fediverse.Post // by idempotency key
-	media   []string
-	lastIn  fediverse.PostInput
-	posted  int
-	replies map[string]fediverse.Thread
+	own    []fediverse.OwnPost
+	acct   string
+	posts  map[string]fediverse.Post // by idempotency key
+	media  []string
+	lastIn fediverse.PostInput
+	posted int
 }
 
 func newFake(account string) *fake {
-	return &fake{acct: account, posts: map[string]fediverse.Post{}, replies: map[string]fediverse.Thread{}}
+	return &fake{acct: account, posts: map[string]fediverse.Post{}}
 }
 
 func (f *fake) Own(context.Context, string) ([]fediverse.OwnPost, error) { return f.own, nil }
@@ -91,15 +90,10 @@ func (f *fake) UploadMedia(_ context.Context, m fediverse.Media) (string, error)
 
 func (f *fake) Home(context.Context, url.Values, any) error { return nil }
 
-func (f *fake) Replies(_ context.Context, id string) (fediverse.Thread, error) {
-	if id == "gone" {
-		return fediverse.Thread{}, fediverse.ErrNotFound
-	}
-	if t, ok := f.replies[id]; ok {
-		return t, nil
-	}
-	return fediverse.Thread{}, nil
-}
+func (f *fake) Status(context.Context, string, any) error              { return nil }
+func (f *fake) Context(context.Context, string, any) error             { return nil }
+func (f *fake) Favourite(context.Context, string, bool) error          { return nil }
+func (f *fake) Reply(context.Context, fediverse.ReplyInput, any) error { return nil }
 
 func seed(t *testing.T, srv *testgit.Server, files map[string]string) string {
 	t.Helper()
@@ -334,25 +328,5 @@ func TestSuggestUsesTheInstanceLimit(t *testing.T) {
 	}
 	if pv.Limit != 500 || pv.Text != "Hello https://example.com/blog/hello/" || pv.Visibility != "unlisted" {
 		t.Fatalf("preview = %+v", pv)
-	}
-}
-
-func TestReadShowsTheCountsAndTheGoneAndElsewhereStates(t *testing.T) {
-	srv := testgit.New(t)
-	files := base()
-	files["content/posts/hello.md"] = "---\ntitle: Hello\nfediverse:\n  url: https://masto.example.com/@alice/p9\n  id: p9\n  instance: https://masto.example.com\n---\nHello body\n"
-	s := open(t, seed(t, srv, files))
-	f := newFake(acct)
-	f.replies["p9"] = fediverse.Thread{ReplyCount: 2, Favourites: 3, Boosts: 1}
-
-	st, err := Read(context.Background(), f, snap(t, s), "posts", "content/posts/hello.md", now)
-	if err != nil || st.State != "posted" || st.ReplyCount != 2 || st.Favourites != 3 {
-		t.Fatalf("status = %+v, %v", st, err)
-	}
-	if st, _ := Read(context.Background(), nil, snap(t, s), "posts", "content/posts/hello.md", now); st.State != "signedout" {
-		t.Fatalf("signed out state = %+v", st)
-	}
-	if st, _ := Read(context.Background(), f, snap(t, s), "posts", "content/posts/hello.md", now); st.State != "posted" {
-		t.Fatalf("posted state = %+v", st)
 	}
 }

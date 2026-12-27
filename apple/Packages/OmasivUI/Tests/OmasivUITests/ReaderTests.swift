@@ -25,12 +25,13 @@ func post(
     _ id: String, _ feed: String = "a", title: String = "Title", at published: String = "2026-12-20T08:00:00Z",
     url: String = "https://a.example/post", summary: String = "", content: String = "", comments: String = "",
     image: String = "", read: Bool = false, boostedBy: String = "",
-    enclosure: ReaderEnclosure = ReaderEnclosure(url: "", type: "", seconds: 0, image: "", chapters: "")
+    enclosure: ReaderEnclosure = ReaderEnclosure(url: "", type: "", seconds: 0, image: "", chapters: ""),
+    ref: String = ""
 ) -> ReaderItem {
     ReaderItem(
         id: id, sourceId: feed, title: title, url: url, author: "", boostedBy: boostedBy, published: published,
         summary: summary,
-        content: content, comments: comments, tags: [], image: image, read: read, enclosure: enclosure)
+        content: content, comments: comments, tags: [], image: image, read: read, ref: ref, enclosure: enclosure)
 }
 
 actor FakeReader: ReaderKeeper {

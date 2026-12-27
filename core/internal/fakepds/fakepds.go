@@ -34,6 +34,11 @@ type Server struct {
 	// Timeline is the JSON that app.bsky.feed.getTimeline answers with. "" refuses it, as for a sign-in without the permission.
 	Timeline string
 
+	// Threads is the JSON that app.bsky.feed.getPostThread answers with, by the post's address. One that is not here is not found.
+	Threads map[string]string
+	// Scope is what a sign-in is granted.
+	Scope string
+
 	mu sync.Mutex
 
 	nonce      string
@@ -57,7 +62,7 @@ type par struct {
 // New returns a fake with the nonce "nonce-1" and no records.
 func New() *Server {
 	return &Server{
-		nonce: "nonce-1", access: map[string]bool{}, refreshTok: map[string]bool{},
+		Scope: "atproto", nonce: "nonce-1", access: map[string]bool{}, refreshTok: map[string]bool{},
 		pars: map[string]par{}, codes: map[string]par{}, records: map[string]json.RawMessage{},
 	}
 }
@@ -85,6 +90,13 @@ func (f *Server) Records() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return len(f.records)
+}
+
+// Record is the record at uri, or nil.
+func (f *Server) Record(uri string) json.RawMessage {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.records[uri]
 }
 
 // RotateNonce makes the server ask for a new DPoP nonce: the next call with the old one is refused.
@@ -285,7 +297,7 @@ func (f *Server) handleToken(w http.ResponseWriter, r *http.Request, writeJSON f
 	f.access[tok], f.refreshTok[ref] = true, true
 	w.Header().Set("DPoP-Nonce", f.nonce)
 	writeJSON(200, map[string]any{
-		"access_token": tok, "refresh_token": ref, "token_type": "DPoP", "scope": "atproto",
+		"access_token": tok, "refresh_token": ref, "token_type": "DPoP", "scope": f.Scope,
 		"sub": sub, "expires_in": 3600,
 	})
 }
@@ -338,6 +350,14 @@ func (f *Server) handleXRPC(w http.ResponseWriter, r *http.Request, writeJSON fu
 		}
 		w.Header().Set("DPoP-Nonce", f.nonce)
 		writeJSON(200, json.RawMessage(f.Timeline))
+	case "app.bsky.feed.getPostThread":
+		w.Header().Set("DPoP-Nonce", f.nonce)
+		thread, ok := f.Threads[r.URL.Query().Get("uri")]
+		if !ok {
+			writeJSON(400, map[string]string{"error": "NotFound"})
+			return
+		}
+		writeJSON(200, json.RawMessage(thread))
 	case "com.atproto.repo.getRecord":
 		uri := recordURI(r.URL.Query().Get("repo"), r.URL.Query().Get("collection"), r.URL.Query().Get("rkey"))
 		v, ok := f.records[uri]

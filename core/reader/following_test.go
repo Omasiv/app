@@ -56,7 +56,7 @@ func TestBlueskyFollowing(t *testing.T) {
 	if len(posts) != 2 {
 		t.Fatalf("%d posts, want the repost and Ann's own, once each and without the reply", len(posts))
 	}
-	if p := posts[0].Item; p.BoostedBy != "Bo" || p.Author != "Ann" || p.Published.Month() != time.December {
+	if p := posts[0].Item; p.BoostedBy != "Bo" || p.Author != "Ann" || p.Ref != "at://did:plc:ann/app.bsky.feed.post/1" || p.Published.Month() != time.December {
 		t.Errorf("repost = %+v", p)
 	}
 	if p := posts[1].Item; p.BoostedBy != "" || p.Published.Year() != 2026 {
@@ -80,7 +80,7 @@ func TestFediverseFollowing(t *testing.T) {
 		t.Fatalf("%d posts, want 2", len(posts))
 	}
 	p := posts[0].Item
-	if p.BoostedBy != "Bo" || p.Author != "ann@far.example" || p.URL != "https://far.example/@ann/1" || p.Image != "https://far.example/a-small.jpg" ||
+	if p.BoostedBy != "Bo" || p.Author != "ann@far.example" || p.Ref != "1" || p.URL != "https://far.example/@ann/1" || p.Image != "https://far.example/a-small.jpg" ||
 		!strings.Contains(p.Content, "[link](https://a.example/x)") || !strings.Contains(p.Content, "![A cat](https://far.example/a.jpg)") {
 		t.Errorf("boost = %+v", p)
 	}

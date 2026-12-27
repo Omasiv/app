@@ -147,7 +147,7 @@ func bskyItem(p bskyPost, isSignedIn bool) Item {
 	}
 	parts = append(parts, embed.parts...)
 	return Item{
-		ID: p.URI, URL: address, Author: p.Author.name(),
+		ID: p.URI, Ref: p.URI, URL: address, Author: p.Author.name(),
 		Published: parseTime(firstNonEmpty(p.Record.CreatedAt, p.IndexedAt)),
 		Summary:   shorten(firstNonEmpty(p.Record.Text, embed.about), 280),
 		Content:   paragraphs(parts),

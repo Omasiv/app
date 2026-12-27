@@ -1,10 +1,12 @@
 package bridge
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 	"time"
 
 	"github.com/Omasiv/app/core/bluesky"
@@ -67,7 +69,8 @@ func previewsOf(snap content.Snapshot, sc schema.Schema, collection, cp string, 
 		out = append(out, wire.CrossPostPreview{
 			Dest: "bluesky", Mode: s.Collections[collection].Post, Text: p.Text, Link: p.Link,
 			Count: standardsite.Graphemes(p.Text), Limit: p.Limit, Images: len(p.Images), Warnings: problems(imageProblems),
-			Posted: content.LinkField(fields, s.Key, "url"),
+			Posted: cmp.Or(content.LinkField(fields, s.Key, "url"), bluesky.PostAddress(content.LinkField(fields, s.Key, "uri"))),
+			PostID: content.LinkField(fields, s.Key, "uri"),
 		})
 	}
 	if s := sc.Fediverse; s != nil && (only == "" || only == "fediverse") && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
@@ -78,7 +81,8 @@ func previewsOf(snap content.Snapshot, sc schema.Schema, collection, cp string, 
 		out = append(out, wire.CrossPostPreview{
 			Dest: "fediverse", Mode: s.Collections[collection].Post, Text: p.Text, Link: p.Link,
 			Count: p.Used, Limit: p.Limit, Images: len(p.Images), Warnings: problems(p.Problems),
-			Posted: content.LinkField(fields, s.Key, "url"),
+			Posted: content.LinkField(fields, s.Key, "url"), PostID: content.LinkField(fields, s.Key, "id"),
+			PostElsewhere: elsewhere(content.LinkField(fields, s.Key, "instance"), s.Instance),
 		})
 	}
 	if s := sc.Micropub; s != nil && (only == "" || only == "micropub") && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {
@@ -125,6 +129,14 @@ func CrossPostCount(dest, text string) *Reply {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("no text to count for " + dest)})
 	}
 	return &Reply{Value: encode(c)}
+}
+
+// elsewhere is the server a post is on, when it is not the one the settings name; "" otherwise.
+func elsewhere(on, settings string) string {
+	if on == "" || strings.TrimRight(on, "/") == strings.TrimRight(settings, "/") {
+		return ""
+	}
+	return on
 }
 
 // entryFields reads an entry's front matter, at its checked path.

@@ -376,6 +376,6 @@ extension ReaderItem {
         ReaderItem(
             id: id, sourceId: sourceId, title: title, url: url, author: author, boostedBy: boostedBy,
             published: published, summary: summary,
-            content: content, comments: comments, tags: tags, image: image, read: read, enclosure: enclosure)
+            content: content, comments: comments, tags: tags, image: image, read: read, ref: ref, enclosure: enclosure)
     }
 }
