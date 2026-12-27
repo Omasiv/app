@@ -310,6 +310,7 @@ extension AppModel {
         record.updatedAt = Date()
         state.upsert(record)
         try await keepChange()
+        await myPosts.forget(account)
     }
 
     /// Deletes this device's secrets of accounts that were removed on another device. One in iCloud Keychain is left

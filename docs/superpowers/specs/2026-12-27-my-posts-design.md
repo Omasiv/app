@@ -97,8 +97,9 @@ A line above the list says what is on, with Clear. The choice is kept on the dev
 ### From the editor
 
 The Posted cards stay for posting, skipping and unlinking. The line of counts on a card opens the post in My Posts, with that network
-chosen. The draft is saved first, as when the editor is left in any other way. On the phone the sheet closes first, then the Reader's
-tab opens at the post. The editor stays open in its own tab.
+chosen. The draft is saved first, as when the editor is left in any other way. That is on the Mac and the iPad. On the phone and the
+Duo an open site takes the place of the app's tabs, so going to the Reader would close the editor. There the post's sheet closes,
+and the same page opens in a sheet over the editor, without Edit (changed while building, 2026-12-27).
 
 ### When something is missing
 

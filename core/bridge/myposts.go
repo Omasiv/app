@@ -204,7 +204,7 @@ func MyPostsSee(file, seenJSON string) *Reply {
 	seen := make([]myposts.Seen, 0, len(in))
 	for _, s := range in {
 		seen = append(seen, myposts.Seen{
-			Account: myposts.Account{Network: s.Network, ID: s.Account}, Key: s.ID, At: unstamp(s.Published), Replies: s.Replies,
+			Account: myposts.Account{Network: s.Network, ID: s.Account}, Key: myposts.PostKey(s.Network, s.Server, s.ID), At: unstamp(s.Published), Replies: s.Replies,
 		})
 	}
 	return failureReply(myposts.Store{Path: file}.See(seen, time.Now()))

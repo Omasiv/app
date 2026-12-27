@@ -1742,13 +1742,15 @@ public struct MyPostsList: Codable, Equatable, Sendable {
 public struct MyPostsSeen: Codable, Equatable, Sendable {
     public let network: String
     public let account: String
+    public let server: String
     public let id: String
     public let published: String
     public let replies: Int64
 
-    public init(network: String, account: String, id: String, published: String, replies: Int64) {
+    public init(network: String, account: String, server: String, id: String, published: String, replies: Int64) {
         self.network = network
         self.account = account
+        self.server = server
         self.id = id
         self.published = published
         self.replies = replies

@@ -73,8 +73,8 @@ final class PostPanel {
     private(set) var crossPosts: [CrossPostPreview]?
     /// What people answered to the post on Bluesky and the fediverse (ADR 0254). Nil while it is on neither.
     private(set) var conversation: ConversationModel?
-    /// The conversation is shown in the place of the Posted view.
-    var showsConversation = false
+    /// Opens the post in My Posts, with one network's replies (ADR 0255).
+    var openConversation: (CrossPostDestination) -> Void = { _ in }
     /// The post is not on the site yet, so it can be posted nowhere.
     private(set) var unpublished = false
     /// How the published post stands with the site's Standard.site publication (ADR 0207); nil until read, or when
@@ -196,14 +196,9 @@ final class PostPanel {
     /// Finds the post's places on Bluesky and the fediverse. It is read when the Posted view shows it, not here.
     private func findConversation(client: SiteClient) async {
         let previews = unpublished ? [] : crossPosts ?? []
-        var fediverse = ""
-        if previews.contains(where: { $0.dest == CrossPostDestination.fediverse.rawValue && !$0.postId.isEmpty }) {
-            fediverse = (try? await client.fediverseStatus(site)).map { CrossPostForm($0.settings).identity } ?? ""
-        }
-        let places = Self.places(previews, fediverse: fediverse)
+        let places = await client.conversationPlaces(site, previews: previews)
         guard let model, places != conversation?.places ?? [] else { return }
         conversation = places.isEmpty ? nil : ConversationModel(app: model, places: places)
-        if places.isEmpty { showsConversation = false }
     }
 
     /// Where the post can be answered. fediverse is the account the site posts with there; Bluesky's is in the address.

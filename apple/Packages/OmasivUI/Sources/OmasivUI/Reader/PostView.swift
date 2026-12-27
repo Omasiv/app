@@ -277,7 +277,7 @@ struct PostView: View {
 }
 
 /// Reads a post's conversation, refreshes it with a pull, says when it is being read, and shows its sheets.
-private struct ConversationReading: ViewModifier {
+struct ConversationReading: ViewModifier {
     let conversation: ConversationModel?
     let model: AppModel
     @Binding var sheets: ConversationSheets

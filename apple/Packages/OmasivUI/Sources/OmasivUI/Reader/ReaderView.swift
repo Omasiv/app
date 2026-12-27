@@ -475,78 +475,13 @@ struct ReaderView: View {
     }
 
     private var titleMenu: some View {
-        Menu {
-            places
-        } label: {
-            HStack(spacing: 5) {
-                Text(hasFeeds ? reader.title : "Reader")
-                if hasFeeds {
-                    Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Palette.muted)
-                        .accessibilityHidden(true)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .disabled(!hasFeeds)
-        .accessibilityHint("Chooses whose posts are shown")
+        ReaderTitleMenu(title: hasFeeds ? reader.title : "Reader", isOn: hasFeeds || !model.myPosts.accounts.isEmpty) { places }
     }
 
-    @ViewBuilder
     private var places: some View {
-        Section {
-            choice("Unread", symbol: "circle.fill", isOn: place == .everything && !reader.showsRead) {
-                show(.everything, showsRead: false)
-            }
-            choice("All posts", symbol: "tray.full", isOn: place == .everything && reader.showsRead) {
-                show(.everything, showsRead: true)
-            }
+        ReaderPlaceChoices(model: model, place: place) { shown, showsRead in
+            if let showsRead { show(shown, showsRead: showsRead) } else { place = shown }
         }
-        if !reader.following.isEmpty {
-            Section("Following") {
-                ForEach(reader.following, id: \.id) { feedChoice($0) }
-            }
-        }
-        ForEach(reader.folders, id: \.self) { folder in
-            Menu {
-                choice("Everything in \(folder)", symbol: "folder", isOn: place == .folder(folder)) {
-                    place = .folder(folder)
-                }
-                ForEach(reader.feeds(in: folder), id: \.id) { feedChoice($0) }
-            } label: {
-                Label(counted(folder, .folder(folder)), systemImage: "folder")
-            }
-        }
-        Section {
-            ForEach(reader.feeds(in: ""), id: \.id) { feedChoice($0) }
-        }
-    }
-
-    private func feedChoice(_ feed: ReaderSource) -> some View {
-        choice(counted(ReaderModel.name(feed), .feed(feed.id)), symbol: nil, isOn: place == .feed(feed.id)) {
-            place = .feed(feed.id)
-        }
-    }
-
-    private func counted(_ name: String, _ place: ReaderPlace) -> String {
-        let unread = reader.unread(place)
-        return unread == 0 ? name : "\(name) (\(unread))"
-    }
-
-    private func choice(
-        _ title: String, symbol: String?, isOn: Bool, choose: @escaping () -> Void
-    ) -> some View {
-        Button(action: choose) {
-            if isOn {
-                Label(title, systemImage: "checkmark")
-            } else if let symbol {
-                Label(title, systemImage: symbol)
-            } else {
-                Text(title)
-            }
-        }
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: Buttons
@@ -611,7 +546,7 @@ struct ReaderView: View {
 
 #if os(iOS)
     /// The system's menu on the title in the bar, where the page has one column.
-    private struct TitleMenu<Items: View>: ViewModifier {
+    struct TitleMenu<Items: View>: ViewModifier {
         let isOn: Bool
         @ViewBuilder let items: Items
 
@@ -627,7 +562,7 @@ struct ReaderView: View {
 #endif
 
 /// The first picture of a post. Nothing takes its place when it cannot be loaded.
-private struct PostThumbnail: View {
+struct PostThumbnail: View {
     let url: URL
     @State private var image: CGImage?
     @State private var isGone = false
@@ -656,9 +591,16 @@ private struct PostThumbnail: View {
 /// The folders and feeds in the sidebar of the Mac and the iPad, while the Reader is open.
 struct ReaderSidebar<Tag: Hashable>: View {
     let reader: ReaderModel
+    /// How many of the user's posts have new replies. Nil without an account that posts.
+    let myPosts: Int?
     let tag: (ReaderPlace) -> Tag
 
     var body: some View {
+        if let myPosts {
+            Section {
+                Label("My Posts", systemImage: "person.crop.rectangle.stack").badge(myPosts).tag(tag(.myPosts))
+            }
+        }
         if !reader.following.isEmpty {
             Section("Following") { rows(reader.following) }
         }

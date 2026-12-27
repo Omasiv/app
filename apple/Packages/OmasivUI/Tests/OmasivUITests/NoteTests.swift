@@ -371,11 +371,11 @@ struct NoteTextTests {
 
     @Test func thePreviewHasBoxesAndNoMarks() {
         #expect(
-            NotePreview.page("- [ ] a\n- [x] b\n<!-- m -->\n```\n- [ ] c\n```") == "- ☐ a\n- ☑ b\n```\n- [ ] c\n```")
+            FinishedText.page("- [ ] a\n- [x] b\n<!-- m -->\n```\n- [ ] c\n```") == "- ☐ a\n- ☑ b\n```\n- [ ] c\n```")
     }
 
     @Test func aMarkAtTheEndOfALineIsHidden() {
-        #expect(NotePreview.page("- a <!-- extraction:1 -->\nb") == "- a \nb")
+        #expect(FinishedText.page("- a <!-- extraction:1 -->\nb") == "- a \nb")
     }
 
     private func link(_ markdown: String, page: URL?) -> URL? {

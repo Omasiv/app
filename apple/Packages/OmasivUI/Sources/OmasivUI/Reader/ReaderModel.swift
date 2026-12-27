@@ -4,6 +4,8 @@ import OmasivKit
 
 /// Whose posts the Reader shows.
 enum ReaderPlace: Hashable {
+    /// What the user's own accounts posted, which `MyPostsModel` has (ADR 0255).
+    case myPosts
     case everything
     case folder(String)
     /// A feed, by its id.
@@ -93,6 +95,7 @@ final class ReaderModel {
 
     var title: String {
         switch place {
+        case .myPosts: "My Posts"
         case .everything: showsRead ? "All posts" : "Unread"
         case .folder(let name): name
         case .feed(let id): feed(id).map(Self.name) ?? "Reader"
@@ -110,6 +113,7 @@ final class ReaderModel {
 
     private func feeds(of place: ReaderPlace) -> [ReaderSource] {
         switch place {
+        case .myPosts: []
         case .everything: webFeeds
         case .folder(let name): webFeeds.filter { $0.folder == name }
         case .feed(let id): (feeds ?? []).filter { $0.id == id }
@@ -170,7 +174,7 @@ final class ReaderModel {
     private var query: ReaderPostQuery {
         let (feed, folder) =
             switch place {
-            case .everything: ("", "")
+            case .everything, .myPosts: ("", "")
             case .folder(let name): ("", name)
             case .feed(let id): (id, "")
             }
@@ -229,6 +233,7 @@ final class ReaderModel {
     func refresh() async {
         let ids: [String]
         switch place {
+        case .myPosts: return
         case .everything: ids = []
         // The core asks every feed when none is named.
         case .folder, .feed:

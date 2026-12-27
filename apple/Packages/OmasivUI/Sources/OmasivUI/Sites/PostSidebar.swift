@@ -35,15 +35,7 @@ struct PostSidebar: View {
                 case .links: links
                 case .map: map
                 case .posted:
-                    if panel.showsConversation, let conversation = panel.conversation, let model = panel.model {
-                        ConversationView(conversation: conversation, model: model, rowFill: rowFill) {
-                            panel.showsConversation = false
-                        }
-                        // Another post's, so nothing of the last one's stays.
-                        .id(ObjectIdentifier(conversation))
-                    } else {
-                        posted
-                    }
+                    posted
                 case .fields: if let draft = panel.draft { PostFieldsView(draft: draft, pictures: panel.pictures, choices: panel.choices) }
                 }
             }
@@ -300,9 +292,7 @@ struct PostSidebar: View {
     }
 
     private func showConversation(_ p: CrossPostPreview) {
-        guard let conversation = panel.conversation, let dest = CrossPostDestination(rawValue: p.dest) else { return }
-        conversation.filter = conversation.parts.count > 1 ? .one(dest) : .all
-        panel.showsConversation = true
+        if let dest = CrossPostDestination(rawValue: p.dest) { panel.openConversation(dest) }
     }
 
     /// What is wrong with a link, as Pressroom said it; nothing for one that works.

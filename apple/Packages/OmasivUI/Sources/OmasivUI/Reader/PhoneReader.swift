@@ -14,30 +14,45 @@ struct PhoneReader: View {
 
     private var reader: ReaderModel { model.reader }
     private var hasFeeds: Bool { model.repositories[.reader]?.isSet == true && reader.feeds?.isEmpty == false }
+    /// The Reader has been read, and is not set up or follows nothing. My Posts is there all the same (ADR 0255).
+    private var hasOnlyMyPosts: Bool {
+        guard !model.myPosts.accounts.isEmpty, !hasFeeds else { return false }
+        if model.repositoryProblems[.reader] != nil { return true }
+        guard let status = model.repositories[.reader] else { return false }
+        return !status.isSet || reader.feeds != nil
+    }
+    private var hasLists: Bool { hasFeeds || hasOnlyMyPosts }
     /// The same on the folded and the open Duo, so folding or opening it keeps the place. Open, the pushed list of posts
     /// has the post beside it.
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if hasFeeds {
-                    ReaderFeedsPage(model: model, place: place) { open($0, showsRead: $1) }
+                if hasLists {
+                    ReaderFeedsPage(model: model, place: place, hasFeeds: hasFeeds) { open($0, showsRead: $1) }
                 } else {
                     // Setting up, and the first feed, are on the page of posts as before.
                     ReaderView(model: model, place: $place)
                 }
             }
             .navigationDestination(for: ReaderPlace.self) { _ in
-                ReaderView(model: model, place: $place, choosesPlace: false)
-                    #if os(iOS)
-                        .toolbar(.hidden, for: .tabBar)
-                    #endif
+                Group {
+                    if place == .myPosts {
+                        MyPostsView(model: model, place: $place, choosesPlace: false)
+                    } else {
+                        ReaderView(model: model, place: $place, choosesPlace: false)
+                    }
+                }
+                #if os(iOS)
+                    .toolbar(.hidden, for: .tabBar)
+                #endif
             }
         }
-        .task(id: hasFeeds) {
-            guard hasFeeds, !hasStarted else { return }
+        .task(id: hasLists) {
+            guard hasLists, !hasStarted else { return }
             hasStarted = true
-            if let last = PlaceText.place(lastPlace) { place = last }
-            path = [place]
+            if let last = PlaceText.place(lastPlace), last != .myPosts || !model.myPosts.accounts.isEmpty { place = last }
+            // Without feeds, the page of posts only says how to begin.
+            if hasFeeds || place == .myPosts { path = [place] }
         }
         .onChange(of: place) { _, new in lastPlace = PlaceText.text(new) }
     }
@@ -53,6 +68,7 @@ struct PhoneReader: View {
 enum PlaceText {
     static func text(_ place: ReaderPlace) -> String {
         switch place {
+        case .myPosts: "myposts"
         case .everything: "everything"
         case .folder(let name): "folder:" + name
         case .feed(let id): "feed:" + id
@@ -60,6 +76,7 @@ enum PlaceText {
     }
 
     static func place(_ text: String) -> ReaderPlace? {
+        if text == "myposts" { return .myPosts }
         if text == "everything" { return .everything }
         if text.hasPrefix("folder:") { return .folder(String(text.dropFirst(7))) }
         if text.hasPrefix("feed:") { return .feed(String(text.dropFirst(5))) }
@@ -71,6 +88,7 @@ enum PlaceText {
 struct ReaderFeedsPage: View {
     let model: AppModel
     let place: ReaderPlace
+    var hasFeeds = true
     let onOpen: (ReaderPlace, Bool?) -> Void
 
     @State private var expanded: Set<String> = []
@@ -82,11 +100,22 @@ struct ReaderFeedsPage: View {
 
     var body: some View {
         List {
-            Section {
-                row("Unread", symbol: "circle.inset.filled", count: reader.unread(.everything)) {
-                    onOpen(.everything, false)
+            if !model.myPosts.accounts.isEmpty {
+                Section {
+                    row("My Posts", symbol: "person.crop.rectangle.stack", count: Int(model.myPosts.list?.new ?? 0)) {
+                        onOpen(.myPosts, nil)
+                    }
                 }
-                row("All posts", symbol: "tray.full", count: nil) { onOpen(.everything, true) }
+            }
+            Section {
+                if hasFeeds {
+                    row("Unread", symbol: "circle.inset.filled", count: reader.unread(.everything)) {
+                        onOpen(.everything, false)
+                    }
+                    row("All posts", symbol: "tray.full", count: nil) { onOpen(.everything, true) }
+                } else {
+                    row("Follow blogs and news sites", symbol: "newspaper", count: nil) { onOpen(.everything, nil) }
+                }
             }
             if !reader.following.isEmpty {
                 Section("Following") {
@@ -112,21 +141,24 @@ struct ReaderFeedsPage: View {
         .navigationTitle("Reader")
         .refreshable { await reader.refresh() }
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                RepositorySyncButton(model: model, kind: .reader)
-                Button {
-                    isAdding = true
-                } label: {
-                    Label("Add a feed", systemImage: "plus")
-                }
-                Menu {
-                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
-                        .disabled(reader.isRefreshing)
-                    Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
-                    Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
-                        .disabled(reader.feeds?.isEmpty != false)
-                } label: {
-                    Label("More actions", systemImage: "ellipsis")
+            // They are for the feeds.
+            if hasFeeds {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    RepositorySyncButton(model: model, kind: .reader)
+                    Button {
+                        isAdding = true
+                    } label: {
+                        Label("Add a feed", systemImage: "plus")
+                    }
+                    Menu {
+                        Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
+                            .disabled(reader.isRefreshing)
+                        Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
+                        Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
+                            .disabled(reader.feeds?.isEmpty != false)
+                    } label: {
+                        Label("More actions", systemImage: "ellipsis")
+                    }
                 }
             }
         }

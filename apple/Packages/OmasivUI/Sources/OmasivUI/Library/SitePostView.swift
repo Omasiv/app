@@ -36,6 +36,9 @@ struct SitePostView: View {
     @State private var showsFields = false
     /// The phone's sheet with the sidebar's views (ADR 0205) and the fields (ADR 0215).
     @State private var showsPost = false
+    /// The post with its replies, over the editor where My Posts would close it, once the post's sheet has closed (ADR 0255).
+    @State private var conversation: MyPostSubject?
+    @State private var asksConversation: MyPostSubject?
     @State private var editor = MarkdownEditorController()
     @State private var panel: PostPanel?
     @State private var asking: Ask?
@@ -164,12 +167,16 @@ struct SitePostView: View {
         }
         .offers(.post, menuActions)
         .alert(item: $asking) { ask in alert(ask) }
-        .sheet(isPresented: $showsPost) {
+        .sheet(isPresented: $showsPost, onDismiss: { (conversation, asksConversation) = (asksConversation, nil) }) {
             if let panel {
                 PostSidebar(panel: panel, onJump: { showsPost = false }, isSheet: true)
                     .padding(.top, 8)
                     .formSheet(title: noun, closeTitle: "Done", onClose: { showsPost = false })
             }
+        }
+        .sheet(item: $conversation, onDismiss: { Task { await panel?.conversation?.read() } }) { subject in
+            MyPostPage(model: model, subject: subject, showsEdit: false)
+                .formSheet(title: "Conversation", closeTitle: "Done")
         }
         .sheet(
             item: $crossPublish,
@@ -369,6 +376,20 @@ struct SitePostView: View {
         panel.openPost = { path in
             showsPost = false
             onOpenPost?(path)
+        }
+        panel.openConversation = { dest in
+            guard let ref = panel.draft?.entry.ref ?? panel.entry?.ref else { return }
+            let subject = MyPostSubject(site: site.id, collection: ref.collection, path: ref.path, dest: dest)
+            Task {
+                await panel.draft?.settle()
+                if isSplit {
+                    model.myPostToOpen = subject
+                } else if showsPost {
+                    (asksConversation, showsPost) = (subject, false)
+                } else {
+                    conversation = subject
+                }
+            }
         }
         panel.postTo = { preview in
             guard let entry else { return }

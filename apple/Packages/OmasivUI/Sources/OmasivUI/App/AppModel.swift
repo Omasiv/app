@@ -163,6 +163,17 @@ public final class AppModel {
     @ObservationIgnored private(set) lazy var notePictures = NotePictures.store(noteKeeper)
     let mapKeeper: any MapKeeper
     let conversationKeeper: any ConversationKeeper
+    let myPostsKeeper: any MyPostsKeeper
+    /// What the user's own accounts posted (ADR 0255).
+    @ObservationIgnored private(set) lazy var myPosts: MyPostsModel = {
+        let file = settingsFile
+        let filter = (try? DeviceSettingsStore(file: file).load())?.myPosts ?? MyPostsFilter()
+        return MyPostsModel(app: self, filter: filter) { new in
+            try? DeviceSettingsStore(file: file).change { $0.myPosts = new == MyPostsFilter() ? nil : new }
+        }
+    }()
+    /// The post the editor asks My Posts to show.
+    var myPostToOpen: MyPostSubject?
     /// One call at a time uses an account (ADR 0254).
     let accountQueue = AccountQueue()
     /// The replies that are written and not sent, by network and post. They are gone when the app quits.
@@ -198,6 +209,7 @@ public final class AppModel {
     ///   - maps: who keeps its maps, in the same way.
     ///   - reader: who keeps the Reader's feeds and posts, in the same way.
     ///   - conversations: who reads and sends replies and likes, in the same way.
+    ///   - myPosts: who reads what the user's own accounts posted, in the same way.
     ///   - crossPosts: the records of the Outbox the user's devices share. Nil keeps the Outbox on this device.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - isOnline: whether a page can be read now.
@@ -211,6 +223,7 @@ public final class AppModel {
         maps: (any MapKeeper)? = nil,
         reader: (any ReaderKeeper)? = nil,
         conversations: (any ConversationKeeper)? = nil,
+        myPosts: (any MyPostsKeeper)? = nil,
         crossPosts: (any CrossPostRecords)? = nil,
         shareInbox: ShareInbox? = nil, isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
@@ -231,6 +244,7 @@ public final class AppModel {
         self.noteKeeper = notes ?? client
         self.mapKeeper = maps ?? client
         self.conversationKeeper = conversations ?? client
+        self.myPostsKeeper = myPosts ?? client
         #if os(iOS)
             let background: (any OutboxBackground)? = OutboxTask.shared
         #else

@@ -1,78 +1,6 @@
 import OmasivKit
 import SwiftUI
 
-/// What people answered to the user's post on Bluesky and the fediverse, in the place of the panel's Posted view (ADR 0254).
-struct ConversationView: View {
-    @Bindable var conversation: ConversationModel
-    let model: AppModel
-    /// A row's fill in the post's sheet; the sidebar's rows keep the system's.
-    let rowFill: Color?
-    let back: () -> Void
-
-    @State private var sheets = ConversationSheets()
-
-    /// The panel is narrow, so deeper answers are no further in.
-    private static let deepest = 3
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PanelTitle(title: "Conversation", back: ("Posted", back)) {
-                Button("Refresh", systemImage: "arrow.clockwise") { Task { await conversation.read() } }
-                    .disabled(conversation.isReading)
-                    .help("Refresh")
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
-            if conversation.parts.count > 1 {
-                PillSegments(
-                    title: "Network", options: conversation.filters, label: \.title, selection: $conversation.filter)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
-            }
-            list
-        }
-        .task { await conversation.open() }
-        .conversationSheets(conversation, model: model, $sheets)
-    }
-
-    private var list: some View {
-        List {
-            Group {
-                if let problem = conversation.problem {
-                    StatusNote(text: problem, isProblem: true) { conversation.problem = nil }
-                }
-                ForEach(conversation.shownParts) { part in
-                    if let note = conversation.note(part) {
-                        ConversationNote(
-                            note: note, place: part.place, conversation: conversation, model: model, sheets: $sheets)
-                            .padding(.vertical, 4)
-                    }
-                }
-                if conversation.isEmpty {
-                    Text("No replies yet.").font(.footnote).foregroundStyle(Palette.muted)
-                }
-                ForEach(conversation.shownRows) { row in
-                    ConversationReply(row: row, conversation: conversation, deepest: Self.deepest, sheets: $sheets)
-                        .padding(.vertical, 4)
-                }
-                ForEach(conversation.shownParts.filter { $0.thread != nil }) { part in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(part.place.dest.title).fontWeight(.semibold).foregroundStyle(Palette.text)
-                        ConversationPostLine(part: part, conversation: conversation, model: model, sheets: $sheets)
-                    }
-                    .padding(.vertical, 4)
-                }
-            }
-            .listRowBackground(rowFill)
-        }
-        .refreshable { await conversation.read() }
-        .syncBubble(isWorking: conversation.isReading, working: "Reading replies…") {
-            conversation.parts.contains { $0.problem != nil } ? "Couldn't read everything" : "Updated just now"
-        }
-    }
-}
-
 /// What a user can start from a conversation: signing in, and a reply.
 struct ConversationSheets {
     var signingIn: SettingsForm?
@@ -154,7 +82,10 @@ struct ConversationPostLine: View {
         if let post = part.thread?.post {
             VStack(alignment: .leading, spacing: 8) {
                 RowWithActions {
-                    Text(conversation.counts(part)).font(.subheadline).foregroundStyle(Palette.muted)
+                    // The network's name, where the post is on more than one.
+                    let name = conversation.parts.count > 1 ? part.place.dest.title + "  " : ""
+                    Text("\(Text(name).fontWeight(.semibold).foregroundStyle(Palette.text))\(conversation.counts(part))")
+                        .font(.subheadline).foregroundStyle(Palette.muted)
                 } actions: {
                     if part.canLike(post) { likeButton(post) }
                     if part.canAnswer, !post.closed {

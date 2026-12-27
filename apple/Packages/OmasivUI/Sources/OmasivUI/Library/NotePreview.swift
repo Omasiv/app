@@ -46,32 +46,48 @@ struct NotePreview: View {
     let reading: ReadingStyle
     let onOpen: (LibraryPlace) -> Void
     var pictures = CopyPictures.shared
+
+    var body: some View {
+        ScrollView {
+            FinishedText(
+                text: note.body, page: page ?? LibraryPlace.base(isScratchpad: isScratchpad), reading: reading,
+                onOpen: onOpen, pictures: pictures)
+                .padding(.horizontal, MarkdownEditor.sideMargin)
+                .padding(.vertical, 8)
+                .frame(maxWidth: reading.width.points + 2 * MarkdownEditor.sideMargin, alignment: .leading)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Markdown as it reads when it is finished, with its pictures, for a page that scrolls.
+struct FinishedText: View {
+    let text: String
+    /// What its relative links start from.
+    let page: URL?
+    let reading: ReadingStyle
+    let onOpen: (LibraryPlace) -> Void
+    var pictures = CopyPictures.shared
     @State private var segments: [CopySegment] = []
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                if note.body.trimmed.isEmpty {
-                    Text("Nothing written yet").foregroundStyle(Palette.muted)
-                }
-                ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
-                    switch segment {
-                    case .text(let text):
-                        CopyTextView(text: text, marks: [], reading: reading, actions: CopyActions(openLink: open))
-                    case .picture(let picture): CopyPictureView(picture: picture, store: pictures)
-                    case .table(let table): CopyTableView(table: table, reading: reading)
-                    }
+        LazyVStack(alignment: .leading, spacing: 14) {
+            if text.trimmed.isEmpty {
+                Text("Nothing written yet").foregroundStyle(Palette.muted)
+            }
+            ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                switch segment {
+                case .text(let text):
+                    CopyTextView(text: text, marks: [], reading: reading, actions: CopyActions(openLink: open))
+                case .picture(let picture): CopyPictureView(picture: picture, store: pictures)
+                case .table(let table): CopyTableView(table: table, reading: reading)
                 }
             }
-            .padding(.horizontal, MarkdownEditor.sideMargin)
-            .padding(.vertical, 8)
-            .frame(maxWidth: reading.width.points + 2 * MarkdownEditor.sideMargin, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .task(id: note.body) {
-            let (body, base) = (note.body, page ?? LibraryPlace.base(isScratchpad: isScratchpad))
-            let found = await Task.detached { SavedCopy.segments(Self.page(body), page: base) }.value
+        .task(id: text) {
+            let (text, base) = (text, page)
+            let found = await Task.detached { SavedCopy.segments(Self.page(text), page: base) }.value
             if !Task.isCancelled { segments = found }
         }
     }

@@ -22,12 +22,14 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var hidesMinimap: Bool?
     /// The Bluesky account that answers posts in the Reader, when there are several (ADR 0254).
     public var answersAs: String?
+    /// What My Posts is narrowed to (ADR 0255). Nil shows every post.
+    public var myPosts: MyPostsFilter?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
         readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil,
         collectionPins: [CollectionPin]? = nil, mapFilters: [String: MapFilter]? = nil, hidesMinimap: Bool? = nil,
-        answersAs: String? = nil
+        answersAs: String? = nil, myPosts: MyPostsFilter? = nil
     ) {
         self.iCloudSync = iCloudSync
         self.theme = theme
@@ -40,6 +42,7 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.mapFilters = mapFilters
         self.hidesMinimap = hidesMinimap
         self.answersAs = answersAs
+        self.myPosts = myPosts
     }
 }
 
@@ -71,6 +74,22 @@ public struct CollectionPin: Codable, Hashable, Sendable {
         self.collection = collection
         self.label = label
         self.icon = icon
+    }
+}
+
+/// What My Posts is narrowed to (ADR 0255).
+public struct MyPostsFilter: Codable, Equatable, Sendable {
+    /// The service accounts by their ids. None is all of them.
+    public var accounts: [UUID]
+    /// "omasiv", "elsewhere", or "" for both.
+    public var from: String
+    /// Only the posts of this site's entries.
+    public var site: UUID?
+
+    public init(accounts: [UUID] = [], from: String = "", site: UUID? = nil) {
+        self.accounts = accounts
+        self.from = from
+        self.site = site
     }
 }
 

@@ -76,10 +76,12 @@ type MyPostsList struct {
 	New   int          `json:"new"`
 }
 
-// MyPostsSeen says how many replies of a post were seen. ID and Published are its item's.
+// MyPostsSeen says how many replies of a post were seen. Server is the account's fediverse server, and ID is what the network calls
+// the post, so that one which is not in the list yet can be marked too.
 type MyPostsSeen struct {
 	Network   string `json:"network"`
 	Account   string `json:"account"`
+	Server    string `json:"server"`
 	ID        string `json:"id"`
 	Published string `json:"published"`
 	Replies   int    `json:"replies"`

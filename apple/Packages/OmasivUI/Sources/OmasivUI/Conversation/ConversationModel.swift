@@ -141,6 +141,12 @@ final class ConversationModel {
     var shownRows: [ConversationRow] { rows.filter { filter == .all || filter == .one($0.place.dest) } }
     /// Every network shown was read, and nobody answered.
     var isEmpty: Bool { shownRows.isEmpty && !shownParts.isEmpty && shownParts.allSatisfy { $0.thread != nil } }
+    /// How many replies each network that was read has, the ones just sent too.
+    var seen: [SeenReplies] {
+        parts.compactMap { part in
+            part.thread.map { SeenReplies(place: part.place, at: $0.post.at, count: replyCount(part)) }
+        }
+    }
 
     // MARK: Reading
 

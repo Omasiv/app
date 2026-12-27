@@ -28,7 +28,8 @@ extension AppModel {
     }
 }
 
-/// What people answered to a Bluesky or fediverse post, under its text in the Reader (ADR 0254).
+/// What people answered to a Bluesky or fediverse post, under its text in the Reader (ADR 0254),
+/// and to the user's own posts on every network they are on (ADR 0255).
 struct PostConversation: View {
     @Bindable var conversation: ConversationModel
     let model: AppModel
@@ -36,7 +37,6 @@ struct PostConversation: View {
     let choosesAccount: Bool
     /// The page shows them: on the rows here, each row would show its own.
     @Binding var sheets: ConversationSheets
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Group {
@@ -46,14 +46,23 @@ struct PostConversation: View {
                     Button("Refresh", systemImage: "arrow.clockwise") { Task { await conversation.read() } }
                         .disabled(conversation.isReading)
                         .help("Refresh")
-                    ForEach(conversation.places, id: \.self) { place in
-                        if let url = SavedRow.webURL(place.url) {
-                            Button("Open on \(place.name)", systemImage: "safari") { openURL(url) }
-                                .help("Open on \(place.name)")
+                    if conversation.places.count > 1 {
+                        Menu("Open on…", systemImage: "safari") {
+                            ForEach(conversation.places, id: \.self) { MyPostLink(place: $0) }
+                        }
+                        .menuIndicator(.hidden)
+                        .help("Open the post on its network")
+                    } else {
+                        ForEach(conversation.places, id: \.self) { place in
+                            MyPostLink(place: place).help("Open on \(place.name)")
                         }
                     }
                 }
-                ForEach(conversation.parts) {
+                if conversation.parts.count > 1 {
+                    PillSegments(
+                        title: "Network", options: conversation.filters, label: \.title, selection: $conversation.filter)
+                }
+                ForEach(conversation.shownParts) {
                     ConversationPostLine(part: $0, conversation: conversation, model: model, sheets: $sheets)
                 }
             }
@@ -67,14 +76,14 @@ struct PostConversation: View {
             if let problem = conversation.problem {
                 StatusNote(text: problem, isProblem: true) { conversation.problem = nil }
             }
-            ForEach(conversation.parts) { part in
+            ForEach(conversation.shownParts) { part in
                 if let note = conversation.note(part) {
                     ConversationNote(
                         note: note, place: part.place, conversation: conversation, model: model, sheets: $sheets)
                 }
             }
             if conversation.isEmpty { Text("No replies yet.").foregroundStyle(Palette.muted) }
-            ForEach(conversation.rows) {
+            ForEach(conversation.shownRows) {
                 ConversationReply(
                     row: $0, conversation: conversation, deepest: 6, reading: model.appearance.reading, sheets: $sheets)
                     // A new thread starts here.

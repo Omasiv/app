@@ -154,6 +154,9 @@ public struct SitesHome: View {
         .onChange(of: model.postToOpen) { _, post in
             if let post { goTo(post) }
         }
+        .onChange(of: model.myPostToOpen) { _, post in
+            if post != nil { go(to: .reader(.myPosts)) }
+        }
         .environment(model.siteIcons)
         .offers(.app, menuActions)
         .onChange(of: menuPages, initial: true) { _, pages in menus?.pages = pages }
@@ -260,6 +263,8 @@ public struct SitesHome: View {
         if hasSidebar {
             switch selection {
             case .library?: return .library
+            // The user's own posts are not in the Reader's repository.
+            case .reader(.myPosts)?: return nil
             case .reader?: return .reader
             default: return nil
             }
@@ -523,7 +528,10 @@ public struct SitesHome: View {
                                     .tag(Destination.reader(.everything))
                             }
                             if case .reader? = selection {
-                                ReaderSidebar(reader: model.reader) { Destination.reader($0) }
+                                ReaderSidebar(
+                                    reader: model.reader,
+                                    myPosts: model.myPosts.accounts.isEmpty ? nil : Int(model.myPosts.list?.new ?? 0)
+                                ) { Destination.reader($0) }
                             } else if case .library? = selection {
                                 Section("Library") {
                                     ForEach(LibrarySection.allCases) { section in
@@ -1129,7 +1137,11 @@ public struct SitesHome: View {
             .onChange(of: section, initial: true) { _, new in librarySection = new }
         case .reader(let place):
             NavigationStack {
-                ReaderView(model: model, place: $selection[reader: place])
+                if place == .myPosts {
+                    MyPostsView(model: model, place: $selection[reader: place])
+                } else {
+                    ReaderView(model: model, place: $selection[reader: place])
+                }
             }
         case .appSettings(let route):
             NavigationStack {

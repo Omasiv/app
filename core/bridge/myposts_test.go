@@ -106,12 +106,20 @@ func TestMyPostsJoinsAnEntrysPosts(t *testing.T) {
 		t.Fatalf("after a reply = %+v", got)
 	}
 	p := q.Pages[0].Posts[1]
-	if r := MyPostsSee(file, encode([]wire.MyPostsSeen{{Network: "bluesky", Account: me, ID: p.Item.ID, Published: p.Item.Published, Replies: 6}})); r.Code != "" {
+	if r := MyPostsSee(file, encode([]wire.MyPostsSeen{{Network: "bluesky", Account: me, ID: p.Item.Ref, Published: p.Item.Published, Replies: 6}})); r.Code != "" {
 		t.Fatal(r.Message)
 	}
 	mustValue(t, MyPostsList(file, encode(q)), &got)
 	if got.New != 0 {
 		t.Errorf("after it was seen = %+v", got)
+	}
+	q.Pages[1].Posts[0].Replies = 4
+	if r := MyPostsSee(file, encode([]wire.MyPostsSeen{{Network: "fediverse", Account: "@sid@social.test", Server: server + "/", ID: "41", Replies: 4}})); r.Code != "" {
+		t.Fatal(r.Message)
+	}
+	mustValue(t, MyPostsList(file, encode(q)), &got)
+	if got.New != 0 {
+		t.Errorf("after the fediverse's was seen = %+v", got)
 	}
 	if r := MyPostsForget(file, "bluesky", me); r.Code != "" {
 		t.Error(r.Message)
