@@ -147,7 +147,8 @@ something to tell, as the app is then in the background.
 - `NotificationDesk`, beside `OutboxRunner`: the switches, the watches, the words, and one `look()` that the Mac's timer and the phone's
   turn both call.
 - `RefreshTask`, beside `OutboxTask`: the phone's `BGAppRefreshTask`. Registered in `didFinishLaunching`, as the system requires.
-- **`AppModel` is made by the app**, on first need, by the window or by a background start. The Mac already keeps one over its windows.
+- **`AppModel` is made by the app**, on first need, by the window or by a background start (`RunningApp`). The iPad has
+  one window for it (ADR 0260).
 - A tap sets where to go on `AppModel`, as `myPostToOpen` does, and `SitesHome` goes there. It waits until the sites are read, and an
   open post is saved first, as when the editor is left in any other way.
 - The switches go in `DeviceSettings`. `Info.plist` gains `fetch` and the identifier `$(PRODUCT_BUNDLE_IDENTIFIER).refresh`.
