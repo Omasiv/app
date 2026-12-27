@@ -263,3 +263,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0256](0256-missing-single-files-are-made-by-their-first-edit.md) | A single file the site does not have is made by its first edit | accepted | 2026-12-27 |
 | [0257](0257-short-text-fields-offer-what-other-posts-have.md) | A short text field offers what other posts have in it | accepted | 2026-12-27 |
 | [0258](0258-several-reader-posts-are-saved-together.md) | Several posts of the Reader are saved to the Library together | accepted | 2026-12-27 |
+| [0259](0259-notifications-from-the-device.md) | Notifications come from the device itself, for work the user started and for new replies | accepted | 2026-12-27 |
