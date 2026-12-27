@@ -99,6 +99,13 @@ func (f *Server) Record(uri string) json.RawMessage {
 	return f.records[uri]
 }
 
+// DropRecords removes every record.
+func (f *Server) DropRecords() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clear(f.records)
+}
+
 // RotateNonce makes the server ask for a new DPoP nonce: the next call with the old one is refused.
 func (f *Server) RotateNonce(n string) {
 	f.mu.Lock()

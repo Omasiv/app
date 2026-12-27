@@ -2863,8 +2863,10 @@ public struct StandardSiteStatus: Codable, Equatable, Sendable {
     public let description: String
     public let sameAccount: Bool
     public let problem: String
+    public let metadata: String
+    public let credentials: String
 
-    public init(on: Bool, settings: StandardSiteSettings, suggestion: StandardSiteSettings, name: String, description: String, sameAccount: Bool, problem: String) {
+    public init(on: Bool, settings: StandardSiteSettings, suggestion: StandardSiteSettings, name: String, description: String, sameAccount: Bool, problem: String, metadata: String, credentials: String) {
         self.on = on
         self.settings = settings
         self.suggestion = suggestion
@@ -2872,6 +2874,8 @@ public struct StandardSiteStatus: Codable, Equatable, Sendable {
         self.description = description
         self.sameAccount = sameAccount
         self.problem = problem
+        self.metadata = metadata
+        self.credentials = credentials
     }
 }
 

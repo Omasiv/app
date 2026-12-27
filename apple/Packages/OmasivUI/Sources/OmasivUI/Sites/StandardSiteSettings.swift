@@ -151,10 +151,17 @@ struct StandardSiteSection: View {
     }
 
     private func load() async {
-        let secret: GitCredential? = if let account { await model.serviceSecret(account) } else { nil }
         do {
-            status = try await model.client.standardSiteStatus(
-                site, session: (secret?.username ?? "", secret?.token ?? ""))
+            status = try await model.accountQueue.using(account?.id) {
+                let secret: GitCredential? = if let account { await model.serviceSecret(account) } else { nil }
+                let got = try await model.client.standardSiteStatus(
+                    site, session: (secret?.username ?? "", secret?.token ?? ""))
+                // Reading the publication can renew the session, which works only once.
+                if let account, let secret {
+                    await model.keepSession(account, used: secret, metadata: got.metadata, credentials: got.credentials)
+                }
+                return got
+            }
             problem = nil
         } catch {
             problem = AppModel.describe(error)

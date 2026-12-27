@@ -14,7 +14,7 @@ struct StandardSiteFormTests {
             on: on,
             settings: settings("https://mine.example", [StandardSiteCollection(name: "posts", publish: "explicit", url: "/p/{slug}/")]),
             suggestion: settings("https://suggested.example", [StandardSiteCollection(name: "posts", publish: "all", url: "/posts/{slug}/")]),
-            name: on ? "Mine" : "", description: "", sameAccount: true, problem: "")
+            name: on ? "Mine" : "", description: "", sameAccount: true, problem: "", metadata: "", credentials: "")
     }
 
     @Test func startsFromTheSettingsWhenOnElseTheSuggestion() {

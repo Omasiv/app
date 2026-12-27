@@ -55,7 +55,8 @@ type PublicSettings struct {
 // committed when On; Suggestion is what turning it on writes by default. Name and Description are the publication
 // record's, read from the account's server, best effort. Account is the DID the publication belongs to; SameAccount
 // says the signed-in Bluesky account is that one, which changing or turning it off needs. Problem: the settings file is
-// there but can't be read, so it is off until fixed or turned off.
+// there but can't be read, so it is off until fixed or turned off. Metadata and Credentials are the account's session as it is
+// after the read, which can renew it; "" without one.
 type StandardSiteStatus struct {
 	On          bool                 `json:"on"`
 	Settings    StandardSiteSettings `json:"settings"`
@@ -64,6 +65,8 @@ type StandardSiteStatus struct {
 	Description string               `json:"description"`
 	SameAccount bool                 `json:"sameAccount"`
 	Problem     string               `json:"problem"`
+	Metadata    string               `json:"metadata"`
+	Credentials string               `json:"credentials"`
 }
 
 // StandardSiteSettings is a site's .omasiv/atproto.yml.

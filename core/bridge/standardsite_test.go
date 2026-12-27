@@ -70,6 +70,25 @@ func TestStandardSiteTurnsOnChangesChecksAndTurnsOff(t *testing.T) {
 	}
 }
 
+// A session renews only once, so one that the read renewed must reach the app, also when the read then fails.
+func TestStandardSiteStatusReturnsTheSessionItRenewed(t *testing.T) {
+	dir, f, meta, creds := bskySite(t)
+	in := `{"name":"My site","description":"","url":"https://example.com","collections":[{"name":"posts","publish":"all","url":"/blog/{slug}/"}]}`
+	var saved wire.StandardSiteSaved
+	mustValue(t, StandardSiteSave(dir, "main", "omasiv", "", "", meta, creds, in, writeName, writeEmail), &saved)
+	var st wire.StandardSiteStatus
+	meta, creds = saved.Metadata, saved.Credentials
+	for _, name := range []string{"My site", ""} {
+		f.ExpireToken()
+		mustValue(t, StandardSiteStatus(dir, "main", "omasiv", "", "", meta, creds), &st)
+		if st.Name != name || st.Credentials == "" || st.Credentials == creds {
+			t.Fatalf("name %q, renewed %v", st.Name, st.Credentials != "" && st.Credentials != creds)
+		}
+		meta, creds = st.Metadata, st.Credentials
+		f.DropRecords()
+	}
+}
+
 // editAndSave changes hello's text into its draft, returning the draft's name.
 func editAndSave(t *testing.T, dir, text string) string {
 	t.Helper()

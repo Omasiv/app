@@ -49,13 +49,16 @@ func StandardSiteStatus(dir, branch, prefix, username, token, metadataJSON, cred
 	if did, coll, rkey, err := atproto.ParseRecordURI(s.Publication); err == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if r, _, err := newATProto().GetRecord(ctx, *sess, did, coll, rkey); err == nil {
+		r, now, err := newATProto().GetRecord(ctx, *sess, did, coll, rkey)
+		*sess = now
+		if err == nil {
 			var v struct{ Name, Description string }
 			if json.Unmarshal(r.Value, &v) == nil {
 				out.Name, out.Description = v.Name, v.Description
 			}
 		}
 	}
+	out.Metadata, out.Credentials = accountStrings(sess)
 	return &Reply{Value: encode(out)}
 }
 
