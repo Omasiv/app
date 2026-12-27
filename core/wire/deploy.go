@@ -45,6 +45,14 @@ type DeployBuild struct {
 	URL        string `json:"url"`
 }
 
+// DeployOutcome is how a publish ended (ADR 0259). Status is "none" (no build of it yet), "active", "success", "failure" or
+// "canceled". BuildID and URL are the build's, "" for none.
+type DeployOutcome struct {
+	Status  string `json:"status"`
+	BuildID string `json:"buildId"`
+	URL     string `json:"url"`
+}
+
 // DeployLog is the end of one build's log (ADR 0191). Available is false for a host that gives no logs; Total counts
 // every line, of which Lines are the last.
 type DeployLog struct {

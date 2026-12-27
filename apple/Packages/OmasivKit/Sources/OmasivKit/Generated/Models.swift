@@ -371,6 +371,18 @@ public struct DeployBuild: Codable, Equatable, Sendable {
     }
 }
 
+public struct DeployOutcome: Codable, Equatable, Sendable {
+    public let status: String
+    public let buildId: String
+    public let url: String
+
+    public init(status: String, buildId: String, url: String) {
+        self.status = status
+        self.buildId = buildId
+        self.url = url
+    }
+}
+
 public struct DeployLog: Codable, Equatable, Sendable {
     public let available: Bool
     public let lines: [String]
@@ -1754,6 +1766,46 @@ public struct MyPostsSeen: Codable, Equatable, Sendable {
         self.id = id
         self.published = published
         self.replies = replies
+    }
+}
+
+public struct MyPostsUntold: Codable, Equatable, Sendable {
+    public let row: MyPostsRow
+    public let posts: [MyPostsFresh]
+
+    public init(row: MyPostsRow, posts: [MyPostsFresh]) {
+        self.row = row
+        self.posts = posts
+    }
+}
+
+public struct MyPostsFresh: Codable, Equatable, Sendable {
+    public let id: String
+    public let new: Int64
+
+    public init(id: String, new: Int64) {
+        self.id = id
+        self.new = new
+    }
+}
+
+public struct MyPostsTold: Codable, Equatable, Sendable {
+    public let network: String
+    public let account: String
+    public let id: String
+    public let published: String
+    public let read: String
+    public let replies: Int64
+    public let own: Int64
+
+    public init(network: String, account: String, id: String, published: String, read: String, replies: Int64, own: Int64) {
+        self.network = network
+        self.account = account
+        self.id = id
+        self.published = published
+        self.read = read
+        self.replies = replies
+        self.own = own
     }
 }
 

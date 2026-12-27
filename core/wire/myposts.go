@@ -86,3 +86,27 @@ type MyPostsSeen struct {
 	Published string `json:"published"`
 	Replies   int    `json:"replies"`
 }
+
+// MyPostsUntold is a row with replies that a notification has to tell of (ADR 0259), and those of its posts that have some.
+type MyPostsUntold struct {
+	Row   MyPostsRow     `json:"row"`
+	Posts []MyPostsFresh `json:"posts"`
+}
+
+// MyPostsFresh is how many replies of a post are to be told of. ID is the item's.
+type MyPostsFresh struct {
+	ID  string `json:"id"`
+	New int    `json:"new"`
+}
+
+// MyPostsTold says that a post's replies were told of. ID and Published are the item's, Replies is the count of the page that was
+// read at Read, and Own how many of the new ones are the user's own.
+type MyPostsTold struct {
+	Network   string `json:"network"`
+	Account   string `json:"account"`
+	ID        string `json:"id"`
+	Published string `json:"published"`
+	Read      string `json:"read"`
+	Replies   int    `json:"replies"`
+	Own       int    `json:"own"`
+}

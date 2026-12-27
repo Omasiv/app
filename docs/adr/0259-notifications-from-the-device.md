@@ -67,4 +67,6 @@ What is known, checked on 2026-12-27:
 
 ## Verification
 
-None yet: nothing is built. The design lists the tests and the user's checks on a device.
+The core was built on 2026-12-27, with passing tests in `core/myposts` (`told_test.go`), `core/conversation` (`own_test.go`),
+`core/deploy` (`outcome_test.go`) and the bridge. The app's side is not built. The design lists its tests and the user's checks on a
+device.

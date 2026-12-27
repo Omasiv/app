@@ -154,6 +154,27 @@ func DeployBuilds(host, token, project string, limit int) *Reply {
 	return &Reply{Value: encode(out)}
 }
 
+// DeployOutcome says how a publish of commit to branch ended, as a wire.DeployOutcome (ADR 0259). since is when it was published, RFC
+// 3339.
+func DeployOutcome(host, token, project, branch, commit, since string) *Reply {
+	p, err := deployProvider(host, token)
+	if err != nil {
+		return failureReply(err)
+	}
+	at, err := time.Parse(time.RFC3339, since)
+	if err != nil || project == "" || branch == "" {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: errors.New("a project, a branch and a time are needed")})
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), deployStatusTimeout)
+	defer cancel()
+	builds, err := p.Builds(ctx, token, project, deployStatusBuilds)
+	if err != nil {
+		return failureReply(err)
+	}
+	b, status := deploy.Outcome(builds, branch, commit, at)
+	return &Reply{Value: encode(wire.DeployOutcome{Status: status, BuildID: b.ID, URL: b.URL})}
+}
+
 // DeployLog returns the last tail lines of one build's log (ADR 0191). A host that gives no logs is not an error:
 // Available is false.
 func DeployLog(host, token, project, build string, tail int) *Reply {

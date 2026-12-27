@@ -16,6 +16,13 @@ import (
 func ownPosts(t *testing.T, me string) (server string, verified *int) {
 	t.Helper()
 	sky := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/xrpc/app.bsky.feed.getPostThread" && r.Header.Get("Authorization") == "" {
+			view := func(by, id string) string {
+				return fmt.Sprintf(`{"uri":"at://%s/app.bsky.feed.post/%s","author":{"did":%q,"handle":"a.example"},"record":{"text":"Hi","createdAt":"2026-12-20T11:00:00Z"}}`, by, id, by)
+			}
+			_, _ = fmt.Fprintf(w, `{"thread":{"$type":"app.bsky.feed.defs#threadViewPost","post":%s,"replies":[{"$type":"app.bsky.feed.defs#threadViewPost","post":%s}]}}`, view(me, "two"), view(me, "own"))
+			return
+		}
 		if r.URL.Path != "/xrpc/app.bsky.feed.getAuthorFeed" || r.Header.Get("Authorization") != "" || r.URL.Query().Get("actor") != me {
 			w.WriteHeader(http.StatusBadRequest)
 			return
@@ -48,6 +55,9 @@ func ownPosts(t *testing.T, me string) (server string, verified *int) {
 		}
 		_, _ = fmt.Fprint(w, `[{"id":"41","url":"https://social.test/@sid/41","created_at":"2026-12-20T10:01:00Z","account":{"acct":"sid"},"content":"<p>Hello</p>","visibility":"public","replies_count":1,"favourites_count":2}]`)
 	})
+	mux.HandleFunc("/api/v1/statuses/41/context", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprint(w, `{"descendants":[{"id":"42","in_reply_to_id":"41","created_at":"2026-12-20T12:00:00Z","account":{"id":"77","acct":"sid"},"content":"<p>Mine</p>"}]}`)
+	})
 	fedi := httptest.NewTLSServer(mux)
 	t.Cleanup(fedi.Close)
 	before := newFediverseHTTP
@@ -71,6 +81,12 @@ func TestMyPostsJoinsAnEntrysPosts(t *testing.T) {
 	mustValue(t, MyPostsLinks(dir, "main", "omasiv", "", ""), &links)
 	if len(links) != 2 || links[0].Path != helloPath || links[0].Title != "Hello" || links[0].Collection != "posts" {
 		t.Fatalf("links = %+v", links)
+	}
+	// What was read is on the device now, and is found there without the network.
+	var here []wire.MyPostsLink
+	mustValue(t, MyPostsLinksHere(dir, "main", "omasiv"), &here)
+	if encode(here) != encode(links) {
+		t.Errorf("links on this device = %+v", here)
 	}
 
 	var sky, fedi wire.MyPostsPage
@@ -105,6 +121,26 @@ func TestMyPostsJoinsAnEntrysPosts(t *testing.T) {
 	if got.New != 1 || got.Rows[1].New != 1 {
 		t.Fatalf("after a reply = %+v", got)
 	}
+	for name, r := range map[string]*Reply{
+		"bluesky":   MyPostsOwnReplies("bluesky", me, "", "", "at://"+me+"/app.bsky.feed.post/two", 1),
+		"fediverse": MyPostsOwnReplies("fediverse", "@sid@social.test", server, fediToken, "41", 1),
+	} {
+		if r.Code != "" || r.Value != "1" {
+			t.Errorf("own replies on %s = %q %q %s", name, r.Value, r.Code, r.Message)
+		}
+	}
+	var untold []wire.MyPostsUntold
+	mustValue(t, MyPostsUntold(file, encode(q)), &untold)
+	if item := q.Pages[0].Posts[1].Item; len(untold) != 1 || untold[0].Row.New != 1 || untold[0].Posts[0] != (wire.MyPostsFresh{ID: item.ID, New: 1}) {
+		t.Fatalf("untold = %+v", untold)
+	} else if r := MyPostsTell(file, encode([]wire.MyPostsTold{{Network: "bluesky", Account: me, ID: item.ID, Published: item.Published, Read: sky.Read, Replies: 6}})); r.Code != "" {
+		t.Fatal(r.Message)
+	}
+	mustValue(t, MyPostsUntold(file, encode(q)), &untold)
+	mustValue(t, MyPostsList(file, encode(q)), &got)
+	if untold == nil || len(untold) != 0 || got.New != 1 {
+		t.Fatalf("after it was told of = %+v, %d new", untold, got.New)
+	}
 	p := q.Pages[0].Posts[1]
 	if r := MyPostsSee(file, encode([]wire.MyPostsSeen{{Network: "bluesky", Account: me, ID: p.Item.Ref, Published: p.Item.Published, Replies: 6}})); r.Code != "" {
 		t.Fatal(r.Message)
@@ -136,6 +172,19 @@ func TestMyPostsPageSaysWhyItCanNotBeRead(t *testing.T) {
 		"a refused token": {MyPostsPage("fediverse", "@sid@social.test", server, "old", ""), wire.CodeSignedOut},
 		"not a DID":       {MyPostsPage("bluesky", "me.example", "", "", ""), wire.CodeInvalid},
 		"dev.to":          {MyPostsPage("devto", "sid", "", "k", ""), wire.CodeInvalid},
+	} {
+		if c.r.Code != c.want {
+			t.Errorf("%s = %q (%s), want %q", name, c.r.Code, c.r.Message, c.want)
+		}
+	}
+	for name, c := range map[string]struct {
+		r    *Reply
+		want string
+	}{
+		"own replies without a token": {MyPostsOwnReplies("fediverse", "@sid@social.test", server, "", "41", 1), wire.CodeSignedOut},
+		"own replies on dev.to":       {MyPostsOwnReplies("devto", "sid", "", "k", "1", 1), wire.CodeInvalid},
+		"a broken untold query":       {MyPostsUntold("", "{"), wire.CodeInvalid},
+		"broken told replies":         {MyPostsTell("", "{"), wire.CodeInvalid},
 	} {
 		if c.r.Code != c.want {
 			t.Errorf("%s = %q (%s), want %q", name, c.r.Code, c.r.Message, c.want)

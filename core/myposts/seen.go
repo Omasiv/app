@@ -38,6 +38,8 @@ type mark struct {
 	At      time.Time `json:"at"`   // when the post was made
 	Seen    int       `json:"seen"` // how many replies were seen
 	When    time.Time `json:"when"` // when that was
+	// Told is how many replies there were when a notification told of them (ADR 0259).
+	Told int `json:"told,omitempty"`
 }
 
 func (a Account) key() string { return a.Network + "|" + a.ID }
@@ -119,6 +121,25 @@ func (m *marks) trim() {
 	}
 }
 
+// of is the mark of a post as a page read at read shows it, and whether that changed the marks.
+func (m *marks) of(a Account, p Post, read, now time.Time) (k mark, changed bool) {
+	since, ok := m.Since[a.key()]
+	if !ok {
+		since, changed = now, true
+		m.Since[a.key()] = now
+	}
+	k, ok = m.Posts[p.Key]
+	switch {
+	case !ok && (!p.At.After(since) || !p.At.After(m.Floor)):
+		k, changed = mark{Account: a.key(), At: p.At, Seen: p.Replies, When: read}, true
+		m.Posts[p.Key] = k
+	case p.Replies < max(k.Seen, k.Told) && read.After(k.When): // a reply was deleted
+		k.Seen, k.Told, k.When, changed = min(k.Seen, p.Replies), min(k.Told, p.Replies), read, true
+		m.Posts[p.Key] = k
+	}
+	return k, changed
+}
+
 // List is Make with the replies that were not seen. The posts an account had when it was first listed start as seen. The list is
 // also right with an error: then the marks could not be kept.
 func (s Store) List(pages []Page, links []Link, f Filter, now time.Time) (List, error) {
@@ -127,20 +148,8 @@ func (s Store) List(pages []Page, links []Link, f Filter, now time.Time) (List, 
 	err := s.change(func(m *marks) bool {
 		changed := false
 		out, made = Make(pages, links, f, func(a Account, p Post, read time.Time) int {
-			since, ok := m.Since[a.key()]
-			if !ok {
-				since, changed = now, true
-				m.Since[a.key()] = now
-			}
-			k, ok := m.Posts[p.Key]
-			switch {
-			case !ok && (!p.At.After(since) || !p.At.After(m.Floor)):
-				k, changed = mark{Account: a.key(), At: p.At, Seen: p.Replies, When: read}, true
-				m.Posts[p.Key] = k
-			case p.Replies < k.Seen && read.After(k.When): // a reply was deleted
-				k.Seen, k.When, changed = p.Replies, read, true
-				m.Posts[p.Key] = k
-			}
+			k, isNew := m.of(a, p, read, now)
+			changed = changed || isNew
 			return max(0, p.Replies-k.Seen)
 		}), true
 		return changed

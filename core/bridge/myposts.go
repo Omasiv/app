@@ -89,6 +89,28 @@ func MyPostsLinks(dir, branch, prefix, username, token string) *Reply {
 	if err != nil {
 		return failureReply(err)
 	}
+	return myPostsLinks(st)
+}
+
+// MyPostsLinksHere is MyPostsLinks from what is on this device, without the network, for a look in the background (ADR 0259). An entry
+// that is not here is left out.
+func MyPostsLinksHere(dir, branch, prefix string) *Reply {
+	s, err := openRead(dir, branch, prefix, "", "")
+	if err != nil {
+		return failureReply(err)
+	}
+	snap, err := content.Local(s)
+	if err != nil {
+		return failureReply(err)
+	}
+	sch, err := schema.Load(snap.Main)
+	if err != nil {
+		return failureReply(err)
+	}
+	return myPostsLinks(readState{s, snap, sch})
+}
+
+func myPostsLinks(st readState) *Reply {
 	out := []wire.MyPostsLink{}
 	for _, c := range st.sch.Collections {
 		b, f := st.sch.Bluesky, st.sch.Fediverse
@@ -160,7 +182,30 @@ func MyPostsList(file, queryJSON string) *Reply {
 	if err := json.Unmarshal([]byte(queryJSON), &q); err != nil {
 		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
-	pages := make([]myposts.Page, 0, len(q.Pages))
+	pages, links := myPostsRead(q)
+	f := myposts.Filter{From: myposts.From(q.From), Site: q.Site}
+	for _, a := range q.Accounts {
+		f.Accounts = append(f.Accounts, myposts.Account{Network: a.Network, ID: a.Account})
+	}
+	got, err := myposts.Store{Path: file}.List(pages, links, f, time.Now())
+	out := wire.MyPostsList{Rows: make([]wire.MyPostsRow, 0, len(got.Rows)), Until: stamp(got.Until), New: got.New}
+	for _, r := range got.Rows {
+		out.Rows = append(out.Rows, myPostsRow(r))
+	}
+	r := failureReply(err)
+	r.Value = encode(out)
+	return r
+}
+
+func myPostsRow(r myposts.Row) wire.MyPostsRow {
+	return wire.MyPostsRow{
+		Key: r.Key, Site: r.Site, Collection: r.Collection, Path: r.Path, Title: r.Title, At: r.At.UTC().Format(time.RFC3339),
+		Posts: r.Posts, Replies: r.Replies, Likes: r.Likes, Boosts: r.Boosts, New: r.New,
+	}
+}
+
+// myPostsRead is the pages and the links of a query, as the core has them.
+func myPostsRead(q wire.MyPostsQuery) (pages []myposts.Page, links []myposts.Link) {
 	for _, p := range q.Pages {
 		page := myposts.Page{
 			Account: myposts.Account{Network: p.Network, ID: p.Account}, Read: unstamp(p.Read), Oldest: unstamp(p.Oldest), More: p.Next != "",
@@ -172,27 +217,71 @@ func MyPostsList(file, queryJSON string) *Reply {
 		}
 		pages = append(pages, page)
 	}
-	var links []myposts.Link
 	for _, s := range q.Sites {
 		for _, l := range s.Links {
 			links = append(links, myposts.Link{Site: s.Site, Collection: l.Collection, Path: l.Path, Title: l.Title, Keys: l.Keys})
 		}
 	}
-	f := myposts.Filter{From: myposts.From(q.From), Site: q.Site}
-	for _, a := range q.Accounts {
-		f.Accounts = append(f.Accounts, myposts.Account{Network: a.Network, ID: a.Account})
+	return pages, links
+}
+
+// MyPostsUntold lists the rows with replies that were neither seen nor told of, as []wire.MyPostsUntold (ADR 0259). The query's
+// filter is not used. After telling of them the shell calls MyPostsTell.
+func MyPostsUntold(file, queryJSON string) *Reply {
+	var q wire.MyPostsQuery
+	if err := json.Unmarshal([]byte(queryJSON), &q); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
 	}
-	got, err := myposts.Store{Path: file}.List(pages, links, f, time.Now())
-	out := wire.MyPostsList{Rows: make([]wire.MyPostsRow, 0, len(got.Rows)), Until: stamp(got.Until), New: got.New}
-	for _, r := range got.Rows {
-		out.Rows = append(out.Rows, wire.MyPostsRow{
-			Key: r.Key, Site: r.Site, Collection: r.Collection, Path: r.Path, Title: r.Title, At: r.At.UTC().Format(time.RFC3339),
-			Posts: r.Posts, Replies: r.Replies, Likes: r.Likes, Boosts: r.Boosts, New: r.New,
+	pages, links := myPostsRead(q)
+	got, err := myposts.Store{Path: file}.Untold(pages, links, time.Now())
+	if err != nil {
+		return failureReply(err)
+	}
+	out := make([]wire.MyPostsUntold, 0, len(got))
+	for _, u := range got {
+		w := wire.MyPostsUntold{Row: myPostsRow(u.Row)}
+		for _, p := range u.Posts {
+			w.Posts = append(w.Posts, wire.MyPostsFresh{ID: p.Key, New: p.New})
+		}
+		out = append(out, w)
+	}
+	return &Reply{Value: encode(out)}
+}
+
+// MyPostsTell keeps that replies were told of. toldJSON is a []wire.MyPostsTold.
+func MyPostsTell(file, toldJSON string) *Reply {
+	var in []wire.MyPostsTold
+	if err := json.Unmarshal([]byte(toldJSON), &in); err != nil {
+		return failureReply(&repo.Error{Code: repo.CodeInvalid, Err: err})
+	}
+	told := make([]myposts.Told, 0, len(in))
+	for _, t := range in {
+		told = append(told, myposts.Told{
+			Account: myposts.Account{Network: t.Network, ID: t.Account}, Key: t.ID, At: unstamp(t.Published), Read: unstamp(t.Read),
+			Replies: t.Replies, Own: t.Own,
 		})
 	}
-	r := failureReply(err)
-	r.Value = encode(out)
-	return r
+	return failureReply(myposts.Store{Path: file}.Tell(told))
+}
+
+// MyPostsOwnReplies says how many of the fresh newest replies to a post are the account's own, as a number. account, server and
+// token are those of MyPostsPage, and id is what the network calls the post. Bluesky is asked without a sign-in.
+func MyPostsOwnReplies(network, account, server, token, id string, fresh int) *Reply {
+	ctx := context.Background()
+	var n int
+	var err error
+	switch network {
+	case myposts.Bluesky:
+		n, err = conversation.BlueskyOwn(ctx, readerFetcher(false).AskAppView, account, id, fresh)
+	case myposts.Fediverse:
+		n, err = (&conversation.Fediverse{Provider: fediverseProvider(server, token)}).Own(ctx, id, fresh)
+	default:
+		err = &repo.Error{Code: repo.CodeInvalid, Err: errors.New("no replies to read on " + network)}
+	}
+	if err != nil {
+		return failureReply(err)
+	}
+	return &Reply{Value: encode(n)}
 }
 
 // MyPostsSee marks replies as seen. seenJSON is a []wire.MyPostsSeen.

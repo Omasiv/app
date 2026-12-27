@@ -291,6 +291,31 @@ func TestDeployBuildsListsEveryBranchNewestFirst(t *testing.T) {
 	}
 }
 
+func TestDeployOutcomeOfAPublish(t *testing.T) {
+	useDeployHosts(t, deployHost(t))
+	for name, c := range map[string]struct {
+		project, commit, since, status, build string
+	}{
+		"live":        {"site1", "bbb", "2026-12-17T10:01:00Z", "success", "d2"},
+		"running":     {"site2", "zzz", "2026-12-18T10:00:00Z", "active", "d9"},
+		"failed":      {"site3", "aaa", "2026-12-16T07:00:00Z", "failure", "d1"},
+		"not yet":     {"site3", "new", "2026-12-20T00:00:00Z", "none", ""},
+		"no build is": {"empty", "new", "2026-12-20T00:00:00Z", "none", ""},
+	} {
+		var got wire.DeployOutcome
+		mustValue(t, DeployOutcome("netlify", deployToken, c.project, "main", c.commit, c.since), &got)
+		if got.Status != c.status || got.BuildID != c.build {
+			t.Errorf("%s = %+v", name, got)
+		}
+	}
+	if r := DeployOutcome("netlify", "wrong", "site1", "main", "bbb", "2026-12-17T10:01:00Z"); r.Code != wire.CodeAuth {
+		t.Errorf("a refused token = %q", r.Code)
+	}
+	if r := DeployOutcome("netlify", deployToken, "site1", "main", "bbb", "yesterday"); r.Code != wire.CodeInvalid {
+		t.Errorf("a broken time = %q", r.Code)
+	}
+}
+
 func TestDeployLogReadsTheTailAndSaysWhenAHostHasNone(t *testing.T) {
 	useDeployHosts(t, deployHost(t))
 	r := DeployLog("vercel", deployToken, "proj", "v1", 2)

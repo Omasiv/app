@@ -91,6 +91,7 @@ something to tell, as the app is then in the background.
   replaces it. The watches are kept in a file, so they survive a restart.
 - The result is that of the newest build of the publish branch that is of this commit, or was made after the publish. While one is
   running, there is no result.
+- A build that was cancelled counts only when no other does: a host cancels one to go on with the next.
 - A host that can't be read is asked again at the next look. After 24 hours the watch is dropped without a word.
 - Opening the site's Deploys while a watch is on ends it, if a result is shown there.
 
@@ -100,10 +101,10 @@ something to tell, as the app is then in the background.
   only by Load Older, as now.
 - The entries' links are read from what is on the device. Nothing is asked of git.
 - Replies to tell of are the count, less the higher of how many were seen and how many were told of.
-- When there are some, that post's conversation is read, and direct replies by the user's own account are left out. When only
-  those are left, nothing is told, and they count as seen. This fixes the mark in My Posts for them too, but only once a background look
-  has found them.
+- When there are some, that post's conversation is read, to see how many of that many newest direct replies are the user's own. Those are
+  not told of, and count as seen. This fixes the mark in My Posts for them too, but only once a background look has found them.
 - If the conversation can't be read, the count is told of as it is.
+- If the marks can't be saved, nothing is told, as it would be told again at each look.
 - The first look at an account tells of nothing, as in My Posts.
 - When a switch is off, its kind is not looked for. Turning Replies on starts from the counts of then.
 
@@ -127,8 +128,8 @@ something to tell, as the app is then in the background.
 
 - `core/myposts`: a mark gains how many replies were told of. `Store.Untold` gives the rows with replies to tell of, and `Store.Tell` keeps
   that they were. Both under the file's lock. An older file without the number reads as none told.
-- `core/conversation`: how many direct replies of a post are by a given account, read without a session on Bluesky.
-- `core/deploy`: one function from a host's builds, a commit and a time to `none`, `running`, `success`, `failure` or `canceled`.
+- `core/conversation`: how many of a post's newest direct replies are by a given account, read without a session on Bluesky.
+- `core/deploy`: `Outcome`, from a host's builds, a commit and a time to `none`, `active`, `success`, `failure` or `canceled`.
 
 ### Bridge and wire
 
@@ -136,9 +137,9 @@ something to tell, as the app is then in the background.
 |---|---|
 | `MyPostsUntold(file, query)` | The rows with replies to tell of, and how many. The query is that of `MyPostsList` |
 | `MyPostsTell(file, told)` | Keeps how many were told of |
-| `MyPostsOwnReplies(network, account, server, token, id)` | How many direct replies are the user's own |
-| `MyPostsLinks` | Gains a way to read only what is on the device |
-| `DeployOutcome(builds, commit, since)` | How the watched publish ended |
+| `MyPostsOwnReplies(network, account, server, token, id, fresh)` | How many of the `fresh` newest direct replies are the user's own |
+| `MyPostsLinksHere(dir, branch, prefix)` | `MyPostsLinks` from what is on the device, without the network |
+| `DeployOutcome(host, token, project, branch, commit, since)` | How the watched publish ended. It asks the host |
 
 ### Shell
 
