@@ -145,6 +145,7 @@ extension AppModel {
             sync.justSynced = true
             sync.syncedAt = Date()
             record(.sync, .sync, site: site, ok: true, message: "Synced \(site.name)")
+            await outbox.releaseLinks(site.id)
         } catch {
             if let clashes = (error as? OmasivError)?.versionsToChoose {
                 sync.clashes = clashes

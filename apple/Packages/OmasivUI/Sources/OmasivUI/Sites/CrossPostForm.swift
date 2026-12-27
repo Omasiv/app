@@ -1,3 +1,4 @@
+import Foundation
 import OmasivKit
 import OmasivSync
 
@@ -96,6 +97,12 @@ struct CrossPostForm: Equatable {
     var key = ""
     var collections: [Collection] = []
 
+    /// A server names its own accounts without itself; the accounts on this device are kept with it.
+    private static func fullAccount(_ acct: String, on instance: String) -> String {
+        guard !acct.isEmpty, !acct.contains("@"), let host = URL(string: instance)?.host() else { return acct }
+        return "\(acct)@\(host)"
+    }
+
     private static func mode(_ raw: String) -> CrossPostMode { CrossPostMode(rawValue: raw) ?? .off }
 
     init(identity: String = "", url: String = "", key: String = "", collections: [Collection] = []) {
@@ -115,7 +122,7 @@ struct CrossPostForm: Equatable {
 
     init(_ s: FediverseSettings) {
         self.init(
-            identity: s.acct, url: s.url, key: s.key,
+            identity: Self.fullAccount(s.acct, on: s.instance), url: s.url, key: s.key,
             collections: s.collections.map {
                 Collection(
                     name: $0.name, post: Self.mode($0.post), url: $0.url, template: $0.template,

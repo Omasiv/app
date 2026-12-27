@@ -27,6 +27,8 @@ struct EntriesView: View {
     @State private var isSelecting = false
     @State private var selection: Set<String> = []
     @State private var bulk: BulkKind?
+    /// The selection's cross-posts are being reviewed (ADR 0253).
+    @State private var isCrossPosting = false
     @State private var showsTerms = false
     /// The open post's path, when the page above does not keep it.
     @State private var ownOpen: String?
@@ -127,11 +129,14 @@ struct EntriesView: View {
             if now == nil { Task { await load() } }
         }
         .selectionCapsule(isShown: !selection.isEmpty) {
-            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1)
+            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1) { isCrossPosting = true }
         }
         // Only posts in sight are changed.
         .onChange(of: filters) { selection = [] }
         .onChange(of: found) { selection = [] }
+        .sheet(isPresented: $isCrossPosting) {
+            OutboxReviewSheet(model: model, site: site, refs: selectedRefs) { endSelecting() }
+        }
         .sheet(item: $bulk) { kind in
             BulkSheet(
                 kind: kind, refs: selectedRefs, fields: fields,

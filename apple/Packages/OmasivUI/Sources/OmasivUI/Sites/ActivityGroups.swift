@@ -2,7 +2,7 @@ import Foundation
 import OmasivKit
 
 /// The home screen's activity, grouped by day (ADR 0104). Newest first. A run of successful fetches or syncs of one
-/// site collapses into one row with a count. Adds, removals and failures always keep their own row (ADR 0123).
+/// site, or of its posts to one service, collapses into one row with a count. Adds, removals and failures always keep their own row (ADR 0123).
 public enum ActivityGroups {
     /// The newest events the home screen shows. The activity page shows the whole log.
     public static let shown = 50
@@ -37,9 +37,9 @@ public enum ActivityGroups {
         while index < newest.count {
             let event = newest[index]
             let day = calendar.startOfDay(for: event.at)
-            if event.ok, event.action == .fetch || event.action == .sync {
+            if event.ok, [.fetch, .sync, .crossPost].contains(event.action) {
                 var end = index + 1
-                while end < newest.count, newest[end].ok, newest[end].action == event.action,
+                while end < newest.count, newest[end].ok, newest[end].action == event.action, newest[end].dest == event.dest,
                     newest[end].siteID == event.siteID,
                     calendar.startOfDay(for: newest[end].at) == day
                 {

@@ -87,7 +87,8 @@ unticked. The button says "Queue 38 Posts". Catch Up sends the oldest first, so 
 ### In the background
 
 - **iPhone and iPad:** a tap that starts sending also starts one continued processing task for the whole Outbox. The system
-  shows its Live Activity; we give it the title, subtitle ("12 of 40") and progress. Waiting between posts counts as progress.
+  shows its Live Activity; we give it the title, subtitle ("12 of 40") and progress. Waiting between posts counts as
+  progress.
 - If the system ends the task, or the user cancels it in the Live Activity, the queue pauses and Activity shows Resume.
   We found no documented way to tell the two apart, so both do the same.
 - If the system refuses the task, posts go out while the app is open. On leaving, the post being sent is finished and the
@@ -98,7 +99,7 @@ unticked. The button says "Queue 38 Posts". Catch Up sends the oldest first, so 
 ## Rules
 
 1. **Pace.** 30 seconds between two posts to the same account, also when they come from two sites. Different accounts do
-   not wait for each other, so the posts of one publish go out at once.
+   not wait for each other, so the posts of one publish go out one right after the other.
 2. **Rate limits.** A service that says "too many requests" is paused for the time it asks, or 5 minutes when it names
    none. The others go on.
 3. **Offline.** A post that could not reach the service at all goes back to waiting.

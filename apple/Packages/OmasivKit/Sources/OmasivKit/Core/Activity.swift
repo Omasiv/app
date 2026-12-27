@@ -14,6 +14,8 @@ public enum ActivityAction: String, Codable, CaseIterable, Sendable {
     case fetch
     /// A site fetched, and its drafts sent (ADR 0220).
     case sync
+    /// An entry posted to another service (ADR 0253).
+    case crossPost
 }
 
 /// One save, publish or sync the shell made on this device, successful or not (ADR 0104).
@@ -28,10 +30,13 @@ public struct ActivityEvent: Codable, Identifiable, Equatable, Sendable {
     public var message: String
     /// What the sync did. Nil for an event logged before actions were, or with an action this version does not know.
     public var action: ActivityAction?
+    /// Where a cross-post went, as the core names it, and its address on the web.
+    public var dest: String?
+    public var address: String?
 
     public init(
         id: UUID = UUID(), at: Date = Date(), kind: ActivityKind, siteID: UUID, siteName: String, ok: Bool,
-        message: String, action: ActivityAction? = nil
+        message: String, action: ActivityAction? = nil, dest: String? = nil, address: String? = nil
     ) {
         self.id = id
         self.at = at
@@ -41,6 +46,8 @@ public struct ActivityEvent: Codable, Identifiable, Equatable, Sendable {
         self.ok = ok
         self.message = message
         self.action = action
+        self.dest = dest
+        self.address = address
     }
 
     /// An unknown action loads as none, so one event from a newer version does not lose the whole log.
@@ -54,6 +61,8 @@ public struct ActivityEvent: Codable, Identifiable, Equatable, Sendable {
         ok = try values.decode(Bool.self, forKey: .ok)
         message = try values.decode(String.self, forKey: .message)
         action = try values.decodeIfPresent(String.self, forKey: .action).flatMap(ActivityAction.init(rawValue:))
+        dest = try values.decodeIfPresent(String.self, forKey: .dest)
+        address = try values.decodeIfPresent(String.self, forKey: .address)
     }
 }
 

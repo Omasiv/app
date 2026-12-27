@@ -132,7 +132,7 @@ func (q *queue) add(path, dest, text string) string {
 // send takes what is due after an hour, so that no pace holds it, and sends it.
 func (q *queue) send() (wire.OutboxSent, wire.OutboxJob) {
 	q.t.Helper()
-	here := outbox.Here{Device: q.device}
+	here := outbox.Here{Device: q.device, Sites: []string{"s"}}
 	for d := range q.secrets {
 		here.Accounts = append(here.Accounts, outbox.Account(d, "me"))
 	}
@@ -262,7 +262,7 @@ func TestOutboxDoesNotSendAMicropubPostAgainAfterAQuit(t *testing.T) {
 	ts, posts := mpEndpoint(t)
 	q := newQueue(t, mpSite(t, ts.URL), map[string][2]string{"micropub": {ts.URL, mpToken}})
 	q.add(helloPath, "micropub", "Hello")
-	mustValue(t, OutboxNext(q.file, "mac", `["micropub|me"]`), &wire.OutboxDue{})
+	mustValue(t, OutboxNext(q.file, "mac", `["micropub|me"]`, `["s"]`), &wire.OutboxDue{})
 	if r := OutboxRecover(q.file, "mac"); r.Code != "" {
 		t.Fatal(r.Message)
 	}
@@ -357,10 +357,11 @@ func TestOutboxSaysWhyAPostDidNotGoOut(t *testing.T) {
 
 func TestOutboxPostsToBlueskyAndRecordsTheReference(t *testing.T) {
 	dir, f, meta, creds := bskySite(t)
+	f.ExpireToken() // the post refreshes it, and the shell must get the new one
 	q := newQueue(t, dir, map[string][2]string{"bluesky": {meta, creds}})
 	q.add(helloPath, "bluesky", helloText)
 	out, j := q.send()
-	if j.State != "posted" || !strings.HasPrefix(j.URL, "at://") || out.Credentials == "" || f.Records() != 1 {
+	if j.State != "posted" || !strings.HasPrefix(j.URL, "at://") || out.Credentials == "" || out.Credentials == creds || f.Records() != 1 {
 		t.Fatalf("sent = %+v", out)
 	}
 	if l := q.links(); l.Saved != 1 || len(l.Records) != 0 {
@@ -381,7 +382,7 @@ func TestOutboxReviewLeavesOutWhatIsNotToBeSent(t *testing.T) {
 		return r
 	}
 	r := review("", "fediverse")
-	if len(r.Posts) != 2 || r.Posts[0].Path != otherPath || r.Posts[1].Title != "Hello" || r.Posts[1].Text != helloText || r.Posts[1].Account != m.URL+"/sid" {
+	if len(r.Posts) != 2 || r.Posts[0].Path != otherPath || r.Posts[1].Title != "Hello" || r.Posts[1].Text != helloText || r.Posts[1].Account != "sid@"+strings.TrimPrefix(m.URL, "https://") {
 		t.Fatalf("all, oldest first = %+v", r)
 	}
 	if r := review(`[{"collection":"posts","path":"`+helloPath+`"}]`, ""); len(r.Posts) != 2 || r.Posts[0].Dest != "fediverse" || r.Posts[1].Dest != "devto" {
@@ -413,5 +414,19 @@ func draftOf(t *testing.T, dir, path string) {
 	mustValue(t, Entry(dir, "main", "omasiv", "", "", "posts", path), &e)
 	if r := SaveEntry(dir, "main", "omasiv", "", "", "posts", path, e.Base, "{}", "", "Changed.\n", true, writeName, writeEmail); r.Code != "" {
 		t.Fatalf("save: %s (%s)", r.Code, r.Message)
+	}
+}
+
+func TestOutboxPutBackWaitsAgainWithoutADoubt(t *testing.T) {
+	m := newMasto(t)
+	q, _ := mastoSite(t, m)
+	id := q.add(helloPath, "fediverse", "Hello, no link")
+	mustValue(t, OutboxNext(q.file, "mac", `["fediverse|me"]`, `["s"]`), &wire.OutboxDue{})
+	if r := OutboxPutBack(q.file, id); r.Code != "" {
+		t.Fatal(r.Message)
+	}
+	// A job in doubt with no address in its text would be unknown now.
+	if _, j := q.send(); j.State != "posted" || m.count() != 1 {
+		t.Fatalf("job = %+v, posts %d", j, m.count())
 	}
 }

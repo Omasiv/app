@@ -6,8 +6,8 @@
   CloudKit)
 - Supersedes: none. Amends ADR 0123 (the Activity page is not only history), ADR 0199 (decision 3: the sheet no longer
   waits for the posts) and ADR 0028 (decision 3: a post's link is no longer its own commit).
-- Related: 0003, 0011, 0104, 0109, 0110, 0122, 0197, 0204, 0209; [design](../superpowers/specs/2026-12-27-outbox-design.md); Pressroom ADR
-  0061 (its Outbox)
+- Related: 0003, 0011, 0104, 0109, 0110, 0122, 0197, 0204, 0209;
+  [design](../superpowers/specs/2026-12-27-outbox-design.md); Pressroom ADR 0061 (its Outbox)
 
 ## Context
 
@@ -29,9 +29,9 @@ system shows its Live Activity (the iOS 27.1 SDK, `BGTask.h` and `BGTaskRequest.
 
 ## Decision
 
-1. **One queue.** Every cross-post is a job in one queue, over all sites and all the user's devices (9). `core/outbox` keeps it in
-   `outbox.json` under the data directory, with texts, states and post addresses, and never a secret. The shell runs it:
-   it asks the core what is due, passes the secret for that one send, and waits.
+1. **One queue.** Every cross-post is a job in one queue, over all sites and all the user's devices (9). `core/outbox`
+   keeps it in `outbox.json` under the data directory, with texts, states and post addresses, and never a secret. The shell
+   runs it: it asks the core what is due, passes the secret for that one send, and waits. It sends one post at a time.
 2. **Its place is the top of Activity:** Going Out and Needs You, above the days. They hold unfinished work only; a
    finished post becomes an event in the history. The Activity tab and sidebar row have a badge for what needs the user.
    ADR 0123 refused failures pinned on top because old ones would lead the page; these leave when they are dealt with.
@@ -51,7 +51,9 @@ system shows its Live Activity (the iOS 27.1 SDK, `BGTask.h` and `BGTaskRequest.
 9. **Shared through CloudKit, with one sender.** Each job is a record in the private database, in the zone of ADR 0122. Its
    id is the same on every device. A device sends a job only after its save of the record as "sending" is accepted, which
    the server refuses when another device changed it first. A device that is gone for 10 minutes loses the job. This
-   follows the device's iCloud setting (ADR 0110); without iCloud the other measures of decision 4 remain.
+   follows the device's iCloud setting (ADR 0110); without iCloud the other measures of decision 4 remain. A device takes
+   only the jobs of sites it has a copy of and accounts it can sign in to. Its id is left out of backups, so that a device
+   set up from one does not pass for the old one. A record that nothing changed for 90 days is deleted.
 
 ## Consequences
 
@@ -80,13 +82,15 @@ system shows its Live Activity (the iOS 27.1 SDK, `BGTask.h` and `BGTaskRequest.
 
 ## Verification
 
-None yet: nothing is built. The decision holds when these pass:
+Built on 2026-12-27, with passing tests for the first three. The user's check on a device is still to be made, and the
+CloudKit records have only been tested with a stand-in in memory.
 
 - `core/outbox` tests, with time passed in: pace for each account, a rate limit, offline, each reason to leave a job out,
   a job found as sending after a restart, and two queues that share records: a claim that is lost, a device that goes away,
   and a result that arrives late.
 - Tests against `testgit`: many links in one commit with every other byte unchanged, and a moved branch that is read again
   without a second post.
-- OmasivUI tests: the sections, the badge, and the runner with a background task that is granted, refused and ended early.
-- The user's check on a device: 10 minutes with the iPhone locked, a cancel from the Live Activity, and one real post to
-  each service.
+- OmasivUI tests: the sections and their words, and the runner: two devices on one set of records, a claim that is lost,
+  iCloud out of reach, off or without an account, and a send with no answer.
+- The user's check on a device: 10 minutes with the iPhone locked, a cancel from the Live Activity, one real post to each
+  service, and two devices with one queue.

@@ -45,6 +45,7 @@ extension AppModel {
                 site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""),
                 author: author, resolve: resolve)
         }
+        await outbox.releaseLinks(site.id)
         guard let records = out.records else { return }
         if let account = signIn?.account {
             await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
@@ -63,6 +64,7 @@ extension AppModel {
             try await self.client.publishBatch(
                 site, drafts: drafts.map { ($0.name, $0.tip) }, session: signIn?.session ?? ("", ""), author: author)
         }
+        await outbox.releaseLinks(site.id)
         guard let records = out.records else { return }
         if let account = signIn?.account {
             await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)

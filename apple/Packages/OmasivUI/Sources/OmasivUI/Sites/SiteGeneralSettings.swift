@@ -194,6 +194,7 @@ struct SiteGeneralSettings: View {
         } else if unpushed == nil {
             message += "\n\nAny drafts not yet pushed to the host will be lost."
         }
+        message += OutboxText.removal(model.outbox.jobs, of: site.id)
         return message
     }
 

@@ -25,7 +25,7 @@ func newDevice(t *testing.T, name string, c cloud) *device {
 	return &device{Store: store(t), name: name, c: c, seen: map[string]int{}}
 }
 
-func (d *device) here() Here { return Here{Device: d.name, Accounts: here.Accounts} }
+func (d *device) here() Here { return Here{Device: d.name, Accounts: here.Accounts, Sites: here.Sites} }
 
 func (d *device) pull(t *testing.T, now time.Time) {
 	t.Helper()
@@ -243,4 +243,20 @@ func TestAJobFromANewerAppIsLeftAlone(t *testing.T) {
 	s := store(t)
 	ok(t, s.Merge([]string{`{"v":2,"job":{"id":"x"}}`, `{"v":1,"job":{"id":"x","site":"s"}}`}, start))
 	want(t, s, map[string]State{})
+}
+
+func TestAnOldMarkDoesNotComeBack(t *testing.T) {
+	a, b := store(t), store(t)
+	add(t, a, false, item("a", "bluesky"))
+	ok(t, a.RemoveSite("s1", start))
+	rs, err := a.Unsaved()
+	ok(t, err)
+	ok(t, b.Merge([]string{rs[0].Payload}, start.Add(KeepFor)))
+	if q, err := b.Read(); err != nil || len(q.Jobs) != 0 {
+		t.Fatalf("jobs = %+v, %v", q.Jobs, err)
+	}
+	ok(t, b.Merge([]string{rs[0].Payload}, start.Add(KeepFor-time.Second)))
+	if q, err := b.Read(); err != nil || len(q.Jobs) != 1 {
+		t.Fatalf("a newer mark is not kept: %+v, %v", q.Jobs, err)
+	}
 }

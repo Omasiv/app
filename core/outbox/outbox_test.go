@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-var here = Here{Device: "mac", Accounts: []string{"bluesky|me", "fediverse|me", "micropub|me", "devto|me"}}
+var here = Here{Device: "mac", Accounts: []string{"bluesky|me", "fediverse|me", "micropub|me", "devto|me"}, Sites: []string{"s1", "s2"}}
 
 var start = time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
 
@@ -238,7 +238,7 @@ func TestAnAccountWithNoSignInHere(t *testing.T) {
 	if _, err := s.Add([]Item{item("theirs", "devto")}, false, "phone", start); err != nil {
 		t.Fatal(err)
 	}
-	d, err := s.Next(Here{Device: "mac", Accounts: []string{"fediverse|me"}}, start)
+	d, err := s.Next(Here{Device: "mac", Accounts: []string{"fediverse|me"}, Sites: here.Sites}, start)
 	ok(t, err)
 	if d.Job != nil || d.Wait >= 0 {
 		t.Fatalf("next = %+v", d)
@@ -337,5 +337,18 @@ func TestLeftIsTheSlowestAccounts(t *testing.T) {
 	q, _ = s.Read()
 	if got := q.Left(start.Add(10 * time.Second)); got != 50*time.Second {
 		t.Fatalf("left after one = %v", got)
+	}
+}
+
+func TestNextLeavesASiteThatIsNotHere(t *testing.T) {
+	s := store(t)
+	add(t, s, false, item("a", "bluesky"))
+	away := Here{Device: "iphone", Accounts: here.Accounts}
+	if d, err := s.Next(away, start); err != nil || d.Job != nil || d.Wait >= 0 {
+		t.Fatalf("next without the site = %+v, %v", d, err)
+	}
+	send(t, s, start, "a", Result{State: Posted, Made: Made{URL: "u"}})
+	if d, err := s.Next(away, start.Add(time.Hour)); err != nil || len(d.Links) != 0 || d.Wait >= 0 {
+		t.Fatalf("links without the site = %+v, %v", d, err)
 	}
 }

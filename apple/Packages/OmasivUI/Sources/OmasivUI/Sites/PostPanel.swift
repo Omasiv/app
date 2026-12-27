@@ -157,6 +157,14 @@ final class PostPanel {
         }
     }
 
+    /// The post's place in the Outbox for one destination.
+    func job(_ dest: String) -> OutboxJob? { model?.outbox.job(site: site.id, path: path, dest: dest) }
+
+    /// Reads again where the post is, after the Outbox saved a link.
+    func readPosted() async {
+        if let client { await readCrossPosts(client: client) }
+    }
+
     private func readCrossPosts(client: SiteClient) async {
         guard let collection = draft?.entry.ref.collection ?? entry?.ref.collection else { return }
         do {

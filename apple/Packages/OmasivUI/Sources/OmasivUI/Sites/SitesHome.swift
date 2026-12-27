@@ -507,6 +507,7 @@ public struct SitesHome: View {
                                 Label("All sites", systemImage: "square.stack")
                                     .tag(Destination.sites)
                                 Label("Activity", systemImage: "clock.arrow.circlepath")
+                                    .badge(model.outbox.needsUser.count)
                                     .tag(Destination.activity)
                                 // Its lists are below while it is open; this opens the one that was open last.
                                 Button {
@@ -699,9 +700,11 @@ public struct SitesHome: View {
             .tag(AppTab.sites)
 
             NavigationStack {
-                ActivityView(model: model, onOpen: { openSiteID = $0 })
+                ActivityView(
+                    model: model, onOpen: { openSiteID = $0 }, onSignIn: { go(to: .appSettings(.accounts)) })
             }
             .tabItem { Label("Activity", systemImage: "clock.arrow.circlepath") }
+            .badge(model.outbox.needsUser.count)
             .tag(AppTab.activity)
 
             PhoneLibrary(model: model, section: $librarySection)
@@ -1115,7 +1118,9 @@ public struct SitesHome: View {
             }
         case .activity:
             NavigationStack {
-                ActivityView(model: model, onOpen: { id in selection = .site(id, .overview) })
+                ActivityView(
+                    model: model, onOpen: { id in selection = .site(id, .overview) },
+                    onSignIn: { go(to: .appSettings(.accounts)) })
             }
         case .library(let section):
             NavigationStack {

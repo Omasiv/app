@@ -260,6 +260,7 @@ struct PostSidebar: View {
                 ForEach(panel.crossPosts ?? [], id: \.dest) { p in
                     PostedCard(
                         preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) },
+                        job: panel.job(p.dest), device: panel.model?.outbox.device ?? "",
                         busy: panel.marking == p.dest, mark: { change in Task { await panel.run(change, for: p) } })
                 }
                 if let entry = panel.standardSite, entry.on {
@@ -273,6 +274,10 @@ struct PostSidebar: View {
                 }
             }
             .listRowBackground(rowFill)
+        }
+        // A job leaves the Outbox when the post has its link.
+        .onChange(of: (panel.crossPosts ?? []).filter { panel.job($0.dest) != nil }.map(\.dest)) { was, now in
+            if !Set(was).subtracting(now).isEmpty { Task { await panel.readPosted() } }
         }
     }
 
@@ -413,6 +418,9 @@ struct PostedCard: View {
     /// The entry is published with no changes waiting, so it can be posted, skipped or unlinked.
     let canPost: Bool
     let post: () -> Void
+    /// The post in the Outbox, until its link is saved (ADR 0253).
+    var job: OutboxJob?
+    var device = ""
     var busy = false
     /// Skips, allows or unlinks this destination (ADR 0204).
     var mark: (SiteClient.CrossPostChange) -> Void = { _ in }
@@ -442,14 +450,25 @@ struct PostedCard: View {
                     Text(Self.short(preview.posted)).font(.footnote).lineLimit(1).truncationMode(.middle)
                 }
                 .help(preview.posted)
+            } else if let job, job.state == "posted" {
+                Label("Posted", systemImage: "checkmark.circle.fill")
+                    .font(.footnote).foregroundStyle(Palette.accent)
+                if let url = job.address {
+                    Link(destination: url) {
+                        Text(Self.short(url.absoluteString)).font(.footnote).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+            } else if let job, job.isGoingOut {
+                Text(OutboxText.status(job, device: device)).font(.footnote).foregroundStyle(Palette.muted)
+            } else if let job, let why = OutboxText.reason(job) {
+                Label(why, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Palette.red)
+                // One that may be out is settled in Activity.
+                if job.state != "unknown" { postButton }
             } else if preview.skipped {
                 Label("Skipped", systemImage: "nosign").font(.footnote).foregroundStyle(Palette.muted)
             } else {
                 Text("Not posted").font(.footnote).foregroundStyle(Palette.muted)
-                Button("Post…", action: post)
-                    .rowActionStyle()
-                    .controlSize(.small)
-                    .disabled(!canPost)
+                postButton
             }
         }
         .padding(.vertical, 4)
@@ -459,6 +478,13 @@ struct PostedCard: View {
         } message: {
             Text(Self.unlinkMessage(preview.dest, name: name))
         }
+    }
+
+    private var postButton: some View {
+        Button("Post…", action: post)
+            .rowActionStyle()
+            .controlSize(.small)
+            .disabled(!canPost)
     }
 
     private var more: some View {

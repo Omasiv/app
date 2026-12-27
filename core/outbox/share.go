@@ -96,6 +96,9 @@ func (s Store) take(payloads []string, now time.Time, keep func(local, remote Jo
 			}
 			i := q.index(r.ID)
 			if i < 0 {
+				if r.settled() && !r.At.Add(KeepFor).After(now) {
+					continue // a mark this device has dropped
+				}
 				q.Jobs = append(q.Jobs, r)
 				changed = true
 				continue

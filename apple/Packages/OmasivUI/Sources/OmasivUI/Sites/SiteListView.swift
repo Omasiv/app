@@ -94,6 +94,7 @@ public struct SiteListView: View {
         } message: { site in
             Text(
                 "This deletes \(site.name)'s folder on this device, including any commits and drafts that were not published, and removes the site from your other devices that sync. This can't be undone."
+                    + OutboxText.removal(model.outbox.jobs, of: site.id)
             )
         }
         .toolbar {

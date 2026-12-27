@@ -111,10 +111,12 @@ type Job struct {
 // settled: nothing is left to do for it.
 func (j Job) settled() bool { return j.State == Done || j.State == Removed }
 
-// Here is the device that asks: its id, and the accounts it can sign in to, as Account names them.
+// Here is the device that asks: its id, the accounts it can sign in to, as Account names them, and the sites it has a copy
+// of. A job of another site is left to a device that has it.
 type Here struct {
 	Device   string
 	Accounts []string
+	Sites    []string
 }
 
 // Queue is the file's content. Jobs are in the order they go out.
@@ -274,7 +276,8 @@ func (s Store) Add(items []Item, first bool, device string, now time.Time) (int,
 // sign-in for is left to the others, and is signed out when this device queued it.
 func (s Store) Next(here Here, now time.Time) (Due, error) {
 	var due Due
-	accounts := set(here.Accounts)
+	accounts, sites := set(here.Accounts), set(here.Sites)
+	mine := func(j Job) bool { return accounts[j.account()] && sites[j.Site] }
 	err := s.change(func(q *Queue) bool {
 		changed := q.prune(now)
 		for i := range q.Jobs {
@@ -287,22 +290,22 @@ func (s Store) Next(here Here, now time.Time) (Due, error) {
 				j.State, j.Code, j.Reason, j.At, changed = SignedOut, "", "", now, true
 			}
 		}
-		due = Due{Wait: -1, Links: q.linksDue(here.Device, now)}
-		if at, ok := q.nextLinks(here.Device); ok && len(due.Links) == 0 {
+		due = Due{Wait: -1, Links: q.linksDue(here.Device, sites, now)}
+		if at, ok := q.nextLinks(here.Device, sites); ok && len(due.Links) == 0 {
 			due.wait(at.Sub(now))
 		}
 		busy := map[string]bool{}
 		for _, j := range q.Jobs {
 			if j.State == Sending {
 				busy[j.account()] = true
-				if j.Holder != here.Device && accounts[j.account()] {
+				if j.Holder != here.Device && mine(j) {
 					due.wait(j.At.Add(StaleAfter).Sub(now))
 				}
 			}
 		}
 		for i := range q.Jobs {
 			j := &q.Jobs[i]
-			if j.State != Waiting || busy[j.account()] || !accounts[j.account()] {
+			if j.State != Waiting || busy[j.account()] || !mine(*j) {
 				continue
 			}
 			if until := q.Until[j.account()]; until.After(now) {
@@ -580,11 +583,11 @@ func (q Queue) index(id string) int {
 
 // linksDue are the sites whose links device saves now: all with a post, once nothing is going out, and in a run those with
 // a post made LinksEvery ago. Another device's posts are left to it for a while longer.
-func (q Queue) linksDue(device string, now time.Time) []string {
+func (q Queue) linksDue(device string, sites map[string]bool, now time.Time) []string {
 	running := q.running()
 	var out []string
 	for _, j := range q.Jobs {
-		if j.State != Posted || j.LinkProblem != "" || slices.Contains(out, j.Site) {
+		if j.State != Posted || j.LinkProblem != "" || !sites[j.Site] || slices.Contains(out, j.Site) {
 			continue
 		}
 		if (!running && j.Holder == device) || !j.linkBy(device).After(now) {
@@ -595,9 +598,9 @@ func (q Queue) linksDue(device string, now time.Time) []string {
 }
 
 // nextLinks is when the oldest post's link is to be saved by device.
-func (q Queue) nextLinks(device string) (at time.Time, ok bool) {
+func (q Queue) nextLinks(device string, sites map[string]bool) (at time.Time, ok bool) {
 	for _, j := range q.Jobs {
-		if j.State != Posted || j.LinkProblem != "" {
+		if j.State != Posted || j.LinkProblem != "" || !sites[j.Site] {
 			continue
 		}
 		if t := j.linkBy(device); !ok || t.Before(at) {

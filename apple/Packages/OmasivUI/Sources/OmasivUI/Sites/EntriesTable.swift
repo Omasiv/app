@@ -29,6 +29,8 @@ struct EntriesTable: View {
     @State private var anchor: String?
     @State private var open: OpenPost?
     @State private var bulk: BulkKind?
+    /// The selection's cross-posts are being reviewed (ADR 0253).
+    @State private var isCrossPosting = false
     @State private var showsTerms = false
     @Environment(\.postSidebar) private var postSidebar
     @Environment(MenuBoard.self) private var menus: MenuBoard?
@@ -115,6 +117,9 @@ struct EntriesTable: View {
             if now == nil { Task { await load() } }
         }
         .onChange(of: filters) { selection = [] }
+        .sheet(isPresented: $isCrossPosting) {
+            OutboxReviewSheet(model: model, site: site, refs: selectedRefs) { selection = [] }
+        }
         .sheet(item: $bulk) { kind in
             BulkSheet(
                 kind: kind, refs: selectedRefs, fields: fields,
@@ -365,7 +370,7 @@ struct EntriesTable: View {
             if selection.count < shown.count {
                 Button("Select All") { selection = Set(shown.map(\.id)) }
             }
-            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1)
+            BulkButtons(bulk: $bulk, fields: fields, canMove: collections.count > 1) { isCrossPosting = true }
             Button {
                 selection = []
             } label: {

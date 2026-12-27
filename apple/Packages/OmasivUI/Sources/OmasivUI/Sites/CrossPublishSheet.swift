@@ -25,13 +25,13 @@ extension CrossPublishRequest {
         if isDeletion { return "“\(title)” is taken off the site when the host builds it." }
         if !publishes { return "Posts “\(title)” as it is on the site." }
         let goes = "“\(title)” goes on the site when the host builds it."
-        return previews.isEmpty ? goes : goes + " Then the posts switched on below are sent."
+        return previews.isEmpty ? goes : goes + " Then the posts switched on below go out from the Outbox, in Activity."
     }
 }
 
 /// Publish: what to fix first, what changes and the draft's files (ADR 0225), then a row per destination the entry's
-/// collection posts to. The entry publishes first, then the chosen posts are sent one after another, and each row shows
-/// how it went (ADR 0199).
+/// collection posts to (ADR 0199). The entry publishes first, then the chosen posts go in the Outbox and the sheet closes
+/// (ADR 0253).
 struct CrossPublishSheet: View {
     let model: AppModel
     let site: Site
@@ -42,7 +42,7 @@ struct CrossPublishSheet: View {
     /// Goes to the field that breaks a rule, once the sheet has closed.
     var onFix: ((PublishReview.Fix) -> Void)?
 
-    private enum Phase { case loading, ready, publishing, sending, done }
+    private enum Phase { case loading, ready, publishing }
 
     @State private var plan = CrossPublishPlan(previews: [], hasAccount: { _ in false })
     @State private var statuses: [CrossPostDestination: CrossPostStatus] = [:]
@@ -77,22 +77,20 @@ struct CrossPublishSheet: View {
         #endif
         .formSheet(
             title: request.isDeletion ? "Publish deletion" : request.publishes ? "Publish" : "Post",
-            state: FormSheetState(hasInput: phase != .loading, isSaving: phase == .publishing || phase == .sending),
-            closeTitle: phase == .done ? "Close" : "Cancel",
+            state: FormSheetState(hasInput: phase != .loading, isSaving: phase == .publishing),
+            closeTitle: published ? "Close" : "Cancel",
             onClose: { onClose(published) },
             action: FormSheetAction(
-                title: phase == .done ? "Done" : request.publishes ? "Publish" : "Post",
-                isEnabled: phase == .done || (phase == .ready && plan.canPublish && review?.fixes.isEmpty != false),
-                isRunning: phase == .publishing || phase == .sending
-            ) {
-                if phase == .done { onClose(true) } else { Task { await run() } }
-            }
+                title: request.publishes && !published ? "Publish" : "Post",
+                isEnabled: phase == .ready && plan.canPublish && review?.fixes.isEmpty != false,
+                isRunning: phase == .publishing
+            ) { Task { await run() } }
         )
         .task { await load() }
         .sheet(item: $choosing) { versions in
             DraftVersionsSheet(model: model, site: site, draft: versions.draft, found: versions.found) { outcome in
                 // With the draft discarded there is nothing new to post.
-                if outcome == .published { Task { await send() } } else { onClose(true) }
+                if outcome == .published { Task { await queue() } } else { onClose(true) }
             }
         }
     }
@@ -153,6 +151,8 @@ struct CrossPublishSheet: View {
     private func notes(_ r: CrossPublishRow) -> some View {
         if r.alreadyPosted {
             note("Already posted", r.preview.posted, Palette.muted)
+        } else if r.isQueued {
+            note("In the Outbox", "Activity shows how it went.", Palette.muted)
         } else if !r.hasAccount {
             note("No account on this device", "Sign in under Settings to post here.", .orange)
         }
@@ -161,22 +161,6 @@ struct CrossPublishSheet: View {
         }
         if r.on {
             ForEach(r.preview.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
-        }
-        switch r.outcome {
-        case .waiting: EmptyView()
-        case .posting:
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                Text("Posting…").foregroundStyle(Palette.muted)
-            }
-        case .posted(let url):
-            if let link = URL(string: url), !url.isEmpty {
-                Link(destination: link) { Label("Posted", systemImage: "checkmark.circle.fill") }
-            } else {
-                Label("Posted", systemImage: "checkmark.circle.fill")
-            }
-        case .failed(let why):
-            Label(why, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Palette.red)
         }
     }
 
@@ -213,7 +197,12 @@ struct CrossPublishSheet: View {
                 problem = AppModel.describe(error)
             }
         }
-        plan = CrossPublishPlan(previews: request.previews) { d in account(d) != nil }
+        plan = CrossPublishPlan(previews: request.previews) { d in
+            account(d) != nil
+        } isQueued: { d in
+            guard let job = model.outbox.job(site: site.id, path: request.path, dest: d.rawValue) else { return false }
+            return job.isGoingOut || job.state == "posted" || job.state == "unknown"
+        }
         if !request.publishes {
             for i in plan.rows.indices { plan.rows[i].on = plan.rows[i].canTurnOn }
         }
@@ -238,7 +227,7 @@ struct CrossPublishSheet: View {
 
     private func run() async {
         problem = nil
-        if let draft = request.draft?.at(review?.tip) {
+        if !published, let draft = request.draft?.at(review?.tip) {
             phase = .publishing
             do {
                 try await model.publishPost(site, draft: draft.name, expectTip: draft.tip, author: author)
@@ -258,71 +247,24 @@ struct CrossPublishSheet: View {
                 return
             }
         }
-        await send()
+        await queue()
     }
 
-    /// Sends the chosen posts, once the entry is published.
-    private func send() async {
+    /// Puts the chosen posts in the Outbox, once the entry is published. If that fails the sheet stays, to try again.
+    private func queue() async {
         published = true
-        guard !plan.chosen.isEmpty else {
-            onClose(true)
-            return
+        let items = plan.chosen.map { row in
+            OutboxItem(
+                site: site.id.uuidString, collection: request.collection, path: request.path, title: request.title,
+                dest: row.id, account: statuses[row.destination]?.settings.identity ?? "", text: row.text,
+                anyway: row.preview.skipped)
         }
-        phase = .sending
-        for i in plan.rows.indices where plan.rows[i].on {
-            plan.rows[i].outcome = .posting
-            plan.rows[i].outcome = await post(plan.rows[i])
-        }
-        phase = .done
-    }
-
-    /// Sends one destination's post for the published entry.
-    private func post(_ row: CrossPublishRow) async -> CrossPublishRow.Outcome {
-        guard let account = account(row.destination), let secret = await model.serviceSecret(account),
-            let status = statuses[row.destination]
-        else {
-            return .failed("This device has no sign-in for that account. Sign in again under Settings.")
-        }
-        let client = model.client
-        let (c, p) = (request.collection, request.path)
         do {
-            switch row.destination {
-            case .bluesky:
-                let card = status.settings.collections.first { $0.name == c }?.linkCard ?? true
-                let o = try await client.postBluesky(
-                    site, session: (secret.username, secret.token), collection: c, path: p, text: row.text,
-                    linkCard: card, images: !card, author: author)
-                if let v = o.value {
-                    await model.keepBlueskySession(account, metadata: v.metadata, credentials: v.credentials)
-                }
-                return Self.outcome(o.error, made: o.value.map { CrossPostDestination.webAddress(ofBlueskyPost: $0.uri) })
-            case .fediverse:
-                let o = try await client.postFediverse(
-                    site, instance: account.address, accountToken: secret.token, collection: c, path: p,
-                    text: row.text, visibility: "", author: author)
-                return Self.outcome(o.error, made: o.value?.url)
-            case .micropub:
-                let o = try await client.postMicropub(
-                    site, endpoint: account.address.isEmpty ? account.identity : account.address,
-                    endpointToken: secret.token, collection: c, path: p, text: row.text, remembered: "",
-                    author: author)
-                return Self.outcome(o.error, made: o.value?.url)
-            case .devto:
-                let o = try await client.postDevto(
-                    site, key: secret.token, collection: c, path: p, remembered: "", rememberedID: 0, author: author)
-                return Self.outcome(o.error, made: o.value?.url)
-            }
+            if !items.isEmpty { try await model.outbox.add(items, first: true) }
+            onClose(true)
         } catch {
-            return .failed(AppModel.describe(error))
+            problem = "The posts could not be put in the Outbox: \(AppModel.describe(error))"
+            phase = .ready
         }
-    }
-
-    /// A post's result: posted, or why not. A post made whose link to the entry did not save says so.
-    nonisolated static func outcome(_ error: OmasivError?, made url: String?) -> CrossPublishRow.Outcome {
-        guard let error else { return .posted(url ?? "") }
-        if let url, !url.isEmpty {
-            return .failed("Posted at \(url), but the entry was not linked to it: \(AppModel.describe(error))")
-        }
-        return .failed(AppModel.describe(error))
     }
 }

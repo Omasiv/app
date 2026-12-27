@@ -10,15 +10,20 @@ public struct ActivityView: View {
     let site: Site?
     /// Opens a site from its row. Nil when the rows lead nowhere, as on a site's own page.
     let onOpen: ((UUID) -> Void)?
+    /// Opens the accounts, for a cross-post whose account is signed out. Nil where the page can't lead there.
+    let onSignIn: (() -> Void)?
 
+    /// All that is going out is listed, not only the first few.
+    @State private var showsAll = false
     /// The site the page is filtered to. Nil shows all sites.
     @State private var filter: UUID?
     @Environment(\.layoutTarget) private var layoutTarget
 
-    public init(model: AppModel, site: Site? = nil, onOpen: ((UUID) -> Void)? = nil) {
+    public init(model: AppModel, site: Site? = nil, onOpen: ((UUID) -> Void)? = nil, onSignIn: (() -> Void)? = nil) {
         self.model = model
         self.site = site
         self.onOpen = onOpen
+        self.onSignIn = onSignIn
     }
 
     public var body: some View {
@@ -27,7 +32,7 @@ public struct ActivityView: View {
             .background(Palette.page.ignoresSafeArea())
             .navigationTitle("Activity")
             .toolbar {
-                if site == nil, !model.activity.isEmpty {
+                if site == nil, !model.activity.isEmpty || !model.outbox.jobs.isEmpty {
                     ToolbarItem(placement: .primaryAction) { filterMenu }
                 }
             }
@@ -49,12 +54,24 @@ public struct ActivityView: View {
         // From the whole log: a filtered list could not tell that a newer event exists.
         let listed = Set(model.sites.map(\.id))
         let retryable = ActivityGroups.retryable(model.activity, listed: listed)
-        if days.isEmpty {
+        let parts = outboxParts
+        if days.isEmpty, parts.isEmpty, model.outbox.problem == nil {
             empty
         } else if isCards {
-            ScrollView { cards(days, listed: listed, retryable: retryable) }
+            ScrollView { cards(parts, days, listed: listed, retryable: retryable) }
         } else {
             List {
+                if let problem = model.outbox.problem {
+                    StatusNote(text: problem, isProblem: true).listRowBackground(Color.clear)
+                }
+                ForEach(parts) { part in
+                    Section {
+                        ForEach(part.jobs) { outboxRow($0).listRowBackground(Color.clear) }
+                        if part.hidden > 0 { showAll(part).listRowBackground(Color.clear) }
+                    } header: {
+                        heading(part)
+                    }
+                }
                 ForEach(days) { day in
                     Section {
                         ForEach(day.rows) { row in
@@ -77,33 +94,92 @@ public struct ActivityView: View {
     }
 
     /// A card per day, in the site list's column so the two pages' edges line up (ADR 0116, 0118).
-    private func cards(_ days: [ActivityGroups.Day], listed: Set<UUID>, retryable: Set<UUID>) -> some View {
+    private func cards(
+        _ parts: [OutboxPart], _ days: [ActivityGroups.Day], listed: Set<UUID>, retryable: Set<UUID>
+    ) -> some View {
         LazyVStack(alignment: .leading, spacing: 20) {
-            ForEach(days) { day in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(day.title)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.muted)
-                        .padding(.horizontal, 18)
-                        .accessibilityAddTraits(.isHeader)
-                    LazyVStack(spacing: 0) {
-                        ForEach(day.rows) { row in
-                            if row.id != day.rows.first?.id {
-                                Divider().overlay(Palette.line)
-                            }
-                            activityRow(row, listed: listed, retryable: retryable)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 4)
-                        }
+            if let problem = model.outbox.problem { StatusNote(text: problem, isProblem: true) }
+            ForEach(parts) { part in
+                card(part.jobs) { outboxRow($0) } heading: { heading(part) } footer: {
+                    if part.hidden > 0 {
+                        Divider().overlay(Palette.line)
+                        showAll(part).padding(.horizontal, 18).padding(.vertical, 4)
                     }
-                    .padding(.vertical, 6)
-                    .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
+            ForEach(days) { day in
+                card(day.rows) {
+                    activityRow($0, listed: listed, retryable: retryable)
+                } heading: {
+                    Text(day.title)
+                } footer: {
+                    EmptyView()
                 }
             }
         }
         .padding(SitePageMetrics.margin(for: layoutTarget))
         .frame(maxWidth: 900, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: SitePageMetrics.alignment(for: layoutTarget))
+    }
+
+    /// Rows in a card, with a heading over it.
+    private func card<Row: Identifiable>(
+        _ rows: [Row], @ViewBuilder row: @escaping (Row) -> some View, @ViewBuilder heading: () -> some View,
+        @ViewBuilder footer: () -> some View
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading()
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 18)
+                .accessibilityAddTraits(.isHeader)
+            LazyVStack(spacing: 0) {
+                ForEach(rows) { item in
+                    if item.id != rows.first?.id {
+                        Divider().overlay(Palette.line)
+                    }
+                    row(item)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 4)
+                }
+                footer()
+            }
+            .padding(.vertical, 6)
+            .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    // MARK: The Outbox (ADR 0253)
+
+    /// What is going out, then what needs the user. One with nothing in it is not there.
+    private var outboxParts: [OutboxPart] {
+        OutboxPart.make(model.outbox.jobs, site: site?.id ?? filter, showsAll: showsAll)
+    }
+
+    private func outboxRow(_ job: OutboxJob) -> some View {
+        OutboxRow(
+            job: job, siteName: model.sites.first { $0.id.uuidString == job.site }?.name ?? "", outbox: model.outbox,
+            onSignIn: onSignIn)
+    }
+
+    @ViewBuilder
+    private func heading(_ part: OutboxPart) -> some View {
+        let outbox = model.outbox
+        switch part.kind {
+        case .needsUser: OutboxHeading(title: "Needs You")
+        case .goingOut:
+            // Stop and Resume are for the whole queue, so the heading counts it all, also under a filter.
+            OutboxHeading(
+                title: "Going Out",
+                detail: OutboxText.summary(outbox.goingOut, seconds: outbox.seconds, waitsForICloud: outbox.waitsForICloud),
+                button: outbox.goingOut.contains { $0.state == "paused" }
+                    ? ("Resume", { Task { await outbox.resume() } }) : ("Stop", { Task { await outbox.stop() } }))
+        }
+    }
+
+    private func showAll(_ part: OutboxPart) -> some View {
+        Button("Show All \(part.jobs.count + part.hidden)") { showsAll = true }
+            .rowActionStyle()
     }
 
     private func activityRow(_ row: ActivityGroups.Row, listed: Set<UUID>, retryable: Set<UUID>) -> some View {

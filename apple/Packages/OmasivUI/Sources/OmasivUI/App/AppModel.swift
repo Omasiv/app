@@ -162,6 +162,8 @@ public final class AppModel {
     let mapKeeper: any MapKeeper
     /// The Reader's feeds and posts (ADR 0148).
     let reader: ReaderModel
+    /// Sends the cross-posts (ADR 0253).
+    let outbox: OutboxRunner
     /// Plays the episodes of podcasts (ADR 0154).
     let player: EpisodePlayer
     /// The sites' icons on this device (ADR 0193).
@@ -188,6 +190,7 @@ public final class AppModel {
     ///   - notes: who keeps its notes, in the same way.
     ///   - maps: who keeps its maps, in the same way.
     ///   - reader: who keeps the Reader's feeds and posts, in the same way.
+    ///   - crossPosts: the records of the Outbox the user's devices share. Nil keeps the Outbox on this device.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - isOnline: whether a page can be read now.
     public init(
@@ -199,6 +202,7 @@ public final class AppModel {
         notes: (any NoteKeeper)? = nil,
         maps: (any MapKeeper)? = nil,
         reader: (any ReaderKeeper)? = nil,
+        crossPosts: (any CrossPostRecords)? = nil,
         shareInbox: ShareInbox? = nil, isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
@@ -217,6 +221,14 @@ public final class AppModel {
         self.savedKeeper = saved ?? client
         self.noteKeeper = notes ?? client
         self.mapKeeper = maps ?? client
+        #if os(iOS)
+            let background: (any OutboxBackground)? = OutboxTask.shared
+        #else
+            let background: (any OutboxBackground)? = nil
+        #endif
+        self.outbox = OutboxRunner(
+            keeper: client, records: crossPosts, background: background,
+            device: { OutboxDevice.id(in: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)) })
         let readerModel = ReaderModel(keeper: reader ?? client)
         self.reader = readerModel
         let keeper = readerModel.keeper
@@ -232,6 +244,7 @@ public final class AppModel {
         self.deviceStore = DeviceStateStore(backing: cloud, namespace: namespace)
         self.namespace = namespace
         self.legacyKeyValues = legacyKeyValues
+        outbox.host = self
         readerModel.readFollowing = { [weak self] feed in try await self?.refreshFollowing(feed) ?? true }
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() {
@@ -352,6 +365,7 @@ public final class AppModel {
             problem = Self.describe(error)
         }
         loaded = true
+        await outbox.start()
     }
 
     /// Merges with iCloud and publishes, so a change made on another device shows here. The app calls it when it comes
@@ -363,6 +377,7 @@ public final class AppModel {
         guard !stateUnreadable else { return await load() }
         isSyncing = true
         defer { isSyncing = false }
+        outbox.wake()
         do {
             try await syncNow()
             try await migrateSiteIDs()
@@ -781,6 +796,7 @@ public final class AppModel {
         removed.updatedAt = Date()
         state.upsert(removed)
         for pin in unpinned(state.activePins.filter { $0.pin.siteID == site.id }) { state.upsert(pin) }
+        await outbox.removeSite(site.id)
         record(.sync, .remove, site: site, ok: true, message: "Removed \(site.name) from this device")
         do {
             try await syncNow()
@@ -800,6 +816,7 @@ public final class AppModel {
             throw error
         }
         record(.sync, .fetch, site: site, ok: true, message: "Fetched \(site.name)")
+        await outbox.releaseLinks(site.id)
     }
 
     private var activityLog: ActivityLog {
@@ -811,9 +828,12 @@ public final class AppModel {
     }
 
     /// Adds a save, publish or sync to the device's log. A log that cannot be written is kept in memory for this run.
-    func record(_ kind: ActivityKind, _ action: ActivityAction, site: Site, ok: Bool, message: String) {
+    func record(_ kind: ActivityKind, _ action: ActivityAction, site: Site, ok: Bool, message: String, dest: String? = nil,
+        address: String? = nil
+    ) {
         let event = ActivityEvent(
-            kind: kind, siteID: site.id, siteName: site.name, ok: ok, message: message, action: action)
+            kind: kind, siteID: site.id, siteName: site.name, ok: ok, message: message, action: action,
+            dest: dest, address: address)
         if let kept = try? activityLog.append(event) {
             loggedActivity = kept
         } else {

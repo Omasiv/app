@@ -13,11 +13,13 @@ struct BulkButtons: View {
     let fields: [FieldDefinition]
     /// There is another collection to move to.
     let canMove: Bool
+    let crossPost: () -> Void
 
     var body: some View {
         button("Tag…", "tag", .tag).disabled(!fields.contains { $0.type == "list" })
         button("Set Field…", "slider.horizontal.3", .set).disabled(BulkSheet.settable(fields).isEmpty)
         button("Move…", "folder", .move).disabled(!canMove)
+        Button(action: crossPost) { Label("Cross-Post…", systemImage: "paperplane") }
         button("Delete…", "trash", .delete)
     }
 

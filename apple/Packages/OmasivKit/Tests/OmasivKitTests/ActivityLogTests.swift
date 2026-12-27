@@ -43,7 +43,16 @@ struct ActivityLogTests {
             try log.append(
                 ActivityEvent(kind: .sync, siteID: UUID(), siteName: "blog", ok: true, message: "", action: action))
         }
-        #expect(try log.load().map(\.action) == [.add, .remove, .fetch, .sync])
+        #expect(try log.load().map(\.action) == [.add, .remove, .fetch, .sync, .crossPost])
+    }
+
+    @Test func aCrossPostKeepsWhereItWent() throws {
+        let log = ActivityLog(file: tempFile())
+        let event = ActivityEvent(
+            kind: .publish, siteID: UUID(), siteName: "blog", ok: true, message: "Hi", action: .crossPost, dest: "devto",
+            address: "https://dev.to/a/hi")
+        try log.append(event)
+        #expect(try log.load() == [event])
     }
 
     /// Writes one event per action string, as another version of the app would. Nil leaves the key out.

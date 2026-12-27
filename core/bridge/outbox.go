@@ -56,10 +56,13 @@ func OutboxAdd(file, itemsJSON string, first bool, device string) *Reply {
 }
 
 // OutboxNext is what is due, as wire.OutboxDue. accountsJSON is an array of the accounts this device can sign in to, each
-// as "dest|account". The job it returns is marked as sending.
-func OutboxNext(file, device, accountsJSON string) *Reply {
+// as "dest|account", and sitesJSON one of the sites it has a copy of. The job it returns is marked as sending.
+func OutboxNext(file, device, accountsJSON, sitesJSON string) *Reply {
 	here := outbox.Here{Device: device}
 	if err := json.Unmarshal([]byte(accountsJSON), &here.Accounts); err != nil {
+		return failureReply(repo.ErrInvalid)
+	}
+	if err := json.Unmarshal([]byte(sitesJSON), &here.Sites); err != nil {
 		return failureReply(repo.ErrInvalid)
 	}
 	due, err := outbox.Store{Path: file}.Next(here, time.Now())
@@ -102,6 +105,11 @@ func OutboxSend(file, id, dir, branch, prefix, username, token, address, secret 
 		}
 	}
 	return &Reply{Value: encode(out)}
+}
+
+// OutboxPutBack lets a job OutboxNext returned wait again. It was not sent: the shared records could not be reached.
+func OutboxPutBack(file, id string) *Reply {
+	return failureReply(outbox.Store{Path: file}.Finish(id, outbox.Result{State: outbox.Waiting}, time.Now()))
 }
 
 func sendingJob(store outbox.Store, id string) (outbox.Job, error) {
@@ -671,7 +679,7 @@ func destinations(sc schema.Schema, collection string) []destination {
 		out = append(out, destination{"bluesky", s.Key, s.DID})
 	}
 	if s := sc.Fediverse; s != nil && on(s.Collections[collection].Post) {
-		out = append(out, destination{"fediverse", s.Key, s.Instance + "/" + s.Acct})
+		out = append(out, destination{"fediverse", s.Key, fullAcct(s.Acct, s.Instance)})
 	}
 	if s := sc.Micropub; s != nil && on(s.Collections[collection].Post) {
 		out = append(out, destination{"micropub", s.Key, s.Endpoint})

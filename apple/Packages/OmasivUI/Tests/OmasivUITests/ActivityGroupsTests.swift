@@ -44,6 +44,17 @@ struct ActivityGroupsTests {
         #expect(count == 3)
     }
 
+    @Test func aRunOfPostsToOneServiceCollapses() {
+        func post(_ minutes: Double, _ dest: String) -> ActivityEvent {
+            ActivityEvent(
+                at: noon.addingTimeInterval(minutes * 60), kind: .publish, siteID: siteA, siteName: "blog", ok: true,
+                message: "Hi", action: .crossPost, dest: dest, address: "https://example.com/1")
+        }
+        let rows = ActivityGroups.make(
+            [post(0, "bluesky"), post(1, "bluesky"), post(2, "devto")], calendar: calendar, now: noon)[0].rows
+        #expect(rows.map { ActivityRowText($0).title } == ["Posted “Hi” to dev.to", "Posted 2 posts to Bluesky"])
+    }
+
     @Test func aFailureIsNeverCollapsed() {
         let days = ActivityGroups.make(
             [event(0), event(1, ok: false, message: "network down"), event(2)],

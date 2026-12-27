@@ -1,34 +1,30 @@
 import Foundation
 import OmasivKit
 
-/// One destination in the publish sheet: what it would send, whether it is sent this time, and how it went (ADR 0199).
+/// One destination in the publish sheet: what it would send, and whether it is sent this time (ADR 0199).
 struct CrossPublishRow: Identifiable, Equatable {
-    enum Outcome: Equatable {
-        case waiting, posting
-        case posted(String)
-        case failed(String)
-    }
-
     let preview: CrossPostPreview
     let destination: CrossPostDestination
     /// This device has the account the settings name, signed in.
     let hasAccount: Bool
+    /// The Outbox has this post: it waits, is being sent, or was sent and may be out (ADR 0253).
+    let isQueued: Bool
     var on: Bool
     /// Text written for this entry; nil uses the collection's.
     var edited: String?
     var count: Int
     var limit: Int
-    var outcome = Outcome.waiting
 
     var id: String { preview.dest }
 
-    /// "Automatically" rows start on; "Ask on each publish" rows start off. A row already posted, or with no account
-    /// here, starts off and cannot be turned on.
-    init?(preview: CrossPostPreview, hasAccount: Bool) {
+    /// "Automatically" rows start on; "Ask on each publish" rows start off. A row already posted, in the Outbox, or with
+    /// no account here, starts off and cannot be turned on.
+    init?(preview: CrossPostPreview, hasAccount: Bool, isQueued: Bool = false) {
         guard let d = CrossPostDestination(rawValue: preview.dest) else { return nil }
         self.preview = preview
         destination = d
         self.hasAccount = hasAccount
+        self.isQueued = isQueued
         count = Int(preview.count)
         limit = Int(preview.limit)
         on = false
@@ -38,7 +34,7 @@ struct CrossPublishRow: Identifiable, Equatable {
 
     var isAuto: Bool { preview.mode == CrossPostMode.auto.rawValue }
     var alreadyPosted: Bool { !preview.posted.isEmpty }
-    var canTurnOn: Bool { !alreadyPosted && hasAccount }
+    var canTurnOn: Bool { !alreadyPosted && !isQueued && hasAccount }
     var text: String { edited ?? preview.text }
     var overBy: Int { limit > 0 && count > limit ? count - limit : 0 }
 
@@ -57,9 +53,14 @@ struct CrossPublishRow: Identifiable, Equatable {
 struct CrossPublishPlan: Equatable {
     var rows: [CrossPublishRow]
 
-    init(previews: [CrossPostPreview], hasAccount: (CrossPostDestination) -> Bool) {
+    init(
+        previews: [CrossPostPreview], hasAccount: (CrossPostDestination) -> Bool,
+        isQueued: (CrossPostDestination) -> Bool = { _ in false }
+    ) {
         rows = previews.compactMap { p in
-            CrossPostDestination(rawValue: p.dest).flatMap { CrossPublishRow(preview: p, hasAccount: hasAccount($0)) }
+            CrossPostDestination(rawValue: p.dest).flatMap {
+                CrossPublishRow(preview: p, hasAccount: hasAccount($0), isQueued: isQueued($0))
+            }
         }
     }
 

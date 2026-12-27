@@ -230,17 +230,9 @@ struct ChangesToPublishSheet: View {
     private func row(_ d: Draft) -> some View {
         let isChosen = !skipped.contains(d.name)
         return HStack(spacing: 12) {
-            Button {
+            TickButton(isOn: isChosen, label: "Publish \(Self.title(d.name))") {
                 if isChosen { skipped.insert(d.name) } else { skipped.remove(d.name) }
-            } label: {
-                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isChosen ? Palette.accent : Palette.muted)
-                    .frame(minWidth: 28, minHeight: 44)
-                    .contentShape(Rectangle())
             }
-            .accessibilityLabel("Publish \(Self.title(d.name))")
-            .accessibilityAddTraits(isChosen ? .isSelected : [])
             Button {
                 problem = nil
                 blocked = nil

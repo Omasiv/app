@@ -68,14 +68,11 @@ struct CrossPublishTests {
         #expect(CrossPostDestination.webAddress(ofBlueskyPost: "nope") == "nope")
     }
 
-    @Test func aPostMadeButNotLinkedSaysSo() {
-        #expect(CrossPublishSheet.outcome(nil, made: "https://m.example/1") == .posted("https://m.example/1"))
-        let err = OmasivError(code: "notLinked", message: "the link was not saved")
-        guard case .failed(let why) = CrossPublishSheet.outcome(err, made: "https://m.example/1") else {
-            Issue.record("expected a failure")
-            return
-        }
-        #expect(why.hasPrefix("Posted at https://m.example/1"))
+    @Test func aPostInTheOutboxIsNotOfferedAgain() {
+        let plan = CrossPublishPlan(
+            previews: [preview("bluesky"), preview("micropub")], hasAccount: { _ in true }, isQueued: { $0 == .bluesky })
+        #expect(plan.chosen.map(\.id) == ["micropub"])
+        #expect(!plan.rows[0].canTurnOn)
     }
 }
 

@@ -123,12 +123,18 @@ private struct CrossPostSheet: View {
     @State private var busy = false
     @State private var problem: String?
     @State private var confirmingOff = false
+    @State private var isCatchingUp = false
 
     private var accounts: [SyncedServiceAccount] {
         model.services.filter { $0.service == destination.service.rawValue && !$0.removed }
     }
     private var account: SyncedServiceAccount? { accounts.first { $0.id == accountID } }
     private var author: (name: String, email: String) { SitePostView.author(of: site, in: model) }
+    /// The saved settings are what is sent, from the account they name.
+    private var canCatchUp: Bool {
+        form == status.form && status.problem.isEmpty
+            && accounts.contains { CrossPostForm.names($0, status.settings.identity, for: destination) }
+    }
 
     var body: some View {
         Form {
@@ -176,6 +182,14 @@ private struct CrossPostSheet: View {
 
                 if status.on {
                     Section {
+                        Button("Catch Up…") { isCatchingUp = true }
+                            .rowActionStyle()
+                            .disabled(!canCatchUp)
+                    } footer: {
+                        Text("Posts the published entries that are not on \(destination.title) yet, oldest first. You see them all before anything is sent.")
+                    }
+                    .listRowBackground(Palette.sunk)
+                    Section {
                         Button("Turn Off \(destination.title)…", role: .destructive) { confirmingOff = true }
                             .rowActionStyle()
                     } footer: {
@@ -199,6 +213,7 @@ private struct CrossPostSheet: View {
                 Task { await save() }
             }
         )
+        .sheet(isPresented: $isCatchingUp) { OutboxReviewSheet(model: model, site: site, dest: destination) }
         .alert("Turn off \(destination.title)?", isPresented: $confirmingOff) {
             Button("Turn Off", role: .destructive) { Task { await turnOff() } }
             Button("Cancel", role: .cancel) {}
