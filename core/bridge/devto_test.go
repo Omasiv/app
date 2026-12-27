@@ -129,35 +129,6 @@ func TestDevtoSettingsTurnOnAndReadBack(t *testing.T) {
 	}
 }
 
-func TestDevtoPostCreatesTheArticleAndLinksTheEntry(t *testing.T) {
-	_, articles := devtoServer(t)
-	dir := devtoSite(t)
-	var p wire.DevtoPosted
-	mustValue(t, DevtoPost(dir, "main", "omasiv", "", "", devtoKey, "posts", helloPath, "", 0, writeName, writeEmail), &p)
-	if p.URL == "" || p.ID == 0 || articles.Load() != 1 {
-		t.Fatalf("posted = %+v, articles = %d", p, articles.Load())
-	}
-}
-
-func TestDevtoPostRememberedOnlyLinks(t *testing.T) {
-	_, articles := devtoServer(t)
-	dir := devtoSite(t)
-	var p wire.DevtoPosted
-	mustValue(t, DevtoPost(dir, "main", "omasiv", "", "", devtoKey, "posts", helloPath, "https://dev.to/sid/hello-9", 9, writeName, writeEmail), &p)
-	if p.URL != "https://dev.to/sid/hello-9" || p.ID != 9 || articles.Load() != 0 {
-		t.Fatalf("posted = %+v, articles = %d; a remembered article must not be made again", p, articles.Load())
-	}
-}
-
-func TestDevtoPostWithARefusedKeyMakesNothing(t *testing.T) {
-	_, articles := devtoServer(t)
-	dir := devtoSite(t)
-	r := DevtoPost(dir, "main", "omasiv", "", "", "not-the-key", "posts", helloPath, "", 0, writeName, writeEmail)
-	if r.Code != "signedOut" || articles.Load() != 0 {
-		t.Fatalf("code = %q (%s), articles = %d; a refused key must post nothing", r.Code, r.Message, articles.Load())
-	}
-}
-
 func TestDevtoPreviewShowsTheArticle(t *testing.T) {
 	devtoServer(t)
 	dir := devtoSite(t)

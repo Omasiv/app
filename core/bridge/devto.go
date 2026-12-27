@@ -126,19 +126,3 @@ func DevtoPreview(dir, branch, prefix, username, token, collection, path string)
 		Cover: p.Cover, Publish: p.Publish, Warnings: append([]string{}, p.Warnings...),
 	})}
 }
-
-// DevtoPost creates the article on dev.to and links the entry to it. key is the shell's dev.to API key. remembered and
-// rememberedID are the URL and ID of an article an earlier attempt made whose link did not save: then only the link is
-// written and no second article is made. Value is a wire.DevtoPosted, set even when Code is not empty.
-func DevtoPost(dir, branch, prefix, username, token, key, collection, path, remembered string, rememberedID int64, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
-	if err != nil {
-		return failureReply(err)
-	}
-	t := devto.Target{Site: st.s, Client: devto.NewClient(key, newDevtoHTTP())}
-	posted, err := devto.Post(context.Background(), t, st.snap, collection, path,
-		devto.PostInput{Remembered: devto.Posted{URL: remembered, ID: rememberedID}}, signature(name, email), time.Now())
-	r := failureReply(err)
-	r.Value = encode(wire.DevtoPosted{URL: posted.URL, ID: posted.ID})
-	return r
-}

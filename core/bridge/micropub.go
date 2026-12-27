@@ -112,21 +112,3 @@ func MicropubPreview(dir, branch, prefix, username, token, collection, path stri
 	}
 	return &Reply{Value: encode(out)}
 }
-
-// MicropubPost creates the post on the endpoint and links the entry to it. remembered is the address of a post made
-// earlier whose link did not save (notLinked): then only the link is written and no second post is made. noImages
-// posts the text alone. Value is a wire.MicropubPosted, set even when Code is not empty.
-func MicropubPost(dir, branch, prefix, username, token, endpoint, endpointToken, collection, path, text string, noImages bool, remembered, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
-	if err != nil {
-		return failureReply(err)
-	}
-	client := micropub.NewClient(endpoint, endpointToken, newMicropubHTTP())
-	t := micropub.Target{Site: st.s, Client: client}
-	posted, err := micropub.Post(context.Background(), t, st.snap, collection, path,
-		micropub.PostInput{Text: text, NoImages: noImages, Remembered: remembered}, signature(name, email), time.Now())
-	out := wire.MicropubPosted{URL: posted.URL, LeftOut: posted.LeftOut}
-	r := failureReply(err)
-	r.Value = encode(out)
-	return r
-}

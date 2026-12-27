@@ -63,15 +63,3 @@ func TestMicropubSignInNeedsAnHTTPSEndpointAndAToken(t *testing.T) {
 		}
 	}
 }
-
-func TestMicropubSignInTokenPostsToTheSameEndpoint(t *testing.T) {
-	ts := configEndpoint(t)
-	var in wire.MicropubSignedIn
-	mustValue(t, MicropubSignIn(ts.URL, mpToken), &in)
-	// The token the sign-in checked is the one a post uses: the endpoint then accepts a post made with it.
-	dir := mpSite(t, in.Endpoint)
-	r := MicropubPost(dir, "main", "omasiv", "", "", in.Endpoint, mpToken, "posts", helloPath, "Hello", true, "", writeName, writeEmail)
-	if r.Code != "" {
-		t.Fatalf("post with the signed-in token: %s %s", r.Code, r.Message)
-	}
-}

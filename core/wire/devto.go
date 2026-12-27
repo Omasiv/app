@@ -39,13 +39,6 @@ type DevtoPreview struct {
 	Warnings     []string `json:"warnings"`
 }
 
-// DevtoPosted is Value for DevtoPost: the article dev.to made. Set even when the post failed after dev.to made it:
-// with notLinked, pass URL and ID back as remembered on the retry, so no second article is made.
-type DevtoPosted struct {
-	URL string `json:"url"`
-	ID  int64  `json:"id"`
-}
-
 // DevtoSignedIn is Value for DevtoSignIn: the account the key belongs to. The shell keeps the key in its secrets store.
 type DevtoSignedIn struct {
 	Account string `json:"account"`

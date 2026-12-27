@@ -7,11 +7,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/Omasiv/app/core/atproto"
 	"github.com/Omasiv/app/core/internal/fakepds"
-	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/wire"
 )
 
@@ -29,7 +27,7 @@ func signInBluesky(t *testing.T, f *fakepds.Server) (wire.BlueskySignInStart, wi
 	return start, in
 }
 
-func TestBlueskySignInReturnsTheAccountThatCanPost(t *testing.T) {
+func TestBlueskySignInReturnsAnAccountThatRestores(t *testing.T) {
 	f := fakepds.New()
 	useFakePDS(t, f)
 	start, in := signInBluesky(t, f)
@@ -40,14 +38,8 @@ func TestBlueskySignInReturnsTheAccountThatCanPost(t *testing.T) {
 		t.Fatalf("start = %+v, signed in = %+v", start, in)
 	}
 
-	// The account the sign-in returned posts, with nothing else from the sign-in.
-	files := readFiles()
-	files[".omasiv/bluesky.yml"] = &fstest.MapFile{Data: []byte(bskyFile)}
-	srv := testgit.New(t)
-	dir := cloneFor(t, readSite(t, srv, files))
-	r := BlueskyPost(dir, "main", "omasiv", "", "", in.Metadata, in.Credentials, "posts", helloPath, "Hello", true, false, writeName, writeEmail)
-	if r.Code != "" {
-		t.Fatalf("post with the signed-in account: %s %s", r.Code, r.Message)
+	if sess, err := restoreAccount(in.Metadata, in.Credentials); err != nil || sess == nil {
+		t.Fatalf("the signed-in account does not restore: %v", err)
 	}
 }
 

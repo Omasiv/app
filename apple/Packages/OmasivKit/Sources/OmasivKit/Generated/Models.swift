@@ -115,22 +115,6 @@ public struct BlueskyPreview: Codable, Equatable, Sendable {
     }
 }
 
-public struct BlueskyPosted: Codable, Equatable, Sendable {
-    public let uri: String
-    public let cid: String
-    public let leftOut: String
-    public let metadata: String
-    public let credentials: String
-
-    public init(uri: String, cid: String, leftOut: String, metadata: String, credentials: String) {
-        self.uri = uri
-        self.cid = cid
-        self.leftOut = leftOut
-        self.metadata = metadata
-        self.credentials = credentials
-    }
-}
-
 public struct BlueskySignInStart: Codable, Equatable, Sendable {
     public let handle: String
     public let did: String
@@ -369,16 +353,6 @@ public struct DevtoPreview: Codable, Equatable, Sendable {
     }
 }
 
-public struct DevtoPosted: Codable, Equatable, Sendable {
-    public let url: String
-    public let id: Int64
-
-    public init(url: String, id: Int64) {
-        self.url = url
-        self.id = id
-    }
-}
-
 public struct DevtoSignedIn: Codable, Equatable, Sendable {
     public let account: String
 
@@ -540,20 +514,6 @@ public struct FediversePreview: Codable, Equatable, Sendable {
         self.used = used
         self.images = images
         self.problems = problems
-    }
-}
-
-public struct FediversePosted: Codable, Equatable, Sendable {
-    public let url: String
-    public let id: String
-    public let instance: String
-    public let leftOut: String
-
-    public init(url: String, id: String, instance: String, leftOut: String) {
-        self.url = url
-        self.id = id
-        self.instance = instance
-        self.leftOut = leftOut
     }
 }
 
@@ -1548,16 +1508,6 @@ public struct MicropubPreview: Codable, Equatable, Sendable {
         self.tags = tags
         self.images = images
         self.problems = problems
-    }
-}
-
-public struct MicropubPosted: Codable, Equatable, Sendable {
-    public let url: String
-    public let leftOut: String
-
-    public init(url: String, leftOut: String) {
-        self.url = url
-        self.leftOut = leftOut
     }
 }
 

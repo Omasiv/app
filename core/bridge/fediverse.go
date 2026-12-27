@@ -130,19 +130,3 @@ func FediversePreview(dir, branch, prefix, username, token, instance, accountTok
 	}
 	return &Reply{Value: encode(out)}
 }
-
-// FediversePost posts an entry to the signed-in server and links the entry to the post. visibility "" takes the
-// collection's. Value is a wire.FediversePosted, set even when Code is not empty.
-func FediversePost(dir, branch, prefix, username, token, instance, accountToken, collection, path, text, visibility string, noImages bool, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
-	if err != nil {
-		return failureReply(err)
-	}
-	posted, err := fediversepost.Post(context.Background(),
-		fediversepost.Target{Site: st.s, Provider: fediverseProvider(instance, accountToken)}, st.snap,
-		collection, path, fediversepost.Input{Text: text, Visibility: visibility, NoImages: noImages},
-		signature(name, email), time.Now())
-	r := failureReply(err)
-	r.Value = encode(wire.FediversePosted{URL: posted.URL, ID: posted.ID, Instance: posted.Instance, LeftOut: posted.LeftOut})
-	return r
-}

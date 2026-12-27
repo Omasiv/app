@@ -69,16 +69,6 @@ func bskySite(t *testing.T) (dir string, f *fakepds.Server, meta, creds string) 
 	return cloneFor(t, readSite(t, srv, files)), f, meta, creds
 }
 
-// postedOf decodes a post's Value, which is set even when the post failed.
-func postedOf(t *testing.T, r *Reply) wire.BlueskyPosted {
-	t.Helper()
-	var p wire.BlueskyPosted
-	if err := json.Unmarshal([]byte(r.Value), &p); err != nil {
-		t.Fatalf("decode %q: %v", r.Value, err)
-	}
-	return p
-}
-
 func TestBlueskySettingsTurnOnAndOff(t *testing.T) {
 	meta, creds, f := signInFake(t)
 	useFakePDS(t, f)
@@ -133,72 +123,5 @@ func TestBlueskyPreviewSuggestsTheTextAndTheLink(t *testing.T) {
 	mustValue(t, BlueskyPreview(dir, "main", "omasiv", "", "", "posts", helloPath), &p)
 	if !strings.HasPrefix(p.Text, "Hello ") || !strings.Contains(p.Link, "/blog/hello/") {
 		t.Fatalf("preview = %+v", p)
-	}
-}
-
-func TestBlueskyPostLinksTheEntryToItsPost(t *testing.T) {
-	dir, _, meta, creds := bskySite(t)
-	r := BlueskyPost(dir, "main", "omasiv", "", "", meta, creds, "posts", helloPath, "Hello from the blog", true, false, writeName, writeEmail)
-	if r.Code != "" {
-		t.Fatalf("post: %s %s", r.Code, r.Message)
-	}
-	p := postedOf(t, r)
-	if !strings.HasPrefix(p.URI, "at://") || p.CID == "" || p.Metadata == "" || p.Credentials == "" {
-		t.Fatalf("posted = %+v", p)
-	}
-	if e := entryOf(t, dir, helloPath); !strings.Contains(e.FieldsJSON, p.URI) {
-		t.Fatalf("entry does not link the post: %s", e.FieldsJSON)
-	}
-	if again := BlueskyPost(dir, "main", "omasiv", "", "", meta, creds, "posts", helloPath, "Again", true, false, writeName, writeEmail); again.Code != "alreadyPosted" {
-		t.Fatalf("posting again = %q, want alreadyPosted", again.Code)
-	}
-}
-
-func TestBlueskyPostNeedsASignedInAccount(t *testing.T) {
-	dir, _, _, _ := bskySite(t)
-	r := BlueskyPost(dir, "main", "omasiv", "", "", "", "", "posts", helloPath, "Hi", true, false, writeName, writeEmail)
-	if r.Code != wire.CodeSignedOut {
-		t.Fatalf("code = %q (%s), want signedOut", r.Code, r.Message)
-	}
-}
-
-func TestBlueskyPostOfADraftIsRefused(t *testing.T) {
-	dir, _, meta, creds := bskySite(t)
-	editHello(t, dir, "Drafted\n")
-	r := BlueskyPost(dir, "main", "omasiv", "", "", meta, creds, "posts", helloPath, "Hi", true, false, writeName, writeEmail)
-	if r.Code != wire.CodeDraftPending {
-		t.Fatalf("code = %q (%s), want draftPending", r.Code, r.Message)
-	}
-}
-
-func TestBlueskyPostForAnotherAccountIsWrong(t *testing.T) {
-	meta, creds, f := signInFake(t)
-	useFakePDS(t, f)
-	srv := testgit.New(t)
-	files := readFiles()
-	files[".omasiv/bluesky.yml"] = &fstest.MapFile{Data: []byte(strings.Replace(bskyFile, fakepds.DID, "did:plc:zzzzzzzzzzzzzzzzzzzzzzzz", 1))}
-	dir := cloneFor(t, readSite(t, srv, files))
-	r := BlueskyPost(dir, "main", "omasiv", "", "", meta, creds, "posts", helloPath, "Hi", true, false, writeName, writeEmail)
-	if r.Code != wire.CodeWrongAccount {
-		t.Fatalf("code = %q (%s), want wrongAccount", r.Code, r.Message)
-	}
-}
-
-// An expired access token is refreshed during the post. The account the shell gets back must carry the new tokens,
-// or the next call fails.
-func TestBlueskyPostReturnsTheRefreshedTokens(t *testing.T) {
-	dir, f, meta, creds := bskySite(t)
-	f.ExpireToken()
-	r := BlueskyPost(dir, "main", "omasiv", "", "", meta, creds, "posts", helloPath, "Hello", true, false, writeName, writeEmail)
-	if r.Code != "" {
-		t.Fatalf("post after expiry: %s %s", r.Code, r.Message)
-	}
-	p := postedOf(t, r)
-	if p.Credentials == creds {
-		t.Fatal("the account came back with the old tokens")
-	}
-	// The returned account restores and can post again.
-	if sess, err := restoreAccount(p.Metadata, p.Credentials); err != nil || sess == nil {
-		t.Fatalf("returned account does not restore: %v", err)
 	}
 }

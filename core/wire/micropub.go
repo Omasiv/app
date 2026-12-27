@@ -54,13 +54,6 @@ type MicropubPreview struct {
 	Problems []string        `json:"problems"`
 }
 
-// MicropubPosted is Value for MicropubPost. It is set even when Code is notLinked: URL is the post the server made,
-// which the shell passes back as remembered so the retry writes only the link.
-type MicropubPosted struct {
-	URL     string `json:"url"`
-	LeftOut string `json:"leftOut"`
-}
-
 // MicropubSignedIn is Value for MicropubSignIn: the endpoint the token was checked against and the account's label.
 // The shell keeps the token in its secrets store, under the endpoint's account, and the endpoint string as the
 // settings name it (ADR 0058 in pressroom; sign-in is a pasted token here, not a browser step).

@@ -60,17 +60,6 @@ type BlueskyPreview struct {
 	Images      []BlueskyPreviewImage `json:"images"`
 }
 
-// BlueskyPosted is Value for BlueskyPost, and is returned with a code too: a post made before a later step failed
-// still says what it made, and the account carries any token the post refreshed. The shell stores the account
-// again whatever the outcome.
-type BlueskyPosted struct {
-	URI         string `json:"uri"`
-	CID         string `json:"cid"`
-	LeftOut     string `json:"leftOut"`
-	Metadata    string `json:"metadata"`
-	Credentials string `json:"credentials"`
-}
-
 // BlueskySignInStart is Value for BlueskyBeginSignIn: the page the user approves, and the sign-in's pending state.
 // Pending holds the sign-in's verifier and proof key: the shell keeps it in its secrets store until the sign-in
 // finishes or is abandoned, then drops it.

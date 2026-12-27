@@ -47,14 +47,6 @@ type FediversePreview struct {
 	Problems   []string         `json:"problems"`
 }
 
-// FediversePosted is Value for FediversePost: the post's address, id and instance, and any image left out.
-type FediversePosted struct {
-	URL      string `json:"url"`
-	ID       string `json:"id"`
-	Instance string `json:"instance"`
-	LeftOut  string `json:"leftOut"`
-}
-
 // FediverseSignInStart is Value for FediverseBeginSignIn: what the shell keeps while the user approves the app in a
 // browser. ClientSecret, Verifier and State are secrets for that short time only: the shell keeps them in its secrets
 // store and passes them back to FediverseFinishSignIn, then drops them.

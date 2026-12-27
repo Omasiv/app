@@ -160,28 +160,3 @@ func BlueskyPreview(dir, branch, prefix, username, token, collection, path strin
 	}
 	return &Reply{Value: encode(out)}
 }
-
-// BlueskyPost posts an entry to Bluesky and links the entry to the post. linkCard attaches a card to the entry; images
-// attaches the body's images instead. Value is a wire.BlueskyPosted, and it is set even when Code is not empty: it
-// carries the post made so far and the account's current tokens, which the shell stores again.
-func BlueskyPost(dir, branch, prefix, username, token, metadataJSON, credentialsJSON, collection, path, text string, linkCard, images bool, name, email string) *Reply {
-	st, err := loadState(dir, branch, prefix, username, token)
-	if err != nil {
-		return failureReply(err)
-	}
-	sess, err := restoreAccount(metadataJSON, credentialsJSON)
-	if err != nil {
-		return failureReply(err)
-	}
-	t := bluesky.Target{Site: st.s, Client: newATProto(), Session: sess}
-	posted, err := bluesky.Post(context.Background(), t, st.snap, collection, path,
-		bluesky.Input{Text: text, LinkCard: linkCard, Images: images}, signature(name, email), time.Now(), &postTIDs)
-	meta, creds := accountStrings(sess)
-	out := wire.BlueskyPosted{
-		URI: posted.URI, CID: posted.CID, LeftOut: posted.LeftOut,
-		Metadata: meta, Credentials: creds,
-	}
-	r := failureReply(err)
-	r.Value = encode(out)
-	return r
-}
