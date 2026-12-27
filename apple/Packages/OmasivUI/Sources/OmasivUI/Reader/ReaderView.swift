@@ -1,3 +1,4 @@
+import OmasivInbox
 import OmasivKit
 import SwiftUI
 
@@ -22,6 +23,9 @@ struct ReaderView: View {
     @State private var isMarkingAll = false
     @State private var isSelecting = false
     @State private var selection: Set<PostID> = []
+    /// Picked posts are being saved to the Library, and how that ended.
+    @State private var isSavingPicked = false
+    @State private var savedPicked = ""
     @State private var settingsForm: SettingsForm?
     @State private var size = CGSize.zero
     /// Where the page starts in the window, for a split on the crease.
@@ -268,6 +272,7 @@ struct ReaderView: View {
         #endif
         .scrollContentBackground(.hidden)
         .syncBubble(model: model, kind: .reader)
+        .syncBubble(isWorking: isSavingPicked, working: "Saving to your Library…") { savedPicked }
         // Outside the bubble, which is then above it.
         .selectionCapsule(isShown: !selection.isEmpty) { selectionButtons }
         // Only posts in sight are changed.
@@ -291,6 +296,24 @@ struct ReaderView: View {
             .disabled(picked.allSatisfy(\.read))
         Button("Mark as unread", systemImage: "circle.fill") { markSelected(false) }
             .disabled(!picked.contains(where: \.read))
+        if model.canSaveSeveral {
+            let pages = LibraryPages.toSave(picked, saved: model.savedItems ?? [])
+            Button("Save to Library", systemImage: "bookmark") { savePicked(pages) }
+                .disabled(pages.isEmpty || isSavingPicked)
+        }
+    }
+
+    private func savePicked(_ pages: [SharedContent]) {
+        endSelecting()
+        isSavingPicked = true
+        Task {
+            do {
+                savedPicked = LibraryPages.ending(pages.count, waiting: try await model.saveToLibrary(pages))
+            } catch {
+                savedPicked = "Couldn't save: \(AppModel.describe(error))"
+            }
+            isSavingPicked = false
+        }
     }
 
     private func markSelected(_ read: Bool) {
@@ -302,6 +325,8 @@ struct ReaderView: View {
     private func startSelecting(_ posts: Set<PostID> = []) {
         isSelecting = true
         selection = posts
+        // To know which are saved already.
+        if model.savedItems == nil { Task { await model.readLibrary() } }
     }
 
     private func toggle(_ post: PostID) {

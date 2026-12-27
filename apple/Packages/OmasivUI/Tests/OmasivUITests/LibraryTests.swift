@@ -122,6 +122,30 @@ struct SharedItemTests {
         #expect(model.waitingItems.map(\.title) == ["a"] && inbox.all().map(\.title) == ["a"])
     }
 
+    @Test func severalPostsAreSavedInTheirOrder() async throws {
+        let model = await launch()
+        await model.readLibrary()
+        #expect(model.canSaveSeveral)
+        let posts = [
+            post("1", url: "https://a.example/1"), post("2", url: "https://a.example/2"), post("3", url: ""),
+            post("4", url: "https://a.example/1"),
+        ]
+        let pages = LibraryPages.toSave(posts, saved: [])
+        #expect(try await model.saveToLibrary(pages) == 0)
+        #expect(await saved.asked == ["save https://a.example/1 ", "save https://a.example/2 "])
+        #expect(LibraryPages.toSave(posts, saved: [summary("x")]).count == 2)
+    }
+
+    @Test func postsWaitForANetwork() async throws {
+        let model = await launch(isOnline: false)
+        let pages = LibraryPages.toSave([post("1", url: "https://a.example/1")], saved: [])
+        #expect(try await model.saveToLibrary(pages) == 1)
+        #expect(await saved.asked.isEmpty && model.waitingItems.count == 1)
+        #expect(LibraryPages.ending(1, waiting: 1) == "It waits in your Library")
+        #expect(LibraryPages.ending(3, waiting: 1) == "Saved 2, and 1 waits in your Library")
+        #expect(LibraryPages.ending(3, waiting: 0) == "Saved 3 posts to your Library")
+    }
+
     @Test func aLinkThatCannotBeSavedStays() async throws {
         try share("a", at: 1)
         try share("b", at: 2)

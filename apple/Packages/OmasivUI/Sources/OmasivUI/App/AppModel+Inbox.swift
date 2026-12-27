@@ -63,6 +63,27 @@ extension AppModel {
         }
     }
 
+    /// Saves several pages, one after another. They go through the inbox, so that one that can't be saved now waits in the Library
+    /// (ADR 0258).
+    /// - Returns: how many still wait.
+    func saveToLibrary(_ pages: [SharedContent]) async throws -> Int {
+        guard let shareInbox else {
+            throw OmasivError(code: "library", message: "This build can't save several pages.")
+        }
+        // One after the other in time too, as the inbox takes the oldest first.
+        let start = Date()
+        let items = pages.enumerated().compactMap { index, page in
+            SharedItem(.link, of: page, shared: start.addingTimeInterval(Double(index) / 1000))
+        }
+        for item in items { try shareInbox.add(item) }
+        await takeSharedItems()
+        let left = Set(shareInbox.all().map(\.id))
+        return items.filter { left.contains($0.id) }.count
+    }
+
+    /// Whether several pages can be saved now.
+    var canSaveSeveral: Bool { shareInbox != nil && repositories[.library]?.isSet == true }
+
     /// Drops an item that waits.
     func dropSharedItem(_ id: UUID) {
         do {
