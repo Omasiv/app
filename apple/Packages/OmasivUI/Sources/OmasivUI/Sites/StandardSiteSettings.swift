@@ -294,16 +294,19 @@ private struct StandardSiteSheet: View {
         busy = true
         problem = nil
         defer { busy = false }
-        guard let secret = await model.serviceSecret(account) else {
-            problem = "This device has no sign-in for that account. Sign in again under Settings."
-            return
-        }
         do {
-            let out = try await call((secret.username, secret.token))
-            if let v = out.value {
-                await model.keepBlueskySession(account, metadata: v.metadata, credentials: v.credentials)
+            try await model.accountQueue.using(account.id) {
+                guard let secret = await model.serviceSecret(account) else {
+                    throw OmasivError(
+                        code: "signedOut",
+                        message: "This device has no sign-in for that account. Sign in again under Settings.")
+                }
+                let out = try await call((secret.username, secret.token))
+                if let v = out.value {
+                    await model.keepBlueskySession(account, metadata: v.metadata, credentials: v.credentials)
+                }
+                if let error = out.error { throw error }
             }
-            if let error = out.error { throw error }
             onDone()
         } catch {
             problem = AppModel.describe(error)

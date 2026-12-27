@@ -85,4 +85,9 @@ enum CoreReply {
 public struct PostOutcome<T: Sendable>: Sendable {
     public let value: T?
     public let error: OmasivError?
+
+    public init(value: T?, error: OmasivError?) {
+        self.value = value
+        self.error = error
+    }
 }

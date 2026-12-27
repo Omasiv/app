@@ -73,7 +73,7 @@ A Bluesky session renews only once, and the Outbox and the Reader already use th
 
 ## Verification
 
-The core was built on 2026-12-27 and its tests pass. The app is still to be built, and no real server was asked yet.
+The core and the app were built on 2026-12-27, and their tests pass. No real server was asked yet, and nobody has looked at the screens.
 
 - `core/conversation` tests against `fakepds` and an `httptest` server: both networks in one order, a like and its undoing, a
   reply sent twice that is made once, a visibility never wider than the parent's, and a renewed session that comes back.

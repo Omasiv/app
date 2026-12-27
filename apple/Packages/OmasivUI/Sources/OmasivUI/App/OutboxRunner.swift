@@ -12,6 +12,8 @@ protocol OutboxHost: AnyObject {
     var outboxSites: [Site] { get }
     /// The address and the secret `outboxSend` takes for an account. Nil when this device has no sign-in for it.
     func outboxSignIn(dest: String, account: String) async -> (address: String, secret: String)?
+    /// Runs a call while nothing else uses an account.
+    func outboxUsing(dest: String, account: String, _ call: @MainActor () async throws -> Void) async throws
     func outboxSent(_ job: OutboxJob, _ sent: OutboxSent) async
     func outboxSaveLinks(_ site: Site) async throws
 }
@@ -250,15 +252,22 @@ final class OutboxRunner {
 
     private func send(_ job: OutboxJob, from sites: [Site], host: any OutboxHost) async throws {
         guard let site = sites.first(where: { $0.id.uuidString == job.site }),
-            let signIn = await host.outboxSignIn(dest: job.dest, account: job.account)
+            await host.outboxSignIn(dest: job.dest, account: job.account) != nil
         else { return try await keeper.outboxPutBack(job.id) }
         guard try await claim(job.id) else { return }
         await read()
         var failure: (any Error)?
         await AppModel.finishingInBackground {
             do {
-                let sent = try await keeper.outboxSend(job.id, site: site, address: signIn.address, secret: signIn.secret)
-                await host.outboxSent(job, sent)
+                try await host.outboxUsing(dest: job.dest, account: job.account) {
+                    // Read now: the call before can have renewed the session.
+                    guard let signIn = await host.outboxSignIn(dest: job.dest, account: job.account) else {
+                        return try await keeper.outboxPutBack(job.id)
+                    }
+                    let sent = try await keeper.outboxSend(
+                        job.id, site: site, address: signIn.address, secret: signIn.secret)
+                    await host.outboxSent(job, sent)
+                }
             } catch {
                 failure = error
             }

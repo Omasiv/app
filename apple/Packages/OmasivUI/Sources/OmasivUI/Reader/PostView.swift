@@ -15,6 +15,9 @@ struct PostView: View {
     @State private var isFetching = false
     @State private var isSaving = false
     @State private var problem: String?
+    /// What people answered, for a post from Bluesky or the fediverse (ADR 0254).
+    @State private var conversation: ConversationModel?
+    @State private var conversationSheets = ConversationSheets()
     /// Why the page's text or the save did not work. The post is still shown.
     @State private var actionProblem: String?
     @Environment(\.openURL) private var openURL
@@ -40,11 +43,17 @@ struct PostView: View {
                         if let address = PostText.discussion(item) {
                             DiscussionView(address: address, reading: reading, keeper: model.reader.keeper)
                         }
+                        if let conversation {
+                            PostConversation(
+                                conversation: conversation, model: model, choosesAccount: !isFollowing,
+                                sheets: $conversationSheets)
+                        }
                     }
                     .padding(20)
                     .frame(maxWidth: reading.width.points, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
+                .modifier(ConversationReading(conversation: conversation, model: model, sheets: $conversationSheets))
             } else if let problem {
                 ContentUnavailableView(
                     "This post can't be shown", systemImage: "newspaper", description: Text(problem))
@@ -53,6 +62,8 @@ struct PostView: View {
             }
         }
         .task { await load() }
+        // Another account answers, so what it liked and may do is read again.
+        .onChange(of: model.answeringAccount) { if let item { findConversation(item) } }
         .toolbar {
             OpenItemTools(isShown: item != nil) {
                 if let item, let url = SavedRow.webURL(item.url) {
@@ -122,6 +133,7 @@ struct PostView: View {
             let found = try await model.reader.keeper.post(post.id, feed: post.feed)
             await show(PostText.body(found), page: SavedRow.webURL(found.url))
             guard !Task.isCancelled else { return }
+            findConversation(found)
             item = found
             problem = nil
             if !found.read, Episode(found, feed: "") == nil { Task { await model.reader.setRead(post, true) } }
@@ -133,6 +145,11 @@ struct PostView: View {
                 (error as? OmasivError)?.code == "notFound"
                 ? "It is too old to be kept on this device." : AppModel.describe(error)
         }
+    }
+
+    private func findConversation(_ item: ReaderItem) {
+        guard let feed, let place = model.place(of: item, in: feed), conversation?.places != [place] else { return }
+        conversation = ConversationModel(app: model, places: [place])
     }
 
     private func show(_ markdown: String, page: URL?) async {
@@ -259,6 +276,27 @@ struct PostView: View {
     }
 }
 
+/// Reads a post's conversation, refreshes it with a pull, says when it is being read, and shows its sheets.
+private struct ConversationReading: ViewModifier {
+    let conversation: ConversationModel?
+    let model: AppModel
+    @Binding var sheets: ConversationSheets
+
+    func body(content: Content) -> some View {
+        if let conversation {
+            content
+                .task(id: ObjectIdentifier(conversation)) { await conversation.open() }
+                .conversationSheets(conversation, model: model, $sheets)
+                .refreshable { await conversation.read() }
+                .syncBubble(isWorking: conversation.isReading, working: "Reading replies…") {
+                    conversation.parts.contains { $0.problem != nil } ? "Couldn't read the replies" : "Updated just now"
+                }
+        } else {
+            content
+        }
+    }
+}
+
 /// A Hacker News discussion under its post. It is read each time the post is opened, and not kept.
 private struct DiscussionView: View {
     let address: URL
@@ -290,15 +328,7 @@ private struct DiscussionView: View {
                 }
                 if let story { words(story) }
                 ForEach(replies) { reply in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(reply.about).font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
-                        words(reply.text)
-                    }
-                    .padding(.leading, reply.depth > 0 ? 12 : 0)
-                    .overlay(alignment: .leading) {
-                        if reply.depth > 0 { Palette.line.frame(width: 2) }
-                    }
-                    .padding(.leading, CGFloat(max(reply.depth - 1, 0)) * 12)
+                    ReplyRow(depth: reply.depth) { Text(reply.about) } content: { words(reply.text) }
                 }
                 if thread.trimmed {
                     Text("This discussion is longer than what is shown.").foregroundStyle(Palette.muted)

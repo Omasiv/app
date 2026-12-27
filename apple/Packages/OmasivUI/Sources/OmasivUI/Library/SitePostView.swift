@@ -386,15 +386,21 @@ struct SitePostView: View {
         }
         panel.chooseStandardSite = { change in
             guard let entry else { return }
-            guard let signIn = await model.blueskySignIn() else {
-                throw OmasivError(
-                    code: "signedOut", message: "Sign in to Bluesky under Settings: Standard.site publishes from that account.")
+            let out = try await model.usingBluesky { signIn in
+                guard let signIn else {
+                    throw OmasivError(
+                        code: "signedOut",
+                        message: "Sign in to Bluesky under Settings: Standard.site publishes from that account.")
+                }
+                let out = try await model.client.chooseStandardSite(
+                    site, session: signIn.session, collection: entry.ref.collection, path: entry.ref.path, change: change,
+                    author: author(of: site))
+                if let v = out.value {
+                    await model.keepBlueskySession(signIn.account, metadata: v.metadata, credentials: v.credentials)
+                }
+                return out
             }
-            let out = try await model.client.chooseStandardSite(
-                site, session: signIn.session, collection: entry.ref.collection, path: entry.ref.path, change: change,
-                author: author(of: site))
             if let v = out.value {
-                await model.keepBlueskySession(signIn.account, metadata: v.metadata, credentials: v.credentials)
                 if out.error == nil {
                     model.recordsWaiting[AppModel.recordKey(site, entry.ref.path)] =
                         change == .exclude ? nil : AppModel.recordWaiting(v.outcome)

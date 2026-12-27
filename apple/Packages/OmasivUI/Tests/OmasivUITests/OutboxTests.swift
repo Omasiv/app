@@ -108,6 +108,7 @@ private final class FakeOutboxHost: OutboxHost {
     init(_ site: Site, _ keeper: FakeOutboxKeeper) { (outboxSites, self.keeper) = ([site], keeper) }
 
     func outboxSignIn(dest: String, account: String) async -> (address: String, secret: String)? { signedIn ? ("", "k") : nil }
+    func outboxUsing(dest: String, account: String, _ call: @MainActor () async throws -> Void) async throws { try await call() }
     func outboxSent(_ job: OutboxJob, _ sent: OutboxSent) async { posted.append(job.id) }
     func outboxSaveLinks(_ site: Site) async throws {
         _ = await keeper.outboxSaveLinks(site, session: ("", ""), author: ("", ""))

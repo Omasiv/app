@@ -65,6 +65,10 @@ final class PostPanel {
     /// Where the post goes: each destination its collection posts to, and the post it has there (ADR 0200). Empty when
     /// the collection posts nowhere; nil until read.
     private(set) var crossPosts: [CrossPostPreview]?
+    /// What people answered to the post on Bluesky and the fediverse (ADR 0254). Nil while it is on neither.
+    private(set) var conversation: ConversationModel?
+    /// The conversation is shown in the place of the Posted view.
+    var showsConversation = false
     /// The post is not on the site yet, so it can be posted nowhere.
     private(set) var unpublished = false
     /// How the published post stands with the site's Standard.site publication (ADR 0207); nil until read, or when
@@ -180,6 +184,36 @@ final class PostPanel {
         }
         standardSite = unpublished ? nil : try? await client.standardSiteEntry(site, collection: collection, path: path)
         if view == .posted, !views().contains(.posted) { view = .outline }
+        await findConversation(client: client)
+    }
+
+    /// Finds the post's places on Bluesky and the fediverse. It is read when the Posted view shows it, not here.
+    private func findConversation(client: SiteClient) async {
+        let previews = unpublished ? [] : crossPosts ?? []
+        var fediverse = ""
+        if previews.contains(where: { $0.dest == CrossPostDestination.fediverse.rawValue && !$0.postId.isEmpty }) {
+            fediverse = (try? await client.fediverseStatus(site)).map { CrossPostForm($0.settings).identity } ?? ""
+        }
+        let places = Self.places(previews, fediverse: fediverse)
+        guard let model, places != conversation?.places ?? [] else { return }
+        conversation = places.isEmpty ? nil : ConversationModel(app: model, places: places)
+        if places.isEmpty { showsConversation = false }
+    }
+
+    /// Where the post can be answered. fediverse is the account the site posts with there; Bluesky's is in the address.
+    nonisolated static func places(_ previews: [CrossPostPreview], fediverse: String) -> [ConversationPlace] {
+        previews.compactMap { p in
+            guard !p.postId.isEmpty, let dest = CrossPostDestination(rawValue: p.dest) else { return nil }
+            switch dest {
+            case .bluesky:
+                let account = p.postId.split(separator: "/").dropFirst().first.map(String.init) ?? ""
+                return ConversationPlace(dest: dest, id: p.postId, url: p.posted, identity: account)
+            case .fediverse:
+                return ConversationPlace(
+                    dest: dest, id: p.postId, url: p.posted, identity: fediverse, elsewhere: p.postElsewhere)
+            case .micropub, .devto: return nil
+            }
+        }
     }
 
     /// The values the check reads: a Markdown field named body is the post's text, as the core saves it, so the text

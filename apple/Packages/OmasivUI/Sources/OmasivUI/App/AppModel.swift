@@ -85,6 +85,8 @@ public final class AppModel {
     private var mapFilters: [String: MapFilter] = [:]
     /// The small map in a map's corner, on the Mac and the iPad.
     private(set) var showsMinimap = true
+    /// The Bluesky account the user chose to answer with in the Reader, on this device (ADR 0254).
+    private(set) var answersAs = ""
     /// The folders among the maps that are not maps.
     var mapProblems: [MapDiagnostic] = []
     /// Goes up whenever the saved links were read, so that an open one is read again.
@@ -160,6 +162,11 @@ public final class AppModel {
     /// The pictures of notes, from the Library (ADR 0166).
     @ObservationIgnored private(set) lazy var notePictures = NotePictures.store(noteKeeper)
     let mapKeeper: any MapKeeper
+    let conversationKeeper: any ConversationKeeper
+    /// One call at a time uses an account (ADR 0254).
+    let accountQueue = AccountQueue()
+    /// The replies that are written and not sent, by network and post. They are gone when the app quits.
+    @ObservationIgnored var replyDrafts: [String: ReplyDraft] = [:]
     /// The Reader's feeds and posts (ADR 0148).
     let reader: ReaderModel
     /// Sends the cross-posts (ADR 0253).
@@ -190,6 +197,7 @@ public final class AppModel {
     ///   - notes: who keeps its notes, in the same way.
     ///   - maps: who keeps its maps, in the same way.
     ///   - reader: who keeps the Reader's feeds and posts, in the same way.
+    ///   - conversations: who reads and sends replies and likes, in the same way.
     ///   - crossPosts: the records of the Outbox the user's devices share. Nil keeps the Outbox on this device.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - isOnline: whether a page can be read now.
@@ -202,6 +210,7 @@ public final class AppModel {
         notes: (any NoteKeeper)? = nil,
         maps: (any MapKeeper)? = nil,
         reader: (any ReaderKeeper)? = nil,
+        conversations: (any ConversationKeeper)? = nil,
         crossPosts: (any CrossPostRecords)? = nil,
         shareInbox: ShareInbox? = nil, isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
@@ -221,6 +230,7 @@ public final class AppModel {
         self.savedKeeper = saved ?? client
         self.noteKeeper = notes ?? client
         self.mapKeeper = maps ?? client
+        self.conversationKeeper = conversations ?? client
         #if os(iOS)
             let background: (any OutboxBackground)? = OutboxTask.shared
         #else
@@ -251,6 +261,7 @@ public final class AppModel {
             appearance.show(settings)
             mapFilters = settings.mapFilters ?? [:]
             showsMinimap = settings.hidesMinimap != true
+            answersAs = settings.answersAs ?? ""
         }
     }
 
@@ -268,6 +279,11 @@ public final class AppModel {
     func setMinimap(_ shows: Bool) {
         showsMinimap = shows
         try? DeviceSettingsStore(file: settingsFile).change { $0.hidesMinimap = shows ? nil : true }
+    }
+
+    func setAnswersAs(_ identity: String) {
+        answersAs = identity
+        try? DeviceSettingsStore(file: settingsFile).change { $0.answersAs = identity }
     }
 
     /// Changes the theme on this device (ADR 0127). Nothing changes when it cannot be saved.

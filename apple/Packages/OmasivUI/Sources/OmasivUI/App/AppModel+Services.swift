@@ -39,17 +39,19 @@ extension AppModel {
         _ site: Site, draft: String, expectTip: String, author: (name: String, email: String),
         resolve: [String: VersionChoice] = [:]
     ) async throws {
-        let signIn = await blueskySignIn()
-        let out = try await holdingPosts(of: site) {
-            try await self.client.publishPost(
-                site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""),
-                author: author, resolve: resolve)
+        let out = try await usingBluesky { signIn in
+            let out = try await holdingPosts(of: site) {
+                try await self.client.publishPost(
+                    site, draft: draft, message: "", expectTip: expectTip, session: signIn?.session ?? ("", ""),
+                    author: author, resolve: resolve)
+            }
+            if let account = signIn?.account, let records = out.records {
+                await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
+            }
+            return out
         }
         await outbox.releaseLinks(site.id)
         guard let records = out.records else { return }
-        if let account = signIn?.account {
-            await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
-        }
         for o in records.outcomes {
             let key = Self.recordKey(site, o.path)
             recordsWaiting[key] = Self.recordWaiting(o)
@@ -59,16 +61,18 @@ extension AppModel {
     /// Publishes a site's drafts in one push (ADR 0212), keeping the Bluesky tokens and noting each waiting record, as
     /// publishPost does.
     func publishBatch(_ site: Site, drafts: [Draft], author: (name: String, email: String)) async throws {
-        let signIn = await blueskySignIn()
-        let out = try await holdingPosts(of: site) {
-            try await self.client.publishBatch(
-                site, drafts: drafts.map { ($0.name, $0.tip) }, session: signIn?.session ?? ("", ""), author: author)
+        let out = try await usingBluesky { signIn in
+            let out = try await holdingPosts(of: site) {
+                try await self.client.publishBatch(
+                    site, drafts: drafts.map { ($0.name, $0.tip) }, session: signIn?.session ?? ("", ""), author: author)
+            }
+            if let account = signIn?.account, let records = out.records {
+                await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
+            }
+            return out
         }
         await outbox.releaseLinks(site.id)
         guard let records = out.records else { return }
-        if let account = signIn?.account {
-            await keepBlueskySession(account, metadata: records.metadata, credentials: records.credentials)
-        }
         for o in records.outcomes {
             recordsWaiting[Self.recordKey(site, o.path)] = Self.recordWaiting(o)
         }

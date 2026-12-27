@@ -20,11 +20,14 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var mapFilters: [String: MapFilter]?
     /// The small map in a map's corner is turned off. Nil shows it.
     public var hidesMinimap: Bool?
+    /// The Bluesky account that answers posts in the Reader, when there are several (ADR 0254).
+    public var answersAs: String?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
         readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil,
-        collectionPins: [CollectionPin]? = nil, mapFilters: [String: MapFilter]? = nil, hidesMinimap: Bool? = nil
+        collectionPins: [CollectionPin]? = nil, mapFilters: [String: MapFilter]? = nil, hidesMinimap: Bool? = nil,
+        answersAs: String? = nil
     ) {
         self.iCloudSync = iCloudSync
         self.theme = theme
@@ -36,6 +39,7 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.collectionPins = collectionPins
         self.mapFilters = mapFilters
         self.hidesMinimap = hidesMinimap
+        self.answersAs = answersAs
     }
 }
 

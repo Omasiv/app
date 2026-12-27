@@ -1,0 +1,357 @@
+import Foundation
+import Observation
+import OmasivKit
+import OmasivSync
+
+/// A post on Bluesky or the fediverse, and whose account reads and answers it (ADR 0254).
+struct ConversationPlace: Hashable {
+    let dest: CrossPostDestination
+    /// What the network calls the post.
+    let id: String
+    /// Its page.
+    let url: String
+    /// The account, as a site's settings name it. "" for none.
+    let identity: String
+    /// The fediverse server the post is on, when that is not the account's.
+    var elsewhere = ""
+
+    /// Where the post is, in a sentence.
+    var name: String { dest == .bluesky ? "Bluesky" : "the Fediverse" }
+}
+
+/// A reply in the list, with its text ready to show.
+struct ConversationRow: Identifiable, Equatable {
+    let place: ConversationPlace
+    let post: ConversationPost
+    /// 0 for a reply to the post itself.
+    let depth: Int
+    let text: AttributedString
+    var id: String { "\(place.dest.rawValue)|\(post.id)" }
+}
+
+/// A reply that is being written. Its text stays when the sheet closes, until it is sent or the app quits.
+@MainActor @Observable
+final class ReplyDraft: Identifiable {
+    let place: ConversationPlace
+    let to: ConversationPost
+    let limit: Int
+    /// What the text starts with: the writer's name on the fediverse, whose servers tell only people who are named.
+    let start: String
+    var text: String
+    /// Stays with the text until it is sent, so that no try makes a second reply.
+    fileprivate(set) var key: String
+    /// The text of a try that got no answer, which may be out.
+    fileprivate(set) var unanswered = ""
+    fileprivate(set) var isSending = false
+    fileprivate(set) var problem: String?
+
+    fileprivate init(place: ConversationPlace, to: ConversationPost, limit: Int, key: String) {
+        self.place = place
+        self.to = to
+        self.limit = limit
+        self.key = key
+        start = to.mention.isEmpty ? "" : to.mention + " "
+        text = start
+    }
+
+    var hasText: Bool { !text.trimmed.isEmpty && text.trimmed != start.trimmed }
+
+    /// Who sees the reply. "" where everyone does.
+    var audience: String {
+        switch to.visibility {
+        case "unlisted": "Anyone can see it, but it is not in public lists."
+        case "private": "Only your followers and the people it names see it."
+        case "direct": "Only the people it names see it."
+        default: ""
+        }
+    }
+}
+
+/// What people answered to one post, on each network that has it (ADR 0254). Nothing is kept: it is read when it is opened.
+@MainActor @Observable
+final class ConversationModel {
+    /// One network's part.
+    struct Part: Identifiable {
+        let place: ConversationPlace
+        fileprivate(set) var thread: Conversation?
+        fileprivate(set) var problem: OmasivError?
+        /// The network refused a like for want of the permission.
+        fileprivate(set) var refusedLikes = false
+        var id: CrossPostDestination { place.dest }
+
+        var canAnswer: Bool { thread?.signIn == false }
+        var asksForLikes: Bool { canAnswer && (refusedLikes || thread?.allowLikes == true) }
+    }
+
+    enum Filter: Hashable, Identifiable {
+        case all
+        case one(CrossPostDestination)
+        var id: Self { self }
+        var title: String {
+            switch self {
+            case .all: "All"
+            case .one(let dest): dest.title
+            }
+        }
+    }
+
+    /// What to say about a network's part, and what the user can do.
+    struct Note: Equatable {
+        enum Action: Equatable { case signIn, again, open }
+        let text: String
+        let action: Action?
+    }
+
+    private struct Sent {
+        let dest: CrossPostDestination
+        let parent: String
+        let post: ConversationPost
+        let at: Date
+    }
+
+    /// A network can take some time to show what was just done, so for this long it stays as the user did it.
+    static let settling: TimeInterval = 60
+
+    private(set) var parts: [Part]
+    private(set) var isReading = false
+    /// Every network's replies, in reading order.
+    private(set) var rows: [ConversationRow] = []
+    /// Why the last like was refused.
+    var problem: String?
+    var filter = Filter.all
+
+    @ObservationIgnored private let app: AppModel
+    @ObservationIgnored private var keeper: any ConversationKeeper { app.conversationKeeper }
+    @ObservationIgnored private var hasStarted = false
+    @ObservationIgnored private var isAskedAgain = false
+    /// The likes the user made or took back, by network and post, until the network shows them.
+    private var likes: [String: (like: String, at: Date)] = [:]
+    private var liking: Set<String> = []
+    private var sent: [Sent] = []
+
+    init(app: AppModel, places: [ConversationPlace]) {
+        self.app = app
+        parts = places.map { Part(place: $0) }
+    }
+
+    var places: [ConversationPlace] { parts.map(\.place) }
+    var filters: [Filter] { [.all] + parts.map { .one($0.place.dest) } }
+    var shownParts: [Part] { parts.filter { filter == .all || filter == .one($0.place.dest) } }
+    var shownRows: [ConversationRow] { rows.filter { filter == .all || filter == .one($0.place.dest) } }
+    /// Every network shown was read, and nobody answered.
+    var isEmpty: Bool { shownRows.isEmpty && !shownParts.isEmpty && shownParts.allSatisfy { $0.thread != nil } }
+
+    // MARK: Reading
+
+    /// Reads it the first time it is shown.
+    func open() async {
+        if !hasStarted { await read() }
+    }
+
+    /// Reads it again. Asked for while it is being read, it is read once more after that.
+    func read() async {
+        guard !isReading else {
+            isAskedAgain = true
+            return
+        }
+        hasStarted = true
+        isReading = true
+        defer { isReading = false }
+        repeat {
+            isAskedAgain = false
+            await withTaskGroup(of: Void.self) { group in
+                for place in places where place.elsewhere.isEmpty { group.addTask { await self.read(place) } }
+            }
+        } while isAskedAgain
+    }
+
+    private func read(_ place: ConversationPlace) async {
+        let settled = Date().addingTimeInterval(-Self.settling)
+        let out = await app.conversing(place) { [keeper] account, secret in
+            await keeper.conversation(place.dest.rawValue, account: account, secret: secret, id: place.id)
+        }
+        guard let i = parts.firstIndex(where: { $0.place == place }) else { return }
+        parts[i].problem = out.error
+        guard out.error == nil, let thread = out.value else { return }
+        parts[i].thread = thread
+        parts[i].refusedLikes = false
+        let prefix = place.dest.rawValue + "|"
+        likes = likes.filter { !$0.key.hasPrefix(prefix) || $0.value.at > settled || liking.contains($0.key) }
+        let ids = Set(thread.replies.map(\.id))
+        sent.removeAll { $0.dest == place.dest && (ids.contains($0.post.id) || $0.at < settled) }
+        arrange()
+    }
+
+    // MARK: The list
+
+    private func arrange() {
+        rows = Self.order(
+            parts.compactMap { part in
+                part.thread.map { thread in
+                    let mine = sent.filter { $0.dest == part.place.dest }.map { (parent: $0.parent, post: $0.post) }
+                    return (part.place, Self.adding(mine, to: thread.replies))
+                }
+            })
+    }
+
+    /// The networks' replies as one list: the direct ones oldest first, each followed by its own answers.
+    static func order(_ threads: [(ConversationPlace, [(post: ConversationPost, depth: Int)])]) -> [ConversationRow] {
+        var groups: [[ConversationRow]] = []
+        for (place, replies) in threads {
+            for reply in replies {
+                let row = ConversationRow(
+                    place: place, post: reply.post, depth: reply.depth, text: SavedCopy.note(reply.post.text))
+                if reply.depth == 0 || groups.isEmpty { groups.append([row]) } else { groups[groups.count - 1].append(row) }
+            }
+        }
+        // The sort keeps the order of two at the same time. Every time is in UTC, so the text sorts as the time does.
+        return groups.sorted { ($0.first?.post.at ?? "") < ($1.first?.post.at ?? "") }.flatMap { $0 }
+    }
+
+    /// A thread's replies with the user's new ones, each after what it answers and the answers already there.
+    static func adding(
+        _ new: [(parent: String, post: ConversationPost)], to replies: [ConversationPost]
+    ) -> [(post: ConversationPost, depth: Int)] {
+        var out = replies.map { (post: $0, depth: max(Int($0.depth) - 1, 0)) }
+        for item in new where !out.contains(where: { $0.post.id == item.post.id }) {
+            guard let parent = out.firstIndex(where: { $0.post.id == item.parent }) else {
+                out.append((item.post, 0))
+                continue
+            }
+            let depth = out[parent].depth
+            let end = out[(parent + 1)...].firstIndex { $0.depth <= depth } ?? out.endIndex
+            out.insert((item.post, depth + 1), at: end)
+        }
+        return out
+    }
+
+    // MARK: Words
+
+    /// The line on the post's card: its counts, or what the line opens until they are known.
+    func line(_ dest: CrossPostDestination) -> String {
+        guard let part = parts.first(where: { $0.place.dest == dest }), let post = part.thread?.post else {
+            return "Conversation"
+        }
+        let added = sent.filter { $0.dest == dest && $0.parent == part.place.id }.count
+        return Self.count(Int(post.replies) + added, "reply", "replies") + " · "
+            + Self.count(likeCount(post, dest), "like", "likes")
+    }
+
+    /// A post's counts under its replies.
+    func counts(_ part: Part) -> String {
+        guard let post = part.thread?.post else { return "" }
+        let boosts =
+            part.place.dest == .bluesky
+            ? Self.count(Int(post.boosts), "repost", "reposts") : Self.count(Int(post.boosts), "boost", "boosts")
+        return Self.count(likeCount(post, part.place.dest), "like", "likes") + ", " + boosts
+    }
+
+    private static func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n.formatted()) \(n == 1 ? one : many)" }
+
+    /// What is wrong with a network's part, or missing from it. Nil when nothing is.
+    func note(_ part: Part) -> Note? {
+        let place = part.place
+        if !place.elsewhere.isEmpty {
+            let server = URL(string: place.elsewhere)?.host() ?? place.elsewhere
+            return Note(text: "This post is on \(server), and you are signed in to another server.", action: .open)
+        }
+        if let error = part.problem {
+            switch error.code {
+            case "signedOut":
+                return Note(text: "Sign in to \(place.name) to see replies.", action: .signIn)
+            case "notFound": return Note(text: "This post is no longer on \(place.name).", action: nil)
+            default: return Note(text: "\(place.dest.title): \(AppModel.describe(error))", action: .again)
+            }
+        }
+        if part.thread?.signIn == true {
+            return Note(text: "Sign in to \(place.name) to like and reply.", action: .signIn)
+        }
+        return nil
+    }
+
+    // MARK: Likes
+
+    private func key(_ post: ConversationPost, _ dest: CrossPostDestination) -> String { "\(dest.rawValue)|\(post.id)" }
+
+    private func like(_ post: ConversationPost, _ dest: CrossPostDestination) -> String {
+        likes[key(post, dest)]?.like ?? post.like
+    }
+
+    func isLiked(_ post: ConversationPost, _ dest: CrossPostDestination) -> Bool { !like(post, dest).isEmpty }
+
+    func likeCount(_ post: ConversationPost, _ dest: CrossPostDestination) -> Int {
+        max(Int(post.likes) + (isLiked(post, dest) ? 1 : 0) - (post.like.isEmpty ? 0 : 1), 0)
+    }
+
+    /// Likes a post, or takes the like back. The heart changes at once, and back when the network refuses.
+    func toggleLike(_ post: ConversationPost, in place: ConversationPlace) async {
+        let key = key(post, place.dest)
+        guard liking.insert(key).inserted else { return }
+        defer { liking.remove(key) }
+        problem = nil
+        let was = like(post, place.dest)
+        likes[key] = (was.isEmpty ? "sending" : "", Date())
+        let out = await app.conversing(place) { [keeper] account, secret in
+            await keeper.like(place.dest.rawValue, account: account, secret: secret, id: post.id, like: was)
+        }
+        guard let error = out.error else {
+            likes[key] = (out.value?.like ?? "", Date())
+            return
+        }
+        likes[key] = (was, Date())
+        if error.code == "likesNotAllowed" {
+            if let i = parts.firstIndex(where: { $0.place == place }) { parts[i].refusedLikes = true }
+            problem = "This sign-in is from before Omasiv could like posts. Choose Allow Likes to sign in again."
+        } else {
+            problem = "\(was.isEmpty ? "The like was not sent" : "The like was not taken back"): \(AppModel.describe(error))"
+        }
+    }
+
+    // MARK: Replies
+
+    /// The reply to a post, as the user left it, or a new one.
+    func draft(to post: ConversationPost, in place: ConversationPlace) -> ReplyDraft {
+        let key = key(post, place.dest)
+        if let draft = app.replyDrafts[key] { return draft }
+        let limit = parts.first { $0.place == place }?.thread?.limit ?? 0
+        let draft = ReplyDraft(place: place, to: post, limit: Int(limit), key: keeper.replyKey())
+        app.replyDrafts[key] = draft
+        return draft
+    }
+
+    /// Sends a reply and puts it in the list. False when it is not sent, and the draft says why.
+    func send(_ draft: ReplyDraft) async -> Bool {
+        guard !draft.isSending, draft.hasText else { return false }
+        draft.isSending = true
+        draft.problem = nil
+        defer { draft.isSending = false }
+        let (place, text) = (draft.place, draft.text.trimmed)
+        var out = PostOutcome<ConversationSent>(value: nil, error: nil)
+        await AppModel.finishingInBackground {
+            out = await app.conversing(place) { [keeper] account, secret in
+                await keeper.reply(
+                    place.dest.rawValue, account: account, secret: secret, id: draft.to.id, text: text, key: draft.key,
+                    unanswered: draft.unanswered)
+            }
+        }
+        guard out.error == nil, let done = out.value else {
+            if out.value?.unanswered == true {
+                draft.unanswered = text
+                draft.problem = "\(place.dest.title) did not answer, so the reply may be out. Send again: it is not sent twice."
+            } else {
+                draft.problem = out.error.map(AppModel.describe) ?? "The reply was not sent."
+            }
+            return false
+        }
+        sent.append(Sent(dest: place.dest, parent: draft.to.id, post: done.post, at: Date()))
+        arrange()
+        if done.earlier, text != draft.unanswered {
+            draft.unanswered = ""
+            draft.key = keeper.replyKey()
+            draft.problem = "Your first text had already gone out, so this one was not sent. Send it too, or cancel."
+            return false
+        }
+        app.replyDrafts[key(draft.to, place.dest)] = nil
+        return true
+    }
+}

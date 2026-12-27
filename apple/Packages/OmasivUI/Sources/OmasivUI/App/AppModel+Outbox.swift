@@ -19,6 +19,11 @@ extension AppModel: OutboxHost {
         }
     }
 
+    func outboxUsing(dest: String, account name: String, _ call: @MainActor () async throws -> Void) async throws {
+        let account = CrossPostDestination(rawValue: dest).flatMap { crossPostAccount($0, identity: name) }
+        try await accountQueue.using(account?.id, call)
+    }
+
     func outboxSent(_ job: OutboxJob, _ sent: OutboxSent) async {
         if job.dest == CrossPostDestination.bluesky.rawValue,
             let account = crossPostAccount(.bluesky, identity: job.account)
@@ -34,13 +39,15 @@ extension AppModel: OutboxHost {
 
     /// Saves the links of a site's posts. Its open posts are held meanwhile, and read again with the links in them.
     func outboxSaveLinks(_ site: Site) async throws {
-        let signIn = await blueskySignIn()
-        let linked = try await holdingPosts(of: site) {
-            try await self.client.outboxSaveLinks(
-                site, session: signIn?.session ?? ("", ""), author: SitePostView.author(of: site, in: self))
-        }
-        if let account = signIn?.account {
-            await keepBlueskySession(account, metadata: linked.metadata, credentials: linked.credentials)
+        let linked = try await usingBluesky { signIn in
+            let linked = try await holdingPosts(of: site) {
+                try await self.client.outboxSaveLinks(
+                    site, session: signIn?.session ?? ("", ""), author: SitePostView.author(of: site, in: self))
+            }
+            if let account = signIn?.account {
+                await keepBlueskySession(account, metadata: linked.metadata, credentials: linked.credentials)
+            }
+            return linked
         }
         for path in linked.records {
             recordsWaiting[Self.recordKey(site, path)] = "The record could not be written."

@@ -98,7 +98,7 @@ heart is filled for a like made anywhere, not only in Omasiv.
 |---|---|
 | No replies yet | "No replies yet.", with the counts and Reply |
 | No sign-in on this device | Bluesky: the conversation without Like and Reply. Fediverse: "Sign in to see replies". Both with Sign In |
-| The sign-in is from before this | Everything but Like; its place has Allow Likes, which opens the sign-in again |
+| The sign-in is from before this | Everything but Like. Allow Likes is once, with the post's counts and not on each reply, and opens the sign-in again |
 | The post was deleted | "This post is no longer on Bluesky." |
 | The post is on an earlier server | "This post is on example.social, and you are signed in to another server.", with a link |
 | One network can't be reached | Its message, with Try Again; the other network's replies are shown |
@@ -147,7 +147,8 @@ an earlier server).
 ### Shell
 
 - **One user of a session at a time.** A Bluesky session renews only once, so the Outbox, the Reader and conversations must
-  not use one account at the same moment. `AppModel` gets one queue for each account, and all three go through it.
+  not use one account at the same moment. `AppModel` gets one queue for each account, and all three go through it. So do
+  publishing and Standard.site's changes, which renew the same session.
 - **`ConversationModel`** reads, likes and replies for a list of references. The panel gives it one for each network, and the
   Reader gives it one.
 - **`ConversationView`** draws the thread. The Hacker News discussion uses its rows, in place of its own.

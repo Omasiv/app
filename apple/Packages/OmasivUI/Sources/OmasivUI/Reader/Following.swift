@@ -60,18 +60,14 @@ extension AppModel {
     func refreshFollowing(_ feed: ReaderSource) async throws -> Bool {
         guard let account = Following.account(of: feed, in: services), let service = Service(rawValue: account.service)
         else { return false }
-        let key = service.secretKey(account.id)
-        guard let saved = try await credentials.load(key: key) else { return false }
-        let got = try await reader.keeper.refreshFollowing(
-            feed.id, account: service == .bluesky ? saved.username : account.address, secret: saved.token)
-        if !got.secret.isEmpty, got.secret != saved.token || got.account != saved.username {
-            // The user can have signed in again or out since.
-            if try await credentials.load(key: key) == saved {
-                var renewed = saved
-                (renewed.username, renewed.token) = (got.account, got.secret)
-                try await credentials.save(renewed, key: key)
+        return try await accountQueue.using(account.id) {
+            guard let saved = try await credentials.load(key: service.secretKey(account.id)) else { return false }
+            let got = try await reader.keeper.refreshFollowing(
+                feed.id, account: service == .bluesky ? saved.username : account.address, secret: saved.token)
+            if service == .bluesky {
+                await keepSession(account, used: saved, metadata: got.account, credentials: got.secret)
             }
+            return !got.signIn
         }
-        return !got.signIn
     }
 }

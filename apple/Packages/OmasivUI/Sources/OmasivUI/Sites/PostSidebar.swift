@@ -34,7 +34,16 @@ struct PostSidebar: View {
                 case .checklist: checklist
                 case .links: links
                 case .map: map
-                case .posted: posted
+                case .posted:
+                    if panel.showsConversation, let conversation = panel.conversation, let model = panel.model {
+                        ConversationView(conversation: conversation, model: model, rowFill: rowFill) {
+                            panel.showsConversation = false
+                        }
+                        // Another post's, so nothing of the last one's stays.
+                        .id(ObjectIdentifier(conversation))
+                    } else {
+                        posted
+                    }
                 case .fields: if let draft = panel.draft { PostFieldsView(draft: draft, pictures: panel.pictures, choices: panel.choices) }
                 }
             }
@@ -261,7 +270,8 @@ struct PostSidebar: View {
                     PostedCard(
                         preview: p, canPost: !panel.unpublished && !panel.hasChanges, post: { panel.postTo(p) },
                         job: panel.job(p.dest), device: panel.model?.outbox.device ?? "",
-                        busy: panel.marking == p.dest, mark: { change in Task { await panel.run(change, for: p) } })
+                        busy: panel.marking == p.dest, mark: { change in Task { await panel.run(change, for: p) } },
+                        conversation: conversationLine(p), openConversation: { showConversation(p) })
                 }
                 if let entry = panel.standardSite, entry.on {
                     StandardSiteCard(
@@ -275,10 +285,24 @@ struct PostSidebar: View {
             }
             .listRowBackground(rowFill)
         }
+        .task(id: panel.conversation.map(ObjectIdentifier.init)) { await panel.conversation?.open() }
         // A job leaves the Outbox when the post has its link.
         .onChange(of: (panel.crossPosts ?? []).filter { panel.job($0.dest) != nil }.map(\.dest)) { was, now in
             if !Set(was).subtracting(now).isEmpty { Task { await panel.readPosted() } }
         }
+    }
+
+    /// The line that opens the conversation. Nil for a post that can't be answered.
+    private func conversationLine(_ p: CrossPostPreview) -> String? {
+        guard let conversation = panel.conversation, let place = conversation.places.first(where: { $0.dest.rawValue == p.dest })
+        else { return nil }
+        return conversation.line(place.dest)
+    }
+
+    private func showConversation(_ p: CrossPostPreview) {
+        guard let conversation = panel.conversation, let dest = CrossPostDestination(rawValue: p.dest) else { return }
+        conversation.filter = conversation.parts.count > 1 ? .one(dest) : .all
+        panel.showsConversation = true
     }
 
     /// What is wrong with a link, as Pressroom said it; nothing for one that works.
@@ -424,6 +448,9 @@ struct PostedCard: View {
     var busy = false
     /// Skips, allows or unlinks this destination (ADR 0204).
     var mark: (SiteClient.CrossPostChange) -> Void = { _ in }
+    /// The post's counts, or "Conversation" until they are known (ADR 0254). Nil without a conversation.
+    var conversation: String?
+    var openConversation: () -> Void = {}
 
     @State private var confirmingUnlink = false
 
@@ -450,6 +477,21 @@ struct PostedCard: View {
                     Text(Self.short(preview.posted)).font(.footnote).lineLimit(1).truncationMode(.middle)
                 }
                 .help(preview.posted)
+                if let conversation {
+                    Button(action: openConversation) {
+                        HStack {
+                            Text(conversation).font(.footnote).foregroundStyle(Palette.text)
+                            Spacer()
+                            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
+                                .foregroundStyle(Palette.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the replies")
+                }
             } else if let job, job.state == "posted" {
                 Label("Posted", systemImage: "checkmark.circle.fill")
                     .font(.footnote).foregroundStyle(Palette.accent)
