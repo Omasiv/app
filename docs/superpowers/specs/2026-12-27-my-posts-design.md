@@ -79,10 +79,10 @@ A line above the list says what is on, with Clear. The choice is kept on the dev
  [picture]
  webxsid · 23 Nov
  ─────────────────────────────────────────────
- Conversation                                             [⟳]
+ Conversation                                              ⟳
  All | Bluesky | Fediverse
- Bluesky     2 replies · 10 likes                      [Reply]
- Fediverse   1 reply · 2 likes                         [Reply]
+ Bluesky     2 replies · 10 likes                   ♡   ↩ Reply
+ Fediverse   1 reply · 2 likes                      ♡   ↩ Reply
 
  Ana · Bluesky · 2 hr ago
    Great shot!                                          ↩  ♡ 2
@@ -90,7 +90,9 @@ A line above the list says what is on, with Clear. The choice is kept on the dev
 
 - **From Omasiv**: the finished entry, as Preview shows it, with every network it is on. Edit opens the editor.
 - **From Elsewhere**: the post as the Reader draws it, with Open on Bluesky or on the account's server.
-- **No replies**: one line, "No replies yet", under the counts. No empty heading and no second Reply.
+- **No replies**: "No replies yet" takes the counts' place on the network's line, so Reply is never alone on a line.
+- **The buttons** are flat: Reply has its word and the accent colour, Like is a heart, and Refresh is beside the heading. Open on the
+  network is in the page's bar, as it is about the post.
 - **Who answers** is the account that made the post. There is nothing to choose.
 - **A post that is gone** from its network keeps the entry's text, and says so in the conversation.
 

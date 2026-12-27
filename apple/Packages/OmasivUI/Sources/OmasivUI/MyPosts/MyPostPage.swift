@@ -62,7 +62,24 @@ struct MyPostPage: View {
                     .help("Open the post in the editor")
                 }
             }
+            if let places = conversation?.places, !places.isEmpty {
+                ToolbarItem(placement: .primaryAction) { openOnNetwork(places) }
+            }
             ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
+        }
+    }
+
+    /// Opens the post where it was posted. On two networks it asks which.
+    @ViewBuilder
+    private func openOnNetwork(_ places: [ConversationPlace]) -> some View {
+        if places.count == 1 {
+            MyPostLink(place: places[0]).help("Open on \(places[0].name)")
+        } else {
+            Menu("Open on…", systemImage: "safari") {
+                ForEach(places, id: \.self) { MyPostLink(place: $0) }
+            }
+            .menuIndicator(.hidden)
+            .help("Open the post on its network")
         }
     }
 

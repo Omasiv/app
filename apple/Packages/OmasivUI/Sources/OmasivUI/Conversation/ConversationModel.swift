@@ -139,8 +139,6 @@ final class ConversationModel {
     var filters: [Filter] { [.all] + parts.map { .one($0.place.dest) } }
     var shownParts: [Part] { parts.filter { filter == .all || filter == .one($0.place.dest) } }
     var shownRows: [ConversationRow] { rows.filter { filter == .all || filter == .one($0.place.dest) } }
-    /// Every network shown was read, and nobody answered.
-    var isEmpty: Bool { shownRows.isEmpty && !shownParts.isEmpty && shownParts.allSatisfy { $0.thread != nil } }
     /// How many replies each network that was read has, the ones just sent too.
     var seen: [SeenReplies] {
         parts.compactMap { part in
@@ -248,15 +246,19 @@ final class ConversationModel {
             + sent.filter { $0.dest == part.place.dest && $0.parent == part.place.id }.count
     }
 
-    /// A post's counts, without those that are zero.
+    /// A post's counts. It always says something of the replies, so the line is never empty; the others only when there are any.
     func counts(_ part: Part) -> String {
         guard let post = part.thread?.post else { return "" }
         let word = part.place.dest == .bluesky ? "repost" : "boost"
-        return [
-            (replyCount(part), "reply", "replies"), (likeCount(post, part.place.dest), "like", "likes"),
+        let replies = replyCount(part)
+        let answered =
+            replies > 0 ? Self.count(replies, "reply", "replies") : post.closed ? "No replies" : "No replies yet"
+        let rest = [
+            (likeCount(post, part.place.dest), "like", "likes"),
             (Int(post.boosts), word, word + "s"),
         ]
-        .filter { $0.0 > 0 }.map { Self.count($0.0, $0.1, $0.2) }.joined(separator: " · ")
+        .filter { $0.0 > 0 }.map { Self.count($0.0, $0.1, $0.2) }
+        return ([answered] + rest).joined(separator: " · ")
     }
 
     private static func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n.formatted()) \(n == 1 ? one : many)" }

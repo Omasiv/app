@@ -87,10 +87,20 @@ struct ConversationPostLine: View {
                     Text("\(Text(name).fontWeight(.semibold).foregroundStyle(Palette.text))\(conversation.counts(part))")
                         .font(.subheadline).foregroundStyle(Palette.muted)
                 } actions: {
-                    if part.canLike(post) { likeButton(post) }
-                    if part.canAnswer, !post.closed {
-                        Button("Reply") { sheets.replying = conversation.draft(to: post, in: part.place) }
+                    HStack(spacing: 16) {
+                        if part.canLike(post) { likeButton(post) }
+                        if part.canAnswer, !post.closed {
+                            Button {
+                                sheets.replying = conversation.draft(to: post, in: part.place)
+                            } label: {
+                                Text("\(Image(systemName: "arrowshape.turn.up.left")) Reply")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Palette.accent)
+                            }
+                        }
                     }
+                    // Flat, as on the replies under it.
+                    .flatIconStyle()
                 }
                 if part.canAnswer, post.closed { note("Replies are turned off.") }
                 if part.thread?.trimmed == true { note("There are more replies than are shown here.") }
@@ -114,13 +124,15 @@ struct ConversationPostLine: View {
 
     private func likeButton(_ post: ConversationPost) -> some View {
         let isLiked = conversation.isLiked(post, part.place.dest)
-        // One text, not a label with a symbol: in a form's row on iOS that pill would shrink to the symbol.
         return Button {
             Task { await conversation.toggleLike(post, in: part.place) }
         } label: {
-            Text("\(Image(systemName: isLiked ? "heart.fill" : "heart")) \(isLiked ? "Liked" : "Like")")
+            Image(systemName: isLiked ? "heart.fill" : "heart")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isLiked ? Palette.accent : Palette.muted)
         }
         .accessibilityLabel(isLiked ? "Take the like back" : "Like")
+        .help(isLiked ? "Take the like back" : "Like")
     }
 }
 

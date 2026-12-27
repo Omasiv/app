@@ -42,21 +42,19 @@ struct PostConversation: View {
         Group {
             Divider().overlay(Palette.line).padding(.vertical, 6)
             VStack(alignment: .leading, spacing: 8) {
-                PanelTitle(title: "Conversation") {
-                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await conversation.read() } }
-                        .disabled(conversation.isReading)
-                        .help("Refresh")
-                    if conversation.places.count > 1 {
-                        Menu("Open on…", systemImage: "safari") {
-                            ForEach(conversation.places, id: \.self) { MyPostLink(place: $0) }
-                        }
-                        .menuIndicator(.hidden)
-                        .help("Open the post on its network")
-                    } else {
-                        ForEach(conversation.places, id: \.self) { place in
-                            MyPostLink(place: place).help("Open on \(place.name)")
-                        }
+                HStack(spacing: 0) {
+                    PanelTitle(title: "Conversation") { EmptyView() }
+                    Button {
+                        Task { await conversation.read() }
+                    } label: {
+                        // At the end of the line, over the buttons under it.
+                        Image(systemName: "arrow.clockwise").font(.subheadline.weight(.semibold))
+                            .frame(minWidth: 32, alignment: .trailing)
                     }
+                    .flatIconStyle()
+                    .disabled(conversation.isReading)
+                    .accessibilityLabel("Refresh")
+                    .help("Refresh")
                 }
                 if conversation.parts.count > 1 {
                     PillSegments(
@@ -82,7 +80,6 @@ struct PostConversation: View {
                         note: note, place: part.place, conversation: conversation, model: model, sheets: $sheets)
                 }
             }
-            if conversation.isEmpty { Text("No replies yet.").foregroundStyle(Palette.muted) }
             ForEach(conversation.shownRows) {
                 ConversationReply(
                     row: $0, conversation: conversation, deepest: 6, reading: model.appearance.reading, sheets: $sheets)

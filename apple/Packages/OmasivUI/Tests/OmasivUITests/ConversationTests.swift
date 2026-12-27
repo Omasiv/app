@@ -110,7 +110,7 @@ struct ConversationTests {
                 top, [said("f1", at: "2026-12-20T07:00:00Z"), said("f2", at: "2026-12-20T09:00:00Z")])
         }
         let c = ConversationModel(app: model, places: [bluesky, fediverse])
-        #expect(c.line(.bluesky) == "Conversation" && !c.isEmpty)
+        #expect(c.line(.bluesky) == "Conversation")
         await c.open()
         #expect(text(c.shownRows) == "f1 b1 -b2 f2")
         #expect(c.line(.bluesky) == "2 replies · 0 likes" && c.counts(c.parts[1]) == "2 replies · 1 boost")
@@ -122,6 +122,17 @@ struct ConversationTests {
             ])
         await c.open()
         #expect(await fake.asked.count == 2, "it is read once until the user asks")
+    }
+
+    @Test func aPostWithoutRepliesSaysSoOnItsLine() async throws {
+        let model = try await launch()
+        await fake.set {
+            $0.threads["bluesky"] = thread(said("top"))
+            $0.threads["fediverse"] = thread(said("top", likes: 3))
+        }
+        let c = ConversationModel(app: model, places: [bluesky, fediverse])
+        await c.open()
+        #expect(c.parts.map(c.counts) == ["No replies yet", "No replies yet · 3 likes"])
     }
 
     @Test func aNetworkThatFailsLeavesTheOther() async throws {
