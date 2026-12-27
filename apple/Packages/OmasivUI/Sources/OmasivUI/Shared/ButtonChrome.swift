@@ -12,6 +12,9 @@ extension View {
         prominentActionStyle().buttonBorderShape(.capsule)
     }
 
+    /// A small symbol with no surface, for an action that is on every row of a thread.
+    func flatIconStyle() -> some View { buttonStyle(FlatIconButtonStyle()) }
+
     /// A button alone on a settings row: the pill on the Mac, and the plain list button where rows are touch targets.
     @ViewBuilder
     func rowActionStyle() -> some View {
@@ -20,6 +23,21 @@ extension View {
         #else
             self
         #endif
+    }
+}
+
+private struct FlatIconButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Palette.muted)
+            // The symbol starts where the text above it does.
+            .frame(minWidth: 32, minHeight: 28, alignment: .leading)
+            // A finger needs more room than the row shows (ADR 0218).
+            .contentShape(Rectangle().inset(by: -8))
+            .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.6 : 1)
     }
 }
 

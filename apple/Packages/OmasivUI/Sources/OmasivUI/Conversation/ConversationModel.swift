@@ -80,6 +80,7 @@ final class ConversationModel {
         var id: CrossPostDestination { place.dest }
 
         var canAnswer: Bool { thread?.signIn == false }
+        func canLike(_ post: ConversationPost) -> Bool { canAnswer && !post.mine && !asksForLikes }
         var asksForLikes: Bool { canAnswer && (refusedLikes || thread?.allowLikes == true) }
     }
 
@@ -232,18 +233,24 @@ final class ConversationModel {
         guard let part = parts.first(where: { $0.place.dest == dest }), let post = part.thread?.post else {
             return "Conversation"
         }
-        let added = sent.filter { $0.dest == dest && $0.parent == part.place.id }.count
-        return Self.count(Int(post.replies) + added, "reply", "replies") + " · "
+        return Self.count(replyCount(part), "reply", "replies") + " · "
             + Self.count(likeCount(post, dest), "like", "likes")
     }
 
-    /// A post's counts under its replies.
+    private func replyCount(_ part: Part) -> Int {
+        Int(part.thread?.post.replies ?? 0)
+            + sent.filter { $0.dest == part.place.dest && $0.parent == part.place.id }.count
+    }
+
+    /// A post's counts, without those that are zero.
     func counts(_ part: Part) -> String {
         guard let post = part.thread?.post else { return "" }
-        let boosts =
-            part.place.dest == .bluesky
-            ? Self.count(Int(post.boosts), "repost", "reposts") : Self.count(Int(post.boosts), "boost", "boosts")
-        return Self.count(likeCount(post, part.place.dest), "like", "likes") + ", " + boosts
+        let word = part.place.dest == .bluesky ? "repost" : "boost"
+        return [
+            (replyCount(part), "reply", "replies"), (likeCount(post, part.place.dest), "like", "likes"),
+            (Int(post.boosts), word, word + "s"),
+        ]
+        .filter { $0.0 > 0 }.map { Self.count($0.0, $0.1, $0.2) }.joined(separator: " · ")
     }
 
     private static func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n.formatted()) \(n == 1 ? one : many)" }

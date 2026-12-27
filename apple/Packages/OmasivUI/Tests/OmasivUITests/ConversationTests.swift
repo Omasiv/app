@@ -113,7 +113,7 @@ struct ConversationTests {
         #expect(c.line(.bluesky) == "Conversation" && !c.isEmpty)
         await c.open()
         #expect(text(c.shownRows) == "f1 b1 -b2 f2")
-        #expect(c.line(.bluesky) == "2 replies · 0 likes" && c.counts(c.parts[1]) == "0 likes, 1 boost")
+        #expect(c.line(.bluesky) == "2 replies · 0 likes" && c.counts(c.parts[1]) == "2 replies · 1 boost")
         c.filter = .one(.fediverse)
         #expect(text(c.shownRows) == "f1 f2" && c.shownParts.map(\.place) == [fediverse])
         #expect(
@@ -288,13 +288,15 @@ struct ConversationTests {
 
     @Test func aReplySaysWhoWhereAndWhen() {
         let at = Date().addingTimeInterval(-2 * 60 * 60 - 60).formatted(.iso8601)
-        func about(_ post: ConversationPost, network: Bool = true) -> String {
+        func about(_ post: ConversationPost, network: Bool = true) -> (name: String, details: String) {
             ReplyAbout.text(
                 ConversationRow(place: bluesky, post: post, depth: 0, text: ""), showsNetwork: network,
                 locale: Locale(identifier: "en_US"))
         }
-        #expect(about(said("1", at: at)).hasPrefix("Ana · Bluesky · 2"))
-        #expect(about(said("1", at: at, mine: true), network: false).hasPrefix("You · 2"))
-        #expect(about(said("1", hidden: "unavailable")) == "Bluesky")
+        let ana = about(said("1", at: at))
+        #expect(ana.name == "Ana" && ana.details.hasPrefix("Bluesky · 2"))
+        let me = about(said("1", at: at, mine: true), network: false)
+        #expect(me.name == "You" && me.details.hasPrefix("2"))
+        #expect(about(said("1", hidden: "unavailable")) == ("", "Bluesky"))
     }
 }

@@ -41,9 +41,18 @@ struct PostConversation: View {
     var body: some View {
         Group {
             Divider().overlay(Palette.line).padding(.vertical, 6)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Conversation").font(.title2.weight(.bold)).foregroundStyle(Palette.text)
-                    .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 8) {
+                PanelTitle(title: "Conversation") {
+                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await conversation.read() } }
+                        .disabled(conversation.isReading)
+                        .help("Refresh")
+                    ForEach(conversation.places, id: \.self) { place in
+                        if let url = SavedRow.webURL(place.url) {
+                            Button("Open on \(place.name)", systemImage: "safari") { openURL(url) }
+                                .help("Open on \(place.name)")
+                        }
+                    }
+                }
                 ForEach(conversation.parts) {
                     ConversationPostLine(part: $0, conversation: conversation, model: model, sheets: $sheets)
                 }
@@ -68,15 +77,9 @@ struct PostConversation: View {
             ForEach(conversation.rows) {
                 ConversationReply(
                     row: $0, conversation: conversation, deepest: 6, reading: model.appearance.reading, sheets: $sheets)
+                    // A new thread starts here.
+                    .padding(.top, $0.depth == 0 ? 8 : 0)
             }
-            WrappingButtons {
-                Button("Refresh", systemImage: "arrow.clockwise") { Task { await conversation.read() } }
-                    .disabled(conversation.isReading)
-                ForEach(conversation.places, id: \.self) { place in
-                    if let url = SavedRow.webURL(place.url) { Button("Open on \(place.name)") { openURL(url) } }
-                }
-            }
-            .pillStyle()
         }
     }
 }

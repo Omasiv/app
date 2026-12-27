@@ -71,7 +71,6 @@ struct ConversationView: View {
             conversation.parts.contains { $0.problem != nil } ? "Couldn't read everything" : "Updated just now"
         }
     }
-
 }
 
 /// What a user can start from a conversation: signing in, and a reply.
@@ -134,7 +133,9 @@ struct ConversationReply: View {
         ReplyRow(depth: min(row.depth, deepest)) {
             ReplyAbout(row: row, showsNetwork: conversation.parts.count > 1)
         } content: {
-            ReplyWords(row: row, reading: reading)
+            ReplyWords(
+                row: row, reading: reading,
+                needsNewSignIn: conversation.parts.contains { $0.place == row.place && $0.asksForLikes })
             if row.post.hidden.isEmpty {
                 ConversationActions(post: row.post, place: row.place, conversation: conversation, sheets: $sheets)
             }
@@ -142,7 +143,7 @@ struct ConversationReply: View {
     }
 }
 
-/// The post itself on one network: its counts, and Like and Reply.
+/// The post itself on one network: its counts, with Like and Reply at their end.
 struct ConversationPostLine: View {
     let part: ConversationModel.Part
     let conversation: ConversationModel
@@ -151,21 +152,48 @@ struct ConversationPostLine: View {
 
     var body: some View {
         if let post = part.thread?.post {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(conversation.counts(part)).font(.footnote).foregroundStyle(Palette.muted)
-                if part.thread?.trimmed == true {
-                    Text("There are more replies than are shown here.").font(.footnote).foregroundStyle(Palette.muted)
+            VStack(alignment: .leading, spacing: 8) {
+                RowWithActions {
+                    Text(conversation.counts(part)).font(.subheadline).foregroundStyle(Palette.muted)
+                } actions: {
+                    if part.canLike(post) { likeButton(post) }
+                    if part.canAnswer, !post.closed {
+                        Button("Reply") { sheets.replying = conversation.draft(to: post, in: part.place) }
+                    }
                 }
-                ConversationActions(post: post, place: part.place, conversation: conversation, sheets: $sheets)
+                if part.canAnswer, post.closed { note("Replies are turned off.") }
+                if part.thread?.trimmed == true { note("There are more replies than are shown here.") }
                 if part.asksForLikes, let form = model.signInForm(for: part.place) {
-                    Button("Allow Likes") { sheets.signingIn = form }.pillStyle().controlSize(.small)
+                    RowWithActions {
+                        note(
+                            part.place.dest == .bluesky
+                                ? "Sign in again to like posts and see every reply." : "Sign in again to like posts.")
+                    } actions: {
+                        Button("Allow Likes") { sheets.signingIn = form }
+                    }
                 }
             }
+            .controlSize(.small)
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(Palette.muted)
+    }
+
+    private func likeButton(_ post: ConversationPost) -> some View {
+        let isLiked = conversation.isLiked(post, part.place.dest)
+        // One text, not a label with a symbol: in a form's row on iOS that pill would shrink to the symbol.
+        return Button {
+            Task { await conversation.toggleLike(post, in: part.place) }
+        } label: {
+            Text("\(Image(systemName: isLiked ? "heart.fill" : "heart")) \(isLiked ? "Liked" : "Like")")
+        }
+        .accessibilityLabel(isLiked ? "Take the like back" : "Like")
     }
 }
 
-/// Like and Reply, or why there are none.
+/// Reply and Like on a reply, as flat symbols, so that the words stand out and not the buttons.
 struct ConversationActions: View {
     let post: ConversationPost
     let place: ConversationPlace
@@ -173,30 +201,33 @@ struct ConversationActions: View {
     @Binding var sheets: ConversationSheets
 
     var body: some View {
-        if let part = conversation.parts.first(where: { $0.place == place }), part.canAnswer {
-            let canLike = !post.mine && !part.asksForLikes
-            if canLike || !post.closed {
-                WrappingButtons {
-                    if canLike { likeButton }
-                    if !post.closed {
-                        Button("Reply") { sheets.replying = conversation.draft(to: post, in: place) }
+        if let part = conversation.parts.first(where: { $0.place == place }), part.canAnswer,
+            part.canLike(post) || !post.closed
+        {
+            HStack(spacing: 16) {
+                if !post.closed {
+                    Button { sheets.replying = conversation.draft(to: post, in: place) } label: {
+                        Image(systemName: "arrowshape.turn.up.left")
                     }
+                    .accessibilityLabel("Reply")
+                    .help("Reply")
                 }
-                .pillStyle()
-                .controlSize(.small)
+                if part.canLike(post) { likeButton }
             }
-            if post.closed { Text("Replies are turned off.").font(.caption).foregroundStyle(Palette.muted) }
+            .flatIconStyle()
         }
     }
 
     private var likeButton: some View {
         let isLiked = conversation.isLiked(post, place.dest)
         let count = conversation.likeCount(post, place.dest)
-        // One text, not a label with a symbol: in a form's row on iOS that pill would shrink to the symbol.
         return Button {
             Task { await conversation.toggleLike(post, in: place) }
         } label: {
-            Text("\(Image(systemName: isLiked ? "heart.fill" : "heart")) \(count.formatted())").monospacedDigit()
+            HStack(spacing: 4) {
+                Image(systemName: isLiked ? "heart.fill" : "heart").foregroundStyle(isLiked ? Palette.accent : Palette.muted)
+                if count > 0 { Text(count.formatted()).monospacedDigit() }
+            }
         }
         .accessibilityLabel(isLiked ? "Take the like back" : "Like")
         .accessibilityValue(count == 1 ? "1 like" : "\(count) likes")
@@ -212,16 +243,25 @@ struct ReplyAbout: View {
 
     var body: some View {
         if let url = SavedRow.webURL(row.post.url), row.post.hidden != "unavailable" {
-            Button { openURL(url) } label: { Text(Self.text(row, showsNetwork: showsNetwork)) }
+            Button { openURL(url) } label: { line }
                 .buttonStyle(.plain)
                 .help("Open on \(row.place.name)")
                 .accessibilityHint("Opens it on \(row.place.name)")
         } else {
-            Text(Self.text(row, showsNetwork: showsNetwork))
+            line
         }
     }
 
-    static func text(_ row: ConversationRow, showsNetwork: Bool, locale: Locale = .current) -> String {
+    /// The name stands out, and the rest is quiet.
+    private var line: Text {
+        let (name, details) = Self.text(row, showsNetwork: showsNetwork)
+        let rest = Text(name.isEmpty || details.isEmpty ? details : " · " + details).fontWeight(.regular)
+        return Text("\(Text(name).foregroundStyle(Palette.text))\(rest)").font(.subheadline.weight(.semibold))
+    }
+
+    static func text(
+        _ row: ConversationRow, showsNetwork: Bool, locale: Locale = .current
+    ) -> (name: String, details: String) {
         let post = row.post
         var name = post.mine ? "You" : post.name.isEmpty ? post.handle : post.name
         if !post.hidden.isEmpty { name = "" }
@@ -232,7 +272,7 @@ struct ReplyAbout: View {
             // A server's clock can be ahead of this device's.
             when = style.format(min(at, Date()))
         }
-        return [name, showsNetwork ? row.place.dest.title : "", when].filter { !$0.isEmpty }.joined(separator: " · ")
+        return (name, [showsNetwork ? row.place.dest.title : "", when].filter { !$0.isEmpty }.joined(separator: " · "))
     }
 }
 
@@ -241,12 +281,14 @@ struct ReplyWords: View {
     let row: ConversationRow
     /// The Reader's text style; nil for the panel's.
     var reading: ReadingStyle?
+    /// The user is signed in, but from before the app asked to read threads.
+    var needsNewSignIn = false
     @State private var isShown = false
 
     var body: some View {
         switch row.post.hidden {
         case "": words
-        case "signedIn": missing("Shown only to people who are signed in to Bluesky.")
+        case "signedIn": missing(needsNewSignIn ? "Sign in again to see this reply." : "Shown only to people who are signed in to Bluesky.")
         default: missing("Not available")
         }
     }

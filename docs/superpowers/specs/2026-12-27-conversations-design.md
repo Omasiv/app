@@ -165,7 +165,10 @@ reply of the user's with that text counts as sent.
 | Piece | Component |
 |---|---|
 | Filter by network | `PillSegments` |
-| Like, Reply, Sign In, Allow Likes, Try Again | `rowActionStyle()` in `WrappingButtons` |
+| Like and Reply on the post, Allow Likes | pills in `RowWithActions`, at the end of the line they belong to |
+| Like and Reply on each reply | `flatIconStyle()`: symbols with no surface, so that the words stand out |
+| Sign In, Try Again | `pillStyle()` |
+| Refresh and Open in the Reader | `PanelTitle`'s buttons |
 | Back from the conversation | `PanelTitle`'s back |
 | Work | `syncBubble` |
 | Refresh | `arrow.clockwise`, and `.refreshable` |
