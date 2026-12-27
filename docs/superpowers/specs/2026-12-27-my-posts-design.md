@@ -151,13 +151,14 @@ that is already on screen.
 
 | Call | What it gives |
 |---|---|
-| `MyPostsPage(network, account, secret, from)` | One account's page: posts, counts, where the next page starts, and a renewed session |
+| `MyPostsPage(network, account, server, token, from)` | One account's page: posts, counts, and where the next page starts. Bluesky's is read without a sign-in, so no session is used |
 | `MyPostsLinks(dir, branch, prefix, username, token)` | One site's links from entries to posts |
-| `MyPostsList(file, pages, links, filter)` | The rows, the line the list ends at, and how many are new |
-| `MyPostsSeen(file, counts)` | Marks replies as seen |
+| `MyPostsList(file, query)` | The rows, the line the list ends at, and how many posts have new replies. The query has the pages, the links and the filter |
+| `MyPostsSee(file, seen)` | Marks replies as seen |
+| `MyPostsForget(file, network, account)` | Drops the counts of an account that was removed |
 
-The shell holds the pages while the app runs and passes them in, so the core keeps no state. Every page is read inside
-`AccountQueue`, because a Bluesky session renews only once.
+The shell holds the pages while the app runs and passes them in, so the core keeps no state. A page needs no
+`AccountQueue`: Bluesky's uses no session, and a fediverse token does not renew. Reading and answering a conversation still does.
 
 ### Shell
 
@@ -194,7 +195,7 @@ Pressroom is checked for a similar list before the phone's screens are built.
 
 - **Core**: joining by address, ID and web address; two entries with one post; the order and the end of the list with a busy and a
   quiet account; each filter and two together; self-replies, boosts and private mentions left out; counts on a first visit, after
-  a new reply, after a deleted one and past 1,000; a renewed session that comes back, also after an error.
+  a new reply, after a deleted one and past 1,000; the list without its counts when they can't be kept.
 - **Shell**: the filter's line, a removed account in a saved filter, one account failing, the row's words, and the place the
   editor's counts open.
 - No test uses the network.

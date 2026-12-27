@@ -90,10 +90,11 @@ func (f *fake) UploadMedia(_ context.Context, m fediverse.Media) (string, error)
 
 func (f *fake) Home(context.Context, url.Values, any) error { return nil }
 
-func (f *fake) Status(context.Context, string, any) error              { return nil }
-func (f *fake) Context(context.Context, string, any) error             { return nil }
-func (f *fake) Favourite(context.Context, string, bool) error          { return nil }
-func (f *fake) Reply(context.Context, fediverse.ReplyInput, any) error { return nil }
+func (f *fake) Statuses(context.Context, string, url.Values, any) error { return nil }
+func (f *fake) Status(context.Context, string, any) error               { return nil }
+func (f *fake) Context(context.Context, string, any) error              { return nil }
+func (f *fake) Favourite(context.Context, string, bool) error           { return nil }
+func (f *fake) Reply(context.Context, fediverse.ReplyInput, any) error  { return nil }
 
 func seed(t *testing.T, srv *testgit.Server, files map[string]string) string {
 	t.Helper()

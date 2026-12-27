@@ -634,25 +634,11 @@ func reviewRefs(st readState, refsJSON, dest string) ([]content.Summary, error) 
 		if refsJSON == "" && !postsTo(st.sch, c.Name, dest) {
 			continue
 		}
-		// Listing takes titles and dates only from files that are here: fetch what is listed, and list again.
-		first, err := content.Entries(st.snap, c, 0)
+		entries, err := readableEntries(st, c)
 		if err != nil {
 			return nil, err
 		}
-		var paths []string
-		for _, e := range first.Entries {
-			if !e.DraftOnly {
-				paths = append(paths, e.Ref.Path)
-			}
-		}
-		if err := st.snap.Ensure(paths...); err != nil {
-			return nil, err
-		}
-		list, err := content.Entries(st.snap, c, 0)
-		if err != nil {
-			return nil, err
-		}
-		for _, e := range list.Entries {
+		for _, e := range entries {
 			if refsJSON != "" && !want[content.Ref{Collection: e.Ref.Collection, Path: e.Ref.Path}] {
 				continue
 			}

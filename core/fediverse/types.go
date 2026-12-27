@@ -26,6 +26,8 @@ type Provider interface {
 	Post(ctx context.Context, in PostInput) (Post, error)
 	// Own reads the account's newest posts, without its boosts, to find one that was made already.
 	Own(ctx context.Context, accountID string) ([]OwnPost, error)
+	// Statuses reads a page of the account's posts into out, as the server gives them. q has its filters and its "max_id".
+	Statuses(ctx context.Context, accountID string, q url.Values, out any) error
 	// UploadMedia uploads one image and returns its id, for PostInput.MediaIDs.
 	UploadMedia(ctx context.Context, m Media) (string, error)
 	// Status and Context read a post, and the posts before and after it in its thread, into out as the server gives them.

@@ -143,7 +143,12 @@ type fediversePost struct {
 	Sensitive bool           `json:"sensitive"`
 	ReplyTo   *string        `json:"in_reply_to_id"`
 	Boosted   *fediversePost `json:"reblog"`
-	Media     []struct {
+	// Visibility is who sees the post; "direct" is only those it names.
+	Visibility string `json:"visibility"`
+	Replies    int    `json:"replies_count"`
+	Likes      int    `json:"favourites_count"`
+	Boosts     int    `json:"reblogs_count"`
+	Media      []struct {
 		Type    string `json:"type"`
 		URL     string `json:"url"`
 		Remote  string `json:"remote_url"`

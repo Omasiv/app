@@ -182,8 +182,7 @@ func (m *mastodon) Own(ctx context.Context, accountID string) ([]OwnPost, error)
 		URL     string `json:"url"`
 		Content string `json:"content"`
 	}
-	path := "/api/v1/accounts/" + url.PathEscape(accountID) + "/statuses?limit=40&exclude_reblogs=true"
-	if _, err := m.call(ctx, http.MethodGet, path, nil, nil, &v); err != nil {
+	if err := m.Statuses(ctx, accountID, url.Values{"limit": {"40"}, "exclude_reblogs": {"true"}}, &v); err != nil {
 		return nil, err
 	}
 	out := make([]OwnPost, 0, len(v))
@@ -191,6 +190,11 @@ func (m *mastodon) Own(ctx context.Context, accountID string) ([]OwnPost, error)
 		out = append(out, OwnPost{Post: Post{ID: p.ID, URL: p.URL}, HTML: p.Content})
 	}
 	return out, nil
+}
+
+func (m *mastodon) Statuses(ctx context.Context, accountID string, q url.Values, out any) error {
+	_, err := m.call(ctx, http.MethodGet, "/api/v1/accounts/"+url.PathEscape(accountID)+"/statuses?"+q.Encode(), nil, nil, out)
+	return err
 }
 
 func (m *mastodon) Home(ctx context.Context, q url.Values, out any) error {

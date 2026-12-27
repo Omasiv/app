@@ -63,10 +63,10 @@ What is there already, checked on 2026-12-27:
 
 ## Verification
 
-Nothing is built yet. It will hold when these pass:
+The core was built on 2026-12-27, and its tests pass. The app is not built, and no real server was asked yet.
 
-- Core tests against `fakepds` and an `httptest` server: two accounts in one order, an entry's two posts as one row, a post
-  whose link was removed as Elsewhere, self-replies, boosts and private mentions left out, one account failing while the other is
-  listed, and new replies counted without marking everything on the first read.
-- OmasivUI tests: the filters, the row's words, and which place the editor's counts open.
+- Core tests against `httptest` servers (`core/myposts`, `core/reader/own_test.go`, `core/bridge/myposts_test.go`): two accounts in one order, an entry's two posts as one row, a post
+  whose link was removed as Elsewhere, self-replies, boosts and private mentions left out, and new replies counted without marking
+  everything on the first read.
+- OmasivUI tests, to come: the filters, one account failing while the other is listed, the row's words, and which place the editor's counts open.
 - The user's check on a device: a cross-posted entry and a post from another app, on iPhone, Mac, iPad and Duo.

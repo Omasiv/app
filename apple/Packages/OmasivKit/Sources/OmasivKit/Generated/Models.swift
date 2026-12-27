@@ -1617,6 +1617,144 @@ public struct MicropubSignedIn: Codable, Equatable, Sendable {
     }
 }
 
+public struct MyPost: Codable, Equatable, Sendable {
+    public let item: ReaderItem
+    public let replies: Int64
+    public let likes: Int64
+    public let boosts: Int64
+
+    public init(item: ReaderItem, replies: Int64, likes: Int64, boosts: Int64) {
+        self.item = item
+        self.replies = replies
+        self.likes = likes
+        self.boosts = boosts
+    }
+}
+
+public struct MyPostsPage: Codable, Equatable, Sendable {
+    public let network: String
+    public let account: String
+    public let posts: [MyPost]
+    public let next: String
+    public let oldest: String
+    public let read: String
+
+    public init(network: String, account: String, posts: [MyPost], next: String, oldest: String, read: String) {
+        self.network = network
+        self.account = account
+        self.posts = posts
+        self.next = next
+        self.oldest = oldest
+        self.read = read
+    }
+}
+
+public struct MyPostsLink: Codable, Equatable, Sendable {
+    public let collection: String
+    public let path: String
+    public let title: String
+    public let keys: [String]
+
+    public init(collection: String, path: String, title: String, keys: [String]) {
+        self.collection = collection
+        self.path = path
+        self.title = title
+        self.keys = keys
+    }
+}
+
+public struct MyPostsSite: Codable, Equatable, Sendable {
+    public let site: String
+    public let links: [MyPostsLink]
+
+    public init(site: String, links: [MyPostsLink]) {
+        self.site = site
+        self.links = links
+    }
+}
+
+public struct MyPostsAccount: Codable, Equatable, Sendable {
+    public let network: String
+    public let account: String
+
+    public init(network: String, account: String) {
+        self.network = network
+        self.account = account
+    }
+}
+
+public struct MyPostsQuery: Codable, Equatable, Sendable {
+    public let pages: [MyPostsPage]
+    public let sites: [MyPostsSite]
+    public let accounts: [MyPostsAccount]
+    public let from: String
+    public let site: String
+
+    public init(pages: [MyPostsPage], sites: [MyPostsSite], accounts: [MyPostsAccount], from: String, site: String) {
+        self.pages = pages
+        self.sites = sites
+        self.accounts = accounts
+        self.from = from
+        self.site = site
+    }
+}
+
+public struct MyPostsRow: Codable, Equatable, Sendable {
+    public let key: String
+    public let site: String
+    public let collection: String
+    public let path: String
+    public let title: String
+    public let at: String
+    public let posts: [String]
+    public let replies: Int64
+    public let likes: Int64
+    public let boosts: Int64
+    public let new: Int64
+
+    public init(key: String, site: String, collection: String, path: String, title: String, at: String, posts: [String], replies: Int64, likes: Int64, boosts: Int64, new: Int64) {
+        self.key = key
+        self.site = site
+        self.collection = collection
+        self.path = path
+        self.title = title
+        self.at = at
+        self.posts = posts
+        self.replies = replies
+        self.likes = likes
+        self.boosts = boosts
+        self.new = new
+    }
+}
+
+public struct MyPostsList: Codable, Equatable, Sendable {
+    public let rows: [MyPostsRow]
+    public let until: String
+    public let new: Int64
+
+    public init(rows: [MyPostsRow], until: String, new: Int64) {
+        self.rows = rows
+        self.until = until
+        self.new = new
+    }
+}
+
+public struct MyPostsSeen: Codable, Equatable, Sendable {
+    public let network: String
+    public let account: String
+    public let id: String
+    public let published: String
+    public let replies: Int64
+
+    public init(network: String, account: String, id: String, published: String, replies: Int64) {
+        self.network = network
+        self.account = account
+        self.id = id
+        self.published = published
+        self.replies = replies
+    }
+}
+
 public struct NoteSummary: Codable, Equatable, Sendable {
     public let id: String
     public let title: String

@@ -64,6 +64,9 @@ type bskyPost struct {
 	} `json:"labels"`
 	Embed     json.RawMessage `json:"embed"`
 	IndexedAt string          `json:"indexedAt"`
+	Replies   int             `json:"replyCount"`
+	Likes     int             `json:"likeCount"`
+	Reposts   int             `json:"repostCount"`
 }
 
 func (f *Fetcher) appView(method string, q url.Values) string {
