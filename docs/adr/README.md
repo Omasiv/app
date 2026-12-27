@@ -259,3 +259,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0252](0252-map-kinds-relink-and-small-map.md) | A map's kinds are explained and hidden in one sheet, deleted items are relinked, and large screens have a small map | accepted | 2026-12-26 |
 | [0253](0253-the-outbox.md) | Cross-posts go through one Outbox, at the top of Activity, and go on in the background | accepted | 2026-12-27 |
 | [0254](0254-conversations-on-bluesky-and-the-fediverse.md) | Replies and likes on Bluesky and the Fediverse are one conversation, read and answered in the app | accepted | 2026-12-27 |
+| [0255](0255-my-posts-in-the-reader.md) | My Posts in the Reader lists what the user's accounts posted, with one row for a cross-posted entry | accepted | 2026-12-27 |
