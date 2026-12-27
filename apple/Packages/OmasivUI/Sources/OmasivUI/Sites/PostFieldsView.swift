@@ -255,7 +255,8 @@ private struct FieldRows: View {
             default:
                 TextRow(
                     label: name, initial: value as? String ?? "",
-                    isLong: field.type == "text" || field.type == "markdown"
+                    isLong: field.type == "text" || field.type == "markdown",
+                    choices: choices, source: choices?.shared(of: field, at: path)
                 ) { set(field.name, $0.isEmpty ? draft.emptied("") : $0) }
             }
         }
@@ -296,16 +297,22 @@ private struct TextRow: View {
     let label: String
     let isLong: Bool
     let isNumber: Bool
+    let choices: PostChoices?
+    /// Where the values that other posts have come from; nil when none are offered.
+    let source: PostChoices.Source?
     let onChange: (String) -> Void
     @State private var text: String
+    @FocusState private var isTyping: Bool
 
     init(
         label: String, initial: String, isLong: Bool = false, isNumber: Bool = false,
-        onChange: @escaping (String) -> Void
+        choices: PostChoices? = nil, source: PostChoices.Source? = nil, onChange: @escaping (String) -> Void
     ) {
         self.label = label
         self.isLong = isLong
         self.isNumber = isNumber
+        self.choices = choices
+        self.source = source
         self.onChange = onChange
         _text = State(initialValue: initial)
     }
@@ -313,21 +320,56 @@ private struct TextRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.footnote).foregroundStyle(Palette.muted)
-            Group {
-                if isLong {
-                    TextField(label, text: $text, axis: .vertical).lineLimit(2...10)
-                } else {
-                    TextField(label, text: $text)
+            HStack(spacing: 8) {
+                Group {
+                    if isLong {
+                        TextField(label, text: $text, axis: .vertical).lineLimit(2...10)
+                    } else {
+                        TextField(label, text: $text)
+                    }
                 }
+                .labelsHidden()
+                .focused($isTyping)
+                .foregroundStyle(Palette.text)
+                #if os(iOS)
+                    .keyboardType(isNumber ? .decimalPad : .default)
+                #endif
+                if let source { usedValues(source) }
             }
-            .labelsHidden()
-            .foregroundStyle(Palette.text)
-            #if os(iOS)
-                .keyboardType(isNumber ? .decimalPad : .default)
-            #endif
         }
         .padding(.vertical, 2)
         .onChange(of: text) { _, new in onChange(new) }
+        // Not with the post: the core opens every post of the collection for it (ADR 0249).
+        .task(id: isTyping) {
+            if isTyping, let source, choices?.found[source] == nil { await choices?.load(source) }
+        }
+    }
+
+    /// What other posts have here. It keeps its room, so nothing moves when it comes.
+    private func usedValues(_ source: PostChoices.Source) -> some View {
+        let offered = PostChoices.offered(choices?.found[source]?.choices ?? [], typing: text)
+        let problem = choices?.problems[source]
+        let isShown = !offered.isEmpty || problem != nil
+        return Menu {
+            if let problem { Text(problem) }
+            Section("Used in this collection") {
+                ForEach(offered) { choice in Button(choice.title) { text = choice.value } }
+            }
+        } label: {
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Palette.muted)
+                .frame(minWidth: 28, minHeight: 28)
+                .contentShape(Rectangle())
+        }
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .fixedSize()
+        .opacity(isShown ? 1 : 0)
+        .disabled(!isShown)
+        .accessibilityHidden(!isShown)
+        .accessibilityLabel("Values used in this collection")
+        .help("Values used in this collection")
     }
 }
 

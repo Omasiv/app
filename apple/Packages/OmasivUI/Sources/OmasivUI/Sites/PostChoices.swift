@@ -9,13 +9,16 @@ struct PostChoice: Identifiable, Equatable {
     var detail = ""
     /// Why pointing at it may not work once this post is live; empty when nothing is wrong.
     var mark = ""
+    /// How many posts have it, for a word of a collection.
+    var posts = 0
     var id: String { value }
 
-    init(value: String, title: String, detail: String = "", mark: String = "") {
+    init(value: String, title: String, detail: String = "", mark: String = "", posts: Int = 0) {
         self.value = value
         self.title = title
         self.detail = detail
         self.mark = mark
+        self.posts = posts
     }
 
     init(_ entry: EntrySummary, now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current) {
@@ -41,7 +44,7 @@ final class PostChoices {
     enum Source: Hashable {
         case posts(collection: String)
         case records(file: String, key: String)
-        /// The words a list field has over a collection (ADR 0249). They are offered, and any other word can be typed.
+        /// The words a list or a short text field has over a collection (ADR 0249, 0257). They are offered, and any other word can be typed.
         case words(collection: String, field: String)
 
         init?(_ field: FieldDefinition) {
@@ -120,11 +123,34 @@ final class PostChoices {
         return .words(collection: collection, field: field.name)
     }
 
+    /// Where a short text field, such as a category, finds what other posts have in it (ADR 0257).
+    func shared(of field: FieldDefinition, at path: [String]) -> Source? {
+        guard path.isEmpty, !collection.isEmpty, field.type == "string" else { return nil }
+        return .words(collection: collection, field: field.name)
+    }
+
+    /// The values to offer for a short text: those that two or more posts have, whatever their capitals, in the most used
+    /// spelling. One that a single post has is a title, not a shared value. What is typed narrows them, until it is one of them.
+    static func offered(_ used: [PostChoice], typing text: String) -> [PostChoice] {
+        let text = text.trimmed
+        let groups = Dictionary(grouping: used) { $0.value.lowercased() }
+        var seen: Set<String> = []
+        let shared = used.filter { choice in
+            let key = choice.value.lowercased()
+            return seen.insert(key).inserted && (groups[key] ?? []).reduce(0) { $0 + $1.posts } > 1
+        }
+        guard !shared.contains(where: { $0.value == text }) else { return shared.filter { $0.value != text } }
+        return PostChoice.matching(shared, text)
+    }
+
     /// The words most posts have come first; those with as many stay in the list's order, by name.
     static func words(_ list: TermList) -> [PostChoice] {
         list.terms.enumerated()
             .sorted { ($1.element.paths.count, $0.offset) < ($0.element.paths.count, $1.offset) }
-            .map { PostChoice(value: $1.value, title: $1.value, mark: TermChange.posts($1.paths.count)) }
+            .map {
+                PostChoice(
+                    value: $1.value, title: $1.value, mark: TermChange.posts($1.paths.count), posts: $1.paths.count)
+            }
     }
 
     /// The words to offer for what is being typed: those the post does not have, that match what is after the last comma.

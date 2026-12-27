@@ -107,6 +107,20 @@ struct PostChoicesTests {
         #expect(PostChoices.completing("gi", with: "Git") == "Git")
     }
 
+    @Test func aShortTextIsOfferedWhatOtherPostsHave() {
+        let category = FieldDefinition(name: "category", type: "string")
+        let choices = PostChoices(collection: "posts") { _ in .init(choices: []) }
+        #expect(choices.shared(of: category, at: []) == .words(collection: "posts", field: "category"))
+        #expect(choices.shared(of: category, at: ["seo"]) == nil)
+        #expect(choices.shared(of: FieldDefinition(name: "summary", type: "text"), at: []) == nil)
+        #expect(PostChoices { _ in .init(choices: []) }.shared(of: category, at: []) == nil, "a single file")
+        func offered(_ text: String) -> [String] { PostChoices.offered(used, typing: text).map(\.value) }
+        #expect(offered("") == ["Go", "Git"], "one that a single post has is not shared")
+        #expect(offered(" gi") == ["Git"])
+        #expect(offered("Git") == ["Go"], "the others can take its place")
+        #expect(offered("rust").isEmpty)
+    }
+
     @Test func aChosenPostGoesInItsPlace() {
         #expect(FieldSlot(field: series, path: []).value("a.md", with: "b.md") as? String == "b.md")
         #expect(FieldSlot(field: authors, path: [], index: 1).value(["a", "b"], with: "c") as? [String] == ["a", "c"])
