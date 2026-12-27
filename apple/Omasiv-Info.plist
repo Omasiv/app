@@ -12,6 +12,11 @@
 	<string>Omasiv saves the pictures you export, such as a map, to your photos.</string>
 	<key>OmasivAppGroup</key>
 	<string>$(OMASIV_APP_GROUP)</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
