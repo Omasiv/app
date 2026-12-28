@@ -96,6 +96,9 @@ struct MarkdownTextView {
     @MainActor
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+    /// The space above the first line in focus mode, in an editor of this height.
+    static func roomAbove(in height: CGFloat) -> CGFloat { height / 3 }
+
     /// The space at each side of a column that is no wider than the user's line width.
     /// The title and the prompt over the text start at the same place.
     static func margin(for width: CGFloat, column: CGFloat) -> CGFloat {
@@ -356,7 +359,7 @@ struct MarkdownTextView {
         var inset: CGFloat = 8 { didSet { if inset != oldValue { fit() } } }
         /// Room above the first line and below the last, so focus mode can bring lines near the ends towards the middle.
         var room = false { didSet { if room != oldValue { fit() } } }
-        private var roomHeight: CGFloat { room ? (enclosingScrollView?.contentSize.height ?? 0) / 3 : 0 }
+        private var roomHeight: CGFloat { room ? MarkdownTextView.roomAbove(in: enclosingScrollView?.contentSize.height ?? 0) : 0 }
 
         /// Scrolls so that the cursor's line is in the middle.
         func centreCursor() {
@@ -592,7 +595,8 @@ struct MarkdownTextView {
         override func layoutSubviews() {
             let side = MarkdownTextView.margin(for: bounds.width, column: column)
             let inset = UIEdgeInsets(
-                top: self.inset + (room ? bounds.height / 3 : 0), left: side, bottom: max(24, self.inset) + (room ? bounds.height / 2 : 0), right: side)
+                top: self.inset + (room ? MarkdownTextView.roomAbove(in: bounds.height) : 0), left: side,
+                bottom: max(24, self.inset) + (room ? bounds.height / 2 : 0), right: side)
             if textContainerInset != inset { textContainerInset = inset }
             super.layoutSubviews()
         }

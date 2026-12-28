@@ -2,15 +2,14 @@ import OmasivKit
 import SwiftUI
 
 /// The Reader of the phone and the Duo, folded or open (ADR 0163). It starts with the list of feeds, as Mail
-/// starts with its mailboxes, and a feed's posts slide in over it, without the tabs. It opens on the list of posts that was
-/// open last.
+/// starts with its mailboxes, and a feed's posts slide in over it, without the tabs. It opens on the feeds
+/// (ADR 0264).
 struct PhoneReader: View {
     let model: AppModel
     @Binding var place: ReaderPlace
+    /// A list to open over the feeds, such as My Posts from a notification. It waits until the Reader has been read.
+    @Binding var asked: ReaderPlace?
     @State private var path: [ReaderPlace] = []
-    /// The list that was open last, kept between launches.
-    @SceneStorage("reader.lastPlace") private var lastPlace = ""
-    @State private var hasStarted = false
 
     private var reader: ReaderModel { model.reader }
     private var hasFeeds: Bool { model.repositories[.reader]?.isSet == true && reader.feeds?.isEmpty == false }
@@ -47,40 +46,22 @@ struct PhoneReader: View {
                 #endif
             }
         }
-        .task(id: hasLists) {
-            guard hasLists, !hasStarted else { return }
-            hasStarted = true
-            if let last = PlaceText.place(lastPlace), last != .myPosts || !model.myPosts.accounts.isEmpty { place = last }
-            // Without feeds, the page of posts only says how to begin.
-            if hasFeeds || place == .myPosts { path = [place] }
+        .task(id: Asked(place: asked, hasLists: hasLists)) {
+            guard hasLists, let shown = asked else { return }
+            asked = nil
+            open(shown, showsRead: nil)
         }
-        .onChange(of: place) { _, new in lastPlace = PlaceText.text(new) }
+    }
+
+    private struct Asked: Equatable {
+        let place: ReaderPlace?
+        let hasLists: Bool
     }
 
     private func open(_ shown: ReaderPlace, showsRead: Bool?) {
         if let showsRead { Task { await reader.show(shown, showsRead: showsRead) } }
         place = shown
         path = [shown]
-    }
-}
-
-/// A place as text, to keep it.
-enum PlaceText {
-    static func text(_ place: ReaderPlace) -> String {
-        switch place {
-        case .myPosts: "myposts"
-        case .everything: "everything"
-        case .folder(let name): "folder:" + name
-        case .feed(let id): "feed:" + id
-        }
-    }
-
-    static func place(_ text: String) -> ReaderPlace? {
-        if text == "myposts" { return .myPosts }
-        if text == "everything" { return .everything }
-        if text.hasPrefix("folder:") { return .folder(String(text.dropFirst(7))) }
-        if text.hasPrefix("feed:") { return .feed(String(text.dropFirst(5))) }
-        return nil
     }
 }
 

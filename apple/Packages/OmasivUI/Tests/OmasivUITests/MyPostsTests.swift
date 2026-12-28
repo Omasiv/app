@@ -231,7 +231,6 @@ struct MyPostsTests {
         let place = NotificationPlace.myPost(
             key: subject.key, site: subject.site, collection: "posts", path: "posts/a.md")
         #expect(MyPostSubject(place)?.key == subject.key)
-        #expect(PlaceText.place(PlaceText.text(.myPosts)) == .myPosts)
     }
 
     @Test func aLookTellsOfRepliesThatAreNotTheUsersOwn() async throws {

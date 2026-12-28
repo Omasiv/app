@@ -167,6 +167,15 @@ struct SitePostView: View {
             // The bar's buttons go in focus mode; only the way out stays.
             if !isFocusing {
                 if isSplit { splitBar } else { phoneBar }
+            } else if !isSplit {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        isFocusing = false
+                    } label: {
+                        BarActionLabel(title: "Exit Focus", symbol: "scope")
+                    }
+                    .help("Leave focus mode")
+                }
             }
         }
         .offers(.post, menuActions)
@@ -241,7 +250,8 @@ struct SitePostView: View {
             if let panel { postSidebar.hide(panel) }
             if isFocusing { postSidebar.fold(false) }
         }
-        .overlay(alignment: .top) { if isFocusing { focusPill } }
+        // On the phone the way out is in the bar: a pill here would be over the title.
+        .overlay(alignment: .top) { if isFocusing, isSplit { focusPill } }
         .onChange(of: isFocusing) { _, on in
             editor.isFocusing = on
             postSidebar.fold(on)

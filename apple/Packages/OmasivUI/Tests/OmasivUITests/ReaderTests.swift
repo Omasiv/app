@@ -314,13 +314,6 @@ struct ReaderTests {
         #expect(FeedListChoice.isDirectory(FeedListChoice.directory))
     }
 
-    @Test func thePhoneKeepsTheListThatWasOpen() {
-        for place in [ReaderPlace.everything, .folder("News: tech"), .feed("feed:abc")] {
-            #expect(PlaceText.place(PlaceText.text(place)) == place)
-        }
-        #expect(PlaceText.place("") == nil && PlaceText.place("other") == nil)
-    }
-
     @Test func aFieldTakesAnAddressOrATopic() async throws {
         let lists = try await fake.feedLists()
         #expect(AddFeedForm.lists(lists, about: " ").count == 2)

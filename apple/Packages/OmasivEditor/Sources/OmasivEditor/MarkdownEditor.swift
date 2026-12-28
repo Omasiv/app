@@ -69,7 +69,15 @@ public struct MarkdownEditor: View {
                     .frame(maxWidth: .infinity)
             }
             MarkdownTextView(text: $text, theme: theme, controller: controller, actions: actions, inset: inset)
-                .overlay(alignment: .top) { if text.isEmpty { placeholder } }
+                .overlay {
+                    if text.isEmpty {
+                        GeometryReader { proxy in
+                            // Where the first line is: focus mode has room above it.
+                            placeholder.padding(
+                                .top, controller.isFocusing ? MarkdownTextView.roomAbove(in: proxy.size.height) : 0)
+                        }
+                    }
+                }
                 .overlay { if bar == .window { EditorOverlays(theme: theme, controller: controller) } }
                 .onAppear { controller.menusOverText = bar == .window }
                 .onChange(of: bar) { _, place in controller.menusOverText = place == .window }

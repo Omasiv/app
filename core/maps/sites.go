@@ -3,6 +3,7 @@ package maps
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Omasiv/app/core/content"
@@ -45,7 +46,10 @@ func inputs(ctx context.Context, s Store, scope Scope) (in Inputs, skipped []str
 		}
 		seen[site.SiteID] = true
 		if why, ok := sites.Skipped[site.SiteID]; ok {
-			skipped = append(skipped, why)
+			// Several sites can be missing for one reason, which is said once.
+			if !slices.Contains(skipped, why) {
+				skipped = append(skipped, why)
+			}
 			continue
 		}
 		entries, ok := sites.Entries[site.SiteID]

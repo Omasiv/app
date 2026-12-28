@@ -290,11 +290,16 @@ struct MapPage: View {
                 Text($0).font(.subheadline).foregroundStyle(Palette.muted)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        // The map goes on behind it, and the words stay readable.
-        .background(Palette.page.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Self.isNameOverMap ? 14 : 10)
+        .padding(.vertical, Self.isNameOverMap ? 10 : 6)
+        // Over the map it is a card, as the chosen item's is: the map's own words don't show through it.
+        .background {
+            if Self.isNameOverMap {
+                RoundedRectangle(cornerRadius: 20).fill(Palette.sunk)
+                    .strokeBorder(Palette.line)
+            }
+        }
+        .padding(.horizontal, Self.isNameOverMap ? 12 : 10)
         .padding(.vertical, 6)
         .allowsHitTesting(false)
     }

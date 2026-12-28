@@ -211,6 +211,24 @@ func TestIDsWithTraversalAreNotFound(t *testing.T) {
 	}
 }
 
+// Two sites that are missing for the same reason are one notice.
+func TestAReasonForSkippingSitesIsSaidOnce(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(fixtureFiles(t))
+	scope, err := ScopeOf(ctx, s, fixtureID)
+	if err != nil || len(scope.Sites) == 0 {
+		t.Fatalf("scope = %+v, %v", scope, err)
+	}
+	first, second, third := scope.Sites[0], scope.Sites[0], scope.Sites[0]
+	first.SiteID, second.SiteID, third.SiteID = "a", "b", "c"
+	scope.Sites = append(scope.Sites[:0:0], first, second, third)
+	s.sites.Skipped = map[string]string{"a": "Not in the app", "b": "Can't be read", "c": "Not in the app"}
+	_, skipped, err := inputs(ctx, s, scope)
+	if err != nil || strings.Join(skipped, "|") != "Not in the app|Can't be read" {
+		t.Fatalf("skipped = %q, %v", skipped, err)
+	}
+}
+
 // A map keeps what was found on a site that cannot be read, and is refreshed when all of them can.
 func TestAMapKeepsASiteThatCannotBeRead(t *testing.T) {
 	ctx := context.Background()
@@ -230,7 +248,7 @@ func TestAMapKeepsASiteThatCannotBeRead(t *testing.T) {
 	if err != nil || s.commits != 0 {
 		t.Fatalf("refresh: %v, %d commits", err, s.commits)
 	}
-	if len(view.Diagnostics) != len(scope.Sites) || !strings.Contains(view.Diagnostics[0], "found before") {
+	if len(view.Diagnostics) != 1 || !strings.Contains(view.Diagnostics[0], "found before") {
 		t.Fatalf("diagnostics = %v", view.Diagnostics)
 	}
 	if _, err := UpdateScope(ctx, s, fixtureID, view.Revision, scope, storeAt); !errors.Is(err, ErrInvalid) || s.commits != 0 {

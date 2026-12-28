@@ -2,7 +2,7 @@ import OmasivKit
 import SwiftUI
 
 /// The Library on the phone and the Duo (ADR 0168). It starts with its lists, as the Reader starts with its feeds, and a
-/// list slides in over them without the tabs. It opens on the list that was open last.
+/// list slides in over them without the tabs. It opens on its lists (ADR 0264).
 struct PhoneLibrary: View {
     let model: AppModel
     @Binding var section: LibrarySection
@@ -32,7 +32,8 @@ struct PhoneLibrary: View {
         .task(id: isSet) {
             guard isSet, !hasStarted else { return }
             hasStarted = true
-            path = [section]
+            // What a menu item asked for before this page was there.
+            if let section = menus?.request?.section { open(section) }
         }
         // A menu item starts something in a list, which takes it once it is open (ADR 0236).
         .onChange(of: menus?.request) { _, request in

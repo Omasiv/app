@@ -51,6 +51,8 @@ public struct SitesHome: View {
     @Environment(MenuBoard.self) private var menus: MenuBoard?
     /// Whose posts the Reader's tab shows. The split view has it in its selection.
     @State private var readerPlace = ReaderPlace.everything
+    /// What the phone's Reader opens over its feeds (ADR 0264).
+    @State private var readerToOpen: ReaderPlace?
     /// The Library's list that was open last: the sidebar's Library row and the phone's tab open it (ADR 0168).
     @SceneStorage("library.section") private var librarySection = LibrarySection.links
     /// The site's collections, for its sidebar sections.
@@ -155,7 +157,7 @@ public struct SitesHome: View {
             if let post { goTo(post) }
         }
         .onChange(of: model.myPostToOpen) { _, post in
-            if post != nil { go(to: .reader(.myPosts)) }
+            if post != nil { goToMyPosts() }
         }
         .onChange(of: model.notifications.placeToOpen, initial: true) { _, place in
             if let place { goTo(place) }
@@ -191,6 +193,11 @@ public struct SitesHome: View {
         }
     }
 
+    private func goToMyPosts() {
+        if !hasSidebar { readerToOpen = .myPosts }
+        go(to: .reader(.myPosts))
+    }
+
     /// Goes where a tapped notification leads (ADR 0259). What is typed in an open post is saved first.
     private func goTo(_ place: NotificationPlace) {
         model.notifications.placeToOpen = nil
@@ -206,9 +213,9 @@ public struct SitesHome: View {
                 }
                 go(to: .site(id, .deploys))
             case .myPost:
-                go(to: .reader(.myPosts))
+                goToMyPosts()
                 model.myPostToOpen = MyPostSubject(place)
-            case .myPosts: go(to: .reader(.myPosts))
+            case .myPosts: goToMyPosts()
             }
         }
     }
@@ -747,7 +754,7 @@ public struct SitesHome: View {
             .tabItem { Label("Library", systemImage: "books.vertical") }
             .tag(AppTab.library)
 
-            PhoneReader(model: model, place: $readerPlace)
+            PhoneReader(model: model, place: $readerPlace, asked: $readerToOpen)
             #if os(iOS)
                 .toolbarBackground(Palette.page, for: .navigationBar)
             #endif
@@ -1102,6 +1109,7 @@ public struct SitesHome: View {
                     menus?.request = nil
                     opening = nil
                     model.myPostToOpen = nil
+                    readerToOpen = nil
                     model.deploysToOpen = nil
                 }
             } message: {
