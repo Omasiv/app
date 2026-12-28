@@ -20,8 +20,6 @@ struct NotificationsPage: View {
                 .disabled(!desk.isAvailable(.replies))
             } header: {
                 Text("Notify me about")
-            } footer: {
-                Text(Self.whenItLooks)
             }
             .listRowBackground(Palette.sunk)
             // Under the switches, so that they stay where they are when these go.
@@ -64,14 +62,6 @@ struct NotificationsPage: View {
 
     private func isOn(_ kind: NotificationKind) -> Binding<Bool> {
         Binding(get: { desk.isOn(kind) && desk.isAvailable(kind) }, set: { desk.set(kind, $0) })
-    }
-
-    private static var whenItLooks: String {
-        #if os(macOS)
-            "Omasiv looks while it is open, also with its window closed."
-        #else
-            "On \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"), the system decides when Omasiv may look for builds and replies. They can come hours late, and not at all after you force-quit the app."
-        #endif
     }
 
     /// The app's own page in the system's notification settings.
