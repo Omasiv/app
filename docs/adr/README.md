@@ -267,3 +267,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0260](0260-the-ipad-has-one-window.md) | The iPad has one window | accepted | 2026-12-27 |
 | [0261](0261-a-key-opens-a-capture-window-on-the-mac.md) | A key opens a small capture window on the Mac, over any app | accepted | 2026-12-28 |
 | [0262](0262-files-shared-to-a-site-wait-in-an-inbox.md) | Files shared to a site wait in an inbox, and go on the published site when the app opens | accepted | 2026-12-28 |
+| [0263](0263-preview-and-focus-mode-are-in-the-posts-bar.md) | Preview and Focus Mode are in the post's bar, and a list's row takes its post away | accepted | 2026-12-28 |

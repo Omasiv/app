@@ -27,6 +27,7 @@ struct EntriesView: View {
     @State private var isSelecting = false
     @State private var selection: Set<String> = []
     @State private var bulk: BulkKind?
+    @State private var removing: EntryToRemove?
     /// The selection's cross-posts are being reviewed (ADR 0253).
     @State private var isCrossPosting = false
     @State private var showsTerms = false
@@ -108,7 +109,9 @@ struct EntriesView: View {
             if isFiltered { filterLine }
             if let list {
                 Section {
-                    ForEach(shown, id: \.ref.path) { row(EntryRow($0), line: EntryQuery.line($0, columns: columns)) }
+                    ForEach(shown, id: \.ref.path) {
+                        row(EntryRow($0), ref: $0.ref, line: EntryQuery.line($0, columns: columns))
+                    }
                 } footer: {
                     if list.truncated, found == nil {
                         Text("Showing the first \(list.entries.count) posts. Search finds any of them.")
@@ -134,6 +137,7 @@ struct EntriesView: View {
         // Only posts in sight are changed.
         .onChange(of: filters) { selection = [] }
         .onChange(of: found) { selection = [] }
+        .confirmsRemovingEntry($removing, model: model, site: site) { Task { await load() } }
         .sheet(isPresented: $isCrossPosting) {
             OutboxReviewSheet(model: model, site: site, refs: selectedRefs) { endSelecting() }
         }
@@ -236,7 +240,7 @@ struct EntriesView: View {
     }
 
     /// A post: a tap opens it, or picks it while selecting.
-    private func row(_ row: EntryRow, line: String) -> some View {
+    private func row(_ row: EntryRow, ref: EntryRef, line: String) -> some View {
         let isPicked = selection.contains(row.id)
         return Button {
             if isSelecting { toggle(row.id) } else { open = row.id }
@@ -255,6 +259,20 @@ struct EntriesView: View {
                     isSelecting = true
                     selection = [row.id]
                 }
+                Divider()
+                EntryRemovalButton(row: row) { removing = EntryToRemove(row: row, ref: ref) }
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if !isSelecting {
+                // It asks first, so it has no destructive role: the list would take the row away at once.
+                let removal = EntryRemoval(row)
+                Button {
+                    removing = EntryToRemove(row: row, ref: ref)
+                } label: {
+                    Label(removal.shortTitle, systemImage: removal.symbol)
+                }
+                .tint(removal == .keep ? Palette.accentFill : Palette.dangerFill)
             }
         }
         .accessibilityAddTraits(isPicked ? .isSelected : [])

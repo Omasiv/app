@@ -315,12 +315,13 @@ struct LibraryView: View {
             SitePostView(
                 model: model, siteID: idea.siteID.uuidString, path: "", address: "", collection: idea.collection,
                 onOpenPost: { shown.wrappedValue = .post(site: idea.siteID.uuidString, path: $0, address: "") },
-                idea: idea
+                onClose: { shown.wrappedValue = nil }, idea: idea
             ).id(place)
         case .post(let site, let path, let address):
             SitePostView(
                 model: model, siteID: site, path: path, address: address,
-                onOpenPost: { shown.wrappedValue = .post(site: site, path: $0, address: "") }
+                onOpenPost: { shown.wrappedValue = .post(site: site, path: $0, address: "") },
+                onClose: { shown.wrappedValue = nil }
             ).id(place)
         }
     }

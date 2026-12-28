@@ -32,6 +32,29 @@ struct EntryRowTests {
     }
 }
 
+@Suite("Taking a post off the list")
+struct EntryRemovalTests {
+    private func removal(draft: Bool = false, only: Bool = false, pending: String = "") -> EntryRemoval {
+        EntryRemoval(
+            EntryRow(
+                EntrySummary(
+                    ref: EntryRef(collection: "posts", path: "p/a.md"), slug: "a", title: "A", date: "", hasDraft: draft,
+                    draftOnly: only, pending: pending, editedAt: "", fields: [])))
+    }
+
+    @Test func aRowOffersWhatItsStateAllows() {
+        #expect(removal() == .delete)
+        #expect(removal(draft: true) == .discard)
+        #expect(removal(draft: true, only: true) == .discardNew)
+        #expect(removal(draft: true, pending: "delete") == .keep)
+    }
+
+    @Test func aPostThatWasNeverPublishedIsSaidToGo() {
+        #expect(EntryRemoval.discardNew.message.contains("never published"))
+        #expect(!EntryRemoval.discard.message.contains("never published"))
+    }
+}
+
 @Suite("A post's title")
 @MainActor
 struct PostTitleTests {

@@ -17,6 +17,8 @@ struct SitePostView: View {
     var collection = ""
     /// Opens another post of the site, from a link to this one.
     var onOpenPost: ((String) -> Void)?
+    /// Closes the page where it is not pushed, as beside the Library's list. A pushed one goes back by itself.
+    var onClose: (() -> Void)?
     /// Shows the fields once the post has loaded: one of them breaks a rule (ADR 0226).
     var startsInFields = false
     /// The single file to open, in place of a collection's post. Its path is `path`.
@@ -69,6 +71,8 @@ struct SitePostView: View {
     @Environment(\.layoutTarget) private var layoutTarget
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPushed
 
     private var site: Site? { model.sites.first { $0.id.uuidString == siteID } }
     /// The Mac and the iPad: the post's sidebar and the full bar.
@@ -191,10 +195,7 @@ struct SitePostView: View {
                     crossPublish = nil
                     // Not over text that could not be saved, whose state says why (ADR 0221).
                     if published, draft?.hasUnsaved != true {
-                        Task {
-                            await open(site, path: request.path)
-                            connectPanel(site)
-                        }
+                        Task { await reopen(site, path: request.path) }
                     }
                 } onFix: { fix in
                     // The text's own problems are fixed in the text.
@@ -585,6 +586,13 @@ struct SitePostView: View {
             .help(isPreview ? "Go back to writing" : "See the finished page")
     }
 
+    /// Focus mode is for the text, so it waits while the finished page is shown.
+    private var focusButton: some View {
+        Button("Focus Mode", systemImage: "scope") { isFocusing = true }
+            .help("Focus Mode (⇧⌘F)")
+            .disabled(isPreview)
+    }
+
     private var theme: EditorTheme { .app(model.appearance, size: typeSize) }
 
     /// Whether the edits are in the draft yet, on the phone: where a note has its date and tags.
@@ -737,6 +745,12 @@ struct SitePostView: View {
         !isData || PostActions.canDiscard(hasDraft: hasDraft, pending: pending) || !isSplit && pending == "delete"
     }
 
+    /// A new post on the Mac and the iPad has nothing in its menu until it is saved. The button stays, so the bar keeps still.
+    private var isMoreEmpty: Bool {
+        isSplit && !hasHistory && !canDelete && web == nil
+            && !PostActions.canDiscard(hasDraft: hasDraft, pending: pending)
+    }
+
     /// The Post and Format menus, and Focus Mode (ADR 0236): what the bar and its ⋯ menu can do now.
     private var menuActions: MenuBoard.Actions {
         guard !isWorking, entry != nil else { return [:] }
@@ -759,15 +773,11 @@ struct SitePostView: View {
         return actions
     }
 
-    /// The ⋯ menu. On the phone it also has what the wider bar shows beside it.
+    /// The ⋯ menu. On the phone it also has the reading options.
     private var moreMenu: some View {
         Menu {
             if !isSplit, !isData {
                 ReadingButton(model: model, onProblem: { actionProblem = $0 })
-            }
-            if draft != nil, !isData {
-                if !isSplit { previewButton }
-                Button("Focus Mode", systemImage: "scope") { isFocusing = true }.disabled(isPreview)
                 Divider()
             }
             if hasHistory {
@@ -799,10 +809,11 @@ struct SitePostView: View {
         }
         .menuIndicator(.hidden)
         .help("More")
-        .disabled(isWorking)
+        .disabled(isWorking || isMoreEmpty)
     }
 
-    /// The phone's bar (ADR 0215): the main action while there is something to publish, the post's sheet and the ⋯ menu.
+    /// The phone's bar (ADR 0215, 0263): the main action while there is something to publish, Preview, Focus Mode, the post's
+    /// sheet and the ⋯ menu.
     @ToolbarContentBuilder
     private var phoneBar: some ToolbarContent {
         if hasMainAction {
@@ -810,6 +821,10 @@ struct SitePostView: View {
         }
         ToolbarItemGroup(placement: .primaryAction) {
             if !isData {
+                if draft != nil {
+                    previewButton
+                    focusButton
+                }
                 Button("\(noun) Details", systemImage: "list.bullet.rectangle") { showsPost = true }
                     .help(file == nil ? "Outline, Checklist, Links, Posts and Fields" : "Outline and Fields")
                     .disabled(panel == nil || isWorking)
@@ -835,7 +850,10 @@ struct SitePostView: View {
         }
         if !isData {
             ToolbarItemGroup(placement: .primaryAction) {
-                if draft != nil { previewButton }
+                if draft != nil {
+                    previewButton
+                    focusButton
+                }
                 ReadingButton(model: model)
                 if let draft {
                     Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
@@ -881,15 +899,30 @@ struct SitePostView: View {
                 actionProblem = AppModel.describe(error)
             }
             if isLeaving { return }
-            await open(site, path: draft?.path.isEmpty == false ? draft!.path : path)
-            connectPanel(site)
+            await reopen(site, path: draft?.path.isEmpty == false ? draft!.path : path)
         }
+    }
+
+    /// Reads the post again after an action. One that is gone, as a new post is with its draft and a post once its deletion
+    /// is published, closes.
+    private func reopen(_ site: Site, path: String) async {
+        do {
+            _ = try await read(site, path: path)
+        } catch let error as OmasivError where error.code == "notFound" && (onClose != nil || isPushed) {
+            isLeaving = true
+            if let onClose { onClose() } else { dismiss() }
+            return
+        } catch {
+            // Opening it says why.
+        }
+        await open(site, path: path)
+        connectPanel(site)
     }
 
     /// The draft that holds this post's changes.
     private func ownDraft(_ site: Site) async throws -> Draft {
         let target = draft?.path.isEmpty == false ? draft!.path : path
-        guard let found = try await model.client.drafts(site).first(where: { $0.touched.contains(target) }) else {
+        guard let found = try await model.draft(touching: target, of: site) else {
             throw OmasivError(code: "notFound", message: "This \(noun.lowercased()) has no draft to change.")
         }
         return found

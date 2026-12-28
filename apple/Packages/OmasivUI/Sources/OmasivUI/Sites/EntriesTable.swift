@@ -29,6 +29,7 @@ struct EntriesTable: View {
     @State private var anchor: String?
     @State private var open: OpenPost?
     @State private var bulk: BulkKind?
+    @State private var removing: EntryToRemove?
     /// The selection's cross-posts are being reviewed (ADR 0253).
     @State private var isCrossPosting = false
     @State private var showsTerms = false
@@ -117,6 +118,7 @@ struct EntriesTable: View {
             if now == nil { Task { await load() } }
         }
         .onChange(of: filters) { selection = [] }
+        .confirmsRemovingEntry($removing, model: model, site: site) { Task { await load() } }
         .sheet(isPresented: $isCrossPosting) {
             OutboxReviewSheet(model: model, site: site, refs: selectedRefs) { selection = [] }
         }
@@ -236,6 +238,9 @@ struct EntriesTable: View {
             .contextMenu {
                 Button("Open") { open = .post(row.id) }
                 Button(selection.contains(row.id) ? "Deselect" : "Select") { toggle(row.id) }
+                Divider()
+                let entry = EntryRow(row.entry)
+                EntryRemovalButton(row: entry) { removing = EntryToRemove(row: entry, ref: row.entry.ref) }
             }
     }
 
