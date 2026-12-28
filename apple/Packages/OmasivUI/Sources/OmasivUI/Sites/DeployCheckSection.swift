@@ -123,7 +123,7 @@ struct DeployCheckSection: View {
         defer { busy = false }
         do {
             if let tip = try await model.client.setBuildMarker(site, enabled: on, author: author) {
-                try await model.client.publish(
+                try await model.publish(
                     site, draft: SiteClient.buildMarkerDraft,
                     message: on ? "Turn on the build marker" : "Turn off the build marker", expectTip: tip,
                     author: author)
@@ -139,7 +139,7 @@ struct DeployCheckSection: View {
         problem = nil
         defer { busy = false }
         do {
-            try await model.client.publish(
+            try await model.publish(
                 site, draft: draft.name, message: "Change the build marker", expectTip: draft.tip, author: author)
         } catch {
             problem = AppModel.describe(error)

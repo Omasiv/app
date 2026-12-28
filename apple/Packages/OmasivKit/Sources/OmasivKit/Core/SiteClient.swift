@@ -152,6 +152,16 @@ public actor SiteClient {
         }.value
     }
 
+    /// How the publish of `commit` at `since` ended on the site's deploy host (ADR 0259).
+    public func deployOutcome(_ site: Site, commit: String, since: Date) async throws -> DeployOutcome {
+        let (host, project, token) = try await deployAccess(site)
+        let (branch, at) = (site.branch, since.formatted(.iso8601))
+        return try await Task.detached {
+            try CoreReply.value(
+                DeployOutcome.self, from: BridgeDeployOutcome(host.rawValue, token, project, branch, commit, at))
+        }.value
+    }
+
     /// The last `tail` lines of one build's log (ADR 0191). `available` is false for a host that gives no logs.
     public func deployLog(_ site: Site, build: String, tail: Int = 2000) async throws -> DeployLog {
         let (host, project, token) = try await deployAccess(site)

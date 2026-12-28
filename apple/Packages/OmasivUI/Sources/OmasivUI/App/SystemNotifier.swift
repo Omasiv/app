@@ -14,7 +14,10 @@ public final class SystemNotifier: NSObject, Notifier {
     private var center: UNUserNotificationCenter { .current() }
     private static let log = Logger(subsystem: "app.omasiv", category: "notifications")
 
-    public override init() {
+    /// Touch it before the launch ends: the system tells the delegate of then of the tap that started the app.
+    public static let shared = SystemNotifier()
+
+    private override init() {
         super.init()
         center.delegate = self
     }
@@ -25,6 +28,34 @@ public final class SystemNotifier: NSObject, Notifier {
             NSApplication.shared.isActive && NSApplication.shared.windows.contains { $0.isVisible && $0.canBecomeMain }
         #else
             UIApplication.shared.applicationState == .active
+        #endif
+    }
+
+    public var canLook: Bool {
+        #if os(macOS)
+            true
+        #else
+            UIApplication.shared.backgroundRefreshStatus == .available
+        #endif
+    }
+
+    public var onOpen: ((NotificationPlace) -> Void)? {
+        didSet {
+            guard let onOpen, let place = tapped else { return }
+            tapped = nil
+            onOpen(place)
+        }
+    }
+    /// Where a tap leads that came before the app could go there.
+    private var tapped: NotificationPlace?
+
+    private func open(_ place: NotificationPlace) {
+        if let onOpen { onOpen(place) } else { tapped = place }
+        #if os(macOS)
+            // With its window closed the app is opened again, as from the Dock, which brings the window back.
+            if !NSApplication.shared.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+                NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: .init())
+            }
         #endif
     }
 
@@ -50,6 +81,7 @@ public final class SystemNotifier: NSObject, Notifier {
         content.title = notification.title
         content.body = notification.body
         content.sound = .default
+        content.userInfo = notification.place.info
         do {
             try await center.add(UNNotificationRequest(identifier: notification.id, content: content, trigger: nil))
         } catch {
@@ -65,4 +97,14 @@ extension SystemNotifier: UNUserNotificationCenterDelegate {
     public nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+
+    public nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if let place = NotificationPlace(info: response.notification.request.content.userInfo) {
+            Task { @MainActor in SystemNotifier.shared.open(place) }
+        }
+        completionHandler()
+    }
 }

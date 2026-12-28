@@ -99,6 +99,11 @@ public struct SiteOverviewView: View {
         .sheet(isPresented: $choosing) {
             DraftVersionsSheet(model: model, site: site, draft: nil, found: sync.clashes) { _ in Task { await load() } }
         }
+        .onChange(of: model.deploysToOpen, initial: true) { _, asked in
+            guard asked == site.id else { return }
+            page = .deploys
+            model.deploysToOpen = nil
+        }
         .readsDeploys(of: [site], in: model)
         // Also after a sync from the sites list beside this page.
         .onChange(of: sync.syncedAt) { Task { await load() } }

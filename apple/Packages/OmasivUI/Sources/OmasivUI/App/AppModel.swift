@@ -119,7 +119,19 @@ public final class AppModel {
         didSet { activity = withCurrentSiteIDs(loggedActivity) }
     }
     /// False until the state has been read and merged with iCloud.
-    public private(set) var loaded = false
+    public private(set) var loaded = false {
+        didSet {
+            guard loaded else { return }
+            for one in waitingForLoad { one.resume() }
+            waitingForLoad = []
+        }
+    }
+    @ObservationIgnored private var waitingForLoad: [CheckedContinuation<Void, Never>] = []
+
+    /// Waits until the sites have been read.
+    func untilLoaded() async {
+        if !loaded { await withCheckedContinuation { waitingForLoad.append($0) } }
+    }
     public private(set) var problem: String?
     /// True when this device's own list could not be read. A failed iCloud sync does not set it.
     public private(set) var stateUnreadable = false
@@ -174,6 +186,8 @@ public final class AppModel {
     }()
     /// The post the editor asks My Posts to show.
     var myPostToOpen: MyPostSubject?
+    /// The site whose Deploys a notification asks for, where they are a page of its overview.
+    var deploysToOpen: UUID?
     /// One call at a time uses an account (ADR 0254).
     let accountQueue = AccountQueue()
     /// The replies that are written and not sent, by network and post. They are gone when the app quits.
@@ -277,6 +291,7 @@ public final class AppModel {
         self.namespace = namespace
         self.legacyKeyValues = legacyKeyValues
         outbox.host = self
+        notifications.host = self
         readerModel.readFollowing = { [weak self] feed in try await self?.refreshFollowing(feed) ?? true }
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() {
@@ -404,6 +419,9 @@ public final class AppModel {
         }
         loaded = true
         await outbox.start()
+        #if os(macOS)
+            notifications.startLooking()
+        #endif
     }
 
     /// Merges with iCloud and publishes, so a change made on another device shows here. The app calls it when it comes

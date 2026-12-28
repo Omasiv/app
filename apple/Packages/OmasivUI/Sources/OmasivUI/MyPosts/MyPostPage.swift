@@ -44,7 +44,10 @@ struct MyPostPage: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task { await load() }
+        // A notification can open it before the list is read.
+        .task(id: model.myPosts.isReading) { await load() }
+        .answers(
+            .myPost(key: subject.key, site: subject.site, collection: subject.collection, path: subject.path), in: model)
         // Replies that are on screen are not new, also the one just sent.
         .onChange(of: conversation?.seen ?? []) { _, seen in
             if !seen.isEmpty { Task { await model.myPosts.see(seen) } }
@@ -98,6 +101,7 @@ struct MyPostPage: View {
         let known = model.myPosts.places(subject.key)
         if subject.site.isEmpty {
             guard let (account, post) = model.myPosts.posts[subject.key] else {
+                if model.myPosts.isReading || model.myPosts.list == nil { return }
                 problem = "It is no longer in the list."
                 return
             }

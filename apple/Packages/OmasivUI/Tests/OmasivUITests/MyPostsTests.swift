@@ -14,6 +14,11 @@ private actor FakeMyPosts: MyPostsKeeper {
     private(set) var queries: [MyPostsQuery] = []
     private(set) var seen: [MyPostsSeen] = []
     private(set) var forgotten: [String] = []
+    /// How many replies to a post are to be told of, and how many of them are the user's own.
+    var fresh: [String: Int64] = [:]
+    var own: [String: Int] = [:]
+    var tellError: OmasivError?
+    private(set) var told: [MyPostsTold] = []
 
     func set(_ change: @Sendable (isolated FakeMyPosts) -> Void) { change(self) }
 
@@ -44,6 +49,24 @@ private actor FakeMyPosts: MyPostsKeeper {
     }
 
     func seeMyPosts(_ seen: [MyPostsSeen]) async throws { self.seen += seen }
+    func myPostsLinksHere(_ site: Site) async throws -> [MyPostsLink] { [] }
+    func untoldMyPosts(_ query: MyPostsQuery) async throws -> [MyPostsUntold] {
+        await myPostsList(query).value!.rows.compactMap { row in
+            guard let new = fresh[row.key], new > 0 else { return nil }
+            return MyPostsUntold(row: row, posts: [MyPostsFresh(id: row.key, new: new)])
+        }
+    }
+    func tellMyPosts(_ told: [MyPostsTold]) async throws {
+        if let tellError { throw tellError }
+        self.told += told
+        for one in told { fresh[one.id] = nil }
+    }
+    func ownReplies(
+        _ network: String, account: String, server: String, token: String, id: String, fresh: Int
+    ) async throws -> Int {
+        guard let own = own[id] else { throw OmasivError(code: "offline", message: "") }
+        return own
+    }
     func forgetMyPosts(_ network: String, account: String) async throws { forgotten.append("\(network) \(account)") }
 }
 
@@ -205,7 +228,64 @@ struct MyPostsTests {
         let site = UUID()
         let subject = MyPostSubject(site: site, collection: "posts", path: "posts/a.md", dest: .fediverse)
         #expect(subject.key == "entry|\(site.uuidString)|posts/a.md")
+        let place = NotificationPlace.myPost(
+            key: subject.key, site: subject.site, collection: "posts", path: "posts/a.md")
+        #expect(MyPostSubject(place)?.key == subject.key)
         #expect(PlaceText.place(PlaceText.text(.myPosts)) == .myPosts)
+    }
+
+    @Test func aLookTellsOfRepliesThatAreNotTheUsersOwn() async throws {
+        let model = try await launch()
+        await model.myPosts.choose(try account(.fediverse, in: model), true)
+        await fake.set {
+            $0.fresh = ["b1": 3, "f1": 1]
+            $0.own = ["at://b1": 1, "41": 1]
+        }
+        let found = try await model.myPosts.look()
+        // Every account is looked at, also one the filter leaves out.
+        #expect(found.map(\.subject.key) == ["b1"] && found.map(\.count) == [2])
+        #expect(found.first?.title == "Hello")
+        let told = await fake.told.sorted { $0.id < $1.id }
+        #expect(told.map(\.id) == ["b1", "f1"] && told.map(\.own) == [1, 1] && told.map(\.replies) == [1, 0])
+        #expect(try await model.myPosts.look().isEmpty)
+    }
+
+    @Test func aConversationThatCantBeReadLeavesTheCountAsItIs() async throws {
+        let model = try await launch()
+        await fake.set { $0.fresh = ["b1": 3] }
+        #expect(try await model.myPosts.look().map(\.count) == [3])
+    }
+
+    @Test func nothingIsToldThatCantBeKept() async throws {
+        let model = try await launch()
+        await fake.set {
+            $0.fresh = ["b1": 3]
+            $0.tellError = OmasivError(code: "io", message: "")
+        }
+        await #expect(throws: OmasivError.self) { try await model.myPosts.look() }
+    }
+
+    @Test func aLookKeepsTheOlderPostsThatAreShown() async throws {
+        let model = try await launch()
+        await model.myPosts.read()
+        await model.myPosts.readOlder()
+        await fake.set {
+            $0.pages["did:plc:me "] = page(
+                "bluesky", "did:plc:me", [mine("b1", ref: "at://b1", replies: 4)], next: "older")
+        }
+        _ = try await model.myPosts.look()
+        #expect(keys(model) == ["b1", "b2", "f1"])
+        #expect(model.myPosts.list?.rows.first?.replies == 4)
+    }
+
+    @Test func whatIsReadInFrontIsNotToldLater() async throws {
+        let system = FakeNotifier()
+        system.isInFront = true
+        let model = try await launch(Device(notifier: system))
+        await fake.set { $0.fresh = ["b1": 3] }
+        await model.myPosts.read()
+        #expect(await fake.told.map(\.id) == ["b1"])
+        #expect(await fake.told.map(\.own) == [0])
     }
 
     @Test func theListIsForAccountsThatPost() async throws {

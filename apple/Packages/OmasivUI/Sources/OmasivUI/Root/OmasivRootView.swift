@@ -59,6 +59,15 @@ public struct OmasivRootView: View {
             .task(id: model.loaded) { if model.loaded { await model.takeSharedItems() } }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { Task { await model.saveNotes() } }
+                #if os(iOS)
+                    if phase == .background {
+                        Task {
+                            await AppModel.finishingInBackground {
+                                await RefreshTask.ask(for: model.notifications.nextTurn())
+                            }
+                        }
+                    }
+                #endif
             }
             #if os(macOS)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in

@@ -162,6 +162,7 @@ struct Device {
     var reader: any ReaderKeeper = FakeReader()
     var conversations: (any ConversationKeeper)?
     var myPosts: (any MyPostsKeeper)?
+    var notifier: (any Notifier)?
     var inbox: ShareInbox?
     var isOnline = true
 
@@ -181,7 +182,7 @@ struct Device {
             dataDir: dir, credentials: store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
             cloud: cloud, namespace: "test", deployHosts: deployHosts, services: services,
             repositories: repositories, saved: saved, notes: notes, maps: maps, reader: reader,
-            conversations: conversations, myPosts: myPosts,
+            conversations: conversations, myPosts: myPosts, notifier: notifier,
             shareInbox: inbox,
             isOnline: { isOnline })
         await model.load()

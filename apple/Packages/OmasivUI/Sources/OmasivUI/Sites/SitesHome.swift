@@ -157,6 +157,9 @@ public struct SitesHome: View {
         .onChange(of: model.myPostToOpen) { _, post in
             if post != nil { go(to: .reader(.myPosts)) }
         }
+        .onChange(of: model.notifications.placeToOpen, initial: true) { _, place in
+            if let place { goTo(place) }
+        }
         .environment(model.siteIcons)
         .offers(.app, menuActions)
         .onChange(of: menuPages, initial: true) { _, pages in menus?.pages = pages }
@@ -185,6 +188,28 @@ public struct SitesHome: View {
             openSiteID = post.siteID
             siteTab = .overview
             if isLoaded { openWaiting(on: post.siteID) }
+        }
+    }
+
+    /// Goes where a tapped notification leads (ADR 0259). What is typed in an open post is saved first.
+    private func goTo(_ place: NotificationPlace) {
+        model.notifications.placeToOpen = nil
+        Task {
+            for post in model.openPosts { await post.draft?.settle() }
+            switch place {
+            case .activity: go(to: .activity)
+            case .deploys(let id):
+                guard model.sites.contains(where: { $0.id == id }) else { return go(to: .activity) }
+                if !hasSidebar {
+                    (healthPost, postToFix) = (nil, nil)
+                    model.deploysToOpen = id
+                }
+                go(to: .site(id, .deploys))
+            case .myPost:
+                go(to: .reader(.myPosts))
+                model.myPostToOpen = MyPostSubject(place)
+            case .myPosts: go(to: .reader(.myPosts))
+            }
         }
     }
 
@@ -1076,6 +1101,8 @@ public struct SitesHome: View {
                     leavingTo = nil
                     menus?.request = nil
                     opening = nil
+                    model.myPostToOpen = nil
+                    model.deploysToOpen = nil
                 }
             } message: {
                 Text(LeaveGuardText.message)

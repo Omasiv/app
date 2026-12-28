@@ -148,7 +148,7 @@ struct SiteCollectionsSettings: View {
         editor.busy = true
         defer { editor.busy = false }
         do {
-            try await model.client.publish(
+            try await model.publish(
                 site, draft: draft.name, message: "Change the collections", expectTip: draft.tip,
                 author: SitePostView.author(of: site, in: model))
             await load()

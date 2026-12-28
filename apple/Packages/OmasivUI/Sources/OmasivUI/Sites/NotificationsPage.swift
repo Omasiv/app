@@ -11,17 +11,30 @@ struct NotificationsPage: View {
         Form {
             Section {
                 Toggle("Cross-posts", isOn: isOn(.crossPosts)).toggleStyle(.switch)
+                Toggle("Builds after I publish", isOn: isOn(.builds)).toggleStyle(.switch)
+                Toggle(isOn: isOn(.replies)) {
+                    Text("New replies")
+                    if !desk.isAvailable(.replies) { Text("Needs a Bluesky or Fediverse account.") }
+                }
+                .toggleStyle(.switch)
+                .disabled(!desk.isAvailable(.replies))
             } header: {
                 Text("Notify me about")
             } footer: {
-                Text(
-                    "When posts have gone out, need you or are paused, and Omasiv is not in front. This applies to this device only."
-                )
+                Text(Self.whenItLooks)
             }
             .listRowBackground(Palette.sunk)
-            // Under the switches, so that they stay where they are when it goes.
+            // Under the switches, so that they stay where they are when these go.
             if desk.permission != .allowed {
                 Section { permission }.listRowBackground(Palette.sunk)
+            }
+            if desk.isRefreshOff {
+                Section {
+                    StatusNote(
+                        text: "Background App Refresh is off for Omasiv, so it can't look for builds and replies.",
+                        isProblem: true)
+                }
+                .listRowBackground(Palette.sunk)
             }
         }
         .settingsForm()
@@ -50,7 +63,15 @@ struct NotificationsPage: View {
     }
 
     private func isOn(_ kind: NotificationKind) -> Binding<Bool> {
-        Binding(get: { desk.isOn(kind) }, set: { desk.set(kind, $0) })
+        Binding(get: { desk.isOn(kind) && desk.isAvailable(kind) }, set: { desk.set(kind, $0) })
+    }
+
+    private static var whenItLooks: String {
+        #if os(macOS)
+            "Omasiv looks while it is open, also with its window closed."
+        #else
+            "On \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"), the system decides when Omasiv may look for builds and replies. They can come hours late, and not at all after you force-quit the app."
+        #endif
     }
 
     /// The app's own page in the system's notification settings.

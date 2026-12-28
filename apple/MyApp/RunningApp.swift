@@ -32,7 +32,7 @@ enum RunningApp {
             namespace: namespace,
             githubAppSlug: SignInConfig.githubAppSlug,
             crossPosts: CloudKitCrossPostRecords(namespace: namespace),
-            notifier: SystemNotifier(),
+            notifier: SystemNotifier.shared,
             shareInbox: ShareInbox.shared())
         running = app
         // A CloudKit push means another device changed the state: merge and publish it (ADR 0122).

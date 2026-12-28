@@ -17,7 +17,7 @@ enum SiteFiles {
     ) async throws {
         let author = SitePostView.author(of: site, in: model)
         guard let tip = try await save(author) else { return }
-        try await model.client.publish(site, draft: draft, message: message, expectTip: tip, author: author)
+        try await model.publish(site, draft: draft, message: message, expectTip: tip, author: author)
     }
 
     /// The page's draft, when one waits to be published.
@@ -353,7 +353,7 @@ struct SiteFeedSettings: View {
         busy = true
         defer { busy = false }
         do {
-            try await model.client.publish(
+            try await model.publish(
                 site, draft: draft.name, message: "Update the feed", expectTip: draft.tip,
                 author: SitePostView.author(of: site, in: model))
         } catch {
@@ -550,7 +550,7 @@ struct SiteSEOSettings: View {
         busy = true
         defer { busy = false }
         do {
-            try await model.client.publish(
+            try await model.publish(
                 site, draft: draft.name, message: "Set up SEO", expectTip: draft.tip,
                 author: SitePostView.author(of: site, in: model))
         } catch {

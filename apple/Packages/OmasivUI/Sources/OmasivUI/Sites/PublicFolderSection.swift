@@ -107,7 +107,7 @@ struct PublicFolderSection: View {
         busy = true
         defer { busy = false }
         do {
-            try await model.client.publish(
+            try await model.publish(
                 site, draft: draft.name, message: "Change the public folder", expectTip: draft.tip,
                 author: SitePostView.author(of: site, in: model))
             await load()

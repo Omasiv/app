@@ -19,6 +19,12 @@ struct MyPostSubject: Hashable, Identifiable {
         (key, site, collection, path) = (row.key, row.site, row.collection, row.path)
     }
 
+    /// The row a notification leads to.
+    init?(_ place: NotificationPlace) {
+        guard case .myPost(let key, let site, let collection, let path) = place else { return nil }
+        (self.key, self.site, self.collection, self.path) = (key, site, collection, path)
+    }
+
     init(site: UUID, collection: String, path: String, dest: CrossPostDestination?) {
         (self.site, self.collection, self.path, self.dest) = (site.uuidString, collection, path, dest)
         key = "entry|\(site.uuidString)|\(path)"
@@ -177,6 +183,7 @@ final class MyPostsModel {
             }
             lastRead = Date()
             await arrange()
+            if app.notifications.isInFront, app.notifications.isOn(.replies) { await tellHere() }
         } while isAskedAgain
     }
 
@@ -196,17 +203,25 @@ final class MyPostsModel {
 
     private func readPage(of account: SyncedServiceAccount, isFirst: Bool) async {
         let from = isFirst ? "" : pages[account.id]?.last?.next ?? ""
-        // Bluesky's are public, and its session renews only once, so it is not used.
-        let token = account.service == Service.fediverse.rawValue ? await app.serviceSecret(account)?.token ?? "" : ""
         do {
-            let page = try await keeper.myPosts(
-                account.service, account: account.identity, server: account.address, token: token, from: from)
+            let page = try await page(of: account, from: from)
             if isFirst { pages[account.id] = [page] } else { pages[account.id, default: []].append(page) }
             problems[account.id] = nil
         } catch {
             problems[account.id] =
                 error as? OmasivError ?? OmasivError(code: "unknown", message: AppModel.describe(error))
         }
+    }
+
+    private func page(of account: SyncedServiceAccount, from: String = "") async throws -> MyPostsPage {
+        try await keeper.myPosts(
+            account.service, account: account.identity, server: account.address, token: await token(of: account),
+            from: from)
+    }
+
+    /// Bluesky's posts are public, and its session renews only once, so it is not used.
+    private func token(of account: SyncedServiceAccount) async -> String {
+        account.service == Service.fediverse.rawValue ? await app.serviceSecret(account)?.token ?? "" : ""
     }
 
     /// The last ones stay when a site can't be read.
@@ -233,6 +248,98 @@ final class MyPostsModel {
             uniquingKeysWith: { first, _ in first })
         if let new = out.value { list = new }
         problem = out.error.map { "New replies can't be marked: \(AppModel.describe($0))" }
+    }
+
+    // MARK: Looking for replies
+
+    /// Finds the replies the user was not told of, on every account whatever the filter is, and keeps that they are told of
+    /// (ADR 0259). Git is not asked.
+    func look() async throws -> [NewReplies] {
+        let accounts = accounts
+        var read: [UUID: MyPostsPage] = [:]
+        await withTaskGroup(of: (UUID, MyPostsPage?).self) { group in
+            for account in accounts { group.addTask { (account.id, try? await self.page(of: account)) } }
+            for await (id, page) in group { read[id] = page }
+        }
+        guard !read.isEmpty else { return [] }
+        var here = links
+        for site in app.sites {
+            if let found = try? await keeper.myPostsLinksHere(site) { here[site.id] = found }
+        }
+        let query = unfiltered(accounts.compactMap { read[$0.id] }, links: here)
+        let untold = try await keeper.untoldMyPosts(query)
+        var found: [String: (account: SyncedServiceAccount, page: MyPostsPage, post: MyPost)] = [:]
+        for account in accounts {
+            guard let page = read[account.id] else { continue }
+            for post in page.posts where found[post.item.id] == nil { found[post.item.id] = (account, page, post) }
+        }
+        var told: [MyPostsTold] = []
+        var out: [NewReplies] = []
+        for one in untold {
+            var count = 0
+            for fresh in one.posts {
+                guard let (account, page, post) = found[fresh.id] else { continue }
+                let new = Int(fresh.new)
+                // One that can't be read is told of as it is.
+                let own =
+                    (try? await keeper.ownReplies(
+                        account.service, account: account.identity, server: account.address,
+                        token: await token(of: account), id: post.item.ref, fresh: new)) ?? 0
+                count += max(new - own, 0)
+                told.append(Self.told(post, on: page, own: own))
+            }
+            guard count > 0 else { continue }
+            let post = one.row.posts.first.flatMap { found[$0]?.post }
+            let title = [one.row.title, post?.item.title ?? "", post?.item.summary ?? ""].first { !$0.isEmpty }
+            out.append(NewReplies(subject: MyPostSubject(one.row), title: title ?? "Your post", count: count))
+        }
+        // A turn that was ended early has told of nothing.
+        try Task.checkCancellation()
+        if !told.isEmpty { try await keeper.tellMyPosts(told) }
+        await show(read)
+        return out
+    }
+
+    /// Gives the list the counts a look found. The posts that are shown stay, as the user may be reading them.
+    private func show(_ read: [UUID: MyPostsPage]) async {
+        for (id, page) in read {
+            guard let shown = pages[id] else {
+                pages[id] = [page]
+                continue
+            }
+            let counts = Dictionary(page.posts.map { ($0.item.ref, $0.replies) }, uniquingKeysWith: { $1 })
+            pages[id] = shown.map { old in
+                old.posts.reduce(old) { page, post in
+                    guard let count = counts[post.item.ref], count != post.replies else { return page }
+                    return page.counting(Int(count), on: post.item.ref)
+                }
+            }
+        }
+        await arrange()
+    }
+
+    /// What the list shows in front is not told of later. A failure leaves it to be told.
+    private func tellHere() async {
+        let shown = accounts.compactMap { pages[$0.id]?.first }
+        guard let untold = try? await keeper.untoldMyPosts(unfiltered(shown, links: links)), !untold.isEmpty
+        else { return }
+        let ids = Set(untold.flatMap(\.posts).map(\.id))
+        try? await keeper.tellMyPosts(
+            shown.flatMap { page in
+                page.posts.filter { ids.contains($0.item.id) }.map { Self.told($0, on: page, own: 0) }
+            })
+    }
+
+    private func unfiltered(_ pages: [MyPostsPage], links: [UUID: [MyPostsLink]]) -> MyPostsQuery {
+        MyPostsQuery(
+            pages: pages, sites: app.sites.map { MyPostsSite(site: $0.id.uuidString, links: links[$0.id] ?? []) },
+            accounts: [], from: "", site: "")
+    }
+
+    private static func told(_ post: MyPost, on page: MyPostsPage, own: Int) -> MyPostsTold {
+        MyPostsTold(
+            network: page.network, account: page.account, id: post.item.id, published: post.item.published,
+            read: page.read, replies: post.replies, own: Int64(own))
     }
 
     // MARK: Rows

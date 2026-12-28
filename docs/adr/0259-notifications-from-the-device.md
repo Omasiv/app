@@ -70,5 +70,5 @@ What is known, checked on 2026-12-27:
 The core was built on 2026-12-27, with passing tests in `core/myposts` (`told_test.go`), `core/conversation` (`own_test.go`),
 `core/deploy` (`outcome_test.go`) and the bridge. Of the app's side the shared `AppModel` (`RunningApp`, 2026-12-27) and the notifications of
 cross-posts (`Notifier`, `NotificationDesk`, Settings, Notifications, 2026-12-28) are built, with tests in `NotificationTests` and
-`OutboxTests`, and not seen on a device. Until builds and replies are built, Settings has only the switch of cross-posts, and only
-sending them asks for the permission. The iPad has one window for the model (ADR 0260). The design lists the tests and the user's checks on a device.
+`OutboxTests`. Builds and replies, the Mac's timer, the phone's turns (`RefreshTask`) and the way in from a tap were built on
+2026-12-28, with tests in `NotificationTests` and `MyPostsTests`. None of it was seen on a device. The iPad has one window for the model (ADR 0260). The design lists the tests and the user's checks on a device.

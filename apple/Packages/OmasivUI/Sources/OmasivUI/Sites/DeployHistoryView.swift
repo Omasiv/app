@@ -62,6 +62,7 @@ struct DeployHistoryView: View {
         .refreshable { await load() }
         .offers(.page, site.deployHost != nil && !busy ? [.refresh: { Task { await load() } }] : [:])
         .task(id: site.id) { await load() }
+        .answers(.deploys(site.id), in: model)
         .onChange(of: model.healthRefreshes) { Task { await load() } }
         // A build in progress: read again while the page is open, and the open build's log with it.
         .task(id: running) {
@@ -178,6 +179,7 @@ struct DeployHistoryView: View {
         do {
             builds = try await model.client.deployBuilds(site)
             problem = nil
+            await model.notifications.lookAtBuild(of: site.id)
         } catch {
             // The last list stays; the problem says why it is not newer.
             problem = AppModel.describe(error)

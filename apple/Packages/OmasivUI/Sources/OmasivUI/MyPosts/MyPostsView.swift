@@ -69,7 +69,11 @@ struct MyPostsView: View {
             .onChange(of: signingIn) { was, now in
                 if was != nil, now == nil { Task { await mine.read() } }
             }
-            .task { await mine.open() }
+            .task {
+                await mine.open()
+                await model.notifications.askIfNeeded(for: .replies)
+            }
+            .answers(.myPosts, in: model)
             // The editor asks for a post (ADR 0255).
             .onChange(of: model.myPostToOpen, initial: true) { _, asked in
                 guard let asked else { return }

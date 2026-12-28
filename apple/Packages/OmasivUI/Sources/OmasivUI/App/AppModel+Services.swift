@@ -29,6 +29,15 @@ extension AppModel {
         return (account, (secret.username, secret.token))
     }
 
+    /// Publishes a draft of the site's own files, such as its settings.
+    func publish(
+        _ site: Site, draft: String, message: String, expectTip: String, author: (name: String, email: String)
+    ) async throws {
+        let commit = try await client.publish(
+            site, draft: draft, message: message, expectTip: expectTip, author: author)
+        published(site, commit: commit)
+    }
+
     /// The key a post's waiting record is kept under.
     static func recordKey(_ site: Site, _ path: String) -> String { "\(site.id)|\(path)" }
 
@@ -50,6 +59,7 @@ extension AppModel {
             }
             return out
         }
+        published(site, commit: out.commit)
         await outbox.releaseLinks(site.id)
         guard let records = out.records else { return }
         for o in records.outcomes {
@@ -71,6 +81,7 @@ extension AppModel {
             }
             return out
         }
+        published(site, commit: out.commit)
         await outbox.releaseLinks(site.id)
         guard let records = out.records else { return }
         for o in records.outcomes {

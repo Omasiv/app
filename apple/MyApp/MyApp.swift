@@ -33,6 +33,13 @@ import UIKit
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         application.registerForRemoteNotifications()
+        // Both before the launch ends: a tap or a turn in the background can be what started the app (ADR 0259).
+        _ = SystemNotifier.shared
+        RefreshTask.register {
+            // Before the first unlock the app can't read its data yet.
+            guard let app = try? RunningApp.model() else { return Date().addingTimeInterval(15 * 60) }
+            return await app.lookInBackground()
+        }
         return true
     }
 
@@ -52,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
         NSApplication.shared.registerForRemoteNotifications()
+        // Before the launch ends: a tap can be what started the app (ADR 0259).
+        _ = SystemNotifier.shared
     }
 
     /// An app with one window would quit when it closes. This one stays, as it did, and its Dock icon opens the window again.
