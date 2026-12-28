@@ -198,6 +198,10 @@ public final class AppModel {
     let outbox: OutboxRunner
     /// What the user is notified of (ADR 0259).
     let notifications: NotificationDesk
+    #if os(macOS)
+        /// What is written over other apps, for the Scratchpad (ADR 0261).
+        let capture: CaptureDesk
+    #endif
     /// Plays the episodes of podcasts (ADR 0154).
     let player: EpisodePlayer
     /// The sites' icons on this device (ADR 0193).
@@ -275,6 +279,11 @@ public final class AppModel {
             notifier: notifier,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("device-settings.json"))
+        #if os(macOS)
+            self.capture = CaptureDesk(
+                hotKeys: SystemHotKeys.shared,
+                folder: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true))
+        #endif
         let readerModel = ReaderModel(keeper: reader ?? client)
         self.reader = readerModel
         let keeper = readerModel.keeper
@@ -292,6 +301,9 @@ public final class AppModel {
         self.legacyKeyValues = legacyKeyValues
         outbox.host = self
         notifications.host = self
+        #if os(macOS)
+            capture.host = self
+        #endif
         readerModel.readFollowing = { [weak self] feed in try await self?.refreshFollowing(feed) ?? true }
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() {

@@ -17,6 +17,15 @@ enum SettingsMenu {
         var id: String { title }
     }
 
+    /// Only the Mac has a key for every app (ADR 0261).
+    private static var capture: [Item] {
+        #if os(macOS)
+            [Item(route: .capture, title: "Capture", symbol: "square.and.pencil")]
+        #else
+            []
+        #endif
+    }
+
     static var groups: [Group] {
         [
             Group(
@@ -34,6 +43,7 @@ enum SettingsMenu {
                 items: [
                     Item(route: .appearance, title: "Appearance", symbol: "paintpalette"),
                     Item(route: .notifications, title: "Notifications", symbol: "bell"),
+                ] + capture + [
                     Item(route: .sync, title: "Sync & offline", symbol: "arrow.triangle.2.circlepath"),
                     Item(route: .about, title: "About", symbol: "info.circle"),
                 ]),

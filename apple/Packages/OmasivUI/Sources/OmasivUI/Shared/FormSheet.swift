@@ -27,6 +27,8 @@ struct FormSheetAction {
     let title: String
     var isEnabled = true
     var isRunning = false
+    /// Text of several lines needs Return for itself.
+    var shortcut = KeyboardShortcut.defaultAction
     let run: () -> Void
 }
 
@@ -122,7 +124,7 @@ private struct FormSheetChrome: ViewModifier {
                     .accessibilityLabel("\(action.title), in progress")
             } else {
                 button(action)
-                    .keyboardShortcut(.defaultAction)
+                    .keyboardShortcut(action.shortcut)
                     .disabled(!action.isEnabled)
             }
         }

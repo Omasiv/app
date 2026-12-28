@@ -26,12 +26,15 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var myPosts: MyPostsFilter?
     /// The kinds of notification the user turned off (ADR 0259). Nil has them all on.
     public var notificationsOff: Set<String>?
+    /// The key that opens the capture window on this Mac (ADR 0261). Nil until the user records one.
+    public var captureKey: CaptureKey?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
         readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil,
         collectionPins: [CollectionPin]? = nil, mapFilters: [String: MapFilter]? = nil, hidesMinimap: Bool? = nil,
-        answersAs: String? = nil, myPosts: MyPostsFilter? = nil, notificationsOff: Set<String>? = nil
+        answersAs: String? = nil, myPosts: MyPostsFilter? = nil, notificationsOff: Set<String>? = nil,
+        captureKey: CaptureKey? = nil
     ) {
         self.iCloudSync = iCloudSync
         self.theme = theme
@@ -46,6 +49,23 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.answersAs = answersAs
         self.myPosts = myPosts
         self.notificationsOff = notificationsOff
+        self.captureKey = captureKey
+    }
+}
+
+/// A key that works in every app (ADR 0261).
+public struct CaptureKey: Codable, Hashable, Sendable {
+    /// The key's place on the keyboard, as the system numbers it.
+    public var code: UInt32
+    /// The keys held with it, as the system's hotkey call takes them.
+    public var modifiers: UInt32
+    /// What was on the key when it was recorded, as a keyboard's layout decides it.
+    public var label: String
+
+    public init(code: UInt32, modifiers: UInt32, label: String) {
+        self.code = code
+        self.modifiers = modifiers
+        self.label = label
     }
 }
 

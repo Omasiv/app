@@ -33,4 +33,10 @@ struct DeviceSettingsTests {
         try Data(#"{"iCloudSync":true}"#.utf8).write(to: file)
         #expect(try store.load() == DeviceSettings(iCloudSync: true))
     }
+
+    @Test func theCaptureKeyRoundTrips() throws {
+        let key = CaptureKey(code: 45, modifiers: 4096, label: "N")
+        try store.change { $0.captureKey = key }
+        #expect(try store.load().captureKey == key)
+    }
 }

@@ -75,6 +75,10 @@ enum SettingsRoute: Hashable {
     case appearance
     /// What the user is notified of (ADR 0259).
     case notifications
+    #if os(macOS)
+        /// The key that opens the capture window (ADR 0261).
+        case capture
+    #endif
     case about
     /// The licences of the code built into the app (ADR 0158).
     case acknowledgements
@@ -100,6 +104,10 @@ struct SettingsRouteView: View {
             AppearancePage(model: model)
         case .notifications:
             NotificationsPage(model: model)
+        #if os(macOS)
+            case .capture:
+                CapturePage(model: model)
+        #endif
         case .about:
             AboutPage()
         case .acknowledgements:
@@ -165,6 +173,9 @@ struct SettingsRootList: View {
         case .service(let service): count(model.services.count { $0.service == service.rawValue })
         case .appearance: model.appearance.palette.title
         case .notifications: model.notifications.state
+        #if os(macOS)
+            case .capture: model.capture.key?.title ?? "None"
+        #endif
         case .sync: model.iCloudSync ? "On" : "Off"
         case .about: AppVersion.current
         default: ""

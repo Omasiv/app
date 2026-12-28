@@ -178,7 +178,10 @@ final class NoteSession {
     func append(_ text: String) async -> String? {
         while let commitTask { _ = await commitTask.value }
         guard conflict == nil, !isGone else { return "Choose a version of the scratchpad first." }
-        let added = (content.body.trimmed.isEmpty ? "" : "\n\n") + text + "\n"
+        // One empty line between them, with the line ends that are there already.
+        let body = content.body
+        let gap = body.trimmed.isEmpty || body.hasSuffix("\n\n") ? "" : body.hasSuffix("\n") ? "\n" : "\n\n"
+        let added = gap + text + "\n"
         edit { $0.body += added }
         let isSaved = await commit()
         // What the user wrote after it in the meantime makes it part of their text.

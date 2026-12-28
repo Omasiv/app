@@ -32,18 +32,20 @@ extension AppModel {
         savingLinks += 1
         defer { savingLinks -= 1 }
         var failure: String?
-        // More may come in while a page is being read.
-        while let item = next() {
-            tried.insert(item.id)
-            do {
-                try await save(item)
-                try shareInbox.remove(item.id)
-            } catch {
-                failure = Self.describe(error)
+        // More may come in while a page is being read, and while the Library is.
+        repeat {
+            while let item = next() {
+                tried.insert(item.id)
+                do {
+                    try await save(item)
+                    try shareInbox.remove(item.id)
+                } catch {
+                    failure = Self.describe(error)
+                }
+                readWaitingItems()
             }
-            readWaitingItems()
-        }
-        await readLibrary()
+            await readLibrary()
+        } while next() != nil
         if let failure { savedProblem = failure }
     }
 

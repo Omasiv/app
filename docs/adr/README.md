@@ -265,3 +265,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0258](0258-several-reader-posts-are-saved-together.md) | Several posts of the Reader are saved to the Library together | accepted | 2026-12-27 |
 | [0259](0259-notifications-from-the-device.md) | Notifications come from the device itself, for work the user started and for new replies | accepted | 2026-12-27 |
 | [0260](0260-the-ipad-has-one-window.md) | The iPad has one window | accepted | 2026-12-27 |
+| [0261](0261-a-key-opens-a-capture-window-on-the-mac.md) | A key opens a small capture window on the Mac, over any app | accepted | 2026-12-28 |
