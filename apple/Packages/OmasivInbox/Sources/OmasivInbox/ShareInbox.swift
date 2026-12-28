@@ -9,10 +9,15 @@ public struct ShareInbox: Sendable {
 
     /// The inbox in the folder that the app and its extension share. Nil when this build has no such folder.
     public static func shared(_ bundle: Bundle = .main) -> ShareInbox? {
-        guard let group = bundle.object(forInfoDictionaryKey: "OmasivAppGroup") as? String, !group.isEmpty,
-            let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
-        else { return nil }
-        return ShareInbox(folder: container.appendingPathComponent("link-inbox", isDirectory: true))
+        group(bundle).map { ShareInbox(folder: $0.appendingPathComponent("link-inbox", isDirectory: true)) }
+    }
+
+    /// The App Group's folder.
+    static func group(_ bundle: Bundle) -> URL? {
+        guard let group = bundle.object(forInfoDictionaryKey: "OmasivAppGroup") as? String, !group.isEmpty else {
+            return nil
+        }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
     }
 
     private func file(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }

@@ -1,3 +1,4 @@
+import OmasivInbox
 import OmasivKit
 import SwiftUI
 
@@ -32,7 +33,9 @@ public struct ActivityView: View {
             .background(Palette.page.ignoresSafeArea())
             .navigationTitle("Activity")
             .toolbar {
-                if site == nil, !model.activity.isEmpty || !model.outbox.jobs.isEmpty {
+                if site == nil,
+                    !model.activity.isEmpty || !model.outbox.jobs.isEmpty || !model.fileShares.waiting.isEmpty
+                {
                     ToolbarItem(placement: .primaryAction) { filterMenu }
                 }
             }
@@ -56,14 +59,22 @@ public struct ActivityView: View {
         let listed = Set(model.sites.map(\.id))
         let retryable = ActivityGroups.retryable(model.activity, listed: listed)
         let parts = outboxParts
-        if days.isEmpty, parts.isEmpty, model.outbox.problem == nil {
+        let files = model.fileShares.waiting(for: site?.id ?? filter)
+        if days.isEmpty, parts.isEmpty, files.isEmpty, model.outbox.problem == nil {
             empty
         } else if isCards {
-            ScrollView { cards(parts, days, listed: listed, retryable: retryable) }
+            ScrollView { cards(files, parts, days, listed: listed, retryable: retryable) }
         } else {
             List {
                 if let problem = model.outbox.problem {
                     StatusNote(text: problem, isProblem: true).listRowBackground(Color.clear)
+                }
+                if !files.isEmpty {
+                    Section {
+                        ForEach(files) { SharedFilesRow(share: $0, model: model).listRowBackground(Color.clear) }
+                    } header: {
+                        OutboxHeading(title: "Shared Files")
+                    }
                 }
                 ForEach(parts) { part in
                     Section {
@@ -96,10 +107,19 @@ public struct ActivityView: View {
 
     /// A card per day, in the site list's column so the two pages' edges line up (ADR 0116, 0118).
     private func cards(
-        _ parts: [OutboxPart], _ days: [ActivityGroups.Day], listed: Set<UUID>, retryable: Set<UUID>
+        _ files: [SharedFiles], _ parts: [OutboxPart], _ days: [ActivityGroups.Day], listed: Set<UUID>, retryable: Set<UUID>
     ) -> some View {
         LazyVStack(alignment: .leading, spacing: 20) {
             if let problem = model.outbox.problem { StatusNote(text: problem, isProblem: true) }
+            if !files.isEmpty {
+                card(files) {
+                    SharedFilesRow(share: $0, model: model)
+                } heading: {
+                    OutboxHeading(title: "Shared Files")
+                } footer: {
+                    EmptyView()
+                }
+            }
             ForEach(parts) { part in
                 card(part.jobs) { outboxRow($0) } heading: { heading(part) } footer: {
                     if part.hidden > 0 {

@@ -66,6 +66,8 @@ public final class AppModel {
     var waitingItems: [SharedItem] = []
     @ObservationIgnored var isTakingItems = false
     let shareInbox: ShareInbox?
+    /// Files that other apps shared to a site (ADR 0262).
+    let fileShares: FileShares
     let isOnline: @Sendable () async -> Bool
     /// The notes in the Library with their text, newest first (ADR 0135). Nil until they have been read.
     var notes: [Note]?
@@ -233,6 +235,7 @@ public final class AppModel {
     ///   - crossPosts: the records of the Outbox the user's devices share. Nil keeps the Outbox on this device.
     ///   - notifier: the system's notifications. Nil sends none.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
+    ///   - fileInbox: where other apps' files for a site come in, in the same way.
     ///   - isOnline: whether a page can be read now.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
@@ -247,11 +250,13 @@ public final class AppModel {
         myPosts: (any MyPostsKeeper)? = nil,
         crossPosts: (any CrossPostRecords)? = nil,
         notifier: (any Notifier)? = nil,
-        shareInbox: ShareInbox? = nil, isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
+        shareInbox: ShareInbox? = nil, fileInbox: FileInbox? = nil,
+        isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
         self.appearance = appearance
         self.shareInbox = shareInbox
+        self.fileShares = FileShares(inbox: fileInbox)
         self.isOnline = isOnline
         self.githubAppSlug = githubAppSlug
         self.dataDir = dataDir
@@ -301,6 +306,7 @@ public final class AppModel {
         self.legacyKeyValues = legacyKeyValues
         outbox.host = self
         notifications.host = self
+        fileShares.host = self
         #if os(macOS)
             capture.host = self
         #endif

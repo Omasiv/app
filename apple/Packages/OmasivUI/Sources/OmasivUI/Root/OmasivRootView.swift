@@ -53,10 +53,13 @@ public struct OmasivRootView: View {
                         await model.takeSharedItems()
                         await model.checkIncoming()
                     }
+                    Task { await model.sendSharedFiles() }
                 }
             }
             .task { await model.notifications.readPermission() }
             .task(id: model.loaded) { if model.loaded { await model.takeSharedItems() } }
+            .task(id: model.loaded) { if model.loaded { await model.sendSharedFiles() } }
+            .onChange(of: model.sites.map { [$0.id.uuidString, $0.name] }) { model.fileShares.offerSites() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { Task { await model.saveNotes() } }
                 #if os(iOS)

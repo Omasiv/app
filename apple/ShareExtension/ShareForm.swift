@@ -8,18 +8,54 @@ struct ShareForm: View {
     let onCancel: () -> Void
 
     @State private var shared: SharedContent?
-    @State private var kind: SharedItem.Kind?
+    @State private var choice: Choice?
+    /// The files among what is shared, copied while the sheet is open.
+    @State private var staged: StagedFiles?
+    @State private var sites: [SharedSite] = []
+    @State private var site: UUID?
     @State private var note = ""
     @State private var problem: String?
 
-    var body: some View {
-        content
-            .task {
-                let read = await SharedContent.read(items)
-                kind = read.start
-                shared = read
+    /// What the share becomes: something in the Library, or files on a site (ADR 0262).
+    private enum Choice: Hashable {
+        case library(SharedItem.Kind)
+        case site
+
+        var name: String {
+            switch self {
+            case .library(let kind): kind.name
+            case .site: "Files to a site"
             }
+        }
     }
+
+    var body: some View {
+        content.task { await read() }
+    }
+
+    private func read() async {
+        let read = await SharedContent.read(items)
+        if FileInbox.hasFiles(items) {
+            if let inbox = FileInbox.shared() {
+                do {
+                    let files = try await inbox.stage(items)
+                    // The sheet was closed while the files were copied.
+                    guard !Task.isCancelled else { return inbox.discard(files) }
+                    staged = files
+                    sites = inbox.sites()
+                    if sites.count == 1 { site = sites.first?.id }
+                } catch {
+                    problem = "The files couldn't be read: \(error.localizedDescription)"
+                }
+            } else {
+                problem = Self.noFolder
+            }
+        }
+        choice = read.start.map(Choice.library) ?? (staged == nil ? nil : .site)
+        shared = read
+    }
+
+    private static let noFolder = "This can't be handed to Omasiv, because this build has no shared folder."
 
     #if os(macOS)
         private var content: some View {
@@ -27,15 +63,20 @@ struct ShareForm: View {
                 Text("Save to Omasiv").font(.headline)
                 content(of: shared)
                 if choices.count > 1 { picker.pickerStyle(.radioGroup) }
-                if kind != nil { noteField.textFieldStyle(.roundedBorder) }
+                if case .library = choice { noteField.textFieldStyle(.roundedBorder) }
+                if choice == .site {
+                    if !sites.isEmpty { sitePicker.pickerStyle(.radioGroup) }
+                    Text(whereFilesGo).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 trouble
                 HStack {
                     Spacer()
-                    Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
+                    Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
                     Button("Save", action: save)
                         .keyboardShortcut(.defaultAction)
                         .buttonStyle(.borderedProminent)
-                        .disabled(kind == nil)
+                        .disabled(!canSave)
                 }
                 .buttonBorderShape(.capsule)
             }
@@ -47,26 +88,67 @@ struct ShareForm: View {
                 Form {
                     Section { content(of: shared) }
                     if choices.count > 1 { Section { picker.pickerStyle(.inline) } }
-                    if kind != nil { Section { noteField } }
+                    if case .library = choice { Section { noteField } }
+                    if choice == .site {
+                        Section {
+                            if !sites.isEmpty { sitePicker.pickerStyle(.inline) }
+                        } header: {
+                            if !sites.isEmpty { Text("Add to") }
+                        } footer: {
+                            Text(whereFilesGo)
+                        }
+                    }
                     trouble
                 }
                 .navigationTitle("Save to Omasiv")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save", systemImage: "checkmark", action: save).disabled(kind == nil)
+                        Button("Save", systemImage: "checkmark", action: save).disabled(!canSave)
                     }
                 }
             }
         }
     #endif
 
-    private var choices: [SharedItem.Kind] { shared?.choices ?? [] }
+    private var choices: [Choice] {
+        (shared?.choices ?? []).map(Choice.library) + (staged == nil ? [] : [.site])
+    }
+
+    private var canSave: Bool {
+        switch choice {
+        case .library: true
+        case .site: site != nil && staged?.files.isEmpty == false
+        case nil: false
+        }
+    }
+
+    private var whereFilesGo: String {
+        sites.isEmpty
+            ? "Open Omasiv and add a site first. Then share this again."
+            : "The files go on the published site the next time you open Omasiv."
+    }
+
+    private var sitePicker: some View {
+        Picker("Add to", selection: $site) {
+            ForEach(sites) { Text($0.name).tag(Optional($0.id)) }
+        }
+        .labelsHidden()
+    }
 
     @ViewBuilder
     private func content(of shared: SharedContent?) -> some View {
-        if let shared, kind != nil {
+        if choice == .site, let staged {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(staged.files.isEmpty ? "There is nothing here that a site can take." : staged.summary)
+                    .fontWeight(.semibold).lineLimit(3)
+                ForEach(staged.notes, id: \.self) {
+                    Text($0).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else if let shared, choice != nil {
             VStack(alignment: .leading, spacing: 4) {
                 if !shared.text.isEmpty { Text(shared.text).lineLimit(5) }
                 if let url = shared.url {
@@ -79,14 +161,14 @@ struct ShareForm: View {
             }
             .accessibilityElement(children: .combine)
         } else if shared != nil {
-            Text("There is no link or text here to save.").foregroundStyle(.secondary)
+            Text("There is nothing here that Omasiv can save.").foregroundStyle(.secondary)
         } else {
             ProgressView()
         }
     }
 
     private var picker: some View {
-        Picker("Save as", selection: $kind) {
+        Picker("Save as", selection: $choice) {
             ForEach(choices, id: \.self) { Text($0.name).tag(Optional($0)) }
         }
         .labelsHidden()
@@ -103,18 +185,41 @@ struct ShareForm: View {
         if let problem { Text(problem).foregroundStyle(.red) }
     }
 
+    private func cancel() {
+        if let staged { FileInbox.shared()?.discard(staged) }
+        onCancel()
+    }
+
     private func save() {
-        guard let shared, let kind, let item = SharedItem(kind, of: shared, note: note) else { return }
-        guard let inbox = ShareInbox.shared() else {
-            problem = "This can't be handed to Omasiv, because this build has no shared folder."
-            return
-        }
         do {
-            try inbox.add(item)
+            switch choice {
+            case .library(let kind): guard try saveToLibrary(kind) else { return }
+            case .site: guard try saveToSite() else { return }
+            case nil: return
+            }
             onDone()
         } catch {
             problem = "This was not saved: \(error.localizedDescription)"
         }
+    }
+
+    private func saveToLibrary(_ kind: SharedItem.Kind) throws -> Bool {
+        guard let shared, let item = SharedItem(kind, of: shared, note: note) else { return false }
+        guard let inbox = ShareInbox.shared() else {
+            problem = Self.noFolder
+            return false
+        }
+        try inbox.add(item)
+        if let staged { FileInbox.shared()?.discard(staged) }
+        return true
+    }
+
+    private func saveToSite() throws -> Bool {
+        guard let staged, let site = sites.first(where: { $0.id == site }), let inbox = FileInbox.shared() else {
+            return false
+        }
+        try inbox.add(staged, to: site)
+        return true
     }
 }
 

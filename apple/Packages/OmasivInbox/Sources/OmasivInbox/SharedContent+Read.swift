@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 extension SharedContent {
     /// Reads what the other app shares. Safari can give the same page more than once, and what its script read is the fullest.
     public static func read(_ items: [NSExtensionItem]) async -> SharedContent {
-        let providers = items.flatMap { $0.attachments ?? [] }
+        // Files are for a site, and are read by themselves (ADR 0262).
+        let providers = items.flatMap { $0.attachments ?? [] }.filter { !$0.isFile }
         var script: [String: String] = [:]
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
             script = await scriptResult(provider)
