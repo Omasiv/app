@@ -5,7 +5,8 @@ import SwiftUI
 
 extension View {
     /// The pill of an ordinary action. A destructive button gets the danger pill.
-    func pillStyle() -> some View { buttonStyle(PillButtonStyle()) }
+    /// - Parameter onGlass: the button is on a glass panel, so its pill is a flat fill: glass is not put on glass.
+    func pillStyle(onGlass: Bool = false) -> some View { buttonStyle(PillButtonStyle(isOnGlass: onGlass)) }
 
     /// The filled pill of a page's main action, or of the selected choice.
     func prominentPillStyle() -> some View {
@@ -44,12 +45,15 @@ private struct FlatIconButtonStyle: ButtonStyle {
 /// A neutral pill, or a red one for a button with the destructive role. The system's `.glass` style is not used, because it
 /// fills with the app's accent and makes every action look like the main one.
 struct PillButtonStyle: ButtonStyle {
+    var isOnGlass = false
+
     func makeBody(configuration: Configuration) -> some View {
-        PillBody(configuration: configuration)
+        PillBody(configuration: configuration, isOnGlass: isOnGlass)
     }
 
     private struct PillBody: View {
         let configuration: Configuration
+        let isOnGlass: Bool
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.controlSize) private var controlSize
 
@@ -76,7 +80,7 @@ struct PillButtonStyle: ButtonStyle {
 
         @ViewBuilder
         private func surface(_ label: some View) -> some View {
-            if #available(anyAppleOS 26, *) {
+            if #available(anyAppleOS 26, *), !isOnGlass {
                 label.glassEffect(
                     isDanger ? .regular.tint(Palette.red.opacity(0.2)).interactive() : .regular.interactive(),
                     in: .capsule)

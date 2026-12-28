@@ -382,8 +382,7 @@ private struct MapConnectBar: View {
         }
         .padding(14)
         .frame(maxWidth: 480, alignment: .leading)
-        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.line) }
+        .modifier(GlassPanel())
         .padding(.horizontal, 12)
         .onAppear { isFocused = true }
     }
@@ -398,8 +397,8 @@ private struct MapConnectBar: View {
 
     private var buttons: some View {
         HStack(spacing: 8) {
-            Button("New idea", action: onNew).pillStyle()
-            Button("Cancel", action: onCancel).pillStyle().keyboardShortcut(.cancelAction)
+            Button("New idea", action: onNew).pillStyle(onGlass: true)
+            Button("Cancel", action: onCancel).pillStyle(onGlass: true).keyboardShortcut(.cancelAction)
         }
         // The words beside them get shorter instead.
         .fixedSize()
@@ -456,8 +455,7 @@ private struct MapItemCard: View {
         }
         .padding(16)
         .frame(maxWidth: 400, alignment: .leading)
-        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.line) }
+        .modifier(GlassPanel())
         .padding(12)
         .onAppear { isFocused = true }
         .onChange(of: item.id) { isFocused = true }
@@ -465,13 +463,13 @@ private struct MapItemCard: View {
 
     @ViewBuilder
     private var buttons: some View {
-        if let target = item.target { Button("Open") { onOpen(target) }.pillStyle() }
-        if item.kind == .plan, canStart { Button("Start post") { onAct(.start, item) }.pillStyle() }
-        if item.canRelink { Button("Relink") { onAct(.relink, item) }.pillStyle() }
-        Button("Connect") { onAct(.connect, item) }.pillStyle()
+        if let target = item.target { Button("Open") { onOpen(target) }.pillStyle(onGlass: true) }
+        if item.kind == .plan, canStart { Button("Start post") { onAct(.start, item) }.pillStyle(onGlass: true) }
+        if item.canRelink { Button("Relink") { onAct(.relink, item) }.pillStyle(onGlass: true) }
+        Button("Connect") { onAct(.connect, item) }.pillStyle(onGlass: true)
         if item.isManual {
-            if item.kind == .plan { Button("Edit") { onAct(.edit, item) }.pillStyle() }
-            Button("Remove") { onAct(.remove, item) }.pillStyle()
+            if item.kind == .plan { Button("Edit") { onAct(.edit, item) }.pillStyle(onGlass: true) }
+            Button("Remove") { onAct(.remove, item) }.pillStyle(onGlass: true)
         }
     }
 
