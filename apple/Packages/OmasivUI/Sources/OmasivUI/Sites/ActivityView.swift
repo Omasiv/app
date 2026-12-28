@@ -18,6 +18,7 @@ public struct ActivityView: View {
     /// The site the page is filtered to. Nil shows all sites.
     @State private var filter: UUID?
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(model: AppModel, site: Site? = nil, onOpen: ((UUID) -> Void)? = nil, onSignIn: (() -> Void)? = nil) {
         self.model = model
@@ -38,6 +39,10 @@ public struct ActivityView: View {
             }
             .onChange(of: model.sites.map(\.id)) { _, ids in
                 filter = ActivityGroups.validFilter(filter, listed: ids)
+            }
+            // Also when the app comes back with this page open.
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active, site == nil { model.notifications.takeAway(.crossPosts) }
             }
     }
 

@@ -54,4 +54,8 @@ extension AppModel: OutboxHost {
         }
         if linked.saved > 0 { siteSyncs[site.id, default: SiteSync()].syncedAt = Date() }
     }
+
+    func outboxStarted() { Task { await notifications.askIfNeeded(for: .crossPosts) } }
+
+    func outboxEnded(_ run: OutboxRun) async { await notifications.tell(run) }
 }

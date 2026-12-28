@@ -16,6 +16,17 @@ protocol OutboxHost: AnyObject {
     func outboxUsing(dest: String, account: String, _ call: @MainActor () async throws -> Void) async throws
     func outboxSent(_ job: OutboxJob, _ sent: OutboxSent) async
     func outboxSaveLinks(_ site: Site) async throws
+    /// The user sent posts.
+    func outboxStarted()
+    func outboxEnded(_ run: OutboxRun) async
+}
+
+/// How a run of this device ended, for its notification (ADR 0259). The counts are of the run, not of the whole queue.
+struct OutboxRun: Equatable {
+    var sent = 0
+    var needsUser = 0
+    /// What still waits because the system ended the time early.
+    var paused = 0
 }
 
 /// The time the system gives a run while the app is in the background (ADR 0253).
@@ -73,6 +84,11 @@ final class OutboxRunner {
     /// The sites whose links could not be saved for a reason the core does not know, such as a sign-in, until when.
     @ObservationIgnored private var linksLater: [String: Date] = [:]
     @ObservationIgnored private var progress = OutboxProgress()
+    /// What this run tried to send, and what of it is out.
+    @ObservationIgnored private var tried: Set<String> = []
+    @ObservationIgnored private var sent: Set<String> = []
+    /// The run was stopped, so its end says nothing.
+    @ObservationIgnored private var isStopped = false
 
     /// How long before what could not be reached is tried again.
     static let again: TimeInterval = 60
@@ -85,7 +101,7 @@ final class OutboxRunner {
         self.records = records
         self.background = background
         self.readDevice = device
-        background?.onEnd = { [weak self] in Task { await self?.stop() } }
+        background?.onEnd = { [weak self] in Task { await self?.endEarly() } }
     }
 
     // MARK: What the screens show
@@ -109,7 +125,26 @@ final class OutboxRunner {
         return added
     }
 
-    func stop() async { await change { try await $0.outboxStop() } }
+    func stop() async {
+        // Only a run can end: without one this would silence the next.
+        isStopped = loop != nil
+        await change { try await $0.outboxStop() }
+    }
+
+    /// The system ended the time in the background. It says so at once: the app can be stopped before the run ends.
+    func endEarly() async {
+        await AppModel.finishingInBackground {
+            let before = Set(jobs.filter { $0.state == "paused" }.map(\.id))
+            await stop()
+            let paused = jobs.count { $0.state == "paused" && !before.contains($0.id) }
+            if paused > 0 {
+                await host?.outboxEnded(OutboxRun(paused: paused))
+            } else {
+                // Only the post being sent was left, so the run's end says how it went.
+                isStopped = false
+            }
+        }
+    }
 
     func resume() async {
         await change { try await $0.outboxResume() }
@@ -145,8 +180,12 @@ final class OutboxRunner {
 
     /// After a tap that sends posts.
     private func started() async {
+        isStopped = false
         await read()
-        if !goingOut.isEmpty { background?.begin(progress) }
+        if !goingOut.isEmpty {
+            background?.begin(progress)
+            host?.outboxStarted()
+        }
         wake()
     }
 
@@ -192,11 +231,23 @@ final class OutboxRunner {
             if isWoken { continue }
             guard let wait else { break }
             // Only another device's links are left to wait for.
-            if !goingOut.contains(where: \.isWaiting) { background?.finish() }
+            if !goingOut.contains(where: \.isWaiting) {
+                await ended()
+                background?.finish()
+            }
             if wait > 0 { await sleep(wait) }
         }
+        await ended()
         progress = OutboxProgress()
         background?.finish()
+    }
+
+    /// Nothing is left to send: says how the run went, before the system can stop the app.
+    private func ended() async {
+        let run = OutboxRun(sent: sent.count, needsUser: jobs.count { $0.needsUser && tried.contains($0.id) })
+        let isSilent = isStopped || run == OutboxRun()
+        (tried, sent, isStopped) = ([], [], false)
+        if !isSilent { await host?.outboxEnded(run) }
     }
 
     /// Does what is due and returns how long to wait before the next look; nil when nothing is left.
@@ -255,6 +306,7 @@ final class OutboxRunner {
             await host.outboxSignIn(dest: job.dest, account: job.account) != nil
         else { return try await keeper.outboxPutBack(job.id) }
         guard try await claim(job.id) else { return }
+        tried.insert(job.id)
         await read()
         var failure: (any Error)?
         await AppModel.finishingInBackground {
@@ -266,6 +318,7 @@ final class OutboxRunner {
                     }
                     let sent = try await keeper.outboxSend(
                         job.id, site: site, address: signIn.address, secret: signIn.secret)
+                    if sent.jobs.first?.state == "posted" { self.sent.insert(job.id) }
                     await host.outboxSent(job, sent)
                 }
             } catch {

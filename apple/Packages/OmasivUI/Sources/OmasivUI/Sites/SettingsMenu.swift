@@ -33,6 +33,7 @@ enum SettingsMenu {
                 title: "App",
                 items: [
                     Item(route: .appearance, title: "Appearance", symbol: "paintpalette"),
+                    Item(route: .notifications, title: "Notifications", symbol: "bell"),
                     Item(route: .sync, title: "Sync & offline", symbol: "arrow.triangle.2.circlepath"),
                     Item(route: .about, title: "About", symbol: "info.circle"),
                 ]),

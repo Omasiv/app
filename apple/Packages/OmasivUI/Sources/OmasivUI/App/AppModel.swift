@@ -182,6 +182,8 @@ public final class AppModel {
     let reader: ReaderModel
     /// Sends the cross-posts (ADR 0253).
     let outbox: OutboxRunner
+    /// What the user is notified of (ADR 0259).
+    let notifications: NotificationDesk
     /// Plays the episodes of podcasts (ADR 0154).
     let player: EpisodePlayer
     /// The sites' icons on this device (ADR 0193).
@@ -211,6 +213,7 @@ public final class AppModel {
     ///   - conversations: who reads and sends replies and likes, in the same way.
     ///   - myPosts: who reads what the user's own accounts posted, in the same way.
     ///   - crossPosts: the records of the Outbox the user's devices share. Nil keeps the Outbox on this device.
+    ///   - notifier: the system's notifications. Nil sends none.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - isOnline: whether a page can be read now.
     public init(
@@ -225,6 +228,7 @@ public final class AppModel {
         conversations: (any ConversationKeeper)? = nil,
         myPosts: (any MyPostsKeeper)? = nil,
         crossPosts: (any CrossPostRecords)? = nil,
+        notifier: (any Notifier)? = nil,
         shareInbox: ShareInbox? = nil, isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
@@ -253,6 +257,10 @@ public final class AppModel {
         self.outbox = OutboxRunner(
             keeper: client, records: crossPosts, background: background,
             device: { OutboxDevice.id(in: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)) })
+        self.notifications = NotificationDesk(
+            notifier: notifier,
+            file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("device-settings.json"))
         let readerModel = ReaderModel(keeper: reader ?? client)
         self.reader = readerModel
         let keeper = readerModel.keeper

@@ -21,11 +21,15 @@ private actor FakeOutboxKeeper: OutboxKeeper {
     var sent: [String] = []
     var recovered = 0
     var sendProblem: OmasivError?
+    /// The posts their service refuses.
+    var refused: Set<String> = []
     private(set) var asked: [(accounts: [String], sites: [String])] = []
 
     init(_ jobs: [OutboxJob]) { self.jobs = jobs }
 
     func failSending(_ error: OmasivError) { sendProblem = error }
+
+    func refuse(_ ids: Set<String>) { refused = ids }
 
     private func set(_ id: String, _ state: String, holder: String = "", dirty: Bool = true) {
         guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
@@ -65,7 +69,7 @@ private actor FakeOutboxKeeper: OutboxKeeper {
     func outboxSend(_ id: String, site: Site, address: String, secret: String) throws -> OutboxSent {
         if let sendProblem { throw sendProblem }
         sent.append(id)
-        set(id, "posted", holder: "me")
+        set(id, refused.contains(id) ? "failed" : "posted", holder: "me")
         return OutboxSent(jobs: jobs.filter { $0.id == id }, found: false, leftOut: "", metadata: "", credentials: "")
     }
     func outboxSaveLinks(
@@ -103,12 +107,23 @@ private final class FakeOutboxHost: OutboxHost {
     var outboxSites: [Site]
     var signedIn = true
     var posted: [String] = []
+    var started = 0
+    var runs: [OutboxRun] = []
+    /// Runs while a post is being sent.
+    var whileSending: (() async -> Void)?
     let keeper: FakeOutboxKeeper
 
     init(_ site: Site, _ keeper: FakeOutboxKeeper) { (outboxSites, self.keeper) = ([site], keeper) }
 
     func outboxSignIn(dest: String, account: String) async -> (address: String, secret: String)? { signedIn ? ("", "k") : nil }
-    func outboxUsing(dest: String, account: String, _ call: @MainActor () async throws -> Void) async throws { try await call() }
+    func outboxUsing(dest: String, account: String, _ call: @MainActor () async throws -> Void) async throws {
+        let act = whileSending
+        whileSending = nil
+        await act?()
+        try await call()
+    }
+    func outboxStarted() { started += 1 }
+    func outboxEnded(_ run: OutboxRun) async { runs.append(run) }
     func outboxSent(_ job: OutboxJob, _ sent: OutboxSent) async { posted.append(job.id) }
     func outboxSaveLinks(_ site: Site) async throws {
         _ = await keeper.outboxSaveLinks(site, session: ("", ""), author: ("", ""))
@@ -144,6 +159,70 @@ struct OutboxRunnerTests {
         await runner.settled()
         #expect(await keeper.sent == ["a", "b", "c"])
         #expect(runner.jobs.isEmpty)
+    }
+
+    @Test func aRunSaysHowManyAreOutAndHowManyNeedTheUser() async {
+        let (runner, keeper, host) = make([("a", "waiting"), ("b", "waiting"), ("c", "waiting"), ("old", "failed")])
+        await keeper.refuse(["b"])
+        await runner.start()
+        await runner.settled()
+        #expect(host.runs == [OutboxRun(sent: 2, needsUser: 1)])
+        // The next run counts from nothing.
+        await keeper.refuse([])
+        await runner.retry(["b"])
+        await runner.settled()
+        #expect(host.runs.dropFirst() == [OutboxRun(sent: 1)])
+    }
+
+    @Test func aRunThatSentNothingSaysNothing() async {
+        let (runner, _, host) = make([("old", "failed"), ("c", "paused")])
+        await runner.start()
+        await runner.settled()
+        runner.wake()
+        await runner.settled()
+        #expect(host.runs.isEmpty)
+    }
+
+    @Test func aRunTheSystemEndsSaysOnlyWhatStillWaits() async {
+        let (runner, keeper, host) = make([("a", "waiting"), ("b", "waiting"), ("c", "waiting")])
+        host.whileSending = { [unowned runner] in await runner.endEarly() }
+        await runner.start()
+        await runner.settled()
+        #expect(await keeper.sent == ["a"])
+        #expect(host.runs == [OutboxRun(paused: 2)])
+        await runner.resume()
+        await runner.settled()
+        #expect(host.runs.dropFirst() == [OutboxRun(sent: 2)])
+    }
+
+    @Test func aRunTheSystemEndsAtItsLastPostSaysHowItWent() async {
+        let (runner, _, host) = make([("a", "waiting")])
+        host.whileSending = { [unowned runner] in await runner.endEarly() }
+        await runner.start()
+        await runner.settled()
+        #expect(host.runs == [OutboxRun(sent: 1)])
+    }
+
+    @Test func theUsersOwnStopSaysNothing() async {
+        let (runner, _, host) = make([("a", "waiting"), ("b", "waiting")])
+        host.whileSending = { [unowned runner] in await runner.stop() }
+        await runner.start()
+        await runner.settled()
+        #expect(runner.jobs.map(\.state) == ["paused"])
+        #expect(host.runs.isEmpty)
+    }
+
+    @Test func theAppLearnsWhenTheUserSendsPosts() async {
+        let (runner, _, host) = make([("a", "paused")])
+        await runner.start()
+        await runner.settled()
+        #expect(host.started == 0)
+        await runner.resume()
+        await runner.settled()
+        #expect(host.started == 1)
+        // Nothing is left to send.
+        await runner.resume()
+        #expect(host.started == 1)
     }
 
     @Test func nothingIsSentBeforeWhatAQuitLeftIsSettled() async throws {

@@ -46,6 +46,8 @@ public struct OmasivRootView: View {
                 if phase == .active {
                     // A window opened since then has the system's theme.
                     model.appearance.theme.apply()
+                    // The user may have changed it in the system's settings.
+                    Task { await model.notifications.readPermission() }
                     Task {
                         await model.refresh()
                         await model.takeSharedItems()
@@ -53,6 +55,7 @@ public struct OmasivRootView: View {
                     }
                 }
             }
+            .task { await model.notifications.readPermission() }
             .task(id: model.loaded) { if model.loaded { await model.takeSharedItems() } }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { Task { await model.saveNotes() } }

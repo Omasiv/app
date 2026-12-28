@@ -24,12 +24,14 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var answersAs: String?
     /// What My Posts is narrowed to (ADR 0255). Nil shows every post.
     public var myPosts: MyPostsFilter?
+    /// The kinds of notification the user turned off (ADR 0259). Nil has them all on.
+    public var notificationsOff: Set<String>?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
         readingFont: String? = nil, readingSpacing: String? = nil, readingWidth: String? = nil,
         collectionPins: [CollectionPin]? = nil, mapFilters: [String: MapFilter]? = nil, hidesMinimap: Bool? = nil,
-        answersAs: String? = nil, myPosts: MyPostsFilter? = nil
+        answersAs: String? = nil, myPosts: MyPostsFilter? = nil, notificationsOff: Set<String>? = nil
     ) {
         self.iCloudSync = iCloudSync
         self.theme = theme
@@ -43,6 +45,7 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.hidesMinimap = hidesMinimap
         self.answersAs = answersAs
         self.myPosts = myPosts
+        self.notificationsOff = notificationsOff
     }
 }
 

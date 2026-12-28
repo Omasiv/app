@@ -73,6 +73,8 @@ enum SettingsRoute: Hashable {
     /// One service account's page, on the phone.
     case serviceAccount(UUID)
     case appearance
+    /// What the user is notified of (ADR 0259).
+    case notifications
     case about
     /// The licences of the code built into the app (ADR 0158).
     case acknowledgements
@@ -96,6 +98,8 @@ struct SettingsRouteView: View {
             DeployHostsView(model: model)
         case .appearance:
             AppearancePage(model: model)
+        case .notifications:
+            NotificationsPage(model: model)
         case .about:
             AboutPage()
         case .acknowledgements:
@@ -160,6 +164,7 @@ struct SettingsRootList: View {
         case .deployHosts: count(model.deployTokens.count)
         case .service(let service): count(model.services.count { $0.service == service.rawValue })
         case .appearance: model.appearance.palette.title
+        case .notifications: model.notifications.state
         case .sync: model.iCloudSync ? "On" : "Off"
         case .about: AppVersion.current
         default: ""
