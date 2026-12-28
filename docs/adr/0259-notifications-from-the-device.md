@@ -47,6 +47,8 @@ What is known, checked on 2026-12-27:
 
 - The user can leave the app after a publish or a cross-post.
 - On iPhone and iPad builds and replies can come hours late, or not at all after a force-quit. Settings says so.
+  (Note, 2026-12-28: Settings no longer says so; the footer was taken off the Notifications page in 9e5f6164. The limit itself
+  still holds.)
 - Bluesky and the user's Fediverse servers are asked while nobody looks. Git is not.
 - Each device tells of replies by itself, also of those read on another one, as the marks are not synced (ADR 0255).
 - A site without a deploy host has no build notification.
