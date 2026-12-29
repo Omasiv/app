@@ -7,6 +7,9 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).outbox</string>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string>
 	</array>
+	<!-- True only while the App Store leaves France out: the core has its own TLS, which France wants declared (ADR 0269). -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Omasiv takes a photo when you add one to a note or to the Library's media.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
