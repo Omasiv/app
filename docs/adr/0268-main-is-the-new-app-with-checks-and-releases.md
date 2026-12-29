@@ -44,5 +44,6 @@
 
 ## Verification
 
-`ci` passes on `dev` before `main` is replaced. The signing is checked by starting `release` by hand, once the two profiles are there. It has not run
-yet.
+On 2026-12-29 the core's and the site's checks passed on GitHub before `main` was replaced. The Mac job did not run: GitHub had no free machine with
+Xcode 27, twice. Its package tests and both app builds had passed on a Mac the same day, and the user chose to go on. The site was deployed by hand
+once, since GitHub can't tell what changed between two histories without a common commit. The signing is checked by starting `release` by hand.
