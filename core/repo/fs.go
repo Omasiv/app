@@ -190,9 +190,11 @@ type revInfo struct {
 func (i revInfo) Name() string               { return i.entry.Name }
 func (i revInfo) IsDir() bool                { return i.entry.Mode == filemode.Dir }
 func (i revInfo) ModTime() time.Time         { return time.Time{} }
-func (i revInfo) Sys() any                   { return nil }
 func (i revInfo) Type() fs.FileMode          { return i.Mode().Type() }
 func (i revInfo) Info() (fs.FileInfo, error) { return i, nil }
+
+// Sys is the entry's hash, a plumbing.Hash, which says whether a file changed without reading it.
+func (i revInfo) Sys() any { return i.entry.Hash }
 
 func (i revInfo) Mode() fs.FileMode {
 	switch i.entry.Mode {

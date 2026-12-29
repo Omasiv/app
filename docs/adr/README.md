@@ -271,3 +271,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0264](0264-the-phones-library-and-reader-open-on-their-lists.md) | The phone's Library and Reader open on their lists | accepted | 2026-12-28 |
 | [0265](0265-the-system-makes-a-bars-more-menu.md) | The system makes a bar's ⋯ menu, and every bar has one order | accepted | 2026-12-29 |
 | [0266](0266-the-keyboard-bar-has-seven-buttons.md) | The bar above the keyboard is a glass pill of seven buttons, with menus for the rest | accepted | 2026-12-29 |
+| [0267](0267-live-preview-in-a-window-of-its-own.md) | Live preview runs the site's own generator and shows it in a window of its own | accepted | 2026-12-29 |

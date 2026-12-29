@@ -2113,6 +2113,48 @@ public struct SiteOverview: Codable, Equatable, Sendable {
     }
 }
 
+public struct PreviewPlan: Codable, Equatable, Sendable {
+    public let generator: String
+    public let supported: Bool
+    public let argv: [String]
+    public let needs: [PreviewNeed]
+    public let limits: [PreviewLimit]
+    public let page: String
+
+    public init(generator: String, supported: Bool, argv: [String], needs: [PreviewNeed], limits: [PreviewLimit], page: String) {
+        self.generator = generator
+        self.supported = supported
+        self.argv = argv
+        self.needs = needs
+        self.limits = limits
+        self.page = page
+    }
+}
+
+public struct PreviewNeed: Codable, Equatable, Sendable {
+    public let name: String
+    public let program: String
+    public let command: String
+    public let url: String
+
+    public init(name: String, program: String, command: String, url: String) {
+        self.name = name
+        self.program = program
+        self.command = command
+        self.url = url
+    }
+}
+
+public struct PreviewLimit: Codable, Equatable, Sendable {
+    public let kind: String
+    public let paths: [String]
+
+    public init(kind: String, paths: [String]) {
+        self.kind = kind
+        self.paths = paths
+    }
+}
+
 public struct Collection: Codable, Equatable, Sendable {
     public let name: String
     public let label: String
