@@ -1,36 +1,34 @@
 ---
 title: Install
-description: Download a test build for macOS, Linux or Windows and check it against the published checksums.
+description: Get the Mac beta, check the file, and see what you need first.
 order: 1
-group: Getting started
+group: Start here
 ---
 
-omasiv is pre-alpha, so the builds are test builds. Try them on a copy of a site first.
+Omasiv runs on macOS 14 or later, on Apple silicon and Intel. Versions for the iPhone and the iPad are coming.
 
-Every build is attached to a release on [GitHub Releases](https://github.com/Omasiv/app/releases). The [download page](/download/) links the current files.
+## Install it
 
-## Pick your platform
+1. Get the disk image from the [download page](/download/).
+2. Open it and drag Omasiv to Applications.
+3. Open Omasiv and [add your site](/docs/add-a-site/).
 
-- **macOS:** a universal `.dmg` that runs on Apple silicon and Intel Macs. Open it and drag omasiv to Applications.
-- **Linux:** an AppImage for x86_64. Make it executable, then run it.
-- **Windows:** an installer for x64. It is not code-signed yet, so SmartScreen warns that the publisher is unknown. If you trust the download, choose **More info**, then **Run anyway**.
+The app is signed and notarized by Apple.
 
-A mobile app comes after the desktop app is stable.
+## Check the file
 
-## Check the download
-
-Each release includes a `SHA256SUMS` file. Compare it with the checksum of the file you downloaded.
+Each release has a `SHA256SUMS` file. Compare its line for the disk image with what this prints:
 
 ```sh
-shasum -a 256 omasiv-<version>-macos.dmg
+shasum -a 256 ~/Downloads/omasiv-*-macos.dmg
 ```
 
-On Windows, use PowerShell:
+## What you need
 
-```powershell
-Get-FileHash omasiv_<version>_windows_amd64-installer.exe
-```
+- A static site made with Astro, Eleventy, Hugo, Jekyll or Zola.
+- Its repository on GitHub, GitLab, Bitbucket or any git host with an https address.
+- For the [live preview](/docs/live-preview/), the site's generator on your Mac. Nothing else needs it.
 
-## If something breaks
+## When something goes wrong
 
-Open an issue on [GitHub](https://github.com/Omasiv/app/issues). Say which system you use and what you did before the problem appeared. Do not paste tokens or private content.
+This is a beta. [Open an issue](https://github.com/Omasiv/app/issues) and say what you did just before. Leave out tokens and private text.

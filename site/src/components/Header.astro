@@ -1,19 +1,23 @@
 ---
+import { getCollection } from "astro:content";
 import Mark from "./Mark.astro";
+import { getLatest } from "../lib/releases";
 
 interface Props {
   active?: "home" | "download" | "docs" | "blog" | "changelog";
   wide?: boolean;
-  band?: boolean;
 }
-const { active = "home", wide = false, band = true } = Astro.props;
+const { active = "home", wide = false } = Astro.props;
 const wrap = wide ? "wrap-wide" : "wrap";
+// The blog and the changelog are linked once there is something in them.
+const hasPosts = (await getCollection("posts")).length > 0;
+const hasReleases = (await getLatest()) !== undefined;
 const links = [
   ["download", "Download", "/download/"],
   ["docs", "Docs", "/docs/"],
-  ["blog", "Blog", "/blog/"],
-  ["changelog", "Changelog", "/changelog/"],
-] as const;
+  ...(hasPosts ? [["blog", "Blog", "/blog/"]] : []),
+  ...(hasReleases ? [["changelog", "Changelog", "/changelog/"]] : []),
+];
 ---
 
 <a class="skip" href="#main">Skip to content</a>
@@ -47,14 +51,3 @@ const links = [
     </details>
   </div>
 </header>
-{
-  band && (
-    <div class="band">
-      <div class:list={[wrap, "band-in"]}>
-        <span class="tag tag-solid">Pre-alpha</span>
-        <p>Test builds only. Things will change, and some will break.</p>
-        <a href="/#status">What works today</a>
-      </div>
-    </div>
-  )
-}

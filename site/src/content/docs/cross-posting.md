@@ -1,31 +1,28 @@
 ---
 title: Cross-posting
-description: Send a published entry to Bluesky, the fediverse, Micropub and dev.to without posting twice.
-order: 7
+description: Send a published post to Bluesky, the Fediverse, Micropub and dev.to.
+order: 6
 group: Guides
 ---
 
-Your site is the original. Cross-posting sends copies that link back to it.
+Your site has the original. A cross-post is a copy, or a short text that links to it.
 
-## Where posts can go
+## Set it up
 
-- Bluesky, and Standard.site
-- The fediverse, through the Mastodon API
-- Micropub endpoints
-- dev.to, for long-form entries
+1. Add the account in the app's settings.
+2. In the site's settings, open **Open web** and choose the service.
+3. For each collection, choose **Off**, **Ask on each publish** or **Automatically**.
 
-The fediverse, Micropub, dev.to and Outbox flows have not been validated against real services yet. Try them with an account you can afford to clutter.
+You can write the text of the posts yourself, with values such as `{title}` and `{url}`. A preview shows it with your newest post, and counts it against the service's limit.
 
-## Choose per collection what gets posted
+## When you publish
 
-Each destination has a rule per collection: **Never**, **Ask me** or **Always**. When you publish, the dialog lists every destination set to Ask me or Always, with the text it would send. You can edit the text for that entry or skip a destination. Ask me rows start switched off.
+The review lists each service with the text it gets. Change it for this post, or skip a service. The post is published first. A cross-post that fails does not undo that.
 
-A warning, such as a text over the limit or a signed-out account, never blocks the publish.
+## Going out
 
-## The Outbox
+Cross-posts wait in one queue at the top of **Activity** and are sent one at a time. If Omasiv can't tell whether a post went out, it asks you. It does not send it again by itself.
 
-Posts go through the Outbox, a queue kept on disk for each site. It paces posts per destination and checks state before every send, so an entry is never posted twice. Bulk sends and Catch up show a plan for you to review before anything is queued.
+## Replies
 
-Rate limits, sign-outs and failures show as visible states. A post that may already have gone out is never retried silently.
-
-The Outbox sends while the app is open and resumes its queue when you launch it again.
+Replies and likes from Bluesky and the Fediverse are one conversation in the app, and you can answer there.

@@ -1,0 +1,401 @@
+/* The home page. Every class starts with lp- or live-. Colours are the tokens in global.css. */
+
+.lp {
+  --edge: 32px;
+  overflow-x: clip;
+}
+.lp h1,
+.lp h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.lp h2 {
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.12;
+}
+.lp p {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* The page and its file */
+.live {
+  padding-top: clamp(40px, 6vw, 84px);
+}
+.live-grid {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--edge);
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+#live-out {
+  min-height: 19rem;
+  overflow-wrap: anywhere;
+}
+.lp #live-out h1 {
+  margin-bottom: 26px;
+  font-size: clamp(46px, 6.4vw, 84px);
+  line-height: 0.99;
+  letter-spacing: -0.032em;
+}
+.lp #live-out h2 {
+  margin: 22px 0 8px;
+  font-size: 26px;
+}
+.lp #live-out :is(p, li, blockquote) {
+  margin: 0 0 12px;
+  max-width: 33rem;
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.lp #live-out ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.lp #live-out blockquote {
+  padding-left: 16px;
+  border-left: 3px solid var(--accent);
+}
+.lp-get {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+.lp .lp-get p {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.live-file {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 30px 60px -34px rgb(30 27 38 / 0.38);
+}
+.live-file:focus-within {
+  border-color: var(--accent);
+}
+.live-bar {
+  min-height: 60px;
+  padding: 8px 8px 8px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.live-bar label {
+  font-weight: 600;
+}
+#live-state {
+  margin-right: auto;
+  color: var(--muted);
+}
+.live-publish,
+.live-undo {
+  min-height: 44px;
+  padding: 0 20px;
+  font: 600 14px/1 var(--sans);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.live-publish {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.live-publish:hover {
+  background: var(--accent-hover);
+}
+.live-publish:disabled {
+  background: var(--code-bg);
+  color: var(--muted);
+  cursor: default;
+}
+.live-undo {
+  padding: 0 8px;
+  background: none;
+  color: var(--accent);
+}
+.live-undo[hidden] {
+  display: none;
+}
+.live-file textarea {
+  display: block;
+  width: 100%;
+  height: 20rem;
+  padding: 6px 20px 12px;
+  resize: vertical;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 16px/1.65 var(--sans);
+  caret-color: var(--accent);
+}
+.site .live-file textarea:focus-visible {
+  outline: 0;
+}
+.lp #live-hint {
+  padding: 12px 20px 16px;
+  max-width: none;
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* The git line */
+.live-git {
+  margin: clamp(36px, 5vw, 60px) 0 0;
+}
+.live-git svg {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  margin-left: 50%;
+  transform: translateX(-50%);
+  overflow: visible;
+}
+.live-git path {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.g-main {
+  stroke: var(--line-strong);
+}
+.g-rest {
+  stroke: var(--line);
+}
+.g-branch {
+  stroke: var(--accent);
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.g-dot {
+  fill: var(--bg);
+  stroke: var(--line-strong);
+  stroke-width: 5;
+}
+.g-draft,
+.g-new {
+  fill: var(--accent);
+  opacity: 0;
+}
+.live-git[data-state="draft"] .g-branch {
+  stroke-dashoffset: 0.27;
+  opacity: 1;
+}
+.live-git[data-state="draft"] .g-draft {
+  opacity: 1;
+}
+.live-git[data-merged] .g-branch {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.live-git[data-merged] :is(.g-new, .g-draft) {
+  opacity: 1;
+}
+.live-git figcaption {
+  max-width: 72rem;
+  min-height: 3.1em;
+  margin: 18px auto 0;
+  padding: 0 var(--edge);
+  font-size: 16px;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .g-branch {
+    transition:
+      stroke-dashoffset 0.7s cubic-bezier(0.3, 0, 0.2, 1),
+      opacity 0.15s;
+  }
+  .g-draft {
+    transition: opacity 0.2s 0.35s;
+  }
+  .g-new {
+    transition: opacity 0.2s 0.45s;
+  }
+}
+
+/* The sections */
+.lp-sec {
+  padding-top: clamp(88px, 11vw, 152px);
+}
+.lp-sec:last-child {
+  padding-bottom: clamp(88px, 11vw, 152px);
+}
+.lp-wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--edge);
+}
+.lp-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px clamp(32px, 5vw, 72px);
+  align-items: end;
+}
+.lp-wide {
+  max-width: 82rem;
+  margin: clamp(32px, 4vw, 52px) auto 0;
+  padding: 0 clamp(10px, 2.4vw, 32px);
+}
+.shot-pic,
+.shot-pic img {
+  display: block;
+  width: 100%;
+}
+.shot-pic img {
+  height: auto;
+  filter: drop-shadow(0 0 0.6px rgb(30 27 38 / 0.5)) drop-shadow(0 26px 34px rgb(30 27 38 / 0.17));
+}
+@media (prefers-color-scheme: dark) {
+  .shot-pic img {
+    filter: drop-shadow(0 0 0.8px rgb(241 236 226 / 0.55));
+  }
+}
+.lp-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+.lp-two + .lp-two {
+  margin-top: clamp(72px, 9vw, 120px);
+}
+.lp-text h2 {
+  margin-bottom: 16px;
+}
+.lp-flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+}
+.lp-flip .lp-two-big {
+  order: 2;
+}
+.lp-diff img {
+  border-radius: 14px;
+}
+.lp-pair {
+  margin-top: clamp(40px, 5vw, 64px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 40px);
+}
+.lp-pair figure {
+  margin: 0;
+}
+.lp-pair figcaption {
+  margin-top: 18px;
+  font-size: 16px;
+  color: var(--muted);
+}
+.lp-where,
+.lp-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+.lp-where h2 {
+  margin-bottom: 16px;
+}
+.lp-where table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.lp-where :is(th, td) {
+  padding: 15px 0;
+  text-align: left;
+  vertical-align: baseline;
+  border-bottom: 1px solid var(--line);
+}
+.lp-where tr:first-child > * {
+  padding-top: 8px;
+}
+.lp-where th {
+  width: 40%;
+  padding-right: 20px;
+  font-weight: 600;
+}
+.lp-where td {
+  color: var(--muted);
+}
+.lp-also {
+  margin: 34px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px clamp(32px, 5vw, 72px);
+}
+.lp-also dt {
+  font-weight: 600;
+  font-size: 18px;
+}
+.lp-also dd {
+  margin: 6px 0 0;
+  max-width: 30rem;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.lp-ask details {
+  border-bottom: 1px solid var(--line);
+}
+.lp-ask summary {
+  min-height: 56px;
+  padding: 14px 0;
+  font-weight: 600;
+  font-size: 18px;
+  cursor: pointer;
+}
+.lp-ask details p {
+  padding: 0 0 22px;
+  font-size: 17px;
+}
+
+@media (max-width: 860px) {
+  .live-grid,
+  .lp-lead,
+  .lp-two,
+  .lp-flip,
+  .lp-pair,
+  .lp-where,
+  .lp-ask {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-flip .lp-two-big {
+    order: 0;
+  }
+  #live-out {
+    min-height: 0;
+  }
+  .live-file textarea {
+    height: 17rem;
+  }
+  .lp-also {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A whole Mac window is too small to read on a phone, so it shows its left part and scrolls. */
+  .lp-wide {
+    overflow-x: auto;
+    padding-block: 2px;
+  }
+  .lp-wide .shot-pic {
+    width: 860px;
+  }
+  .lp-wide img {
+    filter: drop-shadow(0 0 0.8px rgb(120 112 130 / 0.7));
+  }
+}

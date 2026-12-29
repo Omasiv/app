@@ -1,24 +1,26 @@
 ---
 title: Maps
-description: Mind maps over your entries, notes and tags, stored as plain files in your Library repository.
-order: 9
+description: See how your posts, notes and links belong together, and start a post from an idea.
+order: 8
 group: Guides
 ---
 
-A map shows how your writing connects. Nodes can be entries, Library notes, saved items and tags.
+A map shows posts, notes, saved links and tags as points, with lines where they are connected.
 
-## How connections are found
+## Make one
 
-omasiv finds connections from explicit links and shared tags, and states the reason for each one. You can also draw your own. Discovered and manual connections stay in separate layers, so refreshing a map keeps your edits.
+In the Library, open **Maps** and add a map. Choose what goes on it: your notes, your links, or the posts of a site.
 
-## Where maps live
+Omasiv connects things that link to each other or have the same tag. You can add ideas, draw your own lines and move things. When the map is refreshed, what you made stays.
 
-A map is a folder in your Library repository, `maps/<id>/`, holding `index.md`, `map.yml`, `layout.yml` and `discovered.yml`. It stays readable without the app.
+## Start a post from an idea
 
-You open maps from the Maps tab in the Library. You can change the scope of a map after you create it.
+Open an idea on the map and choose **Start post**. Pick the site and the collection, and the idea becomes the post when you start to type.
 
-## Export to SVG and Mermaid
+## Look at a part
 
-Export writes an SVG and a Mermaid flowchart to `maps/<id>/renders/` in one local commit.
+**Kinds and counts** in the map's menu says what each shape means, and hides the kinds you don't need now.
 
-Turning a planned node into a draft is not built yet.
+## The files
+
+A map is a folder in your Library, `maps/<id>/`, with Markdown and YAML files that other tools can read.

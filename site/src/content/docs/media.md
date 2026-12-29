@@ -1,28 +1,31 @@
 ---
-title: Media
-description: Where images are stored, how they are resized, and how the image editor fits in.
-order: 6
+title: Pictures and files
+description: Add, edit and replace your site's pictures, and choose where they are kept.
+order: 5
 group: Guides
 ---
 
-Images you add land in the folder your site expects, named and linked for you.
+## In a post
 
-## Where images go
+Paste a picture, drop it in the text, or choose one that the site already has. It belongs to the draft and is published with it.
 
-omasiv takes the media folder from your config. It reads `media` in `omasiv.yml` or `.pages.yml`, or `media_folder` and `public_folder` in a Decap config. With none of these, it looks for an existing `static`, `public` or `assets` images folder, and tells you that the folder was guessed.
+## The site's Media page
 
-## Storage, width and metadata settings
+Media shows every picture and file of the site. The ones that no post uses are marked **Unused**.
 
-In `omasiv.yml`:
+What you add or delete on this page changes the published site at once, not a draft.
 
-- `storage` is `repo` (the default) or `s3`. With `s3` you give an `endpoint`, `bucket`, `region` and a public URL.
-- `max_width` shrinks wider images when you add them.
-- `strip_exif` removes camera metadata. It is on by default.
+## Edit a picture
 
-## Image editor
+**Edit…** in a picture's menu has four tools:
 
-The image editor works on an image before it goes into your entry. For object storage, edits are written back to the bucket.
+- **Crop**, turn and flip
+- **Size**, never larger than the original
+- **Frame**, with padding, round corners and a background
+- **Format**, for JPEG, PNG, WebP or AVIF
 
-## Previews show draft images
+Save the result as a copy, save it and update the posts that use the picture, or replace the original.
 
-The entry preview reads images through the app, so images in a draft show before you publish.
+## Where files are kept
+
+By default they are in your repository. In the site's settings, under Media, you can add an object storage bucket (S3 and services like it). The bucket's keys stay in your keychain.

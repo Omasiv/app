@@ -1,34 +1,39 @@
 ---
 title: Drafts and publishing
-description: Saves are local commits on a draft branch. Publish is one commit on your publish branch.
-order: 4
-group: Getting started
+description: What happens to your text between the first word and the live page.
+order: 3
+group: Start here
 ---
 
-omasiv separates three actions so that nothing reaches your live site by accident.
+## Writing saves a draft
 
-## Save a draft
+Omasiv saves as you type. The first change to a published post makes a draft of it, and the site stays as it is.
 
-Saving makes a local commit on a draft branch. The branch is named `omasiv/drafts/<collection>/<slug>`, and you can change the `omasiv/drafts/` prefix in the config. Saving never touches the network, so it works offline.
+A draft is a branch in your repository. It is on your device until you sync, so writing works without a connection.
 
-A draft started on one computer reaches another after a sync, because the draft is a branch in your repository. Each save is a commit, so the history of a draft is ordinary git history.
+## Sync takes drafts to your other devices
 
-## Sync pushes drafts in batches
+**Sync** gets what is new on the host and sends your drafts. The button's arrows say which of the two is waiting.
 
-Sync fetches once and pushes once for every draft that is ahead of the host. It runs in the background, in batches.
+If a file changed in two places, Omasiv shows both versions and you keep one. Nothing is sent until you choose.
 
-## Publish makes one commit
+## Publish shows the changes first
 
-Publish is the one write that goes to the host when you ask for it. It turns the draft into a single commit on the publish branch and pushes it in one push, which also deletes the draft branch. Your host then builds and deploys the site as it always has.
+**Publish** opens a review:
 
-If you are offline, publish becomes a queued request and runs when you reconnect.
+- what has to be fixed, such as a required field that is empty
+- each line and field that changes
+- the pictures that go along
+- the [cross-posts](/docs/cross-posting/), if the site has any
 
-## Direct saves are held
+Then the draft becomes one commit on the branch your site is published from, and your host builds the site as it always does.
 
-Direct edits to the publish branch, including settings, are committed locally first. They go to the host when you choose **Push changes** or when you publish, in one push.
+To publish several drafts together, use **Changes to publish** on the site's page. Each keeps its own commit, and they go out in one push.
 
-## When the host changed the same file
+## Following the deploy
 
-Drafts have one writer, so conflicts are rare. If the host changed the same file, you choose which version to keep for each file.
+Connect your deploy host in the site's settings, and Omasiv shows each build with its log.
 
-For the longer explanation, read [How omasiv works](/docs/how-omasiv-works/).
+## Going back
+
+A post's **History** has its earlier versions. Restore one, and it takes the place of your draft. The site changes only when you publish.

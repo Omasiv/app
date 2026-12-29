@@ -1,29 +1,30 @@
 ---
 title: Add a site
-description: Connect a repository or open a local folder, and tell omasiv where your content lives.
-order: 3
-group: Getting started
+description: Connect a repository, and see how Omasiv finds your posts.
+order: 2
+group: Start here
 ---
 
-You need a static site in git. omasiv edits the content of sites built with Hugo, Jekyll, Astro, Eleventy and Zola.
+Choose **Add site** on the Sites page.
 
-## Connect a repository
+## Choose the repository
 
-Add the site from a repository on GitHub, GitLab, Bitbucket or any other git host. For GitHub and GitLab you sign in in the browser. The app keeps your token in the system keychain: Keychain on macOS, Secret Service on Linux, Credential Manager on Windows. It never writes tokens to `.git/config` or to logs.
+Sign in to GitHub or GitLab in your browser and choose a repository from the list. For Bitbucket and other hosts, paste the repository's https address and a token.
 
-Choose the branch your site deploys from, usually `main`. That is the publish branch.
+Omasiv asks for the branch your site is published from, usually `main`. If you give the site's live address too, links to your pages work and the site gets its own icon.
 
-## Open a local folder
+The app then makes a copy of the repository on your device, so you can write without a connection.
 
-If you already have the site cloned, open that folder instead. There is no second clone and no account to connect. omasiv reads the repository in the folder and commits there. Commits use the git identity set for the site, or the repository's `user.name` and `user.email`.
+## How your posts are found
 
-## How omasiv learns your content
+Omasiv looks for these, in this order of preference:
 
-omasiv looks for a schema in one of these formats: `omasiv.yml`, `.pages.yml` (Pages CMS) or a Decap config. If it finds none, it infers a schema from your front matter and lets you accept it. Settings you change in the app are written to `omasiv.yml`.
+1. `omasiv.yml`, its own settings file
+2. The settings of Pages CMS or Decap CMS
+3. The site itself: its folders and the fields your posts already have
 
-You do not need your generator installed to edit. You need it for the live preview, which runs your own generator.
+You do not have to write a settings file. When you change a setting in the app, it goes in `omasiv.yml`. The [reference](/docs/config/) has every key.
 
-## Where to go from here
+## On your other devices
 
-- [Your first draft](/docs/drafts-and-publishing/) covers saving and publishing.
-- [omasiv.yml](/docs/config/) lists every option in the config file.
+Turn on iCloud sync in the settings, and your list of sites is on your other devices too. The posts themselves come from the repository.

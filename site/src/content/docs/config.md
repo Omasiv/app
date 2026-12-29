@@ -1,60 +1,70 @@
 ---
 title: omasiv.yml
-description: Every top-level option in the omasiv config file, with the field types it supports.
-order: 5
+description: The settings file of a site, for when you want to write it by hand.
+order: 9
 group: Reference
 ---
 
-`omasiv.yml` lives at the root of your repository. It is optional. Without it, omasiv reads a Pages CMS or Decap config, or infers a schema. Changes you make in the app's settings are written here.
+`omasiv.yml` is in the root of the site's repository. You don't need one: without it, Omasiv works out the settings from the site. The app writes it when you change a site's settings.
 
 ```yaml
 version: 1
-site:
-  name: Field notes
-  url: https://example.org
-  branch: main
-drafts:
-  branch_prefix: omasiv/drafts/
+public: public
 media:
-  storage: repo
-  max_width: 1600
-  strip_exif: true
+  - name: images
+    input: public/images
+    output: /images
+    maxWidth: 1600
 collections:
-  - name: posts
-    label: Posts
-    path: content/posts
+  - name: walks
+    label: Walks
+    path: src/content/walks
     filename: "{slug}.md"
+    url: /walks/{slug}/
+    view:
+      fields: [date, tags]
+      default: { sort: date, order: desc }
     fields:
       - { name: title, type: string, required: true }
       - { name: date, type: date }
-      - { name: draft, type: boolean }
+      - { name: cover, type: image }
+      - { name: tags, type: list, of: string }
 ```
 
-## Top-level keys
+## The top of the file
 
-| Key | What it holds |
+| Key | What it is |
 |---|---|
-| `version` | The config version |
-| `site` | `name`, `url` and `branch` (default `main`) |
-| `drafts` | `branch_prefix`, default `omasiv/drafts/` |
-| `media` | Where images go and how they are processed. See [Media](/docs/media/) |
-| `collections` | Groups of entries, such as posts or pages |
-| `files` | Single files, such as a data or settings file |
+| `version` | Always `1`. The file is not read without it |
+| `public` | The folder that the site serves from its root. `.` is the repository's root |
+| `media` | Where pictures and files go. The first is the default |
+| `collections` | Groups of posts or pages, each in a folder |
+| `files` | Single files, such as a page or a data file |
 
-## Describe a collection
+Keys that Omasiv does not know are ignored.
 
-A collection has a `name`, `label`, `icon`, `path`, `filename`, `format`, `sort` and `fields`.
+## A collection
 
-`filename` is a pattern. An empty value means `{slug}.md`. You can also use `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}` and `{second}`, or a field name such as `{updatedAt}`. A pattern like `{year}/{month}/{day}-{hour}{minute}{second}.md` names entries by time, and `{slug}/index.md` gives each entry its own folder. omasiv never overwrites an existing entry: if the path is taken, creating the entry fails.
+| Key | What it is |
+|---|---|
+| `name`, `path` | Required: a name, and the folder with the posts |
+| `label`, `icon` | How it shows in the sidebar |
+| `filename` | The name of a new file. It can use `{slug}`, `{year}`, `{month}` and `{day}` |
+| `url` | The address of a post on the site, such as `/walks/{slug}/` |
+| `format` | `yaml-frontmatter`, `toml-frontmatter` or `json-frontmatter` |
+| `view` | The list's columns, and the order it opens in |
+| `fields` | What each post has |
 
-## Field types and rules
+## A field
 
-Each field has a `name` and a `type`, and may set `label`, `required`, `min`, `max`, `pattern`, `unique` and `message`. The types are:
+Each field has a `name` and a `type`. The types are `string`, `text`, `markdown`, `number`, `boolean`, `date`, `datetime`, `select`, `list`, `image`, `object`, `relation`, `ref` and `raw`.
 
-`string`, `text`, `markdown`, `number`, `boolean`, `date`, `datetime`, `select`, `list`, `image`, `object`, `raw`, `relation` and `ref`.
+- `select` needs `options`.
+- `list` can say what its items are with `of`, or with `fields` for a list of objects.
+- `object` needs `fields`.
 
-Use `options` for a `select`, `of` for the items in a `list`, and `fields` for the members of an `object`.
+These are the rules a field can have: `required`, `min`, `max`, `pattern` and `unique`. `message` is your own text for when one is broken. A post that breaks a rule can't be published.
 
-## Single files
+## Media
 
-A `file` entry has a `name`, `label`, `path`, `section` and `fields`. Use it for data files that you edit as one document.
+`input` is the folder in the repository, and `output` is its address on the site. `maxWidth` is the largest width that added pictures are made at.
