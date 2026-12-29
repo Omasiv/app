@@ -2,6 +2,8 @@
 # Builds the Go core for Apple as one xcframework (ADR 0001, ADR 0095): macOS, iOS and the iOS Simulator.
 # The output goes to apple/Packages/OmasivCore/OmasivCore.xcframework, which is not committed.
 #
+# OMASIV_CORE_TARGETS builds fewer of them, as gomobile names them: "macos,ios/arm64".
+#
 # gomobile needs golang.org/x/mobile in the module it binds, so the build runs in a copy of core/. The copy gets the
 # tool; the repository's go.mod and go.sum are not changed.
 set -euo pipefail
@@ -39,5 +41,5 @@ fi
 
 rm -rf "$out"
 mkdir -p "$(dirname "$out")"
-gomobile bind -target=ios,iossimulator,macos -tags nodynamic,wasm2go -o "$out" ./bridge
+gomobile bind -target="${OMASIV_CORE_TARGETS:-ios,iossimulator,macos}" -tags nodynamic,wasm2go -o "$out" ./bridge
 echo "build-core-xcframework: wrote $out"

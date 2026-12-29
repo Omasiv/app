@@ -17,10 +17,11 @@
    `legacy` and in the tags `v0.0.1-beta.1` to `v0.0.1-beta.9`, with their releases. After this, `main` is not force-pushed again: work
    happens on `dev`, and gets to `main` by a pull request.
 2. **`ci` checks every push to `main` and `dev`, and every pull request.** The core and its linter run on Linux, which also shows that the core
-   needs no Mac. The packages' tests and unsigned builds for the Mac and iOS run on GitHub's image with Xcode 27. The site is built.
-3. **A version tag on `main` makes a release of the direct download** (0101): the same checks, then an archive with `Release-DeveloperID`, signed
+   needs no Mac. The packages' tests and unsigned builds for the Mac and iOS run on GitHub's image with Xcode 27. The site is built. GitHub's
+   Macs are few and slow, so a push to `dev` leaves them out until its pull request, and they build only Apple silicon.
+3. **A version tag on `main` makes a release of the direct download** (0101): the same checks, unless `ci` passed on `main` for that commit, then an archive with `Release-DeveloperID`, signed
    with the Developer ID, notarized, in a disk image with its checksum. It makes a draft, and a person publishes it. The notes are a file in
-   `docs/release-notes/`, there before the tag. Started by hand, the workflow does all but the release, to try the signing.
+   `docs/release-notes/`, there before the tag. Started by hand, the workflow leaves out the checks and the release, to try the signing.
 4. **Signing in a release is manual**, by a file of settings that the script writes. The project's automatic signing needs a developer's account.
    Two Developer ID profiles are secrets, for the app and its share extension, since iCloud and the app group need them.
 5. **The site deploys when `site/` changes on `main`, and when a release is published.** The download page shows Linux and Windows only when the newest
