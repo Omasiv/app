@@ -274,3 +274,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0267](0267-live-preview-in-a-window-of-its-own.md) | Live preview runs the site's own generator and shows it in a window of its own | accepted | 2026-12-29 |
 | [0268](0268-main-is-the-new-app-with-checks-and-releases.md) | main is the new app, with checks, releases and the site's deploy on GitHub | accepted | 2026-12-29 |
 | [0269](0269-one-tag-releases-all-three-apps.md) | One version tag releases all three apps: the stores' from Xcode Cloud, the direct download from GitHub | accepted | 2026-12-29 |
+| [0270](0270-sign-ins-use-the-macs-newer-keychain.md) | Sign-ins on the Mac use the data protection keychain, never the login keychain | accepted | 2026-12-29 |
