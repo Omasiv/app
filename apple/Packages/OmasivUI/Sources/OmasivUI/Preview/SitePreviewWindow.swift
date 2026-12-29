@@ -8,6 +8,7 @@
 
         let model: AppModel
         @State private var width = PreviewWidth.full
+        @State private var showsScript = false
         /// Refresh in the View menu reads the page again while this window is in front (ADR 0236).
         @State private var menus = MenuBoard()
         @Environment(\.openURL) private var openURL
@@ -81,6 +82,25 @@
                 ContentUnavailableView(
                     "No post is open", systemImage: "macwindow",
                     description: Text("Open a post of a site, and its page shows here."))
+            case .needsScript:
+                ContentUnavailableView {
+                    Label("Set up the preview", systemImage: "macwindow")
+                } description: {
+                    Text(
+                        "The App Store version of Omasiv can't start the site's generator itself. macOS can do it with a small script that you save once. You can read it first. Press Save in the panel, and leave the name and the folder as they are."
+                    )
+                } actions: {
+                    Button {
+                        chooseScript(preview)
+                    } label: {
+                        FilledPillLabel(title: "Save Script…")
+                    }
+                    .prominentPillStyle()
+                    Button("Show Script") { showsScript = true }.pillStyle()
+                }
+                .sheet(isPresented: $showsScript) {
+                    if let setup = preview.setup { PreviewScriptSheet(setup: setup) }
+                }
             case .asks:
                 ContentUnavailableView {
                     Label("Preview \(preview.post?.site.name ?? "this site")?", systemImage: "macwindow")
@@ -98,7 +118,9 @@
                 }
             case .preparing: ProgressView("Preparing the site…")
             case .starting: ProgressView("Starting \((preview.plan?.generator ?? "").capitalized)…")
-            case .missing(let needs): PreviewNeeds(needs: needs) { preview.retry() }
+            case .missing(let needs):
+                PreviewNeeds(needs: needs, onInstall: preview.setup == nil ? nil : { preview.install($0) }) { preview.retry() }
+            case .installing: ProgressView("Installing the site's packages…")
             case .unavailable:
                 ContentUnavailableView(
                     "This site has no preview", systemImage: "macwindow",
@@ -107,6 +129,17 @@
             case .ready:
                 if let address = preview.address { page(preview, address) }
             }
+        }
+
+        /// The system's own panel: `fileExporter` writes the file itself, and can't make it one that runs.
+        private func chooseScript(_ preview: SitePreview) {
+            guard let script = preview.setup?.script else { return }
+            let panel = NSSavePanel()
+            panel.directoryURL = script.deletingLastPathComponent()
+            panel.nameFieldStringValue = script.lastPathComponent
+            panel.message = "Save the script here, under this name. macOS runs it only from this folder."
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            preview.saveScript(at: url)
         }
 
         private func page(_ preview: SitePreview, _ address: URL) -> some View {
@@ -156,10 +189,24 @@
         }
     }
 
-    /// What the generator needs first, each with the command that gets it. The app installs nothing.
+    /// What the generator needs first, each with the command that gets it. The user runs them in Terminal; the App Store build
+    /// can install the site's packages itself, since Terminal can't reach their folder there.
     private struct PreviewNeeds: View {
         let needs: [PreviewNeed]
+        let onInstall: ((PreviewNeed) -> Void)?
         let onCheck: () -> Void
+
+        /// The packages are installed by one of the programs.
+        private var lacksProgram: Bool { needs.contains { !$0.program.isEmpty } }
+
+        private var advice: String {
+            guard onInstall != nil else {
+                return "Omasiv installs nothing itself. Run these in Terminal, in this order, then check again."
+            }
+            return lacksProgram
+                ? "Run the commands with a Copy button in Terminal, then check again. After that, Omasiv can install the site's packages."
+                : "Install runs this command on this Mac. The packages can bring code of their own, which it may run."
+        }
 
         var body: some View {
             Form {
@@ -173,19 +220,45 @@
                             }
                         } actions: {
                             if let page = URL(string: need.url) { Link("Help", destination: page) }
-                            Button("Copy") { copyToPasteboard(need.command) }
+                            if let onInstall, need.program.isEmpty {
+                                Button("Install") { onInstall(need) }.disabled(lacksProgram)
+                            } else {
+                                Button("Copy") { copyToPasteboard(need.command) }
+                            }
                         }
                     }
                 } header: {
                     Text("Needed for the preview")
                 } footer: {
-                    Text("Omasiv installs nothing itself. Run these in Terminal, in this order, then check again.")
-                        .foregroundStyle(Palette.muted)
+                    Text(advice).foregroundStyle(Palette.muted)
                 }
                 .listRowBackground(Palette.sunk)
                 Section { Button("Check Again", action: onCheck) }.listRowBackground(Palette.sunk)
             }
             .settingsForm()
+        }
+    }
+
+    /// The whole script, to read before it is saved.
+    struct PreviewScriptSheet: View {
+        let setup: any PreviewSetup
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("macOS runs this script outside the app's sandbox, only when you preview a site or install its packages.")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                LogLines(log: Self.log(of: setup), wrap: true, name: "Script").frame(height: 420)
+            }
+            .padding(20)
+            .formSheet(title: "Preview Script", closeTitle: "Done")
+        }
+
+        static func log(of setup: any PreviewSetup) -> DeployLog {
+            var lines = setup.text.components(separatedBy: "\n")
+            if lines.last?.isEmpty == true { lines.removeLast() }
+            return DeployLog(available: true, lines: lines, total: Int64(lines.count))
         }
     }
 

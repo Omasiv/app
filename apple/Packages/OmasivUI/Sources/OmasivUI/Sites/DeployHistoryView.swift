@@ -432,6 +432,8 @@ private struct DeployLogPane: View {
 struct LogLines: View {
     let log: DeployLog
     let wrap: Bool
+    /// What VoiceOver calls the lines.
+    var name = "Build log"
 
     var body: some View {
         let first = Int(log.total) - log.lines.count + 1
@@ -471,7 +473,7 @@ struct LogLines: View {
                 }
                 .font(.system(.caption, design: .monospaced))
                 .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 10))
-                .accessibilityLabel("Build log, \(log.total) lines")
+                .accessibilityLabel("\(name), \(log.total) lines")
             }
         }
     }

@@ -77,7 +77,7 @@
         }
 
         /// The version in the site's own file. An alias such as "lts/*" is left to the user's PATH.
-        private static func asked(by site: URL) -> [Int]? {
+        static func asked(by site: URL) -> [Int]? {
             for name in [".node-version", ".nvmrc", ".tool-versions"] {
                 guard let text = try? String(contentsOf: site.appendingPathComponent(name), encoding: .utf8) else { continue }
                 for line in text.split(whereSeparator: \.isNewline) {

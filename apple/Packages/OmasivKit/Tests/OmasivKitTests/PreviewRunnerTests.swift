@@ -23,18 +23,15 @@
             "/bin/sh", "-c", "echo \"in $PWD\"; /usr/bin/nc -lk 127.0.0.1 {port} & wait",
         ]
 
-        private func isAnswering(_ address: URL) -> Bool { LocalPreviewRunner.answers(port: address.port ?? 0) }
-
         @Test func aServerIsStartedInTheFolderAndStoppedWithItsChildren() async throws {
             let dir = try folder()
             let server = try await runner().start(serve, in: dir)
             #expect(server.address.host() == "127.0.0.1")
-            #expect(isAnswering(server.address))
+            #expect(try await PortCheck.isOpen(server.address))
             #expect(server.log.contains("/site"))
             server.stop()
             await server.ended()
-            for _ in 0..<50 where isAnswering(server.address) { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(!isAnswering(server.address))
+            #expect(try await PortCheck.isGone(server.address))
         }
 
         @Test func aServerThatEndsBeforeItAnswersFailsWithItsLog() async throws {
@@ -60,9 +57,8 @@
             let left = try await runner().start(serve, in: dir)
             // Another runner, as after a crash, knows of it only by its note beside the folder.
             let next = try await runner().start(serve, in: dir)
-            for _ in 0..<50 where isAnswering(left.address) { try await Task.sleep(for: .milliseconds(50)) }
-            #expect(!isAnswering(left.address))
-            #expect(isAnswering(next.address))
+            #expect(try await PortCheck.isGone(left.address))
+            #expect(try await PortCheck.isOpen(next.address))
             next.stop()
             await next.ended()
         }

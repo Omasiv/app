@@ -291,12 +291,12 @@ public final class AppModel {
                 .appendingPathComponent("device-settings.json"))
         #if os(macOS)
             // The App Store build can't start a program itself (ADR 0267).
-            self.sitePreview =
-                AppDistribution.isSandboxed
-                ? nil
-                : SitePreview(runner: LocalPreviewRunner(), folder: { client.previewFolder(for: $0) }) {
+            let runner: (any PreviewRunner)? = AppDistribution.isSandboxed ? ScriptPreviewRunner() : LocalPreviewRunner()
+            self.sitePreview = runner.map { runner in
+                SitePreview(runner: runner, folder: { client.previewFolder(for: $0) }) {
                     try await client.preparePreview($0, collection: $1, path: $2)
                 }
+            }
             self.capture = CaptureDesk(
                 hotKeys: SystemHotKeys.shared,
                 folder: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true))

@@ -1,12 +1,42 @@
 #if os(macOS)
     import Foundation
-    import OmasivKit
+    @testable import OmasivKit
     import Testing
 
     @testable import OmasivUI
 
     /// A runner that starts nothing.
-    private final class FakeRunner: PreviewRunner, @unchecked Sendable {
+    private final class FakeRunner: PreviewRunner, PreviewSetup, @unchecked Sendable {
+        let script = URL(fileURLWithPath: "/scripts/preview.sh")
+        let text = PreviewScript.text
+        private let lock = NSLock()
+        private var installed = true
+        var isSetUp: Bool {
+            get { lock.withLock { installed } }
+            set { lock.withLock { installed = newValue } }
+        }
+        @MainActor var taken: [String] = []
+        @MainActor var stepProblem: PreviewStartError?
+        @MainActor var wasCancelled = false
+
+        @MainActor
+        func take(_ step: PreviewNeed, in folder: URL) async throws {
+            taken.append(step.command)
+            do {
+                while isSlow { try await Task.sleep(for: .milliseconds(5)) }
+            } catch {
+                wasCancelled = true
+                throw error
+            }
+            if let stepProblem { throw stepProblem }
+            missing = []
+        }
+
+        func install(at url: URL) throws {
+            guard url == script else { throw PreviewStartError(message: "Elsewhere.", log: "") }
+            isSetUp = true
+        }
+
         @MainActor var missing: [PreviewNeed] = []
         @MainActor var problem: PreviewStartError?
         @MainActor var servers: [FakeServer] = []
@@ -100,6 +130,98 @@
             #expect(asked.paths.isEmpty && runner.commands.isEmpty)
             preview.allow()
             try await until { preview.state == .ready }
+        }
+
+        /// The App Store build: the script comes first, then the question about the site.
+        @Test func theScriptIsSavedBeforeAnythingElse() async throws {
+            runner.isSetUp = false
+            let preview = try preview(allowed: false)
+            preview.show(post(blog, "a"))
+            preview.open()
+            try await until { preview.state == .needsScript }
+            preview.show(post(blog, "a"))
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(asked.paths.isEmpty && runner.commands.isEmpty)
+            preview.saveScript(at: runner.script)
+            try await until { preview.state == .asks }
+            preview.allow()
+            try await until { preview.state == .ready }
+        }
+
+        /// The user can read all of the script before saving it. It is shown as a log is, which looks for errors.
+        @Test func theScriptIsShownWhole() throws {
+            let log = PreviewScriptSheet.log(of: runner)
+            #expect(log.lines.joined(separator: "\n") + "\n" == PreviewScript.text)
+            #expect(DeployHistory.firstError(log.lines) == nil)
+            #expect(log.lines.map(DeployHistory.clean) == log.lines)
+        }
+
+        @Test func aScriptSavedElsewhereIsAskedForAgain() async throws {
+            runner.isSetUp = false
+            let preview = try preview()
+            preview.show(post(blog, "a"))
+            preview.open()
+            try await until { preview.state == .needsScript }
+            preview.saveScript(at: URL(fileURLWithPath: "/desktop/preview.sh"))
+            #expect(preview.state == .failed("Elsewhere.", log: ""))
+            preview.retry()
+            try await until { preview.state == .needsScript }
+        }
+
+        private let packages = PreviewNeed(name: "Site packages", program: "", command: "pnpm install", url: "")
+
+        private func previewThatLacksPackages() async throws -> SitePreview {
+            runner.missing = [packages]
+            let preview = try preview()
+            preview.show(post(blog, "a"))
+            preview.open()
+            try await until { preview.state == .missing([packages]) }
+            return preview
+        }
+
+        @Test func thePackagesAreInstalledAndThePreviewStarts() async throws {
+            let preview = try await previewThatLacksPackages()
+            runner.isSlow = true
+            preview.install(packages)
+            #expect(preview.state == .installing)
+            // Typing goes on, and a second click does nothing.
+            preview.show(post(blog, "a"))
+            preview.install(packages)
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(preview.state == .installing)
+            runner.isSlow = false
+            try await until { preview.state == .ready }
+            #expect(runner.taken == ["pnpm install"])
+        }
+
+        @Test func anInstallThatFailsShowsItsLog() async throws {
+            let preview = try await previewThatLacksPackages()
+            runner.stepProblem = PreviewStartError(message: "It failed.", log: "no network")
+            preview.install(packages)
+            try await until { preview.state == .failed("It failed.", log: "no network") }
+            preview.retry()
+            try await until { preview.state == .missing([packages]) }
+        }
+
+        @Test func closingTheWindowEndsTheInstall() async throws {
+            let preview = try await previewThatLacksPackages()
+            runner.isSlow = true
+            preview.install(packages)
+            try await until { runner.taken.count == 1 }
+            preview.close()
+            try await until { runner.wasCancelled }
+            #expect(preview.state == .idle)
+        }
+
+        /// Or it would write in the folder again.
+        @Test func removingTheSiteWaitsForTheInstall() async throws {
+            let preview = try await previewThatLacksPackages()
+            runner.isSlow = true
+            preview.install(packages)
+            try await until { runner.taken.count == 1 }
+            try await preview.remove(blog)
+            #expect(runner.wasCancelled)
+            #expect(!FileManager.default.fileExists(atPath: folder(blog).path))
         }
 
         @Test func anotherPostIsShownByTheSameServer() async throws {

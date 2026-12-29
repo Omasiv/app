@@ -18,11 +18,15 @@
         enum State: Equatable {
             /// No post has been opened, or the window is closed.
             case idle
+            /// The App Store build starts the generator through a script that the user saves once.
+            case needsScript
             /// The site has not been previewed on this Mac: the user says whether its code may run.
             case asks
             case preparing
             case starting
             case missing([PreviewNeed])
+            /// The App Store build installs the site's packages.
+            case installing
             /// The site's generator has no preview.
             case unavailable
             case ready
@@ -53,6 +57,7 @@
         private var turning: Task<Void, Never>?
         private var starting: Task<Void, Never>?
         private var looking: Task<Void, Never>?
+        private var installing: Task<Void, Never>?
 
         init(
             runner: any PreviewRunner, folder: @escaping (Site) -> URL,
@@ -108,6 +113,20 @@
             state = .idle
         }
 
+        /// The script the user must save once; nil where the app starts the generator itself.
+        var setup: (any PreviewSetup)? { runner as? any PreviewSetup }
+
+        /// Writes the script where the user chose to save it.
+        func saveScript(at url: URL) {
+            do {
+                try setup?.install(at: url)
+            } catch {
+                state = .failed(AppModel.describe(error), log: "")
+                return
+            }
+            retry()
+        }
+
         /// The user lets this site's code run. That the folder exists is what remembers it.
         func allow() {
             guard let post else { return }
@@ -126,6 +145,25 @@
             update()
         }
 
+        /// Installs the site's packages, as the user asked, and then starts the preview.
+        func install(_ need: PreviewNeed) {
+            guard let setup, let site, case .missing = state else { return }
+            let folder = folder(site)
+            state = .installing
+            installing = Task {
+                do {
+                    try await setup.take(need, in: folder)
+                    guard !Task.isCancelled else { return }
+                    installing = nil
+                    retry()
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    installing = nil
+                    state = .failed(AppModel.describe(error), log: (error as? PreviewStartError)?.log ?? "")
+                }
+            }
+        }
+
         func reload() { reloads += 1 }
 
         /// The app quits: nothing may be left running.
@@ -138,10 +176,12 @@
             if post?.site.id == site.id { post = nil }
             if self.site?.id == site.id {
                 let old = server
+                let install = installing
                 stop()
                 state = .idle
-                // Or it could write in the folder again.
+                // Or they could write in the folder again.
                 await old?.ended()
+                await install?.value
             }
             let folder = folder(site)
             try await Task.detached {
@@ -177,6 +217,8 @@
             starting = nil
             looking?.cancel()
             looking = nil
+            installing?.cancel()
+            installing = nil
             server?.stop()
             server = nil
             site = nil
@@ -197,6 +239,10 @@
             let isRunning = server != nil || starting != nil
             guard isRunning || wantsStart else { return }
             wantsStart = false
+            if !isRunning, let setup, !setup.isSetUp {
+                state = .needsScript
+                return
+            }
             guard FileManager.default.fileExists(atPath: folder(post.site).path) else {
                 state = .asks
                 return

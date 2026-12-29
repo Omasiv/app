@@ -76,7 +76,7 @@
                 arguments: command.dropFirst().map { $0.replacingOccurrences(of: "{port}", with: String(port)) },
                 environment: environment, folder: folder, port: port)
             do {
-                try await waitUntilServing(server, port: port)
+                try await Self.waitUntilServing(server, timeout: timeout)
             } catch {
                 server.stop()
                 throw error
@@ -86,9 +86,9 @@
 
         public nonisolated func endNow(in folder: URL) { LeftServer.end(in: folder) }
 
-        private func waitUntilServing(_ server: LocalServer, port: Int) async throws {
+        static func waitUntilServing(_ server: some StartedServer, timeout: Duration) async throws {
             let end = ContinuousClock.now + timeout
-            while !Self.answers(port: port) {
+            while !answers(port: server.address.port ?? 0) {
                 if server.hasEnded {
                     // The last of what it printed is still on its way.
                     try await Task.sleep(for: .milliseconds(100))
@@ -157,15 +157,46 @@
         }
     }
 
+    /// A server that may not answer yet.
+    protocol StartedServer: PreviewServer {
+        var hasEnded: Bool { get }
+    }
+
+    /// The end of something, to wait for.
+    final class Ending: @unchecked Sendable {
+        private let lock = NSLock()
+        private var over = false
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+
+        var isOver: Bool { lock.withLock { over } }
+
+        func wait() async {
+            await withCheckedContinuation { continuation in
+                let isOver = lock.withLock {
+                    if !over { waiting.append(continuation) }
+                    return over
+                }
+                if isOver { continuation.resume() }
+            }
+        }
+
+        func finish() {
+            let waiting = lock.withLock {
+                over = true
+                defer { self.waiting = [] }
+                return self.waiting
+            }
+            for one in waiting { one.resume() }
+        }
+    }
+
     /// A generator the app started. It leads a process group of its own, so what it starts ends with it.
-    final class LocalServer: PreviewServer, @unchecked Sendable {
+    final class LocalServer: StartedServer, @unchecked Sendable {
         let address: URL
         private let process = Process()
         private let folder: URL
         private let output = Tail()
-        private let lock = NSLock()
-        private var isOver = false
-        private var waiting: [CheckedContinuation<Void, Never>] = []
+        private let ending = Ending()
 
         init(program: URL, arguments: [String], environment: [String: String], folder: URL, port: Int) throws {
             address = URL(string: "http://127.0.0.1:\(port)")!
@@ -186,17 +217,9 @@
 
         var log: String { output.text }
 
-        var hasEnded: Bool { lock.withLock { isOver } }
+        var hasEnded: Bool { ending.isOver }
 
-        func ended() async {
-            await withCheckedContinuation { continuation in
-                let isOver = lock.withLock {
-                    if !self.isOver { waiting.append(continuation) }
-                    return self.isOver
-                }
-                if isOver { continuation.resume() }
-            }
-        }
+        func ended() async { await ending.wait() }
 
         func stop() {
             let group = process.processIdentifier
@@ -209,12 +232,7 @@
             // What it started may still run, and hold the port.
             stop()
             LeftServer.forget(process.processIdentifier, in: folder)
-            let waiting = lock.withLock {
-                isOver = true
-                defer { self.waiting = [] }
-                return self.waiting
-            }
-            for one in waiting { one.resume() }
+            ending.finish()
         }
     }
 
