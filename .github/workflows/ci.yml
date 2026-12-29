@@ -70,12 +70,10 @@ jobs:
             echo "pages-only=true" >> "$GITHUB_OUTPUT"
           fi
 
-  apple:
+  mac:
     needs: changes
-    # main needs a check with the name apple, and a skipped one counts as passed. So the job that a push to dev skips has another name.
-    name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'apple, in the pull request' || 'apple' }}
     # GitHub has few Macs, and they are slow: a push to dev waits for its pull request, or for a start by hand. A pull request with only
-    # the site and documents skips this job, and so passes. If `changes` fails, its answer is empty and the job runs.
+    # the site and documents needs none. If `changes` fails, its answer is empty and this job runs.
     if: ${{ !cancelled() && needs.changes.outputs.pages-only != 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/dev') }}
     # The image with Xcode 27.
     runs-on: xcode-27
@@ -107,3 +105,19 @@ jobs:
           xcodebuild build -quiet -project apple/apple.xcodeproj -scheme Omasiv -configuration Debug
           -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/derived"
           COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO
+
+  # main needs a check with the name apple. This job says whether the Mac's checks passed or were not needed.
+  apple:
+    needs: [changes, mac]
+    # A push to dev must not answer for its pull request, and a skipped job counts as passed. So the one that a push to dev skips has
+    # another name.
+    name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'apple, in the pull request' || 'apple' }}
+    if: ${{ always() && (github.event_name != 'push' || github.ref != 'refs/heads/dev') }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          MAC: ${{ needs.mac.result }}
+          PAGES_ONLY: ${{ needs.changes.outputs.pages-only }}
+        run: |
+          echo "the Mac's checks: $MAC, only the site and documents: ${PAGES_ONLY:-false}"
+          [ "$MAC" = success ] || { [ "$MAC" = skipped ] && [ "$PAGES_ONLY" = true ]; }
