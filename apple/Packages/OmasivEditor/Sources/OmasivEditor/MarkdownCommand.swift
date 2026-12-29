@@ -68,6 +68,23 @@ public enum MarkdownCommand: Hashable, Sendable {
     public static let blockKinds: [MarkdownCommand] = [
         .heading(1), .heading(2), .heading(3), .quote, .bulletList, .numberedList, .taskList, .codeBlock,
     ]
+    /// The bar above a phone's keyboard (ADR 0266): what is one tap away, and what its two menus have.
+    static let keyboardButtons: [MarkdownCommand] = [.bold, .italic, .link]
+    static let keyboardStyles: [[MarkdownCommand]] = [
+        [.heading(1), .heading(2), .heading(3)], [.quote, .codeBlock], [.strikethrough, .code],
+    ]
+    static let keyboardLists: [MarkdownCommand] = [.bulletList, .numberedList, .taskList]
+
+    /// The level of the heading the cursor is in.
+    static func headingLevel(_ active: Set<MarkdownCommand>) -> Int? {
+        active.compactMap { if case .heading(let level) = $0 { level } else { nil } }.first
+    }
+
+    /// The symbol of the lists' button: the kind of list the cursor is in.
+    static func listSymbol(_ active: Set<MarkdownCommand>) -> String {
+        (keyboardLists.first(where: active.contains) ?? .bulletList).symbol
+    }
+
     /// The selection bar's commands, as Pressroom's: the word formats, then heading, quote and list.
     public static let selectionKinds: [MarkdownCommand] = textKinds + [.heading(2), .quote, .bulletList]
 }

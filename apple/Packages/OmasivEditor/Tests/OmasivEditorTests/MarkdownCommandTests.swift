@@ -212,3 +212,24 @@ struct MarkdownCommandTests {
         #expect(put("A ‹word› here") == "A \n\n![](p.png)\n| here")
     }
 }
+
+struct KeyboardBarTests {
+    @Test func everyCommandIsInTheKeyboardsBarOnce() {
+        let bar =
+            MarkdownCommand.keyboardButtons + MarkdownCommand.keyboardStyles.flatMap { $0 } + MarkdownCommand.keyboardLists
+        #expect(Set(bar) == Set(MarkdownCommand.textKinds + MarkdownCommand.blockKinds))
+        #expect(bar.count == Set(bar).count)
+    }
+
+    @Test func onlyTheHeadingsOfTheSlashMenuHaveALevel() {
+        #expect(SlashCommand.all.compactMap(\.headingLevel) == [1, 2, 3])
+        #expect(SlashCommand.picture.headingLevel == nil)
+    }
+
+    @Test func theMenusShowWhereTheCursorIs() {
+        #expect(MarkdownCommand.headingLevel([.bold, .heading(2)]) == 2)
+        #expect(MarkdownCommand.headingLevel([.bold]) == nil)
+        #expect(MarkdownCommand.listSymbol([.taskList, .bold]) == MarkdownCommand.taskList.symbol)
+        #expect(MarkdownCommand.listSymbol([.quote]) == MarkdownCommand.bulletList.symbol)
+    }
+}

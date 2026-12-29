@@ -59,7 +59,7 @@ private struct SlashMenu: View {
                             controller.insert(command)
                         } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: command.symbol)
+                                CommandSymbol(level: command.headingLevel, symbol: command.symbol)
                                     .frame(width: 20)
                                     .foregroundStyle(index == slash.index ? theme.accent : theme.muted)
                                 Text(command.name).foregroundStyle(theme.text)
@@ -110,7 +110,7 @@ private struct SelectionBar: View {
                 Button {
                     controller.run(command)
                 } label: {
-                    Image(systemName: command.symbol)
+                    CommandSymbol(level: MarkdownCommand.headingLevel([command]), symbol: command.symbol)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(isOn ? theme.accent : theme.text)
                         .frame(width: 30, height: 28)
@@ -128,8 +128,18 @@ private struct SelectionBar: View {
     }
 }
 
-/// Glass from OS 26, a material before.
-private struct Panel<S: Shape>: ViewModifier {
+/// The symbol of a command over the text: "H1", "H2" or "H3" for a heading, which the system has no symbol for.
+private struct CommandSymbol: View {
+    let level: Int?
+    let symbol: String
+
+    var body: some View {
+        if let level { Text("H\(level)").fontWeight(.semibold).lineLimit(1).fixedSize() } else { Image(systemName: symbol) }
+    }
+}
+
+/// Glass from OS 26, a material before. The selection's bar, the `/` menu and the keyboard's bar are on it.
+struct Panel<S: Shape>: ViewModifier {
     let shape: S
 
     func body(content: Content) -> some View {

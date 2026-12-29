@@ -10,6 +10,8 @@ public struct SlashCommand: Identifiable, Hashable, Sendable {
     /// What replaces the `/query`; `|` marks where the cursor goes.
     let text: String
     public var id: String { name }
+    /// The level of a heading, whose symbol is "H1" and so on.
+    var headingLevel: Int? { detail.allSatisfy { $0 == "#" } ? detail.count : nil }
 
     public static let all: [SlashCommand] = [
         .init(name: "Heading 1", detail: "#", symbol: "textformat.size.larger", keywords: "h1 title", text: "# |"),

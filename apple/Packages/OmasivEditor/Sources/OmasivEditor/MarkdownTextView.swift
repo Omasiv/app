@@ -43,6 +43,8 @@ struct MarkdownTextView {
     var actions: [EditorAction] = []
     /// The space above the text, and below it on the Mac.
     var inset: CGFloat = 8
+    /// What a bar over the foot of the text covers, on the phone.
+    var foot: CGFloat = 0
 
     private struct Look: Equatable {
         let theme: EditorTheme
@@ -201,7 +203,7 @@ struct MarkdownTextView {
                 if command.isShifted { found.keyEquivalentModifierMask = [.command, .shift] }
                 found.target = self
                 found.representedObject = command.title
-                found.image = NSImage(systemSymbolName: command.symbol, accessibilityDescription: nil)
+                found.image = HeadingSymbol.symbol(of: command)
                 found.state = view.controller.active.contains(command) ? .on : .off
                 return found
             }
@@ -411,6 +413,7 @@ struct MarkdownTextView {
             let isNewLook = coordinator.update(self, context.environment)
             view.column = theme.column
             view.inset = inset
+            view.foot = foot
             controller.dimColor = EditorColor(theme.text).withAlphaComponent(0.32)
             controller.restyle = { [weak coordinator, weak view] in
                 guard let coordinator, let storage = view?.textStorage else { return }
@@ -452,7 +455,7 @@ struct MarkdownTextView {
             if controller.menusOverText {
                 func action(_ command: MarkdownCommand) -> UIAction {
                     UIAction(
-                        title: command.title, image: UIImage(systemName: command.symbol),
+                        title: command.title, image: HeadingSymbol.symbol(of: command),
                         state: controller.active.contains(command) ? .on : .off
                     ) { _ in controller.run(command) }
                 }
@@ -581,13 +584,27 @@ struct MarkdownTextView {
         var inset: CGFloat = 8 { didSet { if inset != oldValue { setNeedsLayout() } } }
         /// Room above the first line and below the last, so focus mode can bring lines near the ends towards the middle.
         var room = false { didSet { if room != oldValue { setNeedsLayout() } } }
+        /// What the bar over the foot covers. The text scrolls on behind it, and the system keeps the cursor out of it.
+        var foot: CGFloat = 0 {
+            didSet {
+                guard foot != oldValue else { return }
+                contentInset.bottom = foot
+                verticalScrollIndicatorInsets.bottom = foot
+                guard foot > oldValue else { return }
+                // Once the bar is there and the keyboard has its place, the line that was tapped may be behind it.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, isFirstResponder else { return }
+                    if room { centreCursor() } else { scrollRangeToVisible(selectedRange) }
+                }
+            }
+        }
 
-        /// Scrolls so that the cursor's line is in the middle.
+        /// Scrolls so that the cursor's line is in the middle of what the bar leaves clear.
         func centreCursor() {
             guard let end = selectedTextRange?.end else { return }
             let caret = caretRect(for: end)
             let lowest = max(contentSize.height + adjustedContentInset.bottom - bounds.height, -adjustedContentInset.top)
-            let top = min(max(caret.midY - bounds.height / 2, -adjustedContentInset.top), lowest)
+            let top = min(max(caret.midY - (bounds.height - foot) / 2, -adjustedContentInset.top), lowest)
             guard abs(top - contentOffset.y) > 1 else { return }
             setContentOffset(CGPoint(x: contentOffset.x, y: top), animated: false)
         }

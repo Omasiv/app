@@ -68,7 +68,10 @@ public struct MarkdownEditor: View {
                     .frame(maxWidth: theme.column + 2 * Self.sideMargin, alignment: .leading)
                     .frame(maxWidth: .infinity)
             }
-            MarkdownTextView(text: $text, theme: theme, controller: controller, actions: actions, inset: inset)
+            MarkdownTextView(
+                text: $text, theme: theme, controller: controller, actions: actions, inset: inset,
+                foot: showsKeyboardBar ? KeyboardBar.clearance : 0
+            )
                 .overlay {
                     if text.isEmpty {
                         GeometryReader { proxy in
@@ -79,13 +82,17 @@ public struct MarkdownEditor: View {
                     }
                 }
                 .overlay { if bar == .window { EditorOverlays(theme: theme, controller: controller) } }
+                .overlay(alignment: .bottom) {
+                    if showsKeyboardBar {
+                        KeyboardBar(theme: theme, controller: controller, actions: actions.filter { !$0.needsSelection })
+                    }
+                }
                 .onAppear { controller.menusOverText = bar == .window }
                 .onChange(of: bar) { _, place in controller.menusOverText = place == .window }
-            if bar == .keyboard, controller.isFocused {
-                KeyboardBar(theme: theme, controller: controller, actions: actions.filter { !$0.needsSelection })
-            }
         }
     }
+
+    private var showsKeyboardBar: Bool { bar == .keyboard && controller.isFocused }
 
     private var placeholder: some View {
         Text(prompt)
@@ -152,50 +159,117 @@ private struct Usable: ViewModifier {
     }
 }
 
+/// The bar above a phone's keyboard: what is used most, and menus for the rest, so that each button is wide enough to press
+/// (ADR 0266). It is a glass pill over the text, which scrolls on behind it.
 private struct KeyboardBar: View {
+    /// The space under and over the pill.
+    private static let float: CGFloat = 8
+    /// What the text keeps clear at its foot, so that the line being written is not behind the pill.
+    static let clearance = CommandButton.size + 2 * float
+
     let theme: EditorTheme
     let controller: MarkdownEditorController
     /// Actions that need no selection, such as adding a picture, as Notes has its camera above the keyboard.
     var actions: [EditorAction] = []
 
-    private let shown: [MarkdownCommand] = [.bold, .italic, .link, .bulletList, .taskList, .quote]
-    private let more: [MarkdownCommand] = [.numberedList, .strikethrough, .code, .codeBlock]
+    private var level: Int? { MarkdownCommand.headingLevel(controller.active) }
 
     var body: some View {
         HStack(spacing: 0) {
-            HeadingMenu(theme: theme, controller: controller).frame(maxWidth: .infinity)
-            ForEach(shown, id: \.self) {
-                CommandButton(command: $0, theme: theme, controller: controller).frame(maxWidth: .infinity)
+            insert
+            styles
+            ForEach(MarkdownCommand.keyboardButtons, id: \.self) {
+                CommandButton(command: $0, theme: theme, controller: controller, fills: true)
             }
-            Menu {
-                ForEach(more, id: \.self) { CommandToggle(command: $0, controller: controller) }
-            } label: {
-                CommandLabel(isOn: !controller.active.isDisjoint(with: more), theme: theme) {
-                    Image(systemName: "ellipsis")
-                }
-            }
-            .accessibilityLabel("More formatting")
-            .frame(maxWidth: .infinity)
-            ForEach(actions) { action in
-                Button(action: action.run) {
-                    CommandLabel(isOn: false, theme: theme) { Image(systemName: action.symbol) }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(action.title)
-                .frame(maxWidth: .infinity)
-            }
+            lists
             Button {
                 controller.endEditing()
             } label: {
-                CommandLabel(isOn: false, theme: theme) { Image(systemName: "keyboard.chevron.compact.down") }
+                CommandLabel(isOn: false, theme: theme, fills: true) {
+                    Image(systemName: "keyboard.chevron.compact.down")
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Hide the keyboard")
-            .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 6)
-        .background(theme.page)
-        .overlay(alignment: .top) { Divider() }
+        .padding(.horizontal, 4)
+        .modifier(Panel(shape: Capsule()))
+        .frame(maxWidth: theme.column + 2 * MarkdownEditor.sideMargin)
+        .padding(.horizontal, 12)
+        .padding(.bottom, Self.float)
+    }
+
+    /// One action is a button of its own; several are in a menu.
+    @ViewBuilder
+    private var insert: some View {
+        if actions.count == 1, let action = actions.first {
+            Button(action: action.run) {
+                CommandLabel(isOn: false, theme: theme, fills: true) { Image(systemName: action.symbol) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(action.title)
+        } else if !actions.isEmpty {
+            Menu {
+                ForEach(actions) { action in
+                    Button(action.title, systemImage: action.symbol, action: action.run)
+                }
+            } label: {
+                CommandLabel(isOn: false, theme: theme, fills: true) { Image(systemName: "plus") }
+            }
+            .modifier(BarMenu())
+            .accessibilityLabel("Insert")
+        }
+    }
+
+    private var styles: some View {
+        Menu {
+            ForEach(MarkdownCommand.keyboardStyles, id: \.self) { group in
+                Section { ForEach(group, id: \.self) { CommandToggle(command: $0, controller: controller) } }
+            }
+        } label: {
+            CommandLabel(
+                isOn: !controller.active.isDisjoint(with: MarkdownCommand.keyboardStyles.joined()), theme: theme,
+                fills: true
+            ) {
+                if let level { Text("H\(level)").fontWeight(.semibold) } else { Image(systemName: "textformat") }
+            }
+        }
+        .modifier(BarMenu())
+        .accessibilityLabel("Text style")
+        .accessibilityValue(value(of: MarkdownCommand.keyboardStyles.flatMap { $0 }))
+    }
+
+    private var lists: some View {
+        Menu {
+            ForEach(MarkdownCommand.keyboardLists, id: \.self) { CommandToggle(command: $0, controller: controller) }
+        } label: {
+            CommandLabel(
+                isOn: !controller.active.isDisjoint(with: MarkdownCommand.keyboardLists), theme: theme, fills: true
+            ) {
+                Image(systemName: MarkdownCommand.listSymbol(controller.active))
+            }
+        }
+        .modifier(BarMenu())
+        .accessibilityLabel("Lists")
+        .accessibilityValue(value(of: MarkdownCommand.keyboardLists))
+    }
+
+    private func value(of commands: [MarkdownCommand]) -> String {
+        let on = commands.filter(controller.active.contains).map(\.title)
+        return on.isEmpty ? "None" : on.joined(separator: ", ")
+    }
+}
+
+/// A menu of the keyboard's bar. It opens upwards, and its first item stays at the top.
+private struct BarMenu: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            #if os(iOS)
+                .menuOrder(.fixed)
+            #endif
     }
 }
 
@@ -203,9 +277,7 @@ private struct HeadingMenu: View {
     let theme: EditorTheme
     let controller: MarkdownEditorController
 
-    private var level: Int? {
-        controller.active.compactMap { if case .heading(let level) = $0 { level } else { nil } }.first
-    }
+    private var level: Int? { MarkdownCommand.headingLevel(controller.active) }
 
     var body: some View {
         Menu {
@@ -225,6 +297,51 @@ private struct HeadingMenu: View {
     }
 }
 
+/// "H1", "H2" and "H3" as symbols, which the system does not have. A menu shows only an image beside its words, so they are
+/// drawn as one, which takes the menu's colour.
+@MainActor
+enum HeadingSymbol {
+    static func image(_ level: Int) -> Image {
+        #if os(macOS)
+            Image(nsImage: drawn(level))
+        #else
+            Image(uiImage: drawn(level))
+        #endif
+    }
+
+    private static func text(_ level: Int, size: CGFloat) -> NSAttributedString {
+        NSAttributedString(
+            string: "H\(level)", attributes: [.font: EditorFont.systemFont(ofSize: size, weight: .semibold)])
+    }
+
+    #if os(macOS)
+        /// A command's symbol for the system's own menus.
+        static func symbol(of command: MarkdownCommand) -> NSImage? {
+            if case .heading(let level) = command { return drawn(level) }
+            return NSImage(systemSymbolName: command.symbol, accessibilityDescription: nil)
+        }
+
+        static func drawn(_ level: Int) -> NSImage {
+            let text = text(level, size: NSFont.systemFontSize)
+            let image = NSImage(size: text.size(), flipped: false) { text.draw(in: $0); return true }
+            image.isTemplate = true
+            return image
+        }
+    #else
+        /// A command's symbol for the system's own menus.
+        static func symbol(of command: MarkdownCommand) -> UIImage? {
+            if case .heading(let level) = command { return drawn(level) }
+            return UIImage(systemName: command.symbol)
+        }
+
+        static func drawn(_ level: Int) -> UIImage {
+            let text = text(level, size: UIFont.preferredFont(forTextStyle: .body).pointSize)
+            return UIGraphicsImageRenderer(size: text.size()).image { _ in text.draw(at: .zero) }
+                .withRenderingMode(.alwaysTemplate)
+        }
+    #endif
+}
+
 /// A command in a menu, with a tick when it is on.
 private struct CommandToggle: View {
     let command: MarkdownCommand
@@ -234,8 +351,8 @@ private struct CommandToggle: View {
         Toggle(
             isOn: Binding(get: { controller.active.contains(command) }, set: { _ in controller.run(command) })
         ) {
-            if case .heading = command {
-                Text(command.title)
+            if case .heading(let level) = command {
+                Label { Text(command.title) } icon: { HeadingSymbol.image(level) }
             } else {
                 Label(command.title, systemImage: command.symbol)
             }
@@ -255,6 +372,8 @@ private struct CommandButton: View {
     let command: MarkdownCommand
     let theme: EditorTheme
     let controller: MarkdownEditorController
+    /// It takes an equal share of the bar, as the keyboard's buttons do.
+    var fills = false
 
     private var isOn: Bool { controller.active.contains(command) }
 
@@ -262,7 +381,7 @@ private struct CommandButton: View {
         Button {
             controller.run(command)
         } label: {
-            CommandLabel(isOn: isOn, theme: theme) { Image(systemName: command.symbol) }
+            CommandLabel(isOn: isOn, theme: theme, fills: fills) { Image(systemName: command.symbol) }
         }
         .buttonStyle(.plain)
         .help(command.signs.map { "\(command.title) (\($0))" } ?? command.title)
@@ -275,6 +394,8 @@ private struct CommandButton: View {
 private struct CommandLabel<Content: View>: View {
     let isOn: Bool
     let theme: EditorTheme
+    /// The space round the symbol can be pressed too, as far as the bar gives it.
+    var fills = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -282,7 +403,7 @@ private struct CommandLabel<Content: View>: View {
             .foregroundStyle(isOn ? theme.accent : theme.text)
             .frame(minWidth: 30, minHeight: 28)
             .background { if isOn { Capsule().fill(theme.accent.opacity(0.16)) } }
-            .frame(minHeight: CommandButton.size)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: CommandButton.size)
             .contentShape(Rectangle())
     }
 }
