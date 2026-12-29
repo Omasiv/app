@@ -19,6 +19,8 @@
 2. **`ci` checks every push to `main` and `dev`, and every pull request.** The core and its linter run on Linux, which also shows that the core
    needs no Mac. The packages' tests and unsigned builds for the Mac and iOS run on GitHub's image with Xcode 27. The site is built. GitHub's
    Macs are few and slow, so a push to `dev` leaves them out until its pull request, and they build only Apple silicon.
+   A pull request that changes only `site/`, `docs/` and the documents in the root leaves them out too: neither is part of the apps.
+   A push to `main` doesn't repeat the Mac job when it has exactly the files that passed in its pull request.
 3. **A version tag on `main` makes a release of the direct download** (0101): the same checks, unless `ci` passed on `main` for that commit, then an archive with `Release-DeveloperID`, signed
    with the Developer ID, notarized, in a disk image with its checksum. It makes a draft, and a person publishes it. The notes are a file in
    `docs/release-notes/`, there before the tag. Started by hand, the workflow leaves out the checks and the release, to try the signing.

@@ -1,6 +1,14 @@
 // Published GitHub releases, read once at build time. A failed request fails the build, so a
 // site is never deployed with a changelog that silently went missing.
 const REPO = "Omasiv/app";
+/** The site shows this version and what came after it. */
+const FIRST = [0, 1, 0];
+
+const isShown = (tag: string) => {
+  const v = tag.replace(/^v/, "").split("-")[0].split(".").map(Number);
+  for (const [i, n] of FIRST.entries()) if (v[i] !== n) return v[i] > n;
+  return true;
+};
 
 export interface Release {
   version: string;
@@ -39,7 +47,7 @@ async function load(): Promise<Release[]> {
   if (!res.ok) throw new Error(`GitHub releases request failed: ${res.status} ${res.statusText}`);
   const data = (await res.json()) as ApiRelease[];
   return data
-    .filter((r) => !r.draft && r.published_at)
+    .filter((r) => !r.draft && r.published_at && isShown(r.tag_name))
     .sort((a, b) => Date.parse(b.published_at!) - Date.parse(a.published_at!))
     .map((r) => ({
       version: r.tag_name.replace(/^v/, ""),
@@ -64,11 +72,9 @@ async function load(): Promise<Release[]> {
 
 export const getReleases = () => (cache ??= load());
 
-/** The newest published release, or an error if there is none. */
-export async function getLatest(): Promise<Release> {
-  const [latest] = await getReleases();
-  if (!latest) throw new Error("No published releases on GitHub yet.");
-  return latest;
+/** The newest published release, or undefined before the first one. */
+export async function getLatest(): Promise<Release | undefined> {
+  return (await getReleases())[0];
 }
 
 /** The download URL of the first asset whose name ends with `suffix`, if the release has one. */

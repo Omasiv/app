@@ -1,26 +1,32 @@
 ---
-title: How omasiv works
-description: Git is the sync layer. Drafts live on branches, publish is one commit, and there is no server.
+title: How Omasiv works
+description: Git does the syncing, your files stay files, and there is no server.
 order: 10
 group: Reference
 ---
 
-omasiv is a desktop app for editing the Markdown of a static site. You point it at a repository on GitHub, GitLab, Bitbucket or any other git host. It then edits Hugo, Jekyll, Astro, Eleventy or Zola content through proper fields.
+## Your files come first
 
-## Git is the sync layer
+Posts, notes, maps and feed lists are plain files in formats that other tools read: Markdown, YAML and OPML. An edit changes only what it has to, and the rest of the file stays as it was.
 
-There is no omasiv server. The app talks to git directly, and your content stays in your repository. Removing the app does not affect the content, which remains Markdown in a repository you own.
+If you stop using Omasiv, there is nothing to export.
 
-## Save, sync and publish
+## Git does the syncing
 
-Each action does one thing:
+Omasiv talks to your git host directly. Your content does not pass through a server of ours, because there is none.
 
-- **Save** makes a local commit on a draft branch, named `<prefix>/drafts/<collection>/<slug>`. Saving never touches the network.
-- **Sync** fetches once and pushes once for all drafts that are ahead. It runs in the background, in batches.
-- **Publish** is the one write that goes to the host on request. It squashes the draft into a single commit on the publish branch and pushes it in one push, which also deletes the draft branch. If you are offline, publish becomes a queued request.
+| In the app | In git |
+|---|---|
+| Typing in a post | Commits on a draft branch, `omasiv/drafts/<collection>/<post>`, on your device |
+| Sync | A fetch, then one push of your drafts |
+| Publish | One commit for each post on your site's branch, and one push |
 
-Drafts are written by one person at a time, so conflicts are rare. When one happens, you choose per file.
+`omasiv` in the branch name is a folder you can change when you add the site.
 
-## Where tokens are stored
+## Sign-ins
 
-Access tokens are stored in the operating system keychain. They are never written to `.git/config`, to logs or to fixtures.
+Tokens and passwords are in the system's keychain. They are never written to a repository, to a git setting or to a log. With iCloud sync on, most sign-ins move to iCloud Keychain, which Apple encrypts end to end. A Bluesky sign-in stays on its device.
+
+## iCloud
+
+iCloud sync is off until you turn it on. It has your list of sites, accounts and pinned collections, and no posts.

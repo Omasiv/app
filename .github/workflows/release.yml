@@ -69,6 +69,10 @@ jobs:
   checks:
     needs: prepare
     if: github.event_name == 'push' && needs.prepare.outputs.checked != 'true'
+    # ci asks for these, and a called workflow gets no more than its caller has.
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci.yml
 
   mac:

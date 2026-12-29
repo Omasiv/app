@@ -1,0 +1,131 @@
+---
+// The top of the home page: the page's own text as a file. What is typed in the file changes the page beside it. The git line
+// below shows what the app would do: a draft branch, then one commit. Without JavaScript only the page shows.
+const title = "Write it down, keep it yours.";
+const body = `Omasiv is an app for the **Mac**, for writing and publishing a static site.
+
+Your posts stay Markdown files in your own repository. There is no server in between.`;
+const file = `---\ntitle: ${title}\n---\n\n${body}\n`;
+---
+
+<section class="live" aria-label="Omasiv">
+  <div class="live-grid">
+    <div class="live-page">
+      <div id="live-out">
+        <h1>{title}</h1>
+        <p>Omasiv is an app for the <strong>Mac</strong>, for writing and publishing a static site.</p>
+        <p>Your posts stay Markdown files in your own repository. There is no server in between.</p>
+      </div>
+      <slot />
+    </div>
+    <div class="live-file" id="live-file" hidden>
+      <div class="live-bar">
+        <label for="live-text">index.md</label>
+        <span id="live-state" role="status">Published</span>
+        <button type="button" class="live-undo" id="live-undo" hidden>Put it back</button>
+        <button type="button" class="live-publish" id="live-publish" disabled>Publish</button>
+      </div>
+      <textarea id="live-text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="live-hint">{file}</textarea>
+      <p id="live-hint">This is the page you are reading. Change a word.</p>
+    </div>
+  </div>
+  <figure class="live-git" id="live-git" data-state="published">
+    <svg viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path class="g-rest" d="M430 92 C 480 92 480 30 530 30 H 720 C 770 30 770 92 820 92"></path>
+      <path class="g-main" d="M0 92 H1200"></path>
+      <path class="g-branch" pathLength="1" d="M430 92 C 480 92 480 30 530 30 H 720 C 770 30 770 92 820 92"></path>
+      <circle class="g-dot" cx="150" cy="92" r="9"></circle>
+      <circle class="g-dot" cx="430" cy="92" r="9"></circle>
+      <circle class="g-dot" cx="820" cy="92" r="9"></circle>
+      <circle class="g-draft" cx="590" cy="30" r="8"></circle>
+      <circle class="g-draft" cx="660" cy="30" r="8"></circle>
+      <circle class="g-new" cx="820" cy="92" r="13"></circle>
+    </svg>
+    <figcaption id="live-says">
+      Your site is a line of saved versions. A draft leaves the line, and publishing brings it back as one new version.
+    </figcaption>
+  </figure>
+</section>
+
+<script>
+  const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const text = get<HTMLTextAreaElement>("live-text");
+  const out = get("live-out");
+  const state = get("live-state");
+  const publish = get<HTMLButtonElement>("live-publish");
+  const undo = get<HTMLButtonElement>("live-undo");
+  const git = get("live-git");
+  const says = get("live-says");
+  const first = text.defaultValue;
+  let published = first;
+
+  /** Bold, italic, code and link text. It makes nodes and never HTML, so typed text can't run. */
+  function inline(line: string, into: HTMLElement) {
+    const marks = /\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[(.+?)\]\([^)]*\)/g;
+    let at = 0;
+    for (const m of line.matchAll(marks)) {
+      into.append(line.slice(at, m.index));
+      const el = document.createElement(m[1] ? "strong" : m[2] ? "em" : m[3] ? "code" : "u");
+      el.textContent = m[1] ?? m[2] ?? m[3] ?? m[4];
+      into.append(el);
+      at = m.index + m[0].length;
+    }
+    into.append(line.slice(at));
+  }
+
+  function show(source: string) {
+    const parts = source.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    const title = parts?.[1].match(/^title:[ \t]*(.*)$/m)?.[1].replace(/^(["'])(.*)\1$/, "$2") ?? "";
+    const h1 = document.createElement("h1");
+    h1.textContent = title || "Untitled";
+    const blocks = (parts ? parts[2] : source).split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+    out.replaceChildren(
+      h1,
+      ...blocks.map((block) => {
+        const lines = block.split("\n");
+        if (lines.every((l) => /^[-*] /.test(l))) {
+          const ul = document.createElement("ul");
+          for (const l of lines) inline(l.slice(2), ul.appendChild(document.createElement("li")));
+          return ul;
+        }
+        const kind = /^#{1,6} /.test(block) ? "h2" : block.startsWith("> ") ? "blockquote" : "p";
+        const el = document.createElement(kind);
+        inline(block.replace(/^(#{1,6}|>) /, "").replace(/\n(> )?/g, " "), el);
+        return el;
+      }),
+    );
+  }
+
+  function mark(next: "draft" | "published") {
+    git.dataset.state = next;
+    state.textContent = next === "draft" ? "Draft" : "Published";
+    publish.disabled = next !== "draft";
+    undo.hidden = text.value === first;
+  }
+
+  text.addEventListener("input", () => {
+    show(text.value);
+    const isDraft = text.value !== published;
+    mark(isDraft ? "draft" : "published");
+    if (isDraft) says.textContent = "Your change is on a draft branch. The site itself has not changed.";
+  });
+  publish.addEventListener("click", () => {
+    published = text.value;
+    mark("published");
+    git.dataset.merged = "";
+    says.textContent = "One commit, and your version is the site. Here it is only in this window, so nobody else sees it.";
+    text.focus({ preventScroll: true });
+  });
+  undo.addEventListener("click", () => {
+    text.value = published = first;
+    delete git.dataset.merged;
+    show(first);
+    mark("published");
+    says.textContent = "The page is as it was. In the app, each earlier version stays in the history.";
+    text.focus({ preventScroll: true });
+  });
+
+  // A reload can keep what was typed.
+  text.value = first;
+  get("live-file").hidden = false;
+</script>

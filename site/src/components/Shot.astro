@@ -1,0 +1,25 @@
+---
+// A screenshot of the app, in the visitor's light or dark appearance. The files are in public/shots.
+interface Props {
+  name: string;
+  alt: string;
+  width: number;
+  height: number;
+  /** One picture for both appearances. */
+  single?: boolean;
+  eager?: boolean;
+}
+const { name, alt, width, height, single = false, eager = false } = Astro.props;
+---
+
+<picture class="shot-pic">
+  {!single && <source srcset={`/shots/${name}-dark.webp`} media="(prefers-color-scheme: dark)" />}
+  <img
+    src={single ? `/shots/${name}.webp` : `/shots/${name}-light.webp`}
+    alt={alt}
+    width={width}
+    height={height}
+    loading={eager ? "eager" : "lazy"}
+    decoding="async"
+  />
+</picture>

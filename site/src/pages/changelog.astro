@@ -5,17 +5,11 @@ import { getReleases } from "../lib/releases";
 const releases = await getReleases();
 ---
 
-<Base title="Changelog" description="What changed in each omasiv release, newest first." active="changelog">
+<Base title="Changelog" description="What changed in each Omasiv release, newest first." active="changelog">
   <main id="main" class="wrap" style="padding-bottom: 112px;">
     <div class="page-head">
-      <p class="eyebrow">Every build, in order</p>
       <h1 class="h1">Changelog</h1>
-      <p class="lede" style="max-width: 38rem;">What changed in each release, newest first. Downloads and checksums are on GitHub Releases.</p>
-      <div class="btn-row" style="margin-top: 8px;">
-        <a class="btn btn-primary" href="/download/">Download latest</a>
-        <a class="btn btn-secondary" href="https://github.com/Omasiv/app/releases">All releases</a>
-        <a class="btn btn-secondary" href="/rss.xml">RSS</a>
-      </div>
+      <p class="lede" style="max-width: 38rem;">{releases.length ? "What changed in each release, newest first." : "The first release is not out yet. What changes in each one will be listed here."}</p>
     </div>
 
     <ol class="log" aria-label="Releases">
@@ -25,7 +19,7 @@ const releases = await getReleases();
             <div class="rel-meta">
               <span class="rel-v">{r.version}</span>
               <time datetime={r.iso}>{r.date}</time>
-              <span class={`tag${i === 0 ? " tag-solid" : ""}`}>{r.prerelease ? "Test build" : "Release"}</span>
+              <span class={`tag${i === 0 ? " tag-solid" : ""}`}>{r.prerelease ? "Beta" : "Release"}</span>
             </div>
             <div class="rel-body">
               <h2 class="rel-title">Version {r.version}</h2>

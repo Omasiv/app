@@ -1,20 +1,27 @@
 ---
 title: Library and Reader
-description: Save links and notes locally, and follow feeds in a reader that works offline.
-order: 8
+description: Keep links and notes, and follow the sites you like.
+order: 7
 group: Guides
 ---
 
-## Library: links, notes and a scratchpad
+Both work without a repository. Connect one in the settings to have them on your other devices.
 
-The Library holds saved links and copies, Markdown notes and a scratchpad that persists between sessions. It is local-first: it works on your machine, and syncs to a repository only if you connect one.
+## Library
 
-Notes are plain Markdown, so you can read them without the app.
+- **Links**, with a copy of the page that you can read and highlight.
+- **Notes**, in Markdown, with tags and pictures.
+- **The Scratchpad**, one page that is always there. On the Mac you can set a key that opens a small window over any app and adds to it.
+- **[Maps](/docs/maps/)** of what belongs together.
 
-## Reader: feeds that work offline
+## Reader
 
-The Reader follows feed subscriptions and keeps read state. Like the Library, it is local-first with an optional repository. You can react to posts on Bluesky and Standard.site from it.
+Add a site's address, and Omasiv finds its feed. It also follows podcasts and Bluesky accounts.
 
-## Cleaning up old subscriptions
+When you add a feed, **Import from a file** takes an OPML file from another reader. **Export feeds** makes one.
 
-`omasiv-mcp` is a separate, read-only MCP server that checks your subscriptions for failing, moved, duplicate and stale feeds. The only thing it writes is a plan inbox. See `docs/guides/omasiv-mcp.md` in the repository.
+What you have read is kept on each device and does not sync.
+
+## Syncing
+
+Sync is a button in the bar. Its arrows say whether something waits here or on another device. If a file changed on both, you choose which version to keep.
