@@ -53,11 +53,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      pages-only: ${{ steps.diff.outputs.pages-only }}
+    steps:
+      # A pull request is checked out as its merge, and that commit's first parent is main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: diff
+        name: does it change more than the site and the documents?
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- . ':(exclude)site' ':(exclude)docs' ':(exclude)pnpm-lock.yaml' ':(exclude,glob)*.md'; then
+            echo "pages-only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   apple:
+    needs: changes
     # main needs a check with the name apple, and a skipped one counts as passed. So the job that a push to dev skips has another name.
     name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'apple, in the pull request' || 'apple' }}
-    # GitHub has few Macs, and they are slow: a push to dev waits for its pull request, or for a start by hand.
-    if: github.event_name != 'push' || github.ref != 'refs/heads/dev'
+    # GitHub has few Macs, and they are slow: a push to dev waits for its pull request, or for a start by hand. A pull request with only
+    # the site and documents skips this job, and so passes. If `changes` fails, its answer is empty and the job runs.
+    if: ${{ !cancelled() && needs.changes.outputs.pages-only != 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/dev') }}
     # The image with Xcode 27.
     runs-on: xcode-27
     steps:
