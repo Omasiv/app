@@ -55,26 +55,30 @@ jobs:
 
   changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      pages-only: ${{ steps.diff.outputs.pages-only }}
+      mac-needed: ${{ steps.mac.outputs.needed }}
     steps:
       # A pull request is checked out as its merge, and that commit's first parent is main.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      - id: diff
-        name: does it change more than the site and the documents?
-        if: github.event_name == 'pull_request'
-        run: |
-          if git diff --quiet HEAD^1 HEAD -- . ':(exclude)site' ':(exclude)docs' ':(exclude)pnpm-lock.yaml' ':(exclude,glob)*.md'; then
-            echo "pages-only=true" >> "$GITHUB_OUTPUT"
-          fi
+      - id: mac
+        name: do the Mac's checks tell anything new?
+        # A tag and a start by hand always run them.
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "needed=$(scripts/ci/mac-needed.sh "$GITHUB_EVENT_NAME")" | tee -a "$GITHUB_OUTPUT"
 
   mac:
     needs: changes
     # GitHub has few Macs, and they are slow: a push to dev waits for its pull request, or for a start by hand. A pull request with only
-    # the site and documents needs none. If `changes` fails, its answer is empty and this job runs.
-    if: ${{ !cancelled() && needs.changes.outputs.pages-only != 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/dev') }}
+    # the site and documents needs none, and main doesn't repeat what its pull request passed. If `changes` fails, its answer is empty and
+    # this job runs.
+    if: ${{ !cancelled() && needs.changes.outputs.mac-needed != 'false' && (github.event_name != 'push' || github.ref != 'refs/heads/dev') }}
     # The image with Xcode 27.
     runs-on: xcode-27
     steps:
@@ -117,7 +121,7 @@ jobs:
     steps:
       - env:
           MAC: ${{ needs.mac.result }}
-          PAGES_ONLY: ${{ needs.changes.outputs.pages-only }}
+          NEEDED: ${{ needs.changes.outputs.mac-needed }}
         run: |
-          echo "the Mac's checks: $MAC, only the site and documents: ${PAGES_ONLY:-false}"
-          [ "$MAC" = success ] || { [ "$MAC" = skipped ] && [ "$PAGES_ONLY" = true ]; }
+          echo "the Mac's checks: $MAC, needed: ${NEEDED:-true}"
+          [ "$MAC" = success ] || { [ "$MAC" = skipped ] && [ "$NEEDED" = false ]; }
