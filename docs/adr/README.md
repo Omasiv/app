@@ -272,3 +272,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0265](0265-the-system-makes-a-bars-more-menu.md) | The system makes a bar's ⋯ menu, and every bar has one order | accepted | 2026-12-29 |
 | [0266](0266-the-keyboard-bar-has-seven-buttons.md) | The bar above the keyboard is a glass pill of seven buttons, with menus for the rest | accepted | 2026-12-29 |
 | [0267](0267-live-preview-in-a-window-of-its-own.md) | Live preview runs the site's own generator and shows it in a window of its own | accepted | 2026-12-29 |
+| [0268](0268-main-is-the-new-app-with-checks-and-releases.md) | main is the new app, with checks, releases and the site's deploy on GitHub | accepted | 2026-12-29 |

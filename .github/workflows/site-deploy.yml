@@ -1,0 +1,45 @@
+# Builds omasiv.com and deploys it when site/ changes on main, or when a release is published: the changelog and the
+# download links are read from the releases as the site is built (site/src/lib/releases.ts).
+#
+# Repository secrets:
+#   CLOUDFLARE_API_TOKEN    a token that can edit Workers
+#   CLOUDFLARE_ACCOUNT_ID   the Cloudflare account id
+name: site-deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "pnpm-lock.yaml", ".github/workflows/site-deploy.yml"]
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A release event would check out its tag; the site is always main's.
+          ref: main
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm site:build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: npx --yes wrangler@4 deploy
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

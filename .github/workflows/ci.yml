@@ -1,0 +1,82 @@
+# The checks for every change (ADR 0268). The release runs them too.
+name: ci
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: pnpm/action-setup@v6
+      - run: pnpm core:format:check
+      - name: the module files are tidy
+        run: cd core && go mod tidy -diff
+      - name: the generated Swift is current
+        run: pnpm core:gen:check
+      - run: pnpm core:build
+      - run: pnpm core:vet
+      - run: pnpm core:test
+      - uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.11.4
+          working-directory: core
+          args: --build-tags nodynamic,wasm2go
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm site:build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  apple:
+    # The image with Xcode 27.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - run: scripts/release/install-gomobile.sh
+      - run: scripts/build-core-xcframework.sh
+      - name: package tests
+        run: |
+          for package in OmasivKit OmasivSync OmasivInbox OmasivEditor OmasivUI; do
+            echo "::group::$package"
+            swift test --package-path "apple/Packages/$package"
+            echo "::endgroup::"
+          done
+      - name: the Mac app builds
+        run: >
+          xcodebuild build -quiet -project apple/apple.xcodeproj -scheme Omasiv -configuration Debug
+          -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/derived"
+          ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+      - name: the iOS app builds
+        run: >
+          xcodebuild build -quiet -project apple/apple.xcodeproj -scheme Omasiv -configuration Debug
+          -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/derived"
+          CODE_SIGNING_ALLOWED=NO

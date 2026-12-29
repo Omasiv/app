@@ -71,9 +71,15 @@ export async function getLatest(): Promise<Release> {
   return latest;
 }
 
-/** The download URL of the first asset whose name ends with `suffix`. */
-export function assetUrl(release: Release, suffix: string): string {
+/** The download URL of the first asset whose name ends with `suffix`, if the release has one. */
+export function findAsset(release: Release, suffix: string): string | undefined {
   const name = Object.keys(release.assets).find((n) => n.endsWith(suffix));
-  if (!name) throw new Error(`${release.tag} has no asset ending in ${suffix}`);
-  return release.assets[name];
+  return name && release.assets[name];
+}
+
+/** As `findAsset`, for a file that every release must have. */
+export function assetUrl(release: Release, suffix: string): string {
+  const url = findAsset(release, suffix);
+  if (!url) throw new Error(`${release.tag} has no asset ending in ${suffix}`);
+  return url;
 }
