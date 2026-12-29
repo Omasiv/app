@@ -51,9 +51,10 @@ struct SavedItemView: View {
             OpenItemTools(isShown: item != nil) {
                 if let item, layoutTarget.hasWideBar { pageButtons(item) }
             } marks: {
-            } more: {
+            } reading: {
                 ReadingButton(model: model)
-                if let item { moreMenu(item) }
+            } more: {
+                if let item { moreActions(item) }
             }
         }
         .libraryFormSheet(model: model, form: $form)
@@ -110,17 +111,13 @@ struct SavedItemView: View {
         }
     }
 
-    private func moreMenu(_ item: SavedItem) -> some View {
-        Menu {
-            if !layoutTarget.hasWideBar { pageButtons(item) }
-            Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
-            Button("Fetch the copy again", systemImage: "arrow.clockwise") { fetch() }.disabled(isFetching)
-            Divider()
-            Button("Delete", systemImage: "trash", role: .destructive) { deleting = summary }
-        } label: {
-            Label("More actions", systemImage: "ellipsis")
-        }
-        .menuIndicator(.hidden)
+    @ViewBuilder
+    private func moreActions(_ item: SavedItem) -> some View {
+        if !layoutTarget.hasWideBar { pageButtons(item) }
+        Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
+        Button("Fetch the copy again", systemImage: "arrow.clockwise") { fetch() }.disabled(isFetching)
+        Divider()
+        Button("Delete", systemImage: "trash", role: .destructive) { deleting = summary }
     }
 
     private func note(_ item: SavedItem) -> some View {

@@ -45,13 +45,16 @@ struct MyPostsView: View {
             .navigationTitle(title)
             .twoPaneBar(
                 target: layoutTarget, listWidth: listWidth, textEdge: PaneRow.textEdge(mark: Self.mark),
-                subtitle: newPosts, showsButtons: true
+                subtitle: newPosts, showsButtons: true, showsStatus: true, hasMore: false
             ) {
                 // The Mac chooses in the sidebar.
                 if layoutTarget == .mac { Text(title) } else { titleMenu }
+            } status: {
+                refreshButton
             } buttons: {
                 MyPostsFilterMenu(mine: mine)
-                refreshButton
+            } more: {
+                EmptyView()
             }
             #if os(iOS)
                 .modifier(TitleMenu(isOn: choosesPlace && !isSplit) { places })

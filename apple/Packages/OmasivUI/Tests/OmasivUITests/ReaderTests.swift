@@ -548,7 +548,7 @@ struct ReaderTests {
     }
 
     @Test func theListsButtonsEndWhereTheListDoes() {
-        typealias Header = PaneHeader<EmptyView, EmptyView>
+        typealias Header = PaneHeader<EmptyView, EmptyView, EmptyView>
         #expect(Header.width(start: 210, end: 600, listWidth: 400) == 398, "what comes next is after the line")
         #expect(Header.width(start: 330, end: 600, listWidth: 400) == 278, "after the sidebar's button")
         #expect(Header.width(start: nil, end: nil, listWidth: 400) == 390)

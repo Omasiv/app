@@ -76,34 +76,39 @@ struct EntriesTable: View {
         #endif
         .searchable(text: $filters.text, prompt: "Filter posts")
         .toolbar {
-            // The filter and, while one is on, its clear button, grouped in one capsule by the system.
-            ToolbarItemGroup(placement: .primaryAction) {
-                EntryFilterMenu(filters: $filters, rows: rows, fields: fields, columns: columns)
-                if EntryFilterMenu.isFiltered(filters) {
-                    Button {
-                        filters = EntryQuery.Filters(text: filters.text)
-                    } label: {
-                        Label("Clear Filters", systemImage: "xmark")
-                    }
-                    .help("Clear Filters")
-                }
-            }
-            if !TermFields.of(fields).isEmpty {
+            PageBar(hasMore: false) {
                 ToolbarItem(placement: .primaryAction) {
-                    Button(TermFields.title(fields), systemImage: "tag") { showsTerms = true }
-                        .help("Rename and Merge \(TermFields.name(fields))")
+                    Button {
+                        open = .new(UUID())
+                    } label: {
+                        Label("New Post", systemImage: "plus")
+                            .labelStyle(.titleAndIcon)
+                            .padding(.horizontal, 8)
+                    }
+                    .prominentActionStyle()
+                    .help("New Post (⌘N)")
                 }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    open = .new(UUID())
-                } label: {
-                    Label("New Post", systemImage: "plus")
-                        .labelStyle(.titleAndIcon)
-                        .padding(.horizontal, 8)
+            } tools: {
+                // The filter and, while one is on, its clear button, grouped in one capsule by the system.
+                ToolbarItemGroup(placement: .primaryAction) {
+                    EntryFilterMenu(filters: $filters, rows: rows, fields: fields, columns: columns)
+                    if EntryFilterMenu.isFiltered(filters) {
+                        Button {
+                            filters = EntryQuery.Filters(text: filters.text)
+                        } label: {
+                            Label("Clear Filters", systemImage: "xmark")
+                        }
+                        .help("Clear Filters")
+                    }
                 }
-                .prominentActionStyle()
-                .help("New Post (⌘N)")
+                if !TermFields.of(fields).isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(TermFields.title(fields), systemImage: "tag") { showsTerms = true }
+                            .help("Rename and Merge \(TermFields.name(fields))")
+                    }
+                }
+            } more: {
+                EmptyView()
             }
         }
         .navigationDestination(item: $open) { opened in

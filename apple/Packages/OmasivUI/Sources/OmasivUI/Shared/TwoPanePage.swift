@@ -6,15 +6,18 @@ extension View {
     /// - Parameters:
     ///   - listWidth: nil where the page has one column.
     ///   - textEdge: where the text of the rows starts in the list. The title is in line with it.
+    ///   - showsStatus: there is a sync or refresh button now, in a capsule of its own (ADR 0265).
+    ///   - hasMore: the ⋯ menu has something in it.
     func twoPaneBar(
         target: LayoutTarget, listWidth: CGFloat?, textEdge: CGFloat, subtitle: String = "", showsButtons: Bool,
-        @ViewBuilder title: () -> some View, @ViewBuilder buttons: () -> some View
+        showsStatus: Bool, hasMore: Bool, @ViewBuilder title: () -> some View, @ViewBuilder status: () -> some View,
+        @ViewBuilder buttons: () -> some View, @ViewBuilder more: () -> some View
     ) -> some View {
         modifier(
             TwoPaneBar(
                 target: target, listWidth: listWidth, textEdge: textEdge, subtitle: subtitle,
-                showsButtons: showsButtons, title: title(),
-                buttons: buttons()))
+                showsButtons: showsButtons, showsStatus: showsStatus, hasMore: hasMore, title: title(), status: status(),
+                buttons: buttons(), more: more()))
     }
 
     /// The top of the open item, beside a list. On the Mac and the iPad it goes on behind the bar, which is glass over it, as it
@@ -81,14 +84,18 @@ extension View {
     }
 #endif
 
-private struct TwoPaneBar<Title: View, Buttons: View>: ViewModifier {
+private struct TwoPaneBar<Title: View, Status: View, Buttons: View, More: View>: ViewModifier {
     let target: LayoutTarget
     let listWidth: CGFloat?
     let textEdge: CGFloat
     let subtitle: String
     let showsButtons: Bool
+    let showsStatus: Bool
+    let hasMore: Bool
     let title: Title
+    let status: Status
     let buttons: Buttons
+    let more: More
 
     /// Where the page starts in the window.
     @State private var start: CGFloat?
@@ -122,11 +129,14 @@ private struct TwoPaneBar<Title: View, Buttons: View>: ViewModifier {
                         PaneHeader(
                             subtitle: subtitle, showsButtons: showsButtons, textEdge: start.map { $0 + textEdge },
                             end: start.map { $0 + listWidth },
-                            listWidth: listWidth
+                            listWidth: listWidth, showsStatus: showsStatus
                         ) {
                             title
+                        } status: {
+                            status
                         } buttons: {
                             buttons
+                            if hasMore { OwnMoreMenu { more } }
                         }
                     }
                     .sharedBackgroundVisibility(.hidden)
@@ -142,7 +152,13 @@ private struct TwoPaneBar<Title: View, Buttons: View>: ViewModifier {
                 .toolbar {
                     // The open Duo has them in its rail with the open item's, where the closed Duo has them (ADR 0174).
                     if showsButtons {
-                        ToolbarItemGroup(placement: .primaryAction) { buttons }
+                        PageBar(showsStatus: showsStatus, hasMore: hasMore) {
+                            status
+                        } tools: {
+                            ToolbarItemGroup(placement: .primaryAction) { buttons }
+                        } more: {
+                            more
+                        }
                     }
                 }
         }
@@ -157,21 +173,26 @@ private struct TwoPaneBar<Title: View, Buttons: View>: ViewModifier {
     }
 }
 
-/// The buttons of what is open, in groups as in Mail: what it is for, its marks, and how it is read (ADR 0149). A small screen
-/// has only the last group, with the others in its menu.
-struct OpenItemTools<Main: View, Marks: View, More: View>: ToolbarContent {
+/// The buttons of what is open, in groups as in Mail: what it is for, its marks, and how it is read, with the ⋯ menu last
+/// (ADR 0149, 0265). A small screen has saving and the last group, with the others in the menu.
+struct OpenItemTools<Main: View, Marks: View, Reading: View, More: View>: ToolbarContent {
     let isShown: Bool
     @ViewBuilder let main: Main
     @ViewBuilder let marks: Marks
+    @ViewBuilder let reading: Reading
     @ViewBuilder let more: More
 
     var body: some ToolbarContent {
         if isShown {
-            ToolbarItemGroup(placement: .primaryAction) { main }
-            space
-            ToolbarItemGroup(placement: .primaryAction) { marks }
-            space
-            ToolbarItemGroup(placement: .primaryAction) { more }
+            PageBar(hasMore: true) {
+                ToolbarItemGroup(placement: .primaryAction) { main }.barPriority(.high)
+                space
+                ToolbarItemGroup(placement: .primaryAction) { marks }.barPriority(.low)
+                space
+                ToolbarItemGroup(placement: .primaryAction) { reading }
+            } more: {
+                more
+            }
         }
     }
 

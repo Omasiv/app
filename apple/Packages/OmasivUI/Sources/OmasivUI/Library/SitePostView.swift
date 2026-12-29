@@ -166,7 +166,7 @@ struct SitePostView: View {
         .toolbar {
             // The bar's buttons go in focus mode; only the way out stays.
             if !isFocusing {
-                if isSplit { splitBar } else { phoneBar }
+                bar
             } else if !isSplit {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -755,7 +755,8 @@ struct SitePostView: View {
         !isData || PostActions.canDiscard(hasDraft: hasDraft, pending: pending) || !isSplit && pending == "delete"
     }
 
-    /// A new post on the Mac and the iPad has nothing in its menu until it is saved. The button stays, so the bar keeps still.
+    /// A new post on the Mac and the iPad has nothing for its menu until it is saved. History is dimmed in it then, so the bar
+    /// keeps still.
     private var isMoreEmpty: Bool {
         isSplit && !hasHistory && !canDelete && web == nil
             && !PostActions.canDiscard(hasDraft: hasDraft, pending: pending)
@@ -784,8 +785,11 @@ struct SitePostView: View {
     }
 
     /// The ⋯ menu. On the phone it also has the reading options.
-    private var moreMenu: some View {
-        Menu {
+    private var moreActions: some View {
+        Group {
+            if isMoreEmpty {
+                Button("History…", systemImage: "clock.arrow.circlepath") {}.disabled(true)
+            }
             if !isSplit, !isData {
                 ReadingButton(model: model, onProblem: { actionProblem = $0 })
                 Divider()
@@ -814,63 +818,55 @@ struct SitePostView: View {
             if let web {
                 Button("Open on the Web", systemImage: "safari") { openURL(web) }
             }
-        } label: {
-            Label("More", systemImage: "ellipsis")
         }
-        .menuIndicator(.hidden)
-        .help("More")
-        .disabled(isWorking || isMoreEmpty)
+        .disabled(isWorking)
     }
 
-    /// The phone's bar (ADR 0215, 0263): the main action while there is something to publish, Preview, Focus Mode, the post's
-    /// sheet and the ⋯ menu.
-    @ToolbarContentBuilder
-    private var phoneBar: some ToolbarContent {
-        if hasMainAction {
-            ToolbarItem(placement: .primaryAction) { mainAction }
-        }
-        ToolbarItemGroup(placement: .primaryAction) {
+    /// The post's bar (ADR 0265): the main action while there is something to publish, Preview and Focus Mode, then the post's
+    /// sheet on the phone, or the reading options and the fields on the Mac and the iPad, and ⋯.
+    private var bar: some ToolbarContent {
+        PageBar(hasMore: hasMore) {
+            if hasMainAction {
+                ToolbarItem(placement: .primaryAction) {
+                    if isSplit {
+                        HStack {
+                            if pending == "delete" {
+                                Button("Keep the \(noun)") { asking = .keep }.disabled(isWorking)
+                            }
+                            mainAction
+                        }
+                    } else {
+                        mainAction
+                    }
+                }
+            }
+        } tools: {
             if !isData {
                 if draft != nil {
-                    previewButton
-                    focusButton
+                    ToolbarItem(placement: .primaryAction) { previewButton }.barPriority(.high)
+                    ToolbarItem(placement: .primaryAction) { focusButton }.barPriority(.normal)
                 }
-                Button("\(noun) Details", systemImage: "list.bullet.rectangle") { showsPost = true }
-                    .help(file == nil ? "Outline, Checklist, Links, Posts and Fields" : "Outline and Fields")
-                    .disabled(panel == nil || isWorking)
-            }
-            if hasMore { moreMenu }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var splitBar: some ToolbarContent {
-        if hasMainAction {
-            ToolbarItem(placement: .primaryAction) {
-                HStack {
-                    if pending == "delete" {
-                        Button("Keep the \(noun)") { asking = .keep }.disabled(isWorking)
+                if isSplit {
+                    ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }.barPriority(.low)
+                    if let draft {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
+                                .help("Fields")
+                                .disabled(draft.fields.isEmpty)
+                        }
+                        .barPriority(.low)
                     }
-                    mainAction
+                } else {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("\(noun) Details", systemImage: "list.bullet.rectangle") { showsPost = true }
+                            .help(file == nil ? "Outline, Checklist, Links, Posts and Fields" : "Outline and Fields")
+                            .disabled(panel == nil || isWorking)
+                    }
+                    .barPriority(.low)
                 }
             }
-        }
-        if hasMore {
-            ToolbarItem(placement: .primaryAction) { moreMenu }
-        }
-        if !isData {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if draft != nil {
-                    previewButton
-                    focusButton
-                }
-                ReadingButton(model: model)
-                if let draft {
-                    Button("Fields", systemImage: "slider.horizontal.3") { showsFields.toggle() }
-                        .help("Fields")
-                        .disabled(draft.fields.isEmpty)
-                }
-            }
+        } more: {
+            moreActions
         }
     }
 

@@ -124,22 +124,22 @@ struct ReaderFeedsPage: View {
         .toolbar {
             // They are for the feeds.
             if hasFeeds {
-                ToolbarItemGroup(placement: .primaryAction) {
+                PageBar(showsStatus: model.repositories[.reader]?.isLinked == true, hasMore: true) {
                     RepositorySyncButton(model: model, kind: .reader)
-                    Button {
-                        isAdding = true
-                    } label: {
-                        Label("Add a feed", systemImage: "plus")
+                } tools: {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            isAdding = true
+                        } label: {
+                            Label("Add a feed", systemImage: "plus")
+                        }
                     }
-                    Menu {
-                        Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
-                            .disabled(reader.isRefreshing)
-                        Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
-                        Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
-                            .disabled(reader.feeds?.isEmpty != false)
-                    } label: {
-                        Label("More actions", systemImage: "ellipsis")
-                    }
+                } more: {
+                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
+                        .disabled(reader.isRefreshing)
+                    Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
+                    Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
+                        .disabled(reader.feeds?.isEmpty != false)
                 }
             }
         }

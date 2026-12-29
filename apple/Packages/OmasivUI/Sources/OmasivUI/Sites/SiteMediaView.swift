@@ -286,7 +286,7 @@ private struct MediaTitle: ViewModifier {
     }
 }
 
-/// The way back up through the folders.
+/// The way back up through the folders: plain text, with what can be pressed in the accent colour (ADR 0265).
 struct MediaTrail: View {
     let crumbs: [MediaShelf.Crumb]
     @Binding var place: MediaShelf.Place
@@ -305,7 +305,17 @@ struct MediaTrail: View {
                         Text(crumb.title).fontWeight(.semibold).foregroundStyle(Palette.text)
                             .accessibilityAddTraits(.isHeader)
                     } else {
-                        Button(crumb.title) { place = crumb.place }.pillStyle()
+                        Button {
+                            place = crumb.place
+                        } label: {
+                            Text(crumb.title)
+                                .foregroundStyle(Palette.accent)
+                                #if os(iOS)
+                                    .frame(minWidth: 32, minHeight: 44)
+                                #endif
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -516,50 +526,61 @@ struct SiteMediaFileView: View {
         }
     }
 
-    /// Copy Address, Delete and the ⋯ menu.
+    /// Copy Address, Edit and Delete, and the ⋯ menu for a picture that can also be replaced and converted (ADR 0265).
     @ToolbarContentBuilder
     private func bar(_ file: MediaAsset) -> some ToolbarContent {
+        let converts = !PictureChange.formats(for: file).isEmpty
         // Beside the grid the bar also has the grid's buttons.
         if #available(anyAppleOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button(copied ? "Copied" : "Copy Address", systemImage: copied ? "checkmark" : "link") {
-                copyToPasteboard(file.url)
-                copied = true
+        PageBar(hasMore: converts) {
+            ToolbarItem(placement: .primaryAction) {
+                Button(copied ? "Copied" : "Copy Address", systemImage: copied ? "checkmark" : "link") {
+                    copyToPasteboard(file.url)
+                    copied = true
+                }
+                .help("Copy Address")
             }
-            .help("Copy Address")
-            Button(role: .destructive) {
-                asking = Question(file: file, uses: media.isUsageIncomplete && file.usage.isEmpty ? nil : file.usage)
-            } label: {
-                Label(media.isDeleting ? "Deleting…" : "Delete…", systemImage: "trash")
+            .barPriority(.high)
+            if PictureChange.editFormat(of: file) != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Edit…", systemImage: "slider.horizontal.3") { isEditing = true }
+                        .help("Edit…")
+                        .disabled(media.isDeleting)
+                }
+                .barPriority(.high)
             }
-            .tint(Palette.red)
-            .help("Delete…")
-            .disabled(!file.onBranch || media.isDeleting)
-            if PictureChange.canReplace(file) || PictureChange.editFormat(of: file) != nil { more(file) }
+            // The only thing to do in the menu, so it is not in one.
+            if PictureChange.canReplace(file), !converts {
+                ToolbarItem(placement: .primaryAction) {
+                    replaceMenu.menuIndicator(.hidden).help("Replace…")
+                        .disabled(media.isDeleting)
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button(role: .destructive) {
+                    asking = Question(file: file, uses: media.isUsageIncomplete && file.usage.isEmpty ? nil : file.usage)
+                } label: {
+                    Label(media.isDeleting ? "Deleting…" : "Delete…", systemImage: "trash")
+                }
+                .tint(Palette.red)
+                .help("Delete…")
+                .disabled(!file.onBranch || media.isDeleting)
+            }
+        } more: {
+            Group {
+                replaceMenu
+                Button("Convert…", systemImage: "photo.badge.arrow.down") { isConverting = true }
+            }
+            .disabled(media.isDeleting)
         }
     }
 
-    private func more(_ file: MediaAsset) -> some View {
-        Menu {
-            if PictureChange.editFormat(of: file) != nil {
-                Button("Edit…", systemImage: "slider.horizontal.3") { isEditing = true }
+    private var replaceMenu: some View {
+        Menu("Replace…", systemImage: "rectangle.2.swap") {
+            ForEach(PictureSource.available) { choice in
+                Button(choice.title, systemImage: choice.symbol) { source = choice }
             }
-            if PictureChange.canReplace(file) {
-                Menu("Replace…", systemImage: "arrow.triangle.2.circlepath") {
-                    ForEach(PictureSource.available) { choice in
-                        Button(choice.title, systemImage: choice.symbol) { source = choice }
-                    }
-                }
-            }
-            if !PictureChange.formats(for: file).isEmpty {
-                Button("Convert…", systemImage: "photo.badge.arrow.down") { isConverting = true }
-            }
-        } label: {
-            Label("More", systemImage: "ellipsis")
         }
-        .menuIndicator(.hidden)
-        .help("More")
-        .disabled(media.isDeleting)
     }
 
     private func altText(_ file: MediaAsset) -> some View {

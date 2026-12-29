@@ -91,7 +91,7 @@ struct MapPage: View {
             }
         }
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) { tools }
+            bar
         }
         .sheet(item: $form, onDismiss: openStarted) { form in
             switch form {
@@ -122,7 +122,7 @@ struct MapPage: View {
             Text("It is only on this map. The lines you drew to it go too.")
         }
         .confirmsDeletingMap($deleting, model: model) { _ in onClose() }
-        .exportsFile($exported, onFailure: session.fail)
+        .exportsFile($exported, isMaking: isExporting, onFailure: session.fail)
         .offers(.post, session.isRefreshing ? [:] : [.refresh: { Task { await model.refresh(session) } }])
         // Again when the Library changes, such as after a sync.
         .task(id: model.savedRevision) { await model.refresh(session) }
@@ -232,8 +232,8 @@ struct MapPage: View {
         }
     }
 
-    private var moreMenu: some View {
-        Menu {
+    private var moreActions: some View {
+        Group {
             Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.refresh(session) } }
                 .disabled(session.isRefreshing)
             Button("What it shows", systemImage: "slider.horizontal.3") { form = .scope }
@@ -254,16 +254,13 @@ struct MapPage: View {
                     export(.mermaid) { copyToPasteboard(String(decoding: $0.data, as: UTF8.self)) }
                 }
             }
-            .disabled(session.picture?.nodes.isEmpty != false)
+            .disabled(isExporting || session.picture?.nodes.isEmpty != false)
             Divider()
             Button("Delete", systemImage: "trash", role: .destructive) {
                 deleting = MapToDelete(id: id, title: session.title)
             }
             .disabled(session.picture == nil)
-        } label: {
-            Label("More actions", systemImage: "ellipsis")
         }
-        .menuIndicator(.hidden)
         .disabled(session.isGone)
     }
 
@@ -322,27 +319,30 @@ struct MapPage: View {
         }
     }
 
-    @ViewBuilder
-    private var tools: some View {
-        // Not a plain plus: beside the list, that one makes a new map.
-        Button {
-            form = .add(at: nil, origin: nil)
-        } label: {
-            Label("Add to the map", systemImage: "plus.circle.dashed")
-        }
-        .help("Add an idea, a note or a link to this map")
-        .disabled(session.picture == nil || session.isGone)
-        Button {
-            fits += 1
-        } label: {
-            Label("Show all", systemImage: "arrow.up.left.and.arrow.down.right")
-        }
-        .help("Show the whole map")
-        .disabled(session.picture?.nodes.isEmpty != false)
-        if isExporting {
-            ProgressView().controlSize(.small).accessibilityLabel("Exporting the map")
-        } else {
-            moreMenu
+    private var bar: some ToolbarContent {
+        PageBar(hasMore: true) {
+            ToolbarItem(placement: .primaryAction) {
+                // Not a plain plus: beside the list, that one makes a new map.
+                Button {
+                    form = .add(at: nil, origin: nil)
+                } label: {
+                    Label("Add to the map", systemImage: "plus.circle.dashed")
+                }
+                .help("Add an idea, a note or a link to this map")
+                .disabled(session.picture == nil || session.isGone)
+            }
+            .barPriority(.high)
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    fits += 1
+                } label: {
+                    Label("Show all", systemImage: "arrow.up.left.and.arrow.down.right")
+                }
+                .help("Show the whole map")
+                .disabled(session.picture?.nodes.isEmpty != false)
+            }
+        } more: {
+            moreActions
         }
     }
 

@@ -7,7 +7,7 @@ import SwiftUI
 #endif
 
 /// The list's title and buttons, as one item of the bar that is as wide as the list under it (ADR 0149).
-struct PaneHeader<Title: View, Buttons: View>: View {
+struct PaneHeader<Title: View, Status: View, Buttons: View>: View {
     let subtitle: String
     let showsButtons: Bool
     /// Where the text of the rows starts, in the window.
@@ -16,7 +16,10 @@ struct PaneHeader<Title: View, Buttons: View>: View {
     let end: CGFloat?
     /// Used until the place in the bar is known.
     let listWidth: CGFloat
+    /// Whether there is a sync or refresh button, in a capsule of its own before the others (ADR 0265).
+    let showsStatus: Bool
     @ViewBuilder let title: Title
+    @ViewBuilder let status: Status
     @ViewBuilder let buttons: Buttons
 
     /// The sidebar's button and the window's can be before it, so its start is measured.
@@ -47,7 +50,10 @@ struct PaneHeader<Title: View, Buttons: View>: View {
             }
             .lineLimit(1)
             Spacer(minLength: 0)
-            if showsButtons { PageButtons { buttons } }
+            if showsButtons {
+                if showsStatus { PageButtons { status } }
+                PageButtons { buttons }
+            }
         }
         .padding(.leading, Self.leading(start: start, textEdge: textEdge))
         .padding(.trailing, Self.inset + Self.overlap)

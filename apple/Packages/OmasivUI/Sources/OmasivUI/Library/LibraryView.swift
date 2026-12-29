@@ -109,9 +109,13 @@ struct LibraryView: View {
             .navigationTitle(pageTitle)
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true ? listWidth : nil,
-                textEdge: PaneRow.textEdge(), showsButtons: status?.isSet == true
+                textEdge: PaneRow.textEdge(), showsButtons: status?.isSet == true,
+                showsStatus: status?.isLinked == true && !isSelectingPictures,
+                hasMore: section == .media && !isSelectingPictures
             ) {
                 Text(pageTitle)
+            } status: {
+                RepositorySyncButton(model: model, kind: .library)
             } buttons: {
                 if isSelectingPictures {
                     // The open Duo has no bar at the foot, so the trash is here.
@@ -122,11 +126,16 @@ struct LibraryView: View {
                     Button("Done", systemImage: "checkmark") { endSelecting() }
                         .help("Done")
                 } else {
-                    RepositorySyncButton(model: model, kind: .library)
-                    // On the open Duo, Select is at the top of the list.
-                    if section == .media { if isOpenDuo { moreMenu } else { mediaButtons } }
+                    #if os(iOS)
+                        if section == .media { selectButton }
+                    #endif
                     addButton
                 }
+            } more: {
+                Button("Delete Unused Pictures", systemImage: "trash", role: .destructive) {
+                    deletingPictures = PicturesToDelete(unusedPictures, in: model.libraryPictures)
+                }
+                .disabled(unusedPictures.isEmpty)
             }
             #if os(iOS)
                 .toolbar {
@@ -251,8 +260,8 @@ struct LibraryView: View {
             if isSplit {
                 ListPanel(isAtScreenEdge: isOpenDuo, isSearching: isSearching) {
                     if isOpenDuo {
-                        // The list's buttons are in the rail; Select is at the top of the list, as on the closed Duo.
-                        PanelTitle(title: pageTitle, word: selectWord) { EmptyView() }
+                        // The list's buttons are in the rail.
+                        PanelTitle(title: pageTitle) { EmptyView() }
                     }
                     PanelSearchField(prompt: searchPrompt, text: $words, isFocused: $isSearching)
                 } content: {
@@ -417,42 +426,17 @@ struct LibraryView: View {
             ? (selectedPictures.isEmpty ? "Select Pictures" : "\(selectedPictures.count) Selected") : section.title
     }
 
-    /// The Mac selects with clicks; the iPhone and the iPad have Select. Both have a menu to delete unused pictures.
-    @ViewBuilder
-    private var mediaButtons: some View {
-        moreMenu
-        #if os(iOS)
-            Button {
-                startSelecting()
-            } label: {
-                Text("Select").padding(.horizontal, 8)
-            }
-            .disabled(model.libraryPictures?.isEmpty != false)
-        #endif
-    }
-
-    /// Select as its own capsule in the open Duo's panel, where the list's buttons are.
-    private var selectWord: (title: String, isEnabled: Bool, run: () -> Void)? {
-        guard section == .media, !isSelectingPictures else { return nil }
-        return ("Select", model.libraryPictures?.isEmpty == false, startSelecting)
-    }
+    #if os(iOS)
+        private var selectButton: some View {
+            Button("Select", systemImage: "checkmark.circle") { startSelecting() }
+                .help("Select pictures")
+                .disabled(model.libraryPictures?.isEmpty != false)
+        }
+    #endif
 
     private func startSelecting() {
         selectedPictures = []
         isSelectingPictures = true
-    }
-
-    private var moreMenu: some View {
-        Menu {
-            Button("Delete Unused Pictures", systemImage: "trash", role: .destructive) {
-                deletingPictures = PicturesToDelete(unusedPictures, in: model.libraryPictures)
-            }
-            .disabled(unusedPictures.isEmpty)
-        } label: {
-            Label("More", systemImage: "ellipsis")
-        }
-        .menuIndicator(.hidden)
-        .help("More")
     }
 
     /// A tap picks a picture while selecting. On the Mac, Command adds or takes one away and Shift picks a run, as in

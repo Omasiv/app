@@ -92,7 +92,7 @@ private struct NotePage: View {
             }
         }
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) { tools }
+            bar
         }
         .offers(.post, isPreview ? [:] : MenuBoard.formatting(editor))
         .libraryFormSheet(model: model, form: $form)
@@ -113,26 +113,24 @@ private struct NotePage: View {
         }
     }
 
-    @ViewBuilder
-    private var tools: some View {
-        Button {
-            isPreview.toggle()
-        } label: {
-            Label(isPreview ? "Edit" : "Preview", systemImage: isPreview ? "pencil" : "eye")
-        }
-        .help(isPreview ? "Go back to writing" : "See the finished page")
-        ReadingButton(model: model)
-        if !session.isScratchpad {
-            Menu {
-                Button("Tags", systemImage: "tag") { form = .tags(session.key) }
-                Divider()
-                Button("Delete", systemImage: "trash", role: .destructive) {
-                    deleting = NoteToDelete(key: session.key, title: session.content.title)
+    private var bar: some ToolbarContent {
+        PageBar(hasMore: !session.isScratchpad) {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    isPreview.toggle()
+                } label: {
+                    Label(isPreview ? "Edit" : "Preview", systemImage: isPreview ? "pencil" : "eye")
                 }
-            } label: {
-                Label("More actions", systemImage: "ellipsis")
+                .help(isPreview ? "Go back to writing" : "See the finished page")
             }
-            .menuIndicator(.hidden)
+            .barPriority(.high)
+            ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
+        } more: {
+            Button("Tags", systemImage: "tag") { form = .tags(session.key) }
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                deleting = NoteToDelete(key: session.key, title: session.content.title)
+            }
         }
     }
 

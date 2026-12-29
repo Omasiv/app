@@ -98,22 +98,31 @@ public struct SiteListView: View {
             )
         }
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                // With a site open, the open Duo's rail has that site's own sync and +. Pulling the list down still syncs.
-                if panel?.openID == nil { syncButton }
+            // With a site open, the open Duo's rail has that site's own sync and +. Pulling the list down still syncs.
+            PageBar(showsStatus: panel?.openID == nil, hasMore: false) {
                 if panel == nil {
-                    Button {
-                        onAdd()
-                    } label: {
-                        Label("Add site", systemImage: "plus")
-                            .labelStyle(.titleAndIcon)
-                            .padding(.horizontal, 8)
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            onAdd()
+                        } label: {
+                            Label("Add site", systemImage: "plus")
+                                .labelStyle(.titleAndIcon)
+                                .padding(.horizontal, 8)
+                        }
+                        .prominentActionStyle()
                     }
-                    .prominentActionStyle()
-                } else if panel?.openID == nil {
-                    // In the open Duo's rail, as the Library's add is.
-                    Button(action: onAdd) { Label("Add site", systemImage: "plus") }
                 }
+            } status: {
+                syncButton
+            } tools: {
+                if panel != nil, panel?.openID == nil {
+                    // In the open Duo's rail, as the Library's add is.
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(action: onAdd) { Label("Add site", systemImage: "plus") }
+                    }
+                }
+            } more: {
+                EmptyView()
             }
         }
         .offers(.page, isRefreshing ? [:] : [.refresh: { Task { await refresh() } }])

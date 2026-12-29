@@ -269,3 +269,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0262](0262-files-shared-to-a-site-wait-in-an-inbox.md) | Files shared to a site wait in an inbox, and go on the published site when the app opens | accepted | 2026-12-28 |
 | [0263](0263-preview-and-focus-mode-are-in-the-posts-bar.md) | Preview and Focus Mode are in the post's bar, and a list's row takes its post away | accepted | 2026-12-28 |
 | [0264](0264-the-phones-library-and-reader-open-on-their-lists.md) | The phone's Library and Reader open on their lists | accepted | 2026-12-28 |
+| [0265](0265-the-system-makes-a-bars-more-menu.md) | The system makes a bar's ⋯ menu, and every bar has one order | accepted | 2026-12-29 |

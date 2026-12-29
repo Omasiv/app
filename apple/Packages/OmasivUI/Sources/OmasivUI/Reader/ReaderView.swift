@@ -73,12 +73,17 @@ struct ReaderView: View {
             .navigationTitle(pageTitle)
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true && hasFeeds ? listWidth : nil,
-                textEdge: PaneRow.textEdge(mark: Self.mark), subtitle: unreadCount, showsButtons: status?.isSet == true
+                textEdge: PaneRow.textEdge(mark: Self.mark), subtitle: unreadCount, showsButtons: status?.isSet == true,
+                showsStatus: status?.isLinked == true && !isSelecting, hasMore: hasFeeds && !isSelecting
             ) {
                 // The Mac chooses in the sidebar.
                 if layoutTarget == .mac || isSelecting { Text(pageTitle) } else { titleMenu }
+            } status: {
+                RepositorySyncButton(model: model, kind: .reader)
             } buttons: {
                 barButtons
+            } more: {
+                moreActions
             }
             #if os(iOS)
                 .modifier(TitleMenu(isOn: choosesPlace && !isSplit && hasFeeds) { places })
@@ -527,9 +532,7 @@ struct ReaderView: View {
                 .disabled(all.isEmpty)
             Button("Done", systemImage: "checkmark") { endSelecting() }.help("Done")
         } else {
-            RepositorySyncButton(model: model, kind: .reader)
             addButton
-            if hasFeeds { moreMenu }
         }
     }
 
@@ -542,27 +545,23 @@ struct ReaderView: View {
         .help("Add a feed")
     }
 
-    private var moreMenu: some View {
-        Menu {
-            Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
-                .disabled(reader.isRefreshing)
-            if reader.shownFollowing == nil {
-                Toggle(
-                    "Show read posts", systemImage: "eye",
-                    isOn: Binding(get: { reader.showsRead }, set: { show(place, showsRead: $0) }))
-                Divider()
-                Button("Select posts", systemImage: "checkmark.circle") { startSelecting() }
-                    .disabled(!canSelect)
-                Button("Mark all read", systemImage: "checkmark") { isMarkingAll = true }
-                    .disabled(reader.unread(place) == 0)
-            }
+    @ViewBuilder
+    private var moreActions: some View {
+        Button("Refresh", systemImage: "arrow.clockwise") { Task { await reader.refresh() } }
+            .disabled(reader.isRefreshing)
+        if reader.shownFollowing == nil {
+            Toggle(
+                "Show read posts", systemImage: "eye",
+                isOn: Binding(get: { reader.showsRead }, set: { show(place, showsRead: $0) }))
             Divider()
-            Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
-            Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
-        } label: {
-            Label("More actions", systemImage: "ellipsis")
+            Button("Select posts", systemImage: "checkmark.circle") { startSelecting() }
+                .disabled(!canSelect)
+            Button("Mark all read", systemImage: "checkmark") { isMarkingAll = true }
+                .disabled(reader.unread(place) == 0)
         }
-        .menuIndicator(.hidden)
+        Divider()
+        Button("Manage feeds", systemImage: "slider.horizontal.3") { isManaging = true }
+        Button("Export feeds", systemImage: "square.and.arrow.up") { isExporting = true }
     }
 
     /// A new feed shows its posts with the others, and one of people the user follows in its own list.

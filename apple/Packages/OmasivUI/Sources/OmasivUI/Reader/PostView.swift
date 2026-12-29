@@ -75,9 +75,10 @@ struct PostView: View {
                     if !isFollowing { markButton }
                     wholePageButton(item)
                 }
-            } more: {
+            } reading: {
                 ReadingButton(model: model)
-                if let item { moreMenu(item) }
+            } more: {
+                if let item { moreActions(item) }
             }
         }
     }
@@ -108,23 +109,19 @@ struct PostView: View {
     }
 
     /// What the bar has no room for, and what is seldom used.
-    private func moreMenu(_ item: ReaderItem) -> some View {
-        Menu {
-            if !layoutTarget.hasWideBar {
-                if let url = SavedRow.webURL(item.url) { openButton(url) }
-                if !isFollowing { markButton }
-                wholePageButton(item)
-            }
-            if let url = SavedRow.webURL(item.comments) {
-                Button("Open the discussion", systemImage: "bubble.left.and.bubble.right") { openURL(url) }
-            }
-            if SavedRow.webURL(item.url) != nil {
-                Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
-            }
-        } label: {
-            Label("More actions", systemImage: "ellipsis")
+    @ViewBuilder
+    private func moreActions(_ item: ReaderItem) -> some View {
+        if !layoutTarget.hasWideBar {
+            if let url = SavedRow.webURL(item.url) { openButton(url) }
+            if !isFollowing { markButton }
+            wholePageButton(item)
         }
-        .menuIndicator(.hidden)
+        if let url = SavedRow.webURL(item.comments) {
+            Button("Open the discussion", systemImage: "bubble.left.and.bubble.right") { openURL(url) }
+        }
+        if SavedRow.webURL(item.url) != nil {
+            Button("Copy link", systemImage: "link") { copyToPasteboard(item.url) }
+        }
     }
 
     private func load() async {
