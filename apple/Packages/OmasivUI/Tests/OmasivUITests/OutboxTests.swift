@@ -137,12 +137,12 @@ struct OutboxRunnerTests {
     /// A runner does not keep its host, as the app model owns the runner.
     private static var hosts: [FakeOutboxHost] = []
 
-    private func make(_ states: [(String, String)], records: (any CrossPostRecords)? = nil)
+    private func make(_ states: [(String, String)], records: (any CrossPostRecords)? = nil, device: String = "me")
         -> (OutboxRunner, FakeOutboxKeeper, FakeOutboxHost)
     {
         let keeper = FakeOutboxKeeper(states.map { job($0.0, $0.1, site: site.id) })
         let host = FakeOutboxHost(site, keeper)
-        let runner = OutboxRunner(keeper: keeper, records: records, background: nil, device: { "me" })
+        let runner = OutboxRunner(keeper: keeper, records: records, background: nil, device: { device })
         runner.host = host
         Self.hosts.append(host)
         return (runner, keeper, host)
@@ -262,7 +262,8 @@ struct OutboxRunnerTests {
         let store = MemoryCrossPostRecords.Store()
         let states = (0..<6).map { ("p\($0)", "waiting") }
         let (one, first, _) = make(states, records: MemoryCrossPostRecords(store))
-        let (two, second, _) = make(states, records: MemoryCrossPostRecords(store))
+        // Each device has its own id: a claim under the same one is taken for an earlier one of its own.
+        let (two, second, _) = make(states, records: MemoryCrossPostRecords(store), device: "other")
         async let a: Void = one.start()
         async let b: Void = two.start()
         _ = await (a, b)
