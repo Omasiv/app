@@ -33,7 +33,11 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      checked: ${{ steps.checked.outputs.checked }}
       version: ${{ steps.version.outputs.version }}
       base: ${{ steps.version.outputs.base }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -52,13 +56,24 @@ jobs:
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
           test -s "docs/release-notes/$TAG.md" || { echo "::error::docs/release-notes/$TAG.md is missing"; exit 1; }
+      - name: whether ci has passed on main for this commit
+        id: checked
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" --jq .total_count)
+          if [ "$passed" -gt 0 ]; then echo "checked=true" >> "$GITHUB_OUTPUT"; fi
 
+  # Only for a tag whose commit has not passed them yet. A trial tries the signing alone.
   checks:
     needs: prepare
+    if: github.event_name == 'push' && needs.prepare.outputs.checked != 'true'
     uses: ./.github/workflows/ci.yml
 
   mac:
     needs: [prepare, checks]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.checks.result) }}
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
@@ -69,6 +84,8 @@ jobs:
           cache: false
       - run: scripts/release/install-gomobile.sh
       - run: scripts/build-core-xcframework.sh
+        env:
+          OMASIV_CORE_TARGETS: macos
       - name: build, sign, notarize
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -88,7 +105,8 @@ jobs:
           if-no-files-found: error
 
   draft:
-    if: github.event_name == 'push'
+    # checks may be skipped, which would skip this too.
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.mac.result == 'success' }}
     needs: [prepare, mac]
     runs-on: ubuntu-latest
     permissions:

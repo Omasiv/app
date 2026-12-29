@@ -141,7 +141,15 @@ mkdir "$work/image"
 ditto "$app" "$work/image/Omasiv.app"
 ln -s /Applications "$work/image/Applications"
 dmg="$out/omasiv-$version-macos.dmg"
-hdiutil create -quiet -volname Omasiv -srcfolder "$work/image" -format UDZO -ov "$dmg"
+# On GitHub's machines this can fail with "Resource busy", and work a moment later.
+for try in 1 2 3 4 5; do
+	if hdiutil create -volname Omasiv -srcfolder "$work/image" -format UDZO -ov "$dmg"; then break; fi
+	if [ "$try" = 5 ]; then
+		echo "macos.sh: the disk image could not be made" >&2
+		exit 1
+	fi
+	sleep 15
+done
 codesign --timestamp --sign "Developer ID Application" "$dmg"
 notarize "$dmg"
 xcrun stapler staple "$dmg"

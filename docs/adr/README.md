@@ -273,3 +273,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0266](0266-the-keyboard-bar-has-seven-buttons.md) | The bar above the keyboard is a glass pill of seven buttons, with menus for the rest | accepted | 2026-12-29 |
 | [0267](0267-live-preview-in-a-window-of-its-own.md) | Live preview runs the site's own generator and shows it in a window of its own | accepted | 2026-12-29 |
 | [0268](0268-main-is-the-new-app-with-checks-and-releases.md) | main is the new app, with checks, releases and the site's deploy on GitHub | accepted | 2026-12-29 |
+| [0269](0269-one-tag-releases-all-three-apps.md) | One version tag releases all three apps: the stores' from Xcode Cloud, the direct download from GitHub | accepted | 2026-12-29 |
