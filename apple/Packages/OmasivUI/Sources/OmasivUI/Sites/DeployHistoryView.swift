@@ -429,7 +429,7 @@ private struct DeployLogPane: View {
 }
 
 /// The log's numbered lines, errors and warnings coloured, with a jump to the first error.
-private struct LogLines: View {
+struct LogLines: View {
     let log: DeployLog
     let wrap: Bool
 

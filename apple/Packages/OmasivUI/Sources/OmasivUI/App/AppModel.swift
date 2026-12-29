@@ -111,6 +111,11 @@ public final class AppModel {
     /// Asks the deploy hosts for what is not known or is some minutes old (ADR 0238).
     func readDeploys(of sites: [Site]) async { await healthReader.readDeploys(of: sites) }
 
+    #if os(macOS)
+        /// The live preview (ADR 0267); nil where the app can't run one.
+        let sitePreview: SitePreview?
+    #endif
+
     /// Counts the sites list's refreshes, so an open Health or Deploys page reads again with it (ADR 0176).
     public private(set) var healthRefreshes = 0
 
@@ -285,6 +290,13 @@ public final class AppModel {
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("device-settings.json"))
         #if os(macOS)
+            // The App Store build can't start a program itself (ADR 0267).
+            self.sitePreview =
+                AppDistribution.isSandboxed
+                ? nil
+                : SitePreview(runner: LocalPreviewRunner(), folder: { client.previewFolder(for: $0) }) {
+                    try await client.preparePreview($0, collection: $1, path: $2)
+                }
             self.capture = CaptureDesk(
                 hotKeys: SystemHotKeys.shared,
                 folder: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true))
@@ -863,6 +875,9 @@ public final class AppModel {
             problem = Self.describe(error)
             return
         }
+        #if os(macOS)
+            do { try await sitePreview?.remove(site) } catch { problem = Self.describe(error) }
+        #endif
         siteIcons.remove(for: site.id)
         linkChecks.removeValue(forKey: site.id)?.forget()
         var removed = current

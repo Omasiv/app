@@ -73,6 +73,9 @@ struct SitePostView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPushed
+    #if os(macOS)
+        @Environment(\.openWindow) private var openWindow
+    #endif
 
     private var site: Site? { model.sites.first { $0.id.uuidString == siteID } }
     /// The Mac and the iPad: the post's sidebar and the full bar.
@@ -123,7 +126,10 @@ struct SitePostView: View {
                     SplitChrome(
                         isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures, choices: choices
                     ) { status(draft) })
-                .onChange(of: draft.savedAt) { Task { await panel?.refresh(client: model.client) } }
+                .onChange(of: draft.savedAt) {
+                    Task { await panel?.refresh(client: model.client) }
+                    showInPreview()
+                }
                 .onDisappear { Task { await draft.flush() } }
                 // Leaving the app saves what is waiting, so nothing typed is lost if it is closed.
                 .onChange(of: scenePhase) { _, phase in
@@ -369,6 +375,7 @@ struct SitePostView: View {
 
     /// The post's panel, with the post as it is now: the sidebar on the Mac and the iPad, a sheet on the phone (ADR 0205).
     private func connectPanel(_ site: Site) {
+        showInPreview()
         // A data file has no text to outline, and its fields are the page.
         guard !isData else { return }
         let panel = self.panel ?? PostPanel(site: site, editor: editor)
@@ -453,6 +460,29 @@ struct SitePostView: View {
         // A single file is opened from the site's sidebar, which stays, so the next one is a click away.
         if isSplit, file == nil { postSidebar.show(panel) }
         Task { await panel.refresh(client: model.client) }
+    }
+
+    /// The preview's window follows the open post, and each save of it (ADR 0267).
+    private func showInPreview() {
+        #if os(macOS)
+            guard let site, let entry else { return }
+            model.sitePreview?.show(
+                SitePreview.Post(
+                    site: site, collection: file == nil ? entry.ref.collection : "", path: draft?.path ?? entry.ref.path))
+        #endif
+    }
+
+    /// Opens the live preview's window; nil where the app has none.
+    private var openPreview: (@MainActor () -> Void)? {
+        #if os(macOS)
+            guard model.sitePreview != nil, entry != nil else { return nil }
+            return {
+                showInPreview()
+                openWindow(id: SitePreviewWindow.id)
+            }
+        #else
+            return nil
+        #endif
     }
 
     private func opened(_ draft: PostDraft, of site: Site) {
@@ -752,13 +782,13 @@ struct SitePostView: View {
 
     /// Whether the ⋯ menu has anything in it: for a data file only what a draft gives it.
     private var hasMore: Bool {
-        !isData || PostActions.canDiscard(hasDraft: hasDraft, pending: pending) || !isSplit && pending == "delete"
+        !isData || openPreview != nil || PostActions.canDiscard(hasDraft: hasDraft, pending: pending) || !isSplit && pending == "delete"
     }
 
     /// A new post on the Mac and the iPad has nothing for its menu until it is saved. History is dimmed in it then, so the bar
     /// keeps still.
     private var isMoreEmpty: Bool {
-        isSplit && !hasHistory && !canDelete && web == nil
+        isSplit && !hasHistory && !canDelete && web == nil && openPreview == nil
             && !PostActions.canDiscard(hasDraft: hasDraft, pending: pending)
     }
 
@@ -781,6 +811,7 @@ struct SitePostView: View {
             actions[.delete] = { asking = .delete }
         }
         if let web { actions[.openOnWeb] = { openURL(web) } }
+        if let openPreview { actions[.sitePreview] = openPreview }
         return actions
     }
 
@@ -814,6 +845,9 @@ struct SitePostView: View {
             }
             if canDelete {
                 Button("Delete…", systemImage: "trash", role: .destructive) { asking = .delete }
+            }
+            if let openPreview {
+                Button("Site Preview", systemImage: "macwindow", action: openPreview)
             }
             if let web {
                 Button("Open on the Web", systemImage: "safari") { openURL(web) }

@@ -14,6 +14,8 @@ enum AppCommand: Hashable, Sendable {
     /// A page of the open site.
     case page(SitesHome.Destination)
     case publish, history, rename, duplicate, copyToSite, discard, delete, openOnWeb
+    /// The live preview's window, on the Mac (ADR 0267).
+    case sitePreview
     /// Puts the cursor back in the text. In no menu: the palette does it when it closes.
     case returnToText
 
@@ -46,6 +48,7 @@ enum AppCommand: Hashable, Sendable {
         case .discard: "Discard Draft"
         case .delete: "Delete…"
         case .openOnWeb: "Open on the Web"
+        case .sitePreview: "Site Preview"
         }
     }
 
@@ -77,6 +80,7 @@ enum AppCommand: Hashable, Sendable {
         case .discard: "arrow.uturn.backward"
         case .delete: "trash"
         case .openOnWeb: "safari"
+        case .sitePreview: "macwindow"
         }
     }
 
@@ -116,9 +120,15 @@ enum AppCommand: Hashable, Sendable {
     static let blocks: [AppCommand?] = MarkdownCommand.blockKinds.map(AppCommand.format)
     static let view: [AppCommand?] = [.focusMode, .refresh]
     static let go: [AppCommand?] = [.palette, nil, .sites, .activity, .library, .reader]
-    static let post: [AppCommand?] = [
-        .publish, nil, .history, .rename, .duplicate, .copyToSite, nil, .discard, .delete, nil, .openOnWeb,
-    ]
+    static let post: [AppCommand?] =
+        [.publish, nil, .history, .rename, .duplicate, .copyToSite, nil, .discard, .delete, nil] + shown
+    private static var shown: [AppCommand?] {
+        #if os(macOS)
+            [.sitePreview, .openOnWeb]
+        #else
+            [.openOnWeb]
+        #endif
+    }
     /// Every item, as the palette lists them. The open site's pages are in `MenuBoard.pages`.
     static let all: [AppCommand] =
         (post + view + file + [.searchSites, .settings] + go + text + blocks).compactMap { $0 }

@@ -16,7 +16,7 @@ import (
 
 // PreviewPrepare makes folder hold the published site with the open post's draft over it, and says how to serve it (ADR
 // 0267). The shell calls it to start a preview, and again after each save or when another post is opened: only what changed
-// is written. collection and path are the open post, "" for none. folder is an absolute path of the preview's own. Nothing
+// is written. collection and path are the open post, "" for none; a single file has no collection. folder is an absolute path of the preview's own. Nothing
 // is written for a site whose generator has no preview. Value is a wire.PreviewPlan.
 func PreviewPrepare(dir, branch, prefix, username, token, folder, collection, path string) *Reply {
 	if !filepath.IsAbs(folder) {
@@ -37,7 +37,7 @@ func PreviewPrepare(dir, branch, prefix, username, token, folder, collection, pa
 	out.Supported = true
 
 	var draft *site.View
-	if path != "" {
+	if collection != "" && path != "" {
 		c, err := content.CollectionNamed(st.sch.Collections, collection)
 		if err != nil {
 			return failureReply(err)
@@ -47,6 +47,8 @@ func PreviewPrepare(dir, branch, prefix, username, token, folder, collection, pa
 		if err != nil && !errors.Is(err, repo.ErrInvalid) {
 			return failureReply(err)
 		}
+	}
+	if path != "" {
 		if i := slices.IndexFunc(st.snap.Drafts, func(d site.View) bool { return slices.Contains(d.Touched, path) }); i >= 0 {
 			draft = &st.snap.Drafts[i]
 		}

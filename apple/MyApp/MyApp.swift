@@ -8,13 +8,19 @@ import SwiftUI
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
 
-    // One window on the Mac: a second one would have its own copy of the sites and the settings (ADR 0236).
+    // One main window on the Mac: a second one would have its own copy of the sites and the settings (ADR 0236).
     #if os(macOS)
     var body: some Scene {
         Window("Omasiv", id: "main") {
             ContentView()
         }
         .commands { AppCommands() }
+        // The live preview (ADR 0267). A post opens it, so it is not in the Window menu.
+        Window("Site Preview", id: SitePreviewWindow.id) {
+            if let model = try? RunningApp.model() { SitePreviewWindow(model: model) }
+        }
+        .defaultSize(width: 1000, height: 760)
+        .commandsRemoved()
     }
     #else
     var body: some Scene {

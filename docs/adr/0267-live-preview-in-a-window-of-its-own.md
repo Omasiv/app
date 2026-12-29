@@ -40,8 +40,10 @@ is Apple's own: the system runs the script outside the sandbox, and the app can'
 4. **It has a window of its own on the Mac, and only one.** It follows the post that is open in the main window. Its bar has Reload, the width
    (Phone, Tablet, Full) and Open in Browser. It also shows a missing program, the start, and the end of the log after a failure. It shares the
    main window's `AppModel`, so the reason for one window in 0236 still holds for everything else.
-5. **It opens from the post:** Site Preview in the ⋯ menu and in the Post menu. The bar's Preview stays as it is.
-6. **The first preview of a site asks**, since it runs the code in that site's repository on the Mac. The answer is kept on the device.
+5. **It opens from the post:** Site Preview in the ⋯ menu and in the Post menu. The bar's Preview stays as it is. A single file of the site
+   (ADR 0248) can be previewed too; it has no page address, so the front page is shown.
+6. **The first preview of a site asks**, since it runs the code in that site's repository on the Mac. The answer is kept on the device: it is
+   that the site's preview folder exists.
 7. **The server ends** when the window closes, the app quits, the site is removed, or a post of another site is opened. It listens on 127.0.0.1
    only. Eleventy can't be told to, and the window says so.
 8. **What the folder lacks is said**: submodules and symbolic links. No file is too large for it, as in Pressroom: a clone has every file
@@ -61,7 +63,9 @@ is Apple's own: the system runs the script outside the sandbox, and the app can'
 - The app runs code from a repository. In the direct download, and through the script, that code can do what the user can.
 - The folder can be large, with its packages. It goes when the site is removed from the device.
 - The first preview of a site needs its packages installed in that folder, from the terminal.
-- After a crash a server can be left running. The next preview ends the one it knows of.
+- After a crash a server can be left running. A note beside the folder has its process and when it started, and the next preview of that
+  site ends it.
+- Until the App Store's part is built, that build has no Site Preview command.
 - Revisit trigger: App Review refuses the script, or the system stops `NSUserUnixTask`.
 
 ## Alternatives considered

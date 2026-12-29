@@ -59,6 +59,16 @@ func TestPreviewFollowsTheOpenPostsDraft(t *testing.T) {
 	}
 }
 
+// A single file of the site has no collection (ADR 0248), so no address is known for it.
+func TestPreviewOfASingleFileOpensTheFrontPage(t *testing.T) {
+	files := previewSite("hugo.toml")
+	files["data/nav.yml"] = &fstest.MapFile{Data: []byte("a: 1\n")}
+	dir := cloneFor(t, readSite(t, testgit.New(t), files))
+	if p := previewPlan(t, dir, filepath.Join(t.TempDir(), "p"), "", "data/nav.yml"); !p.Supported || p.Page != "" {
+		t.Errorf("plan = %+v", p)
+	}
+}
+
 func TestPreviewSaysWhatItCannotDo(t *testing.T) {
 	srv := testgit.New(t)
 	dir := cloneFor(t, readSite(t, srv, previewSite(".eleventy.js")))

@@ -1,0 +1,227 @@
+#if os(macOS)
+    import OmasivKit
+    import SwiftUI
+
+    /// The live preview's window (ADR 0267), beside the main one.
+    public struct SitePreviewWindow: View {
+        public static let id = "site-preview"
+
+        let model: AppModel
+        @State private var width = PreviewWidth.full
+        /// Refresh in the View menu reads the page again while this window is in front (ADR 0236).
+        @State private var menus = MenuBoard()
+        @Environment(\.openURL) private var openURL
+        @Environment(\.dismissWindow) private var dismissWindow
+
+        public init(model: AppModel) { self.model = model }
+
+        public var body: some View {
+            Group {
+                if let preview = model.sitePreview { window(preview) }
+            }
+            .frame(minWidth: 420, minHeight: 360)
+            .background(Palette.page.ignoresSafeArea())
+            .tint(Palette.accent)
+            .environment(menus)
+            .focusedSceneValue(menus)
+            .minding(sheets: menus)
+        }
+
+        private func window(_ preview: SitePreview) -> some View {
+            content(preview)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .navigationTitle("Site Preview")
+                .navigationSubtitle(preview.post?.site.name ?? "")
+                .toolbar { bar(preview) }
+                .offers(.page, preview.address == nil ? [:] : [.refresh: { preview.reload() }])
+                .onAppear {
+                    // The system can bring the window back at a start, before any post is open.
+                    if preview.post == nil { dismissWindow(id: Self.id) } else { preview.open() }
+                }
+                .onDisappear { preview.close() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    preview.quit()
+                }
+                // A sync may have brought another version of the site.
+                .onChange(of: preview.post.flatMap { model.siteSyncs[$0.site.id]?.syncedAt }) { preview.update() }
+        }
+
+        /// Reload in its own capsule, then the width and the browser (ADR 0265). They are dimmed until there is a page, so the
+        /// bar keeps still.
+        private func bar(_ preview: SitePreview) -> some ToolbarContent {
+            PageBar(showsStatus: true, hasMore: false) {
+                Button("Reload", systemImage: "arrow.clockwise") { preview.reload() }
+                    .help("Read the page again (⌘R)")
+                    .disabled(preview.address == nil)
+            } tools: {
+                ToolbarItem(placement: .primaryAction) {
+                    PillSegments(
+                        title: "Page width", options: PreviewWidth.allCases, label: \.rawValue, selection: $width,
+                        symbol: \.symbol
+                    )
+                    .disabled(preview.address == nil)
+                }
+                .withoutSharedGlass()
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Open in Browser", systemImage: "safari") {
+                        if let address = preview.address { openURL(address) }
+                    }
+                    .help("Open the page in the browser")
+                    .disabled(preview.address == nil)
+                }
+            } more: {
+                EmptyView()
+            }
+        }
+
+        @ViewBuilder
+        private func content(_ preview: SitePreview) -> some View {
+            switch preview.state {
+            case .idle:
+                ContentUnavailableView(
+                    "No post is open", systemImage: "macwindow",
+                    description: Text("Open a post of a site, and its page shows here."))
+            case .asks:
+                ContentUnavailableView {
+                    Label("Preview \(preview.post?.site.name ?? "this site")?", systemImage: "macwindow")
+                } description: {
+                    Text(
+                        "The preview builds the site on this Mac, with the site's own generator. That runs the code in its repository, which can do what you can on this Mac. Go on only if you trust it."
+                    )
+                } actions: {
+                    Button {
+                        preview.allow()
+                    } label: {
+                        FilledPillLabel(title: "Start Preview")
+                    }
+                    .prominentPillStyle()
+                }
+            case .preparing: ProgressView("Preparing the site…")
+            case .starting: ProgressView("Starting \((preview.plan?.generator ?? "").capitalized)…")
+            case .missing(let needs): PreviewNeeds(needs: needs) { preview.retry() }
+            case .unavailable:
+                ContentUnavailableView(
+                    "This site has no preview", systemImage: "macwindow",
+                    description: Text("The preview can run Astro, Eleventy, Hugo, Jekyll and Zola sites."))
+            case .failed(let why, let log): PreviewFailure(why: why, log: log) { preview.retry() }
+            case .ready:
+                if let address = preview.address { page(preview, address) }
+            }
+        }
+
+        private func page(_ preview: SitePreview, _ address: URL) -> some View {
+            PreviewWeb(address: address, reloads: preview.reloads) { preview.pageWasRead(found: $0) }
+                .frame(maxWidth: width.points ?? .infinity)
+                .frame(maxWidth: .infinity)
+                .background(Palette.sunk)
+                .safeAreaInset(edge: .bottom, spacing: 0) { foot(preview, address) }
+        }
+
+        /// The page's address and what the preview lacks, where the post has its own state.
+        private func foot(_ preview: SitePreview, _ address: URL) -> some View {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(address.path()).lineLimit(1).truncationMode(.middle)
+                ForEach(preview.notes, id: \.self) { Text($0) }
+            }
+            .font(.footnote)
+            .foregroundStyle(Palette.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+            .background(Palette.page)
+        }
+    }
+
+    /// The width the page is shown at.
+    enum PreviewWidth: String, CaseIterable, Identifiable {
+        case phone = "Phone"
+        case tablet = "Tablet"
+        case full = "Full width"
+        var id: Self { self }
+
+        var points: CGFloat? {
+            switch self {
+            case .phone: 390
+            case .tablet: 820
+            case .full: nil
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .phone: "iphone"
+            case .tablet: "ipad"
+            case .full: "macwindow"
+            }
+        }
+    }
+
+    /// What the generator needs first, each with the command that gets it. The app installs nothing.
+    private struct PreviewNeeds: View {
+        let needs: [PreviewNeed]
+        let onCheck: () -> Void
+
+        var body: some View {
+            Form {
+                Section {
+                    ForEach(needs, id: \.name) { need in
+                        RowWithActions {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(need.name).fontWeight(.semibold).foregroundStyle(Palette.text)
+                                Text(need.command).font(.callout.monospaced()).foregroundStyle(Palette.muted)
+                                    .textSelection(.enabled)
+                            }
+                        } actions: {
+                            if let page = URL(string: need.url) { Link("Help", destination: page) }
+                            Button("Copy") { copyToPasteboard(need.command) }
+                        }
+                    }
+                } header: {
+                    Text("Needed for the preview")
+                } footer: {
+                    Text("Omasiv installs nothing itself. Run these in Terminal, in this order, then check again.")
+                        .foregroundStyle(Palette.muted)
+                }
+                .listRowBackground(Palette.sunk)
+                Section { Button("Check Again", action: onCheck) }.listRowBackground(Palette.sunk)
+            }
+            .settingsForm()
+        }
+    }
+
+    /// Why there is no page, with the end of what the generator printed.
+    private struct PreviewFailure: View {
+        let why: String
+        let log: String
+        let onRetry: () -> Void
+
+        private var lines: [String] { log.split(whereSeparator: \.isNewline).map(String.init) }
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 12) {
+                StatusNote(text: why, isProblem: true)
+                WrappingButtons {
+                    Button("Try Again", action: onRetry)
+                    if !lines.isEmpty {
+                        Button("Copy Log") { copyToPasteboard(lines.map(DeployHistory.clean).joined(separator: "\n")) }
+                    }
+                }
+                .pillStyle()
+                if lines.isEmpty {
+                    Spacer()
+                } else {
+                    LogLines(log: DeployLog(available: true, lines: lines, total: Int64(lines.count)), wrap: true)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    extension ToolbarItem {
+        /// For a control with glass of its own.
+        @ToolbarContentBuilder @MainActor
+        fileprivate func withoutSharedGlass() -> some ToolbarContent {
+            if #available(macOS 26, *) { sharedBackgroundVisibility(.hidden) } else { self }
+        }
+    }
+#endif
