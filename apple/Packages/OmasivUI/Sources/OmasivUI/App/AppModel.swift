@@ -515,13 +515,20 @@ public final class AppModel {
         do {
             try await credentials.setSynchronizable(true)
             sharesSignIns = true
+            signInNote = nil
         } catch {
             Self.log.error("sign-in sync failed: \(String(describing: error), privacy: .public)")
             if saysWhenSignInsStay {
-                signInNote = "Sign-ins did not move to iCloud on this device. Sign in again here to keep them."
+                signInNote = "Your sign-ins are still only on this device."
             }
         }
         saysWhenSignInsStay = false
+    }
+
+    /// The note's Try Again (ADR 0270). The note stays while it can't be done.
+    func shareSignInsAgain() async {
+        saysWhenSignInsStay = true
+        await shareSignIns()
     }
 
     private static let log = Logger(subsystem: "app.omasiv", category: "sync")

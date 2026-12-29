@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 
 @testable import OmasivSync
@@ -242,6 +243,19 @@ struct SecretMigrationTests {
         // A second pass has nothing local left to move, and changes nothing.
         try secrets.synchronizeLocalItems()
         #expect(try secrets.load(account: "github.com") == Data("local".utf8))
+    }
+}
+
+@Suite("The Mac's newer keychain")
+struct DataProtectionKeychainTests {
+    /// The login keychain asks for a password when a build with another signature reads an item, and refuses to give all
+    /// items with their secrets (-50), so nothing is asked of it (ADR 0270).
+    @Test func everyQueryAsksTheDataProtectionKeychain() {
+        let secrets = SynchronizableSecrets(service: "app.omasiv.test")
+        let key = kSecUseDataProtectionKeychain as String
+        #expect(secrets.itemQuery(account: "a")[key] as? Bool == true)
+        #expect(secrets.localItemsQuery()[key] as? Bool == true)
+        #expect(secrets.localItemQuery(account: "a")[key] as? Bool == true)
     }
 }
 

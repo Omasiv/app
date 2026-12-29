@@ -12,6 +12,8 @@ public struct SecretStoreError: Error, Equatable, Sendable {
 
 /// Keeps secrets in the keychain as synchronizable items, so iCloud Keychain carries them to the user's other devices.
 /// Apple encrypts them end to end. Values are opaque bytes; the caller encodes them.
+///
+/// Every query is made from `serviceQuery`, so that the Mac uses the keychain iOS has and never its login keychain (ADR 0270).
 public struct SynchronizableSecrets: Sendable {
     public let service: String
 
@@ -65,16 +67,8 @@ public struct SynchronizableSecrets: Sendable {
     /// exists, that copy is kept and the local item is removed: the shared copy is the one the other devices use.
     /// - Parameter isDeviceOnly: says which items, by account, stay on this device (ADR 0128).
     public func synchronizeLocalItems(except isDeviceOnly: (String) -> Bool = { _ in false }) throws {
-        var query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrSynchronizable as String: false,
-            kSecReturnAttributes as String: true,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitAll,
-        ]
         var out: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &out)
+        let status = SecItemCopyMatching(localItemsQuery() as CFDictionary, &out)
         if status == errSecItemNotFound { return }
         guard status == errSecSuccess, let items = out as? [[String: Any]] else {
             throw SecretStoreError(status: status)
@@ -91,13 +85,7 @@ public struct SynchronizableSecrets: Sendable {
             guard added == errSecSuccess || added == errSecDuplicateItem else { throw SecretStoreError(status: added) }
             // The local copy only: the delete matches the unsynchronized item by service and account. The lookup query's
             // return and match-all options are refused by SecItemDelete (-50), so they are not used here.
-            let local: [String: Any] = [
-                kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: service,
-                kSecAttrAccount as String: account,
-                kSecAttrSynchronizable as String: false,
-            ]
-            let removed = SecItemDelete(local as CFDictionary)
+            let removed = SecItemDelete(localItemQuery(account: account) as CFDictionary)
             guard removed == errSecSuccess || removed == errSecItemNotFound else {
                 throw SecretStoreError(status: removed)
             }
@@ -105,12 +93,34 @@ public struct SynchronizableSecrets: Sendable {
     }
 
     /// Matches the item whether or not it is synchronized, so an item saved on another device is found.
-    private func itemQuery(account: String) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+    func itemQuery(account: String) -> [String: Any] {
+        serviceQuery([
             kSecAttrAccount as String: account,
             kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+        ])
+    }
+
+    /// This device's own copy of an item.
+    func localItemQuery(account: String) -> [String: Any] {
+        serviceQuery([kSecAttrAccount as String: account, kSecAttrSynchronizable as String: false])
+    }
+
+    /// Every item that is only on this device, with its secret.
+    func localItemsQuery() -> [String: Any] {
+        serviceQuery([
+            kSecAttrSynchronizable as String: false,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ])
+    }
+
+    private func serviceQuery(_ more: [String: Any]) -> [String: Any] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecUseDataProtectionKeychain as String: true,
         ]
+        return query.merging(more) { $1 }
     }
 }

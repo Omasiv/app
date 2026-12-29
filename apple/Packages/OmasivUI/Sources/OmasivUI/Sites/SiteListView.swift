@@ -201,29 +201,35 @@ public struct SiteListView: View {
 
     @ViewBuilder
     private var signInNote: some View {
-        if let note = model.signInNote { StatusNote(text: note, onDismiss: { model.dismissSignInNote() }) }
+        if let note = model.signInNote {
+            VStack(alignment: .leading, spacing: 8) {
+                StatusNote(text: note, onDismiss: { model.dismissSignInNote() })
+                Button("Try Again") { Task { await model.shareSignInsAgain() } }.pillStyle().controlSize(.small)
+            }
+        }
     }
 
-    /// The list as a page of its own.
+    /// The list as a page of its own. The note is in what scrolls: above it, the list would not reach the bar, and the bar
+    /// would lose the page's colour (ADR 0270).
     private func page(_ groups: [SiteGroups.Group]) -> some View {
-        VStack(spacing: 0) {
-            signInNote
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-            Group {
-                if isGrouped, search.isOn {
-                    Form { results }.settingsForm()
-                } else if isGrouped {
-                    ScrollView { groupedCards(groups) }
-                        .background(Palette.page.ignoresSafeArea())
-                } else {
-                    List {
-                        if search.isOn { results } else { content(groups) }
-                    }
-                    .listStyle(.inset)
-                    .scrollContentBackground(.hidden)
+        Group {
+            if isGrouped, search.isOn {
+                Form { results }.settingsForm()
+            } else if isGrouped {
+                ScrollView { groupedCards(groups) }
                     .background(Palette.page.ignoresSafeArea())
+            } else {
+                List {
+                    if search.isOn {
+                        results
+                    } else {
+                        signInNote.listRowBackground(Color.clear).listRowSeparator(.hidden)
+                        content(groups)
+                    }
                 }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
+                .background(Palette.page.ignoresSafeArea())
             }
         }
     }
@@ -232,6 +238,7 @@ public struct SiteListView: View {
     /// so the two screens' edges line up. A `Form` caps its own width, so the cards are drawn here (ADR 0116).
     private func groupedCards(_ groups: [SiteGroups.Group]) -> some View {
         VStack(alignment: .leading, spacing: 20) {
+            signInNote
             ColumnTitles()
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
