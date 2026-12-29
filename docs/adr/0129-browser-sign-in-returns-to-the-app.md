@@ -55,3 +55,7 @@ the client id, return address and scopes the core sends, and the built site cont
 Not verified: a real sign-in on any server, Apple's sheet on each device, and the file on omasiv.com, which is not published.
 Bluesky stays hidden (`Service.blueskyIsReady`) until it is. Read on this date: the atproto OAuth specification (session limits, custom
 schemes, and how the client file is served).
+
+2026-12-29: the file is live on omasiv.com, the same as in the repository. Bluesky's server accepted a sign-in request with the client id,
+the app's own return address and all the scopes, and opened its page. So Bluesky is now shown in every build. Still not verified: a whole
+sign-in in a release build, with the return to the app, on each device.

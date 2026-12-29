@@ -22,11 +22,10 @@ struct SettingsMenuTests {
             ])
     }
 
-    /// Bluesky's servers read the app's file from omasiv.com. Until it is there, only a debug build can sign in, which these
-    /// tests are (ADR 0129, 0156).
-    @Test func blueskyIsHiddenUntilItsFileIsLive() {
-        #expect(!Service.blueskyIsReady)
-        #expect(Service.shown.contains(.bluesky) == Service.hasDevelopmentSignIn)
+    /// Every build shows Bluesky, as its servers can read the app's file on omasiv.com (ADR 0129).
+    @Test func blueskyIsShownInEveryBuild() {
+        #expect(Service.blueskyIsReady)
+        #expect(Service.shown == Service.allCases)
     }
 
     @Test func theVersionNamesTheBuild() {

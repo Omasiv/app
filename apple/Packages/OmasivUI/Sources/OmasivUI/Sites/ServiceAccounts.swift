@@ -4,8 +4,8 @@ import OmasivSync
 
 extension Service {
     /// Whether Bluesky's servers can read the app's file on omasiv.com. Without it no sign-in works, so Bluesky is not
-    /// shown (ADR 0129). Set it once the file is live and checked.
-    static let blueskyIsReady = false
+    /// shown (ADR 0129). The file is live, and Bluesky's server accepted it on 2026-12-29.
+    static let blueskyIsReady = true
 
     /// The services the settings show.
     static var shown: [Service] { allCases.filter { $0 != .bluesky || blueskyIsReady || hasDevelopmentSignIn } }
