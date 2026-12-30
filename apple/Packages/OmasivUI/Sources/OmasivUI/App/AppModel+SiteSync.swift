@@ -125,6 +125,12 @@ extension AppModel {
         openPosts.append(OpenPost(siteID: site.id, draft: draft))
     }
 
+    /// Copies a site that came from another device to this one.
+    func download(_ site: Site) async throws {
+        try await client.clone(site)
+        siteContents[site.id, default: 0] += 1
+    }
+
     /// Fetches the site and sends its drafts. Files changed on two devices are left in `clashes`, and nothing is sent,
     /// unless choices has a version for each.
     func syncSite(_ site: Site, choices: [String: [String: VersionChoice]] = [:]) async {
@@ -144,6 +150,7 @@ extension AppModel {
             sync.incoming = false
             sync.justSynced = true
             sync.syncedAt = Date()
+            siteContents[site.id, default: 0] += 1
             record(.sync, .sync, site: site, ok: true, message: "Synced \(site.name)")
             await outbox.releaseLinks(site.id)
         } catch {

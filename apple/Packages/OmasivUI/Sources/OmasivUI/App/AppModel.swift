@@ -152,6 +152,9 @@ public final class AppModel {
     @ObservationIgnored var siteChecked: [UUID: Date] = [:]
     /// The posts open for editing, saved before their site syncs.
     @ObservationIgnored var openPosts: [OpenPost] = []
+    /// How often each site's contents changed under an open page: a download, a sync, or its collections' settings. The
+    /// sidebar reads the site again when its number changes.
+    var siteContents: [UUID: Int] = [:]
 
     public let credentials: CredentialStore
     public let signIn: SignInClient

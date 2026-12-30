@@ -278,6 +278,10 @@ public struct SitesHome: View {
                     Color.clear.task(id: proxy.size.width) { windowWidth = proxy.size.width }
                 }
             }
+            .onChange(of: model.siteContents) { old, new in
+                // The open site was read before this arrived, so its sections are read again.
+                if let id = selectedSite?.id, old[id] != new[id] { Task { await loadCollections() } }
+            }
             .fullPlayer(model.player)
             .commandPalette(model: model, onChoose: open)
         )
@@ -1138,9 +1142,13 @@ public struct SitesHome: View {
             return
         }
         do {
-            collections = try await model.client.collections(site)
-            model.updatePins(of: site.id, with: collections)
+            let found = try await model.client.collections(site)
+            // Another site was opened while this one was read.
+            guard collectionsSiteID == site.id else { return }
+            collections = found
+            model.updatePins(of: site.id, with: found)
         } catch {
+            guard collectionsSiteID == site.id else { return }
             collections = []
         }
         openWaiting(on: site.id)
