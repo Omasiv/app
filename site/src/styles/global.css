@@ -200,7 +200,7 @@
   line-height: 1.5;
   color: var(--muted);
   margin: 0;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .body {
   font-size: 16px;
@@ -1447,4 +1447,12 @@ body {
 }
 .site .astro-code {
   background: var(--code-bg) !important;
+}
+
+/* Firefox has no "pretty", and would leave one word on the last line. */
+@supports not (text-wrap: pretty) {
+  .body,
+  .lp p {
+    text-wrap: balance;
+  }
 }
