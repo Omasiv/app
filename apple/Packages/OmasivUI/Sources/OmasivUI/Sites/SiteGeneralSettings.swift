@@ -51,7 +51,9 @@ struct SiteGeneralSettings: View {
     @State private var unpushed: [String]?
     @State private var fetchingIcon = false
     /// The icons the live site offers, when there is a choice to make.
-    @State private var iconChoices: [IconChoice]?
+    @State private var iconChoices: IconChoices?
+    /// How the last fetch went. It is in the icon's own row: on a phone the page's messages are off the screen from there.
+    @State private var iconNote: String?
 
     private var accounts: SiteAccountChoice { SiteAccountChoice(site: site, accounts: model.accounts) }
     private var siteAccount: SyncedAccount? { model.accounts.first { $0.id == site.accountID } }
@@ -77,7 +79,7 @@ struct SiteGeneralSettings: View {
                 Text("Site")
             } footer: {
                 Text(
-                    "The name is what the app calls the site. The live address is where the deployed site is served. The icon is kept on this device."
+                    "The name is what the app calls the site. The live address is where the deployed site is served."
                 )
             }
             .listRowBackground(Palette.sunk)
@@ -139,6 +141,7 @@ struct SiteGeneralSettings: View {
             liveURL = site.liveURL ?? ""
             account = site.accountID
             problem = nil
+            iconNote = nil
         }
         // The same words as removing from the sites list: unpublished commits and drafts go with the folder.
         .alert("Delete \(site.name)?", isPresented: $removing) {
@@ -152,8 +155,7 @@ struct SiteGeneralSettings: View {
         } message: {
             Text(removalMessage)
         }
-        .sheet(item: Binding(get: { iconChoices.map(IconChoices.init) }, set: { if $0 == nil { iconChoices = nil } })) {
-            choices in
+        .sheet(item: $iconChoices) { choices in
             IconChoiceSheet(choices: choices.items) { choice in
                 keep(choice)
                 iconChoices = nil
@@ -168,11 +170,21 @@ struct SiteGeneralSettings: View {
         RowWithActions {
             HStack(spacing: 10) {
                 SiteBadge(name: site.name, size: 28, siteID: site.id)
-                Text("Icon")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Icon")
+                    // The ideal width keeps a longer message from moving the buttons under the row.
+                    Text(iconNote ?? "Kept on this device")
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.muted)
+                        .frame(minWidth: 0, idealWidth: 120, maxWidth: .infinity, alignment: .leading)
+                }
             }
         } actions: {
             if model.siteIcons.image(for: site.id) != nil {
-                Button("Remove") { model.siteIcons.remove(for: site.id) }
+                Button("Remove") {
+                    model.siteIcons.remove(for: site.id)
+                    iconNote = nil
+                }
             }
             Button(fetchingIcon ? "Fetching…" : model.siteIcons.image(for: site.id) == nil ? "Fetch Icon" : "Refresh") {
                 Task { await fetchIcon() }
@@ -214,27 +226,25 @@ struct SiteGeneralSettings: View {
     private func fetchIcon() async {
         guard let live = site.liveURL, !live.isEmpty else { return }
         fetchingIcon = true
-        problem = nil
+        iconNote = nil
         defer { fetchingIcon = false }
         do {
-            let found = try await model.client.siteIcons(liveURL: live).compactMap(IconChoice.init)
-            if found.isEmpty {
-                problem = "The live site offers no icon the app can show."
-            } else if found.count == 1, !found[0].icon.tooLarge {
-                keep(found[0])
-            } else {
-                iconChoices = found
+            switch IconFetch(try await model.client.siteIcons(liveURL: live)) {
+            case .none: iconNote = "The live site offers no icon the app can show"
+            case .keep(let choice): keep(choice)
+            case .choose(let choices): iconChoices = choices
             }
         } catch {
-            problem = AppModel.describe(error)
+            iconNote = AppModel.describe(error)
         }
     }
 
     private func keep(_ choice: IconChoice) {
         do {
             try model.siteIcons.keep(choice.data, for: site.id)
+            iconNote = "Updated from the live site"
         } catch {
-            problem = AppModel.describe(error)
+            iconNote = AppModel.describe(error)
         }
     }
 
@@ -298,9 +308,27 @@ struct IconChoice: Identifiable {
     }
 }
 
-private struct IconChoices: Identifiable {
+struct IconChoices: Identifiable {
+    let id = UUID()
     let items: [IconChoice]
-    var id: String { items.map(\.id).joined() }
+}
+
+/// What to do with the icons a live site offers: one that is small enough is kept at once, else the person chooses (ADR 0193).
+enum IconFetch {
+    case none
+    case keep(IconChoice)
+    case choose(IconChoices)
+
+    init(_ offered: [SiteIcon]) {
+        let found = offered.compactMap(IconChoice.init)
+        if found.isEmpty {
+            self = .none
+        } else if found.count == 1, !found[0].icon.tooLarge {
+            self = .keep(found[0])
+        } else {
+            self = .choose(IconChoices(items: found))
+        }
+    }
 }
 
 /// The icons to choose from, each with where it is and its size; one over 64 KB is marked.
