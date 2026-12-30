@@ -373,6 +373,20 @@ public final class AppModel {
         try changeAppearance { $0.palette = palette.rawValue }
     }
 
+    /// Changes where the accent comes from (ADR 0274). The colour the user picked is kept.
+    public func setAccent(_ accent: AccentChoice) throws {
+        try changeAppearance { $0.accent = accent.rawValue }
+    }
+
+    /// Takes a colour the user picked, as "#rrggbb".
+    public func setAccentColour(_ hex: String) throws {
+        guard appearance.accent != .custom || appearance.accentColour != hex else { return }
+        try changeAppearance {
+            $0.accent = AccentChoice.custom.rawValue
+            $0.accentColour = hex
+        }
+    }
+
     /// Changes how text is set on this device (ADR 0134), in the same way.
     public func setReading(_ reading: ReadingStyle) throws {
         try changeAppearance { $0.setReading(reading, from: appearance.reading) }

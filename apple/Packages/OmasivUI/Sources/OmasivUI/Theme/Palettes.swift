@@ -1,8 +1,7 @@
-/// The palettes the user can choose, with Pressroom's names and values (`ui/theme/src/tokens.ts`, ADR 0127).
+/// The palettes the user can choose (ADR 0274). The light values are Pressroom's (`ui/theme/src/tokens.ts`, ADR 0127), and
+/// the dark page is black (ADR 0273).
 public enum PaletteName: String, CaseIterable, Identifiable, Sendable {
     case standard = "default"
-    case paper
-    case slate
     case contrast
 
     public var id: String { rawValue }
@@ -10,24 +9,61 @@ public enum PaletteName: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .standard: "Default"
-        case .paper: "Paper"
-        case .slate: "Slate"
-        case .contrast: "Contrast"
+        case .contrast: "High Contrast"
         }
     }
 
     var swatches: SwatchSet {
         switch self {
         case .standard: .standard
-        case .paper: .paper
-        case .slate: .slate
         case .contrast: .contrast
         }
+    }
+
+    /// The palette with another accent, made darker in light and lighter in dark until it can be read (ADR 0274). Nil keeps
+    /// the palette's own.
+    func swatches(accent: ThemeSwatch?) -> SwatchSet {
+        guard let accent else { return swatches }
+        let own = swatches
+        let least = self == .contrast ? 7 : 4.5
+        return SwatchSet(
+            panel: own.panel, sunk: own.sunk, line: own.line, text: own.text, muted: own.muted,
+            accent: ThemeSwatch(
+                light: ThemeSwatch.readable(accent.light, on: [own.panel.light, own.sunk.light], least, toward: 0x000000),
+                dark: ThemeSwatch.readable(accent.dark, on: [own.panel.dark, own.sunk.dark], least, toward: 0xffffff)),
+            accentInk: ThemeSwatch(light: 0xffffff, dark: 0x000000))
+    }
+}
+
+/// Where the accent comes from (ADR 0274).
+public enum AccentChoice: String, CaseIterable, Identifiable, Sendable {
+    /// The palette's own.
+    case standard = "default"
+    /// The one in the Mac's System Settings. An iPhone and an iPad have none.
+    case system
+    case custom
+
+    public var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .standard: "Default"
+        case .system: "System"
+        case .custom: "Custom"
+        }
+    }
+
+    static var offered: [AccentChoice] {
+        #if os(macOS)
+            allCases
+        #else
+            [.standard, .custom]
+        #endif
     }
 }
 
 /// One palette's colours.
-struct SwatchSet: Equatable, Sendable {
+struct SwatchSet: Hashable, Sendable {
     /// The page: one surface, as Pressroom's flat design language (ADR 0084) has it.
     let panel: ThemeSwatch
     /// A recessed surface for cards on the page.
@@ -43,21 +79,12 @@ struct SwatchSet: Equatable, Sendable {
     /// Behind a white icon on a swipe action, so it is the deep accent in both schemes.
     var accentFill: ThemeSwatch { ThemeSwatch(light: accent.light, dark: accent.light) }
 
+    /// Dark is true black with neutral greys, and lilac only for highlights (ADR 0273).
     static let standard = SwatchSet(
-        panel: ThemeSwatch(light: 0xfaf7f0, dark: 0x1e1b26), sunk: ThemeSwatch(light: 0xefe9dd, dark: 0x272431),
-        line: ThemeSwatch(light: 0xddd5c5, dark: 0x383445), text: ThemeSwatch(light: 0x1e1b26, dark: 0xefeae0),
-        muted: ThemeSwatch(light: 0x58546a, dark: 0xb5b0c0), accent: ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff),
-        accentInk: ThemeSwatch(light: 0xffffff, dark: 0x17142b))
-    static let paper = SwatchSet(
-        panel: ThemeSwatch(light: 0xf5eedf, dark: 0x211d15), sunk: ThemeSwatch(light: 0xece4d1, dark: 0x2b261c),
-        line: ThemeSwatch(light: 0xcfc2a2, dark: 0x433b2c), text: ThemeSwatch(light: 0x2b2317, dark: 0xeee5d2),
-        muted: ThemeSwatch(light: 0x5b4d38, dark: 0xbdb29b), accent: ThemeSwatch(light: 0x8a4b1f, dark: 0xe6aa72),
-        accentInk: ThemeSwatch(light: 0xffffff, dark: 0x1f1408))
-    static let slate = SwatchSet(
-        panel: ThemeSwatch(light: 0xf3f6fa, dark: 0x141a23), sunk: ThemeSwatch(light: 0xe5ebf3, dark: 0x1c2430),
-        line: ThemeSwatch(light: 0xc6d1df, dark: 0x2f3b4d), text: ThemeSwatch(light: 0x16202e, dark: 0xe3eaf3),
-        muted: ThemeSwatch(light: 0x475567, dark: 0xa7b4c5), accent: ThemeSwatch(light: 0x2a5bd7, dark: 0x93b8ff),
-        accentInk: ThemeSwatch(light: 0xffffff, dark: 0x0c1730))
+        panel: ThemeSwatch(light: 0xfaf7f0, dark: 0x000000), sunk: ThemeSwatch(light: 0xefe9dd, dark: 0x141416),
+        line: ThemeSwatch(light: 0xddd5c5, dark: 0x2c2c31), text: ThemeSwatch(light: 0x1e1b26, dark: 0xf2f2f4),
+        muted: ThemeSwatch(light: 0x58546a, dark: 0xa8a8b0), accent: ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff),
+        accentInk: ThemeSwatch(light: 0xffffff, dark: 0x0f0d1c))
     static let contrast = SwatchSet(
         panel: ThemeSwatch(light: 0xffffff, dark: 0x000000), sunk: ThemeSwatch(light: 0xf0f0f0, dark: 0x121212),
         line: ThemeSwatch(light: 0x000000, dark: 0xffffff), text: ThemeSwatch(light: 0x000000, dark: 0xffffff),

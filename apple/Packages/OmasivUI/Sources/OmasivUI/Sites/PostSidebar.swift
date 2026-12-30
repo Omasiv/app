@@ -391,7 +391,7 @@ struct LinkRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: titleSize, weight: .semibold))
-                    .foregroundStyle(isPost ? Color.accentColor : Palette.text)
+                    .foregroundStyle(isPost ? Palette.accent : Palette.text)
                     .lineLimit(2)
                 if !detail.isEmpty {
                     Text(detail)

@@ -277,3 +277,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0270](0270-sign-ins-use-the-macs-newer-keychain.md) | Sign-ins on the Mac use the data protection keychain, never the login keychain | accepted | 2026-12-29 |
 | [0271](0271-bluesky-answers-for-a-handle-when-dns-does-not.md) | Bluesky is asked for a handle's account when DNS and the handle's site have no answer | accepted | 2026-12-30 |
 | [0272](0272-what-is-new-feedback-and-a-note-of-an-update.md) | The app shows what is new, helps the user write feedback, and tells the direct download of an update | accepted | 2026-12-30 |
+| [0273](0273-dark-is-true-black-with-lilac-highlights.md) | Dark is true black, with neutral greys and lilac highlights | accepted | 2026-12-30 |
+| [0274](0274-two-palettes-and-an-accent-of-the-users-own.md) | Two palettes, and an accent of the user's own or the system's | accepted | 2026-12-30 |

@@ -40,27 +40,41 @@ struct PaletteTests {
         }
     }
 
-    /// Pressroom's values, from ui/theme/src/tokens.ts: panel, sunk, line, text, muted, accent, accentInk.
+    /// Whatever the user picks can be read: 4.5:1 on the page and on cards, and 7:1 with high contrast (ADR 0274).
+    @Test(arguments: [0x000000, 0xffffff, 0xffff00, 0x808080, 0xff0000, 0x00ff00, 0x0000ff, 0x5b54c8, 0xff2d55] as [UInt32])
+    func aPickedAccentIsReadableInBothPalettes(_ hex: UInt32) {
+        for (name, least) in [(PaletteName.standard, 4.5), (.contrast, 7)] {
+            let colors = name.swatches(accent: ThemeSwatch(light: hex, dark: hex))
+            for surface in [colors.panel, colors.sunk] {
+                #expect(contrast(colors.accent.light, surface.light) >= least)
+                #expect(contrast(colors.accent.dark, surface.dark) >= least)
+            }
+            #expect(contrast(colors.accentInk.light, colors.accent.light) >= 4.5)
+            #expect(contrast(colors.accentInk.dark, colors.accent.dark) >= 4.5)
+            #expect(contrast(0xffffff, colors.accentFill.dark) >= 4.5)
+            #expect(colors.panel == name.swatches.panel && colors.text == name.swatches.text)
+        }
+    }
+
+    @Test func aPickedAccentThatCanBeReadStaysAsItIs() {
+        let mine = ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff)
+        #expect(PaletteName.standard.swatches(accent: mine).accent == mine)
+        #expect(PaletteName.standard.swatches(accent: nil) == .standard)
+    }
+
+    /// Pressroom's values, from ui/theme/src/tokens.ts, but the dark pages and greys (ADR 0273): panel, sunk, line, text, muted, accent, accentInk.
     @Test(
         arguments: [
             (
                 PaletteName.standard, [0xfaf7f0, 0xefe9dd, 0xddd5c5, 0x1e1b26, 0x58546a, 0x5b54c8, 0xffffff],
-                [0x1e1b26, 0x272431, 0x383445, 0xefeae0, 0xb5b0c0, 0xa39cff, 0x17142b]
-            ),
-            (
-                .paper, [0xf5eedf, 0xece4d1, 0xcfc2a2, 0x2b2317, 0x5b4d38, 0x8a4b1f, 0xffffff],
-                [0x211d15, 0x2b261c, 0x433b2c, 0xeee5d2, 0xbdb29b, 0xe6aa72, 0x1f1408]
-            ),
-            (
-                .slate, [0xf3f6fa, 0xe5ebf3, 0xc6d1df, 0x16202e, 0x475567, 0x2a5bd7, 0xffffff],
-                [0x141a23, 0x1c2430, 0x2f3b4d, 0xe3eaf3, 0xa7b4c5, 0x93b8ff, 0x0c1730]
+                [0x000000, 0x141416, 0x2c2c31, 0xf2f2f4, 0xa8a8b0, 0xa39cff, 0x0f0d1c]
             ),
             (
                 .contrast, [0xffffff, 0xf0f0f0, 0x000000, 0x000000, 0x1a1a1a, 0x0000b8, 0xffffff],
                 [0x000000, 0x121212, 0xffffff, 0xffffff, 0xf0f0f0, 0xffff4d, 0x000000]
             ),
         ] as [(PaletteName, [UInt32], [UInt32])])
-    func thePalettesArePressrooms(_ name: PaletteName, light: [UInt32], dark: [UInt32]) {
+    func thePalettesHaveTheirValues(_ name: PaletteName, light: [UInt32], dark: [UInt32]) {
         let c = name.swatches
         let all = [c.panel, c.sunk, c.line, c.text, c.muted, c.accent, c.accentInk]
         #expect(all.map(\.light) == light)

@@ -512,14 +512,14 @@ public struct SitesHome: View {
                             }
                             Section {
                                 Label("Overview", systemImage: "square.grid.2x2")
-                                    .tag(Destination.site(site.id, .overview))
+                                    .sidebarTag(Destination.site(site.id, .overview), selected: selection)
                                 ForEach(model.pinnedFirst(collections, of: site.id), id: \.name) { c in
                                     HStack(spacing: 8) {
                                         Label(Self.name(c), systemImage: CollectionIcon.symbol(c.icon))
                                         Spacer(minLength: 0)
                                         PinMark(pin: CollectionPin(c, site: site.id), model: model)
                                     }
-                                    .tag(Destination.site(site.id, .collection(c.name)))
+                                    .sidebarTag(Destination.site(site.id, .collection(c.name)), selected: selection)
                                     .pinActions(CollectionPin(c, site: site.id), in: model)
                                 }
                             } header: {
@@ -529,50 +529,52 @@ public struct SitesHome: View {
                                 Section("Files") {
                                     ForEach(files) { file in
                                         Label(file.title, systemImage: Self.symbol(file))
-                                            .tag(Destination.site(site.id, .file(file.name)))
+                                            .sidebarTag(Destination.site(site.id, .file(file.name)), selected: selection)
                                     }
                                 }
                             }
                             Section("Site") {
                                 Label("Media", systemImage: "photo.on.rectangle")
-                                    .tag(Destination.site(site.id, .media))
+                                    .sidebarTag(Destination.site(site.id, .media), selected: selection)
                                 Label("Health", systemImage: "waveform.path.ecg")
-                                    .tag(Destination.site(site.id, .health))
+                                    .sidebarTag(Destination.site(site.id, .health), selected: selection)
                                 Label("Deploys", systemImage: "arrow.triangle.2.circlepath")
-                                    .tag(Destination.site(site.id, .deploys))
+                                    .sidebarTag(Destination.site(site.id, .deploys), selected: selection)
                                 Label("Settings", systemImage: "gearshape")
-                                    .tag(Destination.site(site.id, .settings(.general)))
+                                    .sidebarTag(Destination.site(site.id, .settings(.general)), selected: selection)
                             }
                         } else {
                             Section {
                                 Label("All sites", systemImage: "square.stack")
-                                    .tag(Destination.sites)
+                                    .sidebarTag(Destination.sites, selected: selection)
                                 Label("Activity", systemImage: "clock.arrow.circlepath")
                                     .badge(model.outbox.needsUser.count)
-                                    .tag(Destination.activity)
+                                    .sidebarTag(Destination.activity, selected: selection)
                                 // Its lists are below while it is open; this opens the one that was open last.
                                 Button {
                                     selection = .library(librarySection)
                                 } label: {
                                     Label("Library", systemImage: "books.vertical")
+                                        .foregroundStyle(.primary)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 Label("Reader", systemImage: "newspaper")
                                     .badge(model.reader.unread(.everything))
-                                    .tag(Destination.reader(.everything))
+                                    .sidebarTag(Destination.reader(.everything), selected: selection)
                             }
                             if case .reader? = selection {
                                 ReaderSidebar(
                                     reader: model.reader,
-                                    myPosts: model.myPosts.accounts.isEmpty ? nil : Int(model.myPosts.list?.new ?? 0)
+                                    myPosts: model.myPosts.accounts.isEmpty ? nil : Int(model.myPosts.list?.new ?? 0),
+                                    selected: selection
                                 ) { Destination.reader($0) }
                             } else if case .library? = selection {
                                 Section("Library") {
                                     ForEach(LibrarySection.allCases) { section in
                                         Label(section.title, systemImage: section.symbol)
-                                            .tag(Destination.library(section))
+                                            .sidebarTag(Destination.library(section), selected: selection)
                                     }
                                 }
                             } else {
@@ -580,7 +582,7 @@ public struct SitesHome: View {
                                     Section("Pinned") {
                                         ForEach(model.pinnedCollections, id: \.pin) { pin, site in
                                             PinnedRow(pin: pin, site: site)
-                                                .tag(Destination.site(site.id, .collection(pin.collection)))
+                                                .sidebarTag(Destination.site(site.id, .collection(pin.collection)), selected: selection)
                                                 .pinActions(pin, in: model)
                                         }
                                     }
@@ -592,12 +594,13 @@ public struct SitesHome: View {
                                         } icon: {
                                             SiteBadge(name: site.name, size: 20, siteID: site.id)
                                         }
-                                        .tag(Destination.site(site.id, .overview))
+                                        .sidebarTag(Destination.site(site.id, .overview), selected: selection)
                                     }
                                 }
                             }
                         }
                     }
+                    .sidebarSymbols()
                     .navigationTitle("Omasiv")
                     .task(id: selectedSiteID) { await loadCollections() }
                     // The sidebar goes to the page itself, not to the post left open over it.
@@ -1264,7 +1267,7 @@ public struct SitesHome: View {
     private var settingsNav: some View {
         Section {
             Label("All sites", systemImage: "chevron.backward")
-                .tag(Destination.sites)
+                .sidebarTag(Destination.sites, selected: selection)
         }
         Section {
             HStack(spacing: 10) {
@@ -1284,7 +1287,7 @@ public struct SitesHome: View {
             Section(group.title) {
                 ForEach(group.items) { item in
                     Label(item.title, systemImage: item.symbol)
-                        .tag(Destination.appSettings(item.route))
+                        .sidebarTag(Destination.appSettings(item.route), selected: selection)
                 }
             }
         }
@@ -1295,12 +1298,12 @@ public struct SitesHome: View {
     private func siteSettingsNav(_ site: Site) -> some View {
         Section {
             Label(site.name, systemImage: "chevron.backward")
-                .tag(Destination.site(site.id, .overview))
+                .sidebarTag(Destination.site(site.id, .overview), selected: selection)
         }
         Section("Settings") {
             ForEach(SiteSettingsPage.allCases) { page in
                 Label(page.title, systemImage: page.symbol)
-                    .tag(Destination.site(site.id, .settings(page)))
+                    .sidebarTag(Destination.site(site.id, .settings(page)), selected: selection)
             }
         }
     }

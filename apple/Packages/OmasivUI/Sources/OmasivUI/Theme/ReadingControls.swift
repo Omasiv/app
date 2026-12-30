@@ -265,12 +265,13 @@ struct ReadingButton: View {
                 Spacer(minLength: 0)
                 ForEach(PaletteName.allCases) { palette in
                     let isSelected = model.appearance.palette == palette
+                    let colors = model.appearance.swatches(of: palette)
                     Button {
                         problem = AppModel.problem { try model.setPalette(palette) }
                     } label: {
                         Circle()
-                            .fill(palette.swatches.panel.color)
-                            .overlay { Circle().fill(palette.swatches.accent.color).padding(7) }
+                            .fill(colors.panel.color)
+                            .overlay { Circle().fill(colors.accent.color).padding(7) }
                             .overlay {
                                 Circle().strokeBorder(
                                     isSelected ? Palette.accent : Palette.line, lineWidth: isSelected ? 2 : 1)

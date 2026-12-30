@@ -36,6 +36,10 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var updateCheck: UpdateCheck?
     /// The version whose note the user dismissed.
     public var updateDismissed: String?
+    /// Where the accent comes from, and the colour the user picked, as "#rrggbb" (ADR 0274). The colour stays while
+    /// another accent is chosen.
+    public var accent: String?
+    public var accentColour: String?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,

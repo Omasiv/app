@@ -262,7 +262,7 @@
 }
 @media (prefers-color-scheme: dark) {
   .shot-pic img {
-    filter: drop-shadow(0 0 0.8px rgb(241 236 226 / 0.55));
+    filter: drop-shadow(0 0 0.8px rgb(255 255 255 / 0.5));
   }
 }
 .lp-two {
@@ -396,6 +396,6 @@
     width: 860px;
   }
   .lp-wide img {
-    filter: drop-shadow(0 0 0.8px rgb(120 112 130 / 0.7));
+    filter: drop-shadow(0 0 0.8px rgb(120 120 126 / 0.7));
   }
 }

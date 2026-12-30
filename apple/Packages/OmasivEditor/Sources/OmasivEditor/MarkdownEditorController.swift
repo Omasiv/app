@@ -153,7 +153,8 @@ public final class MarkdownEditorController {
             }
             let first = local(NSRange(location: range.location, length: range.length > 0 ? 1 : 0))
             let rect = first.union(local(last))
-            let accent = NSColor.controlAccentColor
+            // The caret has the theme's accent.
+            let accent = view.insertionPointColor ?? .controlAccentColor
             let glow = NSView(frame: CGRect(x: 0, y: rect.minY - 2, width: view.bounds.width, height: rect.height + 4))
             glow.wantsLayer = true
             glow.layer?.backgroundColor = accent.withAlphaComponent(0.16).cgColor
