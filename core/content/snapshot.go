@@ -158,17 +158,3 @@ func mdxRefused(p string) bool { return strings.EqualFold(path.Ext(p), ".mdx") }
 
 // *site.Site is the store edits go to.
 var _ Store = (*site.Site)(nil)
-
-// AsPublished is the site as draft name will publish it: Main is the draft's files, and the other drafts stay. Files
-// the draft did not change are fetched from the publish branch's revision when read (ADR 0199). ok is false when there
-// is no such draft.
-func (s Snapshot) AsPublished(name string) (Snapshot, bool) {
-	for i, d := range s.Drafts {
-		if d.Name != name {
-			continue
-		}
-		others := append(append([]site.View{}, s.Drafts[:i]...), s.Drafts[i+1:]...)
-		return Snapshot{Main: d.FS, Rev: s.Rev, Drafts: others, fetch: s.fetch}, true
-	}
-	return Snapshot{}, false
-}
