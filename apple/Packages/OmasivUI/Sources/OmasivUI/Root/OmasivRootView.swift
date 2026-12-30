@@ -54,7 +54,12 @@ public struct OmasivRootView: View {
                         await model.checkIncoming()
                     }
                     Task { await model.sendSharedFiles() }
+                    startReleases()
                 }
+            }
+            .onChange(of: model.loaded, initial: true) { startReleases() }
+            .sheet(item: Bindable(model.releases).whatsNew) { entry in
+                WhatsNewSheet(entry: entry) { model.releases.didShowWhatsNew() }
             }
             .task { await model.notifications.readPermission() }
             .task(id: model.loaded) { if model.loaded { await model.takeSharedItems() } }
@@ -78,6 +83,14 @@ public struct OmasivRootView: View {
                 }
             #endif
             .onChange(of: model.appearance.theme, initial: true) { _, theme in theme.apply() }
+    }
+
+    /// Shows what an update brought, and looks for the next one (ADR 0272).
+    private func startReleases() {
+        guard model.loaded, !model.stateUnreadable else { return }
+        model.releases.started(
+            hasSites: !model.sites.isEmpty, isWriting: model.openPosts.contains { $0.draft != nil })
+        Task { await model.releases.look() }
     }
 
     /// The target every screen is laid out for: the window's platform (ADR 0108), and the hinge posture where UIKit

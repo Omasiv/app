@@ -32,6 +32,8 @@ struct SettingsMenuTests {
         #expect(AppVersion.text(version: "1.0", build: "1") == "1.0 (1)")
         #expect(AppVersion.text(version: "1.0", build: nil) == "1.0")
         #expect(AppVersion.text(version: nil, build: "1") == "Unknown")
+        #expect(AppVersion.text(version: "0.1.0", build: "57", full: "0.1.0-beta.3") == "0.1.0-beta.3 (57)")
+        #expect(AppVersion.text(version: "1.0", build: "1", full: "") == "1.0 (1)")
     }
 }
 

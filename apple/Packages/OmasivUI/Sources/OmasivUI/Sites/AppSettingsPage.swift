@@ -80,6 +80,8 @@ enum SettingsRoute: Hashable {
         case capture
     #endif
     case about
+    /// What each version brought (ADR 0272).
+    case whatsNew
     /// The licences of the code built into the app (ADR 0158).
     case acknowledgements
 }
@@ -109,7 +111,9 @@ struct SettingsRouteView: View {
                 CapturePage(model: model)
         #endif
         case .about:
-            AboutPage()
+            AboutPage(model: model)
+        case .whatsNew:
+            WhatsNewPage()
         case .acknowledgements:
             AcknowledgementsPage()
         case .deployToken(let id):

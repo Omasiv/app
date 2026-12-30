@@ -2641,6 +2641,18 @@ public struct ReaderRepo: Codable, Equatable, Sendable {
     }
 }
 
+public struct ReleaseUpdate: Codable, Equatable, Sendable {
+    public let version: String
+    public let download: String
+    public let page: String
+
+    public init(version: String, download: String, page: String) {
+        self.version = version
+        self.download = download
+        self.page = page
+    }
+}
+
 public struct RepoChoice: Codable, Equatable, Sendable {
     public let fullName: String
     public let cloneURL: String

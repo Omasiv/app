@@ -205,6 +205,8 @@ public final class AppModel {
     let outbox: OutboxRunner
     /// What the user is notified of (ADR 0259).
     let notifications: NotificationDesk
+    /// What an update brought, and whether there is a newer one (ADR 0272).
+    let releases: ReleaseDesk
     #if os(macOS)
         /// What is written over other apps, for the Scratchpad (ADR 0261).
         let capture: CaptureDesk
@@ -289,6 +291,11 @@ public final class AppModel {
             notifier: notifier,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("device-settings.json"))
+        self.releases = ReleaseDesk(
+            reader: client, version: AppVersion.full, isDirectDownload: ReleaseDesk.isDirectDownload,
+            file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("device-settings.json"),
+            isOnline: isOnline)
         #if os(macOS)
             // The App Store build can't start a program itself (ADR 0267).
             let runner: (any PreviewRunner)? = AppDistribution.isSandboxed ? ScriptPreviewRunner() : LocalPreviewRunner()

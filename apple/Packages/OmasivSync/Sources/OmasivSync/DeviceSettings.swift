@@ -28,6 +28,14 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var notificationsOff: Set<String>?
     /// The key that opens the capture window on this Mac (ADR 0261). Nil until the user records one.
     public var captureKey: CaptureKey?
+    /// The last version whose What's New this device showed, or that it was first installed with (ADR 0272).
+    public var versionSeen: String?
+    /// The user turned the check for updates off. Nil has it on.
+    public var skipsUpdateCheck: Bool?
+    /// The last check, and what it found.
+    public var updateCheck: UpdateCheck?
+    /// The version whose note the user dismissed.
+    public var updateDismissed: String?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,
@@ -50,6 +58,25 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.myPosts = myPosts
         self.notificationsOff = notificationsOff
         self.captureKey = captureKey
+    }
+}
+
+/// A check for a newer direct download, and what it found, so that the note is there at the next start too (ADR 0272).
+public struct UpdateCheck: Codable, Equatable, Sendable {
+    /// The app's version when it asked. Another version asks again.
+    public var by: String
+    public var at: Date
+    /// Empty when there was nothing newer, as the two addresses are.
+    public var version: String
+    public var download: String
+    public var page: String
+
+    public init(by: String, at: Date, version: String = "", download: String = "", page: String = "") {
+        self.by = by
+        self.at = at
+        self.version = version
+        self.download = download
+        self.page = page
     }
 }
 
