@@ -37,14 +37,14 @@ pnpm site:dev
 
 ## Where things are
 
-| Folder | What it has |
+| Folder | What is in it |
 |---|---|
 | `core/` | The logic in Go: git, drafts, publishing, the Library and the Reader |
 | `apple/` | The app in Swift, with its packages |
 | `site/` | This website, with these docs |
 | `docs/` | The decisions, with their reasons |
 
-Changes come in by pull request. `AGENTS.md` has the rules of the code.
+Changes come in by pull request. The rules for the code are in `AGENTS.md`.
 
 ## Licence
 

@@ -838,6 +838,7 @@
 }
 .crumbs {
   display: flex;
+  align-items: center;
   gap: 8px;
   font-size: 14px;
   color: var(--muted);
@@ -845,6 +846,9 @@
   margin-bottom: 20px;
 }
 .crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--muted) !important;
   text-decoration: none;
 }
@@ -1292,6 +1296,10 @@
 .rel-list li {
   padding-left: 4px;
   margin-bottom: 6px;
+}
+.rel-list b {
+  color: var(--text);
+  font-weight: 600;
 }
 .rel-list li::marker {
   color: var(--accent);

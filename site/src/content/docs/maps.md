@@ -17,9 +17,9 @@ Omasiv connects things that link to each other or have the same tag. You can add
 
 Open an idea on the map and choose **Start post**. Pick the site and the collection, and the idea becomes the post when you start to type.
 
-## Look at a part
+## Hide what you don't need
 
-**Kinds and counts** in the map's menu says what each shape means, and hides the kinds you don't need now.
+**Kinds and counts** in the map's menu says what each shape means. Use it to hide some kinds of points.
 
 ## The files
 

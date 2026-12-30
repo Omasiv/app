@@ -5,11 +5,11 @@ import { getReleases } from "../lib/releases";
 const releases = await getReleases();
 ---
 
-<Base title="Changelog" description="What changed in each Omasiv release, newest first." active="changelog">
+<Base title="Changelog" description="What is in each Omasiv release, newest first." active="changelog">
   <main id="main" class="wrap" style="padding-bottom: 112px;">
     <div class="page-head">
       <h1 class="h1">Changelog</h1>
-      <p class="lede" style="max-width: 38rem;">{releases.length ? "What changed in each release, newest first." : "The first release is not out yet. What changes in each one will be listed here."}</p>
+      <p class="lede" style="max-width: 38rem;">{releases.length ? "What is in each release, newest first." : "The first release is not out yet. What changes in each one will be listed here."}</p>
     </div>
 
     <ol class="log" aria-label="Releases">
@@ -25,7 +25,7 @@ const releases = await getReleases();
               <h2 class="rel-title">Version {r.version}</h2>
               {r.items.length > 0 && (
                 <ul class="rel-list">
-                  {r.items.map((it) => <li>{it}</li>)}
+                  {r.items.map((it) => <li>{it.label && <b>{it.label} </b>}{it.text}</li>)}
                 </ul>
               )}
               <div class="rel-links">

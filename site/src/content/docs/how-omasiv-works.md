@@ -29,4 +29,4 @@ Tokens and passwords are in the system's keychain. They are never written to a r
 
 ## iCloud
 
-iCloud sync is off until you turn it on. It has your list of sites, accounts and pinned collections, and no posts.
+iCloud sync is off until you turn it on. It syncs your list of sites, accounts and pinned collections, and the queue of cross-posts with the text of each. The posts on your site are not in it.

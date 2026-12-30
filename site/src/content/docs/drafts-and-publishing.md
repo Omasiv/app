@@ -1,6 +1,6 @@
 ---
 title: Drafts and publishing
-description: What happens to your text between the first word and the live page.
+description: How drafts, sync and publishing work, and how to restore an earlier version.
 order: 3
 group: Start here
 ---
@@ -30,10 +30,10 @@ Then the draft becomes one commit on the branch your site is published from, and
 
 To publish several drafts together, use **Changes to publish** on the site's page. Each keeps its own commit, and they go out in one push.
 
-## Following the deploy
+## Follow the deploy
 
 Connect your deploy host in the site's settings, and Omasiv shows each build with its log.
 
-## Going back
+## Restore an earlier version
 
-A post's **History** has its earlier versions. Restore one, and it takes the place of your draft. The site changes only when you publish.
+A post's **History** has its earlier versions. The one you restore takes the place of your draft. The site changes only when you publish.

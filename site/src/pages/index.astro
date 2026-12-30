@@ -7,6 +7,19 @@ import "../styles/landing.css";
 
 const latest = await getLatest();
 const dmg = latest && findAsset(latest, "-macos.dmg");
+const about = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Omasiv",
+  url: "https://omasiv.com/",
+  description: "A native app for writing and publishing a static site.",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "macOS 14 or later",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  license: "https://www.mozilla.org/MPL/2.0/",
+  sameAs: "https://github.com/Omasiv/app",
+  ...(latest && dmg && { softwareVersion: latest.version, downloadUrl: dmg }),
+};
 ---
 
 <Base
@@ -15,6 +28,7 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
   active="home"
 >
   <main id="main" class="lp">
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(about)} />
     <LivePage>
       <div class="lp-get">
         {
@@ -37,10 +51,10 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
 
     <section class="lp-sec" aria-labelledby="write">
       <div class="lp-wrap lp-lead">
-        <h2 id="write">Write in the middle. The details stay beside it.</h2>
+        <h2 id="write">Write in the middle, with the details beside it</h2>
         <p>
           Omasiv reads your site and knows what each post needs: a date, a cover, tags, whatever your templates ask for. You fill in a
-          form and write. It saves to a draft as you type, and changes nothing in the file that you did not.
+          form and write. It saves to a draft as you type, and leaves the rest of the file as it was.
         </p>
       </div>
       <div class="lp-wide">
@@ -66,10 +80,10 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
           />
         </div>
         <div class="lp-text">
-          <h2 id="see">See the real page</h2>
+          <h2 id="see">Preview the real page</h2>
           <p>
-            On the Mac, your site's own generator builds the page in a window beside your text. It is your design with your fonts, and it
-            follows what you write.
+            On the Mac, your site's own generator builds the page in a window beside your text, with your design and your
+            fonts. It follows what you write.
           </p>
         </div>
       </div>
@@ -83,9 +97,9 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
           />
         </div>
         <div class="lp-text">
-          <h2>Know what goes out</h2>
+          <h2>See each change before it goes out</h2>
           <p>
-            Before a post is published you see each line that changes. Publish one post, or every waiting draft in one go, then follow the
+            The review shows each line as it was and as it will be. Publish one post, or every waiting draft in one go, then follow the
             deploy until the page is live.
           </p>
         </div>
@@ -94,7 +108,7 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
 
     <section class="lp-sec" aria-labelledby="collect">
       <div class="lp-wrap lp-lead">
-        <h2 id="collect">A place for what comes before the post</h2>
+        <h2 id="collect">Feeds, notes and maps in the same app</h2>
         <p>
           Most posts start as something you read, or a line you did not want to lose. Follow feeds, podcasts and Bluesky accounts, keep
           notes, and see on a map which of them belong together.
@@ -125,7 +139,7 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
         <div>
           <h2 id="where">Where your things are</h2>
           <p>
-            Omasiv has no accounts and no server. If you stop using it, everything you wrote is still where it was, in files any editor
+            You need no Omasiv account. If you stop using it, everything you wrote is still where it was, in files any editor
             can open.
           </p>
         </div>
@@ -145,7 +159,7 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
 
     <section class="lp-sec" aria-labelledby="also">
       <div class="lp-wrap">
-        <h2 id="also">Also in the app</h2>
+        <h2 id="also">Cross-posting, pictures and checks</h2>
         <dl class="lp-also">
           <div>
             <dt>Cross-posting</dt>
@@ -153,15 +167,15 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
           </div>
           <div>
             <dt>Pictures</dt>
-            <dd>Crop, convert and replace your site's pictures. The ones no post uses are marked.</dd>
+            <dd>Crop, convert and replace your site's pictures. Pictures that no post uses are marked.</dd>
           </div>
           <div>
             <dt>Health</dt>
             <dd>Find broken links, missing pictures and empty fields, and open the post to fix them.</dd>
           </div>
           <div>
-            <dt>Everything from one key</dt>
-            <dd>Press ⌘K for any command, any page and any post.</dd>
+            <dt>Search everything</dt>
+            <dd>Press ⌘K to find any command, page or post.</dd>
           </div>
         </dl>
       </div>
@@ -189,8 +203,8 @@ const dmg = latest && findAsset(latest, "-macos.dmg");
           <details>
             <summary>Can it break my site?</summary>
             <p>
-              It is a beta, so expect some rough edges. Drafts do not touch your site until you publish, and each publish is a commit that
-              you can undo.
+              Drafts do not touch your site until you publish, and each publish is a commit that you can undo. Changes on the Media page go
+              to the site at once. Omasiv is still a beta.
             </p>
           </details>
         </div>

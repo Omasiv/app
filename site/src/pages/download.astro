@@ -44,7 +44,7 @@ const sums = latest && assetUrl(latest, "SHA256SUMS");
 
     <section aria-labelledby="ios" style="margin-top: 64px;">
       <h2 id="ios" class="h3">iPhone and iPad</h2>
-      <p class="body" style="margin-top: 8px;">Coming. The same app, with your sites, your Library and your Reader.</p>
+      <p class="body" style="margin-top: 8px;">The same app is coming to both, with your sites, your Library and your Reader.</p>
     </section>
 
     {
@@ -52,7 +52,7 @@ const sums = latest && assetUrl(latest, "SHA256SUMS");
         <section aria-labelledby="check" style="margin-top: 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;">
           <h2 id="check" class="h3">Check your download</h2>
           <p class="body">
-            The result should match the line in <a href={sums}>SHA256SUMS</a>.
+            Run this in the folder with the disk image. The result should match its line in <a href={sums}>SHA256SUMS</a>.
           </p>
           <figure class="code">
             <pre>shasum -a 256 {dmg.split("/").pop()}</pre>
@@ -64,7 +64,7 @@ const sums = latest && assetUrl(latest, "SHA256SUMS");
     <section aria-labelledby="need" style="margin-top: 64px;">
       <h2 id="need" class="h3">What you need</h2>
       <p class="body" style="margin-top: 8px; max-width: 38rem;">
-        A site made with Astro, Eleventy, Hugo, Jekyll or Zola, in a git repository. <a href="/docs/install/">Install</a> has the details.
+        A site made with Astro, Eleventy, Hugo, Jekyll or Zola, in a git repository. The <a href="/docs/install/">install guide</a> has the details.
       </p>
     </section>
   </main>
