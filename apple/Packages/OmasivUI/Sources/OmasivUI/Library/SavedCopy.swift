@@ -15,6 +15,8 @@ struct CopyPicture: Equatable, Sendable {
     let link: URL?
     /// The words the page shows with it, such as a comic's hover text, or "".
     var caption = ""
+    /// Its address as the text has it, when `url` is only a store's own name for it.
+    var address: String?
 }
 
 struct CopyTable: Equatable, Sendable {
@@ -27,8 +29,12 @@ enum SavedCopy {
     /// Text longer than this is cut at the next paragraph, so that the part off the screen need not be laid out.
     static let longText = 20_000
 
-    /// - Parameter page: the saved page, which the copy's short links start from.
-    static func segments(_ markdown: String, page: URL?) -> [CopySegment] {
+    /// - Parameters:
+    ///   - page: the saved page, which the copy's short links start from.
+    ///   - siteFile: the store's name for a picture of the site that the text is from, by its address in the text.
+    static func segments(
+        _ markdown: String, page: URL?, siteFile: ((String) -> URL?)? = nil
+    ) -> [CopySegment] {
         let (source, pictureLinks) = liftingPictureLinks(markdown, page: page)
         let options = AttributedString.MarkdownParsingOptions(
             interpretedSyntax: .full, failurePolicy: .returnPartiallyParsedIfPossible)
@@ -37,11 +43,27 @@ enum SavedCopy {
             plain.append(AttributedString(markdown), as: CopyParagraph())
             return plain.string.isEmpty ? [] : [.text(plain)]
         }
-        var builder = Builder(page: page)
+        var builder = Builder(page: page, siteFile: siteFile)
         for run in text.runs {
             builder.add(text[run.range], run: run, pictureLinks: pictureLinks)
         }
         return builder.finish()
+    }
+
+    /// The addresses of the pictures in the text that are not on the web by themselves, such as "/images/a.png".
+    static func siteAddresses(_ markdown: String) -> [String] {
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .full, failurePolicy: .returnPartiallyParsedIfPossible)
+        let source = liftingPictureLinks(markdown, page: nil).0
+        guard let text = try? AttributedString(markdown: source, options: options) else { return [] }
+        return text.runs.compactMap { $0.imageURL.flatMap(siteAddress) }
+    }
+
+    /// A picture's address as the text has it, or nil for one that names its website.
+    fileprivate static func siteAddress(_ image: URL) -> String? {
+        let address = image.relativeString
+        guard !address.isEmpty, !address.hasPrefix("//"), URL(string: address)?.scheme == nil else { return nil }
+        return address
     }
 
     /// A note's Markdown: bold, italics, code and links, with its lines kept.
@@ -111,6 +133,7 @@ enum SavedCopy {
 
     private struct Builder {
         let page: URL?
+        let siteFile: ((String) -> URL?)?
         private var segments: [CopySegment] = []
         private var text = CopyText()
         private var paragraph: (text: AttributedString, shape: CopyParagraph)?
@@ -118,7 +141,10 @@ enum SavedCopy {
         private var seenItems: Set<Int> = []
         private var table: (id: Int, value: CopyTable, row: Int, cell: Int)?
 
-        init(page: URL?) { self.page = page }
+        init(page: URL?, siteFile: ((String) -> URL?)?) {
+            self.page = page
+            self.siteFile = siteFile
+        }
 
         mutating func add(
             _ piece: AttributedSubstring, run: AttributedString.Runs.Run, pictureLinks: [URL: URL]
@@ -131,11 +157,16 @@ enum SavedCopy {
                 let isInTable = parts.contains { if case .table = $0.kind { true } else { false } }
                 // A note's own picture is in the Library (ADR 0166).
                 let library = NotePictures.link(image.absoluteURL) != nil ? image.absoluteURL : nil
-                if let url = library ?? SavedRow.webURL(image.absoluteString), !isInTable {
+                let address = SavedCopy.siteAddress(image)
+                let own = address.flatMap { siteFile?($0) }
+                if let url = library ?? own ?? SavedRow.webURL(image.absoluteString), !isInTable {
                     endText()
                     let caption = SavedCopy.caption(run.alternateDescription ?? "")
                     segments.append(
-                        .picture(CopyPicture(url: url, name: name, link: pictureLinks[url], caption: caption)))
+                        .picture(
+                            CopyPicture(
+                                url: url, name: name, link: pictureLinks[image.absoluteURL], caption: caption,
+                                address: url == own ? address : nil)))
                     return
                 }
                 words = AttributedString(name.isEmpty ? "Picture" : name)
