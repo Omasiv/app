@@ -82,7 +82,7 @@ struct PublishingSaveButton: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button(action: action) {
-                BarActionLabel(title: "Save", symbol: "checkmark", running: busy ? "Publishing…" : nil)
+                BarActionLabel(title: "Save", symbol: "checkmark", running: busy ? "Publishing…" : nil).onFill()
             }
             .prominentActionStyle()
             .help(help)
@@ -458,7 +458,7 @@ struct SiteSEOSettings: View {
                 Button {
                     Task { await setUp() }
                 } label: {
-                    BarActionLabel(title: "Set Up", symbol: "wand.and.stars", running: busy ? "Publishing…" : nil)
+                    BarActionLabel(title: "Set Up", symbol: "wand.and.stars", running: busy ? "Publishing…" : nil).onFill()
                 }
                 .prominentActionStyle()
                 .help("Add what the app can for sharing and SEO, and publish it")

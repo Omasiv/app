@@ -5,7 +5,7 @@ order: 4
 group: Guides
 ---
 
-On the Mac, choose **Site Preview** in a post's ⋯ menu. Your site's own generator builds the page, with your design. The page follows each save.
+On the Mac, choose **Site Preview** in a post's ⋯ menu. Your site's own generator builds the page, with your design. The page updates each time the draft is saved.
 
 ## Before the first preview
 
@@ -25,4 +25,4 @@ The server runs on your Mac only and ends when you close the window.
 
 ## The reading view
 
-The eye in a post's bar is something else. It shows the text without the Markdown marks, on every device, and needs no generator.
+The eye button in a post's bar shows the text without the Markdown marks. It works on every device and needs no generator.

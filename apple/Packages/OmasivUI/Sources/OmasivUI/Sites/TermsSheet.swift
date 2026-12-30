@@ -139,7 +139,7 @@ struct TermsSheet: View {
             }
             .settingsForm()
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         #if os(macOS)
             .frame(height: 480)
         #endif

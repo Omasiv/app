@@ -49,6 +49,33 @@ struct SiteIconStoreTests {
         #expect(throws: (any Error).self) { try store.keep(Data("<svg/>".utf8), for: UUID()) }
     }
 
+    /// What the General page does with what a live site offers: every way ends in something the user sees.
+    @Test func aFetchKeepsOneSmallIconAndAsksAboutTheRest() throws {
+        func icon(_ url: String, _ data: Data, tooLarge: Bool = false) -> SiteIcon {
+            SiteIcon(
+                url: url, type: "image/png", size: Int64(data.count), tooLarge: tooLarge, data: data.base64EncodedString())
+        }
+        let small = try png(width: 16)
+        let large = try png(width: 64)
+        let broken = Data("x".utf8)
+
+        guard case .none = IconFetch([]) else { return #expect(Bool(false), "nothing offered") }
+        guard case .none = IconFetch([icon("x", broken)]) else { return #expect(Bool(false), "nothing drawable") }
+        guard case .keep(let kept) = IconFetch([icon("x", broken), icon("s", small)]) else {
+            return #expect(Bool(false), "one small icon is kept")
+        }
+        #expect(kept.data == small)
+        // One that is too large is asked about, also when it is the only one.
+        guard case .choose(let one) = IconFetch([icon("l", large, tooLarge: true)]) else {
+            return #expect(Bool(false), "a large icon is asked about")
+        }
+        #expect(one.items.map(\.id) == ["l"])
+        guard case .choose(let both) = IconFetch([icon("l", large, tooLarge: true), icon("s", small)]) else {
+            return #expect(Bool(false), "several are asked about")
+        }
+        #expect(both.items.map(\.id) == ["l", "s"])
+    }
+
     @Test func theFirstSmallDrawableIconIsChosen() throws {
         func icon(_ data: Data, tooLarge: Bool = false) -> SiteIcon {
             SiteIcon(url: "u", type: "image/png", size: Int64(data.count), tooLarge: tooLarge, data: data.base64EncodedString())

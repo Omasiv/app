@@ -21,38 +21,38 @@
   color-scheme: light;
 }
 .dark {
-  --bg: #17151f;
-  --surface: #1b1926;
-  --text: #f1ece2;
-  --muted: #9c96ab;
-  --line: #2c2938;
+  --bg: #000000;
+  --surface: #0f0f11;
+  --text: #f2f2f4;
+  --muted: #a0a0a8;
+  --line: #26262a;
   --accent: #a39cff; /* Lilac */
-  --line-strong: #464156;
+  --line-strong: #47474d;
   --accent-hover: #bbb6ff;
-  --on-accent: #17151f;
-  --accent-soft: #24213a;
-  --code-bg: #201d2b;
+  --on-accent: #000000;
+  --accent-soft: #1d1a33;
+  --code-bg: #141416;
   --warn: #e7b45c;
-  --warn-soft: #2a2318;
-  --mark-line: #9c96ab;
+  --warn-soft: #241c0e;
+  --mark-line: #a0a0a8;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   .auto {
-    --bg: #17151f;
-    --surface: #1b1926;
-    --text: #f1ece2;
-    --muted: #9c96ab;
-    --line: #2c2938;
+    --bg: #000000;
+    --surface: #0f0f11;
+    --text: #f2f2f4;
+    --muted: #a0a0a8;
+    --line: #26262a;
     --accent: #a39cff;
-    --line-strong: #464156;
+    --line-strong: #47474d;
     --accent-hover: #bbb6ff;
-    --on-accent: #17151f;
-    --accent-soft: #24213a;
-    --code-bg: #201d2b;
+    --on-accent: #000000;
+    --accent-soft: #1d1a33;
+    --code-bg: #141416;
     --warn: #e7b45c;
-    --warn-soft: #2a2318;
-    --mark-line: #9c96ab;
+    --warn-soft: #241c0e;
+    --mark-line: #a0a0a8;
     color-scheme: dark;
   }
 }
@@ -200,7 +200,7 @@
   line-height: 1.5;
   color: var(--muted);
   margin: 0;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .body {
   font-size: 16px;
@@ -838,6 +838,7 @@
 }
 .crumbs {
   display: flex;
+  align-items: center;
   gap: 8px;
   font-size: 14px;
   color: var(--muted);
@@ -845,6 +846,9 @@
   margin-bottom: 20px;
 }
 .crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--muted) !important;
   text-decoration: none;
 }
@@ -1293,6 +1297,10 @@
   padding-left: 4px;
   margin-bottom: 6px;
 }
+.rel-list b {
+  color: var(--text);
+  font-weight: 600;
+}
 .rel-list li::marker {
   color: var(--accent);
 }
@@ -1447,4 +1455,12 @@ body {
 }
 .site .astro-code {
   background: var(--code-bg) !important;
+}
+
+/* Firefox has no "pretty", and would leave one word on the last line. */
+@supports not (text-wrap: pretty) {
+  .body,
+  .lp p {
+    text-wrap: balance;
+  }
 }

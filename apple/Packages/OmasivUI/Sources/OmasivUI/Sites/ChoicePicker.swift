@@ -69,7 +69,7 @@ struct PickerSheet<Rows: View>: View {
             }
             Form { rows() }.settingsForm()
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         #if os(macOS)
             .frame(height: 480)
         #endif

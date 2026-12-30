@@ -46,7 +46,7 @@ struct NotClonedView: View {
         problem = nil
         defer { busy = false }
         do {
-            try await model.client.clone(site)
+            try await model.download(site)
             onCloned()
         } catch {
             problem = AppModel.describe(error)

@@ -31,6 +31,7 @@ public struct SiteListView: View {
     /// The site waiting for the user to confirm its removal (ADR 0119).
     @State private var removing: Site?
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(\.openURL) private var openURL
 
     init(
         model: AppModel, onAdd: @escaping () -> Void, onOpen: @escaping (UUID) -> Void, search: SitesSearch,
@@ -108,6 +109,7 @@ public struct SiteListView: View {
                             Label("Add site", systemImage: "plus")
                                 .labelStyle(.titleAndIcon)
                                 .padding(.horizontal, 8)
+                                .onFill()
                         }
                         .prominentActionStyle()
                     }
@@ -209,6 +211,26 @@ public struct SiteListView: View {
         }
     }
 
+    /// A newer direct download (ADR 0272). Only the Mac has one, and its list is the grouped cards.
+    @ViewBuilder
+    private var updateNote: some View {
+        if let update = model.releases.update {
+            VStack(alignment: .leading, spacing: 8) {
+                StatusNote(text: "Omasiv \(update.version) is available.", onDismiss: { model.releases.dismissUpdate() })
+                WrappingButtons {
+                    Button("Download") { open(update.download) }
+                    Button("Release Notes") { open(update.page) }
+                }
+                .pillStyle()
+                .controlSize(.small)
+            }
+        }
+    }
+
+    private func open(_ address: String) {
+        if let url = URL(string: address) { openURL(url) }
+    }
+
     /// The list as a page of its own. The note is in what scrolls: above it, the list would not reach the bar, and the bar
     /// would lose the page's colour (ADR 0270).
     private func page(_ groups: [SiteGroups.Group]) -> some View {
@@ -217,7 +239,7 @@ public struct SiteListView: View {
                 Form { results }.settingsForm()
             } else if isGrouped {
                 ScrollView { groupedCards(groups) }
-                    .background(Palette.page.ignoresSafeArea())
+                    .pageBackground()
             } else {
                 List {
                     if search.isOn {
@@ -229,7 +251,7 @@ public struct SiteListView: View {
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
             }
         }
     }
@@ -239,6 +261,7 @@ public struct SiteListView: View {
     private func groupedCards(_ groups: [SiteGroups.Group]) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             signInNote
+            updateNote
             ColumnTitles()
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)

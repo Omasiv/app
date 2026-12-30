@@ -60,7 +60,7 @@ private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModi
         if layoutTarget == .iPad || inSplitColumn {
             // The split view's detail column (the iPad's and the Mac's sidebar layout, ADR 0107, 0111) has already
             // given the screen its column. A centred frame would narrow the scroll view and its nav bar background.
-            content.background(Palette.page.ignoresSafeArea())
+            content.pageBackground()
         } else {
             let shape = registry.shape(for: screen, target: layoutTarget, isLandscape: isLandscape) ?? .single
             AdaptiveScreen(shape: shape) {
@@ -68,7 +68,7 @@ private struct RegistryLayoutModifier<Screen: LayoutScreen & Sendable>: ViewModi
                     .marginBesidePanel(LayoutInset.besidePanel(for: shape, isBesidePanel: isBesidePanel))
                     .padding(.horizontal, LayoutInset.horizontal(for: shape))
             }
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             .background {
                 GeometryReader { proxy in
                     Color.clear.task(id: proxy.size) { isLandscape = proxy.size.width > proxy.size.height }

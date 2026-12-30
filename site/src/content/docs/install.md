@@ -13,8 +13,6 @@ Omasiv runs on macOS 14 or later, on Apple silicon and Intel. Versions for the i
 2. Open it and drag Omasiv to Applications.
 3. Open Omasiv and [add your site](/docs/add-a-site/).
 
-The app is signed and notarized by Apple.
-
 ## Check the file
 
 Each release has a `SHA256SUMS` file. Compare its line for the disk image with what this prints:

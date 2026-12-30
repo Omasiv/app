@@ -50,7 +50,7 @@ public struct AddSiteView: View {
     public var body: some View {
         if isSheet {
             screen
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
                 // A clone cannot be stopped and may take minutes, so the sheet can be closed while it goes on.
                 .formSheet(
                     title: "Add site", state: FormSheetState(hasInput: hasInput),

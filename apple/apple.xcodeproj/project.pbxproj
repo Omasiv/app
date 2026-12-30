@@ -644,6 +644,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				INFOPLIST_FILE = "Omasiv-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -694,6 +695,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				INFOPLIST_FILE = "Omasiv-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -744,6 +746,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				INFOPLIST_FILE = "Omasiv-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -794,6 +797,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				INFOPLIST_FILE = "Omasiv-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -844,6 +848,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				INFOPLIST_FILE = "Omasiv-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Omasiv;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";

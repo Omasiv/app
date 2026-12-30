@@ -45,12 +45,32 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether the view is in a sheet or a dialog, whose background is the system's: glass on the iPhone, the iPad and the Duo
+    /// (ADR 0275), and the dialog's own grey on the Mac (ADR 0276).
+    @Entry var isInSheet = false
+}
+
+extension View {
+    /// The page's colour behind a page, and nothing in a sheet: a colour there would hide the system's (ADR 0275).
+    func pageBackground() -> some View { modifier(PageBackground()) }
+}
+
+private struct PageBackground: ViewModifier {
+    @Environment(\.isInSheet) private var isInSheet
+
+    func body(content: Content) -> some View {
+        content.background { if !isInSheet { Palette.page.ignoresSafeArea() } }
+    }
+}
+
 #if os(iOS)
     extension View {
-        /// The page's colour from the sheet's top edge to its foot. It is here, on the root of the sheet's stack, so that a
-        /// form that is padded or shorter than the sheet never shows the system's grey behind its bar.
+        /// The page's colour from top to foot, for an editor that covers the whole screen. It is here, on the root of the
+        /// stack, so that content that is padded or shorter than the screen never shows the system's grey behind its bar.
         func sheetPage() -> some View {
-            frame(maxWidth: .infinity, maxHeight: .infinity)
+            environment(\.isInSheet, false)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Palette.page.ignoresSafeArea())
                 .toolbarBackground(Palette.page, for: .navigationBar)
         }
@@ -90,13 +110,14 @@ private struct FormSheetChrome: ViewModifier {
                 content.fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 500)
-            .background(Palette.page.ignoresSafeArea())
+            .environment(\.isInSheet, true)
         }
     #else
         private func sheet(_ content: Content) -> some View {
             NavigationStack {
                 content
-                    .sheetPage()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .environment(\.isInSheet, true)
                     .navigationTitle(title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {

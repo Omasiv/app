@@ -45,7 +45,7 @@ struct DeployHistoryView: View {
                 pages.registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
             }
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .toolbar {
             if !isBesidePanel, site.deployHost != nil {
                 ToolbarItem(placement: .primaryAction) {
@@ -365,7 +365,7 @@ private struct DeployLogPane: View {
             content
         }
         .padding(16)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
     }
 
     @ViewBuilder
@@ -472,7 +472,7 @@ struct LogLines: View {
                     .textSelection(.enabled)
                 }
                 .font(.system(.caption, design: .monospaced))
-                .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 10))
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel("\(name), \(log.total) lines")
             }
         }

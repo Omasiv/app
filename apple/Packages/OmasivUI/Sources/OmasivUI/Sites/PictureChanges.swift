@@ -163,7 +163,7 @@ struct ReplacePictureSheet: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         #if os(macOS)
             .frame(height: 400)
         #endif
@@ -183,7 +183,7 @@ struct ReplacePictureSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline).foregroundStyle(Palette.text)
             RoundedRectangle(cornerRadius: 10)
-                .fill(Palette.sunk)
+                .fill(Palette.card)
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     if let image {

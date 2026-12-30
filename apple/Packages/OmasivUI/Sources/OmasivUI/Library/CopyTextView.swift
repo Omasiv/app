@@ -34,7 +34,7 @@ struct CopyTextView {
         let marks: [CopyMark]
         let size: DynamicTypeSize
         let scheme: ColorScheme
-        let palette: PaletteName
+        let colours: SwatchSet
         let reading: ReadingStyle
     }
 
@@ -51,7 +51,7 @@ struct CopyTextView {
             self.view = view
             let look = Look(
                 text: view.text, marks: view.marks, size: environment.dynamicTypeSize, scheme: environment.colorScheme,
-                palette: Appearance.shared.palette, reading: view.reading)
+                colours: Appearance.shared.swatches, reading: view.reading)
             guard look != self.look else { return nil }
             self.look = look
             return CopyStyle.attributed(view.text, marks: view.marks, reading: view.reading)

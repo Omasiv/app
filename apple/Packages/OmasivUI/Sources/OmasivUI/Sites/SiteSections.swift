@@ -66,7 +66,7 @@ struct EntriesView: View {
         }
         .pageTitle(pageTitle)
         .toolbar { bar }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .task { await load() }
         .task(id: words) { await search() }
     }
@@ -123,7 +123,7 @@ struct EntriesView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .overlay { if list != nil, shown.isEmpty { empty } }
         .refreshable { await load() }
         .offers(.page, isSelecting || open == "" ? [:] : [.newPost: { open = "" }])
@@ -234,7 +234,7 @@ struct EntriesView: View {
             } description: {
                 Text("Posts in \(title) show here.")
             } actions: {
-                Button("New Post") { open = "" }.prominentPillStyle()
+                Button { open = "" } label: { FilledPillLabel(title: "New Post") }.prominentPillStyle()
             }
         }
     }

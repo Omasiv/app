@@ -30,7 +30,7 @@ public struct ActivityView: View {
     public var body: some View {
         feed
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             .navigationTitle("Activity")
             .toolbar {
                 if site == nil,

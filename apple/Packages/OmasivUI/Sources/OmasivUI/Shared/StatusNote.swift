@@ -32,6 +32,6 @@ struct StatusNote: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 10))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 10))
     }
 }

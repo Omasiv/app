@@ -10,6 +10,12 @@ const isShown = (tag: string) => {
   return true;
 };
 
+/** One line of the notes. `label` is the bold text it starts with, such as "Write.". */
+export interface ReleaseItem {
+  label?: string;
+  text: string;
+}
+
 export interface Release {
   version: string;
   tag: string;
@@ -17,7 +23,7 @@ export interface Release {
   date: string;
   prerelease: boolean;
   url: string;
-  items: string[];
+  items: ReleaseItem[];
   assets: Record<string, string>;
 }
 
@@ -65,7 +71,10 @@ async function load(): Promise<Release[]> {
         .split(/\r?\n/)
         .map((l) => l.match(/^\s*[-*]\s+(.*)$/)?.[1])
         .filter((l): l is string => !!l)
-        .map(clean),
+        .map((l) => {
+          const [, label, text] = l.match(/^\*\*(.+?)\*\*\s*(.*)$/) ?? [];
+          return label ? { label: clean(label), text: clean(text) } : { text: clean(l) };
+        }),
       assets: Object.fromEntries(r.assets.map((a) => [a.name, a.browser_download_url])),
     }));
 }

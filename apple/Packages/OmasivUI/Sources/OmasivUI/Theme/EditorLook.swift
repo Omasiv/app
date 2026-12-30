@@ -6,14 +6,14 @@ extension EditorTheme {
     @MainActor
     static func app(_ appearance: Appearance, size: DynamicTypeSize) -> EditorTheme {
         struct Name: Hashable {
-            let palette: PaletteName
+            let colours: SwatchSet
             let size: DynamicTypeSize
             let reading: [String]
         }
         let reading = appearance.reading
         return EditorTheme(
             name: Name(
-                palette: appearance.palette, size: size,
+                colours: appearance.swatches, size: size,
                 reading: [
                     reading.percent, reading.typeface.rawValue, reading.spacing.rawValue, reading.width.rawValue,
                 ]),

@@ -58,7 +58,7 @@ struct PictureThumb: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: 10)
-            .fill(Palette.sunk)
+            .fill(Palette.card)
             .aspectRatio(1, contentMode: .fit)
             .overlay(alignment: isPage && image != nil ? .top : .center) {
                 if let image {
@@ -191,7 +191,7 @@ struct LibraryPictureChooser: View {
         #if os(macOS)
             .frame(height: 420)
         #endif
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .formSheet(title: "Add a picture", state: FormSheetState(isSaving: isAdding))
         .notePicturePicker(source: $source) { data in
             isAdding = true

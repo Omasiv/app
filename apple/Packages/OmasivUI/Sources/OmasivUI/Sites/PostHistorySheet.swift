@@ -147,7 +147,7 @@ struct PostHistorySheet: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
     }
 
     private var changes: some View {

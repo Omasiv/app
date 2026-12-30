@@ -121,7 +121,7 @@ struct SitePostView: View {
                         .modifier(SoftEdges(isOn: isSplit))
                     }
                 }
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
                 .modifier(
                     SplitChrome(
                         isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures, choices: choices
@@ -157,7 +157,7 @@ struct SitePostView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         // The post's own heading is the title; the bar shows none, so it is not said twice.
         .navigationTitle(isData ? file?.title ?? "" : "")
         #if os(macOS)
@@ -752,7 +752,7 @@ struct SitePostView: View {
             Button {
                 startPublish()
             } label: {
-                BarActionLabel(title: "Publish", symbol: "arrow.up")
+                BarActionLabel(title: "Publish", symbol: "arrow.up").onFill()
             }
             .prominentActionStyle()
             .disabled(isWorking)
@@ -761,7 +761,7 @@ struct SitePostView: View {
             Button(role: .destructive) {
                 startPublish()
             } label: {
-                BarActionLabel(title: "Publish Deletion", symbol: "trash")
+                BarActionLabel(title: "Publish Deletion", symbol: "trash").onFill()
             }
             .prominentActionStyle()
             .tint(Palette.red)

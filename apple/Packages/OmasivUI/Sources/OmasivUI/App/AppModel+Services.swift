@@ -36,6 +36,7 @@ extension AppModel {
         let commit = try await client.publish(
             site, draft: draft, message: message, expectTip: expectTip, author: author)
         published(site, commit: commit)
+        if draft == SiteClient.collectionsDraft { siteContents[site.id, default: 0] += 1 }
     }
 
     /// The key a post's waiting record is kept under.

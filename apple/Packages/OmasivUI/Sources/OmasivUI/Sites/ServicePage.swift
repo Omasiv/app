@@ -148,7 +148,7 @@ struct ServiceAccountPage: View {
 struct RemovedAccountView: View {
     var body: some View {
         ContentUnavailableView("This account was removed", systemImage: "person.crop.circle.badge.xmark")
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
     }
 }
 

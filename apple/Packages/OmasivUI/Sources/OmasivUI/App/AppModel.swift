@@ -152,6 +152,9 @@ public final class AppModel {
     @ObservationIgnored var siteChecked: [UUID: Date] = [:]
     /// The posts open for editing, saved before their site syncs.
     @ObservationIgnored var openPosts: [OpenPost] = []
+    /// How often each site's contents changed under an open page: a download, a sync, or its collections' settings. The
+    /// sidebar reads the site again when its number changes.
+    var siteContents: [UUID: Int] = [:]
 
     public let credentials: CredentialStore
     public let signIn: SignInClient
@@ -205,6 +208,8 @@ public final class AppModel {
     let outbox: OutboxRunner
     /// What the user is notified of (ADR 0259).
     let notifications: NotificationDesk
+    /// What an update brought, and whether there is a newer one (ADR 0272).
+    let releases: ReleaseDesk
     #if os(macOS)
         /// What is written over other apps, for the Scratchpad (ADR 0261).
         let capture: CaptureDesk
@@ -289,6 +294,11 @@ public final class AppModel {
             notifier: notifier,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("device-settings.json"))
+        self.releases = ReleaseDesk(
+            reader: client, version: AppVersion.full, isDirectDownload: ReleaseDesk.isDirectDownload,
+            file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("device-settings.json"),
+            isOnline: isOnline)
         #if os(macOS)
             // The App Store build can't start a program itself (ADR 0267).
             let runner: (any PreviewRunner)? = AppDistribution.isSandboxed ? ScriptPreviewRunner() : LocalPreviewRunner()
@@ -361,6 +371,20 @@ public final class AppModel {
     /// Changes the palette on this device, as `setTheme` does the theme.
     public func setPalette(_ palette: PaletteName) throws {
         try changeAppearance { $0.palette = palette.rawValue }
+    }
+
+    /// Changes where the accent comes from (ADR 0274). The colour the user picked is kept.
+    public func setAccent(_ accent: AccentChoice) throws {
+        try changeAppearance { $0.accent = accent.rawValue }
+    }
+
+    /// Takes a colour the user picked, as "#rrggbb".
+    public func setAccentColour(_ hex: String) throws {
+        guard appearance.accent != .custom || appearance.accentColour != hex else { return }
+        try changeAppearance {
+            $0.accent = AccentChoice.custom.rawValue
+            $0.accentColour = hex
+        }
     }
 
     /// Changes how text is set on this device (ADR 0134), in the same way.

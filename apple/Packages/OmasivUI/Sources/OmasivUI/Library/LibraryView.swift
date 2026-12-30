@@ -97,7 +97,7 @@ struct LibraryView: View {
     var body: some View {
         page
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             .background {
                 GeometryReader { proxy in
                     Color.clear.task(id: proxy.frame(in: .global)) {
@@ -291,7 +291,7 @@ struct LibraryView: View {
         detail(place, in: shown)
             // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
             .environment(\.postSidebar, postSidebar)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif

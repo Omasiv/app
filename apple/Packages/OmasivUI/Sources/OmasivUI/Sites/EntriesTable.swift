@@ -69,7 +69,7 @@ struct EntriesTable: View {
                 .animation(.snappy(duration: 0.2), value: selection.isEmpty)
             statusLine(shown)
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .navigationTitle(title)
         #if os(macOS)
             .navigationSubtitle(list.map { Self.count($0.entries.count) } ?? "")
@@ -84,6 +84,7 @@ struct EntriesTable: View {
                         Label("New Post", systemImage: "plus")
                             .labelStyle(.titleAndIcon)
                             .padding(.horizontal, 8)
+                            .onFill()
                     }
                     .prominentActionStyle()
                     .help("New Post (⌘N)")
@@ -316,7 +317,7 @@ struct EntriesTable: View {
             } description: {
                 Text("Posts in \(title) show here.")
             } actions: {
-                Button("New Post") { open = .new(UUID()) }.prominentPillStyle()
+                Button { open = .new(UUID()) } label: { FilledPillLabel(title: "New Post") }.prominentPillStyle()
             }
         } else if shown.isEmpty {
             ContentUnavailableView {

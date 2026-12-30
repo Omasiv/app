@@ -167,7 +167,7 @@ struct PictureFillControls: View {
 }
 
 /// A fill as a round button's face.
-private struct FillCircle: View {
+struct FillCircle: View {
     let fill: PictureFill
     var isChosen = false
 

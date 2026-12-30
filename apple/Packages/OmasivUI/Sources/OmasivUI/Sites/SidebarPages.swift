@@ -79,6 +79,50 @@ struct SidebarPages<Site: View, Post: View>: View {
     }
 }
 
+/// The Mac draws a sidebar's symbols and its selection in the accent of the app's file, and takes no tint for either. So
+/// each row draws its own, in the user's accent (ADR 0274). An iPad's sidebar follows the tint.
+private struct SidebarSymbols: LabelStyle {
+    var isSelected = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Label {
+            configuration.title
+        } icon: {
+            configuration.icon.foregroundStyle(isSelected ? .white : Palette.accent)
+        }
+    }
+}
+
+extension View {
+    /// The symbols of a sidebar's rows, on the list.
+    @ViewBuilder
+    func sidebarSymbols() -> some View {
+        #if os(macOS)
+            labelStyle(SidebarSymbols())
+        #else
+            self
+        #endif
+    }
+
+    /// A sidebar row's tag and its look while it is selected. The fill is the deep accent, on which white can be read.
+    @ViewBuilder
+    func sidebarTag<Tag: Hashable>(_ tag: Tag, selected: Tag?) -> some View {
+        #if os(macOS)
+            let isSelected = tag == selected
+            self.tag(tag)
+                .labelStyle(SidebarSymbols(isSelected: isSelected))
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                // Always there, and clear while the row is not selected: one that is added on selection goes under the
+                // system's highlight.
+                .listRowBackground(
+                    RoundedRectangle(cornerRadius: 8).fill(isSelected ? Palette.accentFill : .clear)
+                        .padding(.horizontal, 10))
+        #else
+            self.tag(tag)
+        #endif
+    }
+}
+
 /// The page shown and the swipe in progress. A reference, so the Mac's event monitor sees it as it is now.
 @MainActor @Observable
 final class Swipe {

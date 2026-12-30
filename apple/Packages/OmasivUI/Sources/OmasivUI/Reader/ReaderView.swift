@@ -50,7 +50,7 @@ struct ReaderView: View {
     private var signedInPage: some View {
         page
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             .onChange(of: settingsForm) { old, new in
                 guard new == nil, reader.shownFollowing != nil else { return }
                 switch old {
@@ -92,7 +92,7 @@ struct ReaderView: View {
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { post in
                 detail(post)
-                    .background(Palette.page.ignoresSafeArea())
+                    .pageBackground()
                     #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
                     #endif
@@ -617,12 +617,13 @@ struct ReaderSidebar<Tag: Hashable>: View {
     let reader: ReaderModel
     /// How many of the user's posts have new replies. Nil without an account that posts.
     let myPosts: Int?
+    let selected: Tag?
     let tag: (ReaderPlace) -> Tag
 
     var body: some View {
         if let myPosts {
             Section {
-                Label("My Posts", systemImage: "person.crop.rectangle.stack").badge(myPosts).tag(tag(.myPosts))
+                Label("My Posts", systemImage: "person.crop.rectangle.stack").badge(myPosts).sidebarTag(tag(.myPosts), selected: selected)
             }
         }
         if !reader.following.isEmpty {
@@ -632,7 +633,7 @@ struct ReaderSidebar<Tag: Hashable>: View {
             Section {
                 Label("All of \(folder)", systemImage: "folder")
                     .badge(reader.unread(.folder(folder)))
-                    .tag(tag(.folder(folder)))
+                    .sidebarTag(tag(.folder(folder)), selected: selected)
                 rows(reader.feeds(in: folder))
             } header: {
                 Text(folder)
@@ -651,7 +652,7 @@ struct ReaderSidebar<Tag: Hashable>: View {
                 FeedBadge(feed: feed, size: 20)
             }
             .badge(Int(feed.unread))
-            .tag(tag(.feed(feed.id)))
+            .sidebarTag(tag(.feed(feed.id)), selected: selected)
         }
     }
 }

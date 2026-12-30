@@ -1,0 +1,88 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Privacy" description="What Omasiv stores, where it goes, and which services the app contacts.">
+  <main id="main" class="wrap-prose" style="padding-bottom: 112px;">
+    <div class="page-head">
+      <h1 class="h1">Privacy</h1>
+      <p class="lede">The app sends us nothing. You need no Omasiv account, and there are no analytics or ads. If you test a beta, Apple gives us crash and usage reports.</p>
+    </div>
+    <div class="prose">
+      <p>Last changed on 30 December 2026. This page covers the Omasiv app and this website.</p>
+
+      <h2>What stays on your device</h2>
+      <p>
+        The app keeps copies of your repositories, your drafts, your Library, your feeds and what you have read on your device. Passwords and
+        tokens are in the system's keychain.
+      </p>
+
+      <h2>What goes to iCloud</h2>
+      <p>iCloud sync is off until you turn it on. Then the app keeps these in your own iCloud account, where we can't read them:</p>
+      <ul>
+        <li>your lists of sites, git accounts, connected services, repositories and pinned collections</li>
+        <li>the name and email you set for commits</li>
+        <li>your queue of cross-posts, with the text of each. A record that has not changed for 90 days is deleted</li>
+        <li>most sign-ins, in iCloud Keychain. A Bluesky sign-in stays on its device</li>
+      </ul>
+      <p>If you turn sync off, what is already in iCloud stays there.</p>
+
+      <h2>Which services the app contacts</h2>
+      <p>The app connects to these directly. Each one sees your IP address and handles what it gets under its own privacy policy.</p>
+      <ul>
+        <li><b>Your git host</b>, to sync and publish. Commits carry the name and email you set, and anyone who can read the repository can see them.</li>
+        <li><b>Services you connect</b>, such as your deploy host, storage bucket, Bluesky, Fediverse server, Micropub site or dev.to.</li>
+        <li><b>Sites you follow or save</b>, for their feeds, pages, pictures and audio.</li>
+        <li><b>Bluesky's public services</b>, to look up handles and show public posts, also without a sign-in.</li>
+        <li><b>Your live site</b>, for its icon, and the sites it links to when you check links. The Internet Archive is asked for an old copy of a broken link when you choose that.</li>
+        <li><b>Hacker News and lists of feeds</b>, when you open a discussion or look for something to follow.</li>
+        <li><b>YouTube</b>, for a video's thumbnail, and for its player when you play the video.</li>
+        <li><b>GitHub</b>, once a day at most, to see if there is a newer version. Only the Mac app downloaded from this website does this. It sends nothing about you or your sites, and you can turn off <b>Check for updates</b> under About in the app's settings.</li>
+      </ul>
+      <p>
+        The app also checks for new replies on your Bluesky and Fediverse accounts, and for builds on your deploy host after you publish. It
+        can do this in the background, even if you did not allow notifications. To stop it, turn off <b>New replies</b> and
+        <b>Builds after I publish</b> under Notifications in the app's settings.
+      </p>
+
+      <h2>What the live preview runs</h2>
+      <p>On the Mac, the live preview runs your site's own code, which can make its own connections.</p>
+
+      <h2>When the app uses your camera and photos</h2>
+      <p>The app uses the camera when you take a picture for a note or the Library, and adds to your photos when you save a picture there.</p>
+
+      <h2>What Apple gives us</h2>
+      <p>
+        If you test a beta through TestFlight, Apple gives us your crash logs, usage information and any feedback you send. These may include
+        your name and email address, unless you joined through a public link only. Apple explains this in
+        <a href="https://www.apple.com/legal/privacy/data/en/test-flight/">TestFlight &amp; Privacy</a>. For apps from the App Store, Apple shares crash
+        reports with us only if you allow it in your device's settings.
+      </p>
+
+      <h2>What you send us as feedback</h2>
+      <p>
+        <b>Send Feedback</b> in the app fills in an email or a public GitHub issue, and nothing is sent until you send it yourself. Under
+        your message it lists the version of the app and of the system, the kind of device, and where the app came from. If you email us, we
+        get your address and what you wrote, and use them only to answer you and fix the problem. To have an email deleted, ask us.
+      </p>
+
+      <h2>What this website collects</h2>
+      <p>
+        The website has no analytics and sets no cookies of its own. Cloudflare hosts it and handles technical data such as your IP address
+        to deliver and protect it. Downloads come from GitHub.
+      </p>
+
+      <h2>How to delete your data</h2>
+      <p>
+        Removing a site in the app deletes its copy from that device, and from your other devices that sync. Your repositories stay with your git host until you delete them there.
+        We hold no account or files of yours.
+      </p>
+
+      <h2>Questions, and changes to this page</h2>
+      <p>
+        Omasiv is made by Sid. For support or a question about privacy, write to <a href="mailto:me@webxsid.com">me@webxsid.com</a>. If
+        this page changes, the date at the top changes, and <a href="https://github.com/Omasiv/app/commits/main/site/src/pages/privacy.astro">its history</a> shows how.
+      </p>
+    </div>
+  </main>
+</Base>

@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// Light or dark, and the palette. Both stay on this device (ADR 0127).
+/// Light or dark, the palette and the accent. They stay on this device (ADR 0127, 0274).
 struct AppearancePage: View {
     let model: AppModel
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(\.colorScheme) private var scheme
     @State private var problem: String?
+    #if os(iOS)
+        @State private var picksColour = false
+    #endif
 
     /// The wide targets show the palettes as a grid of cards, and the others as a list.
     private var hasGrid: Bool { [.mac, .iPad, .duoFull].contains(layoutTarget) }
@@ -31,8 +35,42 @@ struct AppearancePage: View {
                 if let problem { Text(problem).foregroundStyle(Palette.red) }
             } header: {
                 Text("Palette")
+            }
+            .listRowBackground(Palette.sunk)
+            Section {
+                #if os(macOS)
+                    LabeledContent("Accent") { accents.fixedSize() }
+                    ColorPicker(
+                        "Colour",
+                        selection: Binding(
+                            get: { PictureFill.color(shownAccent) }, set: { pick(PictureFill.hex($0)) }),
+                        supportsOpacity: false)
+                #else
+                    accents
+                    LabeledContent("Colour") {
+                        Button {
+                            picksColour = true
+                        } label: {
+                            FillCircle(fill: .solid(shownAccent))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Accent colour")
+                        .accessibilityValue(shownAccent)
+                        .accessibilityHint("Opens the colours")
+                    }
+                #endif
+            } header: {
+                Text("Accent")
             } footer: {
-                Text("These settings apply to this device only.")
+                #if os(macOS)
+                    Text(
+                        "System is the accent in System Settings. A colour that is hard to read is made darker or lighter. The theme, palette and accent apply to this device only."
+                    )
+                #else
+                    Text(
+                        "A colour that is hard to read is made darker or lighter. The theme, palette and accent apply to this device only."
+                    )
+                #endif
             }
             .listRowBackground(Palette.sunk)
             Section {
@@ -52,10 +90,28 @@ struct AppearancePage: View {
         .navigationTitle("Appearance")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $picksColour) {
+                ColourSheet(title: "Accent", hex: shownAccent) { pick($0) }
+            }
         #endif
     }
 
     private var themes: some View { ThemeSegments(model: model) { problem = $0 } }
+
+    private var accents: some View {
+        PillSegments(
+            title: "Accent", options: AccentChoice.offered, label: \.title,
+            selection: Binding(
+                get: { model.appearance.accent }, set: { choice in save { try model.setAccent(choice) } }))
+    }
+
+    /// The colour the user picked, as picked; otherwise the accent on screen.
+    private var shownAccent: String {
+        let look = model.appearance
+        return look.accent == .custom ? look.accentColour : look.swatches.accent.hex(scheme)
+    }
+
+    private func pick(_ hex: String) { save { try model.setAccentColour(hex) } }
 
     private func card(_ palette: PaletteName) -> some View {
         let isSelected = model.appearance.palette == palette
@@ -63,7 +119,7 @@ struct AppearancePage: View {
             choose(palette)
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                PalettePreview(palette: palette)
+                PalettePreview(colors: model.appearance.swatches(of: palette))
                     .frame(height: 72)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay {
@@ -84,7 +140,7 @@ struct AppearancePage: View {
             choose(palette)
         } label: {
             HStack(spacing: 12) {
-                PalettePreview(palette: palette)
+                PalettePreview(colors: model.appearance.swatches(of: palette))
                     .frame(width: 64, height: 36)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.line) }
@@ -124,7 +180,7 @@ struct AppearancePage: View {
 
 /// A palette's page with a title, a line of text and the accent: light on the left, dark on the right.
 private struct PalettePreview: View {
-    let palette: PaletteName
+    let colors: SwatchSet
 
     var body: some View {
         HStack(spacing: 0) {
@@ -135,8 +191,7 @@ private struct PalettePreview: View {
     }
 
     private func half(_ scheme: ColorScheme) -> some View {
-        let colors = palette.swatches
-        return GeometryReader { proxy in
+        GeometryReader { proxy in
             VStack(alignment: .leading, spacing: proxy.size.height * 0.12) {
                 Capsule().fill(colors.text.fixed(scheme)).frame(width: proxy.size.width * 0.6)
                 Capsule().fill(colors.muted.fixed(scheme)).frame(width: proxy.size.width * 0.75)

@@ -41,7 +41,7 @@ struct PostSidebar: View {
             }
             .modifier(SheetLists(isOn: isSheet))
         }
-        .background(Palette.page.opacity(isSheet ? 1 : 0.001))
+        .background(Palette.page.opacity(isSheet ? 0 : 0.001))
         .sheet(item: $reading) { item in
             if let model = panel.model { MapItemSheet(model: model, item: item) }
         }
@@ -391,7 +391,7 @@ struct LinkRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: titleSize, weight: .semibold))
-                    .foregroundStyle(isPost ? Color.accentColor : Palette.text)
+                    .foregroundStyle(isPost ? Palette.accent : Palette.text)
                     .lineLimit(2)
                 if !detail.isEmpty {
                     Text(detail)

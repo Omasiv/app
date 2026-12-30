@@ -30,25 +30,25 @@ struct AppearanceTests {
     @Test func theSavedChoiceIsReadWhenTheModelIsMade() throws {
         try settings.change {
             $0.theme = "dark"
-            $0.palette = "slate"
+            $0.palette = "contrast"
         }
         let appearance = Appearance()
         _ = makeModel(appearance)
         #expect(appearance.theme == .dark)
-        #expect(appearance.palette == .slate)
+        #expect(appearance.palette == .contrast)
     }
 
     @Test func aChoiceIsShownAndSaved() throws {
         let appearance = Appearance()
         let model = makeModel(appearance)
         try model.setTheme(.light)
-        try model.setPalette(.paper)
+        try model.setPalette(.contrast)
         #expect(appearance.theme == .light)
-        #expect(appearance.palette == .paper)
+        #expect(appearance.palette == .contrast)
         let again = Appearance()
         _ = makeModel(again)
         #expect(again.theme == .light)
-        #expect(again.palette == .paper)
+        #expect(again.palette == .contrast)
     }
 
     @Test func syncAndAppearanceDoNotChangeEachOther() async throws {
@@ -66,7 +66,7 @@ struct AppearanceTests {
     @Test func theReadingOptionsAreKeptAndResetAlone() throws {
         let appearance = Appearance()
         let model = makeModel(appearance)
-        try model.setPalette(.paper)
+        try model.setPalette(.contrast)
         var style = ReadingStyle()
         style.resize(by: 2)
         style.typeface = .serif
@@ -75,10 +75,10 @@ struct AppearanceTests {
         try model.setReading(style)
         let again = Appearance()
         _ = makeModel(again)
-        #expect(again.reading == style && again.palette == .paper)
+        #expect(again.reading == style && again.palette == .contrast)
         try model.resetReading()
-        #expect(appearance.reading == ReadingStyle() && appearance.palette == .paper)
-        #expect(try settings.load() == DeviceSettings(palette: "paper"))
+        #expect(appearance.reading == ReadingStyle() && appearance.palette == .contrast)
+        #expect(try settings.load() == DeviceSettings(palette: "contrast"))
     }
 
     @Test func anUnknownReadingOptionStaysInTheFile() throws {
@@ -114,13 +114,66 @@ struct AppearanceTests {
         #expect(try settings.load().palette == "sepia")
     }
 
+    /// Paper and Slate were palettes until ADR 0274.
+    @Test func aPaletteThatIsGoneShowsAsDefault() throws {
+        try settings.change { $0.palette = "paper" }
+        let appearance = Appearance()
+        _ = makeModel(appearance)
+        #expect(appearance.palette == .standard)
+    }
+
+    @Test func thePickedAccentIsShownSavedAndRemembered() throws {
+        let appearance = Appearance()
+        let model = makeModel(appearance)
+        #expect(appearance.accent == .standard && appearance.swatches == .standard)
+        try model.setAccentColour("#0a5c26")
+        #expect(appearance.accent == .custom)
+        #expect(appearance.swatches.accent.light == 0x0a5c26)
+        try model.setPalette(.contrast)
+        #expect(appearance.swatches.accent != SwatchSet.contrast.accent)
+        try model.setAccent(.standard)
+        #expect(appearance.swatches == .contrast)
+        try model.setAccent(.custom)
+        let again = Appearance()
+        _ = makeModel(again)
+        #expect(again.accent == .custom && again.accentColour == "#0a5c26")
+        #expect(again.swatches == appearance.swatches)
+    }
+
+    @Test func theSystemsAccentIsFollowedAsItChanges() throws {
+        var system: ThemeSwatch? = ThemeSwatch(light: 0x0a5c26, dark: 0x5fd38a)
+        let appearance = Appearance(systemAccent: { system })
+        let model = makeModel(appearance)
+        try model.setAccent(.system)
+        #expect(appearance.swatches.accent == system)
+        system = ThemeSwatch(light: 0x9c1f5e, dark: 0xff9ccb)
+        appearance.systemAccentChanged()
+        #expect(appearance.swatches.accent == system)
+        // An iPhone has none.
+        system = nil
+        appearance.systemAccentChanged()
+        #expect(appearance.swatches == .standard)
+    }
+
+    @Test func anAccentThatIsNotAColourShowsThePalettesAndStaysInTheFile() throws {
+        try settings.change {
+            $0.accent = "custom"
+            $0.accentColour = "teal"
+        }
+        let appearance = Appearance()
+        let model = makeModel(appearance)
+        #expect(appearance.swatches == .standard)
+        try model.setTheme(.dark)
+        #expect(try settings.load().accentColour == "teal")
+    }
+
     @Test func aFailedSaveDoesNotChangeTheLook() throws {
         let appearance = Appearance()
         let model = makeModel(appearance)
         // A file where the settings folder should be, so that nothing can be written.
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data().write(to: dir.appendingPathComponent("shell"))
-        #expect(throws: (any Error).self) { try model.setPalette(.paper) }
+        #expect(throws: (any Error).self) { try model.setPalette(.contrast) }
         #expect(throws: (any Error).self) { try model.setTheme(.dark) }
         #expect(appearance.palette == .standard)
         #expect(appearance.theme == .system)

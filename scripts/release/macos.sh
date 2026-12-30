@@ -87,7 +87,8 @@ XCCONFIG
 
 xcodebuild archive -quiet -project "$root/apple/apple.xcodeproj" -scheme Omasiv -configuration Release-DeveloperID \
 	-destination 'generic/platform=macOS' -derivedDataPath "$work/derived" -archivePath "$work/Omasiv.xcarchive" \
-	-xcconfig "$work/signing.xcconfig" MARKETING_VERSION="$base" CURRENT_PROJECT_VERSION="$build"
+	-xcconfig "$work/signing.xcconfig" MARKETING_VERSION="$base" CURRENT_PROJECT_VERSION="$build" \
+	OMASIV_VERSION="$version"
 
 # The export sets what a build for users needs: iCloud's production data, a timestamp, and no debugger.
 cat >"$work/export.plist" <<PLIST
@@ -112,6 +113,11 @@ xcodebuild -exportArchive -archivePath "$work/Omasiv.xcarchive" -exportOptionsPl
 	-exportPath "$work/export"
 app="$work/export/Omasiv.app"
 codesign --verify --deep --strict "$app"
+# The app shows What's New and looks for updates by this (ADR 0272).
+if [ "$(plutil -extract OmasivVersion raw -o - "$app/Contents/Info.plist")" != "$version" ]; then
+	echo "macos.sh: the app does not have the version $version" >&2
+	exit 1
+fi
 
 key="$work/key.p8"
 printf '%s' "$APPLE_API_KEY" | base64 -d >"$key"

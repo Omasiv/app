@@ -20,7 +20,7 @@ Add a site's address, and Omasiv finds its feed. It also follows podcasts and Bl
 
 When you add a feed, **Import from a file** takes an OPML file from another reader. **Export feeds** makes one.
 
-What you have read is kept on each device and does not sync.
+Each device keeps its own list of what you have read. It does not sync.
 
 ## Syncing
 

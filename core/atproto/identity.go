@@ -23,6 +23,9 @@ type Identity struct {
 	PDS    string
 }
 
+// handleService is Bluesky's public service that finds a handle's account, without a sign-in.
+const handleService = "https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle="
+
 // TXTLookup answers DNS TXT records for a name. Tests pass a fake; nil uses the system resolver.
 type TXTLookup func(ctx context.Context, name string) ([]string, error)
 
@@ -44,7 +47,8 @@ func validateHandle(handle string) error {
 }
 
 // ResolveHandle finds the DID and PDS of a handle, checking that the DID document names the handle.
-// It tries HTTPS (/.well-known/atproto-did) and DNS (_atproto TXT), in that order.
+// It asks DNS (_atproto TXT), then the handle's own site (/.well-known/atproto-did), then Bluesky (ADR 0271). On a phone the
+// DNS question always fails: Go reads its servers from /etc/resolv.conf, which is not there.
 func (c *Client) ResolveHandle(ctx context.Context, handle string) (Identity, error) {
 	handle = normalizeHandle(handle)
 	if err := validateHandle(handle); err != nil {
@@ -53,6 +57,9 @@ func (c *Client) ResolveHandle(ctx context.Context, handle string) (Identity, er
 	did, err := c.resolveHandleDNS(ctx, handle)
 	if err != nil {
 		did, err = c.resolveHandleHTTPS(ctx, handle)
+	}
+	if err != nil {
+		did, err = c.resolveHandleBluesky(ctx, handle)
 	}
 	if err != nil {
 		return Identity{}, &repo.Error{Code: repo.CodeNotFound, Err: fmt.Errorf("resolve handle %s: %w", handle, err)}
@@ -98,6 +105,22 @@ func (c *Client) resolveHandleHTTPS(ctx context.Context, handle string) (string,
 		return "", fmt.Errorf("the handle's well-known file names no DID")
 	}
 	return did, nil
+}
+
+// resolveHandleBluesky asks Bluesky's public service, which can ask DNS. ResolveHandle checks its answer with the account's own
+// document, so a wrong one is refused.
+func (c *Client) resolveHandleBluesky(ctx context.Context, handle string) (string, error) {
+	body, err := c.getBody(ctx, handleService+url.QueryEscape(handle), 2048)
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		DID string `json:"did"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil || !isSupportedDID(out.DID) {
+		return "", errors.New("no account with this handle on Bluesky")
+	}
+	return out.DID, nil
 }
 
 func (c *Client) resolveHandleDNS(ctx context.Context, handle string) (string, error) {

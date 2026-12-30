@@ -5,8 +5,8 @@ import type { APIContext } from "astro";
 export async function GET(context: APIContext) {
   const posts = await getCollection("posts");
   return rss({
-    title: "omasiv blog",
-    description: "News and notes from the omasiv project.",
+    title: "Omasiv blog",
+    description: "News and notes from the Omasiv project.",
     site: context.site!,
     items: posts.map((post) => ({
       title: post.data.title,

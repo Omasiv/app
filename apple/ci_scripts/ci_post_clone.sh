@@ -16,7 +16,15 @@ if [ -n "${CI_TAG:-}" ]; then
 	values=$("$root/scripts/release/version.sh" "$CI_TAG")
 	base=$(sed -n 's/^base=//p' <<<"$values")
 	BASE=$base perl -pi -e 's/(MARKETING_VERSION = )[^;]+;/$1$ENV{BASE};/' "$root/apple/apple.xcodeproj/project.pbxproj"
-	echo "ci_post_clone: the version is $base"
+	# The whole version, for What's New and feedback (ADR 0272). Apple's own field can't hold the beta.
+	version=$(sed -n 's/^version=//p' <<<"$values")
+	plist="$root/apple/Omasiv-Info.plist"
+	VERSION=$version perl -pi -e 's/\$\(OMASIV_VERSION\)/$ENV{VERSION}/' "$plist"
+	if ! grep -qF "<string>$version</string>" "$plist"; then
+		echo "ci_post_clone: the version could not be put in $plist" >&2
+		exit 1
+	fi
+	echo "ci_post_clone: the version is $version"
 else
 	echo "ci_post_clone: no tag started this build, so the version stays the project's. Don't submit it."
 fi
