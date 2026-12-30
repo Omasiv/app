@@ -26,6 +26,9 @@ enum WhatsNew {
             version: "0.1.0-beta.3",
             features: [
                 Feature(
+                    symbol: "paintpalette", title: "Your own accent",
+                    detail: "Pick any colour for buttons and highlights, under Appearance in the settings."),
+                Feature(
                     symbol: "bubble.left.and.text.bubble.right", title: "Send feedback",
                     detail: "Report a problem or ask for something, from About in the settings."),
                 Feature(
