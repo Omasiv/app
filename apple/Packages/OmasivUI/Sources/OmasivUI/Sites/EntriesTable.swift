@@ -69,7 +69,7 @@ struct EntriesTable: View {
                 .animation(.snappy(duration: 0.2), value: selection.isEmpty)
             statusLine(shown)
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .navigationTitle(title)
         #if os(macOS)
             .navigationSubtitle(list.map { Self.count($0.entries.count) } ?? "")

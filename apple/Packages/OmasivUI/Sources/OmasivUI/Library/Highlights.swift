@@ -85,7 +85,7 @@ struct AllHighlightsView: View {
         #if os(macOS)
             .frame(height: 480)
         #endif
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .libraryFormSheet(model: model, form: $form)
         .formSheet(title: "Highlights", closeTitle: "Close")
     }

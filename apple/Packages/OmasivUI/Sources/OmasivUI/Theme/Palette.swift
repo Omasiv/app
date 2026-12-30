@@ -10,10 +10,14 @@ import SwiftUI
 public struct ThemeSwatch: Hashable, Sendable {
     public let light: UInt32
     public let dark: UInt32
+    /// The dark value in a sheet, which lies above the page and is lighter than it (ADR 0275). Nil is the same as `dark`. The
+    /// Mac has no such level.
+    public let raised: UInt32?
 
-    public init(light: UInt32, dark: UInt32) {
+    public init(light: UInt32, dark: UInt32, raised: UInt32? = nil) {
         self.light = light
         self.dark = dark
+        self.raised = raised
     }
 
     /// The colour for one scheme, whatever the app shows. For the previews of the palettes.
@@ -70,7 +74,8 @@ public struct ThemeSwatch: Hashable, Sendable {
         #else
             Color(
                 uiColor: UIColor { trait in
-                    Self.rgb(trait.userInterfaceStyle == .dark ? dark : light)
+                    guard trait.userInterfaceStyle == .dark else { return Self.rgb(light) }
+                    return Self.rgb(trait.userInterfaceLevel == .elevated ? raised ?? dark : dark)
                 })
         #endif
     }

@@ -45,12 +45,31 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether the view is in a sheet on the iPhone, the iPad or the Duo, which the system draws in glass (ADR 0275).
+    @Entry var isInGlassSheet = false
+}
+
+extension View {
+    /// The page's colour behind a page, and nothing in a glass sheet: a colour there would hide the glass (ADR 0275).
+    func pageBackground() -> some View { modifier(PageBackground()) }
+}
+
+private struct PageBackground: ViewModifier {
+    @Environment(\.isInGlassSheet) private var isInGlassSheet
+
+    func body(content: Content) -> some View {
+        content.background { if !isInGlassSheet { Palette.page.ignoresSafeArea() } }
+    }
+}
+
 #if os(iOS)
     extension View {
-        /// The page's colour from the sheet's top edge to its foot. It is here, on the root of the sheet's stack, so that a
-        /// form that is padded or shorter than the sheet never shows the system's grey behind its bar.
+        /// The page's colour from top to foot, for an editor that covers the whole screen. It is here, on the root of the
+        /// stack, so that content that is padded or shorter than the screen never shows the system's grey behind its bar.
         func sheetPage() -> some View {
-            frame(maxWidth: .infinity, maxHeight: .infinity)
+            environment(\.isInGlassSheet, false)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Palette.page.ignoresSafeArea())
                 .toolbarBackground(Palette.page, for: .navigationBar)
         }
@@ -96,7 +115,8 @@ private struct FormSheetChrome: ViewModifier {
         private func sheet(_ content: Content) -> some View {
             NavigationStack {
                 content
-                    .sheetPage()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .environment(\.isInGlassSheet, true)
                     .navigationTitle(title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {

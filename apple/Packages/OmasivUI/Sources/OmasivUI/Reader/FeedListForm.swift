@@ -108,9 +108,12 @@ struct FeedListForm: View {
 
     var body: some View {
         chrome(
-            page
-                .safeAreaInset(edge: .bottom, spacing: 0) { bar }
-                .background(Palette.page.ignoresSafeArea())
+            // The bar is below the page, not over it: on glass the rows would show through.
+            VStack(spacing: 0) {
+                page
+                bar
+            }
+            .pageBackground()
         )
         .task { if pick == nil { await load() } }
         .onChange(of: search) { pick?.find(search) }
@@ -282,7 +285,6 @@ struct FeedListForm: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            .background(Palette.page)
             .overlay(alignment: .top) { Palette.line.frame(height: 1) }
             .disabled(busy)
         }

@@ -50,7 +50,7 @@ struct ReaderView: View {
     private var signedInPage: some View {
         page
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             .onChange(of: settingsForm) { old, new in
                 guard new == nil, reader.shownFollowing != nil else { return }
                 switch old {
@@ -92,7 +92,7 @@ struct ReaderView: View {
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { post in
                 detail(post)
-                    .background(Palette.page.ignoresSafeArea())
+                    .pageBackground()
                     #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
                     #endif

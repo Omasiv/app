@@ -84,7 +84,7 @@ public struct OnboardingView: View {
         }
         // A change of posture cross-fades between the layouts instead of jumping. Reduce Motion turns it off.
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: welcomeShape)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
     }
 
     /// The shape the registry gives welcome for this target and orientation.

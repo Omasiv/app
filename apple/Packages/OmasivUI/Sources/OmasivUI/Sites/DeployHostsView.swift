@@ -124,7 +124,7 @@ struct DeployTokenPage: View {
         } else {
             // The token was removed on another device while its page was open.
             ContentUnavailableView("This token was removed", systemImage: "paperplane")
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
         }
     }
 }

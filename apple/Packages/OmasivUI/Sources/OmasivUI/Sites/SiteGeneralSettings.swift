@@ -397,7 +397,7 @@ struct SiteSettingsList: View {
         .settingsForm()
         // Beside the sites list, the same side margin as the site's other tabs.
         .marginBesidePanel(LayoutInset.besidePanel(for: .single, isBesidePanel: isBesidePanel))
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .pageTitle("Settings")
     }
 }

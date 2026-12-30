@@ -61,7 +61,7 @@ struct PicturePicker: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .disabled(adding != nil)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         #if os(macOS)
             .frame(height: 520)
         #endif

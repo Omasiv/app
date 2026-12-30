@@ -45,7 +45,7 @@ struct DeployHistoryView: View {
                 pages.registryLayout(SiteLayoutScreen.deploys, in: SiteLayouts.registry)
             }
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .toolbar {
             if !isBesidePanel, site.deployHost != nil {
                 ToolbarItem(placement: .primaryAction) {
@@ -365,7 +365,7 @@ private struct DeployLogPane: View {
             content
         }
         .padding(16)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
     }
 
     @ViewBuilder

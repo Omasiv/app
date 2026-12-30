@@ -47,7 +47,7 @@ public struct AppSettingsPage: View {
                 }
             }
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .background {
             GeometryReader { proxy in
                 Color.clear.task(id: proxy.size) { isLandscape = proxy.size.width > proxy.size.height }
@@ -298,7 +298,7 @@ extension View {
     /// The iPhone and iPad settings lists take the app's palette: the page behind, and the rows on `Palette.sunk` (ADR 0113).
     func settingsList() -> some View {
         scrollContentBackground(.hidden)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
     }
 
     /// A settings form: grouped, as System Settings lays it out (ADR 0115), on the app's palette. On the Mac its buttons are
@@ -307,7 +307,7 @@ extension View {
         formStyle(.grouped)
             .rowActionStyle()
             .scrollContentBackground(.hidden)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
     }
 }
 

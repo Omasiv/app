@@ -106,7 +106,7 @@ struct TokenSignInView: View {
             .padding(.vertical, 24)
             .frame(maxWidth: .infinity, alignment: .center)
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shape)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

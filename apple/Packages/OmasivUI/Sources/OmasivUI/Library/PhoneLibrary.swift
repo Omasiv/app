@@ -63,7 +63,7 @@ struct LibraryLists: View {
         .listRowBackground(Palette.sunk)
         .scrollContentBackground(.hidden)
         .syncBubble(model: model, kind: .library)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .navigationTitle("Library")
         .toolbar {
             ToolbarItem(placement: .primaryAction) { RepositorySyncButton(model: model, kind: .library) }

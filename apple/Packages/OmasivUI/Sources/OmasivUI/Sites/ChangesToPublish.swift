@@ -64,7 +64,7 @@ private struct ChangesToPublishModifier: ViewModifier {
                 .id(post.path)
                 // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
                 .environment(\.postSidebar, postSidebar)
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
             }
     }
 }

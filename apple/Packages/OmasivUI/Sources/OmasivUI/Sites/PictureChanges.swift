@@ -163,7 +163,7 @@ struct ReplacePictureSheet: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         #if os(macOS)
             .frame(height: 400)
         #endif

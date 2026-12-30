@@ -169,7 +169,7 @@ struct GitAccountPage: View {
         } else {
             // The account was signed out on another device while its page was open.
             ContentUnavailableView("This account is signed out", systemImage: "person.crop.circle.badge.xmark")
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
         }
     }
 

@@ -271,7 +271,7 @@ public struct SitesHome: View {
                         PostSidebarAction(
                             show: { postPanel = $0 }, hide: { if postPanel === $0 { postPanel = nil } },
                             fold: { folded in withAnimation { columns = folded ? .detailOnly : .automatic } }))
-                    .background(Palette.page.ignoresSafeArea())
+                    .pageBackground()
             }
             .background {
                 GeometryReader { proxy in
@@ -693,7 +693,7 @@ public struct SitesHome: View {
             .allowsHitTesting(false)
         }
         .environment(\.isBesidePanel, true)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .barBesidePanel()
     }
 
@@ -792,7 +792,7 @@ public struct SitesHome: View {
                         onOpenPost: { healthPost = HealthPost(path: $0) }, startsInFields: post.inFields
                     )
                     .id(post.path)
-                    .background(Palette.page.ignoresSafeArea())
+                    .pageBackground()
                 }
                 .toolbar { backToSites }
                 .changesToPublish(model: model, site: site, page: "overview", fixing: $postToFix)
@@ -823,7 +823,7 @@ public struct SitesHome: View {
                         collection: openCollection ?? "", onOpenPost: { openPost = $0 }
                     )
                         .id(path)
-                        .background(Palette.page.ignoresSafeArea())
+                        .pageBackground()
                 }
                 .navigationDestination(item: Binding(get: { isSplit ? openFile : nil }, set: { openFile = $0 })) { file in
                     filePage(site, file)
@@ -1021,7 +1021,7 @@ public struct SitesHome: View {
     private func filePage(_ site: Site, _ file: SiteFile) -> some View {
         SitePostView(model: model, siteID: site.id.uuidString, path: file.path, address: "", file: file)
             .id(file.name)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
     }
 
     private static func name(_ c: OmasivKit.Collection) -> String { c.label.isEmpty ? c.name : c.label }
@@ -1074,7 +1074,7 @@ public struct SitesHome: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
         }
     }
 

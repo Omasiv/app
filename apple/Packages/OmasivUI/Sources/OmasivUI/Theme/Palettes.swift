@@ -30,7 +30,8 @@ public enum PaletteName: String, CaseIterable, Identifiable, Sendable {
             panel: own.panel, sunk: own.sunk, line: own.line, text: own.text, muted: own.muted,
             accent: ThemeSwatch(
                 light: ThemeSwatch.readable(accent.light, on: [own.panel.light, own.sunk.light], least, toward: 0x000000),
-                dark: ThemeSwatch.readable(accent.dark, on: [own.panel.dark, own.sunk.dark], least, toward: 0xffffff)),
+                dark: ThemeSwatch.readable(
+                    accent.dark, on: [own.panel.dark, own.sunk.dark, own.sunk.raised ?? own.sunk.dark], least, toward: 0xffffff)),
             accentInk: ThemeSwatch(light: 0xffffff, dark: 0x000000))
     }
 }
@@ -81,12 +82,12 @@ struct SwatchSet: Hashable, Sendable {
 
     /// Dark is true black with neutral greys, and lilac only for highlights (ADR 0273).
     static let standard = SwatchSet(
-        panel: ThemeSwatch(light: 0xfaf7f0, dark: 0x000000), sunk: ThemeSwatch(light: 0xefe9dd, dark: 0x141416),
-        line: ThemeSwatch(light: 0xddd5c5, dark: 0x2c2c31), text: ThemeSwatch(light: 0x1e1b26, dark: 0xf2f2f4),
+        panel: ThemeSwatch(light: 0xfaf7f0, dark: 0x000000), sunk: ThemeSwatch(light: 0xefe9dd, dark: 0x141416, raised: 0x2a2a2e),
+        line: ThemeSwatch(light: 0xddd5c5, dark: 0x2c2c31, raised: 0x45454c), text: ThemeSwatch(light: 0x1e1b26, dark: 0xf2f2f4),
         muted: ThemeSwatch(light: 0x58546a, dark: 0xa8a8b0), accent: ThemeSwatch(light: 0x5b54c8, dark: 0xa39cff),
         accentInk: ThemeSwatch(light: 0xffffff, dark: 0x0f0d1c))
     static let contrast = SwatchSet(
-        panel: ThemeSwatch(light: 0xffffff, dark: 0x000000), sunk: ThemeSwatch(light: 0xf0f0f0, dark: 0x121212),
+        panel: ThemeSwatch(light: 0xffffff, dark: 0x000000), sunk: ThemeSwatch(light: 0xf0f0f0, dark: 0x121212, raised: 0x2a2a2a),
         line: ThemeSwatch(light: 0x000000, dark: 0xffffff), text: ThemeSwatch(light: 0x000000, dark: 0xffffff),
         muted: ThemeSwatch(light: 0x1a1a1a, dark: 0xf0f0f0), accent: ThemeSwatch(light: 0x0000b8, dark: 0xffff4d),
         accentInk: ThemeSwatch(light: 0xffffff, dark: 0x000000))

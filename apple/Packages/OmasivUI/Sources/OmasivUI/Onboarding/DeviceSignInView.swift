@@ -49,7 +49,7 @@ struct DeviceSignInView: View {
         .task(id: attempt) { await run() }
         // The same cross-fade as welcome when the posture changes. Reduce Motion turns it off.
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shape)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
     }
 
     /// Before the code arrives.

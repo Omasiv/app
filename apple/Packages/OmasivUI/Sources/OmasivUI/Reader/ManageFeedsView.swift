@@ -26,9 +26,12 @@ struct ManageFeedsView: View {
     private var selected: [ReaderSource] { (reader.feeds ?? []).filter { chosen.contains($0.id) } }
 
     var body: some View {
-        list
-            .safeAreaInset(edge: .bottom, spacing: 0) { bar }
-            .background(Palette.page.ignoresSafeArea())
+        // The bar is below the list, not over it: on glass the rows would show through.
+        VStack(spacing: 0) {
+            list
+            bar
+        }
+            .pageBackground()
             #if os(macOS)
                 .frame(height: 460)
             #endif
@@ -277,7 +280,6 @@ struct ManageFeedsView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            .background(Palette.page)
             .overlay(alignment: .top) { Palette.line.frame(height: 1) }
             .disabled(busy)
         }

@@ -21,7 +21,7 @@
                 if let preview = model.sitePreview { window(preview) }
             }
             .frame(minWidth: 420, minHeight: 360)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             .tint(Palette.accent)
             .environment(menus)
             .focusedSceneValue(menus)

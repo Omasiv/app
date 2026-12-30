@@ -315,7 +315,7 @@ struct HealthPictureSheet: View {
             }
         }
         .frame(maxHeight: .infinity)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         #if os(macOS)
             .frame(height: 560)
         #endif

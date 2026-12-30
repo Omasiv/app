@@ -49,7 +49,7 @@ struct HealthView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // The page's colour from the first frame, also while it loads, so the bar never shows the window's grey.
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .registryLayout(SiteLayoutScreen.health, in: SiteLayouts.registry)
         #if os(macOS)
             .navigationTitle("Health")

@@ -10,23 +10,24 @@ struct WhatsNewSheet: View {
     @State private var buttonHeight: CGFloat = 0
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("What's New").font(.title.weight(.bold)).foregroundStyle(Palette.text)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Omasiv \(entry.version)").foregroundStyle(Palette.muted)
+        // The button is below the text, not over it: on glass the text would show through.
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("What's New").font(.title.weight(.bold)).foregroundStyle(Palette.text)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Omasiv \(entry.version)").foregroundStyle(Palette.muted)
+                    }
+                    WhatsNewPoints(features: entry.features)
                 }
-                WhatsNewPoints(features: entry.features)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.top, 36)
+                .padding(.bottom, 24)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.top, 36)
-            .padding(.bottom, 24)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+            .scrollBounceBehavior(.basedOnSize)
             Button {
                 dismiss()
             } label: {
@@ -36,15 +37,14 @@ struct WhatsNewSheet: View {
             .keyboardShortcut(.defaultAction)
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
-            .background(Palette.page)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonHeight = $0 }
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         #if os(macOS)
             .frame(width: 440, height: min(max(contentHeight + buttonHeight, 240), 560))
             .onExitCommand { dismiss() }
         #else
-            .presentationBackground(Palette.page)
+            .environment(\.isInGlassSheet, true)
             .presentationDetents(detents)
             .presentationDragIndicator(.visible)
         #endif

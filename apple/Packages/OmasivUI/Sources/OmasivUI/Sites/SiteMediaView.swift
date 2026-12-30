@@ -51,7 +51,7 @@ struct SiteMediaPage<Framed: View>: View {
                     model: model, media: media, place: $place, filter: $filter,
                     open: Binding(get: { open }, set: { open = $0 }), isBeside: isBeside,
                     isOnPanel: pairs && open != nil, isCovered: openPost != nil),
-                pairs ? open.map { AnyView(file($0, onClose: nil).background(Palette.page.ignoresSafeArea())) } : nil)
+                pairs ? open.map { AnyView(file($0, onClose: nil).pageBackground()) } : nil)
             if hasPane, !pairs, let open {
                 Divider().overlay(Palette.line)
                 file(open) { withAnimation(.snappy) { self.open = nil } }
@@ -60,10 +60,10 @@ struct SiteMediaPage<Framed: View>: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .navigationDestination(item: Binding(get: { isBeside ? nil : open }, set: { if !isBeside { open = $0 } })) { found in
             file(found, onClose: nil)
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
                 #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
                 #endif
@@ -99,7 +99,7 @@ struct SiteMediaPage<Framed: View>: View {
         .id(path)
         // A pushed page does not get the split view's values here, so the post's sidebar action is passed on.
         .environment(\.postSidebar, postSidebar)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
     }
 }
 
@@ -142,7 +142,7 @@ struct SiteMediaGrid: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .syncBubble(isWorking: media.adding != nil, working: "Adding \(media.adding ?? "the file")…") { [media] in
             media.problem == nil ? "Added" : "Couldn't add it"
         }

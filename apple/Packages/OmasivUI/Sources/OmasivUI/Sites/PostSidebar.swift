@@ -41,7 +41,7 @@ struct PostSidebar: View {
             }
             .modifier(SheetLists(isOn: isSheet))
         }
-        .background(Palette.page.opacity(isSheet ? 1 : 0.001))
+        .background(Palette.page.opacity(isSheet ? 0 : 0.001))
         .sheet(item: $reading) { item in
             if let model = panel.model { MapItemSheet(model: model, item: item) }
         }

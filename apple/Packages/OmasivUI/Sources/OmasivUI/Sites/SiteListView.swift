@@ -239,7 +239,7 @@ public struct SiteListView: View {
                 Form { results }.settingsForm()
             } else if isGrouped {
                 ScrollView { groupedCards(groups) }
-                    .background(Palette.page.ignoresSafeArea())
+                    .pageBackground()
             } else {
                 List {
                     if search.isOn {
@@ -251,7 +251,7 @@ public struct SiteListView: View {
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
             }
         }
     }

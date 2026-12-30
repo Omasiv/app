@@ -191,7 +191,7 @@ struct LibraryPictureChooser: View {
         #if os(macOS)
             .frame(height: 420)
         #endif
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .formSheet(title: "Add a picture", state: FormSheetState(isSaving: isAdding))
         .notePicturePicker(source: $source) { data in
             isAdding = true

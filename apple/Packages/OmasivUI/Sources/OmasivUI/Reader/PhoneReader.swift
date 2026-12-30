@@ -118,7 +118,7 @@ struct ReaderFeedsPage: View {
         .listRowBackground(Palette.sunk)
         .scrollContentBackground(.hidden)
         .syncBubble(model: model, kind: .reader)
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         .navigationTitle("Reader")
         .refreshable { await reader.refresh() }
         .toolbar {

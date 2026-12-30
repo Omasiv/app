@@ -121,7 +121,7 @@ struct SitePostView: View {
                         .modifier(SoftEdges(isOn: isSplit))
                     }
                 }
-                .background(Palette.page.ignoresSafeArea())
+                .pageBackground()
                 .modifier(
                     SplitChrome(
                         isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures, choices: choices
@@ -157,7 +157,7 @@ struct SitePostView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Palette.page.ignoresSafeArea())
+        .pageBackground()
         // The post's own heading is the title; the bar shows none, so it is not said twice.
         .navigationTitle(isData ? file?.title ?? "" : "")
         #if os(macOS)

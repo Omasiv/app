@@ -33,7 +33,7 @@ struct MyPostsView: View {
         panes
             .paneDivider(at: listWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
             .background {
                 GeometryReader { proxy in
                     Color.clear.task(id: proxy.frame(in: .global)) {
@@ -113,7 +113,7 @@ struct MyPostsView: View {
     private func detail(_ subject: MyPostSubject) -> some View {
         MyPostPage(model: model, subject: subject)
             .id(subject)
-            .background(Palette.page.ignoresSafeArea())
+            .pageBackground()
     }
 
     // MARK: The list

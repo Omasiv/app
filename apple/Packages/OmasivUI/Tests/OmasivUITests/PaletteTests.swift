@@ -40,6 +40,21 @@ struct PaletteTests {
         }
     }
 
+    /// A card in a sheet lies on dark glass, which is a grey of about 0x1c1c1e at full height. It is lighter than that, and
+    /// everything on it can still be read (ADR 0275).
+    @Test(arguments: PaletteName.allCases)
+    func aCardInASheetStandsOutAndIsReadable(_ name: PaletteName) throws {
+        for accent in [nil, 0x5b54c8, 0xff0000, 0x808080] as [UInt32?] {
+            let colors = name.swatches(accent: accent.map { ThemeSwatch(light: $0, dark: $0) })
+            let card = try #require(colors.sunk.raised)
+            #expect(contrast(card, 0x1c1c1e) >= 1.15)
+            #expect(contrast(colors.line.raised ?? colors.line.dark, card) >= 1.25)
+            for ink in [colors.text, colors.muted, colors.accent, colors.red] {
+                #expect(contrast(ink.dark, card) >= 4.5)
+            }
+        }
+    }
+
     /// Whatever the user picks can be read: 4.5:1 on the page and on cards, and 7:1 with high contrast (ADR 0274).
     @Test(arguments: [0x000000, 0xffffff, 0xffff00, 0x808080, 0xff0000, 0x00ff00, 0x0000ff, 0x5b54c8, 0xff2d55] as [UInt32])
     func aPickedAccentIsReadableInBothPalettes(_ hex: UInt32) {

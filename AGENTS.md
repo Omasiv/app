@@ -106,7 +106,7 @@ This is a hard rule. It has been broken many times, and each time the user had t
 | Choosing a mode | `PillSegments` | `.pickerStyle(.segmented)` |
 | Forms | `settingsForm()` with `listRowBackground(Palette.sunk)` | the system's grey rows |
 | A form's side margin | `registryLayout` or `marginBesidePanel`: space around the form | `contentMargins` on a form: cards go square or under the Duo's rail |
-| Sheets | `formSheet(...)`; `sheetPage()` for a sheet with its own stack | a header in the system's grey |
+| Sheets | `formSheet(...)`: the system's glass, whole (ADR 0275); `sheetPage()` for an editor that covers the screen | `Palette.page` painted by hand: use `pageBackground()`, which leaves a sheet's glass clear |
 | Messages | `StatusNote` | coloured text of its own |
 | Open Duo | `paneSplit`, `ListPanel`, `PanelTitle`, the layout registry; a panel's buttons are in the rail; one back button | details over both panes, a second +, content on the crease |
 | A question with no button to point to | `.alert` | `.confirmationDialog`, which floats as a popover |
