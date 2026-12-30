@@ -27,3 +27,18 @@ func ValidateEntry(snap Snapshot, c schema.Collection, path string, fields map[s
 	}
 	return validate.Entry(c.Fields, fields, ix, path)
 }
+
+// CheckedFields is what an entry's rules are checked against: its fields, and its text under "body" when the collection has a
+// Markdown field of that name. The text is not a front matter key, so the check would otherwise find it missing in every entry.
+func CheckedFields(c schema.Collection, e Entry) map[string]any {
+	out := make(map[string]any, len(e.Fields)+1)
+	for k, v := range e.Fields {
+		out[k] = v
+	}
+	for _, f := range c.Fields {
+		if f.Name == "body" && f.Type == schema.Markdown {
+			out["body"] = e.Body
+		}
+	}
+	return out
+}
