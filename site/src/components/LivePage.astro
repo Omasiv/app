@@ -113,7 +113,7 @@ const file = `---\ntitle: ${title}\n---\n\n${body}\n`;
     published = text.value;
     mark("published");
     git.dataset.merged = "";
-    says.textContent = "One commit, and your version is the site. Here it is only in this window, so nobody else sees it.";
+    says.textContent = "One commit, and your version is the site.";
     text.focus({ preventScroll: true });
   });
   undo.addEventListener("click", () => {
