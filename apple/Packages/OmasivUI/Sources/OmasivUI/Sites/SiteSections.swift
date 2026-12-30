@@ -234,7 +234,7 @@ struct EntriesView: View {
             } description: {
                 Text("Posts in \(title) show here.")
             } actions: {
-                Button("New Post") { open = "" }.prominentPillStyle()
+                Button { open = "" } label: { FilledPillLabel(title: "New Post") }.prominentPillStyle()
             }
         }
     }

@@ -424,7 +424,7 @@ struct PictureEditor: View {
         EditChoices {
             ForEach(values, id: \.self) { value in
                 if value == chosen {
-                    Button(title(value)) { choose(value) }.prominentPillStyle().accessibilityAddTraits(.isSelected)
+                    Button { choose(value) } label: { Text(title(value)).onFill() }.prominentPillStyle().accessibilityAddTraits(.isSelected)
                 } else {
                     Button(title(value)) { choose(value) }.pillStyle()
                 }

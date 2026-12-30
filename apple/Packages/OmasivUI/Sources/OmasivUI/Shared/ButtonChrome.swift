@@ -220,16 +220,29 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
     }
 }
 
-/// The words on a filled pill, in the colour that reads on the accent. White is too faint on the dark scheme's pale accent.
+extension View {
+    /// The label of a filled button, in the colour that reads on the accent. The system would take white, which is too faint on
+    /// the dark scheme's pale accent and red.
+    func onFill() -> some View { modifier(OnFill()) }
+}
+
+private struct OnFill: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(isEnabled ? Palette.accentInk : Palette.muted)
+    }
+}
+
+/// The words on a filled pill.
 struct FilledPillLabel: View {
     let title: String
     var isFullWidth = false
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Text(title)
             .fontWeight(.semibold)
-            .foregroundStyle(isEnabled ? Palette.accentInk : Palette.muted)
+            .onFill()
             .frame(maxWidth: isFullWidth ? .infinity : nil)
     }
 }

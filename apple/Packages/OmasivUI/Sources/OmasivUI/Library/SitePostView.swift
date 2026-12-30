@@ -752,7 +752,7 @@ struct SitePostView: View {
             Button {
                 startPublish()
             } label: {
-                BarActionLabel(title: "Publish", symbol: "arrow.up")
+                BarActionLabel(title: "Publish", symbol: "arrow.up").onFill()
             }
             .prominentActionStyle()
             .disabled(isWorking)
@@ -761,7 +761,7 @@ struct SitePostView: View {
             Button(role: .destructive) {
                 startPublish()
             } label: {
-                BarActionLabel(title: "Publish Deletion", symbol: "trash")
+                BarActionLabel(title: "Publish Deletion", symbol: "trash").onFill()
             }
             .prominentActionStyle()
             .tint(Palette.red)

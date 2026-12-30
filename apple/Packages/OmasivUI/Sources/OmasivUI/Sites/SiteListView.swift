@@ -109,6 +109,7 @@ public struct SiteListView: View {
                             Label("Add site", systemImage: "plus")
                                 .labelStyle(.titleAndIcon)
                                 .padding(.horizontal, 8)
+                                .onFill()
                         }
                         .prominentActionStyle()
                     }

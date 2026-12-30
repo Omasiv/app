@@ -128,7 +128,7 @@ struct SiteGeneralSettings: View {
                 Button {
                     Task { await save() }
                 } label: {
-                    BarActionLabel(title: "Save", symbol: "checkmark", running: busy ? "Saving…" : nil)
+                    BarActionLabel(title: "Save", symbol: "checkmark", running: busy ? "Saving…" : nil).onFill()
                 }
                 .prominentActionStyle()
                 .help("Save the site's name, address and account")
