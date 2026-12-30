@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -205,6 +207,45 @@ func TestResolveHandleAndDID(t *testing.T) {
 		t.Fatalf("an unsupported DID method = %v", err)
 	}
 }
+
+// A phone has no resolver that Go can use, so the DNS question always fails there, and most own domains have no well-known file.
+func TestResolveHandleWithoutDNSAsksBluesky(t *testing.T) {
+	f, _ := setup(t)
+	noDNS := func(context.Context, string) ([]string, error) {
+		return nil, errors.New("read udp 127.0.0.1:53: connection refused")
+	}
+	answer := fakepds.DID
+	var asked []string
+	c := New(Options{LookupTXT: noDNS, HTTP: &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path != "/xrpc/com.atproto.identity.resolveHandle" {
+			return f.Transport().RoundTrip(r)
+		}
+		asked = append(asked, r.URL.Host+" "+r.URL.Query().Get("handle"))
+		rec := httptest.NewRecorder()
+		_, _ = rec.WriteString(`{"did":"` + answer + `"}`)
+		return rec.Result(), nil
+	})}})
+	ctx := context.Background()
+	id, err := c.ResolveHandle(ctx, fakepds.Handle)
+	if err != nil || id.DID != fakepds.DID || id.PDS != fakepds.PDS {
+		t.Fatalf("ResolveHandle = %+v, %v", id, err)
+	}
+	if want := []string{"public.api.bsky.app " + fakepds.Handle}; !slices.Equal(asked, want) {
+		t.Errorf("asked %q, want %q", asked, want)
+	}
+	// Its answer is checked like any other: the account must name the handle.
+	if _, err := c.ResolveHandle(ctx, "mallory.example.org"); repo.CodeOf(err) != repo.CodeInvalid {
+		t.Errorf("a handle the account does not name = %v, want invalid", err)
+	}
+	answer = "nonsense"
+	if _, err := c.ResolveHandle(ctx, fakepds.Handle); repo.CodeOf(err) != repo.CodeNotFound {
+		t.Errorf("an answer without a DID = %v, want not found", err)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestParseHandleDNSRecords(t *testing.T) {
 	cases := []struct {
