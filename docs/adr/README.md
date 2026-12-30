@@ -280,3 +280,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0273](0273-dark-is-true-black-with-lilac-highlights.md) | Dark is true black, with neutral greys and lilac highlights | accepted | 2026-12-30 |
 | [0274](0274-two-palettes-and-an-accent-of-the-users-own.md) | Two palettes, and an accent of the user's own or the system's | accepted | 2026-12-30 |
 | [0275](0275-sheets-are-the-systems-glass.md) | Sheets on the iPhone, the iPad and the Duo are the system's glass | accepted | 2026-12-30 |
+| [0276](0276-mac-dialogs-have-the-systems-background.md) | The Mac's dialogs have the system's background | accepted | 2026-12-30 |

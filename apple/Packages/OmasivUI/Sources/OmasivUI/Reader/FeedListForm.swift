@@ -190,7 +190,7 @@ struct FeedListForm: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Palette.sunk, in: Capsule())
+        .background(Palette.card, in: Capsule())
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
     }

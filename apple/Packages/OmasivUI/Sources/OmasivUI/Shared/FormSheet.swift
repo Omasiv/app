@@ -46,20 +46,21 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// Whether the view is in a sheet on the iPhone, the iPad or the Duo, which the system draws in glass (ADR 0275).
-    @Entry var isInGlassSheet = false
+    /// Whether the view is in a sheet or a dialog, whose background is the system's: glass on the iPhone, the iPad and the Duo
+    /// (ADR 0275), and the dialog's own grey on the Mac (ADR 0276).
+    @Entry var isInSheet = false
 }
 
 extension View {
-    /// The page's colour behind a page, and nothing in a glass sheet: a colour there would hide the glass (ADR 0275).
+    /// The page's colour behind a page, and nothing in a sheet: a colour there would hide the system's (ADR 0275).
     func pageBackground() -> some View { modifier(PageBackground()) }
 }
 
 private struct PageBackground: ViewModifier {
-    @Environment(\.isInGlassSheet) private var isInGlassSheet
+    @Environment(\.isInSheet) private var isInSheet
 
     func body(content: Content) -> some View {
-        content.background { if !isInGlassSheet { Palette.page.ignoresSafeArea() } }
+        content.background { if !isInSheet { Palette.page.ignoresSafeArea() } }
     }
 }
 
@@ -68,7 +69,7 @@ private struct PageBackground: ViewModifier {
         /// The page's colour from top to foot, for an editor that covers the whole screen. It is here, on the root of the
         /// stack, so that content that is padded or shorter than the screen never shows the system's grey behind its bar.
         func sheetPage() -> some View {
-            environment(\.isInGlassSheet, false)
+            environment(\.isInSheet, false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Palette.page.ignoresSafeArea())
                 .toolbarBackground(Palette.page, for: .navigationBar)
@@ -109,14 +110,14 @@ private struct FormSheetChrome: ViewModifier {
                 content.fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 500)
-            .background(Palette.page.ignoresSafeArea())
+            .environment(\.isInSheet, true)
         }
     #else
         private func sheet(_ content: Content) -> some View {
             NavigationStack {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .environment(\.isInGlassSheet, true)
+                    .environment(\.isInSheet, true)
                     .navigationTitle(title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {

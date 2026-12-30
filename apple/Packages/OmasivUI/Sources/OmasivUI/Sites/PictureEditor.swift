@@ -124,7 +124,7 @@ struct PictureEditor: View {
                 content
             }
             .frame(minWidth: 720, idealWidth: 960, minHeight: 560, idealHeight: 720)
-            .pageBackground()
+            .environment(\.isInSheet, true)
         }
     #else
         private var chrome: some View {

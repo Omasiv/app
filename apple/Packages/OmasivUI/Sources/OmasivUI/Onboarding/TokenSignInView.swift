@@ -132,7 +132,7 @@ struct TokenSignInView: View {
                 .padding(16)
         }
         .foregroundStyle(Palette.text)
-        .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var saveButton: some View {

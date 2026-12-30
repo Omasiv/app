@@ -472,7 +472,7 @@ struct LogLines: View {
                     .textSelection(.enabled)
                 }
                 .font(.system(.caption, design: .monospaced))
-                .background(Palette.sunk, in: RoundedRectangle(cornerRadius: 10))
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel("\(name), \(log.total) lines")
             }
         }

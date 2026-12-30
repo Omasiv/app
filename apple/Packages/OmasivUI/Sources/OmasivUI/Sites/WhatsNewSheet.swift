@@ -39,12 +39,11 @@ struct WhatsNewSheet: View {
             .padding(.vertical, 16)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buttonHeight = $0 }
         }
-        .pageBackground()
+        .environment(\.isInSheet, true)
         #if os(macOS)
             .frame(width: 440, height: min(max(contentHeight + buttonHeight, 240), 560))
             .onExitCommand { dismiss() }
         #else
-            .environment(\.isInGlassSheet, true)
             .presentationDetents(detents)
             .presentationDragIndicator(.visible)
         #endif

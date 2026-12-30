@@ -58,7 +58,7 @@ struct PictureThumb: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: 10)
-            .fill(Palette.sunk)
+            .fill(Palette.card)
             .aspectRatio(1, contentMode: .fit)
             .overlay(alignment: isPage && image != nil ? .top : .center) {
                 if let image {

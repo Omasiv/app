@@ -114,6 +114,20 @@ public enum Palette {
 
     public static var page: Color { swatches.panel.color }
     public static var sunk: Color { swatches.sunk.color }
+    /// `sunk` for a box that can also be in a Mac dialog. The Mac has no raised level, so in dark the box lightens what is
+    /// behind it: the same as `sunk` on the black page, and lighter than the dialog's grey (ADR 0276). A form's rows do so
+    /// by themselves.
+    static var card: Color {
+        #if os(macOS)
+            let light = NSColor(swatches.sunk.fixed(.light))
+            return Color(
+                nsColor: NSColor(name: nil) { appearance in
+                    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.08) : light
+                })
+        #else
+            sunk
+        #endif
+    }
     public static var line: Color { swatches.line.color }
     public static var text: Color { swatches.text.color }
     public static var muted: Color { swatches.muted.color }
