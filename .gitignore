@@ -10,3 +10,6 @@ apple/apple.xcodeproj/-Xcc/
 
 # Per-user Xcode state (window layout, selections)
 xcuserdata/
+
+# Crash Reports
+.crash_reports/*
