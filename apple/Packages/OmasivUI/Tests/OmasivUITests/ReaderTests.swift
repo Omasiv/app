@@ -448,6 +448,27 @@ struct ReaderTests {
         #expect(reader.posts?.first { $0.id == "1" }?.read == false && reader.unread(.everything) == 2)
     }
 
+    @Test func aPostHasThoseBesideItInTheList() async {
+        let reader = await reader(
+            [feed("a"), feed("b")],
+            [post("1"), post("2", "b", at: "2026-12-19T08:00:00Z"), post("3", at: "2026-12-18T08:00:00Z")])
+        let (first, second) = (PostID(post("1")), PostID(post("2", "b")))
+        // What was read stays a step, so that the user can go back to it.
+        await reader.setRead(first, true)
+        #expect(reader.neighbour(of: first, 1)?.id == "2" && reader.neighbour(of: first, -1) == nil)
+        #expect(reader.neighbour(of: second, 1)?.id == "3" && reader.neighbour(of: second, -1)?.id == "1")
+        let last = PostID(post("3"))
+        #expect(reader.neighbour(of: last, 1) == nil && reader.isListed(last))
+        let gone = PostID(post("9"))
+        #expect(reader.neighbour(of: gone, 1) == nil && !reader.isListed(gone), "one that left the list is not its last")
+    }
+
+    @Test func aSwipeGoesToTheNextPostOnlyWhenItIsMeant() {
+        #expect(PostSwipe.step(-120, speed: -300) == 1 && PostSwipe.step(120, speed: 300) == -1)
+        #expect(PostSwipe.step(-40, speed: -900) == 0, "too short")
+        #expect(PostSwipe.step(-120, speed: 300) == 0, "turned back")
+    }
+
     @Test func aPostThatWasReadStaysUntilTheListIsShownAgain() async {
         let reader = await reader([feed("a")], [post("1"), post("2", at: "2026-12-19T08:00:00Z")])
         await reader.setRead(PostID(post("2")), true)

@@ -15,6 +15,8 @@ struct ReaderView: View {
     private static let mark: CGFloat = 16
 
     @State private var open: PostID?
+    /// The post the user went on to from the open one, where a post covers the list (ADR 0280).
+    @State private var reached: PostID?
     /// The reply that is written from a row.
     @State private var conversationSheets = ConversationSheets()
     @State private var words = ""
@@ -93,7 +95,8 @@ struct ReaderView: View {
             .navigationDestination(
                 item: Binding(get: { isSplit ? nil : open }, set: { if !isSplit { open = $0 } })
             ) { post in
-                detail(post)
+                PostPager(model: model, start: post) { reached = $0 }
+                    .id(post)
                     .pageBackground()
                     #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
@@ -131,7 +134,13 @@ struct ReaderView: View {
             .task { await model.readRepository(.reader) }
             .task(id: Shown(place: place, isSet: status?.isSet == true)) {
                 guard status?.isSet == true else { return }
-                await reader.show(place)
+                if reached != nil, reader.place == place, reader.posts != nil {
+                    // Back from a post after others: the list is as it was, with the user at the last one.
+                    reached = nil
+                    await reader.read(keepingRead: true)
+                } else {
+                    await reader.show(place)
+                }
                 await reader.refreshIfOld()
             }
             .task(id: words) {
@@ -139,8 +148,12 @@ struct ReaderView: View {
                 if !words.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
                 if !Task.isCancelled { await reader.search(words) }
             }
+            .onChange(of: isSplit) { _, isSplit in
+                // The list comes beside the post that is shown now.
+                if isSplit, open != nil, let reached { open = reached }
+            }
             .onChange(of: place) {
-                open = nil
+                (open, reached) = (nil, nil)
                 endSelecting()
             }
             .onChange(of: scenePhase) { _, phase in
@@ -248,6 +261,19 @@ struct ReaderView: View {
     // MARK: The list
 
     private var list: some View {
+        ScrollViewReader { proxy in
+            posts
+                .onChange(of: reached) { _, post in
+                    if let post { proxy.scrollTo(post.id, anchor: .center) }
+                }
+                .onChange(of: open) { _, now in
+                    // A list that is covered may not have scrolled.
+                    if now != nil { reached = nil } else if let reached { proxy.scrollTo(reached.id, anchor: .center) }
+                }
+        }
+    }
+
+    private var posts: some View {
         List {
             notices
                 .listRowInsets(PaneRow.insets())
@@ -431,7 +457,7 @@ struct ReaderView: View {
         let id = PostID(post)
         return SocialRow(
             row: PostRow(post, feed: post.author), shape: post.imageShape, conversation: model.listedPost(post, in: feed),
-            isOpen: open == id, isSplit: isSplit, signIn: model.signInForm(for: feed), sheets: $conversationSheets,
+            isOpen: open != nil && (reached ?? open) == id, isSplit: isSplit, signIn: model.signInForm(for: feed), sheets: $conversationSheets,
             onOpen: { open = id }, fullPicture: { await reader.picture(of: id) }
         ) {
             linkButtons(post)

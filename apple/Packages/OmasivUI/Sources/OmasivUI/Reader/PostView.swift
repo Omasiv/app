@@ -3,10 +3,15 @@ import SwiftUI
 
 /// An open post: its text, the whole page when the feed has only a start, and its Hacker News discussion (ADR 0148). Opening it
 /// marks it read, and an episode is marked when it was played (ADR 0154).
+///
+/// Another post can take its place (ADR 0280). The view then stays, and with it the bar, whose buttons would else be drawn again.
 struct PostView: View {
     let model: AppModel
     let post: PostID
+    /// The ways to the posts beside it. Nil next to the list, which has them all.
+    var steps: PostSteps?
 
+    /// The post as it was read. It is the one before until the next is there, so that the buttons stay.
     @State private var item: ReaderItem?
     @State private var text = ""
     @State private var segments: [CopySegment] = []
@@ -30,9 +35,13 @@ struct PostView: View {
     /// The list knows of a mark that was made after this was opened.
     private var isRead: Bool { model.reader.posts?.first { $0.id == post.id }?.read ?? true }
 
+    /// What was read is the post to show.
+    private var isHere: Bool { item.map { PostID($0) } == post }
+
     var body: some View {
-        Group {
-            if let item {
+        // Not a Group: that gives the bar to whichever child is shown, and makes it again when the child changes.
+        ZStack {
+            if let item, isHere {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         header(item)
@@ -40,6 +49,7 @@ struct PostView: View {
                             EpisodeCard(player: model.player, episode: episode)
                         }
                         content(item)
+                        if let steps { NextPostRow(reader: model.reader, steps: steps) }
                         if let address = PostText.discussion(item) {
                             DiscussionView(address: address, reading: reading, keeper: model.reader.keeper)
                         }
@@ -54,6 +64,8 @@ struct PostView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .modifier(ConversationReading(conversation: conversation, model: model, sheets: $conversationSheets))
+                // Each post starts at its top.
+                .id(post)
             } else if let problem {
                 ContentUnavailableView(
                     "This post can't be shown", systemImage: "newspaper", description: Text(problem))
@@ -61,15 +73,15 @@ struct PostView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task { await load() }
+        .task(id: post) { await load() }
         // Another account answers, so what it liked and may do is read again.
         .onChange(of: model.answeringAccount) { if let item { findConversation(item) } }
         .toolbar {
-            OpenItemTools(isShown: item != nil) {
-                if let item, let url = SavedRow.webURL(item.url) {
-                    if layoutTarget.hasWideBar { openButton(url) }
-                    saveButton(url)
-                }
+            // With arrows the buttons are there before the post is, so that they stay in place from one to the next.
+            OpenItemTools(isShown: item != nil || steps != nil, steps: steps) {
+                let url = item.flatMap { SavedRow.webURL($0.url) }
+                if let url, layoutTarget.hasWideBar { openButton(url) }
+                if url != nil || item == nil { saveButton(url) }
             } marks: {
                 if let item, layoutTarget.hasWideBar {
                     if !isFollowing { markButton }
@@ -125,14 +137,18 @@ struct PostView: View {
     }
 
     private func load() async {
-        guard item == nil else { return }
+        guard !isHere else { return }
+        problem = nil
         do {
             let found = try await model.reader.keeper.post(post.id, feed: post.feed)
-            await show(PostText.body(found), page: SavedRow.webURL(found.url))
+            let body = PostText.body(found)
+            let parsed = await Self.parsed(body, page: SavedRow.webURL(found.url))
             guard !Task.isCancelled else { return }
+            (text, segments) = (body, parsed)
+            conversation = nil
             findConversation(found)
+            (isWholePage, isFetching, isSaving, actionProblem) = (false, false, false, nil)
             item = found
-            problem = nil
             if !found.read, Episode(found, feed: "") == nil { Task { await model.reader.setRead(post, true) } }
             if model.savedItems == nil { await model.readLibrary() }
             if feed?.readable == true, page(found) != nil { await fetchPage(found) }
@@ -152,23 +168,23 @@ struct PostView: View {
         conversation = listed ?? ConversationModel(app: model, places: [place])
     }
 
-    private func show(_ markdown: String, page: URL?) async {
-        let parsed = await Task.detached { SavedCopy.segments(markdown, page: page) }.value
-        guard !Task.isCancelled else { return }
-        (text, segments) = (markdown, parsed)
+    private static func parsed(_ markdown: String, page: URL?) async -> [CopySegment] {
+        await Task.detached { SavedCopy.segments(markdown, page: page) }.value
     }
 
     private func fetchPage(_ item: ReaderItem) async {
         guard !isFetching, let page = page(item) else { return }
         isFetching = true
         actionProblem = nil
-        defer { isFetching = false }
+        // Another post can be here when the page comes.
+        defer { if isHere { isFetching = false } }
         do {
             let article = try await model.reader.keeper.article(page.absoluteString)
-            await show(article.markdown, page: SavedRow.webURL(article.url) ?? page)
-            isWholePage = true
+            let parsed = await Self.parsed(article.markdown, page: SavedRow.webURL(article.url) ?? page)
+            guard isHere, !Task.isCancelled else { return }
+            (text, segments, isWholePage) = (article.markdown, parsed, true)
         } catch {
-            actionProblem = "The page's text could not be read: \(AppModel.describe(error))"
+            if isHere { actionProblem = "The page's text could not be read: \(AppModel.describe(error))" }
         }
     }
 
@@ -196,17 +212,17 @@ struct PostView: View {
     }
 
     @ViewBuilder
-    private func saveButton(_ url: URL) -> some View {
-        let isSaved = model.savedItems?.contains { $0.url == url.absoluteString } ?? false
+    private func saveButton(_ url: URL?) -> some View {
+        let isSaved = url.map { url in model.savedItems?.contains { $0.url == url.absoluteString } ?? false } ?? false
         if isSaving {
             ProgressView().controlSize(.small).accessibilityLabel("Saving to your Library")
         } else if model.repositories[.library]?.isSet == true {
             Button(isSaved ? "In your Library" : "Save to Library", systemImage: isSaved ? "bookmark.fill" : "bookmark")
             {
-                save(url)
+                if let url { save(url) }
             }
             .help(isSaved ? "In your Library" : "Save to Library")
-            .disabled(isSaved)
+            .disabled(isSaved || url == nil)
         }
     }
 
@@ -214,11 +230,11 @@ struct PostView: View {
         isSaving = true
         actionProblem = nil
         Task {
-            defer { isSaving = false }
+            defer { if isHere { isSaving = false } }
             do {
                 try await model.saveLink(url.absoluteString, note: "")
             } catch {
-                actionProblem = "It was not saved: \(AppModel.describe(error))"
+                if isHere { actionProblem = "It was not saved: \(AppModel.describe(error))" }
             }
         }
     }

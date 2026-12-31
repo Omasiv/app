@@ -177,6 +177,8 @@ private struct TwoPaneBar<Title: View, Status: View, Buttons: View, More: View>:
 /// (ADR 0149, 0265). A small screen has saving and the last group, with the others in the menu.
 struct OpenItemTools<Main: View, Marks: View, Reading: View, More: View>: ToolbarContent {
     let isShown: Bool
+    /// The arrows to the items beside it (ADR 0280). Where there is no room they are the first in the menu.
+    var steps: PostSteps?
     @ViewBuilder let main: Main
     @ViewBuilder let marks: Marks
     @ViewBuilder let reading: Reading
@@ -189,6 +191,10 @@ struct OpenItemTools<Main: View, Marks: View, Reading: View, More: View>: Toolba
                 space
                 ToolbarItemGroup(placement: .primaryAction) { marks }.barPriority(.low)
                 space
+                if let steps {
+                    ToolbarItemGroup(placement: .primaryAction) { PostStepButtons(steps: steps) }.barPriority(.low)
+                    space
+                }
                 ToolbarItemGroup(placement: .primaryAction) { reading }
             } more: {
                 more
