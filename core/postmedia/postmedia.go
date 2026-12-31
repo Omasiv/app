@@ -58,6 +58,9 @@ func Images(body []byte) []Image {
 	return out
 }
 
+// asWords writes a file name as words, as the app does when it suggests an alt text.
+var asWords = strings.NewReplacer("-", " ", "_", " ")
+
 // altText keeps written alt text and drops a file name standing in for it.
 func altText(alt, src string) string {
 	alt = strings.TrimSpace(alt)
@@ -68,7 +71,7 @@ func altText(alt, src string) string {
 	if i := strings.LastIndex(base, "."); i > 0 {
 		base = base[:i]
 	}
-	if strings.EqualFold(alt, base) || (!strings.Contains(alt, " ") && strings.ContainsAny(alt, "_-") && len(alt) > 16) {
+	if strings.EqualFold(asWords.Replace(alt), asWords.Replace(base)) || (!strings.Contains(alt, " ") && strings.ContainsAny(alt, "_-") && len(alt) > 16) {
 		return ""
 	}
 	return alt

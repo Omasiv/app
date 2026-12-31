@@ -54,6 +54,12 @@ func TestPostRecordLimitsAndEmbeds(t *testing.T) {
 	if _, err := PostRecord("   ", at, nil, nil); repo.CodeOf(err) != repo.CodeInvalid {
 		t.Fatalf("empty text = %v", err)
 	}
+	if _, err := PostRecord("", at, &Card{URI: "https://example.com/p"}, nil); repo.CodeOf(err) != repo.CodeInvalid {
+		t.Fatalf("a card without text = %v", err)
+	}
+	if r, err := PostRecord("", at, nil, []Image{{}}); err != nil || r["text"] != "" || r["embed"] == nil {
+		t.Fatalf("a picture without text = %v, %v", r, err)
+	}
 	if _, err := PostRecord(strings.Repeat("a", 301), at, nil, nil); err == nil {
 		t.Fatal("a 301-character post was accepted")
 	}

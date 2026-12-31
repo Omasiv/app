@@ -3,6 +3,7 @@ package atproto
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -163,6 +164,21 @@ func (c *TIDClock) Next(now time.Time) string {
 	}
 	c.last = micros
 	c.mu.Unlock()
+	return encodeTID(micros, clock)
+}
+
+// StableTID is the TID that belongs to seed: the same seed always gives the same key, so that writing a record again
+// replaces it (ADR 0277). The time in it means nothing. It is always within 2023, as a key from the future can be
+// refused.
+func StableTID(seed string) string {
+	h := sha256.Sum256([]byte(seed))
+	start := time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC)
+	year := uint64((365 * 24 * time.Hour).Microseconds())
+	micros := uint64(start.UnixMicro()) + binary.BigEndian.Uint64(h[:8])%year
+	return encodeTID(micros, uint64(binary.BigEndian.Uint16(h[8:10]))&0x3ff)
+}
+
+func encodeTID(micros, clock uint64) string {
 	v := (micros&(1<<53-1))<<10 | clock
 	out := make([]byte, 13)
 	for i := 12; i >= 0; i-- {

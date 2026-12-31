@@ -127,7 +127,7 @@ func load(snap content.Snapshot, collection, p string, now time.Time) (entry, er
 		return entry{}, err
 	}
 	fields := doc.Fields()
-	d := standardsite.DocumentFromEntry(content.Slug(cp), fields, string(doc.Body()), now, "")
+	d := standardsite.PostFromEntry(content.Slug(cp), fields, string(doc.Body()), now)
 	return entry{
 		settings: sc.Fediverse, coll: c, col: col, path: cp, data: data, doc: doc, fields: fields, d: d,
 		link: sc.Fediverse.URL + standardsite.ExpandPath(c.URL, content.Slug(cp), d.Published),
@@ -203,7 +203,7 @@ func Find(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 	if err != nil {
 		return nil, fmt.Errorf("fediversepost: check the account: %w", err)
 	}
-	if acct.Acct != ent.settings.Acct {
+	if !fediverse.SameAcct(acct.Acct, ent.settings.Acct, ent.settings.Instance) {
 		return nil, ErrWrongAccount
 	}
 	own, err := t.Provider.Own(ctx, acct.ID)
@@ -251,10 +251,7 @@ func send(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 		return entry{}, Posted{}, ErrSignedOut
 	}
 	text := strings.TrimSpace(in.Text)
-	switch {
-	case text == "":
-		return entry{}, Posted{}, errors.New("write something to post")
-	case !utf8.ValidString(text):
+	if !utf8.ValidString(text) {
 		return entry{}, Posted{}, errors.New("the post is not valid text")
 	}
 	vis := in.Visibility
@@ -268,7 +265,7 @@ func send(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 	if err != nil {
 		return entry{}, Posted{}, fmt.Errorf("fediversepost: check the account: %w", err)
 	}
-	if acct.Acct != ent.settings.Acct {
+	if !fediverse.SameAcct(acct.Acct, ent.settings.Acct, ent.settings.Instance) {
 		return entry{}, Posted{}, ErrWrongAccount
 	}
 	info, err := t.Provider.Instance(ctx)
@@ -279,22 +276,28 @@ func send(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 		return entry{}, Posted{}, fmt.Errorf("the post is too long: %d of %d characters", used, info.MaxChars)
 	}
 
-	var mediaIDs []string
+	var fetched []postmedia.Fetched
 	var leftOut string
 	if !in.NoImages {
-		fetched, skipped, err := postmedia.Fetch(ctx, nil, snap.Main, snap.Ensure, ent.path,
+		var skipped []string
+		fetched, skipped, err = postmedia.Fetch(ctx, nil, snap.Main, snap.Ensure, ent.path,
 			postmedia.Images(ent.doc.Body()), postmedia.MaxFediverseImage)
 		if err != nil {
 			return entry{}, Posted{}, err
 		}
 		leftOut = postmedia.LeftOut(skipped)
-		for _, f := range fetched {
-			id, err := t.Provider.UploadMedia(ctx, fediverse.Media{Data: f.Data, MIME: f.MIME, Alt: f.Alt})
-			if err != nil {
-				return entry{}, Posted{}, fmt.Errorf("fediversepost: upload an image: %w", err)
-			}
-			mediaIDs = append(mediaIDs, id)
+	}
+	// Pictures can go without text.
+	if text == "" && len(fetched) == 0 {
+		return entry{}, Posted{}, errors.New("write something to post")
+	}
+	var mediaIDs []string
+	for _, f := range fetched {
+		id, err := t.Provider.UploadMedia(ctx, fediverse.Media{Data: f.Data, MIME: f.MIME, Alt: f.Alt})
+		if err != nil {
+			return entry{}, Posted{}, fmt.Errorf("fediversepost: upload an image: %w", err)
 		}
+		mediaIDs = append(mediaIDs, id)
 	}
 	post, err := t.Provider.Post(ctx, fediverse.PostInput{
 		Text: text, Visibility: vis, Language: language(ent.fields),

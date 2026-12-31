@@ -34,6 +34,13 @@ func TestAltTextDropsAFileNameStandingInForIt(t *testing.T) {
 	}
 }
 
+func TestAltTextDropsAFileNameWrittenAsWords(t *testing.T) {
+	got := Images([]byte("![screenshot 2026 12 30 at 13 23 26](/images/screenshot-2026-12-30-at-13-23-26.png) ![A red door](/images/door.png)"))
+	if got[0].Alt != "" || got[1].Alt != "A red door" {
+		t.Fatalf("alt texts = %+v", got)
+	}
+}
+
 func TestProblemsSayWhichImagesWillBeLeftOut(t *testing.T) {
 	site := fstest.MapFS{
 		"ok.png":  {Data: png},

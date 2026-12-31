@@ -106,7 +106,10 @@ func (c *Client) Config(ctx context.Context) (Config, error) {
 
 // Create posts an entry and returns its address (the Location header).
 func (c *Client) Create(ctx context.Context, e Entry) (string, error) {
-	form := url.Values{"h": {"entry"}, "content": {e.Content}}
+	form := url.Values{"h": {"entry"}}
+	if e.Content != "" {
+		form.Set("content", e.Content)
+	}
 	if e.Name != "" {
 		form.Set("name", e.Name)
 	}

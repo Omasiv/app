@@ -5,8 +5,6 @@ package bluesky
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -92,7 +90,7 @@ func Suggest(snap content.Snapshot, collection, p string, now time.Time) (Previe
 		return Preview{}, err
 	}
 	fields := ent.doc.Fields()
-	d := standardsite.DocumentFromEntry(content.Slug(ent.path), fields, string(ent.doc.Body()), now, "")
+	d := standardsite.PostFromEntry(content.Slug(ent.path), fields, string(ent.doc.Body()), now)
 	link := ent.link(d.Published)
 	text := fediverse.BuildText(
 		ent.coll.Template,
@@ -246,7 +244,7 @@ func send(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 	if err != nil {
 		return entry{}, Posted{}, ErrReadOnly
 	}
-	d := standardsite.DocumentFromEntry(content.Slug(ent.path), ent.doc.Fields(), string(ent.doc.Body()), now, "")
+	d := standardsite.PostFromEntry(content.Slug(ent.path), ent.doc.Fields(), string(ent.doc.Body()), now)
 	link := ent.link(d.Published)
 	text := in.Text
 	var card *standardsite.Card
@@ -382,11 +380,9 @@ func linked(snap content.Snapshot, p string) bool {
 	return standardsite.ReadLink(doc.Fields(), st.Key).URI != ""
 }
 
-// postKey is the post's record key: stable for an account and an entry, so posting again replaces the post.
-func postKey(did, p string) string {
-	h := sha256.Sum256([]byte(did + "\x00" + p))
-	return "omasiv-" + hex.EncodeToString(h[:12])
-}
+// postKey is the post's record key: stable for an account and an entry, so posting again replaces the post. It is a TID,
+// as a PDS refuses a post under any other key (ADR 0277).
+func postKey(did, p string) string { return atproto.StableTID(did + "\x00" + p) }
 
 // PostAddress is a post's page on bsky.app, from its at:// address; "" when it is not one.
 func PostAddress(uri string) string {

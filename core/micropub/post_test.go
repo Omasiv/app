@@ -286,3 +286,20 @@ func mainFile(t *testing.T, s *site.Site, p string) string {
 	}
 	return string(b)
 }
+
+func TestPicturesGoWithoutText(t *testing.T) {
+	f := &fakeMicropub{token: "tok"}
+	ts := httptest.NewTLSServer(f)
+	defer ts.Close()
+	s := open(t, setup(t, ts.URL, map[string]string{"content/posts/words.md": "---\ntitle: Words\n---\nNo picture\n"}))
+	c := NewClient(ts.URL, "tok", ts.Client())
+	if _, err := Send(context.Background(), target(t, s, c), snap(t, s), "posts", entryPath, postIn(""), now); err != nil {
+		t.Fatalf("pictures alone: %v", err)
+	}
+	if f.count() != 1 || len(f.forms[0]["photo[]"]) != 3 || f.forms[0].Has("content") {
+		t.Fatalf("sent = %v", f.forms)
+	}
+	if _, err := Send(context.Background(), target(t, s, c), snap(t, s), "posts", "content/posts/words.md", postIn(""), now); err == nil || f.count() != 1 {
+		t.Fatalf("a post with no text and no picture: %v, posts %d", err, f.count())
+	}
+}

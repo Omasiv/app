@@ -114,7 +114,7 @@ struct CrossPublishSheet: View {
                 .labelsHidden()
                 .lineLimit(3...8)
                 .disabled(phase != .ready)
-            } else {
+            } else if !r.text.isEmpty {
                 Text(r.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
             }
             if !r.preview.whole {

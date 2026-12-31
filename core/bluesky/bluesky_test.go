@@ -412,3 +412,17 @@ func TestPostAsACardCarriesTheThumbnail(t *testing.T) {
 		t.Fatalf("the card should carry its thumbnail: %s", v)
 	}
 }
+
+func TestSuggestLeavesThePicturesAltTextOut(t *testing.T) {
+	srv := testgit.New(t)
+	files := base()
+	files[".omasiv/bluesky.yml"] = strings.Replace(files[".omasiv/bluesky.yml"], "{title} {url}", "{body}", 1)
+	files["content/posts/pics.md"] = "---\ntitle: Pics\n---\nOut today.\n\n![screenshot 2026 12 30](/images/screenshot-2026-12-30.png)\n"
+	pv, err := Suggest(snap(t, open(t, seed(t, srv, files))), "posts", "content/posts/pics.md", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pv.Text != "Out today." {
+		t.Fatalf("text = %q", pv.Text)
+	}
+}

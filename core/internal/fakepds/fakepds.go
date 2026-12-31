@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 )
@@ -343,6 +344,12 @@ func (f *Server) handleXRPC(w http.ResponseWriter, r *http.Request, writeJSON fu
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		rkey := body.RKey
+		// A real PDS holds a post's key to the lexicon, which says it is a TID.
+		if rkey != "" && body.Collection == "app.bsky.feed.post" && !tid.MatchString(rkey) {
+			w.Header().Set("DPoP-Nonce", f.nonce)
+			writeJSON(400, map[string]string{"error": "InvalidRequest", "message": "Invalid record key for app.bsky.feed.post"})
+			return
+		}
 		if rkey == "" {
 			rkey = fmt.Sprintf("tid%d", len(f.records)+1)
 		}
@@ -395,6 +402,9 @@ func (f *Server) handleXRPC(w http.ResponseWriter, r *http.Request, writeJSON fu
 		writeJSON(404, map[string]string{"error": "MethodNotImplemented"})
 	}
 }
+
+// tid is the syntax of a TID, from atproto's specification.
+var tid = regexp.MustCompile(`^[234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12}$`)
 
 // recordURI is at://<did>/<collection>/<rkey>, as the atproto package builds it. The fake keeps its own
 // copy because the atproto package's tests import this one.

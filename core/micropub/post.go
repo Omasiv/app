@@ -113,7 +113,7 @@ func load(snap content.Snapshot, collection, p string, now time.Time) (entry, er
 		return entry{}, err
 	}
 	fields := doc.Fields()
-	d := standardsite.DocumentFromEntry(content.Slug(cp), fields, string(doc.Body()), now, "")
+	d := standardsite.PostFromEntry(content.Slug(cp), fields, string(doc.Body()), now)
 	return entry{
 		settings: sc.Micropub, coll: c, col: col, path: cp, data: data, doc: doc, fields: fields, d: d,
 		link: sc.Micropub.URL + standardsite.ExpandPath(c.URL, content.Slug(cp), d.Published),
@@ -207,10 +207,7 @@ func send(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 		out.URL = in.Remembered // the server has the post already; only its link is missing
 	} else {
 		text := strings.TrimSpace(in.Text)
-		switch {
-		case text == "":
-			return entry{}, Posted{}, errors.New("write something to post")
-		case !utf8.ValidString(text):
+		if !utf8.ValidString(text) {
 			return entry{}, Posted{}, errors.New("the post is not valid text")
 		}
 		post := Entry{Content: text}
@@ -231,6 +228,10 @@ func send(ctx context.Context, t Target, snap content.Snapshot, collection, p st
 				post.Photos = append(post.Photos, Photo{URL: u, Alt: im.Alt})
 			}
 			out.LeftOut = postmedia.LeftOut(skipped)
+		}
+		// Pictures can go without text.
+		if text == "" && len(post.Photos) == 0 {
+			return entry{}, Posted{}, errors.New("write something to post")
 		}
 		loc, err := t.Client.Create(ctx, post)
 		if err != nil {
