@@ -229,3 +229,29 @@ func TestALongThreadIsTrimmed(t *testing.T) {
 		t.Fatalf("%d replies, trimmed %v", len(got), trimmed)
 	}
 }
+
+var png = []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 64))
+
+func TestBlueskyReplyCarriesPictures(t *testing.T) {
+	b, f := signIn(t, scopes)
+	ctx := context.Background()
+	f.Threads[boPost("p")] = answer(thread(view(boPost("p"), "Post", "2026-12-20T07:00:00Z", "")))
+	sent, err := b.Reply(ctx, boPost("p"), Draft{Key: "3kabcdefghijk", Pictures: []Picture{{Data: png, About: "A cat"}}}, now)
+	if err != nil {
+		t.Fatalf("a picture alone: %v", err)
+	}
+	if r := string(f.Record(sent.Post.ID)); !strings.Contains(r, "app.bsky.embed.images") || !strings.Contains(r, "bafkblob1") || !strings.Contains(r, "A cat") {
+		t.Fatalf("record = %s", r)
+	}
+	// It is shown at once, before Bluesky lists it.
+	if !strings.Contains(sent.Post.Text, "![A cat](https://cdn.bsky.app/img/feed_fullsize/plain/"+fakepds.DID+"/bafkblob1)") {
+		t.Fatalf("text = %q", sent.Post.Text)
+	}
+	big := Draft{Key: "3kabcdefghijk", Pictures: []Picture{{Data: append(png, make([]byte, 1_000_000)...)}}}
+	if _, err := b.Reply(ctx, boPost("p"), big, now); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("too large = %v", err)
+	}
+	if _, err := b.Reply(ctx, boPost("p"), Draft{Key: "3kabcdefghijk"}, now); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("nothing = %v", err)
+	}
+}

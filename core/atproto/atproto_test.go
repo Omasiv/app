@@ -3,8 +3,10 @@ package atproto
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -310,5 +312,22 @@ func TestTIDsIncreaseAndParseURIs(t *testing.T) {
 	}
 	if _, _, _, err := ParseRecordURI("at://" + fakepds.DID + "/a/b/c/d"); err == nil {
 		t.Fatal("a URI with extra segments was accepted")
+	}
+}
+
+func TestAStableTIDIsAValidKeyThatDoesNotChange(t *testing.T) {
+	valid := regexp.MustCompile(`^[234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12}$`)
+	seen := map[string]bool{}
+	for i := range 1000 {
+		seed := fmt.Sprintf("did:plc:abc\x00posts/%d.md", i)
+		k := StableTID(seed)
+		if !valid.MatchString(k) || k != StableTID(seed) || seen[k] {
+			t.Fatalf("StableTID(%q) = %q: not valid, not stable or not its own", seed, k)
+		}
+		// A key says a time, and one in the future can be refused.
+		if now := new(TIDClock).Next(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)); k >= now {
+			t.Fatalf("StableTID(%q) = %q is not in the past", seed, k)
+		}
+		seen[k] = true
 	}
 }

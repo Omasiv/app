@@ -137,6 +137,10 @@ func MarkdownText(body string) string {
 	return strings.TrimSpace(s)
 }
 
+// withoutImages is a Markdown body without its images, for a post: they go with it as attachments, and their alt text is
+// not part of what it says.
+func withoutImages(body string) string { return mdImage.ReplaceAllString(body, "") }
+
 // truncate keeps the first n characters (code points) of s.
 func truncate(s string, n int) string {
 	if utf8.RuneCountInString(s) <= n {

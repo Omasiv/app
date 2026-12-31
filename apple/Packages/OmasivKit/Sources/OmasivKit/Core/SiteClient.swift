@@ -1014,7 +1014,7 @@ public actor SiteClient {
     }
 
     /// Writes bytes to a file of their own in the app's upload folder. The caller removes the file's folder afterwards.
-    private static func uploadFile(_ data: Data, name: String) throws -> (uploads: URL, file: URL) {
+    static func uploadFile(_ data: Data, name: String) throws -> (uploads: URL, file: URL) {
         let uploads = FileManager.default.temporaryDirectory.appendingPathComponent("PostPictures", isDirectory: true)
         let holder = uploads.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: holder, withIntermediateDirectories: true)

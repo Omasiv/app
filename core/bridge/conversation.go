@@ -2,12 +2,14 @@ package bridge
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
 	"github.com/Omasiv/app/core/atproto"
 	"github.com/Omasiv/app/core/conversation"
 	"github.com/Omasiv/app/core/posterr"
+	"github.com/Omasiv/app/core/postmedia"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/wire"
 )
@@ -71,19 +73,47 @@ func ConversationLike(network, account, secret, id, like string) *Reply {
 func ConversationKey() *Reply { return &Reply{Value: postTIDs.Next(time.Now())} }
 
 // ConversationReply answers the post id. key is the reply's own, from ConversationKey. unanswered is the text of an
-// earlier try that came back with Unanswered, "" when there was none. Value is a wire.ConversationSent, also with a code.
-func ConversationReply(network, account, secret, id, text, key, unanswered string) *Reply {
+// earlier try that came back with Unanswered, "" when there was none. picturesJSON is a JSON array of
+// wire.ConversationPicture, whose files are in uploadRoot; "" is none. Value is a wire.ConversationSent, also with a code.
+func ConversationReply(network, account, secret, id, text, key, unanswered, uploadRoot, picturesJSON string) *Reply {
+	pictures, err := replyPictures(uploadRoot, picturesJSON)
+	if err != nil {
+		return failureReply(err)
+	}
 	n, sess, err := conversationNetwork(network, account, secret)
 	if err != nil {
 		return failureReply(err)
 	}
-	sent, err := n.Reply(context.Background(), id, conversation.Draft{Text: text, Key: key, Unanswered: unanswered}, time.Now())
+	sent, err := n.Reply(context.Background(), id, conversation.Draft{Text: text, Key: key, Unanswered: unanswered, Pictures: pictures}, time.Now())
 	var maybe *posterr.MaybeSent
 	out := wire.ConversationSent{Post: conversationPostWire(sent.Post), Earlier: sent.Earlier, Unanswered: errors.As(err, &maybe)}
 	out.Account, out.Secret = accountStrings(sess)
 	r := failureReply(err)
 	r.Value = encode(out)
 	return r
+}
+
+// replyPictures reads the pictures of a reply.
+func replyPictures(root, picturesJSON string) ([]conversation.Picture, error) {
+	if picturesJSON == "" {
+		return nil, nil
+	}
+	var named []wire.ConversationPicture
+	if err := json.Unmarshal([]byte(picturesJSON), &named); err != nil {
+		return nil, repo.ErrInvalid
+	}
+	if len(named) > postmedia.MaxImages {
+		return nil, conversation.ErrInvalid
+	}
+	var out []conversation.Picture
+	for _, p := range named {
+		data, _, err := readUploadFile(root, p.File)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, conversation.Picture{Data: data, About: p.About})
+	}
+	return out, nil
 }
 
 func conversationPostWire(p conversation.Post) wire.ConversationPost {

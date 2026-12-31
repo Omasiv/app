@@ -82,4 +82,6 @@ type Post struct {
 // ReplyInput answers the post To. Its IdempotencyKey makes a retry return the same reply.
 type ReplyInput struct {
 	To, Text, Visibility, Warning, IdempotencyKey string
+	// MediaIDs are uploaded pictures, from UploadMedia.
+	MediaIDs []string
 }

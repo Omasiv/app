@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/schema"
 	"github.com/Omasiv/app/core/standardsite"
@@ -75,7 +76,7 @@ func SiteServices(dir, branch, prefix string) *Reply {
 		}},
 		{schema.FediverseFile, func(b []byte) {
 			if v, err := schema.ParseFediverse(b); err == nil && v != nil {
-				out.Fediverse = fullAcct(v.Acct, v.Instance)
+				out.Fediverse = fediverse.FullAcct(v.Acct, v.Instance)
 			}
 		}},
 		{schema.MicropubFile, func(b []byte) {
@@ -100,13 +101,4 @@ func SiteServices(dir, branch, prefix string) *Reply {
 		r.read(data)
 	}
 	return &Reply{Value: encode(out)}
-}
-
-// fullAcct adds the server to an account name that has none, as a server gives its own accounts.
-func fullAcct(acct, instance string) string {
-	u, err := url.Parse(instance)
-	if acct == "" || strings.Contains(acct, "@") || err != nil || u.Host == "" {
-		return acct
-	}
-	return acct + "@" + u.Host
 }

@@ -58,6 +58,11 @@ func DocumentFromEntry(slug string, fields map[string]any, body string, now time
 	return d
 }
 
+// PostFromEntry is DocumentFromEntry for a post to another service: its Text leaves out the images' alt text.
+func PostFromEntry(slug string, fields map[string]any, body string, now time.Time) Document {
+	return DocumentFromEntry(slug, fields, withoutImages(body), now, "")
+}
+
 // firstText is the first of keys present with a scalar value, as text.
 func firstText(f map[string]any, keys ...string) string {
 	for _, k := range keys {

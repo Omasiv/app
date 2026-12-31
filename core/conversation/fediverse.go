@@ -14,6 +14,7 @@ import (
 
 	"github.com/Omasiv/app/core/fediverse"
 	"github.com/Omasiv/app/core/posterr"
+	"github.com/Omasiv/app/core/postmedia"
 	"github.com/Omasiv/app/core/reader"
 )
 
@@ -161,8 +162,15 @@ func (f *Fediverse) Reply(ctx context.Context, id string, d Draft, _ time.Time) 
 		return Sent{}, ErrSignedOut
 	case d.Key == "" || id == "":
 		return Sent{}, fmt.Errorf("%w: a reply needs its key and a post", ErrInvalid)
-	case text == "":
+	case text == "" && len(d.Pictures) == 0:
 		return Sent{}, fmt.Errorf("%w: write something to post", ErrInvalid)
+	}
+	mimes := make([]string, len(d.Pictures))
+	for i, p := range d.Pictures {
+		var err error
+		if mimes[i], err = p.check(postmedia.MaxFediverseImage); err != nil {
+			return Sent{}, err
+		}
 	}
 	me, err := f.Provider.Verify(ctx)
 	if err != nil {
@@ -183,11 +191,22 @@ func (f *Fediverse) Reply(ctx context.Context, id string, d Draft, _ time.Time) 
 	if parent.Visibility == "" {
 		return Sent{}, fmt.Errorf("%w: the server does not say who sees the post", ErrInvalid)
 	}
-	// The server answers a key it has seen with the reply it made then, so another text needs another key.
-	sum := sha256.Sum256([]byte(d.Key + "\x00" + id + "\x00" + text))
+	// The server answers a key it has seen with the reply it made then, so another text or picture needs another key.
+	sum := sha256.New()
+	_, _ = fmt.Fprintf(sum, "%s\x00%s\x00%s", d.Key, id, text)
+	var media []string
+	for i, p := range d.Pictures {
+		_, _ = fmt.Fprintf(sum, "\x00%x\x00%s", sha256.Sum256(p.Data), p.About)
+		made, err := f.Provider.UploadMedia(ctx, fediverse.Media{Data: p.Data, MIME: mimes[i], Alt: strings.TrimSpace(p.About)})
+		if err != nil {
+			return Sent{}, fmt.Errorf("conversation: upload a picture: %w", fediError(err))
+		}
+		media = append(media, made)
+	}
 	var raw json.RawMessage
 	err = f.Provider.Reply(ctx, fediverse.ReplyInput{
-		To: id, Text: text, Visibility: parent.Visibility, Warning: parent.Warning, IdempotencyKey: hex.EncodeToString(sum[:]),
+		To: id, Text: text, Visibility: parent.Visibility, Warning: parent.Warning, MediaIDs: media,
+		IdempotencyKey: hex.EncodeToString(sum.Sum(nil)),
 	}, &raw)
 	if err != nil {
 		return Sent{}, posterr.Making(fediError(err))

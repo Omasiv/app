@@ -141,24 +141,45 @@ struct ConversationActions: View {
     let post: ConversationPost
     let place: ConversationPlace
     let conversation: ConversationModel
+    /// In a list, a post has both with their counts, also where one can't be used, so that every row is the same.
+    var isListed = false
     @Binding var sheets: ConversationSheets
 
     var body: some View {
-        if let part = conversation.parts.first(where: { $0.place == place }), part.canAnswer,
-            part.canLike(post) || !post.closed
+        if let part = conversation.parts.first(where: { $0.place == place }),
+            isListed || part.canAnswer && (part.canLike(post) || !post.closed)
         {
+            let canReply = part.canAnswer && !post.closed
             HStack(spacing: 16) {
-                if !post.closed {
-                    Button { sheets.replying = conversation.draft(to: post, in: place) } label: {
-                        Image(systemName: "arrowshape.turn.up.left")
-                    }
-                    .accessibilityLabel("Reply")
-                    .help("Reply")
+                if isListed || canReply { replyButton.disabled(!canReply) }
+                if isListed || part.canLike(post) {
+                    // In a list a refusal offers the sign-in, so an older one can still try.
+                    likeButton.disabled(isListed ? !part.canAnswer || post.mine : !part.canLike(post))
                 }
-                if part.canLike(post) { likeButton }
+                // Last, so that nothing moves when a draft begins.
+                if canReply, conversation.hasDraft(to: post, in: place) {
+                    Button(action: reply) { Text("Draft").foregroundStyle(Palette.accent) }
+                        .accessibilityHint("Opens your unfinished reply")
+                        .help("Your reply that is not sent")
+                }
             }
             .flatIconStyle()
         }
+    }
+
+    private func reply() { sheets.replying = conversation.draft(to: post, in: place) }
+
+    private var replyButton: some View {
+        let count = isListed ? conversation.replyCount(post, place.dest) : 0
+        return Button(action: reply) {
+            HStack(spacing: 4) {
+                Image(systemName: "arrowshape.turn.up.left")
+                if count > 0 { Text(count.formatted()).monospacedDigit() }
+            }
+        }
+        .accessibilityLabel("Reply")
+        .accessibilityValue(!isListed ? "" : count == 1 ? "1 reply" : "\(count) replies")
+        .help("Reply")
     }
 
     private var likeButton: some View {
@@ -243,11 +264,16 @@ struct ReplyWords: View {
             Button(isShown ? "Hide" : "Show") { isShown.toggle() }.pillStyle().controlSize(.small)
         }
         if row.post.warning.isEmpty || isShown {
-            styled(Text(row.text))
-                .foregroundStyle(Palette.text)
-                .tint(Palette.accent)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if !row.text.characters.isEmpty {
+                styled(Text(row.text))
+                    .foregroundStyle(Palette.text)
+                    .tint(Palette.accent)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ForEach(row.pictures.indices, id: \.self) { index in
+                HalfWidth { CopyPictureView(picture: row.pictures[index]) }
+            }
         }
     }
 

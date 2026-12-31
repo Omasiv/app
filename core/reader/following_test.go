@@ -141,3 +141,49 @@ func TestFollowingIsApartFromTheFeeds(t *testing.T) {
 		t.Error("the wrong account was taken")
 	}
 }
+
+func TestFollowingKeepsWhatTheNetworkSays(t *testing.T) {
+	posts, _ := following(t, KindBlueskyFollowing, "at://did:plc:me", `{"feed":[
+		{"post":{"uri":"at://did:plc:ann/app.bsky.feed.post/1","author":{"did":"did:plc:ann","handle":"ann.example"},"likeCount":38,"replyCount":4,"repostCount":2,
+		 "viewer":{"like":"at://did:plc:me/app.bsky.feed.like/1","replyDisabled":true},"record":{"text":"One","createdAt":"2026-12-20T12:00:00Z"},
+		 "embed":{"$type":"app.bsky.embed.images#view","images":[{"thumb":"https://cdn.example/a.jpg","aspectRatio":{"width":300,"height":200}},{"thumb":"https://cdn.example/b.jpg"}]}}},
+		{"post":{"uri":"at://did:plc:me/app.bsky.feed.post/2","author":{"did":"did:plc:me","handle":"me.example"},"record":{"text":"Two","createdAt":"2026-12-20T11:00:00Z"}}}]}`)
+	want := Social{Handle: "ann.example", Like: "at://did:plc:me/app.bsky.feed.like/1", Likes: 38, Replies: 4, Boosts: 2, Closed: true}
+	if p := posts[0].Item; p.Social == nil || *p.Social != want || p.Image != "https://cdn.example/a.jpg" || p.ImageShape != 1.5 {
+		t.Errorf("bluesky = %+v, %+v", p, p.Social)
+	}
+	if p := posts[1].Item; p.Social == nil || !p.Social.Mine {
+		t.Errorf("own = %+v", p.Social)
+	}
+
+	posts, _ = following(t, KindFediverseFollowing, "https://social.example/@me", `[
+		{"id":"9","uri":"https://far.example/9","created_at":"2026-12-20T09:00:00Z","account":{"acct":"ann@far.example"},"content":"<p>Hi</p>","visibility":"private",
+		 "spoiler_text":"Ending","favourited":true,"favourites_count":3,"replies_count":1,"reblogs_count":5,
+		 "media_attachments":[{"type":"image","url":"https://far.example/a.jpg","preview_url":"https://far.example/s.jpg","meta":{"original":{"width":100,"height":200}}}]},
+		{"id":"8","uri":"https://social.example/8","created_at":"2026-12-20T08:00:00Z","account":{"acct":"me"},"content":"<p>Mine</p>",
+		 "media_attachments":[{"type":"image","url":"https://social.example/a.jpg","preview_url":"https://social.example/s.jpg","meta":{"original":{"width":100,"height":200}}}]}]`, `[]`)
+	want = Social{Handle: "ann@far.example", Mention: "@ann@far.example", Visibility: "private", Warning: "Ending", Like: "9", Likes: 3, Replies: 1, Boosts: 5}
+	if p := posts[0].Item; p.Social == nil || *p.Social != want || p.Image != "" || p.ImageShape != 0 {
+		t.Errorf("fediverse = %+v, %+v", p, p.Social)
+	}
+	if p := posts[1].Item; p.Social == nil || !p.Social.Mine || p.Social.Mention != "" || p.ImageShape != 0.5 {
+		t.Errorf("own = %+v, %+v", p, p.Social)
+	}
+}
+
+func TestAGIFIsAPicture(t *testing.T) {
+	embed := func(external string) bskyMedia {
+		return bskyEmbed(json.RawMessage(`{"$type":"app.bsky.embed.external#view","external":`+external+`}`), "", true)
+	}
+	for external, want := range map[string]string{
+		`{"uri":"https://media.example/a.gif?hh=1","title":"https://media.example/a.gif","description":"Alt: A cat","thumb":"https://cdn.example/t.jpg"}`: "[![A cat](https://cdn.example/t.jpg)](https://media.example/a.gif?hh=1)",
+		`{"uri":"https://media.example/a.gif","title":"https://media.example/a.gif","description":""}`:                                                    "[![GIF](https://media.example/a.gif)](https://media.example/a.gif)",
+	} {
+		if got := embed(external); len(got.parts) != 1 || got.parts[0] != want {
+			t.Errorf("parts = %q, want %q", got.parts, want)
+		}
+	}
+	if got := embed(`{"uri":"https://example.com/gif","title":"About GIFs","description":""}`); !strings.Contains(strings.Join(got.parts, ""), "About GIFs") {
+		t.Errorf("a page = %q", got.parts)
+	}
+}

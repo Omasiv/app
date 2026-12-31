@@ -103,11 +103,12 @@ func FitGraphemes(s string, n int) string {
 }
 
 // PostRecord is the app.bsky.feed.post record. Images take the place of a card: a post has one embed.
-// The text is checked against Bluesky's limits, and it must not be empty.
+// The text is checked against Bluesky's limits, and it can be empty
+// only when there are images.
 func PostRecord(text string, at time.Time, card *Card, images []Image) (map[string]any, error) {
 	text = strings.TrimSpace(text)
 	switch {
-	case text == "":
+	case text == "" && len(images) == 0:
 		return nil, invalid("write something to post")
 	case !utf8.ValidString(text):
 		return nil, invalid("the post is not valid text")

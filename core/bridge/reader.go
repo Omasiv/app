@@ -247,7 +247,13 @@ func readerItemWire(v reader.ItemView) wire.ReaderItem {
 	row := wire.ReaderItem{
 		ID: it.ID, SourceID: it.SourceID, Title: it.Title, URL: it.URL, Author: it.Author, BoostedBy: it.BoostedBy,
 		Summary: it.Summary, Content: it.Content, Comments: it.Comments, Tags: nonNilStrings(it.Tags),
-		Image: it.Image, Read: v.Read, Ref: it.Ref,
+		Image: it.Image, Read: v.Read, Ref: it.Ref, ImageShape: it.ImageShape,
+	}
+	if s := it.Social; s != nil {
+		row.Social = wire.ReaderSocial{
+			Shown: true, Handle: s.Handle, Mention: s.Mention, Visibility: s.Visibility, Warning: s.Warning, Like: s.Like,
+			Likes: s.Likes, Replies: s.Replies, Boosts: s.Boosts, Mine: s.Mine, Closed: s.Closed,
+		}
 	}
 	if e := it.Enclosure; e != nil {
 		row.Enclosure = wire.ReaderEnclosure{URL: e.URL, Type: e.Type, Seconds: e.Seconds, Image: e.Image, Chapters: e.Chapters}

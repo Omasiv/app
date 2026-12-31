@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import OmasivKit
 import OmasivSync
 import Testing
@@ -37,6 +38,7 @@ private actor FakeConversations: ConversationKeeper {
     var during: (@Sendable () async -> Void)?
     private(set) var asked: [String] = []
     private(set) var secrets: [String] = []
+    private(set) var uploads: [[ReplyUpload]] = []
 
     func set(_ change: @Sendable (isolated FakeConversations) -> Void) { change(self) }
 
@@ -65,9 +67,11 @@ private actor FakeConversations: ConversationKeeper {
     }
 
     func reply(
-        _ network: String, account: String, secret: String, id: String, text: String, key: String, unanswered: String
+        _ network: String, account: String, secret: String, id: String, text: String, key: String, unanswered: String,
+        pictures: [ReplyUpload]
     ) async -> PostOutcome<ConversationSent> {
         asked.append("reply \(network) \(id) \(key) \(text) [\(unanswered)]")
+        uploads.append(pictures)
         return PostOutcome(value: sent, error: error)
     }
 
@@ -82,8 +86,8 @@ private let fediverse = ConversationPlace(dest: .fediverse, id: "41", url: "", i
 struct ConversationTests {
     private let fake = FakeConversations()
 
-    private func launch(signedIn: Bool = true) async throws -> AppModel {
-        var device = Device()
+    private func launch(signedIn: Bool = true, on device: Device = Device()) async throws -> AppModel {
+        var device = device
         device.conversations = fake
         let model = await device.launch()
         if signedIn {
@@ -197,7 +201,7 @@ struct ConversationTests {
         let c = ConversationModel(app: model, places: [fediverse])
         await c.open()
         let draft = c.draft(to: parent, in: fediverse)
-        #expect(draft.text == "@ana@x.test " && !draft.hasText && draft.limit == 300 && !draft.audience.isEmpty)
+        #expect(draft.text == "@ana@x.test " && !draft.hasContent && draft.limit == 300 && !draft.audience.isEmpty)
         #expect(await c.send(draft) == false, "a name alone is not a reply")
         draft.text += "Yes"
         #expect(await c.send(draft))
@@ -295,6 +299,171 @@ struct ConversationTests {
         let far = feed("f", kind: "fediverse-following", url: "https://social.example/@sid")
         #expect(model.place(of: post("1", "f", ref: "41"), in: far)?.identity == "sid@social.example")
         #expect(model.place(of: post("1", "f"), in: far) == nil && model.place(of: post("1", ref: "41"), in: feed("a")) == nil)
+    }
+
+    // MARK: Pictures and drafts (ADR 0278)
+
+    @Test func aRepliesPicturesAreUnderItsWords() {
+        let linked = "Look\n\n[![A cat](https://a.example/t.jpg)](https://a.example/cat.gif)\n\n![](https://a.example/b.jpg)"
+        let (words, pictures) = SavedCopy.reply(linked)
+        #expect(String(words.characters) == "Look")
+        #expect(pictures.map(\.url.absoluteString) == ["https://a.example/t.jpg", "https://a.example/b.jpg"])
+        #expect(pictures.first?.name == "A cat" && pictures.first?.link?.absoluteString == "https://a.example/cat.gif")
+        #expect(SavedCopy.reply("**No** pictures").pictures.isEmpty)
+        #expect(SavedCopy.reply("![](https://a.example/b.jpg)").words.characters.isEmpty)
+    }
+
+    @Test func aPictureIsAReply() async throws {
+        let device = Device()
+        let model = try await launch(on: device)
+        await fake.set {
+            $0.threads["bluesky"] = thread(top)
+            $0.sent = ConversationSent(post: said("new", mine: true), earlier: false, unanswered: false, account: "", secret: "")
+        }
+        let c = ConversationModel(app: model, places: [bluesky])
+        let draft = c.draft(to: top, in: bluesky)
+        await model.replyDrafts.attach(Data("words".utf8), to: draft)
+        #expect(draft.pictures.isEmpty && draft.problem != nil)
+        for _ in 0..<5 { await model.replyDrafts.attach(picture(side: 40), to: draft) }
+        #expect(draft.pictures.count == ReplyDraft.mostPictures && draft.hasContent && draft.problem == nil)
+        model.replyDrafts.detach(draft.pictures[3], from: draft)
+        draft.pictures[0].about = " A cat "
+        #expect(await c.send(draft))
+        #expect(await fake.uploads.first?.map(\.about) == ["A cat", "", ""])
+        #expect(try files(device).isEmpty, "nothing of a sent reply stays")
+        #expect(!c.hasDraft(to: top, in: bluesky))
+    }
+
+    @Test func anUnfinishedReplyIsThereAfterAQuit() async throws {
+        let device = Device()
+        let model = try await launch(on: device)
+        let c = ConversationModel(app: model, places: [bluesky])
+        let draft = c.draft(to: top, in: bluesky)
+        #expect(!c.hasDraft(to: top, in: bluesky), "opening the sheet is not a draft")
+        draft.text = "Tha"
+        await model.replyDrafts.attach(picture(side: 40), to: draft)
+        await fake.set {
+            $0.error = OmasivError(code: "network", message: "No answer.")
+            $0.sent = ConversationSent(post: said(""), earlier: false, unanswered: true, account: "", secret: "")
+        }
+        #expect(await c.send(draft) == false)
+
+        let again = ReplyDrafts(folder: folder(device))
+        let kept = try #require(again.find(bluesky, "top"))
+        #expect(kept.text == "Tha" && kept.key == draft.key && kept.unanswered == "Tha" && kept.to == top)
+        #expect(kept.pictures == draft.pictures && kept.unansweredPictures == draft.pictures)
+        #expect(await again.uploads(kept.pictures)?.count == 1)
+        var other = bluesky
+        other = ConversationPlace(dest: .bluesky, id: other.id, url: "", identity: "did:plc:work")
+        #expect(again.find(other, "top") == nil, "another account has its own")
+
+        c.discardDraft(to: top, in: bluesky)
+        #expect(try files(device).isEmpty && !c.hasDraft(to: top, in: bluesky))
+        model.replyDrafts.save(draft)
+        #expect(try files(device).isEmpty, "the closing sheet does not bring it back")
+    }
+
+    @Test func anAccountsDraftsGoWithIt() async throws {
+        let device = Device()
+        let model = try await launch(on: device)
+        let c = ConversationModel(app: model, places: [bluesky])
+        let draft = c.draft(to: top, in: bluesky)
+        draft.text = "Hello"
+        model.replyDrafts.save(draft)
+        #expect(try files(device).count == 1)
+        try await model.removeService(try #require(model.account(of: bluesky)))
+        #expect(try files(device).isEmpty)
+    }
+
+    @Test func aPictureIsMadeSmallAndSaysNothingOfWhere() throws {
+        let large = picture(side: 3000, noise: true, latitude: 60.17)
+        #expect(large.count > 1_000_000)
+        let ready = try #require(ReplyPictures.prepared(large, for: .bluesky))
+        #expect(ready.count <= 1_000_000)
+        let source = try #require(CGImageSourceCreateWithData(ready as CFData, nil))
+        let values = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        #expect(values[kCGImagePropertyGPSDictionary] == nil)
+        #expect((values[kCGImagePropertyPixelWidth] as? Int ?? 0) <= 2048)
+        #expect(ReplyPictures.prepared(Data("words".utf8), for: .bluesky) == nil)
+    }
+
+    private func folder(_ device: Device) -> URL { device.dir.appending(path: "shell/reply-drafts") }
+    private func files(_ device: Device) throws -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder(device).path)) ?? []
+    }
+
+    /// A JPEG. Noise can't be made small by the format alone.
+    private func picture(side: Int, noise: Bool = false, latitude: Double? = nil) -> Data {
+        var bytes = [UInt8](repeating: 200, count: side * side * 4)
+        if noise {
+            var x: UInt32 = 7
+            for i in bytes.indices {
+                x = x &* 1_664_525 &+ 1_013_904_223
+                bytes[i] = UInt8(truncatingIfNeeded: x >> 24)
+            }
+        }
+        let image = bytes.withUnsafeMutableBytes { raw in
+            CGContext(
+                data: raw.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.makeImage()!
+        }
+        let out = NSMutableData()
+        let target = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil)!
+        let place = latitude.map { [kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: $0]] as CFDictionary }
+        CGImageDestinationAddImage(target, image, place)
+        CGImageDestinationFinalize(target)
+        return out as Data
+    }
+
+    // MARK: Posts of a list (ADR 0279)
+
+    @Test func aListedPictureOpensAtItsFullSizeOrItsLink() async {
+        let keeper = FakeReader()
+        await keeper.set {
+            $0.kept = [
+                post("1", content: "Hi\n\n![A cat](https://a.example/full.jpg)"),
+                post("2", content: "[![Video](https://a.example/t.jpg)](https://a.example/watch)"), post("3"),
+            ]
+        }
+        let reader = ReaderModel(keeper: keeper)
+        let photo = await reader.picture(of: PostID(post("1")))
+        #expect(photo?.url.absoluteString == "https://a.example/full.jpg" && photo?.link == nil)
+        #expect(await reader.picture(of: PostID(post("2")))?.link?.absoluteString == "https://a.example/watch")
+        #expect(await reader.picture(of: PostID(post("3"))) == nil)
+    }
+
+    @Test func aListedPostIsLikedAndAnsweredInItsRow() async throws {
+        let model = try await launch()
+        let mine = feed("b", kind: "bluesky-following", url: "at://did:plc:me")
+        let ref = "at://did:plc:ana/app.bsky.feed.post/1"
+        let item = post("1", "b", summary: "Hi", ref: ref, social: said(likes: 38, replies: 4))
+        #expect(model.listedPost(post("1", "b", ref: ref), in: mine) == nil, "a post from before has no counts")
+        let c = try #require(model.listedPost(item, in: mine))
+        #expect(model.listedPost(item, in: mine) === c, "the row and the open post share it")
+        let place = try #require(c.places.first)
+        let shown = try #require(c.parts[0].thread?.post)
+        #expect(c.likeCount(shown, .bluesky) == 38 && c.replyCount(shown, .bluesky) == 4 && c.parts[0].canLike(shown))
+        #expect(await fake.asked.isEmpty, "a row asks the network nothing")
+
+        await c.toggleLike(shown, in: place)
+        #expect(c.isLiked(shown, .bluesky) && c.likeCount(shown, .bluesky) == 39)
+        model.updateListedPosts([])
+        #expect(model.listedPost(item, in: mine) === c, "a search leaves the post out for a while")
+        c.update(item)
+        #expect(c.isLiked(shown, .bluesky), "the same list read again does not take the like back")
+        c.update(post("1", "b", summary: "Hi", ref: ref, social: said(like: "like-1", likes: 40, replies: 4)))
+        let newer = try #require(c.parts[0].thread?.post)
+        #expect(c.isLiked(newer, .bluesky) && c.likeCount(newer, .bluesky) == 40)
+
+        await fake.set {
+            $0.sent = ConversationSent(
+                post: said("new", mine: true), earlier: false, unanswered: false, account: "", secret: "")
+        }
+        let draft = c.draft(to: newer, in: place)
+        draft.text = "Yes"
+        #expect(c.hasDraft(to: newer, in: place))
+        #expect(await c.send(draft))
+        #expect(c.replyCount(newer, .bluesky) == 5 && !c.hasDraft(to: newer, in: place))
     }
 
     @Test func aReplySaysWhoWhereAndWhen() {

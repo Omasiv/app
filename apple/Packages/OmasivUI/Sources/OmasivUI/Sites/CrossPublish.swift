@@ -41,7 +41,9 @@ struct CrossPublishRow: Identifiable, Equatable {
     /// Why a row that is on cannot be sent as it is; nil when it can.
     var blocker: String? {
         guard on, !preview.whole else { return nil }
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "The text is empty." }
+        // Pictures can go without text. Each warning is a picture that is left out.
+        let hasPictures = Int(preview.images) > preview.warnings.count
+        if !hasPictures, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "The text is empty." }
         if overBy > 0 {
             return "\(overBy) over the limit. Edit the text for this entry, or skip \(destination.title)."
         }

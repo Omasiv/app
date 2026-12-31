@@ -7,11 +7,12 @@ import Testing
 struct CrossPublishTests {
     private func preview(
         _ dest: String, mode: String = "auto", text: String = "Hello https://x.example/a/", count: Int64 = 26,
-        limit: Int64 = 300, posted: String = "", whole: Bool = false, skipped: Bool = false
+        limit: Int64 = 300, posted: String = "", whole: Bool = false, skipped: Bool = false,
+        images: Int64 = 0, warnings: [String] = []
     ) -> CrossPostPreview {
         CrossPostPreview(
-            dest: dest, mode: mode, text: text, count: count, limit: limit, link: "https://x.example/a/", images: 0,
-            whole: whole, draft: false, posted: posted, postId: "", postElsewhere: "", skipped: skipped, warnings: [])
+            dest: dest, mode: mode, text: text, count: count, limit: limit, link: "https://x.example/a/", images: images,
+            whole: whole, draft: false, posted: posted, postId: "", postElsewhere: "", skipped: skipped, warnings: warnings)
     }
 
     @Test func aSkippedDestinationStartsOffButCanBeTicked() {
@@ -59,6 +60,19 @@ struct CrossPublishTests {
         // dev.to sends the whole article: no text to check.
         let devto = CrossPublishPlan(previews: [preview("devto", text: "", whole: true)], hasAccount: { _ in true })
         #expect(devto.canPublish)
+    }
+
+    @Test func aPictureGoesWithoutText() {
+        let gone = "a.png isn't in the site and will be left out"
+        func blocker(images: Int64, warnings: [String] = []) -> String? {
+            let row = preview("bluesky", text: "", count: 0, images: images, warnings: warnings)
+            return CrossPublishPlan(previews: [row], hasAccount: { _ in true }).rows[0].blocker
+        }
+        #expect(blocker(images: 1) == nil)
+        #expect(blocker(images: 2, warnings: [gone]) == nil)
+        // Nothing is left to send.
+        #expect(blocker(images: 1, warnings: [gone]) == "The text is empty.")
+        #expect(blocker(images: 0) == "The text is empty.")
     }
 
     @Test func aBlueskyRecordIsShownAsItsPage() {

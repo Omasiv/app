@@ -23,6 +23,19 @@ enum WhatsNew {
     /// The versions with something to show, newest first. A version that only fixes things needs none.
     static let entries = [
         Entry(
+            version: "0.1.0-beta.5",
+            features: [
+                Feature(
+                    symbol: "chevron.down", title: "Read the next post",
+                    detail: "Tap Next at the end of a post, or use the arrows at the top, without going back to the list."),
+                Feature(
+                    symbol: "heart", title: "Like from the list",
+                    detail: "Posts from people you follow have their picture, and buttons to like and reply, in the list."),
+                Feature(
+                    symbol: "photo", title: "Pictures in replies",
+                    detail: "See the pictures people reply with, and add up to four to your own reply."),
+            ]),
+        Entry(
             version: "0.1.0-beta.3",
             features: [
                 Feature(

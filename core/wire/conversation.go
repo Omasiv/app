@@ -48,6 +48,12 @@ type ConversationPost struct {
 	Depth      int    `json:"depth"`
 }
 
+// ConversationPicture is a picture of a reply that is sent: its file, in the shell's upload folder, and its description.
+type ConversationPicture struct {
+	File  string `json:"file"`
+	About string `json:"about"`
+}
+
 // ConversationLiked is the user's like after a change, "" when it was taken back.
 type ConversationLiked struct {
 	Like    string `json:"like"`

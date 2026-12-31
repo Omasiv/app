@@ -12,6 +12,7 @@ import (
 
 	"github.com/Omasiv/app/core/atproto"
 	"github.com/Omasiv/app/core/posterr"
+	"github.com/Omasiv/app/core/postmedia"
 	"github.com/Omasiv/app/core/reader"
 	"github.com/Omasiv/app/core/repo"
 	"github.com/Omasiv/app/core/standardsite"
@@ -243,8 +244,17 @@ func (b *Bluesky) Reply(ctx context.Context, id string, d Draft, now time.Time) 
 	if d.Key == "" {
 		return Sent{}, fmt.Errorf("%w: a reply needs its key", ErrInvalid)
 	}
-	record, err := standardsite.PostRecord(d.Text, now, nil, nil)
-	if err != nil {
+	// Checked before anything is uploaded.
+	images := make([]standardsite.Image, len(d.Pictures))
+	mimes := make([]string, len(d.Pictures))
+	for i, p := range d.Pictures {
+		var err error
+		if mimes[i], err = p.check(postmedia.MaxBlueskyImage); err != nil {
+			return Sent{}, err
+		}
+		images[i].Alt = strings.TrimSpace(p.About)
+	}
+	if _, err := standardsite.PostRecord(d.Text, now, nil, images); err != nil {
 		return Sent{}, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	parent, err := b.current(ctx, id)
@@ -253,6 +263,18 @@ func (b *Bluesky) Reply(ctx context.Context, id string, d Draft, now time.Time) 
 	}
 	if parent.Viewer.ReplyDisabled {
 		return Sent{}, ErrClosed
+	}
+	for i, p := range d.Pictures {
+		blob, next, err := b.Client.UploadBlob(ctx, *b.Session, p.Data, mimes[i])
+		*b.Session = next
+		if err != nil {
+			return Sent{}, fmt.Errorf("conversation: upload a picture: %w", refused(err))
+		}
+		images[i].Blob = blob
+	}
+	record, err := standardsite.PostRecord(d.Text, now, nil, images)
+	if err != nil {
+		return Sent{}, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	at := bskyRef{URI: parent.URI, CID: parent.CID}
 	root := at
@@ -269,11 +291,26 @@ func (b *Bluesky) Reply(ctx context.Context, id string, d Draft, now time.Time) 
 	me := b.Session.Identity
 	raw, err := json.Marshal(map[string]any{
 		"uri": made.URI, "cid": made.CID, "author": map[string]string{"did": me.DID, "handle": strings.TrimPrefix(me.Handle, "@")},
-		"record": record,
+		"record": record, "embed": shownImages(me.DID, images),
 	})
 	if err != nil {
 		return Sent{}, err
 	}
 	p, err := b.post(raw, true)
 	return Sent{Post: p}, err
+}
+
+// shownImages is what Bluesky says about a post's images once it shows it. nil is none.
+func shownImages(did string, images []standardsite.Image) any {
+	if len(images) == 0 {
+		return nil
+	}
+	var out []map[string]string
+	for _, im := range images {
+		at := "/plain/" + did + "/" + im.Blob.Ref["$link"]
+		out = append(out, map[string]string{
+			"alt": im.Alt, "thumb": "https://cdn.bsky.app/img/feed_thumbnail" + at, "fullsize": "https://cdn.bsky.app/img/feed_fullsize" + at,
+		})
+	}
+	return map[string]any{"$type": "app.bsky.embed.images#view", "images": out}
 }

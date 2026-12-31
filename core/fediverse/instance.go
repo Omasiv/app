@@ -65,3 +65,17 @@ func isLoopback(h string) bool {
 	ip := net.ParseIP(h)
 	return ip != nil && ip.IsLoopback()
 }
+
+// FullAcct adds the server to an account name that has none, as a server gives its own accounts.
+func FullAcct(acct, instance string) string {
+	u, err := url.Parse(instance)
+	if acct == "" || strings.Contains(acct, "@") || err != nil || u.Host == "" {
+		return acct
+	}
+	return acct + "@" + u.Host
+}
+
+// SameAcct says whether two names on an instance are one account, each with or without its server.
+func SameAcct(a, b, instance string) bool {
+	return strings.EqualFold(FullAcct(a, instance), FullAcct(b, instance))
+}

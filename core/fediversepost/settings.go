@@ -145,7 +145,7 @@ func SaveSettings(ctx context.Context, t SettingsTarget, snap content.Snapshot, 
 		if err != nil {
 			return schema.Fediverse{}, fmt.Errorf("fediversepost: check the account: %w", err)
 		}
-		if acct.Acct != f.Acct {
+		if !fediverse.SameAcct(acct.Acct, f.Acct, f.Instance) {
 			return schema.Fediverse{}, ErrWrongAccount
 		}
 	}

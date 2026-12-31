@@ -86,7 +86,7 @@ func PreviewTemplate(snap content.Snapshot, in TemplateInput, now time.Time) (Te
 			break
 		}
 		fields := doc.Fields()
-		d := standardsite.DocumentFromEntry(content.Slug(e.Ref.Path), fields, string(doc.Body()), now, "")
+		d := standardsite.PostFromEntry(content.Slug(e.Ref.Path), fields, string(doc.Body()), now)
 		f = textFields(col, fields, d, site+standardsite.ExpandPath(in.URLPattern, content.Slug(e.Ref.Path), d.Published))
 		out.HasEntry, out.Entry = true, d.Title
 		if out.Entry == "" {

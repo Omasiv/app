@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -329,5 +330,66 @@ func TestSuggestUsesTheInstanceLimit(t *testing.T) {
 	}
 	if pv.Limit != 500 || pv.Text != "Hello https://example.com/blog/hello/" || pv.Visibility != "unlisted" {
 		t.Fatalf("preview = %+v", pv)
+	}
+}
+
+// A server gives its own accounts without its name: "alice", where the settings can say "alice@masto.example.com".
+func TestAnAccountIsTheSameWithAndWithoutItsServer(t *testing.T) {
+	srv := testgit.New(t)
+	s := open(t, seed(t, srv, base()))
+	name, _, _ := strings.Cut(acct, "@")
+	target := Target{Site: s, Provider: newFake(name)}
+	if _, err := Find(context.Background(), target, snap(t, s), "posts", "content/posts/hello.md", now); err != nil {
+		t.Fatalf("Find: %v", err)
+	}
+	if _, err := Post(context.Background(), target, snap(t, s), "posts", "content/posts/hello.md", input(), author, now); err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	other := Target{Site: s, Provider: newFake("bob")}
+	if _, err := Find(context.Background(), other, snap(t, s), "posts", "content/posts/hello.md", now); !errors.Is(err, ErrWrongAccount) {
+		t.Fatalf("another account: %v, want ErrWrongAccount", err)
+	}
+}
+
+func TestSuggestLeavesThePicturesAltTextOut(t *testing.T) {
+	srv := testgit.New(t)
+	files := base()
+	files["content/posts/pics.md"] = "---\ntitle: Pics\n---\nOut today.\n\n![screenshot 2026 12 30](/images/screenshot-2026-12-30.png)\n"
+	for p, c := range files {
+		if strings.HasSuffix(p, "fediverse.yml") {
+			files[p] = regexp.MustCompile(`template: .*`).ReplaceAllString(c, `template: "{body}"`)
+		}
+	}
+	pv, err := Suggest(context.Background(), nil, snap(t, open(t, seed(t, srv, files))), "posts", "content/posts/pics.md", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pv.Text != "Out today." {
+		t.Fatalf("text = %q", pv.Text)
+	}
+}
+
+func TestPicturesGoWithoutText(t *testing.T) {
+	srv := testgit.New(t)
+	files := base()
+	files["content/posts/pics.md"] = "---\ntitle: Pics\n---\n![A view](view.png)\n"
+	files["content/posts/gone.md"] = "---\ntitle: Gone\n---\n![Gone](gone.png)\n"
+	files["content/posts/view.png"] = string(png)
+	s := open(t, seed(t, srv, files))
+	f := newFake(acct)
+	target := Target{Site: s, Provider: f}
+	if _, err := Send(context.Background(), target, snap(t, s), "posts", "content/posts/pics.md", Input{}, now); err != nil {
+		t.Fatalf("a picture alone: %v", err)
+	}
+	if f.lastIn.Text != "" || len(f.lastIn.MediaIDs) != 1 {
+		t.Fatalf("sent = %+v", f.lastIn)
+	}
+	for name, in := range map[string]Input{"content/posts/gone.md": {}, "content/posts/pics.md": {NoImages: true}} {
+		if _, err := Send(context.Background(), target, snap(t, s), "posts", name, in, now); err == nil {
+			t.Fatalf("%s: a post with no text and no picture was made", name)
+		}
+	}
+	if f.posted != 1 {
+		t.Fatalf("posts = %d", f.posted)
 	}
 }

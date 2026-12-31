@@ -177,6 +177,8 @@ private struct TwoPaneBar<Title: View, Status: View, Buttons: View, More: View>:
 /// (ADR 0149, 0265). A small screen has saving and the last group, with the others in the menu.
 struct OpenItemTools<Main: View, Marks: View, Reading: View, More: View>: ToolbarContent {
     let isShown: Bool
+    /// The arrows to the items beside it (ADR 0280). Where there is no room they are the first in the menu.
+    var steps: PostSteps?
     @ViewBuilder let main: Main
     @ViewBuilder let marks: Marks
     @ViewBuilder let reading: Reading
@@ -189,6 +191,10 @@ struct OpenItemTools<Main: View, Marks: View, Reading: View, More: View>: Toolba
                 space
                 ToolbarItemGroup(placement: .primaryAction) { marks }.barPriority(.low)
                 space
+                if let steps {
+                    ToolbarItemGroup(placement: .primaryAction) { PostStepButtons(steps: steps) }.barPriority(.low)
+                    space
+                }
                 ToolbarItemGroup(placement: .primaryAction) { reading }
             } more: {
                 more
@@ -232,7 +238,7 @@ enum PaneRow {
 }
 
 /// A row of a list that opens an item. Beside the open item it has a rounded highlight.
-struct OpeningRow<Content: View>: View {
+struct OpeningRow<Content: View, Footer: View>: View {
     let isOpen: Bool
     let isSplit: Bool
     /// It stands out from the rows under it.
@@ -241,19 +247,24 @@ struct OpeningRow<Content: View>: View {
     var mark: CGFloat = 0
     let onOpen: () -> Void
     @ViewBuilder let content: Content
+    /// Buttons of the row's own, under what opens it.
+    @ViewBuilder let footer: Footer
 
     var body: some View {
-        Button {
-            if !isOpen { onOpen() }
-        } label: {
-            VStack(alignment: .leading, spacing: 3) { content }
-                .padding(.vertical, isCard ? 8 : 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if !isOpen { onOpen() }
+            } label: {
+                VStack(alignment: .leading, spacing: 3) { content }
+                    .padding(.vertical, isCard ? 8 : 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .combine)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isOpen && isSplit ? .isSelected : [])
+            footer
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOpen && isSplit ? .isSelected : [])
         .alignmentGuide(.listRowSeparatorLeading) { _ in mark }
         .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
         .listRowSeparator(isCard ? .hidden : .automatic)
@@ -261,5 +272,16 @@ struct OpeningRow<Content: View>: View {
         .panelRowBackground(
             isOpen && isSplit
                 ? Palette.accent.opacity(0.18) : isCard ? Palette.sunk : Color.clear)
+    }
+}
+
+extension OpeningRow where Footer == EmptyView {
+    init(
+        isOpen: Bool, isSplit: Bool, isCard: Bool = false, mark: CGFloat = 0, onOpen: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(
+            isOpen: isOpen, isSplit: isSplit, isCard: isCard, mark: mark, onOpen: onOpen, content: content,
+            footer: { EmptyView() })
     }
 }

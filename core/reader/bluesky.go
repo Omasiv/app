@@ -67,6 +67,10 @@ type bskyPost struct {
 	Replies   int             `json:"replyCount"`
 	Likes     int             `json:"likeCount"`
 	Reposts   int             `json:"repostCount"`
+	Viewer    struct {
+		Like          string `json:"like"`
+		ReplyDisabled bool   `json:"replyDisabled"`
+	} `json:"viewer"`
 }
 
 func (f *Fetcher) appView(method string, q url.Values) string {
@@ -146,7 +150,7 @@ func bskyItem(p bskyPost, isSignedIn bool) Item {
 	parts := []string{escapeLines(richText(strings.TrimSpace(p.Record.Text), p.Record.Facets))}
 	embed := bskyEmbed(p.Embed, address, isSignedIn)
 	if p.isSensitive() {
-		embed.image = ""
+		embed.image, embed.shape = "", 0
 	}
 	parts = append(parts, embed.parts...)
 	return Item{
@@ -154,7 +158,7 @@ func bskyItem(p bskyPost, isSignedIn bool) Item {
 		Published: parseTime(firstNonEmpty(p.Record.CreatedAt, p.IndexedAt)),
 		Summary:   shorten(firstNonEmpty(p.Record.Text, embed.about), 280),
 		Content:   paragraphs(parts),
-		Image:     embed.image,
+		Image:     embed.image, ImageShape: embed.shape,
 	}
 }
 
@@ -215,16 +219,37 @@ func richText(text string, facets []bskyFacet) string {
 type bskyMedia struct {
 	parts []string // Markdown
 	image string   // the small picture for a list
+	shape float64  // its width by its height, 0 when it is not known
 	about string   // says what it is, for a post with no text
+}
+
+// proportions are a picture's sides, in any unit.
+type proportions struct {
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+func (p proportions) shape() float64 {
+	if p.Width <= 0 || p.Height <= 0 {
+		return 0
+	}
+	return p.Width / p.Height
+}
+
+// isGIF says whether an address is a GIF's own, as a link from a GIF library is.
+func isGIF(address string) bool {
+	u, err := url.Parse(address)
+	return err == nil && strings.HasSuffix(strings.ToLower(u.Path), ".gif")
 }
 
 func bskyEmbed(raw json.RawMessage, address string, isSignedIn bool) bskyMedia {
 	var e struct {
 		Type   string `json:"$type"`
 		Images []struct {
-			Thumb    string `json:"thumb"`
-			Fullsize string `json:"fullsize"`
-			Alt      string `json:"alt"`
+			Thumb    string      `json:"thumb"`
+			Fullsize string      `json:"fullsize"`
+			Alt      string      `json:"alt"`
+			Shape    proportions `json:"aspectRatio"`
 		} `json:"images"`
 		External struct {
 			URI         string `json:"uri"`
@@ -233,6 +258,7 @@ func bskyEmbed(raw json.RawMessage, address string, isSignedIn bool) bskyMedia {
 			Thumb       string `json:"thumb"`
 		} `json:"external"`
 		Thumbnail string          `json:"thumbnail"`
+		Shape     proportions     `json:"aspectRatio"`
 		Alt       string          `json:"alt"`
 		Record    json.RawMessage `json:"record"`
 		Media     json.RawMessage `json:"media"`
@@ -245,7 +271,9 @@ func bskyEmbed(raw json.RawMessage, address string, isSignedIn bool) bskyMedia {
 	case "app.bsky.embed.images#view":
 		for _, im := range e.Images {
 			out.parts = append(out.parts, picture(im.Alt, firstNonEmpty(im.Fullsize, im.Thumb)))
-			out.image = firstNonEmpty(out.image, webAddress(im.Thumb))
+			if out.image == "" {
+				out.image, out.shape = webAddress(im.Thumb), im.Shape.shape()
+			}
 			out.about = firstNonEmpty(out.about, im.Alt)
 		}
 		out.about = firstNonEmpty(out.about, "Picture")
@@ -253,6 +281,17 @@ func bskyEmbed(raw json.RawMessage, address string, isSignedIn bool) bskyMedia {
 		x := e.External
 		link := webAddress(x.URI)
 		if link == "" {
+			break
+		}
+		if isGIF(link) {
+			// A GIF is a picture and not a page: its first frame, which opens the moving one.
+			alt := strings.TrimSpace(x.Description)
+			if len(alt) > 4 && strings.EqualFold(alt[:4], "alt:") {
+				alt = strings.TrimSpace(alt[4:])
+			}
+			alt = firstNonEmpty(alt, "GIF")
+			still := picture(alt, firstNonEmpty(webAddress(x.Thumb), link))
+			out.parts, out.image, out.about = append(out.parts, "["+still+"]("+link+")"), webAddress(x.Thumb), alt
 			break
 		}
 		if thumb := picture("", x.Thumb); thumb != "" {
@@ -266,7 +305,7 @@ func bskyEmbed(raw json.RawMessage, address string, isSignedIn bool) bskyMedia {
 			out.parts = append(out.parts, "["+thumb+"]("+address+")")
 		}
 		out.parts = append(out.parts, "[Watch the video on Bluesky]("+address+")")
-		out.image, out.about = webAddress(e.Thumbnail), firstNonEmpty(e.Alt, "Video")
+		out.image, out.shape, out.about = webAddress(e.Thumbnail), e.Shape.shape(), firstNonEmpty(e.Alt, "Video")
 	case "app.bsky.embed.record#view":
 		out = bskyQuote(e.Record, isSignedIn)
 	case "app.bsky.embed.recordWithMedia#view":

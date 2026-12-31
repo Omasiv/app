@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,6 +14,8 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/Omasiv/app/core/atproto"
+	"github.com/Omasiv/app/core/internal/fakepds"
 	"github.com/Omasiv/app/core/internal/testgit"
 	"github.com/Omasiv/app/core/outbox"
 	"github.com/Omasiv/app/core/site"
@@ -428,5 +431,36 @@ func TestOutboxPutBackWaitsAgainWithoutADoubt(t *testing.T) {
 	// A job in doubt with no address in its text would be unknown now.
 	if _, j := q.send(); j.State != "posted" || m.count() != 1 {
 		t.Fatalf("job = %+v, posts %d", j, m.count())
+	}
+}
+
+// A post without text sends its pictures even where the collection attaches a card: the link goes in the text (ADR 0030).
+func TestOutboxPostsAPictureAloneToBluesky(t *testing.T) {
+	meta, creds, f := signInFake(t)
+	useFakePDS(t, f)
+	files := readFiles()
+	files[".omasiv/bluesky.yml"] = &fstest.MapFile{Data: []byte(bskyFile)}
+	files[helloPath] = &fstest.MapFile{Data: []byte("---\ntitle: Hello\n---\n![A view](/view.png)\n")}
+	files["public/view.png"] = &fstest.MapFile{Data: []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 64))}
+	q := newQueue(t, cloneFor(t, readSite(t, testgit.New(t), files)), map[string][2]string{"bluesky": {meta, creds}})
+	q.add(helloPath, "bluesky", "")
+	_, j := q.send()
+	if j.State != "posted" {
+		t.Fatalf("job = %+v", j)
+	}
+	sess, err := restoreAccount(meta, creds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, rkey, err := atproto.ParseRecordURI(j.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, _, err := newATProto().GetRecord(context.Background(), *sess, fakepds.DID, "app.bsky.feed.post", rkey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := string(rec.Value); !strings.Contains(v, "app.bsky.embed.images") || !strings.Contains(v, `"text":"https://example.com/blog/hello/"`) {
+		t.Fatalf("post = %s", v)
 	}
 }

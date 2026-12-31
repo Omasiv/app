@@ -21,17 +21,27 @@ func feed(
         movedTo: movedTo, icon: icon)
 }
 
+/// What a post that is from no network has.
+let unsaid = said(shown: false)
+
+func said(shown: Bool = true, like: String = "", likes: Int64 = 0, replies: Int64 = 0, mine: Bool = false) -> ReaderSocial {
+    ReaderSocial(
+        shown: shown, handle: "ana.example", mention: "", visibility: "", warning: "", like: like, likes: likes,
+        replies: replies, boosts: 0, mine: mine, closed: false)
+}
+
 func post(
     _ id: String, _ feed: String = "a", title: String = "Title", at published: String = "2026-12-20T08:00:00Z",
     url: String = "https://a.example/post", summary: String = "", content: String = "", comments: String = "",
     image: String = "", read: Bool = false, boostedBy: String = "",
     enclosure: ReaderEnclosure = ReaderEnclosure(url: "", type: "", seconds: 0, image: "", chapters: ""),
-    ref: String = ""
+    ref: String = "", social: ReaderSocial = unsaid
 ) -> ReaderItem {
     ReaderItem(
         id: id, sourceId: feed, title: title, url: url, author: "", boostedBy: boostedBy, published: published,
         summary: summary,
-        content: content, comments: comments, tags: [], image: image, read: read, ref: ref, enclosure: enclosure)
+        content: content, comments: comments, tags: [], image: image, read: read, ref: ref,
+        imageShape: 0, social: social, enclosure: enclosure)
 }
 
 actor FakeReader: ReaderKeeper {
@@ -436,6 +446,27 @@ struct ReaderTests {
         await reader.setRead(PostID(post("1")), false)
         await reader.read(keepingRead: true)
         #expect(reader.posts?.first { $0.id == "1" }?.read == false && reader.unread(.everything) == 2)
+    }
+
+    @Test func aPostHasThoseBesideItInTheList() async {
+        let reader = await reader(
+            [feed("a"), feed("b")],
+            [post("1"), post("2", "b", at: "2026-12-19T08:00:00Z"), post("3", at: "2026-12-18T08:00:00Z")])
+        let (first, second) = (PostID(post("1")), PostID(post("2", "b")))
+        // What was read stays a step, so that the user can go back to it.
+        await reader.setRead(first, true)
+        #expect(reader.neighbour(of: first, 1)?.id == "2" && reader.neighbour(of: first, -1) == nil)
+        #expect(reader.neighbour(of: second, 1)?.id == "3" && reader.neighbour(of: second, -1)?.id == "1")
+        let last = PostID(post("3"))
+        #expect(reader.neighbour(of: last, 1) == nil && reader.isListed(last))
+        let gone = PostID(post("9"))
+        #expect(reader.neighbour(of: gone, 1) == nil && !reader.isListed(gone), "one that left the list is not its last")
+    }
+
+    @Test func aSwipeGoesToTheNextPostOnlyWhenItIsMeant() {
+        #expect(PostSwipe.step(-120, speed: -300) == 1 && PostSwipe.step(120, speed: 300) == -1)
+        #expect(PostSwipe.step(-40, speed: -900) == 0, "too short")
+        #expect(PostSwipe.step(-120, speed: 300) == 0, "turned back")
     }
 
     @Test func aPostThatWasReadStaysUntilTheListIsShownAgain() async {

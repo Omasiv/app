@@ -6,7 +6,10 @@ package conversation
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -74,6 +77,26 @@ type Draft struct {
 	Text, Key string
 	// Unanswered is the text of an earlier try that got no answer, which may be out; "" when there was none.
 	Unanswered string
+	// Pictures go with the text, or without any. A reply has at most postmedia.MaxImages.
+	Pictures []Picture
+}
+
+// Picture is a picture of a reply, ready to upload, and what it shows.
+type Picture struct {
+	Data  []byte
+	About string
+}
+
+// check is the type of a picture that a network with this limit takes.
+func (p Picture) check(max int) (mime string, err error) {
+	if len(p.Data) > max {
+		return "", fmt.Errorf("%w: a picture is too large", ErrInvalid)
+	}
+	mime = http.DetectContentType(p.Data)
+	if !strings.HasPrefix(mime, "image/") {
+		return "", fmt.Errorf("%w: not a picture", ErrInvalid)
+	}
+	return mime, nil
 }
 
 // Sent is a reply that is out. Earlier: it is the one of the try that got no answer, with that try's text.

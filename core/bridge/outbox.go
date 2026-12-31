@@ -182,8 +182,10 @@ func (s *sender) post(ctx context.Context, st readState, j outbox.Job, cp string
 			return outbox.Made{}, err
 		}
 		card := st.sch.Bluesky != nil && st.sch.Bluesky.Collections[j.Collection].LinkCard
+		// Without text the pictures are the post, so they go in place of the card, with the link as the text.
+		images := !card || strings.TrimSpace(j.Text) == ""
 		p, err := bluesky.Send(ctx, bluesky.Target{Site: st.s, Client: newATProto(), Session: sess}, st.snap, j.Collection, cp,
-			bluesky.Input{Text: j.Text, LinkCard: card, Images: !card}, now)
+			bluesky.Input{Text: j.Text, LinkCard: card, Images: images}, now)
 		s.metadata, s.credentials = accountStrings(sess)
 		s.leftOut = p.LeftOut
 		return outbox.Made{URI: p.URI, CID: p.CID}, err
@@ -665,7 +667,7 @@ func destinations(sc schema.Schema, collection string) []destination {
 		out = append(out, destination{"bluesky", s.Key, s.DID})
 	}
 	if s := sc.Fediverse; s != nil && on(s.Collections[collection].Post) {
-		out = append(out, destination{"fediverse", s.Key, fullAcct(s.Acct, s.Instance)})
+		out = append(out, destination{"fediverse", s.Key, fediverse.FullAcct(s.Acct, s.Instance)})
 	}
 	if s := sc.Micropub; s != nil && on(s.Collections[collection].Post) {
 		out = append(out, destination{"micropub", s.Key, s.Endpoint})

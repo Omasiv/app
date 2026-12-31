@@ -27,6 +27,7 @@ type masto struct {
 	liked         string
 	sent          map[string]any
 	keys          []string
+	uploads       int
 }
 
 func (m *masto) sign(t *testing.T) *Fediverse {
@@ -51,6 +52,9 @@ func (m *masto) sign(t *testing.T) *Fediverse {
 				return
 			}
 			m.liked = r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		case "POST /api/v2/media":
+			m.uploads++
+			_, _ = fmt.Fprintf(w, `{"id":"m%d","url":"https://m.test/m.png"}`, m.uploads)
 		case "POST /api/v1/statuses":
 			m.sent = map[string]any{}
 			_ = json.NewDecoder(r.Body).Decode(&m.sent)
@@ -170,5 +174,32 @@ func TestFediverseSaysWhatIsMissing(t *testing.T) {
 	t.Cleanup(srv.Close)
 	if _, err := (&Fediverse{Provider: fediverse.NewMastodon(srv.URL, "old", nil)}).Read(ctx, "1"); !errors.Is(err, ErrSignedOut) {
 		t.Errorf("refused = %v", err)
+	}
+}
+
+func TestFediverseReplyCarriesPictures(t *testing.T) {
+	m := &masto{post: status("1", "", "ana@x.test", "2026-12-20T07:00:00Z", "<p>Post</p>", "")}
+	f := m.sign(t)
+	ctx := context.Background()
+	d := Draft{Key: "k", Pictures: []Picture{{Data: png, About: " A cat "}, {Data: png}}}
+	if _, err := f.Reply(ctx, "1", d, now); err != nil {
+		t.Fatalf("pictures alone: %v", err)
+	}
+	if got := fmt.Sprint(m.sent["media_ids"]); got != "[m1 m2]" {
+		t.Fatalf("media = %s", got)
+	}
+	if _, err := f.Reply(ctx, "1", d, now); err != nil || m.keys[0] != m.keys[1] {
+		t.Fatalf("the same reply again: %v, keys %v", err, m.keys)
+	}
+	d.Pictures = d.Pictures[:1]
+	if _, err := f.Reply(ctx, "1", d, now); err != nil || m.keys[2] == m.keys[1] {
+		t.Fatalf("with other pictures: %v, keys %v", err, m.keys)
+	}
+	d.Pictures = []Picture{{Data: []byte("words")}}
+	if _, err := f.Reply(ctx, "1", d, now); !errors.Is(err, ErrInvalid) || len(m.keys) != 3 {
+		t.Fatalf("not a picture = %v", err)
+	}
+	if _, err := f.Reply(ctx, "1", Draft{Key: "k"}, now); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("nothing = %v", err)
 	}
 }
