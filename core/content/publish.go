@@ -75,7 +75,7 @@ func checkDraft(snap Snapshot, sch schema.Schema, v site.View, resolve map[strin
 			if e.Pending == "delete" {
 				continue // the draft removes the entry, so there is nothing to check
 			}
-			issues, err := ValidateEntry(one, c, p, e.Fields)
+			issues, err := ValidateEntry(one, c, p, CheckedFields(c, e))
 			if err != nil {
 				return nil, fmt.Errorf("content: publish check of %s: %w", p, err)
 			}

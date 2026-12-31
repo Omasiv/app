@@ -111,9 +111,9 @@ struct SitePostView: View {
                         .animation(.easeOut(duration: 0.2), value: isFocusing)
                         Group {
                             if isPreview {
-                                NotePreview(
-                                    note: NoteContent(body: draft.text), isScratchpad: false, page: web,
-                                    reading: model.appearance.reading, onOpen: { _ in })
+                                SitePostPreview(
+                                    model: model, site: site, path: draft.path, text: draft.text, page: web,
+                                    media: pictures?.media)
                             } else {
                                 writing(draft)
                             }
@@ -145,9 +145,7 @@ struct SitePostView: View {
                 } else if file != nil {
                     StatusNote(text: "Read-only: \(entry.readOnlyReason).").padding(.horizontal, 20).padding(.top, 12)
                 }
-                NotePreview(
-                    note: NoteContent(body: Self.withTitle(entry)), isScratchpad: false,
-                    reading: model.appearance.reading, onOpen: { _ in })
+                SitePostPreview(model: model, site: site, path: entry.ref.path, text: Self.withTitle(entry))
                 .modifier(SoftEdges(isOn: isSplit))
                 }
             } else if let problem {

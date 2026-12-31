@@ -135,9 +135,7 @@ struct PostHistorySheet: View {
             if let old {
                 switch mode {
                 case .version:
-                    NotePreview(
-                        note: NoteContent(body: SitePostView.withTitle(old)), isScratchpad: false,
-                        reading: model.appearance.reading, onOpen: { _ in })
+                    SitePostPreview(model: model, site: site, path: path, text: SitePostView.withTitle(old))
                 case .changes: changes
                 }
             } else if problem == nil {

@@ -46,12 +46,14 @@ struct NotePreview: View {
     let reading: ReadingStyle
     let onOpen: (LibraryPlace) -> Void
     var pictures = CopyPictures.shared
+    /// The site the text is a post of.
+    var site: PostSource?
 
     var body: some View {
         ScrollView {
             FinishedText(
                 text: note.body, page: page ?? LibraryPlace.base(isScratchpad: isScratchpad), reading: reading,
-                onOpen: onOpen, pictures: pictures)
+                onOpen: onOpen, pictures: pictures, site: site)
                 .padding(.horizontal, MarkdownEditor.sideMargin)
                 .padding(.vertical, 8)
                 .frame(maxWidth: reading.width.points + 2 * MarkdownEditor.sideMargin, alignment: .leading)
@@ -68,6 +70,8 @@ struct FinishedText: View {
     let reading: ReadingStyle
     let onOpen: (LibraryPlace) -> Void
     var pictures = CopyPictures.shared
+    /// The site the text is a post of, whose own pictures come from its media.
+    var site: PostSource?
     @State private var segments: [CopySegment] = []
     @Environment(\.openURL) private var openURL
 
@@ -80,16 +84,27 @@ struct FinishedText: View {
                 switch segment {
                 case .text(let text):
                     CopyTextView(text: text, marks: [], reading: reading, actions: CopyActions(openLink: open))
-                case .picture(let picture): CopyPictureView(picture: picture, store: pictures)
+                case .picture(let picture):
+                    if let site, picture.url.scheme == SiteMedia.scheme {
+                        CopyPictureView(picture: picture, store: site.media.pictures, address: picture.address)
+                    } else {
+                        CopyPictureView(picture: picture, store: pictures)
+                    }
                 case .table(let table): CopyTableView(table: table, reading: reading)
                 }
             }
         }
-        .task(id: text) {
-            let (text, base) = (text, page)
-            let found = await Task.detached { SavedCopy.segments(Self.page(text), page: base) }.value
+        .task(id: Shown(text: text, shelf: site?.media.shelf)) {
+            let (text, base, files) = (text, page, site?.files)
+            let found = await Task.detached { SavedCopy.segments(Self.page(text), page: base, siteFile: files) }.value
             if !Task.isCancelled { segments = found }
         }
+    }
+
+    /// What the page is drawn from. The site's media can come after the text.
+    private struct Shown: Equatable {
+        let text: String
+        let shelf: MediaShelf?
     }
 
     private func open(_ url: URL) {

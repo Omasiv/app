@@ -102,3 +102,43 @@ func TestPathsResolvedToThePublishBranchAreNotChecked(t *testing.T) {
 		t.Fatalf("resolved to the publish branch: %+v, %v; want nothing checked", kept, err)
 	}
 }
+
+// A Markdown field named body is the text of the file, not one of its fields, so the check has to look there.
+func TestARequiredBodyIsTheEntrysText(t *testing.T) {
+	s := validateSite(t, map[string]string{
+		"omasiv.yml": `version: 1
+collections:
+  - name: notes
+    path: content/notes
+    fields:
+      - {name: body, type: markdown, required: true}
+`,
+		"content/notes/first.md": "---\n---\nFirst.\n",
+	})
+	for name, text := range map[string]string{"notes/full": "---\n---\nHello.\n", "notes/empty": "---\n---\n\n"} {
+		if _, err := s.Save(name, []repo.Change{{Path: "content/" + name + ".md", Content: []byte(text)}}, validateAuthor); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx := context.Background()
+	snap, err := Current(ctx, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sch, err := schema.Load(snap.Main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]int{"notes/full": 0, "notes/empty": 1} {
+		r, err := ReviewDraft(ctx, s, snap, sch, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(r.Rules) != want {
+			t.Errorf("%s breaks the rules of %d entries, want %d: %+v", name, len(r.Rules), want, r.Rules)
+		}
+	}
+	if _, err := Publish(ctx, s, snap, sch, "notes/full", site.PublishOptions{Author: validateAuthor}); err != nil {
+		t.Errorf("publish a note with text: %v", err)
+	}
+}

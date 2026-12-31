@@ -72,7 +72,7 @@ func entryChecks(snap content.Snapshot, sch schema.Schema) (seo, validation, mis
 				}
 			}
 
-			rules, err := validate.Entry(c.Fields, withBody(c, e), ix, e.Ref.Path)
+			rules, err := validate.Entry(c.Fields, content.CheckedFields(c, e), ix, e.Ref.Path)
 			if err != nil {
 				return nil, nil, nil, nil, 0, 0, false, fmt.Errorf("overview: %s: %w", e.Ref.Path, err)
 			}
@@ -97,21 +97,6 @@ func entryChecks(snap content.Snapshot, sch schema.Schema) (seo, validation, mis
 		}
 	}
 	return seo, validation, missing, relations, entries, skipped, truncated, nil
-}
-
-// withBody returns the entry's fields with its file body under "body" when the collection has a markdown field named
-// body: the body is not a front-matter key, so the rule check would otherwise find it missing in every entry.
-func withBody(c schema.Collection, e content.Entry) map[string]any {
-	out := make(map[string]any, len(e.Fields)+1)
-	for k, v := range e.Fields {
-		out[k] = v
-	}
-	for _, f := range c.Fields {
-		if f.Name == "body" && f.Type == schema.Markdown {
-			out["body"] = e.Body
-		}
-	}
-	return out
 }
 
 // fieldRef is an image or an entry that an entry refers to: the field it is in, "" for the body, and the reference as
