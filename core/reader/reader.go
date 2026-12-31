@@ -81,11 +81,34 @@ type Item struct {
 	Replies int `json:"replies,omitempty"`
 	// Image is the first picture in the post ("" = none): its thumbnail in a list.
 	Image string `json:"image,omitempty"`
+	// ImageShape is that picture's width by its height when the network says; 0 = unknown.
+	ImageShape float64 `json:"imageShape,omitempty"`
+	// Social is what the network said about the post when it was last read. Only a list of people the user follows has it
+	// (ADR 0279).
+	Social *Social `json:"social,omitempty"`
 	// Ref names the post on its network, to ask for its replies: an at:// address on Bluesky, or the ID that the account's own
 	// fediverse server has for it. "" for other posts, and for ones read before ADR 0254.
 	Ref string `json:"ref,omitempty"`
 	// Enclosure is the audio or video file a podcast or media feed attaches to the post.
 	Enclosure *Enclosure `json:"enclosure,omitempty"`
+}
+
+// Social is a post's counts, and what an answer to it needs (ADR 0279).
+type Social struct {
+	Handle string `json:"handle,omitempty"`
+	// Mention is how an answer names the writer, "" where the network needs none.
+	Mention string `json:"mention,omitempty"`
+	// Visibility is who sees the post on the fediverse, and so an answer to it. Warning is what its writer put before it.
+	Visibility string `json:"visibility,omitempty"`
+	Warning    string `json:"warning,omitempty"`
+	// Like is the user's like, "" when there is none.
+	Like    string `json:"like,omitempty"`
+	Likes   int    `json:"likes,omitempty"`
+	Replies int    `json:"replies,omitempty"`
+	Boosts  int    `json:"boosts,omitempty"`
+	Mine    bool   `json:"mine,omitempty"`
+	// Closed: its writer does not take replies from this account.
+	Closed bool `json:"closed,omitempty"`
 }
 
 // Enclosure is a post's attached audio or video file. Nothing is downloaded by the core: the app

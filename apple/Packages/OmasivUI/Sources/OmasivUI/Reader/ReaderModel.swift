@@ -182,6 +182,12 @@ final class ReaderModel {
             sourceId: feed, folder: folder, unread: !showsRead && shownFollowing == nil, words: "", limit: 0)
     }
 
+    /// A post's first picture at its full size, with its link. Nil when the post or its picture is gone.
+    func picture(of post: PostID) async -> CopyPicture? {
+        guard let item = try? await keeper.post(post.id, feed: post.feed) else { return nil }
+        return SavedCopy.reply(item.content).pictures.first
+    }
+
     // MARK: Read marks
 
     /// Marks a post at once in the list, where it stays.
@@ -381,6 +387,7 @@ extension ReaderItem {
         ReaderItem(
             id: id, sourceId: sourceId, title: title, url: url, author: author, boostedBy: boostedBy,
             published: published, summary: summary,
-            content: content, comments: comments, tags: tags, image: image, read: read, ref: ref, enclosure: enclosure)
+            content: content, comments: comments, tags: tags, image: image, read: read, ref: ref,
+            imageShape: imageShape, social: social, enclosure: enclosure)
     }
 }

@@ -146,7 +146,10 @@ struct PostView: View {
 
     private func findConversation(_ item: ReaderItem) {
         guard let feed, let place = model.place(of: item, in: feed), conversation?.places != [place] else { return }
-        conversation = ConversationModel(app: model, places: [place])
+        // The row's own, so that a like here shows there.
+        let listed = model.listedPost(item, in: feed)
+        listed?.reopen()
+        conversation = listed ?? ConversationModel(app: model, places: [place])
     }
 
     private func show(_ markdown: String, page: URL?) async {

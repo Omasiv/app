@@ -200,8 +200,11 @@ public final class AppModel {
     var deploysToOpen: UUID?
     /// One call at a time uses an account (ADR 0254).
     let accountQueue = AccountQueue()
-    /// The replies that are written and not sent, by network and post. They are gone when the app quits.
-    @ObservationIgnored var replyDrafts: [String: ReplyDraft] = [:]
+    /// The replies that are written and not sent (ADR 0278).
+    @ObservationIgnored private(set) lazy var replyDrafts = ReplyDrafts(
+        folder: shellFolder.appendingPathComponent("reply-drafts", isDirectory: true))
+    /// The posts in the lists of people the user follows, which can be liked and answered there (ADR 0279).
+    @ObservationIgnored var listedPosts: [ConversationPlace: ConversationModel] = [:]
     /// The Reader's feeds and posts (ADR 0148).
     let reader: ReaderModel
     /// Sends the cross-posts (ADR 0253).

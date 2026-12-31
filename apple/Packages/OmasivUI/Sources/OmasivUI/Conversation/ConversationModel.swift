@@ -26,45 +26,9 @@ struct ConversationRow: Identifiable, Equatable {
     /// 0 for a reply to the post itself.
     let depth: Int
     let text: AttributedString
+    /// They are shown under the text.
+    var pictures: [CopyPicture] = []
     var id: String { "\(place.dest.rawValue)|\(post.id)" }
-}
-
-/// A reply that is being written. Its text stays when the sheet closes, until it is sent or the app quits.
-@MainActor @Observable
-final class ReplyDraft: Identifiable {
-    let place: ConversationPlace
-    let to: ConversationPost
-    let limit: Int
-    /// What the text starts with: the writer's name on the fediverse, whose servers tell only people who are named.
-    let start: String
-    var text: String
-    /// Stays with the text until it is sent, so that no try makes a second reply.
-    fileprivate(set) var key: String
-    /// The text of a try that got no answer, which may be out.
-    fileprivate(set) var unanswered = ""
-    fileprivate(set) var isSending = false
-    fileprivate(set) var problem: String?
-
-    fileprivate init(place: ConversationPlace, to: ConversationPost, limit: Int, key: String) {
-        self.place = place
-        self.to = to
-        self.limit = limit
-        self.key = key
-        start = to.mention.isEmpty ? "" : to.mention + " "
-        text = start
-    }
-
-    var hasText: Bool { !text.trimmed.isEmpty && text.trimmed != start.trimmed }
-
-    /// Who sees the reply. "" where everyone does.
-    var audience: String {
-        switch to.visibility {
-        case "unlisted": "Anyone can see it, but it is not in public lists."
-        case "private": "Only your followers and the people it names see it."
-        case "direct": "Only the people it names see it."
-        default: ""
-        }
-    }
 }
 
 /// What people answered to one post, on each network that has it (ADR 0254). Nothing is kept: it is read when it is opened.
@@ -135,6 +99,44 @@ final class ConversationModel {
         parts = places.map { Part(place: $0) }
     }
 
+    /// A post in a list, with what its network said when the list was read (ADR 0279). Its replies are read when it is opened.
+    convenience init(app: AppModel, place: ConversationPlace, item: ReaderItem) {
+        self.init(app: app, places: [place])
+        update(item)
+    }
+
+    /// What the list said last. The same again says nothing new, and the user can have liked the post since.
+    @ObservationIgnored private var listed: ReaderSocial?
+
+    /// Takes over what a newer reading of the list says.
+    func update(_ item: ReaderItem) {
+        guard item.social.shown, item.social != listed, let place = places.first else { return }
+        listed = item.social
+        parts[0].refusedLikes = false
+        let post = ConversationPost(item, text: parts[0].thread?.post.text ?? item.summary)
+        parts[0].thread = Conversation(
+            post: post, replies: parts[0].thread?.replies ?? [], trimmed: parts[0].thread?.trimmed ?? false,
+            limit: parts[0].thread?.limit ?? 0, signIn: app.account(of: place) == nil,
+            allowLikes: parts[0].thread?.allowLikes ?? false, account: "", secret: "")
+        settle(place, before: Date().addingTimeInterval(-Self.settling))
+    }
+
+    /// The post is opened again, so its replies are read again.
+    func reopen() { hasStarted = false }
+
+    /// Lets the user try a like again after they signed in.
+    func allowLikes(in place: ConversationPlace) {
+        if let i = parts.firstIndex(where: { $0.place == place }) { parts[i].refusedLikes = false }
+    }
+
+    /// Drops what the user did before a time, which the network shows by now.
+    private func settle(_ place: ConversationPlace, before settled: Date) {
+        let prefix = place.dest.rawValue + "|"
+        likes = likes.filter { !$0.key.hasPrefix(prefix) || $0.value.at > settled || liking.contains($0.key) }
+        let ids = Set(parts.first { $0.place == place }?.thread?.replies.map(\.id) ?? [])
+        sent.removeAll { $0.dest == place.dest && (ids.contains($0.post.id) || $0.at < settled) }
+    }
+
     var places: [ConversationPlace] { parts.map(\.place) }
     var filters: [Filter] { [.all] + parts.map { .one($0.place.dest) } }
     var shownParts: [Part] { parts.filter { filter == .all || filter == .one($0.place.dest) } }
@@ -180,10 +182,7 @@ final class ConversationModel {
         guard out.error == nil, let thread = out.value else { return }
         parts[i].thread = thread
         parts[i].refusedLikes = false
-        let prefix = place.dest.rawValue + "|"
-        likes = likes.filter { !$0.key.hasPrefix(prefix) || $0.value.at > settled || liking.contains($0.key) }
-        let ids = Set(thread.replies.map(\.id))
-        sent.removeAll { $0.dest == place.dest && (ids.contains($0.post.id) || $0.at < settled) }
+        settle(place, before: settled)
         arrange()
     }
 
@@ -204,8 +203,9 @@ final class ConversationModel {
         var groups: [[ConversationRow]] = []
         for (place, replies) in threads {
             for reply in replies {
+                let (text, pictures) = SavedCopy.reply(reply.post.text)
                 let row = ConversationRow(
-                    place: place, post: reply.post, depth: reply.depth, text: SavedCopy.note(reply.post.text))
+                    place: place, post: reply.post, depth: reply.depth, text: text, pictures: pictures)
                 if reply.depth == 0 || groups.isEmpty { groups.append([row]) } else { groups[groups.count - 1].append(row) }
             }
         }
@@ -241,9 +241,11 @@ final class ConversationModel {
             + Self.count(likeCount(post, dest), "like", "likes")
     }
 
-    private func replyCount(_ part: Part) -> Int {
-        Int(part.thread?.post.replies ?? 0)
-            + sent.filter { $0.dest == part.place.dest && $0.parent == part.place.id }.count
+    private func replyCount(_ part: Part) -> Int { part.thread.map { replyCount($0.post, part.place.dest) } ?? 0 }
+
+    /// A post's answers, with the ones just sent.
+    func replyCount(_ post: ConversationPost, _ dest: CrossPostDestination) -> Int {
+        Int(post.replies) + sent.filter { $0.dest == dest && $0.parent == post.id }.count
     }
 
     /// A post's counts. It always says something of the replies, so the line is never empty; the others only when there are any.
@@ -326,33 +328,51 @@ final class ConversationModel {
 
     /// The reply to a post, as the user left it, or a new one.
     func draft(to post: ConversationPost, in place: ConversationPlace) -> ReplyDraft {
-        let key = key(post, place.dest)
-        if let draft = app.replyDrafts[key] { return draft }
-        let limit = parts.first { $0.place == place }?.thread?.limit ?? 0
-        let draft = ReplyDraft(place: place, to: post, limit: Int(limit), key: keeper.replyKey())
-        app.replyDrafts[key] = draft
+        let limit = Int(parts.first { $0.place == place }?.thread?.limit ?? 0)
+        if let draft = app.replyDrafts.find(place, post.id) {
+            if limit > 0 { draft.limit = limit }
+            return draft
+        }
+        let draft = ReplyDraft(place: place, to: post, limit: limit, key: keeper.replyKey())
+        app.replyDrafts.add(draft)
         return draft
+    }
+
+    /// Whether the user began a reply to a post and has not sent it.
+    func hasDraft(to post: ConversationPost, in place: ConversationPlace) -> Bool {
+        app.replyDrafts.find(place, post.id)?.hasContent == true
+    }
+
+    func discardDraft(to post: ConversationPost, in place: ConversationPlace) {
+        if let draft = app.replyDrafts.find(place, post.id), !draft.isSending { app.replyDrafts.remove(draft) }
     }
 
     /// Sends a reply and puts it in the list. False when it is not sent, and the draft says why.
     func send(_ draft: ReplyDraft) async -> Bool {
-        guard !draft.isSending, draft.hasText else { return false }
+        guard !draft.isSending, draft.hasContent else { return false }
         draft.isSending = true
         draft.problem = nil
         defer { draft.isSending = false }
-        let (place, text) = (draft.place, draft.text.trimmed)
+        // Its key must be on the device before the network has the reply, or a try after a crash would make a second one.
+        app.replyDrafts.save(draft)
+        let (place, text, pictures) = (draft.place, draft.text.trimmed, draft.pictures)
+        guard let uploads = await app.replyDrafts.uploads(pictures) else {
+            draft.problem = "A picture can't be read any more. Remove it and add it again."
+            return false
+        }
         var out = PostOutcome<ConversationSent>(value: nil, error: nil)
         await AppModel.finishingInBackground {
             out = await app.conversing(place) { [keeper] account, secret in
                 await keeper.reply(
                     place.dest.rawValue, account: account, secret: secret, id: draft.to.id, text: text, key: draft.key,
-                    unanswered: draft.unanswered)
+                    unanswered: draft.unanswered, pictures: uploads)
             }
         }
         guard out.error == nil, let done = out.value else {
             if out.value?.unanswered == true {
-                draft.unanswered = text
+                (draft.unanswered, draft.unansweredPictures) = (text, pictures)
                 draft.problem = "\(place.dest.title) did not answer, so the reply may be out. Send again: it is not sent twice."
+                app.replyDrafts.save(draft)
             } else {
                 draft.problem = out.error.map(AppModel.describe) ?? "The reply was not sent."
             }
@@ -360,13 +380,26 @@ final class ConversationModel {
         }
         sent.append(Sent(dest: place.dest, parent: draft.to.id, post: done.post, at: Date()))
         arrange()
-        if done.earlier, text != draft.unanswered {
-            draft.unanswered = ""
+        if done.earlier, text != draft.unanswered || pictures != draft.unansweredPictures {
+            (draft.unanswered, draft.unansweredPictures) = ("", [])
             draft.key = keeper.replyKey()
-            draft.problem = "Your first text had already gone out, so this one was not sent. Send it too, or cancel."
+            draft.problem = "Your first reply had already gone out, so this one was not sent. Send it too, or cancel."
+            app.replyDrafts.save(draft)
             return false
         }
-        app.replyDrafts[key(draft.to, place.dest)] = nil
+        app.replyDrafts.remove(draft)
         return true
+    }
+}
+
+extension ConversationPost {
+    /// A post of a list as its network described it.
+    init(_ item: ReaderItem, text: String) {
+        let social = item.social
+        self.init(
+            id: item.ref, url: item.url, name: item.author, handle: social.handle, mention: social.mention,
+            at: item.published, text: text, warning: social.warning, visibility: social.visibility, hidden: "",
+            like: social.like, likes: social.likes, replies: social.replies, boosts: social.boosts, mine: social.mine,
+            closed: social.closed, depth: 0)
     }
 }

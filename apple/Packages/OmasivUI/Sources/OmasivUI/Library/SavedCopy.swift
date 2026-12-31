@@ -75,6 +75,19 @@ enum SavedCopy {
         return found
     }
 
+    /// A post of a network as its words and its pictures. A note's text has no room for pictures.
+    static func reply(_ text: String) -> (words: AttributedString, pictures: [CopyPicture]) {
+        guard text.contains("![") else { return (note(text), []) }
+        let pictures = segments(text, page: nil).compactMap { if case .picture(let found) = $0 { found } else { nil } }
+        return (note(withoutPictures(text)), pictures)
+    }
+
+    /// Markdown without its pictures and the links on them.
+    static func withoutPictures(_ text: String) -> String {
+        text.replacing(/\[!\[[^\]]*\]\([^)\s]*\)\]\([^)\s]*\)|!\[[^\]]*\]\([^)\s]*\)/, with: "")
+            .replacing(/\n{3,}/, with: "\n\n").trimmed
+    }
+
     /// A passage as a Markdown quote that names where it is from.
     static func quote(_ text: String, title: String, url: String) -> String {
         let lines = text.trimmed.split(whereSeparator: \.isNewline).map { line in

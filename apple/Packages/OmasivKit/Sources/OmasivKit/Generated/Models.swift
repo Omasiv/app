@@ -223,6 +223,16 @@ public struct ConversationPost: Codable, Equatable, Sendable {
     }
 }
 
+public struct ConversationPicture: Codable, Equatable, Sendable {
+    public let file: String
+    public let about: String
+
+    public init(file: String, about: String) {
+        self.file = file
+        self.about = about
+    }
+}
+
 public struct ConversationLiked: Codable, Equatable, Sendable {
     public let like: String
     public let account: String
@@ -2446,9 +2456,11 @@ public struct ReaderItem: Codable, Equatable, Sendable {
     public let image: String
     public let read: Bool
     public let ref: String
+    public let imageShape: Double
+    public let social: ReaderSocial
     public let enclosure: ReaderEnclosure
 
-    public init(id: String, sourceId: String, title: String, url: String, author: String, boostedBy: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool, ref: String, enclosure: ReaderEnclosure) {
+    public init(id: String, sourceId: String, title: String, url: String, author: String, boostedBy: String, published: String, summary: String, content: String, comments: String, tags: [String], image: String, read: Bool, ref: String, imageShape: Double, social: ReaderSocial, enclosure: ReaderEnclosure) {
         self.id = id
         self.sourceId = sourceId
         self.title = title
@@ -2463,7 +2475,37 @@ public struct ReaderItem: Codable, Equatable, Sendable {
         self.image = image
         self.read = read
         self.ref = ref
+        self.imageShape = imageShape
+        self.social = social
         self.enclosure = enclosure
+    }
+}
+
+public struct ReaderSocial: Codable, Equatable, Sendable {
+    public let shown: Bool
+    public let handle: String
+    public let mention: String
+    public let visibility: String
+    public let warning: String
+    public let like: String
+    public let likes: Int64
+    public let replies: Int64
+    public let boosts: Int64
+    public let mine: Bool
+    public let closed: Bool
+
+    public init(shown: Bool, handle: String, mention: String, visibility: String, warning: String, like: String, likes: Int64, replies: Int64, boosts: Int64, mine: Bool, closed: Bool) {
+        self.shown = shown
+        self.handle = handle
+        self.mention = mention
+        self.visibility = visibility
+        self.warning = warning
+        self.like = like
+        self.likes = likes
+        self.replies = replies
+        self.boosts = boosts
+        self.mine = mine
+        self.closed = closed
     }
 }
 

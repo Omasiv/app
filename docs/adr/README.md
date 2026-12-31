@@ -282,3 +282,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0275](0275-sheets-are-the-systems-glass.md) | Sheets on the iPhone, the iPad and the Duo are the system's glass | accepted | 2026-12-30 |
 | [0276](0276-mac-dialogs-have-the-systems-background.md) | The Mac's dialogs have the system's background | accepted | 2026-12-30 |
 | [0277](0277-a-bluesky-posts-key-is-a-tid.md) | A Bluesky post's key is a TID made from the entry | accepted | 2026-12-31 |
+| [0278](0278-replies-carry-pictures-and-stay-until-sent.md) | A reply can carry pictures, and an unfinished one stays on the device | accepted | 2026-12-31 |
+| [0279](0279-following-lists-are-read-liked-and-answered-in-place.md) | Lists of people the user follows are read, liked and answered in place | accepted | 2026-12-31 |

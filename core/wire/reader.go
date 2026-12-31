@@ -41,8 +41,28 @@ type ReaderItem struct {
 	Read      bool     `json:"read"`
 	// Ref names the post on Bluesky (an at:// address) or on the account's fediverse server, for its conversation (ADR 0254).
 	Ref string `json:"ref"`
+	// ImageShape is the picture's width by its height, 0 when it is not known.
+	ImageShape float64 `json:"imageShape"`
+	// Social is what a list of people the user follows shows under a post. Its Shown is false for other posts.
+	Social ReaderSocial `json:"social"`
 	// Enclosure is the episode of a podcast. Its URL is "" when the post has none.
 	Enclosure ReaderEnclosure `json:"enclosure"`
+}
+
+// ReaderSocial is what a network said about a post when it was last read, and what an answer to it needs (ADR 0279). Its
+// fields are those of ConversationPost.
+type ReaderSocial struct {
+	Shown      bool   `json:"shown"`
+	Handle     string `json:"handle"`
+	Mention    string `json:"mention"`
+	Visibility string `json:"visibility"`
+	Warning    string `json:"warning"`
+	Like       string `json:"like"`
+	Likes      int    `json:"likes"`
+	Replies    int    `json:"replies"`
+	Boosts     int    `json:"boosts"`
+	Mine       bool   `json:"mine"`
+	Closed     bool   `json:"closed"`
 }
 
 // ReaderEnclosure is an audio or video file of a post (ADR 0154). Seconds is 0 when the feed does not say. Image is its cover.

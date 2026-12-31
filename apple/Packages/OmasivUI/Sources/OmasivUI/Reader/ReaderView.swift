@@ -15,6 +15,8 @@ struct ReaderView: View {
     private static let mark: CGFloat = 16
 
     @State private var open: PostID?
+    /// The reply that is written from a row.
+    @State private var conversationSheets = ConversationSheets()
     @State private var words = ""
     @FocusState private var isSearching: Bool
     @State private var isAdding = false
@@ -73,7 +75,7 @@ struct ReaderView: View {
             .navigationTitle(pageTitle)
             .twoPaneBar(
                 target: layoutTarget, listWidth: status?.isSet == true && hasFeeds ? listWidth : nil,
-                textEdge: PaneRow.textEdge(mark: Self.mark), subtitle: unreadCount, showsButtons: status?.isSet == true,
+                textEdge: PaneRow.textEdge(mark: reader.shownFollowing == nil ? Self.mark : 0), subtitle: unreadCount, showsButtons: status?.isSet == true,
                 showsStatus: status?.isLinked == true && !isSelecting, hasMore: hasFeeds && !isSelecting
             ) {
                 // The Mac chooses in the sidebar.
@@ -111,6 +113,14 @@ struct ReaderView: View {
             .exportsFeeds(of: reader, isAsked: $isExporting)
             .offers(.page, hasFeeds && !reader.isRefreshing ? [.refresh: { Task { await reader.refresh() } }] : [:])
             .settingsFormSheet(model: model, form: $settingsForm)
+            .sheet(item: $conversationSheets.replying) { draft in
+                ReplySheet(conversation: model.listedPost(draft.place), draft: draft, model: model)
+            }
+            // A row asks for its sign-in here.
+            .onChange(of: conversationSheets.signingIn) { _, form in
+                guard let form else { return }
+                (settingsForm, conversationSheets.signingIn) = (form, nil)
+            }
             .confirmationDialog(
                 "Mark everything in \u{201C}\(reader.title)\u{201D} read?", isPresented: $isMarkingAll,
                 titleVisibility: .visible
@@ -246,10 +256,11 @@ struct ReaderView: View {
             if let posts = reader.posts {
                 ForEach(posts, id: \.id) { post in
                     let feed = reader.feed(post.sourceId)
-                    row(
-                        PostRow(
-                            post, feed: feed?.isFollowing == true ? post.author : feed.map(ReaderModel.name) ?? ""),
-                        feed: feed)
+                    if let feed, feed.isFollowing {
+                        socialRow(post, in: feed)
+                    } else {
+                        row(PostRow(post, feed: feed.map(ReaderModel.name) ?? ""), feed: feed)
+                    }
                 }
                 if posts.isEmpty {
                     nothing
@@ -280,6 +291,7 @@ struct ReaderView: View {
         .syncBubble(isWorking: isSavingPicked, working: "Saving to your Library…") { savedPicked }
         // Outside the bubble, which is then above it.
         .selectionCapsule(isShown: !selection.isEmpty) { selectionButtons }
+        .onChange(of: reader.posts) { _, posts in model.updateListedPosts(posts ?? []) }
         // Only posts in sight are changed.
         .onChange(of: reader.posts?.map { PostID($0) }) { _, shown in selection.formIntersection(shown ?? []) }
     }
@@ -414,8 +426,27 @@ struct ReaderView: View {
         }
     }
 
+    /// A post of someone the user follows: it is read, liked and answered in the list (ADR 0279).
+    private func socialRow(_ post: ReaderItem, in feed: ReaderSource) -> some View {
+        let id = PostID(post)
+        return SocialRow(
+            row: PostRow(post, feed: post.author), shape: post.imageShape, conversation: model.listedPost(post, in: feed),
+            isOpen: open == id, isSplit: isSplit, signIn: model.signInForm(for: feed), sheets: $conversationSheets,
+            onOpen: { open = id }, fullPicture: { await reader.picture(of: id) }
+        ) {
+            linkButtons(post)
+        }
+    }
+
+    @ViewBuilder
+    private func linkButtons(_ post: ReaderItem) -> some View {
+        if let url = SavedRow.webURL(post.url) {
+            Button("Open the page", systemImage: "safari") { openURL(url) }
+            Button("Copy link", systemImage: "link") { copyToPasteboard(post.url) }
+        }
+    }
+
     private func row(_ row: PostRow, feed: ReaderSource?) -> some View {
-        let isFollowing = feed?.isFollowing == true
         let isPicked = selection.contains(row.post)
         // The open post can be picked too, so it is not the open row meanwhile.
         return OpeningRow(
@@ -425,30 +456,17 @@ struct ReaderView: View {
             HStack(alignment: .top, spacing: 8) {
                 if isSelecting { SelectionMark(isPicked: isPicked) }
                 Circle()
-                    .fill(row.isRead || isFollowing ? Color.clear : Palette.accent)
+                    .fill(row.isRead ? Color.clear : Palette.accent)
                     .frame(width: 8, height: 8)
                     .padding(.top, 4)
                     .accessibilityLabel("Unread")
-                    .accessibilityHidden(row.isRead || isFollowing)
+                    .accessibilityHidden(row.isRead)
                 VStack(alignment: .leading, spacing: 3) {
-                    if !row.boostedBy.isEmpty {
-                        Label("Boosted by \(row.boostedBy)", systemImage: "arrow.2.squarepath")
-                            .font(.footnote)
-                            .foregroundStyle(Palette.muted)
-                            .lineLimit(1)
-                    }
-                    HStack(spacing: 6) {
-                        if let feed, !isFollowing { FeedBadge(feed: feed, size: 16) }
-                        Text(row.feed).lineLimit(1)
-                        Spacer(minLength: 2)
-                        Text(row.date).fixedSize()
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(Palette.muted)
+                    PostByline(row: row, feed: feed)
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(row.title)
-                                .fontWeight(row.isRead || isFollowing ? .regular : .semibold)
+                                .fontWeight(row.isRead ? .regular : .semibold)
                                 .foregroundStyle(row.isRead ? Palette.muted : Palette.text)
                                 .lineLimit(3)
                             if !row.excerpt.isEmpty {
@@ -472,18 +490,13 @@ struct ReaderView: View {
         .accessibilityAddTraits(isPicked ? .isSelected : [])
         .contextMenu {
             if !isSelecting {
-                if !isFollowing { markButton(row) }
-                if let post = reader.posts?.first(where: { $0.id == row.id }), let url = SavedRow.webURL(post.url) {
-                    Button("Open the page", systemImage: "safari") { openURL(url) }
-                    Button("Copy link", systemImage: "link") { copyToPasteboard(post.url) }
-                }
-                if !isFollowing {
-                    Button("Select", systemImage: "checkmark.circle") { startSelecting([row.post]) }
-                }
+                markButton(row)
+                if let post = reader.posts?.first(where: { $0.id == row.id }) { linkButtons(post) }
+                Button("Select", systemImage: "checkmark.circle") { startSelecting([row.post]) }
             }
         }
         .swipeActions(edge: .leading) {
-            if !isFollowing, !isSelecting { markButton(row).tint(Palette.neutralFill) }
+            if !isSelecting { markButton(row).tint(Palette.neutralFill) }
         }
     }
 
@@ -585,6 +598,22 @@ struct ReaderView: View {
     }
 #endif
 
+/// The box of a small picture, empty until it is there.
+struct ThumbnailBox: View {
+    let image: CGImage?
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .fill(Palette.line)
+            .overlay {
+                if let image { Image(decorative: image, scale: 1).resizable().scaledToFill() }
+            }
+            .frame(width: 56, height: 56)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .accessibilityHidden(true)
+    }
+}
+
 /// The first picture of a post. Nothing takes its place when it cannot be loaded.
 struct PostThumbnail: View {
     let url: URL
@@ -593,14 +622,7 @@ struct PostThumbnail: View {
 
     var body: some View {
         if !isGone {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Palette.line)
-                .overlay {
-                    if let image { Image(decorative: image, scale: 1).resizable().scaledToFill() }
-                }
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .accessibilityHidden(true)
+            ThumbnailBox(image: image)
                 .task(id: url) {
                     let found = try? await CopyPictures.shared.thumbnail(url)
                     guard !Task.isCancelled else { return }

@@ -21,17 +21,27 @@ func feed(
         movedTo: movedTo, icon: icon)
 }
 
+/// What a post that is from no network has.
+let unsaid = said(shown: false)
+
+func said(shown: Bool = true, like: String = "", likes: Int64 = 0, replies: Int64 = 0, mine: Bool = false) -> ReaderSocial {
+    ReaderSocial(
+        shown: shown, handle: "ana.example", mention: "", visibility: "", warning: "", like: like, likes: likes,
+        replies: replies, boosts: 0, mine: mine, closed: false)
+}
+
 func post(
     _ id: String, _ feed: String = "a", title: String = "Title", at published: String = "2026-12-20T08:00:00Z",
     url: String = "https://a.example/post", summary: String = "", content: String = "", comments: String = "",
     image: String = "", read: Bool = false, boostedBy: String = "",
     enclosure: ReaderEnclosure = ReaderEnclosure(url: "", type: "", seconds: 0, image: "", chapters: ""),
-    ref: String = ""
+    ref: String = "", social: ReaderSocial = unsaid
 ) -> ReaderItem {
     ReaderItem(
         id: id, sourceId: feed, title: title, url: url, author: "", boostedBy: boostedBy, published: published,
         summary: summary,
-        content: content, comments: comments, tags: [], image: image, read: read, ref: ref, enclosure: enclosure)
+        content: content, comments: comments, tags: [], image: image, read: read, ref: ref,
+        imageShape: 0, social: social, enclosure: enclosure)
 }
 
 actor FakeReader: ReaderKeeper {

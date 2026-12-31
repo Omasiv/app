@@ -26,6 +26,30 @@ extension AppModel {
         guard feed.kind == ReaderSource.fediverseFollowing else { return nil }
         return ConversationPlace(dest: .fediverse, id: item.ref, url: item.url, identity: own)
     }
+
+    /// A post of a list of people the user follows, to like and answer there and when it is open (ADR 0279). Nil when what its
+    /// network says is not known.
+    func listedPost(_ item: ReaderItem, in feed: ReaderSource) -> ConversationModel? {
+        guard feed.isFollowing, item.social.shown, let place = place(of: item, in: feed) else { return nil }
+        if let known = listedPosts[place] { return known }
+        let new = ConversationModel(app: self, place: place, item: item)
+        listedPosts[place] = new
+        return new
+    }
+
+    /// The conversation that a reply from the list belongs to.
+    func listedPost(_ place: ConversationPlace) -> ConversationModel {
+        listedPosts[place] ?? ConversationModel(app: self, places: [place])
+    }
+
+    /// Gives the posts what a newer reading of the list says. Those that are not in it stay, because a search or another list
+    /// leaves them out, and the user's like would be gone when they are back.
+    func updateListedPosts(_ items: [ReaderItem]) {
+        for item in items where item.social.shown {
+            guard let feed = reader.feed(item.sourceId), let place = place(of: item, in: feed) else { continue }
+            listedPosts[place]?.update(item)
+        }
+    }
 }
 
 /// What people answered to a Bluesky or fediverse post, under its text in the Reader (ADR 0254),

@@ -61,6 +61,9 @@ func RefreshFollowing(ctx context.Context, st *Store, f *Fetcher, s Source, ask 
 			}
 			for _, it := range got.items {
 				// Newest first, so a post that was boosted again is where it came last.
+				if it.Social != nil && isOwn(s, it) {
+					it.Social.Mine, it.Social.Mention = true, ""
+				}
 				it.SourceID, it.ID = s.ID, itemID(s.ID, it.ID, it.URL, it.Title)
 				if !seen[it.ID] {
 					seen[it.ID] = true
@@ -74,6 +77,16 @@ func RefreshFollowing(ctx context.Context, st *Store, f *Fetcher, s Source, ask 
 		}
 		return res, nil
 	})
+}
+
+// isOwn says whether a post is by the account whose timeline s is.
+func isOwn(s Source, it Item) bool {
+	if s.Kind == KindBlueskyFollowing {
+		did, _ := atAddress(s.URL)
+		return did != "" && strings.HasPrefix(it.Ref, "at://"+did+"/")
+	}
+	// A server names its own accounts without itself.
+	return strings.EqualFold("@"+it.Social.Handle, s.URL[strings.LastIndex(s.URL, "/")+1:])
 }
 
 // timelinePage is one answer: its posts without replies, the time of its oldest entry, and where the next page starts.
@@ -106,6 +119,10 @@ func blueskyPage(ctx context.Context, ask Ask, from string) (timelinePage, error
 	out := timelinePage{next: got.Cursor}
 	for _, e := range got.Feed {
 		it := bskyItem(e.Post, true)
+		it.Social = &Social{
+			Handle: e.Post.Author.Handle, Like: e.Post.Viewer.Like, Closed: e.Post.Viewer.ReplyDisabled,
+			Likes: e.Post.Likes, Replies: e.Post.Replies, Boosts: e.Post.Reposts,
+		}
 		// The writer's clock can be wrong, and the service's is not.
 		if seen := parseTime(e.Post.IndexedAt); !seen.IsZero() && seen.Before(it.Published) {
 			it.Published = seen
@@ -148,12 +165,17 @@ type fediversePost struct {
 	Replies    int    `json:"replies_count"`
 	Likes      int    `json:"favourites_count"`
 	Boosts     int    `json:"reblogs_count"`
-	Media      []struct {
+	// Liked is the signed-in account's own like.
+	Liked bool `json:"favourited"`
+	Media []struct {
 		Type    string `json:"type"`
 		URL     string `json:"url"`
 		Remote  string `json:"remote_url"`
 		Preview string `json:"preview_url"`
 		About   string `json:"description"`
+		Meta    struct {
+			Original proportions `json:"original"`
+		} `json:"meta"`
 	} `json:"media_attachments"`
 	Card *struct {
 		URL   string `json:"url"`
@@ -182,14 +204,27 @@ func fediversePage(ctx context.Context, ask Ask, from string) (timelinePage, err
 		out.next, out.oldest = p.ID, parseTime(p.CreatedAt)
 		switch {
 		case p.Boosted != nil:
-			it := fediverseItem(*p.Boosted)
+			it := followedItem(*p.Boosted)
 			it.BoostedBy, it.Published = p.Account.name(), out.oldest
 			out.items = append(out.items, it)
 		case p.ReplyTo == nil:
-			out.items = append(out.items, fediverseItem(p))
+			out.items = append(out.items, followedItem(p))
 		}
 	}
 	return out, nil
+}
+
+// followedItem is a post with what the network says about it.
+func followedItem(p fediversePost) Item {
+	it := fediverseItem(p)
+	it.Social = &Social{
+		Handle: p.Account.Acct, Mention: "@" + p.Account.Acct, Visibility: p.Visibility, Warning: strings.TrimSpace(p.Warning),
+		Likes: p.Likes, Replies: p.Replies, Boosts: p.Boosts,
+	}
+	if p.Liked {
+		it.Social.Like = p.ID
+	}
+	return it
 }
 
 func fediverseItem(p fediversePost) Item {
@@ -212,8 +247,8 @@ func fediverseItem(p fediversePost) Item {
 			}
 			media = append(media, link)
 		}
-		if m.Type != "audio" {
-			it.Image = firstNonEmpty(it.Image, webAddress(m.Preview))
+		if m.Type != "audio" && it.Image == "" {
+			it.Image, it.ImageShape = webAddress(m.Preview), m.Meta.Original.shape()
 		}
 	}
 	if p.Poll != nil {
@@ -237,7 +272,7 @@ func fediverseItem(p fediversePost) Item {
 		warning = "**Content warning: " + escapeMD(strings.ReplaceAll(w, "\n", " ")) + "**"
 	}
 	if p.Sensitive || warning != "" {
-		it.Image = ""
+		it.Image, it.ImageShape = "", 0
 	}
 	it.Content = paragraphs(append([]string{warning, it.Content}, media...))
 	return it

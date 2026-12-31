@@ -2,6 +2,9 @@ package bridge
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -37,10 +40,24 @@ func TestConversationIsReadLikedAndAnswered(t *testing.T) {
 	key := ConversationKey().Value
 	var sent wire.ConversationSent
 	for range 2 {
-		mustValue(t, ConversationReply("bluesky", liked.Account, liked.Secret, post, "Hello", key, ""), &sent)
+		mustValue(t, ConversationReply("bluesky", liked.Account, liked.Secret, post, "Hello", key, "", "", ""), &sent)
 	}
 	if key == "" || !sent.Post.Mine || f.Records() != 1 {
 		t.Fatalf("sent = %+v, %d records", sent, f.Records())
+	}
+
+	root := t.TempDir()
+	file := filepath.Join(root, "a.png")
+	if err := os.WriteFile(file, pngBytes(t), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pictures := encode([]wire.ConversationPicture{{File: file, About: "A cat"}})
+	mustValue(t, ConversationReply("bluesky", sent.Account, sent.Secret, post, "", ConversationKey().Value, "", root, pictures), &sent)
+	if !strings.Contains(sent.Post.Text, "![A cat]") {
+		t.Fatalf("a picture alone = %+v", sent.Post)
+	}
+	if r := ConversationReply("bluesky", sent.Account, sent.Secret, post, "", key, "", t.TempDir(), pictures); r.Code != wire.CodeInvalid {
+		t.Fatalf("a file from elsewhere = %q", r.Code)
 	}
 
 	// A session that was renewed comes back with a code too.

@@ -95,6 +95,18 @@ struct CopyPictureView: View {
     }
 }
 
+/// Media of a comment: at most half as wide as the column, so that it does not stand out more than the post it answers.
+struct HalfWidth<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            content.frame(maxWidth: .infinity, alignment: .leading)
+            Color.clear.frame(maxWidth: .infinity).frame(height: 0)
+        }
+    }
+}
+
 /// A table of a copy. One that is wider than the column scrolls sideways.
 struct CopyTableView: View {
     let table: CopyTable

@@ -229,6 +229,9 @@ func (m *mastodon) Reply(ctx context.Context, in ReplyInput, out any) error {
 	if in.Warning != "" {
 		body["spoiler_text"] = in.Warning
 	}
+	if len(in.MediaIDs) > 0 {
+		body["media_ids"] = in.MediaIDs
+	}
 	hdr := map[string]string{}
 	if in.IdempotencyKey != "" {
 		hdr["Idempotency-Key"] = in.IdempotencyKey
