@@ -33,6 +33,7 @@ there is a newer one.
 
 4. **What's New is not the release notes.** The notes are Markdown for GitHub and the website, and list everything. The app never shows them.
 5. `WhatsNew.swift` has, for each version, one to three features written by hand: a symbol, a title of four words at most, and one plain sentence.
+   Amended on 2027-01-01 by the user: one to five.
    A test holds these limits. A version that only fixes things needs none, and shows nothing.
 6. After an update a sheet shows this version's features, once, with **Continue**. It counts as seen when it is on the screen. The device keeps
    the version in its settings, and doesn't sync it. Going back to an older version shows nothing.
