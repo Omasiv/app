@@ -271,7 +271,7 @@ struct ConversationTests {
     @Test func aPostsPlacesNameItsAccounts() {
         func preview(_ dest: String, id: String, elsewhere: String = "") -> CrossPostPreview {
             CrossPostPreview(
-                dest: dest, mode: "auto", text: "", count: 0, limit: 0, link: "", images: 0, whole: false, draft: false,
+                dest: dest, mode: "auto", text: "", count: 0, limit: 0, link: "", images: 0, linkCard: false, whole: false, draft: false,
                 posted: "https://x.example/", postId: id, postElsewhere: elsewhere, skipped: false, warnings: [])
         }
         let places = PostPanel.places(

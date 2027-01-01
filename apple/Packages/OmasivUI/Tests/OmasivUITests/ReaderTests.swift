@@ -108,6 +108,17 @@ actor FakeReader: ReaderKeeper {
         try ask("all read \(query.folder)\(query.sourceId)")
         kept = kept.map { $0.marked(true) }
     }
+    /// Merges as the core does, for one mark of each post: the newest wins. `kept` follows.
+    var marks: [String: ReaderMarks] = [:]
+    func mergeMarks(_ known: [ReaderMarks]) async throws -> ReaderMarksMerged {
+        var changed = false
+        for their in known where (their.marks.first?.at ?? 0) > (marks[their.sourceId]?.marks.first?.at ?? 0) {
+            (marks[their.sourceId], changed) = (their, true)
+            for mark in their.marks { kept = kept.map { $0.id == mark.id ? $0.marked(mark.read) : $0 } }
+        }
+        let send = marks.values.filter { mine in !known.contains(mine) }.sorted { $0.sourceId < $1.sourceId }
+        return ReaderMarksMerged(changed: changed, send: send)
+    }
     func refreshFeeds(_ ids: [String]) async throws {
         try ask("refresh \(ids.joined(separator: " "))")
         _ = await gate.pass()

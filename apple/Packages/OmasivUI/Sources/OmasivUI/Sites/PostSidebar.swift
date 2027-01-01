@@ -36,6 +36,7 @@ struct PostSidebar: View {
                 case .map: map
                 case .posted:
                     posted
+                case .find: FindPanel(editor: panel.editor, text: panel.text, title: panel.title, showText: panel.showText)
                 case .fields: if let draft = panel.draft { PostFieldsView(draft: draft, pictures: panel.pictures, choices: panel.choices) }
                 }
             }
@@ -366,6 +367,8 @@ struct PostSidebarAction {
     let hide: (PostPanel) -> Void
     /// Folds the sidebar away for focus mode, and brings it back (ADR 0188).
     var fold: (Bool) -> Void = { _ in }
+    /// Brings the sidebar on screen, also where it is usually away, as on an upright iPad (ADR 0281).
+    var reveal: () -> Void = {}
 }
 
 extension EnvironmentValues {

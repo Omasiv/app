@@ -60,7 +60,7 @@ enum ReplyPictures {
         return context.makeImage()
     }
 
-    private static func encoded(_ image: CGImage, _ type: UTType, quality: Double) -> Data? {
+    static func encoded(_ image: CGImage, _ type: UTType, quality: Double) -> Data? {
         let out = NSMutableData()
         guard let target = CGImageDestinationCreateWithData(out, type.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(target, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)

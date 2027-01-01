@@ -69,8 +69,9 @@ func previewsOf(snap content.Snapshot, sc schema.Schema, collection, cp string, 
 		out = append(out, wire.CrossPostPreview{
 			Dest: "bluesky", Mode: s.Collections[collection].Post, Text: p.Text, Link: p.Link,
 			Count: standardsite.Graphemes(p.Text), Limit: p.Limit, Images: len(p.Images), Warnings: problems(imageProblems),
-			Posted: cmp.Or(content.LinkField(fields, s.Key, "url"), bluesky.PostAddress(content.LinkField(fields, s.Key, "uri"))),
-			PostID: content.LinkField(fields, s.Key, "uri"),
+			LinkCard: s.Collections[collection].LinkCard,
+			Posted:   cmp.Or(content.LinkField(fields, s.Key, "url"), bluesky.PostAddress(content.LinkField(fields, s.Key, "uri"))),
+			PostID:   content.LinkField(fields, s.Key, "uri"),
 		})
 	}
 	if s := sc.Fediverse; s != nil && (only == "" || only == "fediverse") && s.Collections[collection].Post != "" && s.Collections[collection].Post != schema.PostOff {

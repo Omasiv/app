@@ -8,10 +8,10 @@ struct CrossPublishTests {
     private func preview(
         _ dest: String, mode: String = "auto", text: String = "Hello https://x.example/a/", count: Int64 = 26,
         limit: Int64 = 300, posted: String = "", whole: Bool = false, skipped: Bool = false,
-        images: Int64 = 0, warnings: [String] = []
+        images: Int64 = 0, linkCard: Bool = false, warnings: [String] = []
     ) -> CrossPostPreview {
         CrossPostPreview(
-            dest: dest, mode: mode, text: text, count: count, limit: limit, link: "https://x.example/a/", images: images,
+            dest: dest, mode: mode, text: text, count: count, limit: limit, link: "https://x.example/a/", images: images, linkCard: linkCard,
             whole: whole, draft: false, posted: posted, postId: "", postElsewhere: "", skipped: skipped, warnings: warnings)
     }
 
@@ -73,6 +73,32 @@ struct CrossPublishTests {
         // Nothing is left to send.
         #expect(blocker(images: 1, warnings: [gone]) == "The text is empty.")
         #expect(blocker(images: 0) == "The text is empty.")
+    }
+
+    @Test func aBlueskyPostTakesACardOrPictures() {
+        func row(_ dest: String = "bluesky", text: String = "Hello", images: Int64, warnings: [String] = []) -> CrossPublishRow {
+            CrossPublishRow(
+                preview: preview(dest, text: text, images: images, linkCard: dest == "bluesky", warnings: warnings),
+                hasAccount: true)!
+        }
+        var two = row(images: 2)
+        #expect(two.attached == "Link card attached" && two.canChooseEmbed && two.sentText == "Hello")
+        two.chosenEmbed = .pictures
+        #expect(two.attached == "2 pictures attached, link added to the text")
+        #expect(two.sentText == "Hello\n\nhttps://x.example/a/", "the link is counted")
+        two.edited = "See https://x.example/a/"
+        #expect(two.attached == "2 pictures attached" && two.sentText == "See https://x.example/a/")
+        // Without text the pictures go by themselves, and a card can't.
+        let alone = row(text: "", images: 1)
+        #expect(alone.embed == .pictures && alone.sentText == "https://x.example/a/" && alone.blocker == nil)
+        two.edited = ""
+        two.chosenEmbed = .card
+        #expect(two.blocker == "The text is empty.")
+        // There is nothing to choose without a picture that can go, or on another service.
+        let none = row(images: 1, warnings: ["a.png is left out"])
+        #expect(none.attached == "Link card attached" && !none.canChooseEmbed)
+        #expect(row("fediverse", images: 2).attached == "2 pictures attached" && !row("fediverse", images: 2).canChooseEmbed)
+        #expect(row("fediverse", images: 0).attached == nil)
     }
 
     @Test func aBlueskyRecordIsShownAsItsPage() {

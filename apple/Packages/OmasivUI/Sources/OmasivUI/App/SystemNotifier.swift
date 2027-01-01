@@ -51,8 +51,12 @@ public final class SystemNotifier: NSObject, Notifier {
 
     private func open(_ place: NotificationPlace) {
         if let onOpen { onOpen(place) } else { tapped = place }
+        Self.bringWindowBack()
+    }
+
+    /// With its window closed the Mac's app is opened again, as from the Dock, which brings the window back.
+    static func bringWindowBack() {
         #if os(macOS)
-            // With its window closed the app is opened again, as from the Dock, which brings the window back.
             if !NSApplication.shared.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
                 NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: .init())
             }

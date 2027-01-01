@@ -102,7 +102,7 @@ struct WhatsNewTests {
         #expect(!WhatsNew.entries.isEmpty)
         #expect(Set(WhatsNew.entries.map(\.version)).count == WhatsNew.entries.count)
         for entry in WhatsNew.entries {
-            #expect((1...3).contains(entry.features.count), "\(entry.version)")
+            #expect((1...5).contains(entry.features.count), "\(entry.version)")
             for feature in entry.features {
                 #expect(feature.title.split(separator: " ").count <= 4, "\(feature.title)")
                 #expect(feature.detail.count <= 120 && feature.detail.hasSuffix("."), "\(feature.title)")

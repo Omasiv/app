@@ -16,6 +16,8 @@ final class PostPanel {
         case posted = "Posted"
         /// In the phone's sheet only (ADR 0215); the Mac and the iPad have the inspector.
         case fields = "Fields"
+        /// On the Mac and the iPad (ADR 0281); the phone has the system's, by the keyboard.
+        case find = "Find"
         var id: Self { self }
 
         var symbol: String {
@@ -26,6 +28,7 @@ final class PostPanel {
             case .map: LibrarySection.maps.symbol
             case .posted: "paperplane"
             case .fields: "slider.horizontal.3"
+            case .find: "text.magnifyingglass"
             }
         }
     }
@@ -87,14 +90,15 @@ final class PostPanel {
     /// marking's value while a Standard.site change is written.
     static let standardSiteMark = "standardsite"
 
-    /// The views the switch offers: Posted only when the collection posts somewhere, and Fields only in the phone's
-    /// sheet, for a post that can be edited and has any.
+    /// The views the switch offers: Posted only when the collection posts somewhere, Fields only in the phone's sheet, for a
+    /// post that can be edited and has any, and Find only beside a text that can be edited.
     func views(inSheet: Bool = false) -> [View] {
         // The checklist, the links and the posts are read for a collection's posts.
         var views: [View] = isFile ? [.outline] : [.outline, .checklist, .links]
         if !maps.isEmpty { views.append(.map) }
         if crossPosts?.isEmpty == false || standardSite?.on == true { views.append(.posted) }
         if inSheet, draft?.fields.isEmpty == false { views.append(.fields) }
+        if !inSheet, draft != nil { views.append(.find) }
         return views
     }
 

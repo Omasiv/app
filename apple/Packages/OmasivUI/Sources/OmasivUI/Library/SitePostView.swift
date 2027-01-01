@@ -64,6 +64,8 @@ struct SitePostView: View {
     @State private var choosingSaved = false
     /// Focus mode, as Pressroom's (ADR 0188).
     @State private var isFocusing = false
+    /// Find is at the right of a single file, which has no sidebar of its own (ADR 0281).
+    @State private var showsFind = false
     /// The finished page is shown, not the text.
     @State private var isPreview = false
     @Environment(\.postSidebar) private var postSidebar
@@ -124,7 +126,11 @@ struct SitePostView: View {
                 .pageBackground()
                 .modifier(
                     SplitChrome(
-                        isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures, choices: choices
+                        isOn: isSplit, showsFields: $showsFields, draft: draft, pictures: pictures, choices: choices,
+                        find: showsFind
+                            ? FindPanel(
+                                editor: editor, text: draft.text, title: file?.title ?? noun, showText: { isPreview = false },
+                                onClose: { showsFind = false }) : nil
                     ) { status(draft) })
                 .onChange(of: draft.savedAt) {
                     Task { await panel?.refresh(client: model.client) }
@@ -258,9 +264,14 @@ struct SitePostView: View {
         .overlay(alignment: .top) { if isFocusing, isSplit { focusPill } }
         .onChange(of: isFocusing) { _, on in
             editor.isFocusing = on
-            postSidebar.fold(on)
-            if on { showsFields = false }
-            editor.focus()
+            if on || !editor.search.isOn { postSidebar.fold(on) }
+            if on {
+                (showsFields, showsFind) = (false, false)
+                // The sidebar folds away, and its search with it.
+                if panel?.view == .find { panel?.view = .outline }
+                editor.search.close()
+            }
+            if on || !editor.search.isOn { editor.focus() }
         }
         .onAppear {
             editor.onEscape = { isFocusing = false }
@@ -383,7 +394,7 @@ struct SitePostView: View {
         panel.entry = entry
         panel.model = model
         // A post that is no longer edited has no fields to show.
-        if panel.view == .fields, draft == nil { panel.view = .outline }
+        if [.fields, .find].contains(panel.view), draft == nil { panel.view = .outline }
         panel.showText = { isPreview = false }
         panel.showFields = {
             if isSplit { showsFields = true } else { panel.view = .fields }
@@ -786,15 +797,44 @@ struct SitePostView: View {
     /// A new post on the Mac and the iPad has nothing for its menu until it is saved. History is dimmed in it then, so the bar
     /// keeps still.
     private var isMoreEmpty: Bool {
-        isSplit && !hasHistory && !canDelete && web == nil && openPreview == nil
+        isSplit && !hasFindRow && !hasHistory && !canDelete && web == nil && openPreview == nil
             && !PostActions.canDiscard(hasDraft: hasDraft, pending: pending)
     }
 
-    /// The Post and Format menus, and Focus Mode (ADR 0236): what the bar and its ⋯ menu can do now.
+    /// The text can be searched. Data files have only fields.
+    private var canFind: Bool { draft != nil && !isData }
+
+    /// On the Mac it is in the Edit menu.
+    private var hasFindRow: Bool {
+        #if os(iOS)
+            canFind
+        #else
+            false
+        #endif
+    }
+
+    /// Opens find and replace (ADR 0281). It is for the text, so the finished page gives way to it.
+    private func find() {
+        isPreview = false
+        #if os(iOS)
+            guard isSplit else { return editor.findByKeyboard() }
+        #endif
+        editor.search.open()
+        isFocusing = false
+        if file != nil {
+            (showsFields, showsFind) = (false, true)
+        } else {
+            panel?.view = .find
+            postSidebar.reveal()
+        }
+    }
+
+    /// The Post and Format menus, Find, and Focus Mode (ADR 0236): what the bar and its ⋯ menu can do now.
     private var menuActions: MenuBoard.Actions {
         guard !isWorking, entry != nil else { return [:] }
         var actions = isData || isPreview ? [:] : MenuBoard.formatting(editor)
         if draft != nil, !isData, !isPreview { actions[.focusMode] = { isFocusing.toggle() } }
+        if canFind { actions[.find] = { find() } }
         if hasMainAction { actions[.publish] = { startPublish() } }
         if hasHistory {
             actions[.history] = { showsHistory = true }
@@ -821,6 +861,10 @@ struct SitePostView: View {
             }
             if !isSplit, !isData {
                 ReadingButton(model: model, onProblem: { actionProblem = $0 })
+                Divider()
+            }
+            if hasFindRow {
+                Button("Find…", systemImage: "text.magnifyingglass") { find() }
                 Divider()
             }
             if hasHistory {
@@ -1075,7 +1119,17 @@ private struct SplitChrome<Foot: View>: ViewModifier {
     let draft: PostDraft
     let pictures: PostMedia?
     let choices: PostChoices?
+    /// Takes the fields' place while it is open.
+    let find: FindPanel?
     @ViewBuilder let foot: () -> Foot
+
+    private var isOpen: Binding<Bool> {
+        Binding(get: { showsFields || find != nil }) { open in
+            guard !open else { return }
+            showsFields = false
+            find?.onClose?()
+        }
+    }
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -1084,10 +1138,17 @@ private struct SplitChrome<Foot: View>: ViewModifier {
             content.safeAreaInset(edge: .bottom, spacing: 0) { foot() }
         } else if isOn {
             content
-                .inspector(isPresented: $showsFields) {
-                    PostFieldsView(draft: draft, pictures: pictures, choices: choices)
-                        .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+                .inspector(isPresented: isOpen) {
+                    Group {
+                        if let find {
+                            find.padding(.top, 8)
+                        } else {
+                            PostFieldsView(draft: draft, pictures: pictures, choices: choices)
+                        }
+                    }
+                    .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
                 }
+                .onChange(of: showsFields) { if showsFields { find?.onClose?() } }
                 .safeAreaInset(edge: .bottom, spacing: 0) { foot() }
         } else {
             content

@@ -165,6 +165,10 @@ struct Device {
     var notifier: (any Notifier)?
     var inbox: ShareInbox?
     var isOnline = true
+    var spotlight: (any SpotlightIndex)?
+    var widgets: (any WidgetCentre)?
+    var widgetStore: WidgetStore?
+    var readMarks: (any SharedRecords)?
 
     /// Writes the state file an installed app has, which also means the device syncs (ADR 0110).
     func seed(_ state: DeviceState, syncs: Bool = true) throws {
@@ -182,8 +186,8 @@ struct Device {
             dataDir: dir, credentials: store, signIn: SignInClient(gitHubClientID: "", gitLabClientID: ""),
             cloud: cloud, namespace: "test", deployHosts: deployHosts, services: services,
             repositories: repositories, saved: saved, notes: notes, maps: maps, reader: reader,
-            conversations: conversations, myPosts: myPosts, notifier: notifier,
-            shareInbox: inbox,
+            conversations: conversations, myPosts: myPosts, readMarks: readMarks, notifier: notifier,
+            shareInbox: inbox, spotlight: spotlight, widgets: widgets, widgetStore: widgetStore,
             isOnline: { isOnline })
         await model.load()
         return model

@@ -11,9 +11,11 @@ type CrossPostPreview struct {
 	Limit  int    `json:"limit"`
 	Link   string `json:"link"`
 	Images int    `json:"images"`
-	Whole  bool   `json:"whole"`
-	Draft  bool   `json:"draft"`
-	Posted string `json:"posted"`
+	// LinkCard: the collection attaches a card that links the entry. Bluesky only; a post has a card or pictures (ADR 0287).
+	LinkCard bool   `json:"linkCard"`
+	Whole    bool   `json:"whole"`
+	Draft    bool   `json:"draft"`
+	Posted   string `json:"posted"`
 	// PostID names that post to its network, for its conversation (ADR 0254); "" where there are none. PostElsewhere is the
 	// fediverse server it is on, when the site's settings name another one now.
 	PostID        string `json:"postId"`

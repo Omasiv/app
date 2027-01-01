@@ -23,6 +23,7 @@ public final class MarkdownEditorController {
     @ObservationIgnored private var wantsFocus = false
     /// The line to show once there is a view.
     @ObservationIgnored private var wantsLine: Int?
+    @ObservationIgnored private var wantsFind = false
 
     /// Some text is selected.
     public private(set) var hasSelection = false
@@ -69,7 +70,12 @@ public final class MarkdownEditorController {
     /// Takes a picture that is pasted or dropped into the text. Without it, the text view does what it does by itself.
     @ObservationIgnored public var onPicture: (@MainActor (Data) -> Void)?
 
-    public init() {}
+    /// Finds and replaces words in the text, where the host has a place for it.
+    public let search = TextSearch()
+    /// The colour of what the search found, set by the text view from its theme.
+    @ObservationIgnored var matchColor: EditorColor = .yellow
+
+    public init() { search.editor = self }
 
     public func run(_ command: MarkdownCommand) {
         guard let (text, selection) = state else { return }
@@ -236,6 +242,19 @@ public final class MarkdownEditorController {
         #endif
     }
 
+    #if os(iOS)
+        /// Opens the system's find and replace by the keyboard, for the phone (ADR 0281), also when the text is not on the
+        /// screen yet.
+        public func findByKeyboard() {
+            guard let view, view.window != nil else {
+                wantsFind = true
+                return
+            }
+            view.isFindInteractionEnabled = true
+            view.findInteraction?.presentFindNavigator(showingReplace: true)
+        }
+    #endif
+
     public func endEditing() {
         #if os(iOS)
             view?.resignFirstResponder()
@@ -292,22 +311,63 @@ public final class MarkdownEditorController {
     /// Dims all but the cursor's paragraph, and brings the cursor's line to the middle; or takes the dimming away.
     /// The dimming is the colours of the text's own styling, faded: never the words, and not a step to undo.
     private func applyFocus() {
-        guard let view else { return }
+        guard view != nil else { return }
         let next = isFocusing ? state.map { Self.paragraph(at: $0.1.location, in: $0.0) } : nil
         if next != lit {
             lit = next
             restyle?()
-            #if os(macOS)
-                let storage = view.textStorage
-            #else
-                let storage: NSTextStorage? = view.textStorage
-            #endif
             if let lit = next, let storage { Self.dim(storage, outside: lit, colour: dimColor) }
         }
         guard isFocusing else { return }
         // After this change is laid out.
         DispatchQueue.main.async { [weak self] in self?.view?.centreCursor() }
     }
+
+    // MARK: For the search
+
+    func restyleAll() {
+        restyle?()
+        if let lit, let storage { Self.dim(storage, outside: lit, colour: dimColor) }
+    }
+
+    /// Gives the matches a colour behind them: never the words, and not a step to undo.
+    func light(_ matches: [NSRange], current: Int?) {
+        guard let storage else { return }
+        storage.beginEditing()
+        for (index, match) in matches.enumerated() where NSMaxRange(match) <= storage.length {
+            storage.addAttribute(
+                .backgroundColor, value: matchColor.withAlphaComponent(index == current ? 0.55 : 0.2), range: match)
+        }
+        storage.endEditing()
+    }
+
+    /// Scrolls to a part of the text, without moving the cursor.
+    /// - Returns: false when the text is not on the screen.
+    func show(_ range: NSRange) -> Bool {
+        guard let view, view.window != nil else { return false }
+        view.scrollRangeToVisible(range)
+        // After the scroll has laid the line out.
+        DispatchQueue.main.async { [weak view] in view?.centre(range.location, unlessWithin: 72) }
+        return true
+    }
+
+    func select(_ range: NSRange) {
+        guard let view, NSMaxRange(range) <= (storage?.length ?? 0) else { return }
+        #if os(macOS)
+            view.setSelectedRange(range)
+        #else
+            view.selectedRange = range
+        #endif
+    }
+
+    @discardableResult
+    func make(_ edit: TextEdit) -> Bool {
+        guard let view else { return false }
+        view.make(edit)
+        return true
+    }
+
+    private var storage: NSTextStorage? { view?.textStorage }
 
     /// Fades every colour of the text outside `lit`.
     static func dim(_ storage: NSTextStorage, outside lit: NSRange, colour: EditorColor) {
@@ -404,7 +464,7 @@ public final class MarkdownEditorController {
         #endif
     }
 
-    private var state: (String, NSRange)? {
+    var state: (String, NSRange)? {
         #if os(macOS)
             return view.map { ($0.string, $0.selectedRange()) }
         #else
@@ -427,10 +487,18 @@ public final class MarkdownEditorController {
     #endif
 
     private func attached() {
-        guard wantsFocus || wantsLine != nil else { return }
-        let line = wantsLine
-        (wantsFocus, wantsLine) = (false, nil)
+        guard wantsFocus || wantsLine != nil || wantsFind else { return }
+        let (line, focuses) = (wantsLine, wantsFocus)
+        #if os(iOS)
+            let finds = wantsFind
+        #endif
+        (wantsFocus, wantsLine, wantsFind) = (false, nil, false)
         // The view is in its window only after this update.
-        DispatchQueue.main.async { if let line { self.reveal(line: line) } else { self.focus() } }
+        DispatchQueue.main.async {
+            if let line { self.reveal(line: line) } else if focuses { self.focus() }
+            #if os(iOS)
+                if finds { self.findByKeyboard() }
+            #endif
+        }
     }
 }

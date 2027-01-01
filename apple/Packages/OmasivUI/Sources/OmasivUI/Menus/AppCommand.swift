@@ -6,7 +6,7 @@ import SwiftUI
 enum AppCommand: Hashable, Sendable {
     case settings
     case newPost, newNote, scratchpad, saveLink, newMap, addSite, sync
-    case searchSites
+    case find, searchSites
     case format(MarkdownCommand)
     case focusMode, refresh
     case palette
@@ -29,6 +29,7 @@ enum AppCommand: Hashable, Sendable {
         case .newMap: "New Map…"
         case .addSite: "Add Site…"
         case .sync: "Sync Now"
+        case .find: "Find…"
         case .searchSites: "Search All Sites"
         case .format(let command): command.title
         case .focusMode: "Focus Mode"
@@ -62,6 +63,7 @@ enum AppCommand: Hashable, Sendable {
         case .newMap: LibrarySection.maps.symbol
         case .addSite: "plus"
         case .sync: "arrow.triangle.2.circlepath"
+        case .find: "text.magnifyingglass"
         case .searchSites: "magnifyingglass"
         case .format(let command): command.symbol
         case .focusMode: "scope"
@@ -92,6 +94,7 @@ enum AppCommand: Hashable, Sendable {
         case .scratchpad: KeyboardShortcut("j", modifiers: [.command, .shift])
         case .saveLink: KeyboardShortcut("l", modifiers: [.command, .shift])
         case .sync: KeyboardShortcut("s", modifiers: [.command, .shift])
+        case .find: KeyboardShortcut("f")
         // One key, two meanings: `MenuBoard.shortcut(for:)` gives it to the one that applies.
         case .searchSites, .focusMode: KeyboardShortcut("f", modifiers: [.command, .shift])
         case .format(let command):
@@ -131,7 +134,7 @@ enum AppCommand: Hashable, Sendable {
     }
     /// Every item, as the palette lists them. The open site's pages are in `MenuBoard.pages`.
     static let all: [AppCommand] =
-        (post + view + file + [.searchSites, .settings] + go + text + blocks).compactMap { $0 }
+        (post + view + file + [.find, .searchSites, .settings] + go + text + blocks).compactMap { $0 }
 
     var isPlace: Bool { [.sites, .activity, .library, .reader].contains(self) }
     var isFormat: Bool { if case .format = self { true } else { false } }

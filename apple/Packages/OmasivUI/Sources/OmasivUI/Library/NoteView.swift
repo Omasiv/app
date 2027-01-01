@@ -56,6 +56,8 @@ private struct NotePage: View {
     let onClose: () -> Void
 
     @State private var isPreview = false
+    /// Find is at the right, on the Mac and the iPad (ADR 0281).
+    @State private var showsFind = false
     @State private var isPicking = false
     @State private var pictureProblem: String?
     @State private var form: LibraryForm?
@@ -91,10 +93,19 @@ private struct NotePage: View {
                 writing
             }
         }
+        .inspector(isPresented: $showsFind) {
+            FindPanel(
+                editor: editor, text: session.content.body,
+                title: session.isScratchpad ? "Scratchpad" : session.content.title.trimmed.isEmpty ? NoteRow.untitled : session.content.title,
+                showText: { isPreview = false }, onClose: { showsFind = false }
+            )
+            .padding(.top, 8)
+            .inspectorColumnWidth(min: 260, ideal: 300, max: 400)
+        }
         .toolbar {
             bar
         }
-        .offers(.post, isPreview ? [:] : MenuBoard.formatting(editor))
+        .offers(.post, menuActions)
         .libraryFormSheet(model: model, form: $form)
         .confirmsDeletingNote($deleting, model: model) { _ in onClose() }
         .alert(
@@ -111,10 +122,17 @@ private struct NotePage: View {
             editor.onPicture = { data in Task { await add(data) } }
             if !session.isMade, session.content.isBlank { isTitleFocused = true }
         }
+        .onChange(of: model.startsWriting, initial: true) { _, starts in
+            guard starts, session.isScratchpad else { return }
+            model.startsWriting = false
+            isPreview = false
+            // The text is in its window only after this update.
+            Task { editor.focus() }
+        }
     }
 
     private var bar: some ToolbarContent {
-        PageBar(hasMore: !session.isScratchpad) {
+        PageBar(hasMore: hasFindRow || !session.isScratchpad) {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isPreview.toggle()
@@ -126,13 +144,45 @@ private struct NotePage: View {
             .barPriority(.high)
             ToolbarItem(placement: .primaryAction) { ReadingButton(model: model) }
         } more: {
-            Button("Tags", systemImage: "tag") { form = .tags(session.key) }
-            Divider()
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                deleting = NoteToDelete(key: session.key, title: session.content.title)
+            if hasFindRow {
+                Button("Find…", systemImage: "text.magnifyingglass") { find() }
+            }
+            if !session.isScratchpad {
+                Button("Tags", systemImage: "tag") { form = .tags(session.key) }
+                Divider()
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    deleting = NoteToDelete(key: session.key, title: session.content.title)
+                }
             }
         }
     }
+
+    private var menuActions: MenuBoard.Actions {
+        var actions = isPreview ? [:] : MenuBoard.formatting(editor)
+        actions[.find] = { find() }
+        return actions
+    }
+
+    /// On the Mac it is in the Edit menu.
+    private var hasFindRow: Bool {
+        #if os(iOS)
+            true
+        #else
+            false
+        #endif
+    }
+
+    /// Opens find and replace (ADR 0281). It is for the text, so the finished page gives way to it.
+    private func find() {
+        isPreview = false
+        #if os(iOS)
+            guard isSplit else { return editor.findByKeyboard() }
+        #endif
+        editor.search.open()
+        showsFind = true
+    }
+
+    private var isSplit: Bool { [.mac, .iPad].contains(layoutTarget) }
 
     /// When it changed, and its tags.
     private var details: String {
@@ -170,7 +220,7 @@ private struct NotePage: View {
             text: Binding(get: { session.content.body }, set: { new in session.edit { $0.body = new } }),
             prompt: session.isScratchpad ? "Think out loud…" : "Start writing…",
             theme: .app(model.appearance, size: typeSize), controller: editor,
-            bar: [.mac, .iPad].contains(layoutTarget) ? .top : .keyboard,
+            bar: isSplit ? .top : .keyboard,
             actions: session.isScratchpad ? [makeNote, addPicture] : [addPicture])
         .sheet(isPresented: $isPicking) {
             LibraryPictureChooser(model: model, onChoose: insert) { await add($0) }

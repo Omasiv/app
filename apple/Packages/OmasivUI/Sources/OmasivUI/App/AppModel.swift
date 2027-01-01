@@ -43,6 +43,17 @@ public final class AppModel {
     private(set) var collectionPins: [CollectionPin] = []
     /// A post of another site to go to: the copy just made there (ADR 0230). The main screen opens it and clears this.
     var postToOpen: PostToOpen?
+    /// Where Spotlight or a shortcut leads (ADR 0283, 0284). The main screen goes there and clears this.
+    var systemPlace: SystemPlace?
+    /// What the system's search has of the user's writing.
+    let spotlight: SpotlightDesk
+    /// What the widgets show (ADR 0285).
+    let widgets: WidgetDesk
+    /// The Reader's read marks on the user's other devices (ADR 0286).
+    let readMarks: ReadMarksDesk
+    @ObservationIgnored var lastLink: (url: URL, at: Date)?
+    /// A widget asked for the Scratchpad: it opens with the cursor in its text, and clears this.
+    var startsWriting = false
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
     var repositories: [AccountRepository: RepositoryStatus] = [:]
     /// Where the user last chose to keep them, on this device or another.
@@ -246,9 +257,12 @@ public final class AppModel {
     ///   - conversations: who reads and sends replies and likes, in the same way.
     ///   - myPosts: who reads what the user's own accounts posted, in the same way.
     ///   - crossPosts: the records of the Outbox the user's devices share. Nil keeps the Outbox on this device.
+    ///   - readMarks: the records of the Reader's read marks, in the same way.
     ///   - notifier: the system's notifications. Nil sends none.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - fileInbox: where other apps' files for a site come in, in the same way.
+    ///   - spotlight: the system's search. Nil gives it nothing.
+    ///   - widgets: the system's widgets, and where they read what they show. Nil gives them nothing.
     ///   - isOnline: whether a page can be read now.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
@@ -261,9 +275,12 @@ public final class AppModel {
         reader: (any ReaderKeeper)? = nil,
         conversations: (any ConversationKeeper)? = nil,
         myPosts: (any MyPostsKeeper)? = nil,
-        crossPosts: (any CrossPostRecords)? = nil,
+        crossPosts: (any SharedRecords)? = nil,
+        readMarks: (any SharedRecords)? = nil,
         notifier: (any Notifier)? = nil,
         shareInbox: ShareInbox? = nil, fileInbox: FileInbox? = nil,
+        spotlight: (any SpotlightIndex)? = nil,
+        widgets: (any WidgetCentre)? = nil, widgetStore: WidgetStore? = nil,
         isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
@@ -297,6 +314,12 @@ public final class AppModel {
             notifier: notifier,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("device-settings.json"))
+        self.spotlight = SpotlightDesk(
+            index: spotlight, folder: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true))
+        self.widgets = WidgetDesk(
+            centre: widgets, store: widgetStore,
+            settings: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("device-settings.json"))
         self.releases = ReleaseDesk(
             reader: client, version: AppVersion.full, isDirectDownload: ReleaseDesk.isDirectDownload,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
@@ -317,6 +340,7 @@ public final class AppModel {
         let readerModel = ReaderModel(keeper: reader ?? client)
         self.reader = readerModel
         let keeper = readerModel.keeper
+        self.readMarks = ReadMarksDesk(keeper: keeper, records: readMarks)
         self.player = EpisodePlayer(
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("player.json"),
@@ -331,10 +355,22 @@ public final class AppModel {
         self.legacyKeyValues = legacyKeyValues
         outbox.host = self
         notifications.host = self
+        self.spotlight.read = { [weak self] in await self?.systemItems() }
+        self.widgets.read = { [weak self] in await self?.widgetSummary($0, old: $1) }
+        self.widgets.colours = { [weak self] in self?.widgetLook ?? .standard }
+        self.widgets.refresh = { [weak self] in await self?.refreshWidgetFeeds($0, signsIn: $1) ?? false }
+        self.widgets.picture = { await Self.widgetPicture($0) }
         fileShares.host = self
         #if os(macOS)
             capture.host = self
         #endif
+        readerModel.onMarks = { [weak self] in self?.readMarks.changed() }
+        self.readMarks.isOn = { [weak self] in self?.iCloudSync == true }
+        self.readMarks.onArrival = { [weak self] in
+            guard let self else { return }
+            if self.reader.feeds != nil { await self.reader.read(keepingRead: true) }
+            self.widgets.changed(after: .zero)
+        }
         readerModel.readFollowing = { [weak self] feed in try await self?.refreshFollowing(feed) ?? true }
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() {
@@ -475,9 +511,11 @@ public final class AppModel {
             problem = Self.describe(error)
         }
         loaded = true
+        readMarks.changed(after: .zero)
         await outbox.start()
         #if os(macOS)
             notifications.startLooking()
+            widgets.startLooking()
         #endif
     }
 
@@ -491,6 +529,7 @@ public final class AppModel {
         isSyncing = true
         defer { isSyncing = false }
         outbox.wake()
+        readMarks.changed(after: .zero)
         do {
             try await syncNow()
             try await migrateSiteIDs()
@@ -530,6 +569,7 @@ public final class AppModel {
         if !on { try? await credentials.setSynchronizable(false) }
         try DeviceSettingsStore(file: settingsFile).change { $0.iCloudSync = on }
         iCloudSync = on
+        readMarks.changed(after: .zero)
         Self.log.info("sites sync set to \(on, privacy: .public)")
         try await syncNow()
         Self.log.info("sites merged with iCloud: \(self.state.activeSites.count, privacy: .public) listed")

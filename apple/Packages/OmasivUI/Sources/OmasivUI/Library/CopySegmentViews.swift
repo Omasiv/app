@@ -111,6 +111,9 @@ struct HalfWidth<Content: View>: View {
 struct CopyTableView: View {
     let table: CopyTable
     let reading: ReadingStyle
+    var picture: (CopyPicture) -> CopyPictureView = { CopyPictureView(picture: $0) }
+    /// A cell in a row that scrolls has no width of its own to give a picture.
+    private static let pictureWidth: CGFloat = 200
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -119,13 +122,15 @@ struct CopyTableView: View {
                     if index > 0 { Divider().overlay(Palette.line) }
                     GridRow {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                            Text(cell)
-                                .readingText(reading)
-                                .fontWeight(index == 0 && table.hasHeader ? .semibold : nil)
-                                .foregroundStyle(Palette.text)
-                                .tint(Palette.accent)
-                                .frame(maxWidth: 280, alignment: .leading)
-                                .fixedSize(horizontal: false, vertical: true)
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(Array(cell.parts.enumerated()), id: \.offset) { _, part in
+                                    switch part {
+                                    case .text(let words): text(words, isHeader: index == 0 && table.hasHeader)
+                                    case .picture(let found):
+                                        picture(found).frame(width: Self.pictureWidth, alignment: .leading)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -133,5 +138,15 @@ struct CopyTableView: View {
             .textSelection(.enabled)
             .padding(.vertical, 4)
         }
+    }
+
+    private func text(_ words: AttributedString, isHeader: Bool) -> some View {
+        Text(words)
+            .readingText(reading)
+            .fontWeight(isHeader ? .semibold : nil)
+            .foregroundStyle(Palette.text)
+            .tint(Palette.accent)
+            .frame(maxWidth: 280, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -38,7 +38,7 @@ struct PhoneReader: View {
                     if place == .myPosts {
                         MyPostsView(model: model, place: $place, choosesPlace: false)
                     } else {
-                        ReaderView(model: model, place: $place, choosesPlace: false)
+                        ReaderView(model: model, place: $place, choosesPlace: false, waits: asked != nil)
                     }
                 }
                 #if os(iOS)

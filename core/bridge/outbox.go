@@ -184,6 +184,12 @@ func (s *sender) post(ctx context.Context, st readState, j outbox.Job, cp string
 		card := st.sch.Bluesky != nil && st.sch.Bluesky.Collections[j.Collection].LinkCard
 		// Without text the pictures are the post, so they go in place of the card, with the link as the text.
 		images := !card || strings.TrimSpace(j.Text) == ""
+		switch j.Embed {
+		case "card":
+			card, images = true, false
+		case "pictures":
+			images = true
+		}
 		p, err := bluesky.Send(ctx, bluesky.Target{Site: st.s, Client: newATProto(), Session: sess}, st.snap, j.Collection, cp,
 			bluesky.Input{Text: j.Text, LinkCard: card, Images: images}, now)
 		s.metadata, s.credentials = accountStrings(sess)

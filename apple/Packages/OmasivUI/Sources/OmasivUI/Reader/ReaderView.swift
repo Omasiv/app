@@ -10,6 +10,8 @@ struct ReaderView: View {
     @Binding var place: ReaderPlace
     /// Whether its title chooses the list. Not when the phone's list of feeds does (ADR 0163).
     var choosesPlace = true
+    /// Another list is about to open in place of this one, which then opens what a widget asked for.
+    var waits = false
 
     /// The dot of an unread post, and the space after it.
     private static let mark: CGFloat = 16
@@ -62,6 +64,20 @@ struct ReaderView: View {
                 default: break
                 }
             }
+            .task(id: Wanted(post: reader.postToOpen?.post, isHere: !waits && reader.postToOpen?.place == place)) { openWanted() }
+    }
+
+    private struct Wanted: Equatable {
+        let post: PostID?
+        let isHere: Bool
+    }
+
+    /// Opens the post that a widget leads to (ADR 0285). A task and not a change handler: going to another list closes the open
+    /// post, and this has to come after it.
+    private func openWanted() {
+        guard !waits, let wanted = reader.postToOpen, wanted.place == place else { return }
+        reader.postToOpen = nil
+        (open, reached) = (wanted.post, nil)
     }
 
     var body: some View {

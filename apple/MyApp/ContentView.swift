@@ -1,3 +1,4 @@
+import CoreSpotlight
 import OmasivUI
 import SwiftUI
 
@@ -18,6 +19,12 @@ struct ContentView: View {
             }
         }
         .task { start() }
+        // A tap on a result in Spotlight (ADR 0284). It can be what started the app.
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            if let id = SystemSpotlight.item(of: activity) { try? RunningApp.model().open(systemItem: id) }
+        }
+        // A tap on a widget (ADR 0285).
+        .onOpenURL { try? RunningApp.model().open(link: $0) }
     }
 
     private func start() {

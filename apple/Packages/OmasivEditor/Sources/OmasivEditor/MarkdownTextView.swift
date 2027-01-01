@@ -148,6 +148,7 @@ struct MarkdownTextView {
             view.column = theme.column
             view.inset = inset
             controller.dimColor = EditorColor(theme.text).withAlphaComponent(0.32)
+            controller.matchColor = EditorColor(theme.accent)
             controller.restyle = { [weak coordinator, weak view] in
                 guard let coordinator, let storage = view?.textStorage else { return }
                 coordinator.styleAll(storage)
@@ -166,6 +167,9 @@ struct MarkdownTextView {
                 coordinator.styleAll(storage)
             }
             controller.attach(view)
+            if isNewLook || isNewText, controller.search.isOn {
+                DispatchQueue.main.async { controller.search.textChanged() }
+            }
         }
     }
 
@@ -178,6 +182,7 @@ struct MarkdownTextView {
                 view.typingAttributes = theme.base
             }
             self.view.text = view.string
+            self.view.controller.search.textChanged()
         }
 
         func textViewDidChangeSelection(_ notification: Notification) { view.controller.readSelection() }
@@ -364,11 +369,15 @@ struct MarkdownTextView {
         private var roomHeight: CGFloat { room ? MarkdownTextView.roomAbove(in: enclosingScrollView?.contentSize.height ?? 0) : 0 }
 
         /// Scrolls so that the cursor's line is in the middle.
-        func centreCursor() {
+        func centreCursor() { centre(selectedRange().location) }
+
+        /// Scrolls a place of the text to the middle, unless it is in view and this far from the edges.
+        func centre(_ location: Int, unlessWithin edge: CGFloat? = nil) {
             guard let window, let scroll = enclosingScrollView else { return }
-            let caret = firstRect(forCharacterRange: NSRange(location: selectedRange().location, length: 0), actualRange: nil)
+            let caret = firstRect(forCharacterRange: NSRange(location: location, length: 0), actualRange: nil)
             let here = convert(window.convertFromScreen(caret), from: nil)
             let clip = scroll.contentView
+            if let edge, here.minY >= clip.bounds.minY + edge, here.maxY <= clip.bounds.maxY - edge { return }
             let top = min(max(here.midY - clip.bounds.height / 2, 0), max(frame.height - clip.bounds.height, 0))
             guard abs(top - clip.bounds.origin.y) > 1 else { return }
             clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: top))
@@ -415,6 +424,7 @@ struct MarkdownTextView {
             view.inset = inset
             view.foot = foot
             controller.dimColor = EditorColor(theme.text).withAlphaComponent(0.32)
+            controller.matchColor = EditorColor(theme.accent)
             controller.restyle = { [weak coordinator, weak view] in
                 guard let coordinator, let storage = view?.textStorage else { return }
                 coordinator.styleAll(storage)
@@ -431,6 +441,9 @@ struct MarkdownTextView {
                 coordinator.styleAll(view.textStorage)
             }
             controller.attach(view)
+            if isNewLook || isNewText, controller.search.isOn {
+                DispatchQueue.main.async { controller.search.textChanged() }
+            }
         }
     }
 
@@ -442,6 +455,7 @@ struct MarkdownTextView {
                 textView.typingAttributes = theme.base
             }
             view.text = textView.text
+            view.controller.search.textChanged()
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) { view.controller.readSelection() }
@@ -602,7 +616,18 @@ struct MarkdownTextView {
         /// Scrolls so that the cursor's line is in the middle of what the bar leaves clear.
         func centreCursor() {
             guard let end = selectedTextRange?.end else { return }
-            let caret = caretRect(for: end)
+            centre(caretRect(for: end))
+        }
+
+        /// Scrolls a place of the text to the middle, unless it is in view and this far from the edges.
+        func centre(_ location: Int, unlessWithin edge: CGFloat) {
+            guard let place = position(from: beginningOfDocument, offset: location) else { return }
+            let caret = caretRect(for: place)
+            let seen = bounds.inset(by: adjustedContentInset).insetBy(dx: 0, dy: edge)
+            if caret.minY < seen.minY || caret.maxY > seen.maxY { centre(caret) }
+        }
+
+        private func centre(_ caret: CGRect) {
             let lowest = max(contentSize.height + adjustedContentInset.bottom - bounds.height, -adjustedContentInset.top)
             let top = min(max(caret.midY - (bounds.height - foot) / 2, -adjustedContentInset.top), lowest)
             guard abs(top - contentOffset.y) > 1 else { return }

@@ -285,3 +285,10 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0278](0278-replies-carry-pictures-and-stay-until-sent.md) | A reply can carry pictures, and an unfinished one stays on the device | accepted | 2026-12-31 |
 | [0279](0279-following-lists-are-read-liked-and-answered-in-place.md) | Lists of people the user follows are read, liked and answered in place | accepted | 2026-12-31 |
 | [0280](0280-an-open-post-leads-to-the-next.md) | An open post that covers its list leads to the next one | accepted | 2026-12-31 |
+| [0281](0281-find-is-in-the-posts-sidebar.md) | Find and replace is in the post's sidebar | accepted | 2027-01-01 |
+| [0282](0282-every-post-with-a-page-offers-it.md) | Every Reader post with a page offers it under its text | accepted | 2027-01-01 |
+| [0283](0283-shortcuts-and-siri-use-the-inbox-and-the-palettes-places.md) | Shortcuts and Siri add through the inbox, and open what the palette opens | accepted | 2027-01-01 |
+| [0284](0284-spotlight-finds-the-users-own-writing.md) | Spotlight finds the user's own writing, unless it is turned off | accepted | 2027-01-01 |
+| [0285](0285-widgets-read-a-summary-the-app-leaves.md) | Widgets read a summary that the app leaves for them | accepted | 2027-01-01 |
+| [0286](0286-read-marks-sync-through-icloud.md) | The Reader's read marks sync through iCloud | accepted | 2027-01-01 |
+| [0287](0287-a-bluesky-post-takes-a-link-card-or-pictures-by-choice.md) | A Bluesky post takes a link card or pictures, chosen in the publish sheet | accepted | 2027-01-01 |

@@ -122,9 +122,8 @@ struct CrossPublishSheet: View {
                     Text(r.limit > 0 ? "\(r.count) / \(r.limit)" : "\(r.count) characters")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(r.overBy > 0 ? Palette.red : Palette.muted)
-                    if r.preview.images > 0 {
-                        Text(r.preview.images == 1 ? "1 picture attached" : "\(r.preview.images) pictures attached")
-                            .font(.caption).foregroundStyle(Palette.muted)
+                    if let attached = r.attached {
+                        Text(attached).font(.caption).foregroundStyle(Palette.muted)
                     }
                     Spacer()
                     if phase == .ready, r.canTurnOn {
@@ -135,6 +134,19 @@ struct CrossPublishSheet: View {
                         .controlSize(.small)
                     }
                 }
+            }
+            if r.canChooseEmbed {
+                PillSegments(
+                    title: "Attach", options: CrossPublishRow.Embed.allCases,
+                    label: { $0 == .card ? "Link Card" : r.pictures == 1 ? "1 Picture" : "\(r.pictures) Pictures" },
+                    selection: Binding(
+                        get: { row.wrappedValue.embed ?? .card },
+                        set: {
+                            row.wrappedValue.chosenEmbed = $0
+                            count(row)
+                        })
+                )
+                .disabled(!r.canTurnOn || phase != .ready)
             }
             notes(r)
         } header: {
@@ -159,7 +171,8 @@ struct CrossPublishSheet: View {
         if let blocker = r.blocker {
             Text(blocker).font(.caption).foregroundStyle(Palette.red)
         }
-        if r.on {
+        // A card leaves no picture out.
+        if r.on, r.embed != .card || r.pictures == 0 {
             ForEach(r.preview.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
         }
     }
@@ -171,16 +184,19 @@ struct CrossPublishSheet: View {
         }
     }
 
-    /// Sets the text for this entry (nil: the collection's again) and counts it as the service does.
+    /// Sets the text for this entry (nil: the collection's again).
     private func edit(_ row: Binding<CrossPublishRow>, _ text: String?) {
         row.wrappedValue.edited = text
+        count(row)
+    }
+
+    /// Counts what is sent as the service does.
+    private func count(_ row: Binding<CrossPublishRow>) {
         let r = row.wrappedValue
-        guard let text else {
+        if r.sentText == r.preview.text {
             row.wrappedValue.count = Int(r.preview.count)
             row.wrappedValue.limit = Int(r.preview.limit)
-            return
-        }
-        if let c = try? model.client.crossPostCount(dest: r.preview.dest, text: text) {
+        } else if let c = try? model.client.crossPostCount(dest: r.preview.dest, text: r.sentText) {
             row.wrappedValue.count = Int(c.count)
             row.wrappedValue.limit = Int(c.limit)
         }
@@ -203,6 +219,7 @@ struct CrossPublishSheet: View {
             guard let job = model.outbox.job(site: site.id, path: request.path, dest: d.rawValue) else { return false }
             return job.isGoingOut || job.state == "posted" || job.state == "unknown"
         }
+        for i in plan.rows.indices where plan.rows[i].addsLink { count($plan.rows[i]) }
         if !request.publishes {
             for i in plan.rows.indices { plan.rows[i].on = plan.rows[i].canTurnOn }
         }
@@ -257,7 +274,7 @@ struct CrossPublishSheet: View {
             OutboxItem(
                 site: site.id.uuidString, collection: request.collection, path: request.path, title: request.title,
                 dest: row.id, account: statuses[row.destination]?.settings.identity ?? "", text: row.text,
-                anyway: row.preview.skipped)
+                anyway: row.preview.skipped, embed: row.canChooseEmbed ? row.embed?.rawValue ?? "" : "")
         }
         do {
             if !items.isEmpty { try await model.outbox.add(items, first: true) }

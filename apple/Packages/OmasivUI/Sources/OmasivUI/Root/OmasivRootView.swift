@@ -54,6 +54,7 @@ public struct OmasivRootView: View {
                         await model.checkIncoming()
                     }
                     Task { await model.sendSharedFiles() }
+                    Task { await model.widgets.look(signsIn: true) }
                     startReleases()
                 }
             }
@@ -62,16 +63,26 @@ public struct OmasivRootView: View {
                 WhatsNewSheet(entry: entry) { model.releases.didShowWhatsNew() }
             }
             .task { await model.notifications.readPermission() }
+            .keepsSystemInStep(model)
             .task(id: model.loaded) { if model.loaded { await model.takeSharedItems() } }
             .task(id: model.loaded) { if model.loaded { await model.sendSharedFiles() } }
             .onChange(of: model.sites.map { [$0.id.uuidString, $0.name] }) { model.fileShares.offerSites() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { Task { await model.saveNotes() } }
+                if phase == .background {
+                    Task {
+                        await AppModel.finishingInBackground {
+                            await model.saveNotes()
+                            await model.readMarks.finish()
+                            await model.spotlight.finish()
+                            await model.widgets.finish()
+                        }
+                    }
+                }
                 #if os(iOS)
                     if phase == .background {
                         Task {
                             await AppModel.finishingInBackground {
-                                await RefreshTask.ask(for: model.notifications.nextTurn())
+                                await RefreshTask.ask(for: model.nextTurn())
                             }
                         }
                     }

@@ -14,7 +14,7 @@ enum WhatsNew {
     struct Entry: Equatable, Identifiable {
         /// The full version, as its tag has it: 0.1.0-beta.3.
         let version: String
-        /// One to three.
+        /// One to five.
         let features: [Feature]
 
         var id: String { version }
@@ -22,6 +22,25 @@ enum WhatsNew {
 
     /// The versions with something to show, newest first. A version that only fixes things needs none.
     static let entries = [
+        Entry(
+            version: "0.1.0-beta.6",
+            features: [
+                Feature(
+                    symbol: "checkmark.icloud", title: "Read once, everywhere",
+                    detail: "With iCloud sync on, a post you read on one device is read on your others."),
+                Feature(
+                    symbol: "square.grid.2x2", title: "Widgets",
+                    detail: "Add your Scratchpad, latest drafts or new posts to the Home Screen or the Mac's desktop."),
+                Feature(
+                    symbol: "text.magnifyingglass", title: "Find and replace",
+                    detail: "Press ⌘F in a post or note, or choose Find from the ⋯ menu on iPhone and iPad."),
+                Feature(
+                    symbol: "sparkle.magnifyingglass", title: "Shortcuts and Spotlight",
+                    detail: "Add to your Scratchpad from Siri or Shortcuts, and find your notes and posts in Spotlight."),
+                Feature(
+                    symbol: "photo.on.rectangle", title: "Link card or pictures",
+                    detail: "Choose which one a Bluesky post gets, right in the publish sheet."),
+            ]),
         Entry(
             version: "0.1.0-beta.5",
             features: [

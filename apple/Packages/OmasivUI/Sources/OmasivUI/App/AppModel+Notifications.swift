@@ -23,8 +23,14 @@ extension AppModel: NotificationHost {
     /// One turn in the background, in a start that may have no window. It returns when the next should be.
     public func lookInBackground() async -> Date? {
         await untilLoaded()
-        await notifications.look()
-        return notifications.nextTurn()
+        async let told = notifications.look()
+        async let marked: Void = readMarks.sync()
+        // The system gives a turn about 30 seconds.
+        await widgets.look(signsIn: false, upTo: .seconds(15))
+        _ = await (told, marked)
+        // What was read on another device leaves them.
+        await widgets.finish()
+        return nextTurn()
     }
 }
 

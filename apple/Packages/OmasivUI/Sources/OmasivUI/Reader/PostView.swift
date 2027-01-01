@@ -254,9 +254,7 @@ struct PostView: View {
                 Text("Reading the page").foregroundStyle(Palette.muted)
             }
             .accessibilityElement(children: .combine)
-        } else if !isWholePage, page(item) != nil, !PostText.isPicture(segments),
-            PostText.words(text) <= PostText.shortText
-        {
+        } else if !isWholePage, page(item) != nil, !PostText.isPicture(segments) {
             Button("Read the whole page here") { Task { await fetchPage(item) } }.pillStyle()
         }
     }

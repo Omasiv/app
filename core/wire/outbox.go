@@ -11,6 +11,8 @@ type OutboxItem struct {
 	Text       string `json:"text"`
 	// Anyway: the entry says not to post it there, and the user chose to.
 	Anyway bool `json:"anyway"`
+	// Embed is what a Bluesky post has with its text: "card", "pictures", or "" for what the collection says (ADR 0287).
+	Embed string `json:"embed"`
 }
 
 // OutboxJob is one cross-post in the Outbox. State is "waiting", "sending", "paused", "posted" (its link is not saved

@@ -31,9 +31,12 @@ enum RunningApp {
             legacyKeyValues: UbiquitousKeyValueBacking(),
             namespace: namespace,
             githubAppSlug: SignInConfig.githubAppSlug,
-            crossPosts: CloudKitCrossPostRecords(namespace: namespace),
+            crossPosts: CloudKitRecords(.crossPosts, namespace: namespace),
+            readMarks: CloudKitRecords(.readMarks, namespace: namespace),
             notifier: SystemNotifier.shared,
-            shareInbox: ShareInbox.shared(), fileInbox: FileInbox.shared())
+            shareInbox: ShareInbox.shared(), fileInbox: FileInbox.shared(),
+            spotlight: SystemSpotlight.make(),
+            widgets: SystemWidgets(), widgetStore: WidgetStore.shared())
         running = app
         #if os(macOS)
         app.startCapturing()

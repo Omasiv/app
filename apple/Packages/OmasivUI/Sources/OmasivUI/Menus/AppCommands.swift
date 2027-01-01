@@ -11,7 +11,7 @@ public struct AppCommands: Commands {
         CommandGroup(replacing: .appSettings) { MenuItem(command: .settings, board: board) }
         // In place of New Window: the app has one window on the Mac.
         CommandGroup(replacing: .newItem) { MenuItems(commands: AppCommand.file, board: board) }
-        CommandGroup(after: .textEditing) { MenuItem(command: .searchSites, board: board) }
+        CommandGroup(after: .textEditing) { MenuItems(commands: [.find, .searchSites], board: board) }
         SidebarCommands()
         CommandGroup(after: .sidebar) { MenuItems(commands: AppCommand.view, board: board) }
         CommandMenu("Format") {

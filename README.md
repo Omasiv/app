@@ -27,7 +27,8 @@ Everything you write is a plain file that other tools can read. [File over App](
 
 ## State
 
-Omasiv is pre-alpha, and this app has no release yet. The releases up to `v0.0.1-beta.9` are an earlier app for the desktop, whose code is on
+Omasiv is in beta. The Mac app is on the [releases page](https://github.com/Omasiv/app/releases), and testers get the iPhone and iPad app in
+TestFlight. The releases up to `v0.0.1-beta.9` are an earlier app for the desktop, whose code is on
 the [`legacy`](https://github.com/Omasiv/app/tree/legacy) branch.
 
 ## Build it

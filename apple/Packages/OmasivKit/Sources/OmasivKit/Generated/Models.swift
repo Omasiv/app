@@ -269,6 +269,7 @@ public struct CrossPostPreview: Codable, Equatable, Sendable {
     public let limit: Int64
     public let link: String
     public let images: Int64
+    public let linkCard: Bool
     public let whole: Bool
     public let draft: Bool
     public let posted: String
@@ -277,7 +278,7 @@ public struct CrossPostPreview: Codable, Equatable, Sendable {
     public let skipped: Bool
     public let warnings: [String]
 
-    public init(dest: String, mode: String, text: String, count: Int64, limit: Int64, link: String, images: Int64, whole: Bool, draft: Bool, posted: String, postId: String, postElsewhere: String, skipped: Bool, warnings: [String]) {
+    public init(dest: String, mode: String, text: String, count: Int64, limit: Int64, link: String, images: Int64, linkCard: Bool, whole: Bool, draft: Bool, posted: String, postId: String, postElsewhere: String, skipped: Bool, warnings: [String]) {
         self.dest = dest
         self.mode = mode
         self.text = text
@@ -285,6 +286,7 @@ public struct CrossPostPreview: Codable, Equatable, Sendable {
         self.limit = limit
         self.link = link
         self.images = images
+        self.linkCard = linkCard
         self.whole = whole
         self.draft = draft
         self.posted = posted
@@ -1908,8 +1910,9 @@ public struct OutboxItem: Codable, Equatable, Sendable {
     public let account: String
     public let text: String
     public let anyway: Bool
+    public let embed: String
 
-    public init(site: String, collection: String, path: String, title: String, dest: String, account: String, text: String, anyway: Bool) {
+    public init(site: String, collection: String, path: String, title: String, dest: String, account: String, text: String, anyway: Bool, embed: String) {
         self.site = site
         self.collection = collection
         self.path = path
@@ -1918,6 +1921,7 @@ public struct OutboxItem: Codable, Equatable, Sendable {
         self.account = account
         self.text = text
         self.anyway = anyway
+        self.embed = embed
     }
 }
 
@@ -2255,6 +2259,18 @@ public struct EntryList: Codable, Equatable, Sendable {
     }
 }
 
+public struct CollectionEntries: Codable, Equatable, Sendable {
+    public let collection: Collection
+    public let tagFields: [String]
+    public let entries: [EntrySummary]
+
+    public init(collection: Collection, tagFields: [String], entries: [EntrySummary]) {
+        self.collection = collection
+        self.tagFields = tagFields
+        self.entries = entries
+    }
+}
+
 public struct DataRecord: Codable, Equatable, Sendable {
     public let value: String
     public let label: String
@@ -2558,6 +2574,42 @@ public struct ReaderPostList: Codable, Equatable, Sendable {
     public init(posts: [ReaderItem], total: Int64) {
         self.posts = posts
         self.total = total
+    }
+}
+
+public struct ReaderMarks: Codable, Equatable, Sendable {
+    public let sourceId: String
+    public let upTo: String
+    public let upToAt: Int64
+    public let marks: [ReaderMark]
+
+    public init(sourceId: String, upTo: String, upToAt: Int64, marks: [ReaderMark]) {
+        self.sourceId = sourceId
+        self.upTo = upTo
+        self.upToAt = upToAt
+        self.marks = marks
+    }
+}
+
+public struct ReaderMark: Codable, Equatable, Sendable {
+    public let id: String
+    public let read: Bool
+    public let at: Int64
+
+    public init(id: String, read: Bool, at: Int64) {
+        self.id = id
+        self.read = read
+        self.at = at
+    }
+}
+
+public struct ReaderMarksMerged: Codable, Equatable, Sendable {
+    public let changed: Bool
+    public let send: [ReaderMarks]
+
+    public init(changed: Bool, send: [ReaderMarks]) {
+        self.changed = changed
+        self.send = send
     }
 }
 

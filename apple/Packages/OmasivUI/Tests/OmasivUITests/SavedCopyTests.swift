@@ -51,7 +51,28 @@ struct SavedCopyTests {
             return
         }
         #expect(table.hasHeader)
-        #expect(table.rows.map { $0.map { String($0.characters) } } == [["A", "B c"], ["1", "2"], ["", "4"]])
+        #expect(table.rows.map { $0.map(words) } == [["A", "B c"], ["1", "2"], ["", "4"]])
+    }
+
+    private func words(_ cell: CopyCell) -> String {
+        cell.parts.map { if case .text(let text) = $0 { String(text.characters) } else { "[picture]" } }.joined()
+    }
+
+    @Test func aPictureStaysInItsCell() throws {
+        let found = SavedCopy.segments(
+            "| A | B |\n|---|---|\n| ![A cat](/c.png) | see ![](https://x.dev/d.png) it |", page: nil,
+            siteFile: { URL(string: "omasiv-site:" + $0) })
+        #expect(found.count == 1)
+        guard case .table(let table) = found.first else {
+            Issue.record("no table")
+            return
+        }
+        #expect(table.rows.map { $0.map(words) } == [["A", "B"], ["[picture]", "see [picture] it"]])
+        guard case .picture(let cat) = table.rows[1][0].parts.first else {
+            Issue.record("no picture")
+            return
+        }
+        #expect(cat.name == "A cat" && cat.address == "/c.png")
     }
 
     @Test func picturesStandBetweenTheText() {

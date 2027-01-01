@@ -1,24 +1,24 @@
 import CloudKit
 import Foundation
 
-/// The records of the Outbox's jobs that the user's devices share (ADR 0253), one for each job. A record is the job's lock:
-/// a save is refused when another device changed the record since this one last read it. Only the core reads a payload.
-public protocol CrossPostRecords: Sendable {
+/// Records of one kind that the user's devices share, by id: the Outbox's jobs (ADR 0253) and the feeds' read marks (ADR 0286).
+/// A save is refused when another device changed the record since this one last read it, so a job's record is its lock.
+public protocol SharedRecords: Sendable {
     /// The payloads that changed since the last call; every one at the first call.
     func changes() async throws -> [String]
-    /// Saves payloads by job. It returns those that were refused, with the payload another device saved first.
+    /// Saves payloads by id. It returns those that were refused, with the payload another device saved first.
     func save(_ payloads: [String: String]) async throws -> [String: String]
-    /// Reads every record again at the next `changes()`: the last ones did not reach the queue.
+    /// Reads every record again at the next `changes()`: the last ones were not used.
     func startOver() async
 }
 
-/// This device has no iCloud account, so there is nobody to share the queue with.
+/// This device has no iCloud account, so there is nobody to share with.
 public struct NoCloudAccount: Error {
     public init() {}
 }
 
-/// Keeps the records in memory, for tests. Each device has its own `MemoryCrossPostRecords` on one `Store`.
-public actor MemoryCrossPostRecords: CrossPostRecords {
+/// Keeps the records in memory, for tests. Each device has its own `MemoryRecords` on one `Store`.
+public actor MemoryRecords: SharedRecords {
     public actor Store {
         fileprivate var records: [String: (payload: String, version: Int)] = [:]
         /// While set, every call fails as with no connection.
@@ -69,26 +69,37 @@ public actor MemoryCrossPostRecords: CrossPostRecords {
 
 /// The records in the user's private CloudKit database, in the zone the device state has (ADR 0122), so the push for the
 /// state also tells of these. The record type must be deployed to production before a release.
-public actor CloudKitCrossPostRecords: CrossPostRecords {
-    static let recordType = "CrossPost"
+public actor CloudKitRecords: SharedRecords {
+    public struct Kind: Sendable {
+        let recordType: String
+        let prefix: String
+        /// A record nothing has changed for this long is deleted. Nil keeps them.
+        let keepFor: TimeInterval?
+
+        /// The Outbox's jobs. The core drops a settled job's mark after 30 days.
+        public static let crossPosts = Kind(recordType: "CrossPost", prefix: "crosspost.", keepFor: 90 * 24 * 60 * 60)
+        /// The Reader's read marks, a record for each feed.
+        public static let readMarks = Kind(recordType: "ReadMarks", prefix: "readmarks.", keepFor: nil)
+    }
+
     private static let payloadField = "payload"
     /// CloudKit takes 400 in one request.
     private static let batch = 200
-    /// A record nothing has changed for this long is deleted. The core drops a settled job's mark after 30 days.
-    private static let keepFor: TimeInterval = 90 * 24 * 60 * 60
 
     private let database: CKDatabase
     private let zoneID = CKRecordZone.ID(
         zoneName: CloudKitStateBacking.zoneName, ownerName: CKCurrentUserDefaultName)
+    private let kind: Kind
     private let prefix: String
     /// Each record as last read or saved. Its change tag is the version a save must match.
     private var records: [CKRecord.ID: CKRecord] = [:]
     private var token: CKServerChangeToken?
 
     /// - Parameter namespace: "" for the release app, "dev" for a debug build, as for the state.
-    public init(namespace: String, containerIdentifier: String = CloudKitStateBacking.containerIdentifier) {
+    public init(_ kind: Kind, namespace: String, containerIdentifier: String = CloudKitStateBacking.containerIdentifier) {
         database = CKContainer(identifier: containerIdentifier).privateCloudDatabase
-        prefix = "crosspost." + (namespace.isEmpty ? "" : namespace + ".")
+        self.kind = kind
+        prefix = kind.prefix + (namespace.isEmpty ? "" : namespace + ".")
     }
 
     private func id(_ job: String) -> CKRecord.ID { CKRecord.ID(recordName: prefix + job, zoneID: zoneID) }
@@ -115,7 +126,7 @@ public actor CloudKitCrossPostRecords: CrossPostRecords {
             }
             for (id, result) in page.modificationResultsByID where id.recordName.hasPrefix(prefix) {
                 let record = try result.get().record
-                if let changed = record.modificationDate, changed.timeIntervalSinceNow < -Self.keepFor {
+                if let keepFor = kind.keepFor, let changed = record.modificationDate, changed.timeIntervalSinceNow < -keepFor {
                     old.append(id)
                     continue
                 }
@@ -140,7 +151,7 @@ public actor CloudKitCrossPostRecords: CrossPostRecords {
             for job in jobs[start..<min(start + Self.batch, jobs.count)] {
                 let id = self.id(job)
                 // A copy, so that a save that fails leaves the record as the server has it.
-                let record = (records[id]?.copy() as? CKRecord) ?? CKRecord(recordType: Self.recordType, recordID: id)
+                let record = (records[id]?.copy() as? CKRecord) ?? CKRecord(recordType: kind.recordType, recordID: id)
                 record[Self.payloadField] = payloads[job].map { $0 as CKRecordValue }
                 ids[id] = job
                 saving.append(record)

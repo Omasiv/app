@@ -75,6 +75,10 @@ enum SettingsRoute: Hashable {
     case appearance
     /// What the user is notified of (ADR 0259).
     case notifications
+    /// Whether the system's search finds the user's writing (ADR 0284).
+    case spotlight
+    /// Whether the widgets show the user's writing and feeds (ADR 0285).
+    case widgets
     #if os(macOS)
         /// The key that opens the capture window (ADR 0261).
         case capture
@@ -106,6 +110,10 @@ struct SettingsRouteView: View {
             AppearancePage(model: model)
         case .notifications:
             NotificationsPage(model: model)
+        case .spotlight:
+            SpotlightPage(model: model)
+        case .widgets:
+            WidgetsPage(model: model)
         #if os(macOS)
             case .capture:
                 CapturePage(model: model)
@@ -177,6 +185,8 @@ struct SettingsRootList: View {
         case .service(let service): count(model.services.count { $0.service == service.rawValue })
         case .appearance: model.appearance.palette.title
         case .notifications: model.notifications.state
+        case .spotlight: model.spotlight.isOn ? "On" : "Off"
+        case .widgets: model.widgets.isOn ? "On" : "Off"
         #if os(macOS)
             case .capture: model.capture.key?.title ?? "None"
         #endif
@@ -247,7 +257,7 @@ struct SyncPage: View {
     /// The rows both platforms share. The Mac labels the sync button's row and mutes the date; touch targets do neither.
     @ViewBuilder
     private var syncRows: some View {
-        Toggle("Sync sites and sign-ins with iCloud", isOn: iCloudBinding(model))
+        Toggle("Sync sites, sign-ins and read marks with iCloud", isOn: iCloudBinding(model))
             .toggleStyle(.switch)
             .listRowBackground(Palette.sunk)
         LabeledContent("Last synced") {

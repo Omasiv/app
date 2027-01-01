@@ -18,6 +18,7 @@ struct PostID: Hashable {
     let feed: String
 
     init(_ post: ReaderItem) { (id, feed) = (post.id, post.sourceId) }
+    init(id: String, feed: String) { (self.id, self.feed) = (id, feed) }
 }
 
 /// The Reader's feeds and the list of posts (ADR 0147, 0148).
@@ -36,6 +37,8 @@ final class ReaderModel {
     private(set) var words = ""
     private(set) var isRefreshing = false
     var problem: String?
+    /// The post that a widget leads to, and its list (ADR 0285). The list's page opens it and clears this.
+    var postToOpen: (place: ReaderPlace, post: PostID)?
 
     /// The feeds of people the user follows whose account has to sign in first, by their ids.
     private(set) var needsSignIn: Set<String> = []
@@ -45,6 +48,8 @@ final class ReaderModel {
     let keeper: any ReaderKeeper
     /// Asks a feed that needs an account. It returns false when the user has to sign in first.
     @ObservationIgnored var readFollowing: (ReaderSource) async throws -> Bool = { _ in true }
+    /// Read marks were saved on this device.
+    @ObservationIgnored var onMarks: () -> Void = {}
     /// The requests in progress. A Bluesky session renews only once, so two must not use it at the same time.
     @ObservationIgnored private var asking: [String: Task<Bool, any Error>] = [:]
     private var lastRefresh: Date?
@@ -212,6 +217,7 @@ final class ReaderModel {
         for (feed, posts) in Dictionary(grouping: changed, by: \.feed) {
             do {
                 try await keeper.setRead(posts.map(\.id), feed: feed, read: read)
+                onMarks()
                 for post in posts where marks[post.id]?.read == read { marks[post.id]?.savedDuring = reading }
             } catch {
                 // One that was marked the other way meanwhile is not this change's to put back.
@@ -237,6 +243,7 @@ final class ReaderModel {
     func markAllRead() async {
         do {
             try await keeper.markRead(query)
+            onMarks()
             await read(keepingRead: false)
         } catch {
             problem = AppModel.describe(error)
@@ -264,6 +271,34 @@ final class ReaderModel {
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < Self.freshFor { return }
         lastRefresh = now
         await refresh([], keepingRead: true)
+    }
+
+    /// Asks the feeds of some lists that are due, for a widget (ADR 0285). The Reader doesn't show it as work, and its open list
+    /// has the new posts after it.
+    /// - Parameter signsIn: also those of people followed, which use the user's account.
+    func refreshQuietly(_ places: Set<ReaderPlace>, signsIn: Bool, now: Date = Date()) async {
+        guard !isRefreshing, let sources = try? await keeper.feeds() else { return }
+        if places.contains(.everything) {
+            // The core asks every feed that is due when none is named.
+            if lastRefresh.map({ now.timeIntervalSince($0) >= Self.freshFor }) ?? true {
+                lastRefresh = now
+                try? await keeper.refreshFeeds([])
+            }
+        } else {
+            let due = sources.filter { feed in
+                !feed.isFollowing && !feed.paused && feed.supported
+                    && (places.contains(.feed(feed.id)) || places.contains(.folder(feed.folder))) && Self.isDue(feed, now: now)
+            }
+            if !due.isEmpty { try? await keeper.refreshFeeds(due.map(\.id)) }
+        }
+        if signsIn { await ask(sources.filter { $0.isFollowing && !$0.paused && places.contains(.feed($0.id)) }) }
+        if feeds != nil { await read(keepingRead: true) }
+    }
+
+    /// A feed's own interval has passed (ADR 0068).
+    private static func isDue(_ feed: ReaderSource, now: Date) -> Bool {
+        guard feed.everyMinutes > 0, let last = try? Date(feed.lastFetch, strategy: .iso8601) else { return true }
+        return now.timeIntervalSince(last) >= TimeInterval(feed.everyMinutes * 60)
     }
 
     private func refresh(_ ids: [String], keepingRead: Bool) async {
