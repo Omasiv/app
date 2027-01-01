@@ -23,6 +23,19 @@ enum WhatsNew {
     /// The versions with something to show, newest first. A version that only fixes things needs none.
     static let entries = [
         Entry(
+            version: "0.1.0-beta.6",
+            features: [
+                Feature(
+                    symbol: "checkmark.icloud", title: "Read once, everywhere",
+                    detail: "With iCloud sync on, a post you read on one device is read on your others."),
+                Feature(
+                    symbol: "square.grid.2x2", title: "Widgets",
+                    detail: "Add your Scratchpad, latest drafts or new posts to the Home Screen or the Mac's desktop."),
+                Feature(
+                    symbol: "photo.on.rectangle", title: "Link card or pictures",
+                    detail: "Choose which one a Bluesky post gets, right in the publish sheet."),
+            ]),
+        Entry(
             version: "0.1.0-beta.5",
             features: [
                 Feature(
