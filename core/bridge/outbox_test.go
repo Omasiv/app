@@ -125,7 +125,12 @@ func (q *queue) store() outbox.Store { return outbox.Store{Path: q.file} }
 
 func (q *queue) add(path, dest, text string) string {
 	q.t.Helper()
-	items := encode([]wire.OutboxItem{{Site: "s", Collection: "posts", Path: path, Title: path, Dest: dest, Account: "me", Text: text}})
+	return q.addEmbed(path, dest, text, "")
+}
+
+func (q *queue) addEmbed(path, dest, text, embed string) string {
+	q.t.Helper()
+	items := encode([]wire.OutboxItem{{Site: "s", Collection: "posts", Path: path, Title: path, Dest: dest, Account: "me", Text: text, Embed: embed}})
 	if r := OutboxAdd(q.file, items, false, q.device); r.Code != "" || r.Value != "1" {
 		q.t.Fatalf("add: %+v", r)
 	}
@@ -434,33 +439,45 @@ func TestOutboxPutBackWaitsAgainWithoutADoubt(t *testing.T) {
 	}
 }
 
-// A post without text sends its pictures even where the collection attaches a card: the link goes in the text (ADR 0030).
-func TestOutboxPostsAPictureAloneToBluesky(t *testing.T) {
-	meta, creds, f := signInFake(t)
-	useFakePDS(t, f)
-	files := readFiles()
-	files[".omasiv/bluesky.yml"] = &fstest.MapFile{Data: []byte(bskyFile)}
-	files[helloPath] = &fstest.MapFile{Data: []byte("---\ntitle: Hello\n---\n![A view](/view.png)\n")}
-	files["public/view.png"] = &fstest.MapFile{Data: []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 64))}
-	q := newQueue(t, cloneFor(t, readSite(t, testgit.New(t), files)), map[string][2]string{"bluesky": {meta, creds}})
-	q.add(helloPath, "bluesky", "")
-	_, j := q.send()
-	if j.State != "posted" {
-		t.Fatalf("job = %+v", j)
-	}
-	sess, err := restoreAccount(meta, creds)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, _, rkey, err := atproto.ParseRecordURI(j.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec, _, err := newATProto().GetRecord(context.Background(), *sess, fakepds.DID, "app.bsky.feed.post", rkey)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if v := string(rec.Value); !strings.Contains(v, "app.bsky.embed.images") || !strings.Contains(v, `"text":"https://example.com/blog/hello/"`) {
-		t.Fatalf("post = %s", v)
+// Without a choice a post takes what the collection says, a card, and one without text its pictures, with the link in the
+// text (ADR 0030). The user can choose the other for a post (ADR 0287).
+func TestOutboxTakesACardOrPictures(t *testing.T) {
+	const images, external = "app.bsky.embed.images", "app.bsky.embed.external"
+	link := "https://example.com/blog/hello/"
+	for name, c := range map[string]struct{ text, embed, want, sent string }{
+		"no text":  {"", "", images, link},
+		"text":     {"Hi", "", external, "Hi"},
+		"pictures": {"Hi", "pictures", images, `Hi\n\n` + link},
+		"card":     {"Hi", "card", external, "Hi"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			meta, creds, f := signInFake(t)
+			useFakePDS(t, f)
+			files := readFiles()
+			files[".omasiv/bluesky.yml"] = &fstest.MapFile{Data: []byte(bskyFile)}
+			files[helloPath] = &fstest.MapFile{Data: []byte("---\ntitle: Hello\n---\n![A view](/view.png)\n")}
+			files["public/view.png"] = &fstest.MapFile{Data: []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("x", 64))}
+			q := newQueue(t, cloneFor(t, readSite(t, testgit.New(t), files)), map[string][2]string{"bluesky": {meta, creds}})
+			q.addEmbed(helloPath, "bluesky", c.text, c.embed)
+			_, j := q.send()
+			if j.State != "posted" {
+				t.Fatalf("job = %+v", j)
+			}
+			sess, err := restoreAccount(meta, creds)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _, rkey, err := atproto.ParseRecordURI(j.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec, _, err := newATProto().GetRecord(context.Background(), *sess, fakepds.DID, "app.bsky.feed.post", rkey)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v := string(rec.Value); !strings.Contains(v, c.want) || !strings.Contains(v, `"text":"`+c.sent+`"`) {
+				t.Fatalf("post = %s", v)
+			}
+		})
 	}
 }

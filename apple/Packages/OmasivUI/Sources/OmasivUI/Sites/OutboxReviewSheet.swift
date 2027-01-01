@@ -159,7 +159,7 @@ extension OutboxReviewPost {
     func item(site: Site) -> OutboxItem {
         OutboxItem(
             site: site.id.uuidString, collection: collection, path: path, title: title, dest: dest, account: account,
-            text: text, anyway: false)
+            text: text, anyway: false, embed: "")
     }
 }
 

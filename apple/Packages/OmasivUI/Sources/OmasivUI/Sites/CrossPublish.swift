@@ -14,6 +14,14 @@ struct CrossPublishRow: Identifiable, Equatable {
     var edited: String?
     var count: Int
     var limit: Int
+    /// What the user chose to attach to this post; nil is what the collection's settings give (ADR 0287).
+    var chosenEmbed: Embed?
+
+    /// What a Bluesky post has with its text. The values are the core's.
+    enum Embed: String, CaseIterable, Identifiable {
+        case card, pictures
+        var id: String { rawValue }
+    }
 
     var id: String { preview.dest }
 
@@ -36,14 +44,39 @@ struct CrossPublishRow: Identifiable, Equatable {
     var alreadyPosted: Bool { !preview.posted.isEmpty }
     var canTurnOn: Bool { !alreadyPosted && !isQueued && hasAccount }
     var text: String { edited ?? preview.text }
+    private var isBlank: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// The entry's pictures that can go. Each warning is a picture that is left out.
+    var pictures: Int { max(0, Int(preview.images) - preview.warnings.count) }
+    /// What goes with the text. A post without text takes its pictures, as the core does.
+    var embed: Embed? {
+        if pictures == 0 { return preview.linkCard ? .card : nil }
+        return chosenEmbed ?? (preview.linkCard && !isBlank ? .card : .pictures)
+    }
+    /// A Bluesky post takes one of the two.
+    var canChooseEmbed: Bool { destination == .bluesky && pictures > 0 }
+    /// Pictures take the card's place, and the core then puts the link after the text.
+    var addsLink: Bool { embed == .pictures && preview.linkCard && !text.contains(preview.link) }
+    /// The text as the service gets it, to count.
+    var sentText: String { addsLink ? (isBlank ? preview.link : text + "\n\n" + preview.link) : text }
+    /// What the sheet says is attached; nil for nothing.
+    var attached: String? {
+        switch embed {
+        case .card: "Link card attached"
+        case .pictures: Self.pictures(pictures) + " attached" + (addsLink ? ", link added to the text" : "")
+        case nil: nil
+        }
+    }
+
+    static func pictures(_ count: Int) -> String { count == 1 ? "1 picture" : "\(count) pictures" }
+
     var overBy: Int { limit > 0 && count > limit ? count - limit : 0 }
 
     /// Why a row that is on cannot be sent as it is; nil when it can.
     var blocker: String? {
         guard on, !preview.whole else { return nil }
-        // Pictures can go without text. Each warning is a picture that is left out.
-        let hasPictures = Int(preview.images) > preview.warnings.count
-        if !hasPictures, text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "The text is empty." }
+        // Pictures can go without text.
+        if embed != .pictures, isBlank { return "The text is empty." }
         if overBy > 0 {
             return "\(overBy) over the limit. Edit the text for this entry, or skip \(destination.title)."
         }

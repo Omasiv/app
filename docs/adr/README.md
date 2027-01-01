@@ -291,3 +291,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0284](0284-spotlight-finds-the-users-own-writing.md) | Spotlight finds the user's own writing, unless it is turned off | accepted | 2027-01-01 |
 | [0285](0285-widgets-read-a-summary-the-app-leaves.md) | Widgets read a summary that the app leaves for them | accepted | 2027-01-01 |
 | [0286](0286-read-marks-sync-through-icloud.md) | The Reader's read marks sync through iCloud | accepted | 2027-01-01 |
+| [0287](0287-a-bluesky-post-takes-a-link-card-or-pictures-by-choice.md) | A Bluesky post takes a link card or pictures, chosen in the publish sheet | accepted | 2027-01-01 |

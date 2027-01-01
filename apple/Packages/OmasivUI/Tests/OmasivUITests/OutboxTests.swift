@@ -228,7 +228,7 @@ struct OutboxRunnerTests {
     @Test func nothingIsSentBeforeWhatAQuitLeftIsSettled() async throws {
         let (runner, keeper, _) = make([])
         try await runner.add(
-            [OutboxItem(site: site.id.uuidString, collection: "posts", path: "a", title: "a", dest: "devto", account: "me", text: "", anyway: false)],
+            [OutboxItem(site: site.id.uuidString, collection: "posts", path: "a", title: "a", dest: "devto", account: "me", text: "", anyway: false, embed: "")],
             first: true)
         await runner.settled()
         #expect(await keeper.sent.isEmpty)

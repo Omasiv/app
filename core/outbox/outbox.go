@@ -73,6 +73,8 @@ type Item struct {
 	Text       string `json:"text"`
 	// Anyway: the entry says not to post it there, and the user chose to.
 	Anyway bool `json:"anyway,omitempty"`
+	// Embed is what a Bluesky post has with its text: "card", "pictures", or "" for what the collection says (ADR 0287).
+	Embed string `json:"embed,omitempty"`
 }
 
 // Job is an item in the queue.
