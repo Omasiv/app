@@ -78,11 +78,13 @@ struct PanelSearchField: View {
     let prompt: String
     @Binding var text: String
     let isFocused: FocusState<Bool>.Binding
+    var symbol = "magnifyingglass"
+    var clearLabel = "Clear the search"
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Palette.muted).accessibilityHidden(true)
-            TextField("Search", text: $text, prompt: Text(prompt).foregroundStyle(Palette.muted))
+            Image(systemName: symbol).foregroundStyle(Palette.muted).accessibilityHidden(true)
+            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Palette.muted))
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .foregroundStyle(Palette.text)
@@ -96,7 +98,7 @@ struct PanelSearchField: View {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.muted).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear the search")
+                .accessibilityLabel(clearLabel)
             }
         }
         .padding(.horizontal, 12)

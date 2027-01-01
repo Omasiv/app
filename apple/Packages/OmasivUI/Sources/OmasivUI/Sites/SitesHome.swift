@@ -270,7 +270,8 @@ public struct SitesHome: View {
                         \.postSidebar,
                         PostSidebarAction(
                             show: { postPanel = $0 }, hide: { if postPanel === $0 { postPanel = nil } },
-                            fold: { folded in withAnimation { columns = folded ? .detailOnly : .automatic } }))
+                            fold: { folded in withAnimation { columns = folded ? .detailOnly : .automatic } },
+                            reveal: { withAnimation { columns = .all } }))
                     .pageBackground()
             }
             .background {

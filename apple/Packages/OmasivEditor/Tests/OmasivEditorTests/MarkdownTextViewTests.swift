@@ -39,6 +39,109 @@
             window.contentView = view
         }
 
+        private var search: TextSearch { controller.search }
+
+        /// The words that are lit, and the one that is lit most.
+        private func lit() -> (all: [String], current: String?) {
+            guard let storage = view.textStorage else { return ([], nil) }
+            var all: [String] = []
+            var (most, current): (CGFloat, String?) = (0.3, nil)
+            storage.enumerateAttribute(.backgroundColor, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
+                guard let colour = value as? NSColor, colour != NSColor(Color.gray) else { return }
+                let words = "\(range.location):" + (storage.string as NSString).substring(with: range)
+                all.append(words)
+                if colour.alphaComponent > most { (most, current) = (colour.alphaComponent, words) }
+            }
+            return (all, current)
+        }
+
+        private func searchable(_ text: String) {
+            controller.restyle = { [coordinator, view] in view.textStorage.map(coordinator.styleAll) }
+            controller.matchColor = .systemYellow
+            type(text)
+            view.setSelectedRange(NSRange(location: 0, length: 0))
+            nextEvent()
+        }
+
+        @Test func theSearchLightsWhatItFindsAndTakesTheLightAway() {
+            searchable("sync one Sync two sync")
+            search.open()
+            search.query = "sync"
+            #expect(lit().all == ["0:sync", "9:Sync", "18:sync"] && lit().current == "0:sync")
+            search.move(by: -1)
+            #expect(search.current == 2 && lit().current == "18:sync")
+            search.move(by: 1)
+            #expect(search.current == 0)
+            search.options = .matchCase
+            #expect(lit().all == ["0:sync", "18:sync"])
+            search.close()
+            #expect(lit().all.isEmpty && search.matches.isEmpty)
+            #expect(box.text == "sync one Sync two sync")
+        }
+
+        @Test func theSearchStartsFromTheSelectedWordsAndFollowsTheText() {
+            searchable("red blue red blue")
+            view.setSelectedRange(NSRange(location: 13, length: 4))
+            search.open()
+            #expect(search.query == "blue" && search.matches.count == 2 && search.current == 1)
+            type(" blue")
+            #expect(search.matches.count == 3 && lit().all.count == 3)
+            view.string = ""
+            search.textChanged()
+            #expect(search.matches.isEmpty && search.current == nil)
+        }
+
+        /// The new words have the old ones in them, and are not found again at once.
+        @Test func replaceGoesOnToTheNext() {
+            searchable("a cat, a cat")
+            search.open()
+            search.query = "cat"
+            search.replacement = "cats"
+            search.replace()
+            #expect(box.text == "a cats, a cat" && search.current == 1)
+            search.replace()
+            #expect(box.text == "a cats, a cats")
+        }
+
+        @Test func anExpressionPutsItsGroupsInWhatReplacesIt() {
+            searchable("2026-12-31 and 2027-01-01")
+            search.open()
+            search.options = .expression
+            search.query = #"(\d{4})-(\d\d)-(\d\d)\b"#
+            search.replacement = "$3.$2.$1"
+            search.replace()
+            #expect(box.text == "31.12.2026 and 2027-01-01")
+            search.replaceAll()
+            #expect(box.text == "31.12.2026 and 01.01.2027")
+            search.query = "(d"
+            #expect(search.problem == .notAnExpression && search.matches.isEmpty && lit().all.isEmpty)
+            // The same words, as they are.
+            search.options = []
+            #expect(search.problem == nil)
+        }
+
+        @Test func replaceAllIsSavedAndIsOneStepToUndo() {
+            searchable("colour one **colour** two Colour.")
+            search.open()
+            search.query = "colour"
+            search.replacement = "hue"
+            search.replaceAll()
+            #expect(box.text == "hue one **hue** two hue.")
+            #expect(search.matches.isEmpty)
+            view.undoManager?.undo()
+            #expect(view.string == "colour one **colour** two Colour." && box.text == view.string)
+            #expect(search.matches.count == 3)
+        }
+
+        @Test func leavingTheSearchSelectsTheMatch() {
+            searchable("one two three")
+            search.open()
+            search.query = "two"
+            #expect(!controller.hasSelection)
+            search.returnToText()
+            #expect(controller.selection == NSRange(location: 4, length: 3) && controller.isFocused)
+        }
+
         /// The outline asks for a line while the preview is in the text's place.
         @Test func aLineAskedForBeforeTheTextIsThereIsShownThen() async {
             let controller = MarkdownEditorController()

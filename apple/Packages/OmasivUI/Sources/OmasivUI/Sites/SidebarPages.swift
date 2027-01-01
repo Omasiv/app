@@ -37,6 +37,8 @@ struct SidebarPages<Site: View, Post: View>: View {
             .modifier(SideSwipe(swipe: swipe))
             .onAppear { swipe.page = 1 }
             .onChange(of: ObjectIdentifier(post)) { swipe.settle(on: 1) }
+            // Find is on the post's page (ADR 0281).
+            .onChange(of: post.editor.search.asked) { swipe.settle(on: 1) }
         } else {
             site()
         }

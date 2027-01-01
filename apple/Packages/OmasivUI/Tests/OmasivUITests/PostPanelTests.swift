@@ -36,6 +36,33 @@ struct PostPanelTests {
     }
 }
 
+@Suite("What Find lists")
+@MainActor
+struct FindResultsTests {
+    private func ranges(_ word: String, in text: String) -> [NSRange] {
+        text.ranges(of: word).map { NSRange($0, in: text) }
+    }
+
+    @Test func aMatchIsUnderItsHeading() {
+        let text = "sync 👋\n\n# One\nno\n## Two\nsync and sync\n```\n# sync\n```\n"
+        let groups = FindResults.groups(ranges("sync", in: text), in: text, title: "Post")
+        #expect(groups.map(\.title) == ["Post", "Two"])
+        #expect(groups.map(\.matches) == [[0], [1, 2, 3]])
+        #expect(FindResults.groups(ranges("Two", in: text), in: text, title: "Post").map(\.title) == ["Two"])
+        #expect(FindResults.groups([], in: text, title: "Post").isEmpty)
+    }
+
+    @Test func aMatchShowsTheWordsAroundIt() {
+        func snippet(_ word: String, in text: String) -> String {
+            String(FindResults.snippet(ranges(word, in: text), at: 0, in: text).characters)
+        }
+        #expect(snippet("sync", in: "above\n  we sync it\nbelow") == "we sync it")
+        #expect(snippet("sync", in: "one two three four five six seven sync it") == "…four five six seven sync it")
+        // The matches can be of the text as it was.
+        #expect(FindResults.snippet([NSRange(location: 90, length: 4)], at: 0, in: "short").characters.isEmpty)
+    }
+}
+
 @Suite("An open post's views")
 @MainActor
 struct PostPanelViewsTests {
@@ -52,7 +79,7 @@ struct PostPanelViewsTests {
             return panel
         }
         let post = panel(fields: [FieldDefinition(name: "tags", type: "list", of: "string")])
-        #expect(post.views() == [.outline, .checklist, .links])
+        #expect(post.views() == [.outline, .checklist, .links, .find])
         #expect(post.views(inSheet: true) == [.outline, .checklist, .links, .fields])
         #expect(!panel(fields: []).views(inSheet: true).contains(.fields))
         // Map is there only while the post is on one (ADR 0251).

@@ -194,14 +194,8 @@ struct PillSegments<Value: Hashable & Identifiable>: View {
         #endif
     }
 
-    /// Five icons are wider than a narrow sidebar, so they give up some width there and never their height.
-    private static var leastSymbolWidth: CGFloat {
-        #if os(macOS)
-            28
-        #else
-            34
-        #endif
-    }
+    /// Six icons are wider than a narrow sidebar, so they give up some width there and never their height.
+    private static var leastSymbolWidth: CGFloat { 28 }
 
     private static var symbolSize: CGFloat {
         #if os(macOS)
