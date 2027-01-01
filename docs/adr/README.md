@@ -285,3 +285,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0278](0278-replies-carry-pictures-and-stay-until-sent.md) | A reply can carry pictures, and an unfinished one stays on the device | accepted | 2026-12-31 |
 | [0279](0279-following-lists-are-read-liked-and-answered-in-place.md) | Lists of people the user follows are read, liked and answered in place | accepted | 2026-12-31 |
 | [0280](0280-an-open-post-leads-to-the-next.md) | An open post that covers its list leads to the next one | accepted | 2026-12-31 |
+| [0282](0282-every-post-with-a-page-offers-it.md) | Every Reader post with a page offers it under its text | accepted | 2027-01-01 |
