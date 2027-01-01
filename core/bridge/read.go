@@ -62,10 +62,47 @@ func Collections(dir, branch, prefix, username, token string) *Reply {
 	}
 	out := []wire.Collection{}
 	for _, c := range st.sch.Collections {
-		out = append(out, wire.Collection{
-			Name: c.Name, Label: c.Label, Path: c.Path, Format: string(c.Format), URL: c.PageURL(),
-			Icon: c.SidebarIcon(), View: listView(c.View),
-		})
+		out = append(out, wireCollection(c))
+	}
+	return &Reply{Value: encode(out)}
+}
+
+func wireCollection(c schema.Collection) wire.Collection {
+	return wire.Collection{
+		Name: c.Name, Label: c.Label, Path: c.Path, Format: string(c.Format), URL: c.PageURL(),
+		Icon: c.SidebarIcon(), View: listView(c.View),
+	}
+}
+
+// SiteEntries lists every collection with its entries, for the system's search (ADR 0284). It reads only what is on this
+// device and never uses the network, so it takes no sign-in. An entry whose file is not here has its slug for a title.
+// Value is a list of wire.CollectionEntries.
+func SiteEntries(dir, branch, prefix string) *Reply {
+	st, err := openRead(dir, branch, prefix, "", "")
+	if err != nil {
+		return failureReply(err)
+	}
+	snap, err := content.Local(st)
+	if err != nil {
+		return failureReply(err)
+	}
+	sch, err := schema.Load(snap.Main)
+	if err != nil {
+		return failureReply(err)
+	}
+	out := []wire.CollectionEntries{}
+	for _, c := range sch.Collections {
+		list, err := content.Entries(snap, c, 0)
+		if err != nil {
+			return failureReply(err)
+		}
+		tags := []string{}
+		for _, f := range c.Fields {
+			if f.Type == schema.List && (f.Of == "" || f.Of == schema.String) {
+				tags = append(tags, f.Name)
+			}
+		}
+		out = append(out, wire.CollectionEntries{Collection: wireCollection(c), TagFields: tags, Entries: entrySummaries(list, c)})
 	}
 	return &Reply{Value: encode(out)}
 }
@@ -97,9 +134,13 @@ func Entries(dir, branch, prefix, username, token, collection string, limit int)
 	if err != nil {
 		return failureReply(err)
 	}
-	out := wire.EntryList{Entries: []wire.EntrySummary{}, Truncated: list.Truncated}
+	return &Reply{Value: encode(wire.EntryList{Entries: entrySummaries(list, c), Truncated: list.Truncated})}
+}
+
+func entrySummaries(list content.List, c schema.Collection) []wire.EntrySummary {
+	out := []wire.EntrySummary{}
 	for _, e := range list.Entries {
-		out.Entries = append(out.Entries, wire.EntrySummary{
+		out = append(out, wire.EntrySummary{
 			Ref:       entryRef(e.Ref),
 			Slug:      e.Slug,
 			Title:     e.Title,
@@ -111,7 +152,7 @@ func Entries(dir, branch, prefix, username, token, collection string, limit int)
 			Fields:    fieldValues(e.Fields, c.Fields),
 		})
 	}
-	return &Reply{Value: encode(out)}
+	return out
 }
 
 // listView is the schema's view block as the wire carries it: empty lists and strings for what it does not set.

@@ -162,6 +162,9 @@ public struct SitesHome: View {
         .onChange(of: model.notifications.placeToOpen, initial: true) { _, place in
             if let place { goTo(place) }
         }
+        .onChange(of: model.systemPlace, initial: true) { _, place in
+            if let place { goTo(place) }
+        }
         .environment(model.siteIcons)
         .offers(.app, menuActions)
         .onChange(of: menuPages, initial: true) { _, pages in menus?.pages = pages }
@@ -217,6 +220,22 @@ public struct SitesHome: View {
                 model.myPostToOpen = MyPostSubject(place)
             case .myPosts: goToMyPosts()
             }
+        }
+    }
+
+    /// Goes where Spotlight or a shortcut leads (ADR 0283, 0284), as the palette does.
+    private func goTo(_ place: SystemPlace) {
+        model.systemPlace = nil
+        func has(_ id: UUID) -> Bool { model.sites.contains { $0.id == id } }
+        switch place {
+        case .item(.site(let id)) where !has(id): go(to: .sites)
+        case .item(.post(let id, _, _)) where !has(id): go(to: .sites)
+        case .item(let choice): open(choice)
+        case .newPost(let id, _) where !has(id): go(to: .sites)
+        case .newPost(let id, let collection):
+            // The tabs open the collection as a pinned one, and its list takes the request.
+            if !hasSidebar { openingPin = CollectionPin(siteID: id, collection: collection, label: "", icon: "") }
+            go(to: .site(id, .collection(collection)), for: .newPost(site: id, collection: collection))
         }
     }
 
@@ -395,7 +414,8 @@ public struct SitesHome: View {
                 // It may be the post that is open, which is read again: what is typed is in its draft first.
                 for post in model.openPosts where post.siteID == site { await post.draft?.settle() }
                 opening = PostToOpen(siteID: site, collection: collection, path: path)
-                go(to: .site(site, .collection(collection)))
+                // The tabs open it over the site's Overview, as they do a copy on another site.
+                go(to: .site(site, hasSidebar ? .collection(collection) : .overview))
             }
         }
     }
@@ -422,6 +442,9 @@ public struct SitesHome: View {
         case .reader(let place)?: (openSiteID, readerPlace, appTab) = (nil, place, .reader)
         case .appSettings?: (openSiteID, appTab) = (nil, .settings)
         case .site(let id, let section)?:
+            // Nothing loads a site again that is open already, so what waits for it opens now.
+            let isLoaded = openSiteID == id && collectionsSiteID == id
+            defer { if isLoaded { openWaiting(on: id) } }
             openSiteID = id
             switch section {
             case .overview, .health, .deploys: siteTab = .overview
@@ -1116,6 +1139,7 @@ public struct SitesHome: View {
                     leavingTo = nil
                     menus?.request = nil
                     opening = nil
+                    openingPin = nil
                     model.myPostToOpen = nil
                     readerToOpen = nil
                     model.deploysToOpen = nil

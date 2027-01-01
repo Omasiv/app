@@ -57,6 +57,14 @@ type EntryList struct {
 	Truncated bool           `json:"truncated"`
 }
 
+// CollectionEntries is a collection with its entries, and the names of its fields that are lists of words, such as tags.
+// Value for SiteEntries is a list of them.
+type CollectionEntries struct {
+	Collection Collection     `json:"collection"`
+	TagFields  []string       `json:"tagFields"`
+	Entries    []EntrySummary `json:"entries"`
+}
+
 // DataRecord is one record of a data file, which DataRecords lists for a ref field: the key the field stores, and the
 // record's name.
 type DataRecord struct {

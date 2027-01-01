@@ -40,6 +40,8 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     /// another accent is chosen.
     public var accent: String?
     public var accentColour: String?
+    /// The user keeps their writing out of the system's search (ADR 0284). Nil shows it there.
+    public var hidesFromSpotlight: Bool?
 
     public init(
         iCloudSync: Bool? = nil, theme: String? = nil, palette: String? = nil, readingSize: Int? = nil,

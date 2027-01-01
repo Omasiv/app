@@ -43,6 +43,10 @@ public final class AppModel {
     private(set) var collectionPins: [CollectionPin] = []
     /// A post of another site to go to: the copy just made there (ADR 0230). The main screen opens it and clears this.
     var postToOpen: PostToOpen?
+    /// Where Spotlight or a shortcut leads (ADR 0283, 0284). The main screen goes there and clears this.
+    var systemPlace: SystemPlace?
+    /// What the system's search has of the user's writing.
+    let spotlight: SpotlightDesk
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
     var repositories: [AccountRepository: RepositoryStatus] = [:]
     /// Where the user last chose to keep them, on this device or another.
@@ -249,6 +253,7 @@ public final class AppModel {
     ///   - notifier: the system's notifications. Nil sends none.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - fileInbox: where other apps' files for a site come in, in the same way.
+    ///   - spotlight: the system's search. Nil gives it nothing.
     ///   - isOnline: whether a page can be read now.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
@@ -264,6 +269,7 @@ public final class AppModel {
         crossPosts: (any CrossPostRecords)? = nil,
         notifier: (any Notifier)? = nil,
         shareInbox: ShareInbox? = nil, fileInbox: FileInbox? = nil,
+        spotlight: (any SpotlightIndex)? = nil,
         isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
@@ -297,6 +303,8 @@ public final class AppModel {
             notifier: notifier,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("device-settings.json"))
+        self.spotlight = SpotlightDesk(
+            index: spotlight, folder: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true))
         self.releases = ReleaseDesk(
             reader: client, version: AppVersion.full, isDirectDownload: ReleaseDesk.isDirectDownload,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
@@ -331,6 +339,7 @@ public final class AppModel {
         self.legacyKeyValues = legacyKeyValues
         outbox.host = self
         notifications.host = self
+        self.spotlight.read = { [weak self] in await self?.systemItems() }
         fileShares.host = self
         #if os(macOS)
             capture.host = self

@@ -11,6 +11,18 @@ extension AppModel {
         return true
     }
 
+    /// Adds something through the inbox, so that it waits there when it can't be saved now.
+    func addToInbox(_ item: SharedItem) throws -> Task<Void, Never> {
+        guard let shareInbox else {
+            throw OmasivError(code: "library", message: "This build can't capture, because it has no shared folder.")
+        }
+        try shareInbox.add(item)
+        return Task {
+            await untilLoaded()
+            await takeSharedItems()
+        }
+    }
+
     private func readWaitingItems() { waitingItems = shareInbox.map { $0.all().reversed() } ?? [] }
 
     /// Saves what waits. Each item stays in the inbox until it is in the Library, so a failure or a quit loses nothing.

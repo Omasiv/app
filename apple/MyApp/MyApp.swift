@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 #else
 import AppKit
+import CoreSpotlight
 
 /// Registers for the CloudKit pushes that announce a change to the device state (ADR 0122).
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -71,6 +72,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// An app with one window would quit when it closes. This one stays, as it did, and its Dock icon opens the window again.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// A click on a result in Spotlight (ADR 0284), which may not reach the window's own handler on the Mac.
+    func application(_ application: NSApplication, continue activity: NSUserActivity,
+                     restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+        guard activity.activityType == CSSearchableItemActionType, let id = SystemSpotlight.item(of: activity),
+              let app = try? RunningApp.model() else { return false }
+        app.open(systemItem: id)
+        return true
+    }
 
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
         Task { @MainActor in CloudChanges.received() }

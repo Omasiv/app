@@ -2255,6 +2255,18 @@ public struct EntryList: Codable, Equatable, Sendable {
     }
 }
 
+public struct CollectionEntries: Codable, Equatable, Sendable {
+    public let collection: Collection
+    public let tagFields: [String]
+    public let entries: [EntrySummary]
+
+    public init(collection: Collection, tagFields: [String], entries: [EntrySummary]) {
+        self.collection = collection
+        self.tagFields = tagFields
+        self.entries = entries
+    }
+}
+
 public struct DataRecord: Codable, Equatable, Sendable {
     public let value: String
     public let label: String

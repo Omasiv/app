@@ -43,11 +43,6 @@ struct EntriesTable: View {
         case new(UUID)
     }
 
-    private struct TakesRequest: Equatable {
-        let request: MenuBoard.Request?
-        let isReady: Bool
-    }
-
     private var view: ListView { info?.view ?? ListView(fields: [], sort: [], search: [], defaultSort: "", defaultOrder: "") }
     private var columns: [String] { EntryQuery.columns(view: view, fields: fields) }
     private var rows: [EntrySummary] { list?.entries ?? [] }
@@ -499,4 +494,10 @@ struct EntryBadge: View {
                 .background((badge == .deleting ? Palette.red : Palette.accent).opacity(0.2), in: Capsule())
         }
     }
+}
+
+/// A new post that was asked for, and whether the collection's list is ready to open it.
+struct TakesRequest: Equatable {
+    let request: MenuBoard.Request?
+    let isReady: Bool
 }

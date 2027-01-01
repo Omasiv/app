@@ -237,6 +237,14 @@ public actor SiteClient {
         }.value
     }
 
+    /// Every collection with its entries, from what is on this device (ADR 0284). It never uses the network.
+    public nonisolated func siteEntries(_ site: Site) async throws -> [CollectionEntries] {
+        let dir = folder(for: site).path
+        return try await Task.detached {
+            try CoreReply.value([CollectionEntries].self, from: BridgeSiteEntries(dir, site.branch, site.prefix))
+        }.value
+    }
+
     /// The records of a data file that a field can point at (ADR 0228), under a top-level key, or of the file itself.
     public func dataRecords(_ site: Site, file: String, key: String) async throws -> [DataRecord] {
         try await onSite(site) { dir, user, token in

@@ -287,3 +287,5 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0280](0280-an-open-post-leads-to-the-next.md) | An open post that covers its list leads to the next one | accepted | 2026-12-31 |
 | [0281](0281-find-is-in-the-posts-sidebar.md) | Find and replace is in the post's sidebar | accepted | 2027-01-01 |
 | [0282](0282-every-post-with-a-page-offers-it.md) | Every Reader post with a page offers it under its text | accepted | 2027-01-01 |
+| [0283](0283-shortcuts-and-siri-use-the-inbox-and-the-palettes-places.md) | Shortcuts and Siri add through the inbox, and open what the palette opens | accepted | 2027-01-01 |
+| [0284](0284-spotlight-finds-the-users-own-writing.md) | Spotlight finds the user's own writing, unless it is turned off | accepted | 2027-01-01 |

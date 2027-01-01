@@ -39,6 +39,7 @@ struct EntriesView: View {
     }
     @FocusState private var isSearching: Bool
     @Environment(\.layoutTarget) private var layoutTarget
+    @Environment(MenuBoard.self) private var menus: MenuBoard?
     /// Beside a panel on the open Duo: the title and search are in the page, and a post opens in its place.
     @Environment(\.isBesidePanel) private var isBesidePanel
 
@@ -127,6 +128,12 @@ struct EntriesView: View {
         .overlay { if list != nil, shown.isEmpty { empty } }
         .refreshable { await load() }
         .offers(.page, isSelecting || open == "" ? [:] : [.newPost: { open = "" }])
+        // A shortcut asked for a new post (ADR 0283). Once the posts are listed, as in the table.
+        .task(id: TakesRequest(request: menus?.request, isReady: list != nil || problem != nil)) {
+            guard list != nil || problem != nil, menus?.request == .newPost(site: site.id, collection: collection) else { return }
+            menus?.request = nil
+            open = ""
+        }
         // Back at the list, it shows what the post changed.
         .onChange(of: open) { _, now in
             if now == nil { Task { await load() } }

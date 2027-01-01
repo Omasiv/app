@@ -33,7 +33,8 @@ enum RunningApp {
             githubAppSlug: SignInConfig.githubAppSlug,
             crossPosts: CloudKitCrossPostRecords(namespace: namespace),
             notifier: SystemNotifier.shared,
-            shareInbox: ShareInbox.shared(), fileInbox: FileInbox.shared())
+            shareInbox: ShareInbox.shared(), fileInbox: FileInbox.shared(),
+            spotlight: SystemSpotlight.make())
         running = app
         #if os(macOS)
         app.startCapturing()
