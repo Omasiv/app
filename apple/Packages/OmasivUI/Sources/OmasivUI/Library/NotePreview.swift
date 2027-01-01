@@ -84,13 +84,8 @@ struct FinishedText: View {
                 switch segment {
                 case .text(let text):
                     CopyTextView(text: text, marks: [], reading: reading, actions: CopyActions(openLink: open))
-                case .picture(let picture):
-                    if let site, picture.url.scheme == SiteMedia.scheme {
-                        CopyPictureView(picture: picture, store: site.media.pictures, address: picture.address)
-                    } else {
-                        CopyPictureView(picture: picture, store: pictures)
-                    }
-                case .table(let table): CopyTableView(table: table, reading: reading)
+                case .picture(let picture): figure(picture)
+                case .table(let table): CopyTableView(table: table, reading: reading, picture: figure)
                 }
             }
         }
@@ -99,6 +94,13 @@ struct FinishedText: View {
             let found = await Task.detached { SavedCopy.segments(Self.page(text), page: base, siteFile: files) }.value
             if !Task.isCancelled { segments = found }
         }
+    }
+
+    private func figure(_ picture: CopyPicture) -> CopyPictureView {
+        if let site, picture.url.scheme == SiteMedia.scheme {
+            return CopyPictureView(picture: picture, store: site.media.pictures, address: picture.address)
+        }
+        return CopyPictureView(picture: picture, store: pictures)
     }
 
     /// What the page is drawn from. The site's media can come after the text.

@@ -20,8 +20,26 @@ struct CopyPicture: Equatable, Sendable {
 }
 
 struct CopyTable: Equatable, Sendable {
-    var rows: [[AttributedString]]
+    var rows: [[CopyCell]]
     let hasHeader: Bool
+}
+
+/// A table's cell: its words and pictures, in order.
+struct CopyCell: Equatable, Sendable {
+    enum Part: Equatable, Sendable {
+        case text(AttributedString)
+        case picture(CopyPicture)
+    }
+
+    var parts: [Part] = []
+
+    mutating func add(_ part: Part) {
+        if case .text(let more) = part, case .text(let words) = parts.last {
+            parts[parts.count - 1] = .text(words + more)
+        } else {
+            parts.append(part)
+        }
+    }
 }
 
 /// Turns a copy's Markdown into segments, with the system's own parser.
@@ -167,25 +185,25 @@ enum SavedCopy {
             words.link = SavedCopy.safe(run.link, page: page)
             if let image = run.imageURL {
                 let name = String(piece.characters).replacingOccurrences(of: "\u{FFFC}", with: "").trimmed
-                let isInTable = parts.contains { if case .table = $0.kind { true } else { false } }
                 // A note's own picture is in the Library (ADR 0166).
                 let library = NotePictures.link(image.absoluteURL) != nil ? image.absoluteURL : nil
                 let address = SavedCopy.siteAddress(image)
                 let own = address.flatMap { siteFile?($0) }
-                if let url = library ?? own ?? SavedRow.webURL(image.absoluteString), !isInTable {
-                    endText()
+                if let url = library ?? own ?? SavedRow.webURL(image.absoluteString) {
                     let caption = SavedCopy.caption(run.alternateDescription ?? "")
-                    segments.append(
-                        .picture(
-                            CopyPicture(
-                                url: url, name: name, link: pictureLinks[image.absoluteURL], caption: caption,
-                                address: url == own ? address : nil)))
+                    let picture = CopyPicture(
+                        url: url, name: name, link: pictureLinks[image.absoluteURL], caption: caption,
+                        address: url == own ? address : nil)
+                    if !addCell(.picture(picture), parts) {
+                        endText()
+                        segments.append(.picture(picture))
+                    }
                     return
                 }
                 words = AttributedString(name.isEmpty ? "Picture" : name)
                 words.link = SavedRow.webURL(image.absoluteString)
             }
-            if addCell(words, parts) { return }
+            if addCell(.text(words), parts) { return }
             // The table ends where other text starts.
             if table != nil { endText() }
             if paragraph == nil || run.presentationIntent != intent {
@@ -203,7 +221,7 @@ enum SavedCopy {
         }
 
         /// Adds to a table when the piece is in one.
-        private mutating func addCell(_ words: AttributedString, _ parts: [PresentationIntent.IntentType]) -> Bool {
+        private mutating func addCell(_ part: CopyCell.Part, _ parts: [PresentationIntent.IntentType]) -> Bool {
             guard let outer = parts.first(where: { if case .table = $0.kind { true } else { false } }),
                 parts.count >= 2
             else { return false }
@@ -220,8 +238,8 @@ enum SavedCopy {
             let last = current.value.rows.count - 1
             // An empty cell has no run, so a cell goes in the column it names.
             if case .tableCell(let column) = parts[0].kind {
-                while current.value.rows[last].count <= column { current.value.rows[last].append(AttributedString()) }
-                current.value.rows[last][column] += words
+                while current.value.rows[last].count <= column { current.value.rows[last].append(CopyCell()) }
+                current.value.rows[last][column].add(part)
             }
             current.cell = cell
             table = current

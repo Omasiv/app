@@ -385,10 +385,15 @@ struct OutboxTextTests {
         #expect(OutboxProgress().fraction == 0)
     }
 
-    private func post(_ path: String, _ dest: String) -> OutboxReviewPost {
+    private func post(_ path: String, _ dest: String, images: Int64 = 0, warnings: [String] = []) -> OutboxReviewPost {
         OutboxReviewPost(
-            collection: "posts", path: path, title: path, dest: dest, account: "me", text: "", count: 0, limit: 0, images: 0,
-            whole: false, draft: false, warnings: [])
+            collection: "posts", path: path, title: path, dest: dest, account: "me", text: "", count: 0, limit: 0, images: images,
+            whole: false, draft: false, warnings: warnings)
+    }
+
+    @Test func aPostOfPicturesSaysHowManyGo() {
+        #expect(post("a", "bluesky", images: 1).content == "1 picture")
+        #expect(post("a", "bluesky", images: 3, warnings: ["a.png is left out"]).content == "2 pictures")
     }
 
     @Test func aReviewSaysWhatGoesAndWhatStays() {

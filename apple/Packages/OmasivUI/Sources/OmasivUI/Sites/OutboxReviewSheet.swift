@@ -75,7 +75,7 @@ struct OutboxReviewSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(post.title).foregroundStyle(Palette.text)
                 Text(OutboxText.service(post.dest)).font(.caption).foregroundStyle(Palette.muted)
-                Text(post.whole ? "The whole article, \(post.draft ? "as a draft" : "published")." : post.text)
+                Text(post.content)
                     .font(.footnote).foregroundStyle(Palette.muted).lineLimit(4)
                 ForEach(post.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
             }
@@ -160,6 +160,12 @@ extension OutboxReviewPost {
         OutboxItem(
             site: site.id.uuidString, collection: collection, path: path, title: title, dest: dest, account: account,
             text: text, anyway: false, embed: "")
+    }
+
+    /// What goes: the text, or for a post without any the pictures that can go.
+    var content: String {
+        if whole { return "The whole article, \(draft ? "as a draft" : "published")." }
+        return text.trimmed.isEmpty ? CrossPublishRow.pictures(max(0, Int(images) - warnings.count)) : text
     }
 }
 
