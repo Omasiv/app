@@ -11,14 +11,14 @@ struct SettingsMenuTests {
             SettingsMenu.groups.map { $0.items.map(\.title) } == [
                 ["Git accounts", "Library & Reader"],
                 ["Bluesky & Standard.site", "Fediverse", "Object storage", "Micropub", "dev.to", "Deploy hosts"],
-                ["Appearance", "Notifications", "Spotlight", "Capture", "Sync & offline", "About"],
+                ["Appearance", "Notifications", "Spotlight", "Widgets", "Capture", "Sync & offline", "About"],
             ])
         #expect(
             SettingsMenu.groups.flatMap { $0.items.map(\.route) } == [
                 .accounts, .repositories, .service(.bluesky), .service(.fediverse), .service(.storage),
                 .service(.micropub),
                 .service(.devto),
-                .deployHosts, .appearance, .notifications, .spotlight, .capture, .sync, .about,
+                .deployHosts, .appearance, .notifications, .spotlight, .widgets, .capture, .sync, .about,
             ])
     }
 

@@ -77,6 +77,8 @@ enum SettingsRoute: Hashable {
     case notifications
     /// Whether the system's search finds the user's writing (ADR 0284).
     case spotlight
+    /// Whether the widgets show the user's writing and feeds (ADR 0285).
+    case widgets
     #if os(macOS)
         /// The key that opens the capture window (ADR 0261).
         case capture
@@ -110,6 +112,8 @@ struct SettingsRouteView: View {
             NotificationsPage(model: model)
         case .spotlight:
             SpotlightPage(model: model)
+        case .widgets:
+            WidgetsPage(model: model)
         #if os(macOS)
             case .capture:
                 CapturePage(model: model)
@@ -182,6 +186,7 @@ struct SettingsRootList: View {
         case .appearance: model.appearance.palette.title
         case .notifications: model.notifications.state
         case .spotlight: model.spotlight.isOn ? "On" : "Off"
+        case .widgets: model.widgets.isOn ? "On" : "Off"
         #if os(macOS)
             case .capture: model.capture.key?.title ?? "None"
         #endif

@@ -23,6 +23,8 @@ struct ContentView: View {
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             if let id = SystemSpotlight.item(of: activity) { try? RunningApp.model().open(systemItem: id) }
         }
+        // A tap on a widget (ADR 0285).
+        .onOpenURL { try? RunningApp.model().open(link: $0) }
     }
 
     private func start() {

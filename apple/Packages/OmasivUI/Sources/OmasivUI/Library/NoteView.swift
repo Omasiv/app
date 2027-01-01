@@ -122,6 +122,13 @@ private struct NotePage: View {
             editor.onPicture = { data in Task { await add(data) } }
             if !session.isMade, session.content.isBlank { isTitleFocused = true }
         }
+        .onChange(of: model.startsWriting, initial: true) { _, starts in
+            guard starts, session.isScratchpad else { return }
+            model.startsWriting = false
+            isPreview = false
+            // The text is in its window only after this update.
+            Task { editor.focus() }
+        }
     }
 
     private var bar: some ToolbarContent {

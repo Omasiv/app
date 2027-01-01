@@ -47,6 +47,11 @@ public final class AppModel {
     var systemPlace: SystemPlace?
     /// What the system's search has of the user's writing.
     let spotlight: SpotlightDesk
+    /// What the widgets show (ADR 0285).
+    let widgets: WidgetDesk
+    @ObservationIgnored var lastLink: (url: URL, at: Date)?
+    /// A widget asked for the Scratchpad: it opens with the cursor in its text, and clears this.
+    var startsWriting = false
     /// Where the Library and the Reader are on this device (ADR 0131). Filled by readRepositories().
     var repositories: [AccountRepository: RepositoryStatus] = [:]
     /// Where the user last chose to keep them, on this device or another.
@@ -254,6 +259,7 @@ public final class AppModel {
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - fileInbox: where other apps' files for a site come in, in the same way.
     ///   - spotlight: the system's search. Nil gives it nothing.
+    ///   - widgets: the system's widgets, and where they read what they show. Nil gives them nothing.
     ///   - isOnline: whether a page can be read now.
     public init(
         dataDir: URL, credentials: CredentialStore, signIn: SignInClient, cloud: StateBacking,
@@ -270,6 +276,7 @@ public final class AppModel {
         notifier: (any Notifier)? = nil,
         shareInbox: ShareInbox? = nil, fileInbox: FileInbox? = nil,
         spotlight: (any SpotlightIndex)? = nil,
+        widgets: (any WidgetCentre)? = nil, widgetStore: WidgetStore? = nil,
         isOnline: @escaping @Sendable () async -> Bool = AppModel.hasNetwork,
         appearance: Appearance = .shared
     ) {
@@ -305,6 +312,10 @@ public final class AppModel {
                 .appendingPathComponent("device-settings.json"))
         self.spotlight = SpotlightDesk(
             index: spotlight, folder: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true))
+        self.widgets = WidgetDesk(
+            centre: widgets, store: widgetStore,
+            settings: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
+                .appendingPathComponent("device-settings.json"))
         self.releases = ReleaseDesk(
             reader: client, version: AppVersion.full, isDirectDownload: ReleaseDesk.isDirectDownload,
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
@@ -340,6 +351,10 @@ public final class AppModel {
         outbox.host = self
         notifications.host = self
         self.spotlight.read = { [weak self] in await self?.systemItems() }
+        self.widgets.read = { [weak self] in await self?.widgetSummary($0, old: $1) }
+        self.widgets.colours = { [weak self] in self?.widgetLook ?? .standard }
+        self.widgets.refresh = { [weak self] in await self?.refreshWidgetFeeds($0, signsIn: $1) ?? false }
+        self.widgets.picture = { await Self.widgetPicture($0) }
         fileShares.host = self
         #if os(macOS)
             capture.host = self
@@ -487,6 +502,7 @@ public final class AppModel {
         await outbox.start()
         #if os(macOS)
             notifications.startLooking()
+            widgets.startLooking()
         #endif
     }
 

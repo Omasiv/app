@@ -34,7 +34,8 @@ enum RunningApp {
             crossPosts: CloudKitCrossPostRecords(namespace: namespace),
             notifier: SystemNotifier.shared,
             shareInbox: ShareInbox.shared(), fileInbox: FileInbox.shared(),
-            spotlight: SystemSpotlight.make())
+            spotlight: SystemSpotlight.make(),
+            widgets: SystemWidgets(), widgetStore: WidgetStore.shared())
         running = app
         #if os(macOS)
         app.startCapturing()

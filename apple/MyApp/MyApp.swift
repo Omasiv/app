@@ -1,3 +1,4 @@
+import OmasivInbox
 import OmasivUI
 import SwiftUI
 
@@ -7,6 +8,8 @@ import SwiftUI
     #else
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
+
+    init() { Self.takeControls() }
 
     // One main window on the Mac: a second one would have its own copy of the sites and the settings (ADR 0236).
     #if os(macOS)
@@ -30,6 +33,11 @@ import SwiftUI
         .commands { AppCommands() }
     }
     #endif
+
+    /// Goes where a control leads (ADR 0285). It can be what started the app, so this is before anything else.
+    private static func takeControls() {
+        WidgetLink.open = { try? RunningApp.model().open($0) }
+    }
 }
 
 #if os(iOS)
@@ -80,6 +88,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               let app = try? RunningApp.model() else { return false }
         app.open(systemItem: id)
         return true
+    }
+
+    /// A click on a widget (ADR 0285), which may not reach the window's own handler either.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { try? RunningApp.model().open(link: url) }
     }
 
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {

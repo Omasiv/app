@@ -143,11 +143,11 @@ final class SpotlightDesk {
 }
 
 extension View {
-    /// Tells Spotlight's desk of every change that the app knows of.
-    func keepsSpotlight(_ model: AppModel) -> some View { modifier(KeepsSpotlight(model: model)) }
+    /// Tells the desks of Spotlight and of the widgets of every change that the app knows of.
+    func keepsSystemInStep(_ model: AppModel) -> some View { modifier(KeepsSystemInStep(model: model)) }
 }
 
-private struct KeepsSpotlight: ViewModifier {
+private struct KeepsSystemInStep: ViewModifier {
     let model: AppModel
 
     /// What changes with the Library and the sites.
@@ -166,13 +166,22 @@ private struct KeepsSpotlight: ViewModifier {
                     isLoaded: model.loaded, saved: model.savedRevision, maps: model.maps, sites: model.sites,
                     contents: model.siteContents), initial: true
             ) { _, now in
-                if now.isLoaded { model.spotlight.changed() }
+                if now.isLoaded { changed() }
             }
+            // Only the widgets show these.
+            .onChange(of: model.reader.feeds) { model.widgets.changed() }
+            .onChange(of: model.appearance.theme) { model.widgets.changed() }
+            .onChange(of: model.appearance.swatches) { model.widgets.changed() }
             .onReceive(
                 NotificationCenter.default.publisher(for: SiteClient.draftsChangedNotification).receive(on: RunLoop.main)
             ) { _ in
-                model.spotlight.changed()
+                changed()
             }
+    }
+
+    private func changed() {
+        model.spotlight.changed()
+        model.widgets.changed()
     }
 }
 

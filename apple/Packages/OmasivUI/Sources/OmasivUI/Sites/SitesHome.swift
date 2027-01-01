@@ -223,7 +223,7 @@ public struct SitesHome: View {
         }
     }
 
-    /// Goes where Spotlight or a shortcut leads (ADR 0283, 0284), as the palette does.
+    /// Goes where Spotlight, a shortcut or a widget leads (ADR 0283, 0284, 0285), as the palette does.
     private func goTo(_ place: SystemPlace) {
         model.systemPlace = nil
         func has(_ id: UUID) -> Bool { model.sites.contains { $0.id == id } }
@@ -236,6 +236,14 @@ public struct SitesHome: View {
             // The tabs open the collection as a pinned one, and its list takes the request.
             if !hasSidebar { openingPin = CollectionPin(siteID: id, collection: collection, label: "", icon: "") }
             go(to: .site(id, .collection(collection)), for: .newPost(site: id, collection: collection))
+        case .scratchpad:
+            model.startsWriting = true
+            start(.scratchpad)
+        case .newNote: start(.newNote)
+        case .reader(let place, let post):
+            model.reader.postToOpen = post.map { (place, $0) }
+            if !hasSidebar { readerToOpen = place }
+            go(to: .reader(place))
         }
     }
 
@@ -1142,6 +1150,8 @@ public struct SitesHome: View {
                     openingPin = nil
                     model.myPostToOpen = nil
                     readerToOpen = nil
+                    model.reader.postToOpen = nil
+                    model.startsWriting = false
                     model.deploysToOpen = nil
                 }
             } message: {

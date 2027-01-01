@@ -82,7 +82,7 @@ extension AppModel {
         go(to: .newPost(site: site, collection: parts[1]))
     }
 
-    private func go(to place: SystemPlace) {
+    func go(to place: SystemPlace) {
         systemPlace = place
         SystemNotifier.bringWindowBack()
     }

@@ -13,7 +13,7 @@ if [ "$#" -ne 4 ]; then
 	exit 1
 fi
 for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_PROFILE_APP APPLE_PROFILE_SHARE \
-	APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+	APPLE_PROFILE_WIDGETS APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
 	if [ -z "${!name:-}" ]; then
 		echo "macos.sh: the secret $name is not set" >&2
 		exit 1
@@ -72,6 +72,8 @@ install_profile "$APPLE_PROFILE_APP" com.omasiv.app
 app_profile=$uuid
 install_profile "$APPLE_PROFILE_SHARE" com.omasiv.app.share
 share_profile=$uuid
+install_profile "$APPLE_PROFILE_WIDGETS" com.omasiv.app.widgets
+widgets_profile=$uuid
 
 # The project signs by itself with a developer's account, which a runner does not have. Each target finds its own profile by
 # its name; the packages have none.
@@ -83,6 +85,7 @@ DEVELOPMENT_TEAM = $team
 PROVISIONING_PROFILE_SPECIFIER = \$(OMASIV_PROFILE_\$(TARGET_NAME))
 OMASIV_PROFILE_Omasiv = $app_profile
 OMASIV_PROFILE_OmasivShare = $share_profile
+OMASIV_PROFILE_OmasivWidgets = $widgets_profile
 XCCONFIG
 
 xcodebuild archive -quiet -project "$root/apple/apple.xcodeproj" -scheme Omasiv -configuration Release-DeveloperID \
@@ -105,6 +108,7 @@ cat >"$work/export.plist" <<PLIST
 	<dict>
 		<key>com.omasiv.app</key><string>$app_profile</string>
 		<key>com.omasiv.app.share</key><string>$share_profile</string>
+		<key>com.omasiv.app.widgets</key><string>$widgets_profile</string>
 	</dict>
 </dict>
 </plist>

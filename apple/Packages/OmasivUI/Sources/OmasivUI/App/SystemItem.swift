@@ -2,10 +2,13 @@ import CryptoKit
 import Foundation
 import OmasivKit
 
-/// Where Spotlight or a shortcut leads.
+/// Where Spotlight, a shortcut or a widget leads.
 enum SystemPlace: Equatable {
     case item(CommandPalette.Choice)
     case newPost(site: UUID, collection: String)
+    /// The Scratchpad with the cursor in it, and the rest of what a widget leads to (ADR 0285).
+    case scratchpad, newNote
+    case reader(ReaderPlace, post: PostID?)
 }
 
 /// Something of the user's that the system can find and open: a note, a link, a map, a site or a post. Spotlight and the
@@ -21,6 +24,8 @@ public struct SystemItem: Identifiable, Hashable, Sendable {
     var text = ""
     var keywords: [String] = []
     var changed: Date?
+    /// A post with a draft on this device.
+    var isDraft = false
 
     /// Goes up when the index is given something else of each item, so that all of them are sent again.
     private static let version = "2"
@@ -120,7 +125,7 @@ extension SystemItem {
                     id: id, title: entry.title,
                     detail: ((entry.hasDraft ? ["Draft"] : []) + [label, site.name]).joined(separator: " · "),
                     symbol: "doc.text", keywords: entry.fields.filter { one.tagFields.contains($0.name) }.flatMap(\.values),
-                    changed: date(entry.editedAt) ?? date(entry.date))
+                    changed: date(entry.editedAt) ?? date(entry.date), isDraft: entry.hasDraft)
             }
         }
     }
