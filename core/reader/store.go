@@ -33,44 +33,6 @@ type SourceState struct {
 	IconAt time.Time `json:"iconAt,omitzero"`
 }
 
-// ReadState is a source's read marks (ADR 0042): published at or before UpTo = read unless in Unread;
-// later = unread unless in Read.
-type ReadState struct {
-	UpTo   time.Time `json:"upTo,omitempty"`
-	Read   []string  `json:"read,omitempty"`
-	Unread []string  `json:"unread,omitempty"`
-}
-
-// IsRead reports whether an item is read.
-func (r ReadState) IsRead(it Item) bool {
-	if contains(r.Read, it.ID) {
-		return true
-	}
-	if contains(r.Unread, it.ID) {
-		return false
-	}
-	return !r.UpTo.IsZero() && !it.Published.After(r.UpTo)
-}
-
-func contains(ids []string, id string) bool {
-	for _, x := range ids {
-		if x == id {
-			return true
-		}
-	}
-	return false
-}
-
-func without(ids []string, id string) []string {
-	out := ids[:0:0]
-	for _, x := range ids {
-		if x != id {
-			out = append(out, x)
-		}
-	}
-	return out
-}
-
 // storeMu serialises the reader's files. Each call of the bridge has a Store of its own, so a lock in the Store would not
 // keep one call from writing over the marks of another.
 var storeMu sync.RWMutex
@@ -281,77 +243,6 @@ func (s *Store) MarkRead(it Item) error { return s.MarkItems([]Item{it}, true) }
 
 // MarkUnread marks one item unread.
 func (s *Store) MarkUnread(it Item) error { return s.MarkItems([]Item{it}, false) }
-
-// MarkItems marks items read or unread, one write per source however many items it has.
-func (s *Store) MarkItems(items []Item, read bool) error {
-	bySource := map[string][]Item{}
-	var order []string
-	for _, it := range items {
-		if _, ok := bySource[it.SourceID]; !ok {
-			order = append(order, it.SourceID)
-		}
-		bySource[it.SourceID] = append(bySource[it.SourceID], it)
-	}
-	for _, id := range order {
-		group := bySource[id]
-		err := s.updateRead(id, func(r *ReadState) {
-			for _, it := range group {
-				covered := !r.UpTo.IsZero() && !it.Published.After(r.UpTo)
-				if read {
-					r.Unread = without(r.Unread, it.ID)
-					if !covered && !contains(r.Read, it.ID) {
-						r.Read = append(r.Read, it.ID)
-					}
-				} else {
-					r.Read = without(r.Read, it.ID)
-					if covered && !contains(r.Unread, it.ID) {
-						r.Unread = append(r.Unread, it.ID)
-					}
-				}
-			}
-		})
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// MarkAllRead reads everything published up to now or to the newest stored item, whichever is later,
-// and clears the exceptions, so the state stays small.
-func (s *Store) MarkAllRead(sourceID string, now time.Time) error {
-	return s.MarkSourcesRead([]string{sourceID}, now)
-}
-
-// MarkSourcesRead is MarkAllRead for several sources, in one write: all of them are marked, or none.
-func (s *Store) MarkSourcesRead(sourceIDs []string, now time.Time) error {
-	if len(sourceIDs) == 0 {
-		return nil
-	}
-	storeMu.Lock()
-	defer storeMu.Unlock()
-	var all map[string]ReadState
-	if err := readJSON(s.readPath(), &all); err != nil {
-		return err
-	}
-	if all == nil {
-		all = map[string]ReadState{}
-	}
-	for _, id := range sourceIDs {
-		items, err := s.items(id)
-		if err != nil {
-			return err
-		}
-		upTo := now
-		for _, it := range items {
-			if it.Published.After(upTo) {
-				upTo = it.Published
-			}
-		}
-		all[id] = ReadState{UpTo: upTo}
-	}
-	return writeJSON(s.readPath(), all)
-}
 
 // Unread counts a source's unread items.
 func (s *Store) Unread(sourceID string) (int, error) {

@@ -72,7 +72,7 @@ func TestReadState(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, _ := st.Read("s")
-	if r.UpTo.IsZero() || len(r.Read) != 0 || len(r.Unread) != 0 {
+	if r.UpTo.IsZero() || len(r.Marks) != 0 {
 		t.Errorf("MarkAllRead left %+v", r)
 	}
 	// MarkAllRead goes up to the newest stored item at least, so nothing is unread.
@@ -88,12 +88,12 @@ func TestReadState(t *testing.T) {
 	if n, _ := st.Unread("s"); n != 2 {
 		t.Errorf("unread = %d, want 2 (old as an exception, later as new)", n)
 	}
-	// Reading the exception again clears it, so the state stays small.
+	// Reading the exception again leaves one mark, which tells another device that it was the later change.
 	if err := st.MarkRead(old); err != nil {
 		t.Fatal(err)
 	}
-	if r, _ := st.Read("s"); len(r.Unread) != 0 || len(r.Read) != 0 {
-		t.Errorf("state = %+v, want no exceptions", r)
+	if r, _ := st.Read("s"); len(r.Marks) != 1 || !r.IsRead(old) {
+		t.Errorf("state = %+v, want the one post read", r)
 	}
 }
 
@@ -111,7 +111,7 @@ func TestForgetRemovesASource(t *testing.T) {
 	if s, _ := st.State("s"); s.LastError != "" {
 		t.Error("state remains")
 	}
-	if r, _ := st.Read("s"); len(r.Read) != 0 {
+	if r, _ := st.Read("s"); len(r.Marks) != 0 {
 		t.Error("read marks remain")
 	}
 }

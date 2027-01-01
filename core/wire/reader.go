@@ -98,6 +98,29 @@ type ReaderPostList struct {
 	Total int          `json:"total"`
 }
 
+// ReaderMarks is a source's read marks as the user's devices share them (ADR 0286). A post with a mark is as the mark says;
+// any other is read when it was published at or before UpTo. UpToAt is when everything was marked read, in milliseconds.
+type ReaderMarks struct {
+	SourceID string       `json:"sourceId"`
+	UpTo     string       `json:"upTo"`
+	UpToAt   int64        `json:"upToAt"`
+	Marks    []ReaderMark `json:"marks"`
+}
+
+// ReaderMark is what the user made of one post, and when, in milliseconds.
+type ReaderMark struct {
+	ID   string `json:"id"`
+	Read bool   `json:"read"`
+	At   int64  `json:"at"`
+}
+
+// ReaderMarksMerged is what merging the marks of other devices did. Changed: some of this device's are new. Send are those
+// that the others do not have as they are now.
+type ReaderMarksMerged struct {
+	Changed bool          `json:"changed"`
+	Send    []ReaderMarks `json:"send"`
+}
+
 // ReaderOutcome is what refreshing one source did. Error is "" when the fetch worked; NotModified says the server had
 // nothing new.
 type ReaderOutcome struct {

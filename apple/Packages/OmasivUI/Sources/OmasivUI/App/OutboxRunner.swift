@@ -72,7 +72,7 @@ final class OutboxRunner {
     @ObservationIgnored private let readDevice: () -> String
     @ObservationIgnored weak var host: (any OutboxHost)?
     @ObservationIgnored private let keeper: any OutboxKeeper
-    @ObservationIgnored private let records: (any CrossPostRecords)?
+    @ObservationIgnored private let records: (any SharedRecords)?
     @ObservationIgnored private let background: (any OutboxBackground)?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var sleeper: Task<Void, Never>?
@@ -94,7 +94,7 @@ final class OutboxRunner {
     static let again: TimeInterval = 60
 
     init(
-        keeper: any OutboxKeeper, records: (any CrossPostRecords)?, background: (any OutboxBackground)?,
+        keeper: any OutboxKeeper, records: (any SharedRecords)?, background: (any OutboxBackground)?,
         device: @escaping () -> String
     ) {
         self.keeper = keeper

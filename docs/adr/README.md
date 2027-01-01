@@ -290,3 +290,4 @@ one. A decision that changes is a new ADR that supersedes the old one.
 | [0283](0283-shortcuts-and-siri-use-the-inbox-and-the-palettes-places.md) | Shortcuts and Siri add through the inbox, and open what the palette opens | accepted | 2027-01-01 |
 | [0284](0284-spotlight-finds-the-users-own-writing.md) | Spotlight finds the user's own writing, unless it is turned off | accepted | 2027-01-01 |
 | [0285](0285-widgets-read-a-summary-the-app-leaves.md) | Widgets read a summary that the app leaves for them | accepted | 2027-01-01 |
+| [0286](0286-read-marks-sync-through-icloud.md) | The Reader's read marks sync through iCloud | accepted | 2027-01-01 |

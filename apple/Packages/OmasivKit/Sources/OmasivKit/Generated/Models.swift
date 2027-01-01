@@ -2573,6 +2573,42 @@ public struct ReaderPostList: Codable, Equatable, Sendable {
     }
 }
 
+public struct ReaderMarks: Codable, Equatable, Sendable {
+    public let sourceId: String
+    public let upTo: String
+    public let upToAt: Int64
+    public let marks: [ReaderMark]
+
+    public init(sourceId: String, upTo: String, upToAt: Int64, marks: [ReaderMark]) {
+        self.sourceId = sourceId
+        self.upTo = upTo
+        self.upToAt = upToAt
+        self.marks = marks
+    }
+}
+
+public struct ReaderMark: Codable, Equatable, Sendable {
+    public let id: String
+    public let read: Bool
+    public let at: Int64
+
+    public init(id: String, read: Bool, at: Int64) {
+        self.id = id
+        self.read = read
+        self.at = at
+    }
+}
+
+public struct ReaderMarksMerged: Codable, Equatable, Sendable {
+    public let changed: Bool
+    public let send: [ReaderMarks]
+
+    public init(changed: Bool, send: [ReaderMarks]) {
+        self.changed = changed
+        self.send = send
+    }
+}
+
 public struct ReaderOutcome: Codable, Equatable, Sendable {
     public let sourceId: String
     public let added: Int64

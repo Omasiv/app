@@ -51,7 +51,7 @@ func PrepareMove(ctx context.Context, st *Store, f *Fetcher, s Source, followed 
 	if err != nil {
 		return Move{}, err
 	}
-	if err := st.updateRead(to.ID, func(r *ReadState) { *r = ReadState{UpTo: before.UpTo} }); err != nil {
+	if err := st.updateRead(to.ID, func(r *ReadState) { *r = ReadState{UpTo: before.UpTo, UpToAt: before.UpToAt} }); err != nil {
 		return Move{}, err
 	}
 	for _, read := range []bool{true, false} {

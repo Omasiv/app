@@ -48,6 +48,8 @@ final class ReaderModel {
     let keeper: any ReaderKeeper
     /// Asks a feed that needs an account. It returns false when the user has to sign in first.
     @ObservationIgnored var readFollowing: (ReaderSource) async throws -> Bool = { _ in true }
+    /// Read marks were saved on this device.
+    @ObservationIgnored var onMarks: () -> Void = {}
     /// The requests in progress. A Bluesky session renews only once, so two must not use it at the same time.
     @ObservationIgnored private var asking: [String: Task<Bool, any Error>] = [:]
     private var lastRefresh: Date?
@@ -215,6 +217,7 @@ final class ReaderModel {
         for (feed, posts) in Dictionary(grouping: changed, by: \.feed) {
             do {
                 try await keeper.setRead(posts.map(\.id), feed: feed, read: read)
+                onMarks()
                 for post in posts where marks[post.id]?.read == read { marks[post.id]?.savedDuring = reading }
             } catch {
                 // One that was marked the other way meanwhile is not this change's to put back.
@@ -240,6 +243,7 @@ final class ReaderModel {
     func markAllRead() async {
         do {
             try await keeper.markRead(query)
+            onMarks()
             await read(keepingRead: false)
         } catch {
             problem = AppModel.describe(error)

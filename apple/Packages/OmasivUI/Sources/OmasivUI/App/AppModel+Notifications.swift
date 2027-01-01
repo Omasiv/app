@@ -24,9 +24,12 @@ extension AppModel: NotificationHost {
     public func lookInBackground() async -> Date? {
         await untilLoaded()
         async let told = notifications.look()
+        async let marked: Void = readMarks.sync()
         // The system gives a turn about 30 seconds.
         await widgets.look(signsIn: false, upTo: .seconds(15))
-        _ = await told
+        _ = await (told, marked)
+        // What was read on another device leaves them.
+        await widgets.finish()
         return nextTurn()
     }
 }

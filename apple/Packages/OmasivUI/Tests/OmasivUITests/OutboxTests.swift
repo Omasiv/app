@@ -137,7 +137,7 @@ struct OutboxRunnerTests {
     /// A runner does not keep its host, as the app model owns the runner.
     private static var hosts: [FakeOutboxHost] = []
 
-    private func make(_ states: [(String, String)], records: (any CrossPostRecords)? = nil, device: String = "me")
+    private func make(_ states: [(String, String)], records: (any SharedRecords)? = nil, device: String = "me")
         -> (OutboxRunner, FakeOutboxKeeper, FakeOutboxHost)
     {
         let keeper = FakeOutboxKeeper(states.map { job($0.0, $0.1, site: site.id) })
@@ -259,11 +259,11 @@ struct OutboxRunnerTests {
     }
 
     @Test func twoDevicesSendEachPostOnce() async {
-        let store = MemoryCrossPostRecords.Store()
+        let store = MemoryRecords.Store()
         let states = (0..<6).map { ("p\($0)", "waiting") }
-        let (one, first, _) = make(states, records: MemoryCrossPostRecords(store))
+        let (one, first, _) = make(states, records: MemoryRecords(store))
         // Each device has its own id: a claim under the same one is taken for an earlier one of its own.
-        let (two, second, _) = make(states, records: MemoryCrossPostRecords(store), device: "other")
+        let (two, second, _) = make(states, records: MemoryRecords(store), device: "other")
         async let a: Void = one.start()
         async let b: Void = two.start()
         _ = await (a, b)
@@ -274,9 +274,9 @@ struct OutboxRunnerTests {
     }
 
     @Test func aJobAnotherDeviceTookIsNotSent() async throws {
-        let store = MemoryCrossPostRecords.Store()
-        let other = MemoryCrossPostRecords(store)
-        let (runner, keeper, _) = make([("a", "waiting")], records: Interfering(MemoryCrossPostRecords(store)) {
+        let store = MemoryRecords.Store()
+        let other = MemoryRecords(store)
+        let (runner, keeper, _) = make([("a", "waiting")], records: Interfering(MemoryRecords(store)) {
             _ = try await other.changes()
             _ = try await other.save(["a": "a sending other"])
         })
@@ -287,9 +287,9 @@ struct OutboxRunnerTests {
     }
 
     @Test func postsWaitWhileICloudCannotBeReached() async {
-        let store = MemoryCrossPostRecords.Store()
+        let store = MemoryRecords.Store()
         await store.setAway(true)
-        let (runner, keeper, _) = make([("a", "waiting")], records: MemoryCrossPostRecords(store))
+        let (runner, keeper, _) = make([("a", "waiting")], records: MemoryRecords(store))
         await runner.start()
         for _ in 0..<200 where !runner.waitsForICloud { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(runner.waitsForICloud)
@@ -306,9 +306,9 @@ struct OutboxRunnerTests {
         await runner.start()
         await runner.settled()
         #expect(await keeper.sent == ["a"])
-        let store = MemoryCrossPostRecords.Store()
+        let store = MemoryRecords.Store()
         await store.setAway(true)
-        let (off, kept, host) = make([("a", "waiting")], records: MemoryCrossPostRecords(store))
+        let (off, kept, host) = make([("a", "waiting")], records: MemoryRecords(store))
         host.sharesOutbox = false
         await off.start()
         await off.settled()
@@ -317,12 +317,12 @@ struct OutboxRunnerTests {
 }
 
 /// Another device changes a record just before this one's claim of it.
-private actor Interfering: CrossPostRecords {
-    private let records: any CrossPostRecords
+private actor Interfering: SharedRecords {
+    private let records: any SharedRecords
     private let act: @Sendable () async throws -> Void
     private var isDone = false
 
-    init(_ records: any CrossPostRecords, _ act: @escaping @Sendable () async throws -> Void) {
+    init(_ records: any SharedRecords, _ act: @escaping @Sendable () async throws -> Void) {
         (self.records, self.act) = (records, act)
     }
     func changes() async throws -> [String] { try await records.changes() }
@@ -336,7 +336,7 @@ private actor Interfering: CrossPostRecords {
     func startOver() async { await records.startOver() }
 }
 
-private struct NoAccount: CrossPostRecords {
+private struct NoAccount: SharedRecords {
     func changes() async throws -> [String] { throw NoCloudAccount() }
     func save(_ payloads: [String: String]) async throws -> [String: String] { throw NoCloudAccount() }
     func startOver() async {}

@@ -257,7 +257,7 @@ struct SyncPage: View {
     /// The rows both platforms share. The Mac labels the sync button's row and mutes the date; touch targets do neither.
     @ViewBuilder
     private var syncRows: some View {
-        Toggle("Sync sites and sign-ins with iCloud", isOn: iCloudBinding(model))
+        Toggle("Sync sites, sign-ins and read marks with iCloud", isOn: iCloudBinding(model))
             .toggleStyle(.switch)
             .listRowBackground(Palette.sunk)
         LabeledContent("Last synced") {

@@ -72,6 +72,7 @@ public struct OmasivRootView: View {
                     Task {
                         await AppModel.finishingInBackground {
                             await model.saveNotes()
+                            await model.readMarks.finish()
                             await model.spotlight.finish()
                             await model.widgets.finish()
                         }

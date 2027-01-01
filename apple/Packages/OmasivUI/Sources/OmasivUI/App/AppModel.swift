@@ -49,6 +49,8 @@ public final class AppModel {
     let spotlight: SpotlightDesk
     /// What the widgets show (ADR 0285).
     let widgets: WidgetDesk
+    /// The Reader's read marks on the user's other devices (ADR 0286).
+    let readMarks: ReadMarksDesk
     @ObservationIgnored var lastLink: (url: URL, at: Date)?
     /// A widget asked for the Scratchpad: it opens with the cursor in its text, and clears this.
     var startsWriting = false
@@ -255,6 +257,7 @@ public final class AppModel {
     ///   - conversations: who reads and sends replies and likes, in the same way.
     ///   - myPosts: who reads what the user's own accounts posted, in the same way.
     ///   - crossPosts: the records of the Outbox the user's devices share. Nil keeps the Outbox on this device.
+    ///   - readMarks: the records of the Reader's read marks, in the same way.
     ///   - notifier: the system's notifications. Nil sends none.
     ///   - shareInbox: where other apps' links come in. Nil takes none.
     ///   - fileInbox: where other apps' files for a site come in, in the same way.
@@ -272,7 +275,8 @@ public final class AppModel {
         reader: (any ReaderKeeper)? = nil,
         conversations: (any ConversationKeeper)? = nil,
         myPosts: (any MyPostsKeeper)? = nil,
-        crossPosts: (any CrossPostRecords)? = nil,
+        crossPosts: (any SharedRecords)? = nil,
+        readMarks: (any SharedRecords)? = nil,
         notifier: (any Notifier)? = nil,
         shareInbox: ShareInbox? = nil, fileInbox: FileInbox? = nil,
         spotlight: (any SpotlightIndex)? = nil,
@@ -336,6 +340,7 @@ public final class AppModel {
         let readerModel = ReaderModel(keeper: reader ?? client)
         self.reader = readerModel
         let keeper = readerModel.keeper
+        self.readMarks = ReadMarksDesk(keeper: keeper, records: readMarks)
         self.player = EpisodePlayer(
             file: dataDir.appendingPathComponent(SiteClient.shellFolder, isDirectory: true)
                 .appendingPathComponent("player.json"),
@@ -359,6 +364,13 @@ public final class AppModel {
         #if os(macOS)
             capture.host = self
         #endif
+        readerModel.onMarks = { [weak self] in self?.readMarks.changed() }
+        self.readMarks.isOn = { [weak self] in self?.iCloudSync == true }
+        self.readMarks.onArrival = { [weak self] in
+            guard let self else { return }
+            if self.reader.feeds != nil { await self.reader.read(keepingRead: true) }
+            self.widgets.changed(after: .zero)
+        }
         readerModel.readFollowing = { [weak self] feed in try await self?.refreshFollowing(feed) ?? true }
         // Read here and not in load(), so that the first screen already has the user's look.
         if let settings = try? DeviceSettingsStore(file: settingsFile).load() {
@@ -499,6 +511,7 @@ public final class AppModel {
             problem = Self.describe(error)
         }
         loaded = true
+        readMarks.changed(after: .zero)
         await outbox.start()
         #if os(macOS)
             notifications.startLooking()
@@ -516,6 +529,7 @@ public final class AppModel {
         isSyncing = true
         defer { isSyncing = false }
         outbox.wake()
+        readMarks.changed(after: .zero)
         do {
             try await syncNow()
             try await migrateSiteIDs()
@@ -555,6 +569,7 @@ public final class AppModel {
         if !on { try? await credentials.setSynchronizable(false) }
         try DeviceSettingsStore(file: settingsFile).change { $0.iCloudSync = on }
         iCloudSync = on
+        readMarks.changed(after: .zero)
         Self.log.info("sites sync set to \(on, privacy: .public)")
         try await syncNow()
         Self.log.info("sites merged with iCloud: \(self.state.activeSites.count, privacy: .public) listed")

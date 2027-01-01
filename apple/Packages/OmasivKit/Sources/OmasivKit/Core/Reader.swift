@@ -13,6 +13,8 @@ public protocol ReaderKeeper: Sendable {
     func setRead(_ ids: [String], feed: String, read: Bool) async throws
     /// Marks every post of a list's feeds read.
     func markRead(_ query: ReaderPostQuery) async throws
+    /// Merges the read marks that the user's other devices shared into this one's, and says what to send them (ADR 0286).
+    func mergeMarks(_ known: [ReaderMarks]) async throws -> ReaderMarksMerged
     /// Asks the feeds for new posts.
     /// - Parameter ids: the feeds to ask. None asks every feed that is due.
     func refreshFeeds(_ ids: [String]) async throws
@@ -101,6 +103,11 @@ extension SiteClient: ReaderKeeper {
     public nonisolated func markRead(_ query: ReaderPostQuery) async throws {
         let (dir, json) = (repositoriesDir, try Self.readerJSON(query))
         try await Self.readerCall { try CoreReply.empty(BridgeReaderMarkPostsRead(dir, json)) }
+    }
+
+    public nonisolated func mergeMarks(_ known: [ReaderMarks]) async throws -> ReaderMarksMerged {
+        let (dir, json) = (repositoriesDir, try Self.readerJSON(known))
+        return try await Self.readerCall { try CoreReply.value(ReaderMarksMerged.self, from: BridgeReaderMergeMarks(dir, json)) }
     }
 
     public nonisolated func refreshFeeds(_ ids: [String]) async throws {
